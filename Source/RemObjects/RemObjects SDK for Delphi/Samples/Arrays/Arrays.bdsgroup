@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{1EF84150-B400-4A97-B901-00409AE0515D}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="ArraysServer.exe">ArraysServer.bdsproj</Projects>
+      <Projects Name="ArraysClient.exe">ArraysClient.bdsproj</Projects>
+      <Projects Name="Targets">ArraysServer.exe ArraysClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

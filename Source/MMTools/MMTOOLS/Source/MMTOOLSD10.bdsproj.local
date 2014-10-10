@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<Transactions>
+    <Transaction>2005-11-19 11:44:07.362.pas,C:\develop\Prog\Comps\MMTOOLS\Source\MMRvbDlg.pas=</Transaction>
+    <Transaction>2005-11-19 11:44:07.378.dfm,C:\develop\Prog\Comps\MMTOOLS\Source\MMRvbDlg.dfm=</Transaction>
+    <Transaction>2005-11-19 11:54:24.565.pas,C:\develop\Prog\Comps\MMTOOLS\Source\Mmthunk.pas=</Transaction>
+    <Transaction>2006-02-04 17:12:06.015.bdsproj,C:\develop\Prog\Comps\MMTOOLS\Source\MMTOOLSD9.bdsproj=C:\develop\Prog\Comps\MMTOOLS\Source\MMTOOLSD10.bdsproj</Transaction>
+  </Transactions>
+</BorlandProject>

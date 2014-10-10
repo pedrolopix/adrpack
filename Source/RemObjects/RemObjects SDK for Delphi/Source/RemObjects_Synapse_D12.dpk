@@ -1,0 +1,58 @@
+package RemObjects_Synapse_D12;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - Synapse based Channels'}
+{$IMPLICITBUILD OFF}
+{$DEFINE DESIGNTIME}
+
+requires
+  rtl,
+  vcl,
+  inet,
+  RemObjects_Core_D12;
+
+contains
+  RemObjects_Synapse_Reg in 'RemObjects_Synapse_Reg.pas',
+  uROSynapseHTTPChannel in 'uROSynapseHTTPChannel.pas',
+  synsock in 'Synapse\synsock.pas',
+  blcksock in 'Synapse\blcksock.pas',
+  httpsend in 'Synapse\httpsend.pas',
+  synacode in 'Synapse\synacode.pas',
+  synafpc in 'Synapse\synafpc.pas',
+  synaip in 'Synapse\synaip.pas',
+  synautil in 'Synapse\synautil.pas',
+  uIPAsyncSocket in 'uIPAsyncSocket.pas',
+  uIPAsyncHttpServer in 'uIPAsyncHttpServer.pas',
+  uROIpSuperHttpServer in 'uROIpSuperHttpServer.pas',
+  uROSynapseSuperHttpChannel in 'uROSynapseSuperHttpChannel.pas',
+  uROSynapseSCHelpers in 'uROSynapseSCHelpers.pas',
+  uROSynapseServerSocket in 'uROSynapseServerSocket.pas',
+  uROSynapseSuperTCPCHannel in 'uROSynapseSuperTCPCHannel.pas',
+  uROSynapseSuperTCPServer in 'uROSynapseSuperTCPServer.pas',
+  uROIpHttpServer in 'uROIpHttpServer.pas',
+  uROIpTcpServer in 'uROIpTcpServer.pas',
+  uROZeroConf in 'uROZeroConf.pas',
+  uROZeroConfHubSynapse in 'uROZeroConfHubSynapse.pas';
+
+end.

@@ -1,0 +1,71 @@
+package EWFServerPack_Core_D7;
+
+{$R *.res}
+{$R 'EWFServerPack_Core_Reg.dcr'}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects ESP - Core Package'}
+{$IMPLICITBUILD OFF}
+
+requires
+  vcl,
+  rtl,
+  inet,
+  designide,
+  cxWebD7,
+  cxScriptEngineD7,
+  cxDataD7,
+  dclcxWebD7,
+  dbrtl,
+  VclSmp,
+  adortl,
+  vcljpg,
+  indy,
+  vclx;
+
+contains
+  uESPCore in 'uESPCore.pas',
+  uESPLog in 'uESPLog.pas',
+  EWFServerPack_Core_Reg in 'EWFServerPack_Core_Reg.pas',
+  uESPConsts in 'uESPConsts.pas',
+  uESPInterceptor in 'uESPInterceptor.pas',
+  uESPSingleBinInterceptor in 'uESPSingleBinInterceptor.pas',
+  uESPAboutForm in 'uESPAboutForm.pas' {AboutForm},
+  uESPConfig in 'uESPConfig.pas',
+  uESPConfigureForm in 'uESPConfigureForm.pas' {ESPConfigureForm},
+  uESPService in 'uESPService.pas',
+  uESPWebHomeDataModule in 'uESPWebHomeDataModule.pas',
+  uESPSessionsRes in 'uESPSessionsRes.pas',
+  uESPMemorySession in 'uESPMemorySession.pas',
+  uESPSessions in 'uESPSessions.pas',
+  uESPDBSession in 'uESPDBSession.pas',
+  uESPADOExpressSession in 'uESPADOExpressSession.pas',
+  uESPExternalResInterceptor in 'uESPExternalResInterceptor.pas',
+  uESPTableDirBrowser in 'uESPTableDirBrowser.pas',
+  uESPDirMapper in 'uESPDirMapper.pas',
+  uESPRes in 'uESPRes.pas',
+  uESPWebScrollingText in 'uESPWebScrollingText.pas',
+  uESPWebFileUpload in 'uESPWebFileUpload.pas',
+  uESPPluginControls in 'uESPPluginControls.pas',
+  uESPVirtualDirMapper in 'uESPVirtualDirMapper.pas';
+
+end.

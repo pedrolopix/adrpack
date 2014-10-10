@@ -1,0 +1,848 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 0000B294H .text                   CODE
+ 0002:00000000 0000003CH .data                   DATA
+ 0002:0000003C 0000007DH .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 000001F6 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:000001F8 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:000003E4 0000000E C=CODE     S=.text    G=(none)   M=DesignConst ACBP=A9
+ 0001:000003F4 00000026 C=CODE     S=.text    G=(none)   M=DesignIntf ACBP=A9
+ 0001:0000041C 0000012E C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:0000054C 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:0000055C 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:0000056C 000000D6 C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:00000644 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:00000654 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:0000068C 00000054 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:000006E0 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:000006F0 0000003E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:00000730 0000004E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:00000780 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:00000790 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:000007A0 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:000007B0 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:000007C0 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:000007D0 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:000007E0 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:00000818 0000001E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:00000838 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:00000848 0000013E C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:00000988 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:00000998 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:000009A8 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:000009E0 0000002E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:00000A10 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:00000A20 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:00000A30 00000016 C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:00000A48 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:00000A80 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:00000AB8 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:00000AF0 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:00000B28 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:00000B60 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:00000B70 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:00000BA8 00000036 C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:00000BE0 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:00000C18 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:00000C50 0000000E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:00000C60 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:00000C70 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:00000C80 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:00000C90 0000000E C=CODE     S=.text    G=(none)   M=DesignMenus ACBP=A9
+ 0001:00000CA0 00000016 C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:00000CB8 00000016 C=CODE     S=.text    G=(none)   M=ComponentDesigner ACBP=A9
+ 0001:00000CD0 0000000E C=CODE     S=.text    G=(none)   M=EditIntf ACBP=A9
+ 0001:00000CE0 0000000E C=CODE     S=.text    G=(none)   M=VirtIntf ACBP=A9
+ 0001:00000CF0 0000000E C=CODE     S=.text    G=(none)   M=Events   ACBP=A9
+ 0001:00000D00 0000000E C=CODE     S=.text    G=(none)   M=ToolUtils ACBP=A9
+ 0001:00000D10 0000000E C=CODE     S=.text    G=(none)   M=ToolsAPI ACBP=A9
+ 0001:00000D20 0000007E C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:00000DA0 0000000E C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:00000DB0 0000000E C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:00000DC0 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:00000DF8 0000000E C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:00000E08 0000000E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:00000E18 0000000E C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:00000E28 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00000E38 0000000E C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:00000E48 0000000E C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:00000E58 0000000E C=CODE     S=.text    G=(none)   M=Update   ACBP=A9
+ 0001:00000E68 0000000E C=CODE     S=.text    G=(none)   M=LibConst ACBP=A9
+ 0001:00000E78 000001BE C=CODE     S=.text    G=(none)   M=DesignEditors ACBP=A9
+ 0001:00001038 0000000E C=CODE     S=.text    G=(none)   M=Proxies  ACBP=A9
+ 0001:00001048 0000000E C=CODE     S=.text    G=(none)   M=Designer ACBP=A9
+ 0001:00001058 0000000E C=CODE     S=.text    G=(none)   M=TopLevels ACBP=A9
+ 0001:00001068 0000000E C=CODE     S=.text    G=(none)   M=StFilSys ACBP=A9
+ 0001:00001078 0000000E C=CODE     S=.text    G=(none)   M=IStreams ACBP=A9
+ 0001:00001088 0000000E C=CODE     S=.text    G=(none)   M=AxCtrls  ACBP=A9
+ 0001:00001098 0000000E C=CODE     S=.text    G=(none)   M=StdVCL   ACBP=A9
+ 0001:000010A8 0000000E C=CODE     S=.text    G=(none)   M=ComObj   ACBP=A9
+ 0001:000010B8 0000000E C=CODE     S=.text    G=(none)   M=ComConst ACBP=A9
+ 0001:000010C8 0000000E C=CODE     S=.text    G=(none)   M=TreeIntf ACBP=A9
+ 0001:000010D8 00000066 C=CODE     S=.text    G=(none)   M=DesignWindows ACBP=A9
+ 0001:00001140 0000000E C=CODE     S=.text    G=(none)   M=VCLEditors ACBP=A9
+ 0001:00001150 00000016 C=CODE     S=.text    G=(none)   M=cxClasses ACBP=A9
+ 0001:00001168 00001BB8 C=CODE     S=.text    G=(none)   M=cxDesignWindows ACBP=A9
+ 0001:00002D20 0000006E C=CODE     S=.text    G=(none)   M=cxStyles ACBP=A9
+ 0001:00002D90 0000000E C=CODE     S=.text    G=(none)   M=cxGraphics ACBP=A9
+ 0001:00002DA0 0000001E C=CODE     S=.text    G=(none)   M=cxStyleSheetEditor ACBP=A9
+ 0001:00002DC0 00001140 C=CODE     S=.text    G=(none)   M=cxStyleSheetsLoad ACBP=A9
+ 0001:00003F00 00001528 C=CODE     S=.text    G=(none)   M=cxStyleRepositoryEditor ACBP=A9
+ 0001:00005428 00000E5C C=CODE     S=.text    G=(none)   M=cxPropEditors ACBP=A9
+ 0001:00006284 00000026 C=CODE     S=.text    G=(none)   M=cxContainer ACBP=A9
+ 0001:000062AC 0000000E C=CODE     S=.text    G=(none)   M=cxScrollBar ACBP=A9
+ 0001:000062BC 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeelPainters ACBP=A9
+ 0001:000062CC 0000000E C=CODE     S=.text    G=(none)   M=dxThemeConsts ACBP=A9
+ 0001:000062DC 0000000E C=CODE     S=.text    G=(none)   M=dxThemeManager ACBP=A9
+ 0001:000062EC 0000000E C=CODE     S=.text    G=(none)   M=dxUxTheme ACBP=A9
+ 0001:000062FC 0000000E C=CODE     S=.text    G=(none)   M=SyncObjs ACBP=A9
+ 0001:0000630C 0000001E C=CODE     S=.text    G=(none)   M=cxLookAndFeels ACBP=A9
+ 0001:0000632C 00000016 C=CODE     S=.text    G=(none)   M=cxControls ACBP=A9
+ 0001:00006344 00000036 C=CODE     S=.text    G=(none)   M=cxPropertiesStore ACBP=A9
+ 0001:0000637C 0000000E C=CODE     S=.text    G=(none)   M=cxStorage ACBP=A9
+ 0001:0000638C 0000000E C=CODE     S=.text    G=(none)   M=cxLibraryStrs ACBP=A9
+ 0001:0000639C 000022EC C=CODE     S=.text    G=(none)   M=cxPropertiesStoreEditor ACBP=A9
+ 0001:00008688 00000F60 C=CODE     S=.text    G=(none)   M=cxLibraryReg ACBP=A9
+ 0001:000095E8 00000056 C=CODE     S=.text    G=(none)   M=cxCustomConverter ACBP=A9
+ 0001:00009640 000007FF C=CODE     S=.text    G=(none)   M=cxConverterFactory ACBP=A9
+ 0001:00009E40 00001004 C=CODE     S=.text    G=(none)   M=cxImportDialog ACBP=A9
+ 0001:0000AE44 000000D8 C=CODE     S=.text    G=(none)   M=cxClassesReg ACBP=A9
+ 0001:0000AF1C 00000375 C=CODE     S=.text    G=(none)   M=dclcxLibraryVCLD6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00000004 C=DATA     S=.data    G=DGROUP   M=cxStyleSheetsLoad ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:0000104C 00000008 C=BSS      S=.bss     G=DGROUP   M=cxDesignWindows ACBP=A9
+ 0002:00001054 00000004 C=BSS      S=.bss     G=DGROUP   M=cxStyleSheetsLoad ACBP=A9
+ 0002:00001058 00000004 C=BSS      S=.bss     G=DGROUP   M=cxStyleRepositoryEditor ACBP=A9
+ 0002:0000105C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxPropEditors ACBP=A9
+ 0002:00001060 00000004 C=BSS      S=.bss     G=DGROUP   M=cxPropertiesStoreEditor ACBP=A9
+ 0002:00001064 00000004 C=BSS      S=.bss     G=DGROUP   M=cxLibraryReg ACBP=A9
+ 0002:00001068 00000008 C=BSS      S=.bss     G=DGROUP   M=cxConverterFactory ACBP=A9
+ 0002:00001070 00000008 C=BSS      S=.bss     G=DGROUP   M=cxImportDialog ACBP=A9
+ 0002:00001078 00000004 C=BSS      S=.bss     G=DGROUP   M=cxClassesReg ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00001024       .1
+ 0002:00001020       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001010       .1
+ 0002:00001018       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001078       .1
+ 0002:00001048       .1
+ 0002:00001064       .1
+ 0002:00001060       .2
+ 0002:00001074       .2
+ 0002:00001058       .2
+ 0002:0000103C       .3
+ 0002:00001068       .3
+ 0002:0000104C       .3
+ 0002:0000101C       .3
+ 0002:0000105C       .4
+ 0002:00001054       .4
+ 0001:0000B26C       @GetPackageInfoTable
+ 0001:00000330       @InitPkg
+ 0001:0000B274       @PackageLoad
+ 0001:00000394       @PackageLoad
+ 0001:000003A0       @PackageUnload
+ 0001:0000B280       @PackageUnload
+ 0001:00006B3C       AddPersistent
+ 0001:00006A30       AddPropertyNode
+ 0001:00000230       AllocTlsBuffer
+ 0001:00005D20       CheckChainCall
+ 0001:00000810       CommCtrl
+ 0001:00000C10       CommDlg
+ 0002:0000106C       ConverterFactories
+ 0001:000097EC       ConverterFactory
+ 0001:000099C8       CreateConverterFactories
+ 0001:00003AD4       CreateStyleSheetByPredefine
+ 0001:000025B8       CreateUniqueName
+ 0001:0000236C       CrunchFieldName
+ 0001:0000AF14       cxClassesReg
+ 0001:00009E2C       cxConverterFactory
+ 0001:00002D14       cxDesignWindows
+ 0001:0000AE3C       cxImportDialog
+ 0002:00001070       cxImportDialogForm
+ 0001:000095C0       cxLibraryReg
+ 0001:000056E8       cxNestedEventProperty_GetAttributes
+ 0001:00005704       cxNestedEventProperty_GetProperties
+ 0001:00005868       cxNestedEventProperty_GetValue
+ 0001:0000627C       cxPropEditors
+ 0001:00008680       cxPropertiesStoreEditor
+ 0001:00005420       cxStyleRepositoryEditor
+ 0001:00003EF8       cxStyleSheetsLoad
+ 0001:0000B28C       dclcxLibraryVCLD6
+ 0001:00000C48       Dlgs
+ 0001:00008E98       DsgnRestoreFrom
+ 0001:00008E4C       DsgnStoreTo
+ 0002:00001050       Editors
+ 0001:000002DC       ExitProcessTLS
+ 0001:000002B4       ExitThreadTLS
+ 0001:000075B4       ExtractName
+ 0001:00000C18       Finalization
+ 0001:00000AB8       Finalization
+ 0001:00000DC0       Finalization
+ 0001:00000654       Finalization
+ 0001:0000AE0C       Finalization
+ 0001:00003EC8       Finalization
+ 0001:00000A80       Finalization
+ 0001:00009DF4       Finalization
+ 0001:0000624C       Finalization
+ 0001:000006A8       Finalization
+ 0001:00000A48       Finalization
+ 0001:0000AEE4       Finalization
+ 0001:00002CD8       Finalization
+ 0001:000007E0       Finalization
+ 0001:00008650       Finalization
+ 0001:000053F0       Finalization
+ 0001:000003AC       Finalization
+ 0001:000009A8       Finalization
+ 0001:00000BE0       Finalization
+ 0001:00009590       Finalization
+ 0001:00000B70       Finalization
+ 0001:00000AF0       Finalization
+ 0001:00000B28       Finalization
+ 0002:00000028       FPredefinedStyleSheetsList
+ 0001:000099E0       FreeConverterFactories
+ 0001:000001F8       FreeLibrary
+ 0001:000023F8       GenerateName
+ 0001:00007730       GetPersistentNode
+ 0001:000077A4       GetPersistentNodeByProperty
+ 0001:00007D2C       GetPropertiesStoreComponent
+ 0001:00007634       GetPropertyNode
+ 0001:0000023C       GetTlsSize
+ 0002:0000100C       HInstance
+ 0001:000009D8       Imm
+ 0001:00000300       InitializeModule
+ 0001:00000288       InitProcessTLS
+ 0001:00000244       InitThreadTLS
+ 0001:00008060       InvertCheckNode
+ 0001:00002548       IsUnique
+ 0001:00001EB8       ListBoxClearSelection
+ 0001:00001B38       ListBoxDeleteSelection
+ 0001:000022D0       ListBoxDragDrop
+ 0001:000021CC       ListBoxDragOver
+ 0001:00002320       ListBoxEndDrag
+ 0001:00001C00       ListBoxGetSelection
+ 0001:00001C60       ListBoxLoadCollection
+ 0001:00002138       ListBoxMoveDownItems
+ 0001:00001F88       ListBoxMoveItems
+ 0001:000020B0       ListBoxMoveUpItems
+ 0001:00001A94       ListBoxRestorePos
+ 0001:00001868       ListBoxRestoreSelection
+ 0001:00001B08       ListBoxSavePos
+ 0001:0000196C       ListBoxSaveSelection
+ 0001:00001F0C       ListBoxSelectAll
+ 0001:00001D90       ListBoxSelectByObject
+ 0001:0000179C       ListBoxSetItemIndex
+ 0001:000017F8       ListBoxSetSelected
+ 0001:00001DC8       ListBoxSyncSelection
+ 0001:00000200       LocalAlloc
+ 0001:00000208       LocalFree
+ 0001:00001740       LockListBox
+ 0001:00000684       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0001:0000AE44       Register
+ 0001:00009418       Register
+ 0001:000031F0       RegisterPredefinedStyleSheets
+ 0001:00000B20       RegStr
+ 0001:0000068C       RGB
+ 0001:00000DF0       RichEdit
+ 0001:00007C24       SaveComponent
+ 0001:00007DC4       SaveComponentByProperty
+ 0001:00007AF4       SaveComponentProperties
+ 0001:000038F8       SelectAllItems
+ 0001:00000B58       ShellAPI
+ 0001:00000A78       ShlObj
+ 0001:00001574       ShowFormEditorClass
+ 0001:0000A1D8       ShowImportDialog
+ 0001:00003914       ShowLoadStyleSheetsFromIniFile
+ 0001:00003B8C       ShowLoadStyleSheetsFromPreDefineStyles
+ 0001:0000697C       ShowPropertiesStoreEditor
+ 0001:000044D4       ShowStyleRepositoryEditor
+ 0001:000003DC       SysInit
+ 0001:000093E4       TcxContainerStyleAssignedValuesElementProperty.GetName
+ 0001:000091DC       TcxContainerStyleAssignedValuesProperty.GetProperties
+ 0001:000093B0       TcxContainerStyleAssignedValuesProperty.GetValue
+ 0001:000090F4       TcxContainerStyleProperty.GetProperties
+ 0001:00009120       TcxContainerStyleProperty.GetPropProc
+ 0001:00009A28       TcxConverterFactory.Create
+ 0001:00009CC4       TcxConverterFactory.CreateInstance
+ 0001:00009ACC       TcxConverterFactory.Destroy
+ 0001:00009D10       TcxConverterFactory.GetCount
+ 0001:00009D2C       TcxConverterFactory.GetItems
+ 0001:00009D60       TcxConverterFactory.IndexOf
+ 0001:00009B44       TcxConverterFactory.Instance
+ 0001:00009C20       TcxConverterFactory.RegisterConverter
+ 0001:00009C78       TcxConverterFactory.UnregisterConverter
+ 0001:00009840       TcxCustomConverterWithStyles.CreateStyleItem
+ 0001:00009904       TcxCustomConverterWithStyles.DoImport
+ 0001:0000995C       TcxCustomConverterWithStyles.DoImportStyles
+ 0001:00009968       TcxCustomConverterWithStyles.GetStyleRepository
+ 0001:00002B6C       TcxDesignFormEditor.CloseEditor
+ 0001:00002A08       TcxDesignFormEditor.DesignerClosed
+ 0001:00002A44       TcxDesignFormEditor.DoItemsModified
+ 0001:00002C94       TcxDesignFormEditor.FormClose
+ 0001:00002C6C       TcxDesignFormEditor.FormCreate
+ 0001:00002CB0       TcxDesignFormEditor.FormDestroy
+ 0001:00002B94       TcxDesignFormEditor.InitFormEditor
+ 0001:00002A50       TcxDesignFormEditor.ItemDeleted
+ 0001:00002AAC       TcxDesignFormEditor.ItemsModified
+ 0001:00002AF8       TcxDesignFormEditor.SelectComponents
+ 0001:00002BB4       TcxDesignFormEditor.UpdateCaption
+ 0001:00002BA8       TcxDesignFormEditor.UpdateContent
+ 0001:000029E0       TcxDesignWindow.Activated
+ 0001:00002678       TcxDesignWindow.BeginUpdate
+ 0001:0000268C       TcxDesignWindow.CreateDesignerSelectionList
+ 0001:000026A4       TcxDesignWindow.EndUpdate
+ 0001:000026CC       TcxDesignWindow.GetBaseRegKey
+ 0001:00002780       TcxDesignWindow.GetSelectionList
+ 0001:00002848       TcxDesignWindow.SelectionChanged
+ 0001:00002884       TcxDesignWindow.SelectionsChanged
+ 0001:00002894       TcxDesignWindow.SetSelectionList
+ 0001:000029EC       TcxDesignWindow.UniqueName
+ 0001:00002948       TcxDesignWindow.UpdateSelection
+ 0001:0000AD40       TcxImportDialogForm.Button1Click
+ 0001:0000A2A0       TcxImportDialogForm.Button2Click
+ 0001:0000A2B8       TcxImportDialogForm.Button3Click
+ 0001:0000AD70       TcxImportDialogForm.cbImportStylesClick
+ 0001:0000A430       TcxImportDialogForm.DisableStylesOptions
+ 0001:0000A4A0       TcxImportDialogForm.DoImport
+ 0001:0000A6BC       TcxImportDialogForm.EnableStylesOptions
+ 0001:0000ADD8       TcxImportDialogForm.FormCreate
+ 0001:0000AC48       TcxImportDialogForm.FormShow
+ 0001:0000A2F0       TcxImportDialogForm.GetConverterClass
+ 0001:0000A814       TcxImportDialogForm.GetConverterIndex
+ 0001:0000A37C       TcxImportDialogForm.GetConverterName
+ 0001:0000A40C       TcxImportDialogForm.InitializeConverter
+ 0001:0000A41C       TcxImportDialogForm.InitializeOptions
+ 0001:0000A980       TcxImportDialogForm.IsParent
+ 0001:0000AD0C       TcxImportDialogForm.ListBox1Click
+ 0001:0000AD58       TcxImportDialogForm.ListBox1DblClick
+ 0001:0000AA24       TcxImportDialogForm.LoadComponent
+ 0001:0000AA78       TcxImportDialogForm.LoadStyleRepositories
+ 0001:0000ADA8       TcxImportDialogForm.RadioButton1Click
+ 0001:0000ADC0       TcxImportDialogForm.RadioButton2Click
+ 0001:0000AAFC       TcxImportDialogForm.ShowStyleOptions
+ 0001:0000ADF4       TcxImportDialogForm.TabSheet2Show
+ 0001:0000AB2C       TcxImportDialogForm.UpdateComboBox
+ 0001:00008A34       TcxLookAndFeelControllerEditor.ExecuteVerb
+ 0001:00008B8C       TcxLookAndFeelControllerEditor.GetLookAndFeelController
+ 0001:00008AB0       TcxLookAndFeelControllerEditor.GetVerb
+ 0001:00008B74       TcxLookAndFeelControllerEditor.GetVerbCount
+ 0001:00005B3C       TcxNestedElementEventProperty.AllEqual
+ 0001:00005AE0       TcxNestedElementEventProperty.Create
+ 0001:00005BA4       TcxNestedElementEventProperty.Edit
+ 0001:00005C58       TcxNestedElementEventProperty.GetAttributes
+ 0001:00005C78       TcxNestedElementEventProperty.GetEditLimit
+ 0001:00005F84       TcxNestedElementEventProperty.GetFormMethodName
+ 0001:000061F0       TcxNestedElementEventProperty.GetInstance
+ 0001:00005C90       TcxNestedElementEventProperty.GetName
+ 0001:00006134       TcxNestedElementEventProperty.GetPersistentClassNames
+ 0001:000060D8       TcxNestedElementEventProperty.GetTrimmedEventName
+ 0001:00005CB4       TcxNestedElementEventProperty.GetValue
+ 0001:00005CF0       TcxNestedElementEventProperty.GetValues
+ 0001:00005E2C       TcxNestedElementEventProperty.SetValue
+ 0001:00005920       TcxNestedEventProperty.GetAttributes
+ 0001:0000593C       TcxNestedEventProperty.GetName
+ 0001:0000598C       TcxNestedEventProperty.GetProperties
+ 0001:000059B0       TcxNestedEventProperty.GetValue
+ 0001:000059D0       TcxNestedParentElementEventProperty.Create
+ 0001:00005A5C       TcxNestedParentElementEventProperty.GetAttributes
+ 0001:00005A34       TcxNestedParentElementEventProperty.GetInstance
+ 0001:00005ABC       TcxNestedParentElementEventProperty.GetName
+ 0001:00005A78       TcxNestedParentElementEventProperty.GetProperties
+ 0001:00005A9C       TcxNestedParentElementEventProperty.GetValue
+ 0001:00003358       TcxPredefinedStyleSheets.AddStyleSheet
+ 0001:0000326C       TcxPredefinedStyleSheets.Create
+ 0001:000032B8       TcxPredefinedStyleSheets.Destroy
+ 0001:000032F4       TcxPredefinedStyleSheets.GetStyleSheetsByClass
+ 0001:00003388       TcxPredefinedStyleSheetsList.Create
+ 0001:000034F8       TcxPredefinedStyleSheetsList.CurrentStyleSheet
+ 0001:00003548       TcxPredefinedStyleSheetsList.CurrentStyleSheetClass
+ 0001:00003474       TcxPredefinedStyleSheetsList.Destroy
+ 0001:00003594       TcxPredefinedStyleSheetsList.FillListBox
+ 0001:000038A8       TcxPredefinedStyleSheetsList.StyleSheetClassComboBoxClick
+ 0001:000038C0       TcxPredefinedStyleSheetsList.StyleSheetsListBoxClick
+ 0001:00003880       TcxPredefinedStyleSheetsList.UpdateButton
+ 0001:00008EE0       TcxPropertiesStoreComponentEditor.ExecuteVerb
+ 0001:000090D0       TcxPropertiesStoreComponentEditor.GetPropertiesStore
+ 0001:00008F88       TcxPropertiesStoreComponentEditor.GetVerb
+ 0001:000090B8       TcxPropertiesStoreComponentEditor.GetVerbCount
+ 0001:00008BB0       TcxStyleRepositoryComponentEditor.ExecuteVerb
+ 0001:00008CF4       TcxStyleRepositoryComponentEditor.GetStyleRepository
+ 0001:00008C18       TcxStyleRepositoryComponentEditor.GetVerb
+ 0001:00008CDC       TcxStyleRepositoryComponentEditor.GetVerbCount
+ 0001:000045B8       TcxStyleRepositoryEditor.AddStyleSheets
+ 0001:00004F98       TcxStyleRepositoryEditor.btCloseClick
+ 0001:00005130       TcxStyleRepositoryEditor.btnStyleSheetEditClick
+ 0001:00005298       TcxStyleRepositoryEditor.btnStyleSheetsLoadClick
+ 0001:00005374       TcxStyleRepositoryEditor.btnStyleSheetsPredefineClick
+ 0001:00005188       TcxStyleRepositoryEditor.btnStyleSheetsSaveClick
+ 0001:00004FB0       TcxStyleRepositoryEditor.btStyleAddClick
+ 0001:00004ED0       TcxStyleRepositoryEditor.btStyleDeleteClick
+ 0001:0000506C       TcxStyleRepositoryEditor.btStyleSheetAddClick
+ 0001:00004EF4       TcxStyleRepositoryEditor.btStyleSheetDeleteClick
+ 0001:00004DE4       TcxStyleRepositoryEditor.DeleteSelectedComponents
+ 0001:00004708       TcxStyleRepositoryEditor.DoAddStyleSheetMenuItemClick
+ 0001:000045A4       TcxStyleRepositoryEditor.DoItemsModified
+ 0001:000046A0       TcxStyleRepositoryEditor.DoStyleGetName
+ 0001:00004B48       TcxStyleRepositoryEditor.FindItemToSelect
+ 0001:00004528       TcxStyleRepositoryEditor.GetStyleRepository
+ 0001:000047C4       TcxStyleRepositoryEditor.InitAddStyleSheetMenu
+ 0001:00004570       TcxStyleRepositoryEditor.InitFormEditor
+ 0001:00004E88       TcxStyleRepositoryEditor.lbStylesClick
+ 0001:00004EAC       TcxStyleRepositoryEditor.lbStyleSheetsClick
+ 0001:000048E8       TcxStyleRepositoryEditor.ListBoxSelectComponents
+ 0001:000050E0       TcxStyleRepositoryEditor.miStyleSelectAllClick
+ 0001:00005108       TcxStyleRepositoryEditor.miStyleSheetSelectAllClick
+ 0001:00004F18       TcxStyleRepositoryEditor.SelectionsChanged
+ 0001:000049A4       TcxStyleRepositoryEditor.SelectItem
+ 0001:00004A1C       TcxStyleRepositoryEditor.UpdateButtons
+ 0001:00004550       TcxStyleRepositoryEditor.UpdateDesigner
+ 0001:00004C48       TcxStyleRepositoryEditor.UpdateItems
+ 0001:00008E0C       TcxStyleSheetComponentProperty.GetValues
+ 0001:00008DC8       TcxStyleSheetComponentProperty.StrProc
+ 0001:00003CA0       TfrmcxStyleSheetsLoad.Create
+ 0001:00003DE0       TfrmcxStyleSheetsLoad.CurrentStyleSheetClass
+ 0001:00003E84       TfrmcxStyleSheetsLoad.FormCreate
+ 0001:00003E38       TfrmcxStyleSheetsLoad.SetShowPreview
+ 0001:00007418       TfrmPropertiesStoreEditor.actGroupByComponentsExecute
+ 0001:00007468       TfrmPropertiesStoreEditor.actGroupByPropertiesExecute
+ 0001:00008020       TfrmPropertiesStoreEditor.BeginUpdate
+ 0001:000074E8       TfrmPropertiesStoreEditor.btnCancelClick
+ 0001:00007584       TfrmPropertiesStoreEditor.btnCheckAllClick
+ 0001:000081A8       TfrmPropertiesStoreEditor.btnInvertCheckingClick
+ 0001:000074B8       TfrmPropertiesStoreEditor.btnOKClick
+ 0001:00007ADC       TfrmPropertiesStoreEditor.btnResetClick
+ 0001:0000759C       TfrmPropertiesStoreEditor.btnUncheckAllClick
+ 0001:00007114       TfrmPropertiesStoreEditor.ChangeCheckState
+ 0001:000084AC       TfrmPropertiesStoreEditor.CheckAll
+ 0001:0000715C       TfrmPropertiesStoreEditor.CheckNode
+ 0001:00008298       TfrmPropertiesStoreEditor.edFindComponentKeyDown
+ 0001:00008040       TfrmPropertiesStoreEditor.EndUpdate
+ 0001:00008338       TfrmPropertiesStoreEditor.FindNode
+ 0001:000073FC       TfrmPropertiesStoreEditor.FormCreate
+ 0001:00007AC0       TfrmPropertiesStoreEditor.FormShow
+ 0001:00008120       TfrmPropertiesStoreEditor.InvertCheck
+ 0001:0000852C       TfrmPropertiesStoreEditor.InvertChecking
+ 0001:00008000       TfrmPropertiesStoreEditor.IsNodeChecked
+ 0001:00007F90       TfrmPropertiesStoreEditor.IsNodeFullChecked
+ 0001:000078E4       TfrmPropertiesStoreEditor.LoadFromPropertiesStore
+ 0001:00006F08       TfrmPropertiesStoreEditor.RefreshTree
+ 0001:00008574       TfrmPropertiesStoreEditor.Reset
+ 0001:00007EE0       TfrmPropertiesStoreEditor.SaveToPropertiesStore
+ 0001:00007008       TfrmPropertiesStoreEditor.SetFilter
+ 0001:000081C0       TfrmPropertiesStoreEditor.SetFindText
+ 0001:0000703C       TfrmPropertiesStoreEditor.SetGrouping
+ 0001:000072BC       TfrmPropertiesStoreEditor.SetOwnerComponent
+ 0001:00007354       TfrmPropertiesStoreEditor.TreeCustomDrawItem
+ 0001:00007324       TfrmPropertiesStoreEditor.TreeDeletion
+ 0001:00007500       TfrmPropertiesStoreEditor.TreeKeyDown
+ 0001:00008434       TfrmPropertiesStoreEditor.TreeMouseUp
+ 0001:000085C4       TfrmPropertiesStoreEditor.UncheckAll
+ 0001:000071E0       TfrmPropertiesStoreEditor.UncheckNode
+ 0001:00000210       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:00000218       TlsFree
+ 0001:00000220       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBF3000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:00000228       TlsSetValue
+ 0001:0000030C       UninitializeModule
+ 0001:00001778       UnlockListBox
+ 0001:00003234       UnregisterPredefinedStyleSheets
+ 0001:000016D0       UpdateDesignFormEditors
+ 0001:00000AB0       UrlMon
+ 0001:000006D8       Windows
+ 0001:00000AE8       WinInet
+ 0001:00000BA0       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBF3000       TlsLast
+ 0001:000001F8       FreeLibrary
+ 0001:00000200       LocalAlloc
+ 0001:00000208       LocalFree
+ 0001:00000210       TlsAlloc
+ 0001:00000218       TlsFree
+ 0001:00000220       TlsGetValue
+ 0001:00000228       TlsSetValue
+ 0001:00000230       AllocTlsBuffer
+ 0001:0000023C       GetTlsSize
+ 0001:00000244       InitThreadTLS
+ 0001:00000288       InitProcessTLS
+ 0001:000002B4       ExitThreadTLS
+ 0001:000002DC       ExitProcessTLS
+ 0001:00000300       InitializeModule
+ 0001:0000030C       UninitializeModule
+ 0001:00000330       @InitPkg
+ 0001:00000394       @PackageLoad
+ 0001:000003A0       @PackageUnload
+ 0001:000003AC       Finalization
+ 0001:000003DC       SysInit
+ 0001:00000654       Finalization
+ 0001:00000684       Messages
+ 0001:0000068C       RGB
+ 0001:000006A8       Finalization
+ 0001:000006D8       Windows
+ 0001:000007E0       Finalization
+ 0001:00000810       CommCtrl
+ 0001:000009A8       Finalization
+ 0001:000009D8       Imm
+ 0001:00000A48       Finalization
+ 0001:00000A78       ShlObj
+ 0001:00000A80       Finalization
+ 0001:00000AB0       UrlMon
+ 0001:00000AB8       Finalization
+ 0001:00000AE8       WinInet
+ 0001:00000AF0       Finalization
+ 0001:00000B20       RegStr
+ 0001:00000B28       Finalization
+ 0001:00000B58       ShellAPI
+ 0001:00000B70       Finalization
+ 0001:00000BA0       WinSpool
+ 0001:00000BE0       Finalization
+ 0001:00000C10       CommDlg
+ 0001:00000C18       Finalization
+ 0001:00000C48       Dlgs
+ 0001:00000DC0       Finalization
+ 0001:00000DF0       RichEdit
+ 0001:00001574       ShowFormEditorClass
+ 0001:000016D0       UpdateDesignFormEditors
+ 0001:00001740       LockListBox
+ 0001:00001778       UnlockListBox
+ 0001:0000179C       ListBoxSetItemIndex
+ 0001:000017F8       ListBoxSetSelected
+ 0001:00001868       ListBoxRestoreSelection
+ 0001:0000196C       ListBoxSaveSelection
+ 0001:00001A94       ListBoxRestorePos
+ 0001:00001B08       ListBoxSavePos
+ 0001:00001B38       ListBoxDeleteSelection
+ 0001:00001C00       ListBoxGetSelection
+ 0001:00001C60       ListBoxLoadCollection
+ 0001:00001D90       ListBoxSelectByObject
+ 0001:00001DC8       ListBoxSyncSelection
+ 0001:00001EB8       ListBoxClearSelection
+ 0001:00001F0C       ListBoxSelectAll
+ 0001:00001F88       ListBoxMoveItems
+ 0001:000020B0       ListBoxMoveUpItems
+ 0001:00002138       ListBoxMoveDownItems
+ 0001:000021CC       ListBoxDragOver
+ 0001:000022D0       ListBoxDragDrop
+ 0001:00002320       ListBoxEndDrag
+ 0001:0000236C       CrunchFieldName
+ 0001:000023F8       GenerateName
+ 0001:00002548       IsUnique
+ 0001:000025B8       CreateUniqueName
+ 0001:00002678       TcxDesignWindow.BeginUpdate
+ 0001:0000268C       TcxDesignWindow.CreateDesignerSelectionList
+ 0001:000026A4       TcxDesignWindow.EndUpdate
+ 0001:000026CC       TcxDesignWindow.GetBaseRegKey
+ 0001:00002780       TcxDesignWindow.GetSelectionList
+ 0001:00002848       TcxDesignWindow.SelectionChanged
+ 0001:00002884       TcxDesignWindow.SelectionsChanged
+ 0001:00002894       TcxDesignWindow.SetSelectionList
+ 0001:00002948       TcxDesignWindow.UpdateSelection
+ 0001:000029E0       TcxDesignWindow.Activated
+ 0001:000029EC       TcxDesignWindow.UniqueName
+ 0001:00002A08       TcxDesignFormEditor.DesignerClosed
+ 0001:00002A44       TcxDesignFormEditor.DoItemsModified
+ 0001:00002A50       TcxDesignFormEditor.ItemDeleted
+ 0001:00002AAC       TcxDesignFormEditor.ItemsModified
+ 0001:00002AF8       TcxDesignFormEditor.SelectComponents
+ 0001:00002B6C       TcxDesignFormEditor.CloseEditor
+ 0001:00002B94       TcxDesignFormEditor.InitFormEditor
+ 0001:00002BA8       TcxDesignFormEditor.UpdateContent
+ 0001:00002BB4       TcxDesignFormEditor.UpdateCaption
+ 0001:00002C6C       TcxDesignFormEditor.FormCreate
+ 0001:00002C94       TcxDesignFormEditor.FormClose
+ 0001:00002CB0       TcxDesignFormEditor.FormDestroy
+ 0001:00002CD8       Finalization
+ 0001:00002D14       cxDesignWindows
+ 0001:000031F0       RegisterPredefinedStyleSheets
+ 0001:00003234       UnregisterPredefinedStyleSheets
+ 0001:0000326C       TcxPredefinedStyleSheets.Create
+ 0001:000032B8       TcxPredefinedStyleSheets.Destroy
+ 0001:000032F4       TcxPredefinedStyleSheets.GetStyleSheetsByClass
+ 0001:00003358       TcxPredefinedStyleSheets.AddStyleSheet
+ 0001:00003388       TcxPredefinedStyleSheetsList.Create
+ 0001:00003474       TcxPredefinedStyleSheetsList.Destroy
+ 0001:000034F8       TcxPredefinedStyleSheetsList.CurrentStyleSheet
+ 0001:00003548       TcxPredefinedStyleSheetsList.CurrentStyleSheetClass
+ 0001:00003594       TcxPredefinedStyleSheetsList.FillListBox
+ 0001:00003880       TcxPredefinedStyleSheetsList.UpdateButton
+ 0001:000038A8       TcxPredefinedStyleSheetsList.StyleSheetClassComboBoxClick
+ 0001:000038C0       TcxPredefinedStyleSheetsList.StyleSheetsListBoxClick
+ 0001:000038F8       SelectAllItems
+ 0001:00003914       ShowLoadStyleSheetsFromIniFile
+ 0001:00003AD4       CreateStyleSheetByPredefine
+ 0001:00003B8C       ShowLoadStyleSheetsFromPreDefineStyles
+ 0001:00003CA0       TfrmcxStyleSheetsLoad.Create
+ 0001:00003DE0       TfrmcxStyleSheetsLoad.CurrentStyleSheetClass
+ 0001:00003E38       TfrmcxStyleSheetsLoad.SetShowPreview
+ 0001:00003E84       TfrmcxStyleSheetsLoad.FormCreate
+ 0001:00003EC8       Finalization
+ 0001:00003EF8       cxStyleSheetsLoad
+ 0001:000044D4       ShowStyleRepositoryEditor
+ 0001:00004528       TcxStyleRepositoryEditor.GetStyleRepository
+ 0001:00004550       TcxStyleRepositoryEditor.UpdateDesigner
+ 0001:00004570       TcxStyleRepositoryEditor.InitFormEditor
+ 0001:000045A4       TcxStyleRepositoryEditor.DoItemsModified
+ 0001:000045B8       TcxStyleRepositoryEditor.AddStyleSheets
+ 0001:000046A0       TcxStyleRepositoryEditor.DoStyleGetName
+ 0001:00004708       TcxStyleRepositoryEditor.DoAddStyleSheetMenuItemClick
+ 0001:000047C4       TcxStyleRepositoryEditor.InitAddStyleSheetMenu
+ 0001:000048E8       TcxStyleRepositoryEditor.ListBoxSelectComponents
+ 0001:000049A4       TcxStyleRepositoryEditor.SelectItem
+ 0001:00004A1C       TcxStyleRepositoryEditor.UpdateButtons
+ 0001:00004B48       TcxStyleRepositoryEditor.FindItemToSelect
+ 0001:00004C48       TcxStyleRepositoryEditor.UpdateItems
+ 0001:00004DE4       TcxStyleRepositoryEditor.DeleteSelectedComponents
+ 0001:00004E88       TcxStyleRepositoryEditor.lbStylesClick
+ 0001:00004EAC       TcxStyleRepositoryEditor.lbStyleSheetsClick
+ 0001:00004ED0       TcxStyleRepositoryEditor.btStyleDeleteClick
+ 0001:00004EF4       TcxStyleRepositoryEditor.btStyleSheetDeleteClick
+ 0001:00004F18       TcxStyleRepositoryEditor.SelectionsChanged
+ 0001:00004F98       TcxStyleRepositoryEditor.btCloseClick
+ 0001:00004FB0       TcxStyleRepositoryEditor.btStyleAddClick
+ 0001:0000506C       TcxStyleRepositoryEditor.btStyleSheetAddClick
+ 0001:000050E0       TcxStyleRepositoryEditor.miStyleSelectAllClick
+ 0001:00005108       TcxStyleRepositoryEditor.miStyleSheetSelectAllClick
+ 0001:00005130       TcxStyleRepositoryEditor.btnStyleSheetEditClick
+ 0001:00005188       TcxStyleRepositoryEditor.btnStyleSheetsSaveClick
+ 0001:00005298       TcxStyleRepositoryEditor.btnStyleSheetsLoadClick
+ 0001:00005374       TcxStyleRepositoryEditor.btnStyleSheetsPredefineClick
+ 0001:000053F0       Finalization
+ 0001:00005420       cxStyleRepositoryEditor
+ 0001:000056E8       cxNestedEventProperty_GetAttributes
+ 0001:00005704       cxNestedEventProperty_GetProperties
+ 0001:00005868       cxNestedEventProperty_GetValue
+ 0001:00005920       TcxNestedEventProperty.GetAttributes
+ 0001:0000593C       TcxNestedEventProperty.GetName
+ 0001:0000598C       TcxNestedEventProperty.GetProperties
+ 0001:000059B0       TcxNestedEventProperty.GetValue
+ 0001:000059D0       TcxNestedParentElementEventProperty.Create
+ 0001:00005A34       TcxNestedParentElementEventProperty.GetInstance
+ 0001:00005A5C       TcxNestedParentElementEventProperty.GetAttributes
+ 0001:00005A78       TcxNestedParentElementEventProperty.GetProperties
+ 0001:00005A9C       TcxNestedParentElementEventProperty.GetValue
+ 0001:00005ABC       TcxNestedParentElementEventProperty.GetName
+ 0001:00005AE0       TcxNestedElementEventProperty.Create
+ 0001:00005B3C       TcxNestedElementEventProperty.AllEqual
+ 0001:00005BA4       TcxNestedElementEventProperty.Edit
+ 0001:00005C58       TcxNestedElementEventProperty.GetAttributes
+ 0001:00005C78       TcxNestedElementEventProperty.GetEditLimit
+ 0001:00005C90       TcxNestedElementEventProperty.GetName
+ 0001:00005CB4       TcxNestedElementEventProperty.GetValue
+ 0001:00005CF0       TcxNestedElementEventProperty.GetValues
+ 0001:00005D20       CheckChainCall
+ 0001:00005E2C       TcxNestedElementEventProperty.SetValue
+ 0001:00005F84       TcxNestedElementEventProperty.GetFormMethodName
+ 0001:000060D8       TcxNestedElementEventProperty.GetTrimmedEventName
+ 0001:00006134       TcxNestedElementEventProperty.GetPersistentClassNames
+ 0001:000061F0       TcxNestedElementEventProperty.GetInstance
+ 0001:0000624C       Finalization
+ 0001:0000627C       cxPropEditors
+ 0001:0000697C       ShowPropertiesStoreEditor
+ 0001:00006A30       AddPropertyNode
+ 0001:00006B3C       AddPersistent
+ 0001:00006F08       TfrmPropertiesStoreEditor.RefreshTree
+ 0001:00007008       TfrmPropertiesStoreEditor.SetFilter
+ 0001:0000703C       TfrmPropertiesStoreEditor.SetGrouping
+ 0001:00007114       TfrmPropertiesStoreEditor.ChangeCheckState
+ 0001:0000715C       TfrmPropertiesStoreEditor.CheckNode
+ 0001:000071E0       TfrmPropertiesStoreEditor.UncheckNode
+ 0001:000072BC       TfrmPropertiesStoreEditor.SetOwnerComponent
+ 0001:00007324       TfrmPropertiesStoreEditor.TreeDeletion
+ 0001:00007354       TfrmPropertiesStoreEditor.TreeCustomDrawItem
+ 0001:000073FC       TfrmPropertiesStoreEditor.FormCreate
+ 0001:00007418       TfrmPropertiesStoreEditor.actGroupByComponentsExecute
+ 0001:00007468       TfrmPropertiesStoreEditor.actGroupByPropertiesExecute
+ 0001:000074B8       TfrmPropertiesStoreEditor.btnOKClick
+ 0001:000074E8       TfrmPropertiesStoreEditor.btnCancelClick
+ 0001:00007500       TfrmPropertiesStoreEditor.TreeKeyDown
+ 0001:00007584       TfrmPropertiesStoreEditor.btnCheckAllClick
+ 0001:0000759C       TfrmPropertiesStoreEditor.btnUncheckAllClick
+ 0001:000075B4       ExtractName
+ 0001:00007634       GetPropertyNode
+ 0001:00007730       GetPersistentNode
+ 0001:000077A4       GetPersistentNodeByProperty
+ 0001:000078E4       TfrmPropertiesStoreEditor.LoadFromPropertiesStore
+ 0001:00007AC0       TfrmPropertiesStoreEditor.FormShow
+ 0001:00007ADC       TfrmPropertiesStoreEditor.btnResetClick
+ 0001:00007AF4       SaveComponentProperties
+ 0001:00007C24       SaveComponent
+ 0001:00007D2C       GetPropertiesStoreComponent
+ 0001:00007DC4       SaveComponentByProperty
+ 0001:00007EE0       TfrmPropertiesStoreEditor.SaveToPropertiesStore
+ 0001:00007F90       TfrmPropertiesStoreEditor.IsNodeFullChecked
+ 0001:00008000       TfrmPropertiesStoreEditor.IsNodeChecked
+ 0001:00008020       TfrmPropertiesStoreEditor.BeginUpdate
+ 0001:00008040       TfrmPropertiesStoreEditor.EndUpdate
+ 0001:00008060       InvertCheckNode
+ 0001:00008120       TfrmPropertiesStoreEditor.InvertCheck
+ 0001:000081A8       TfrmPropertiesStoreEditor.btnInvertCheckingClick
+ 0001:000081C0       TfrmPropertiesStoreEditor.SetFindText
+ 0001:00008298       TfrmPropertiesStoreEditor.edFindComponentKeyDown
+ 0001:00008338       TfrmPropertiesStoreEditor.FindNode
+ 0001:00008434       TfrmPropertiesStoreEditor.TreeMouseUp
+ 0001:000084AC       TfrmPropertiesStoreEditor.CheckAll
+ 0001:0000852C       TfrmPropertiesStoreEditor.InvertChecking
+ 0001:00008574       TfrmPropertiesStoreEditor.Reset
+ 0001:000085C4       TfrmPropertiesStoreEditor.UncheckAll
+ 0001:00008650       Finalization
+ 0001:00008680       cxPropertiesStoreEditor
+ 0001:00008A34       TcxLookAndFeelControllerEditor.ExecuteVerb
+ 0001:00008AB0       TcxLookAndFeelControllerEditor.GetVerb
+ 0001:00008B74       TcxLookAndFeelControllerEditor.GetVerbCount
+ 0001:00008B8C       TcxLookAndFeelControllerEditor.GetLookAndFeelController
+ 0001:00008BB0       TcxStyleRepositoryComponentEditor.ExecuteVerb
+ 0001:00008C18       TcxStyleRepositoryComponentEditor.GetVerb
+ 0001:00008CDC       TcxStyleRepositoryComponentEditor.GetVerbCount
+ 0001:00008CF4       TcxStyleRepositoryComponentEditor.GetStyleRepository
+ 0001:00008DC8       TcxStyleSheetComponentProperty.StrProc
+ 0001:00008E0C       TcxStyleSheetComponentProperty.GetValues
+ 0001:00008E4C       DsgnStoreTo
+ 0001:00008E98       DsgnRestoreFrom
+ 0001:00008EE0       TcxPropertiesStoreComponentEditor.ExecuteVerb
+ 0001:00008F88       TcxPropertiesStoreComponentEditor.GetVerb
+ 0001:000090B8       TcxPropertiesStoreComponentEditor.GetVerbCount
+ 0001:000090D0       TcxPropertiesStoreComponentEditor.GetPropertiesStore
+ 0001:000090F4       TcxContainerStyleProperty.GetProperties
+ 0001:00009120       TcxContainerStyleProperty.GetPropProc
+ 0001:000091DC       TcxContainerStyleAssignedValuesProperty.GetProperties
+ 0001:000093B0       TcxContainerStyleAssignedValuesProperty.GetValue
+ 0001:000093E4       TcxContainerStyleAssignedValuesElementProperty.GetName
+ 0001:00009418       Register
+ 0001:00009590       Finalization
+ 0001:000095C0       cxLibraryReg
+ 0001:000097EC       ConverterFactory
+ 0001:00009840       TcxCustomConverterWithStyles.CreateStyleItem
+ 0001:00009904       TcxCustomConverterWithStyles.DoImport
+ 0001:0000995C       TcxCustomConverterWithStyles.DoImportStyles
+ 0001:00009968       TcxCustomConverterWithStyles.GetStyleRepository
+ 0001:000099C8       CreateConverterFactories
+ 0001:000099E0       FreeConverterFactories
+ 0001:00009A28       TcxConverterFactory.Create
+ 0001:00009ACC       TcxConverterFactory.Destroy
+ 0001:00009B44       TcxConverterFactory.Instance
+ 0001:00009C20       TcxConverterFactory.RegisterConverter
+ 0001:00009C78       TcxConverterFactory.UnregisterConverter
+ 0001:00009CC4       TcxConverterFactory.CreateInstance
+ 0001:00009D10       TcxConverterFactory.GetCount
+ 0001:00009D2C       TcxConverterFactory.GetItems
+ 0001:00009D60       TcxConverterFactory.IndexOf
+ 0001:00009DF4       Finalization
+ 0001:00009E2C       cxConverterFactory
+ 0001:0000A1D8       ShowImportDialog
+ 0001:0000A2A0       TcxImportDialogForm.Button2Click
+ 0001:0000A2B8       TcxImportDialogForm.Button3Click
+ 0001:0000A2F0       TcxImportDialogForm.GetConverterClass
+ 0001:0000A37C       TcxImportDialogForm.GetConverterName
+ 0001:0000A40C       TcxImportDialogForm.InitializeConverter
+ 0001:0000A41C       TcxImportDialogForm.InitializeOptions
+ 0001:0000A430       TcxImportDialogForm.DisableStylesOptions
+ 0001:0000A4A0       TcxImportDialogForm.DoImport
+ 0001:0000A6BC       TcxImportDialogForm.EnableStylesOptions
+ 0001:0000A814       TcxImportDialogForm.GetConverterIndex
+ 0001:0000A980       TcxImportDialogForm.IsParent
+ 0001:0000AA24       TcxImportDialogForm.LoadComponent
+ 0001:0000AA78       TcxImportDialogForm.LoadStyleRepositories
+ 0001:0000AAFC       TcxImportDialogForm.ShowStyleOptions
+ 0001:0000AB2C       TcxImportDialogForm.UpdateComboBox
+ 0001:0000AC48       TcxImportDialogForm.FormShow
+ 0001:0000AD0C       TcxImportDialogForm.ListBox1Click
+ 0001:0000AD40       TcxImportDialogForm.Button1Click
+ 0001:0000AD58       TcxImportDialogForm.ListBox1DblClick
+ 0001:0000AD70       TcxImportDialogForm.cbImportStylesClick
+ 0001:0000ADA8       TcxImportDialogForm.RadioButton1Click
+ 0001:0000ADC0       TcxImportDialogForm.RadioButton2Click
+ 0001:0000ADD8       TcxImportDialogForm.FormCreate
+ 0001:0000ADF4       TcxImportDialogForm.TabSheet2Show
+ 0001:0000AE0C       Finalization
+ 0001:0000AE3C       cxImportDialog
+ 0001:0000AE44       Register
+ 0001:0000AEE4       Finalization
+ 0001:0000AF14       cxClassesReg
+ 0001:0000B26C       @GetPackageInfoTable
+ 0001:0000B274       @PackageLoad
+ 0001:0000B280       @PackageUnload
+ 0001:0000B28C       dclcxLibraryVCLD6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       FPredefinedStyleSheetsList
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .1
+ 0002:0000101C       .3
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       .3
+ 0002:00001050       Editors
+ 0002:00001054       .4
+ 0002:00001058       .2
+ 0002:0000105C       .4
+ 0002:00001060       .2
+ 0002:00001064       .1
+ 0002:00001068       .3
+ 0002:0000106C       ConverterFactories
+ 0002:00001070       cxImportDialogForm
+ 0002:00001074       .2
+ 0002:00001078       .1
+
+
+Bound resource files
+
+cxDesignWindows.dfm
+cxStyleSheetsLoad.dfm
+cxStyleRepositoryEditor.dfm
+cxPropertiesStoreEditor.dfm
+cxImportDialog.dfm
+dclcxLibraryVCLD6.res
+cxLibraryReg.dcr
+dclcxLibraryVCLD6.drf
+
+
+Program entry point at 0001:0000B28C

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="TextLibrary" Namespace="TextLibrary" UID="{343661AE-289B-4787-8221-760857C322FC}" Version="3.0">
+<Services>
+<Service Name="BasicTextService" UID="{A4D8F27E-ED8E-4C79-A12C-4999395BEE4E}">
+<Interfaces>
+<Interface Name="Default" UID="{9B56B7AE-0517-4981-BB3B-D3E130C0692D}">
+<Operations>
+<Operation Name="Echo" UID="{EB1DF0A2-714D-4A49-AB7E-39152FC23AB0}">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+<Parameter Name="text" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetName" UID="{D37031C6-B30B-4DF5-8B0A-BFDF627687CD}">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

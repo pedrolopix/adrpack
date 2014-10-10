@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{CBF5C10B-75EE-42AE-A72B-382BF722D4B6}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="COMClient.exe">COMClient.bdsproj</Projects>
+      <Projects Name="MegaDemoServer.exe">..\MegaDemo\MegaDemoServer.bdsproj</Projects>
+      <Projects Name="Targets">COMClient.exe MegaDemoServer.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

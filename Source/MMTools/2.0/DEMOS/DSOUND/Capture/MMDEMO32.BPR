@@ -1,0 +1,192 @@
+# ---------------------------------------------------------------------------
+!if !$d(BCB)
+BCB = $(MAKEDIR)\..
+!endif
+
+# ---------------------------------------------------------------------------
+# IDE-ABSCHNITT
+# ---------------------------------------------------------------------------
+# Der folgende Abschnitt der Make-Datei des Projekts wird von der IDE des
+# BCB verwaltet. Es wird empfohlen, zum Ändern von Werten, die sich in
+# diesem Abschnitt befinden, die IDE zu benutzen.
+# ---------------------------------------------------------------------------
+
+VERSION = BCB.03
+# ---------------------------------------------------------------------------
+PROJECT = MMDemo32.exe
+OBJFILES = Main.obj MMDemo32.obj
+RESFILES = MMDemo32.res
+DEFFILE =
+RESDEPEN = $(RESFILES) Main.dfm
+LIBFILES =
+LIBRARIES = vclx35.lib VCL35.lib
+SPARELIBS = VCL35.lib vclx35.lib
+PACKAGES = vcl35.bpi VCLX35.bpi
+# ---------------------------------------------------------------------------
+PATHCPP = .;
+PATHASM = .;
+PATHPAS = .;
+PATHRC = .;
+DEBUGLIBPATH = $(BCB)\lib\debug
+RELEASELIBPATH = $(BCB)\lib\release
+# ---------------------------------------------------------------------------
+CFLAG1 = -O2 -Hc -w- -Ve -k- -vi -c -b- -w-par -w-inl -Vx
+CFLAG2 = -D_RTLDLL \
+  -I$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi; \
+  -H=$(BCB)\lib\vcl35.csm
+CFLAG3 = -Tkh30000 -5
+PFLAGS = -D_RTLDLL \
+  -U$(BCB)\lib\obj;$(BCB)\lib;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi;$(RELEASELIBPATH) \
+  -I$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi; \
+  -$L- -$D- -v -JPHN -M
+RFLAGS = -D_RTLDLL \
+  -i$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi;
+AFLAGS = /i$(BCB)\include /i$(BCB)\include\vcl /ie:\mmtools /ie:\mmtools\wave \
+  /ie:\mmtools\visual /ie:\mmtools\mpeg /ie:\mmtools\filters /ie:\mmtools\effects \
+  /ie:\mmtools\dsound /ie:\mmtools\hdrecord /ie:\mmtools\cdrom \
+  /ie:\mmtools\design /ie:\mmtools\mixer /ie:\mmtools\avi /d_RTLDLL /mx /w2 /zd
+LFLAGS = -L$(BCB)\lib\obj;$(BCB)\lib;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi;$(RELEASELIBPATH) \
+  -D"Multimedia Tools" -aa -Tpe -x -Gn -Gl -Gi
+IFLAGS =
+# ---------------------------------------------------------------------------
+ALLOBJ = c0w32.obj sysinit.obj $(OBJFILES)
+ALLRES = $(RESFILES)
+ALLLIB = $(LIBFILES) $(LIBRARIES) import32.lib cp32mti.lib
+# ---------------------------------------------------------------------------
+!ifdef IDEOPTIONS
+
+[Version Info]
+IncludeVerInfo=0
+AutoIncBuild=0
+MajorVer=1
+MinorVer=0
+Release=0
+Build=0
+Debug=0
+PreRelease=0
+Special=0
+Private=0
+DLL=0
+Locale=1031
+CodePage=1252
+
+[Version Info Keys]
+CompanyName=
+FileDescription=
+FileVersion=1.0.0.0
+InternalName=
+LegalCopyright=
+LegalTrademarks=
+OriginalFilename=
+ProductName=
+ProductVersion=1.0.0.0
+Comments=
+
+[HistoryLists\hlIncludePath]
+Count=6
+Item0=$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi;
+Item1=$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\design;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\effects;e:\mmtools\filters;e:\mmtools\cdreader;e:\mmtools\mixer;e:\mmtools\hdrecord;e:\mmtools\dsound;e:\mmtools\avi;e:\mmtools\pcxcard
+Item2=$(BCB)\include;$(BCB)\include\vcl;
+Item3=$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;e:\mmtools\design;
+Item4=$(BCB)\include;$(BCB)\include\vcl;e:\mmtools;e:\mmtools\wave;
+Item5=$(BCB)\include;$(BCB)\include\vcl
+
+[HistoryLists\hlLibraryPath]
+Count=2
+Item0=$(BCB)\lib\obj;$(BCB)\lib;e:\mmtools;e:\mmtools\wave;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\filters;e:\mmtools\effects;e:\mmtools\dsound;e:\mmtools\hdrecord;e:\mmtools\cdrom;e:\mmtools\design;e:\mmtools\mixer;e:\mmtools\avi
+Item1=;$(BCB)\lib\obj;$(BCB)\lib;e:\mmtools;e:\mmtools\wave;e:\mmtools\design;e:\mmtools\visual;e:\mmtools\mpeg;e:\mmtools\effects;e:\mmtools\filters;e:\mmtools\cdreader;e:\mmtools\mixer;e:\mmtools\hdrecord;e:\mmtools\dsound;e:\mmtools\avi;e:\mmtools\pcxcard
+
+[HistoryLists\hlDebugSourcePath]
+Count=1
+Item0=$(BCB)\source\vcl
+
+[HistoryLists\hlConditionals]
+Count=4
+Item0=_RTLDLL
+Item1=_RTLDLL;USEPACKAGES
+Item2=_RTLDLL;
+Item3=USEPACKAGES
+
+[Debugging]
+DebugSourceDirs=$(BCB)\source\vcl
+
+[Parameters]
+RunParams=
+HostApplication=
+
+!endif
+
+# ---------------------------------------------------------------------------
+# MAKE-ABSCHNITT
+# ---------------------------------------------------------------------------
+# Dieser Abschnitt der Projektdatei wird nicht von der IDE des BCB verwendet. Er wird
+# beim Erstellen des Projekts durch das Programm MAKE von der Befehlszeile aus benutzt.
+# ---------------------------------------------------------------------------
+
+.autodepend
+# ---------------------------------------------------------------------------
+!if !$d(BCC32)
+BCC32 = bcc32
+!endif
+
+!if !$d(DCC32)
+DCC32 = dcc32
+!endif
+
+!if !$d(TASM32)
+TASM32 = tasm32
+!endif
+
+!if !$d(LINKER)
+LINKER = ilink32
+!endif
+
+!if !$d(BRCC32)
+BRCC32 = brcc32
+!endif
+# ---------------------------------------------------------------------------
+!if $d(PATHCPP)
+.PATH.CPP = $(PATHCPP)
+.PATH.C   = $(PATHCPP)
+!endif
+
+!if $d(PATHPAS)
+.PATH.PAS = $(PATHPAS)
+!endif
+
+!if $d(PATHASM)
+.PATH.ASM = $(PATHASM)
+!endif
+
+!if $d(PATHRC)
+.PATH.RC  = $(PATHRC)
+!endif
+# ---------------------------------------------------------------------------
+$(PROJECT): $(OBJFILES) $(RESDEPEN) $(DEFFILE)
+    $(BCB)\BIN\$(LINKER) @&&!
+    $(LFLAGS) +
+    $(ALLOBJ), +
+    $(PROJECT),, +
+    $(ALLLIB), +
+    $(DEFFILE), +
+    $(ALLRES)
+!
+# ---------------------------------------------------------------------------
+.pas.hpp:
+    $(BCB)\BIN\$(DCC32) $(PFLAGS) {$< }
+
+.pas.obj:
+    $(BCB)\BIN\$(DCC32) $(PFLAGS) {$< }
+
+.cpp.obj:
+    $(BCB)\BIN\$(BCC32) $(CFLAG1) $(CFLAG2) $(CFLAG3) -n$(@D) {$< }
+
+.c.obj:
+    $(BCB)\BIN\$(BCC32) $(CFLAG1) $(CFLAG2) $(CFLAG3) -n$(@D) {$< }
+
+.asm.obj:
+    $(BCB)\BIN\$(TASM32) $(AFLAGS) $<, $@
+
+.rc.res:
+    $(BCB)\BIN\$(BRCC32) $(RFLAGS) -fo$@ $<
+# ---------------------------------------------------------------------------

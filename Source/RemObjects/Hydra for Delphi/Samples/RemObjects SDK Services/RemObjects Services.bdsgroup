@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{FD9D93D9-AE3D-484C-9785-7713AF39CF43}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="HydraServices.dll">HydraServices.bdsproj</Projects>
+      <Projects Name="ModularServer.exe">ModularServer.bdsproj</Projects>
+      <Projects Name="ModularServerClient.exe">ModularServerClient.bdsproj</Projects>
+      <Projects Name="HydraServicesSecond.dll">HydraServicesSecond.bdsproj</Projects>
+      <Projects Name="Targets">HydraServices.dll ModularServer.exe ModularServerClient.exe HydraServicesSecond.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

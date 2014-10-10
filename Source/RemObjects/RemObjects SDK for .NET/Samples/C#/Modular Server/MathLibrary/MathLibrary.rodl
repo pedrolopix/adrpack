@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="MathLibrary" Namespace="MathLibrary" UID="{348EACEF-A455-4DF1-8F49-0F45FE85CE3C}" Version="3.0">
+<Services>
+<Service Name="BasicMathService" UID="{FAB7B567-9999-4F52-AF66-7B555EBF38AA}">
+<Interfaces>
+<Interface Name="Default" UID="{098B7718-6BD6-4E49-A340-A9E840C1E40C}">
+<Operations>
+<Operation Name="Add" UID="{850F758C-62C3-4254-8E3A-C979AE5BF6C5}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Substract" UID="{F610B64B-072F-443D-B245-45CA4BE5A0CB}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Multiply" UID="{C9CFD8E6-B32D-49BD-A2A8-C4D457A93627}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

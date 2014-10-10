@@ -1,0 +1,66 @@
+<Library Name="ChatLibrary" UID="{EBA4557B-CD8A-4434-B34F-1954640CE0A0}" Version="3.0">
+<Services>
+<Service Name="ChatService" UID="{D5119BFB-E2ED-4BF2-A9EA-ABB7132F7299}">
+<Interfaces>
+<Interface Name="Default" UID="{4E76E8C1-2A7E-49F6-A98E-6651ACE844F8}">
+<Operations>
+<Operation Name="Enter" UID="{8D1874EC-CEC3-4C5C-AAEA-9F9B942546E6}">
+<Parameters>
+<Parameter Name="aUsername" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="aPassword" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Leave" UID="{E54722F1-7813-43DC-A05F-E3B6606E1A60}">
+<Parameters>
+</Parameters>
+</Operation>
+<Operation Name="SendMessage" UID="{A763BC35-6701-4B02-BC7D-EE45E2F6A2DA}">
+<Parameters>
+<Parameter Name="aMessage" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<EventSinks>
+<EventSink Name="ChatEvents" UID="{8483CE66-28B6-43F7-AC96-5691931E0382}">
+<Interfaces>
+<Interface Name="Default" UID="{DFC05CF6-9746-4A33-82F6-C09AE25799C7}">
+<Operations>
+<Operation Name="OnUserEntered" UID="{B6A6BE9C-A069-4E13-80E2-C7F6463D4852}">
+<Parameters>
+<Parameter Name="aUser" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="OnUserLeft" UID="{209A700B-6770-412F-9D69-A8D4415F0F45}">
+<Parameters>
+<Parameter Name="aUser" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="OnMessage" UID="{97F5B66F-0B67-476F-AB31-2E96417A9AC6}">
+<Parameters>
+<Parameter Name="aFrom" DataType="String" Flag="In">
+</Parameter>
+<Parameter Name="aMessage" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</EventSink>
+</EventSinks>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

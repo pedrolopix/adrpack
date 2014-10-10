@@ -1,0 +1,35 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right"
+>
+		<p class="H1">RO Client Example
+		</p>
+		<p>
+			This example shows how to use the component&nbsp;THYROModuleManager and 
+			contains a client for the standard RemObjects MegaDemo application. Make sure 
+			to <STRONG>start the RemObjects MegaDemo server before running this application</STRONG>.
+		</p>
+		<P>THYROModuleManager is a descendant of THYModuleManager and adds 3 properties to 
+			it: ClientID, ROMessage and ROChannel.
+		</P>
+		<P>These properties can be used inside client-side plugins to retrieve RemObjects 
+			connection information from the host application.</P>
+		<p class="H2">Things to look at in fHostForm.pas</p>
+		<UL>
+			<LI>
+				Notice how the component ROModuleManager is connected to the RemObjects 
+				channels</LI></UL>
+		<p class="H2">Things to look at in ROPlugin.dll</p>
+		<P>This Hydra module contains a RemObjects-aware visual plugin. When the module is 
+			loaded, the RemObjects connection information is read by the module controller 
+			inside its OnSetHost event handler. This information is then assigned to the 
+			module controller's remote service component, which is then used by the visual 
+			plugin form.</P>
+		<P>Module controllers can act as repositories for components required by all the 
+			plugins in a Hydra module.</P>
+		<P>The event OnSetHost is also available inside plugins.</P>
+	</body>
+</html>

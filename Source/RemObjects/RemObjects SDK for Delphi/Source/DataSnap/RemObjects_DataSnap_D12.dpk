@@ -1,0 +1,52 @@
+package RemObjects_DataSnap_D12;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - DataSnap Integration Pack'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE REMOBJECTS_DESIGNTIME}
+
+requires
+  rtl,
+  designide,
+  dsnap,
+  vcl,
+  inet,
+  RemObjects_Core_D12;
+
+contains
+  uRODataSnapConnection in 'uRODataSnapConnection.pas',
+  RemObjects_DataSnap_Reg in 'RemObjects_DataSnap_Reg.pas',
+  uRODataSnap_Async in 'uRODataSnap_Async.pas',
+  uRODataSnap_Intf in 'uRODataSnap_Intf.pas',
+  uRODataSnap_Invk in 'uRODataSnap_Invk.pas',
+  uRODataSnapBaseAppServer in 'uRODataSnapBaseAppServer.pas',
+  uRODataSnapProviderManager in 'uRODataSnapProviderManager.pas',
+  uRODataSnapProviderPublisher in 'uRODataSnapProviderPublisher.pas',
+  uRODataSnapModule in 'uRODataSnapModule.pas',
+  uRODataSnapNewServerModuleWizard in 'uRODataSnapNewServerModuleWizard.pas',
+  uRODataSnapPublishedProvidersCollection in 'uRODataSnapPublishedProvidersCollection.pas',
+  uRODataSnapRes in 'uRODataSnapRes.pas';
+
+end.

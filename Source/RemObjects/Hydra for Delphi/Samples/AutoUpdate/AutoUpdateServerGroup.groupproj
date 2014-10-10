@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{8d1497ef-e6ee-41e4-ac94-3e5ab0c7df87}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="AutoUpdateClient">
+    <MSBuild Projects="AutoUpdateClient.dproj" Targets="" />
+  </Target>
+  <Target Name="AutoUpdateClient:Clean">
+    <MSBuild Projects="AutoUpdateClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AutoUpdateClient:Make">
+    <MSBuild Projects="AutoUpdateClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="AutoUpdateServerTest">
+    <MSBuild Projects="AutoUpdateServerTest.dproj" Targets="" />
+  </Target>
+  <Target Name="AutoUpdateServerTest:Clean">
+    <MSBuild Projects="AutoUpdateServerTest.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AutoUpdateServerTest:Make">
+    <MSBuild Projects="AutoUpdateServerTest.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="AutoUpdateClient;AutoUpdateServerTest" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="AutoUpdateClient:Clean;AutoUpdateServerTest:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="AutoUpdateClient:Make;AutoUpdateServerTest:Make" />
+  </Target>
+</Project>

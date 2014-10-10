@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="HydraAutoUpdate" UID="{A776611C-A47B-4DF1-81A2-A2C900E4D867}" Version="3.0">
+<Services>
+<Service Name="HYAutoUpdateService" UID="{4D6AC256-6BD0-4FF9-A950-3A804C8F86B3}">
+<Interfaces>
+<Interface Name="Default" UID="{39330BB5-9B50-41B5-AC92-854FC48DD748}">
+<Documentation><![CDATA[
+Service AutoUpdateService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="VerifyUpdateStatus" UID="{26D8AE65-67B0-4E2F-A7EE-BC816AACDDB4}">
+<Parameters>
+<Parameter Name="Result" DataType="THYUpdateStatus" Flag="Result">
+</Parameter>
+<Parameter Name="LastUpdateID" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="CurrentUpdateID" DataType="String" Flag="Out" >
+</Parameter>
+<Parameter Name="UserData" DataType="String" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetUpdatesInfo" UID="{AB7450D5-DA3D-42EC-BAF5-2AEABBC4C16A}">
+<Parameters>
+<Parameter Name="Result" DataType="THYFileUpdateInfoArray" Flag="Result">
+</Parameter>
+<Parameter Name="UpdateID" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="ClientFiles" DataType="THYFileUpdateInfoArray" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetFileData" UID="{8F12E8EC-51F4-46D2-9489-30EC727F92F9}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="UpdateInfo" DataType="THYFileUpdateInfo" Flag="In" >
+</Parameter>
+<Parameter Name="Offset" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Count" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Data" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="THYFileUpdateInfo" UID="{4B3C0749-4744-4C9A-AB4F-542FE785981F}" AutoCreateParams="1">
+<Elements>
+<Element Name="Operation" DataType="THYUpdateOperation">
+</Element>
+<Element Name="FileName" DataType="String">
+</Element>
+<Element Name="Size" DataType="Integer">
+</Element>
+<Element Name="TimeStamp" DataType="DateTime">
+</Element>
+<Element Name="Version" DataType="String">
+</Element>
+<Element Name="DownloadProgress" DataType="Integer">
+</Element>
+<Element Name="UserData" DataType="String">
+</Element>
+<Element Name="Status" DataType="THYFileUpdateStatus">
+</Element>
+</Elements>
+</Struct>
+<Struct Name="THYFileSearchInfo" UID="{FD777C0D-B5D7-47B9-A398-F7397AC8B48B}" AutoCreateParams="1">
+<Elements>
+<Element Name="SearchMask" DataType="String">
+</Element>
+<Element Name="Recursive" DataType="Boolean">
+</Element>
+<Element Name="TargetClientDirectory" DataType="String">
+</Element>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+<Enum Name="THYUpdateOperation" UID="{10814D40-742E-4CEE-80BB-C401D11A69F6}" Prefix="0">
+<EnumValues>
+<EnumValue Name="uoClient">
+</EnumValue>
+<EnumValue Name="uoAddOrReplace">
+</EnumValue>
+<EnumValue Name="uoDelete">
+</EnumValue>
+</EnumValues>
+</Enum>
+<Enum Name="THYUpdateStatus" UID="{4494EF91-1986-46D9-B001-B93104C1BEF1}" Prefix="0">
+<EnumValues>
+<EnumValue Name="usNoUpdates">
+</EnumValue>
+<EnumValue Name="usNeedsUpdate">
+</EnumValue>
+<EnumValue Name="usShouldUpdate">
+</EnumValue>
+</EnumValues>
+</Enum>
+<Enum Name="THYUpdateComparisonMethod" UID="{A7A6DCD1-EA02-4CDB-BF92-43DED383D1A6}" Prefix="0">
+<EnumValues>
+<EnumValue Name="ucmCompareTime">
+</EnumValue>
+<EnumValue Name="ucmCompareVersion">
+</EnumValue>
+<EnumValue Name="ucmUserDefined">
+</EnumValue>
+</EnumValues>
+</Enum>
+<Enum Name="THYFileUpdateStatus" UID="{CD63D9EE-D267-4F57-8B7D-5415BD13E86C}" Prefix="0">
+<EnumValues>
+<EnumValue Name="fusPending">
+</EnumValue>
+<EnumValue Name="fusUpdated">
+</EnumValue>
+</EnumValues>
+</Enum>
+</Enums>
+<Arrays>
+<Array Name="THYFileUpdateInfoArray" UID="{213B1B85-485C-47A1-BF09-E5D9B6CC60BD}">
+<ElementType DataType="THYFileUpdateInfo" />
+</Array>
+<Array Name="THYFileSearchInfoArray" UID="{3458419B-76EA-43E4-81C5-A81BB804DAB7}">
+<ElementType DataType="THYFileSearchInfo" />
+</Array>
+</Arrays>
+</Library>

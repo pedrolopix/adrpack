@@ -1,0 +1,57 @@
+<Library Name="HydraLibrary" UID="{BAB317B1-132E-49F7-A232-A11D2CBDE1C5}" Documentation="">
+   <Services>
+      <Service Name="HydraService" UID="{FB822FCF-A3DC-435B-B1DC-8B46B872E1E0}">
+      <Interfaces>
+         <Interface Name="Default" UID="{775A432E-CF56-4803-990F-745EA1F1BF25}" Documentation="">
+      <Operations>
+         <Operation Name="GetRandomSentence" UID="{3B95A35C-8A0E-4FB1-814A-12E4A3650957}" Documentation="">
+      <Parameters>
+         <Parameter Name="Result" DataType="String" Flag="Result" Documentation=""/>
+      </Parameters>
+         </Operation>
+      </Operations>
+         </Interface>
+      </Interfaces>
+      </Service>
+      <Service Name="HydraServiceTwo" UID="{FB107F24-C539-48B8-8E8B-623FE4FF5D88}">
+      <Interfaces>
+         <Interface Name="Default" UID="{370E14CE-C811-44C3-B408-297BA26EFC8F}" Documentation="">
+      <Operations>
+         <Operation Name="DummyMethodTwo" UID="{3079CDAF-F4B7-422B-84A5-6337059AFEC8}" Documentation="">
+      <Parameters>
+      </Parameters>
+         </Operation>
+      </Operations>
+         </Interface>
+      </Interfaces>
+      </Service>
+   </Services>
+   <Structs>
+      <Struct Name="HydraStruct" UID="{A3CCF245-9BF0-48F0-B199-2059B262D97C}" Documentation="">
+   <Elements>
+         <Element Name="Field1" DataType="Integer" Documentation=""/>
+         <Element Name="Field2" DataType="String" Documentation=""/>
+   </Elements>
+      </Struct>
+   </Structs>
+   <Enums>
+      <Enum Name="HydraEnum" UID="{C1D95343-B526-40F6-B16A-0E416342BDA8}" Documentation="">
+   <EnumValues>
+         <EnumValue Name="Value1" Documentation=""/>
+         <EnumValue Name="Value2" Documentation=""/>
+         <EnumValue Name="Value3" Documentation=""/>
+         <EnumValue Name="Value4" Documentation=""/>
+         <EnumValue Name="Value5" Documentation=""/>
+         <EnumValue Name="Value6" Documentation=""/>
+   </EnumValues>
+      </Enum>
+   </Enums>
+   <Arrays>
+      <Array Name="HydraArray" UID="{7FC95B08-596E-489F-B741-A123D95360BB}" Documentation="">
+   <ElementType DataType="String" />
+      </Array>
+   </Arrays>
+   <Exceptions>
+      <Exception Name="HydraException1" UID="{78E42556-91B9-4A8B-BB6C-B0FFF4654AC6}" Documentation="" />
+   </Exceptions>
+</Library>

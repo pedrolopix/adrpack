@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{A63822DE-BB05-4997-82F0-A0365363EDAC}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="ClassFactoryServer.exe">ClassFactoryServer.bdsproj</Projects>
+      <Projects Name="ClassFactoryClient.exe">ClassFactoryClient.bdsproj</Projects>
+      <Projects Name="Targets">ClassFactoryServer.exe ClassFactoryClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

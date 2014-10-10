@@ -1,0 +1,49 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{9e762aad-5388-4744-8d43-255109c69ecb}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="DataSnapServer">
+    <MSBuild Projects="DataSnapServer.dproj" Targets="" />
+  </Target>
+  <Target Name="DataSnapServer:Clean">
+    <MSBuild Projects="DataSnapServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DataSnapServer:Make">
+    <MSBuild Projects="DataSnapServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DataSnapClient">
+    <MSBuild Projects="DataSnapClient.dproj" Targets="" />
+  </Target>
+  <Target Name="DataSnapClient:Clean">
+    <MSBuild Projects="DataSnapClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DataSnapClient:Make">
+    <MSBuild Projects="DataSnapClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DataSnapIsapiServer">
+    <MSBuild Projects="DataSnapIsapiServer.dproj" Targets="" />
+  </Target>
+  <Target Name="DataSnapIsapiServer:Clean">
+    <MSBuild Projects="DataSnapIsapiServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DataSnapIsapiServer:Make">
+    <MSBuild Projects="DataSnapIsapiServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="DataSnapServer;DataSnapClient;DataSnapIsapiServer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="DataSnapServer:Clean;DataSnapClient:Clean;DataSnapIsapiServer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="DataSnapServer:Make;DataSnapClient:Make;DataSnapIsapiServer:Make" />
+  </Target>
+</Project>

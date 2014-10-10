@@ -1,0 +1,65 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<p class="h1">
+			Interfaces Example
+		</p>
+		<p>
+			This example demonstrates how to extend Hydra's plugin infrastructure through 
+			the use of custom interfaces and shows how to make plugins talk to each other.
+		</p>
+		<P>The application works similarly to a chat program: messages written using the 
+			first instance of the visual plugin are broadcasted to the second instance. The 
+			object that performs the broadcast is the main form of the host application.</P>
+		<P class="h2">&nbsp;</P>
+		<P class="h2">The unit uCustomInterfaces.pas</P>
+		<P>This unit contains the definition of the two main interfaces used to implement 
+			the functionality described above: <STRONG>IMessageBroadcaster</STRONG> and <STRONG>
+				IMessageReceiver</STRONG>. The first interface is implemented by the host's 
+			main form and is used by the plugins to&nbsp;instruct the host to broadcast a 
+			message.&nbsp;The second interface, instead, is implemented by the plugin and is 
+			used by the host application to post messages.</P>
+		<P>&nbsp;</P>
+		<P class="h2">Things to look at in Host.exe</P>
+		<UL>
+			<LI>
+				Instead of using a simple variable to keep references to plugins, this example 
+				uses a <STRONG>TInterfaceList</STRONG>. While we know that we will only create two 
+				instances of the plugins in this example, it's very common that real life 
+				applications won't know ahead how many plugins need to be created at runtime. 
+				TInterfaceList is what you want to use in these cases.</LI>
+			<LI>
+				The main form implements IMessageBroadcaster. See the declaration of the class.</LI>
+			<LI>
+				In the <STRONG>BroadCastMessage</STRONG> method we differentiate plugins by 
+				using the property <STRONG>InstanceID</STRONG>. InstanceID is an IHYPlugin 
+				property that returns a unique integer to identify an instance of a plugin. 
+				Take also a look at the methods in the unit fVisualPlugin.pas to see where this 
+				property is used.</LI>
+			<LI>
+				Finally, notice how we use the plugins as IMessageReceiver(s) rather than just 
+				IHYVisualPlugins. The only time we need the functionality of IHYVisualPlugin 
+				is when we dock the plugins on the panels in the method bLoadClick. After that, 
+				we always and only use the IMessageReceiver interface to control the plugins. 
+				This is an example of how you can extend Hydra's pre-built architecture in an 
+				object-oriented manner.</LI>
+		</UL>
+		<P>&nbsp;</P>
+		<P class="h2">Things to look at in VisualModule.hpm</P>
+		<UL>
+			<LI>
+				The key in this demo is the use of the Host property inside the plugins. If you 
+				look at the method <STRONG>Button1Click</STRONG> you will see how the plugin 
+				talks back to the host by type casting it to IMessageBroadcaster. By using 
+				similar architectures you can easily implement a two way communication between 
+				plugins and hosts.</LI>
+		</UL>
+		<P>Other than this, and implementing the interface IMessageReceiver, the plugin 
+			doesn't do anything more complex than what the initial SimpleVisual example 
+			did.</P>
+		<P>&nbsp;</P>
+	</body>
+</html>

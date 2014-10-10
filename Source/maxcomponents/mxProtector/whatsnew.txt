@@ -1,0 +1,43 @@
+What's new in this release:
+
+1.)
+The life of crackers was not so hard till now if they want to create cracks for application were  protected by this component. The reason was  that  TmxProtector saved the registration data  everytime  in  the  same format into the registry. Now we implemented some new events to help you to  save  your  application's data anywhere you want. 
+
+The following events were added:
+
+               * OnGetString
+               * OnGetBoolean
+               * OnPutString
+               * OnPutBoolean
+
+Use these events to save the registration data of
+the application anywhere you want. You can store this information in an external file, in the executable, in the registry or somewhere else. It depends on only you. If you set the Handled variable to TRUE the protector will not save the information into the registry, beacuse It means that you already saved it somewhere else. You can use them to modify the registry path and key before save them. It this case do not set the handled variable to TRUE.
+
+               * OnReset
+
+If you saved your registration data for yourself, you have to write an OnReset event handler to delete it. It occures when application call its Reset method.
+
+               * OnGetRegistryPath
+
+This event occures when application needs the exact registry path where the registration data stored. Write OnGetRegistryPath event handler if you want to modify the destination registry path.
+
+               * OnCodeData
+               * OnDeCodeData
+
+This events help you to add any kind of coding technology to your application to hide the registration data. The protector stores strings in the registry, and it uses a small coder to hide the data, but it is not so safe. In this way you can use any 3rd party coder to modify the saved data. Of course the OnDecodeData event has to decode the coded text in the same way.
+
+2.)
+
+Custom  save  demo  application added to show you how  the new customizable registration  data  save feature works.
+
+3.)
+If users of your applications used the software under Windows NT/2000 or XP  and  they  do  not  have admin account  the  protector was not able to save the data under the HKEY_LOCAL_MACHINE registry rootkey.  
+
+We  added new  RegistryRootKey  property.  Now you can specify where you'd like to save the data.  You can select between  
+
+                  HKEY_LOCAL_MACHINE or
+                  HKEY_CURRENT_USER.
+
+*****************************************************
+That's all for today.
+*****************************************************

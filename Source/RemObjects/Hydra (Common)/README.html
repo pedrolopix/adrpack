@@ -1,0 +1,253 @@
+<!-- HY/Delphi -->
+<style>
+body, table, tr, td
+{
+margin: 15px;
+font-family: Tahoma, Verdana, sans-serif;
+font-size: 10pt;
+background-color: #f7f7f7;
+}
+p { margin-bottom: 0.75em; margin-top: 0; }
+p.h1, p.h2, p.h3
+{
+margin-top: 1em;
+margin-bottom: 0;
+padding-bottom: 0;
+}
+a { text-decoration: none }
+.h1 { font-size: 13pt; font-weight: bold; }
+.h2 { font-size: 11pt; font-weight: bold; }
+.h3 { font-size: 10pt; font-weight: bold; }
+ul, ol { margin-top: 0; margin-bottom: 0.75em; }
+pre { margin: 0 }
+.spaced
+{
+letter-spacing: 1px;
+color: #000060;
+}
+</style>
+
+<img src="hydra.png" align="right" />
+<p class="h1">Welcome to RemObjects Hydra&trade; 3.0.</p>
+
+<p>
+  Thank you for your interest in our products and for choosing Hydra.
+</p>
+
+<p>
+  Hydra is the ideal plugin framework to use in your RemObjects servers or Desktop applications, making them easier to develop,
+  maintain and deploy.
+</p>
+<p>
+  HY3 expands the library to provide cross-platform capabilities that makes it easy to mix managed and unmanaged code in the same application,
+  providing a solution for slowly migrating your application to the .NET platform.
+</p>
+<p>
+  We will continue to improve Hydra over time, and many of these improvements will be available to existing customers as free 3.x releases. Please check our website <a href="http://www.remobjects.com">http://www.remobjects.com</a>
+  regularly to keep your product up to date with the latest additions. In particular,
+    see the <a href="http://remobjects.com/changelogs">
+        change logs</a> for details
+    of recent changes to all our products.</p>
+
+<p>
+  The following README contains a few guidelines that you should follow in order to install and get started with Hydra.
+</p>
+
+<div style="border: 1px solid #808080; background-color: #e8e8e8; padding-left:15px; padding-right:15px;">
+<p class="h2">TRIAL Version Requirements</p>
+<p>
+  The following requirements must be met for the trial version:
+</p>
+<p class="h3">Visual Studio 2005 &amp; 2008</p>
+<p>
+  No updates or service packs for Visual Studio are required.
+  <br />Using Hydra with Oxygene or Delphi Prism requires Build .341 (version 1.5) or later.
+</p>
+<p class="h3">Delphi 2009</p>
+    <ul>
+<li>
+  Update Pack 1 is not essential, but strongly recommended.
+</li>
+    </ul>
+<p class="h3">Delphi 2007 for Win32</p>
+    <ul>
+    <li>Update #3 required.&nbsp;</li>
+    </ul>
+    <p class="h3">
+        Delphi 2006</p>
+    <ul>
+<li>
+  Update Pack 2 required.
+</li>
+    </ul>
+<p class="h3">Delphi 2005</p>
+    <ul>
+<li>
+  Update Pack 3 required.
+</li>
+    </ul>
+<p class="h3">Delphi 7</p>
+<p>
+  No updates required.
+</p>
+<p class="h3">Delphi 6</p>
+    <ul>
+<li>
+  Update Pack 2</li>
+        <li>RTL Update Pack 2</li>
+        <li>RTL Update Pack 3<br />
+        </li>
+    </ul>
+<p>
+  <b>Please note</b> that these requirements are for the TRIAL version only. Since the retail version comes with full source code,
+  you can easily rebuild it to match whatever  version of Delphi you have installed. To do so, open the
+  BuildPackages_Dx.bpg project group and do a Build All Projects.
+</p>
+<p class="h3">RemObjects SDK</p>
+<p>
+  <i>Hydra for Delphi</i> contains advanced features that work with RemObjects SDK servers. To use these features you  need a
+  full (and matching) version of the RemObjects SDK
+    'Vinci' installed.
+  If RemObjects SDK is not installed, the Trial setup will automatically skip the installation of the Hydra components that depend on it.
+</p>
+</div>
+
+<p>
+</p>
+
+<div style="border: 1px solid #808080; background-color: #e8e8e8; padding-left:15px; padding-right:15px;">
+<p class="h2">.NET Platform Requirements</p>
+<p>
+  Hydra supports Microsoft .NET Framework 1.1, 2.0, 3.0 and 3.5 and has been tested for 32 and 64 bit.
+</p>
+<!--<p>
+  The Hydra library is fully usable under Mono 2.0. A Mono sample is provided
+  and the other .NET samples shipped should work in concept, but might need adjustments for WinForms library differences on Mono.
+</p>-->
+
+<p class="h2">Supported Languages and IDEs</p>
+<p>
+  Hydra should be accessible from CLS compliant .NET 1.1 and 2.0 languages, including C#, Oxygene, Visual Basic .NET, Delphi for .NET and Delphi Prism.
+</p>
+<p>
+  IDE Integration is provided for Visual Studio 2005 / 2008,
+    Borland/CodeGear Delphi D6 / D7 / 2005* / 2006 / 2007 for Win32 / 2009; we recommend the use of Visual Studio for .NET development.
+</p>
+    <p>
+        * BDS 2005 is not supported for use with the RemObjects SDK capabilities of Hydra,
+        as the RemObejcts SDK is no longer supported for that version.</p>
+</div>
+
+<p class="h2">.NET Component Installation</p>
+
+<p>
+  Upon install, Hydra will automatically register its components with Visual Studio 2005 / 2008 and Borland Developer Studio.
+</p>
+<p>
+  If you are using a different IDE, please consult your IDE's documentation to find out how to register components. The components provided by Data Abstract and the RemObjects SDK
+  are contained in the various assemblies in the \Bin folders of the install.
+</p>
+
+<p class="h2">Delphi Package Installation</p>
+
+<p>
+  Hydra comes as several individual packages; these packages are provided  for Delphi 6, 7, 2006, 2007 for Win32 and 2009 versions.
+</p>
+
+<p>These packages are:</p>
+<ul>
+  <li>Hydra_Core_Dx.bpl</li>
+  <li>Hydra_IDE_Dx.bpl</li>
+  <li>Hydra_RO_Dx.bpl</li>
+  <li>Hydra_RO_IDE_Dx.bpl</li>
+  <li>RemObjects_Everwood_Dx.bpl</li>
+</ul>
+
+<p class="h3">
+Installation in Delphi 6, Delphi 7, Delphi 2006, Delphi 2007 for Win32 and Delphi 2009</p>
+<p>
+  The RO setup will install pre-built versions of all the packages in the Delphi 6,
+    7, 2006, 2007 for Win32 and 2009 IDEs. No additional steps should be necessary.
+</p>
+<p>
+  If the RemObjects SDK is not found during the installation of <i>Hydra for Delphi</i>, these packages will not be installed automatically,
+  but they will be copied to your hard drive. When you install RemObjects SDK at a later time, you can manually install them into the IDE.
+</p>
+
+<div style="border: 1px solid #800000; background-color: #ffe8e8; padding-left:15px; padding-right:15px;">
+<p class="h2">License File</p>
+<p>
+  To avoid piracy and abuse, the Hydra install contains a time-limited license for the components and IDE integration, which will 
+  expire after 30 days of use. In addition, applications built with the trial license will exhibit a trial message dialog on startup.
+</p> 
+<p>
+  You will be prompted to download your personal license file when you start use Hydra for the first time; you can choose to either download your own license file right away,
+  or keep working with the trial license until such a time when the download is more convenient for you.
+</p>  
+</div>
+
+<p class="h2">Sample Projects</p>
+<p>
+  A number of sample projects are included in the \Samples folders of your Hydra install. These sample projects
+  will show you how to get started and how to use the various functions of Hydra.
+  <br />
+    A detailed overview of the available samples can be found in the <a href="..\Hydra for .NET\Samples\Samples.html">.NET Samples.html</a> and <a href="..\Hydra for Delphi\Samples\Samples.html">Delphi Samples.html</a> files provided (availability of these files might depend on your platform install
+    options).
+</p>
+<p>
+  An introductory text about each sample will be displayed automatically when you open the sample's .bpg file in the Delphi IDE. This
+  text will give you a quick introduction to the sample and of the most important parts of its code.
+</p>
+
+<p class="h2">Support</p>
+<p>
+  Support for Hydra is available via our newsgroups at <a href="news://news.remobjects.com/remobjects.public.hydra.net">remobjects.public.hydra.net</a> and
+  <a href="news://news.remobjects.com/remobjects.public.hydra.delphi">remobjects.public.hydra.delphi</a>.</p>
+<p>
+  You can use these newsgroups to report any problems or suggestions you might have in regards to Hydra, you can communicate with fellow Hydra users and exchange ideas and solutions.
+</p>
+<p>
+  Updates, additional sample projects and additional third-party contributions for Hydra will be available for
+  registered users on our website. After logging in with your username and password, you will find a "My RemObjects" 
+  section in the navigation bar, which will point you to the relevant pages.</p>
+<div style="border-right: #000080 1px solid; padding-right: 15px; border-top: #000080 1px solid;
+    padding-left: 15px; margin-bottom: 1em; border-left: #000080 1px solid; border-bottom: #000080 1px solid;
+    background-color: #e8e8ff">
+    <p class="h2" style="color: #000080">
+        Known Issues in this Release 
+    </p>
+    <p>
+        While we try our best to get all known issues fixed and addressed for each build,
+        sometimes less important issues need to be deferred for later releases in favor
+        for getting a version released. Please check our <a href="http://remobjects.com/changelogs">
+            list of known issues</a> for
+        any known problems with the current release&nbsp;</p>
+</div>
+<p class="h2">Where to go from here</p>
+<p>
+  To get started using Hydra, please visit our Developer Center available
+    at <a href="http://devcenter.remobjects.com/hy">http://devcenter.remobjects.com/hy</a>.
+</p>
+<p>
+    DevCenter provides hands-on developer resources such as articles, videos and FAQs
+    about all our products, including Hydra, and is the central hub for new information
+    about the product.
+</p>
+
+<p class="h2">Thank You</p>
+<p>
+  Let us thank you again for choosing Hydra. We are confident that you
+  will find it to be a worthwhile addition to your development toolset.
+</p>
+<p>
+  Should you, at any time, encounter a problem or need assistance using Hydra, please feel free to ask on the newsgroups,
+  or contact us directly via email at <a href="mailto:support@remobjects.com">support@remobjects.com</a>.
+</p>
+
+<hr width="25%" align="left" style="color: black; height: 1px;"/>
+
+<p>Best Regards,
+<br />
+The RemObjects Team
+<br />
+<a href="http://www.remobjects.com">http://www.remobjects.com</a></p>

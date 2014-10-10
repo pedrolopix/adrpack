@@ -1,0 +1,63 @@
+package Hydra_Core_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  vcl,
+  xmlrtl;
+
+contains
+  Hydra_Core_Reg in 'Hydra_Core_Reg.pas',
+  uHYNonVisualPlugin in 'uHYNonVisualPlugin.pas',
+  uHYVisualPlugin in 'uHYVisualPlugin.pas',
+  uHYModuleManager in 'uHYModuleManager.pas',
+  uHYActions in 'uHYActions.pas',
+  uHYIntf in 'uHYIntf.pas',
+  uHYModuleController in 'uHYModuleController.pas',
+  uHYPluginFactories in 'uHYPluginFactories.pas',
+  uHYRes in 'uHYRes.pas',
+  uHYUserProfile in 'uHYUserProfile.pas',
+  uHYUserInterface in 'uHYUserInterface.pas',
+  uHYStdVCLUI in 'uHYStdVCLUI.pas',
+  uHYConsts in 'uHYConsts.pas',
+  uHYPluginControlsRepository in 'uHYPluginControlsRepository.pas',
+  uHYFileUtils in 'uHYFileUtils.pas',
+  uHYCLRmscorlib_TLB in 'uHYCLRmscorlib_TLB.pas',
+  uHYCLRHelpers in 'uHYCLRHelpers.pas',
+  uHYCLRmscoree_TLB in 'uHYCLRmscoree_TLB.pas',
+  uHYCLRManagedModuleController in 'uHYCLRManagedModuleController.pas',
+  uHYCrossPlatformInterfaces in 'uHYCrossPlatformInterfaces.pas',
+  uHYCLRManagedPluginFactories in 'uHYCLRManagedPluginFactories.pas',
+  uHYCLRManagedPluginWrappers in 'uHYCLRManagedPluginWrappers.pas',
+  uHYInterfaceHelpers in 'uHYInterfaceHelpers.pas';
+
+{$IFDEF Hydra_Trial}
+{$DESCRIPTION 'RemObjects Hydra - Core Library TRIAL'}
+{$ELSE}
+{$DESCRIPTION 'RemObjects Hydra - Core Library'}
+{$ENDIF}
+
+end.

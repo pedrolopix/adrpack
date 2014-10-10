@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ADOServer", "Server\ADOServer.csproj", "{5141ECD4-7A5C-495C-80C0-16B5A17BBBDB}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ADOClient", "Client\ADOClient.csproj", "{09C345DD-6F45-442E-A609-F3E3C6237E8C}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{5141ECD4-7A5C-495C-80C0-16B5A17BBBDB}.Debug.ActiveCfg = Debug|.NET
+		{5141ECD4-7A5C-495C-80C0-16B5A17BBBDB}.Debug.Build.0 = Debug|.NET
+		{5141ECD4-7A5C-495C-80C0-16B5A17BBBDB}.Release.ActiveCfg = Release|.NET
+		{5141ECD4-7A5C-495C-80C0-16B5A17BBBDB}.Release.Build.0 = Release|.NET
+		{09C345DD-6F45-442E-A609-F3E3C6237E8C}.Debug.ActiveCfg = Debug|.NET
+		{09C345DD-6F45-442E-A609-F3E3C6237E8C}.Debug.Build.0 = Debug|.NET
+		{09C345DD-6F45-442E-A609-F3E3C6237E8C}.Release.ActiveCfg = Release|.NET
+		{09C345DD-6F45-442E-A609-F3E3C6237E8C}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

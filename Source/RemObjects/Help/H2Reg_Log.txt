@@ -1,0 +1,135 @@
+===============================================================================
+Log File:             	C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\H2Reg_Log.txt
+Date:                 	09-03-2009 10:46:24
+Operating System:      	Windows 2000 5.0 (Build 2195) Service Pack 4
+SysLocale.DefaultLCID: 	0x0816 (2070)
+SysLocale.PriLangID:   	0x0016 (22)
+SysLocale.SubLangID:   	0x0002 (2)
+DecimalSeparator:      	,
+-------------------------------------------------------------------------------
+EXE Path =          	C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\H2Reg.exe
+Cmdline Param(s) =  	-r
+Actual CmdLine =  	"C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\H2Reg.exe" -r
+_RunDir =           	C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help
+_ModuleName =       	H2Reg.exe
+_ModuleDir =        	C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help
+-------------------------------------------------------------------------------
+_hhInstalled =      	YES
+_hhVerStr =         	5.2.3735.1
+_hhFriendlyVerStr = 	> 1.4a
+-------------------------------------------------------------------------------
+_ieInstalled =      	YES
+_ieVerStr =         	6.0.2800.1106
+_ieFriendlyVerStr = 	Internet Explorer 6 SP1
+===============================================================================
+MS Help 2.x Runtime Found: YES
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxds.dll
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxvz.dll
+NT Admin Log On: YES
+PC Language ID = pt
+-------------------------------------------------------------------------------
+Quiet Mode (-Q): No
+Registration Mode (-R): Yes
+UnRegistration Mode (-U): No
+Append Log Mode (-A): No
+No NT Admin Check (-N): No
+Merge Indexes Mode (-M): No
+Cmd Script File (CmdFile=): C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\H2Reg.ini
+User Dir 1 (UserDir1=): 
+User Dir 2 (UserDir2=): 
+User Dir 3 (UserDir3=): 
+User Dir 4 (UserDir4=): 
+===============================================================================
+CmdFile = C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\H2Reg.ini
+<windir> = C:\WINNT
+<winsysdir> = C:\WINNT\system32
+<programfilesdir> = C:\Programas
+<exedir> = C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help
+<exedirparent> = C:\PROGRA~1\FICHEI~1\REMOBJ~1
+<cmdfiledir> = C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help
+<cmdfiledirparent> = C:\PROGRA~1\FICHEI~1\REMOBJ~1
+<userdir1> = 
+<userdir1parent> = 
+<userdir2> = 
+<userdir2parent> = 
+<userdir3> = 
+<userdir3parent> = 
+<userdir4> = 
+<userdir4parent> = 
+-------------------------------------------------------------------------------
+[Reg_Namespace]
++remobjects|RemObjects.HxC|RemObjects Software
+
+[Reg_Title]
+
+[Reg_Plugin]
+MS.VSCC.2003|_DEFAULT|remobjects|_DEFAULT
+MS.VSIPCC.v80|_DEFAULT|remobjects|_DEFAULT
+MS.VSIPCC.v90|_DEFAULT|remobjects|_DEFAULT
+borland+|_DEFAULT|remobjects|_DEFAULT
+
+[Reg_Filter]
+remobjects|RemObjects|("Company"="RemObjects Software")
+
+[UnReg_Namespace]
+remobjects
+
+[UnReg_Title]
+
+[UnReg_Plugin]
+MS+|_DEFAULT|remobjects|_DEFAULT
+borland+|_DEFAULT|remobjects|_DEFAULT
+
+[UnReg_Filter]
+remobjects|RemObjects
+-------------------------------------------------------------------------------
+10:46:25   [Reg_Namespace] - Lines To Process = 1
+10:46:25     <nsName>="remobjects"
+10:46:25     <nsColfile>="C:\PROGRA~1\FICHEI~1\REMOBJ~1\Help\RemObjects.HxC"
+10:46:25     <nsDesc>="RemObjects Software"
+10:46:25     +Mode = Enabled
+10:46:25     Preparation: +Mode Enabled, old Namespace "remobjects" will not be removed before Registration.
+10:46:25    -->Registered OK
+-------------------------------------------------------------------------------
+10:46:25   [Reg_Title] - Lines To Process = 0
+-------------------------------------------------------------------------------
+10:46:25   [Reg_Plugin] - Lines To Process = 4
+10:46:25     <nsName_Parent>="MS.VSCC.2003"
+10:46:25     <HxT_Parent>="_DEFAULT"
+10:46:25     <nsName_Child>="remobjects"
+10:46:25     <HxT_Child>="_DEFAULT"
+10:46:25     <HxA_Child>=""
+10:46:26   ** Reg Error **: Parent Namespace - Matching Namespace name(s) not found: "MS.VSCC.2003"
+10:46:26   
+10:46:26     <nsName_Parent>="MS.VSIPCC.v80"
+10:46:26     <HxT_Parent>="_DEFAULT"
+10:46:26     <nsName_Child>="remobjects"
+10:46:26     <HxT_Child>="_DEFAULT"
+10:46:26     <HxA_Child>=""
+10:46:26   ** Reg Error **: Parent Namespace - Matching Namespace name(s) not found: "MS.VSIPCC.v80"
+10:46:26   
+10:46:26     <nsName_Parent>="MS.VSIPCC.v90"
+10:46:26     <HxT_Parent>="_DEFAULT"
+10:46:26     <nsName_Child>="remobjects"
+10:46:26     <HxT_Child>="_DEFAULT"
+10:46:26     <HxA_Child>=""
+10:46:26   ** Reg Error **: Parent Namespace - Matching Namespace name(s) not found: "MS.VSIPCC.v90"
+10:46:26   
+10:46:26     <nsName_Parent>="borland+"
+10:46:26     <HxT_Parent>="_DEFAULT"
+10:46:26     <nsName_Child>="remobjects"
+10:46:26     <HxT_Child>="_DEFAULT"
+10:46:26     <HxA_Child>=""
+10:46:26     NS Wild Card "borland+" matches = 1 item(s): borland.bds5
+10:46:26   Plug Child "remobjects" into "borland.bds5"
+10:46:26    -->Registered OK
+-------------------------------------------------------------------------------
+10:46:26   [Reg_Filter] - Lines To Process = 1
+10:46:26     <nsName>="remobjects"
+10:46:26     <FilterName>="RemObjects"
+10:46:26     <FilterQueryStr>="("Company"="RemObjects Software")"
+10:46:26    -->Registered OK
+===============================================================================
+
+--END OF FILE--
+

@@ -1,0 +1,83 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="../../styles.css"/>
+</head>
+<body>
+<img src="../../../ro.png" alt="" align="right"/>
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1"><span>SuperTcpChannel Chat</span></p>
+
+<h2>Purpose</h2>
+
+<p>
+This sample shows how the super channel can be used to create a chat application. 
+The SuperTCP channel provides a flexible communication channel that uses persistent connections to enable true asynchronous calls and server callbacks. 
+</p>
+
+
+<h2>Examine the code</h2>
+<ul>
+<li>
+Open the <strong>ChatServer.rodl </strong>to see its two services and the <strong>
+    EventSync</strong> element. 
+</li> 
+<li>Note that <strong>EventSync</strong> contains 3 events which our client will support (<b>Message</b>, <b>UserLogin</b> and <b>UserLogout</b>).
+
+<ul>
+<li>See the implementation of these events in the client's Main.cs class. Note that the frmMain class supports the <strong>IChatEvents</strong> interface.
+</li>
+<li>
+Note that all events invoke a single delegate <b><i>SyncEvent</i></b> - <b>Invoke(new InvokeDelegate(SyncEvent), new object[] {InvokeType.Message, new object[] { From, Target, Message }});</b>
+</li>
+</ul>
+</li>
+
+<li>
+See that in the client's <b>Form1_Load</b> function we register our form to receive all events passed from the <strong><i>IChatEvents</i> </strong>interface (<b>events.RegisterEventHandler(this, typeof(IChatEvents));</b>).
+
+</li>
+
+<li>
+See the implementation part of our services (e.g. the <b>Login</b> operation in <b>LoginServerService.impl</b>).
+<ul>
+	<li>
+	Note that we call the <b>SubscribeClientEventSink</b> function. 
+	This function will subscribe the current client to the event sink, passed there as a parameter.
+	This <b>SubscribeClientEventSink</b> function is typical for a .NET solution. Without it, the client would not be able to receive events. 
+	</li>
+	
+	<li>
+	See how we can obtain an event proxy in order to fire events <b>IChatEvents ev = (IChatEvents)GetEventSink(typeof(IChatEvents), new Guid[] { Session.SessionID });</b>. 
+        <br />
+	Note that we pass the recipient id into this function <b><i>new Guid[] { Session.SessionID }</i></b>. It allows us to restrict recipients list with to those clients required.
+	This feature is used for filling the list of available users for new client when he logs into chat.      	
+	</li>
+	<li>
+	After adding a new user to chat users list, we obtain the sync proxy <b>ev = (IChatEvents)GetEventSink(typeof(IChatEvents));</b> event again, but this time without any restrictions on clients in order to notify everybody that a new user has just logged in to the system <b>
+        ev.UserLogin(Nickname).</b>
+	</li>
+</ul>
+</li>
+<li>
+Look at the implementation of the <b>Talk</b> and <b>TalkPrivate</b> functions in <b>ChatService_impl.cs</b>. These functions only differ in that the TalkPrivate implementation first defines the recipient and then fires the event only for that client:
+<b>IChatEvents ev = (IChatEvents)GetEventSink(typeof(IChatEvents), new Guid[] { cGuid });</b> (where <b><i>cGuid</i></b> is the ID of recipient).
+</li>	
+<li>
+Note that with the event proxy (that we obtain with the help of the <b>GetEventSink</b> function) we can call all event methods that are defined in our RODL, 
+which will then automatically be dispatched to all clients registered to receive the events.</li>
+
+</ul>
+
+<h2>Getting started</h2>
+<ul>
+<li>Compile the entire solution.</li> 
+<li>Run the server application.</li> 
+<li>Run several client applications (at least three). </li> 
+<li>Test the chat by sending both broadcast and private messages. Set broadcast by selecting
+    [All Users].</li></ul>
+
+<!-------------------------------------------------------------------------->
+</body>
+</html>

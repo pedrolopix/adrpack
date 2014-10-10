@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{4a1795b5-591a-42aa-b5ea-2b501669c026}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="DispatchNotifierClient">
+    <MSBuild Projects="DispatchNotifierClient.dproj" Targets="" />
+  </Target>
+  <Target Name="DispatchNotifierClient:Clean">
+    <MSBuild Projects="DispatchNotifierClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DispatchNotifierClient:Make">
+    <MSBuild Projects="DispatchNotifierClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DispatchNotifierServer">
+    <MSBuild Projects="DispatchNotifierServer.dproj" Targets="" />
+  </Target>
+  <Target Name="DispatchNotifierServer:Clean">
+    <MSBuild Projects="DispatchNotifierServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DispatchNotifierServer:Make">
+    <MSBuild Projects="DispatchNotifierServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="DispatchNotifierClient;DispatchNotifierServer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="DispatchNotifierClient:Clean;DispatchNotifierServer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="DispatchNotifierClient:Make;DispatchNotifierServer:Make" />
+  </Target>
+</Project>

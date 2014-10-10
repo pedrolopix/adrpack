@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="BroadcastChatLibrary" UID="{046A7B5C-4E0B-43A9-8EF9-401F5705E52B}" Version="3.0">
+<Services>
+<Service Name="BroadcastChatService" UID="{00000000-0000-0000-0000-000000000000}">
+<Interfaces>
+<Interface Name="Default" UID="{0BD653EA-D4B0-46BE-9856-2FD482115A77}">
+<Operations>
+<Operation Name="SendMessage" UID="{BEA96D3A-BAC1-4968-AC5B-C8993CE98470}">
+<Parameters>
+<Parameter Name="iDate" DataType="DateTime" Flag="In" >
+</Parameter>
+<Parameter Name="iFrom" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="iMessage" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetInfo" UID="{A8FE830E-2562-4999-9E56-DB64ADC60BE4}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

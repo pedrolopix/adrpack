@@ -1,0 +1,611 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{5c79699f-2653-4670-a29a-e5e2459651b1}</ProjectGuid>
+    <MainSource>RemObjects_Synapse_D11.dpk</MainSource>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
+    <DCC_DependencyCheckOutputName>..\..\..\..\LibD11\RemObjects_Synapse_D11.bpl</DCC_DependencyCheckOutputName>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <Version>7.0</Version>
+    <DCC_DebugInformation>False</DCC_DebugInformation>
+    <DCC_LocalDebugSymbols>False</DCC_LocalDebugSymbols>
+    <DCC_GenerateStackFrames>True</DCC_GenerateStackFrames>
+    <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+    <DCC_ExeOutput>..\Dcu\D11</DCC_ExeOutput>
+    <DCC_DcuOutput>..\Dcu\D11</DCC_DcuOutput>
+    <DCC_ObjOutput>..\Dcu\D11</DCC_ObjOutput>
+    <DCC_HppOutput>..\Dcu\D11</DCC_HppOutput>
+    <DCC_BplOutput>..\Dcu\D11</DCC_BplOutput>
+    <DCC_DcpOutput>..\Dcu\D11</DCC_DcpOutput>
+    <DCC_UnitSearchPath>..\Dcu\D11</DCC_UnitSearchPath>
+    <DCC_ResourcePath>..\Dcu\D11</DCC_ResourcePath>
+    <DCC_ObjPath>..\Dcu\D11</DCC_ObjPath>
+    <DCC_IncludePath>..\Dcu\D11</DCC_IncludePath>
+    <DCC_Define>DESIGNTIME;RELEASE</DCC_Define>
+    <DCC_SYMBOL_DEPRECATED>False</DCC_SYMBOL_DEPRECATED>
+    <DCC_SYMBOL_LIBRARY>False</DCC_SYMBOL_LIBRARY>
+    <DCC_SYMBOL_PLATFORM>False</DCC_SYMBOL_PLATFORM>
+    <DCC_SYMBOL_EXPERIMENTAL>False</DCC_SYMBOL_EXPERIMENTAL>
+    <DCC_UNIT_LIBRARY>False</DCC_UNIT_LIBRARY>
+    <DCC_UNIT_PLATFORM>False</DCC_UNIT_PLATFORM>
+    <DCC_UNIT_DEPRECATED>False</DCC_UNIT_DEPRECATED>
+    <DCC_UNIT_EXPERIMENTAL>False</DCC_UNIT_EXPERIMENTAL>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <Version>7.0</Version>
+    <DCC_ExeOutput>$(libD11)\</DCC_ExeOutput>
+    <DCC_DcuOutput>$(libD11)</DCC_DcuOutput>
+    <DCC_ObjOutput>$(libD11)</DCC_ObjOutput>
+    <DCC_HppOutput>$(libD11)</DCC_HppOutput>
+    <DCC_BplOutput>$(libD11)\</DCC_BplOutput>
+    <DCC_DcpOutput>$(libD11)</DCC_DcpOutput>
+    <DCC_UnitSearchPath>$(BDSD11)\lib;$(libD11);$(pack)\dbx4;$(BDSD11)\lib\Indy10;..\..\RemObjects SDK for Delphi\Source;..\..\RemObjects SDK for Delphi\Source\Synapse;..;C:\Develop\Packs\Current\Source\RemObjects\RemObjects SDK for Delphi\Source\Synapse</DCC_UnitSearchPath>
+    <DCC_ResourcePath>$(BDSD11)\lib;$(libD11);$(pack)\dbx4;$(BDSD11)\lib\Indy10;..\..\RemObjects SDK for Delphi\Source;..\..\RemObjects SDK for Delphi\Source\Synapse;..;C:\Develop\Packs\Current\Source\RemObjects\RemObjects SDK for Delphi\Source\Synapse</DCC_ResourcePath>
+    <DCC_ObjPath>$(BDSD11)\lib;$(libD11);$(pack)\dbx4;$(BDSD11)\lib\Indy10;..\..\RemObjects SDK for Delphi\Source;..\..\RemObjects SDK for Delphi\Source\Synapse;..;C:\Develop\Packs\Current\Source\RemObjects\RemObjects SDK for Delphi\Source\Synapse</DCC_ObjPath>
+    <DCC_IncludePath>$(BDSD11)\lib;$(libD11);$(pack)\dbx4;$(BDSD11)\lib\Indy10;..\..\RemObjects SDK for Delphi\Source;..\..\RemObjects SDK for Delphi\Source\Synapse;..;C:\Develop\Packs\Current\Source\RemObjects\RemObjects SDK for Delphi\Source\Synapse</DCC_IncludePath>
+    <DCC_SYMBOL_DEPRECATED>False</DCC_SYMBOL_DEPRECATED>
+    <DCC_SYMBOL_LIBRARY>False</DCC_SYMBOL_LIBRARY>
+    <DCC_SYMBOL_PLATFORM>False</DCC_SYMBOL_PLATFORM>
+    <DCC_SYMBOL_EXPERIMENTAL>False</DCC_SYMBOL_EXPERIMENTAL>
+    <DCC_UNIT_LIBRARY>False</DCC_UNIT_LIBRARY>
+    <DCC_UNIT_PLATFORM>False</DCC_UNIT_PLATFORM>
+    <DCC_UNIT_DEPRECATED>False</DCC_UNIT_DEPRECATED>
+    <DCC_UNIT_EXPERIMENTAL>False</DCC_UNIT_EXPERIMENTAL>
+    <DCC_DebugInformation>False</DCC_DebugInformation>
+    <DCC_WriteableConstants>True</DCC_WriteableConstants>
+    <DCC_LocalDebugSymbols>False</DCC_LocalDebugSymbols>
+  </PropertyGroup>
+  <ProjectExtensions>
+    <Borland.Personality>Delphi.Personality</Borland.Personality>
+    <Borland.ProjectType>Package</Borland.ProjectType>
+    <BorlandProject>
+<BorlandProject><Delphi.Personality><Parameters><Parameters Name="UseLauncher">False</Parameters><Parameters Name="LoadAllSymbols">True</Parameters><Parameters Name="LoadUnspecifiedSymbols">False</Parameters></Parameters><Package_Options><Package_Options Name="PackageDescription">RemObjects SDK - Synapse based Channels</Package_Options><Package_Options Name="ImplicitBuild">False</Package_Options><Package_Options Name="DesigntimeOnly">False</Package_Options><Package_Options Name="RuntimeOnly">False</Package_Options></Package_Options><VersionInfo><VersionInfo Name="IncludeVerInfo">True</VersionInfo><VersionInfo Name="AutoIncBuild">False</VersionInfo><VersionInfo Name="MajorVer">0</VersionInfo><VersionInfo Name="MinorVer">0</VersionInfo><VersionInfo Name="Release">0</VersionInfo><VersionInfo Name="Build">0</VersionInfo><VersionInfo Name="Debug">False</VersionInfo><VersionInfo Name="PreRelease">False</VersionInfo><VersionInfo Name="Special">False</VersionInfo><VersionInfo Name="Private">False</VersionInfo><VersionInfo Name="DLL">False</VersionInfo><VersionInfo Name="Locale">1033</VersionInfo><VersionInfo Name="CodePage">1252</VersionInfo></VersionInfo><VersionInfoKeys><VersionInfoKeys Name="CompanyName">RemObjects Software</VersionInfoKeys><VersionInfoKeys Name="FileDescription">ROServiceTester</VersionInfoKeys><VersionInfoKeys Name="FileVersion">0.0.0.0</VersionInfoKeys><VersionInfoKeys Name="InternalName">ROServiceTester</VersionInfoKeys><VersionInfoKeys Name="LegalCopyright">Copyright RemObjects Software 2002</VersionInfoKeys><VersionInfoKeys Name="LegalTrademarks">RemObjects Software 2002</VersionInfoKeys><VersionInfoKeys Name="OriginalFilename">ROServiceTester.exe</VersionInfoKeys><VersionInfoKeys Name="ProductName">RemObjects SDK</VersionInfoKeys><VersionInfoKeys Name="ProductVersion">3.0.0.0</VersionInfoKeys><VersionInfoKeys Name="Compile Date">Sunday, March 21, 2004 5:55 PM</VersionInfoKeys></VersionInfoKeys><Source><Source Name="MainSource">RemObjects_Synapse_D11.dpk</Source></Source>  <Excluded_Packages>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <Excluded_Packages Name="C:\Develop\packs\current\LibD11\SakEmail_D10.bpl">SakEmail by the SakEmail team</Excluded_Packages>
+      <Excluded_Packages Name="C:\Develop\packs\current\LibD11\RemObjects_Synapse_D11.bpl">RemObjects SDK - Synapse based Channels</Excluded_Packages>
+      <Excluded_Packages Name="$(BDS)\bin\dcltee7100.bpl">File c:\program files\codegear\rad studio\5.0\bin\dcltee7100.bpl not found</Excluded_Packages>
+    </Excluded_Packages>
+  </Delphi.Personality></BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Import Project="$(MSBuildBinPath)\Borland.Delphi.Targets" />
+  <ItemGroup>
+    <DelphiCompile Include="RemObjects_Synapse_D11.dpk">
+      <MainSource>MainSource</MainSource>
+    </DelphiCompile>
+    <DCCReference Include="..\..\..\CGPacks\CGExpert\inet.dcp" />
+    <DCCReference Include="..\..\..\CGPacks\CGExpert\RemObjects_Core_D11.dcp" />
+    <DCCReference Include="..\..\..\CGPacks\CGExpert\rtl.dcp" />
+    <DCCReference Include="..\..\..\CGPacks\CGExpert\vcl.dcp" />
+    <DCCReference Include="RemObjects_Synapse_Reg.pas" />
+    <DCCReference Include="Synapse\blcksock.pas" />
+    <DCCReference Include="Synapse\httpsend.pas" />
+    <DCCReference Include="Synapse\synacode.pas" />
+    <DCCReference Include="Synapse\synafpc.pas" />
+    <DCCReference Include="Synapse\synaip.pas" />
+    <DCCReference Include="Synapse\synautil.pas" />
+    <DCCReference Include="Synapse\synsock.pas" />
+    <DCCReference Include="uIPAsyncHttpServer.pas" />
+    <DCCReference Include="uIPAsyncSocket.pas" />
+    <DCCReference Include="uROIpHttpServer.pas" />
+    <DCCReference Include="uROIpSuperHttpServer.pas" />
+    <DCCReference Include="uROIpTcpServer.pas" />
+    <DCCReference Include="uROSynapseHTTPChannel.pas" />
+    <DCCReference Include="uROSynapseSCHelpers.pas" />
+    <DCCReference Include="uROSynapseServerSocket.pas" />
+    <DCCReference Include="uROSynapseSuperHttpChannel.pas" />
+    <DCCReference Include="uROSynapseSuperTCPCHannel.pas" />
+    <DCCReference Include="uROSynapseSuperTCPServer.pas" />
+  </ItemGroup>
+</Project>
+
+<!-- EurekaLog First Line
+[Exception Log]
+EurekaLog Version=6017
+Activate=0
+Activate Handle=1
+Save Log File=0
+Foreground Tab=0
+Freeze Activate=0
+Freeze Timeout=60
+SMTP From=erpbugs@centralgest.com
+SMTP Host=mail.centralgest.com
+SMTP Port=25
+SMTP UserID=erpbugs@centralgest.com
+SMTP Password=$%%()12asY
+Append to Log=0
+TerminateBtn Operation=2
+Errors Number=32
+Errors Terminate=3
+Email Address=erpbugs@centralgest.com
+Email Object=Relat%F3rio de Erro
+Email Send Options=2
+Output Path=
+Encrypt Password=
+AutoCloseDialogSecs=0
+WebSendMode=0
+SupportULR=
+HTMLLayout Count=15
+HTMLLine0="%3Chtml%3E"
+HTMLLine1="  %3Chead%3E"
+HTMLLine2="  %3C/head%3E"
+HTMLLine3="  %3Cbody TopMargin=10 LeftMargin=10%3E"
+HTMLLine4="    %3Ctable width="100%%" border="0"%3E"
+HTMLLine5="      %3Ctr%3E"
+HTMLLine6="        %3Ctd nowrap%3E"
+HTMLLine7="          %3Cfont face="Lucida Console, Courier" size="2"%3E"
+HTMLLine8="            %3C%%HTML_TAG%%%3E"
+HTMLLine9="          %3C/font%3E"
+HTMLLine10="        %3C/td%3E"
+HTMLLine11="      %3C/tr%3E"
+HTMLLine12="    %3C/table%3E"
+HTMLLine13="  %3C/body%3E"
+HTMLLine14="%3C/html%3E"
+AutoCrashOperation=2
+AutoCrashNumber=10
+AutoCrashMinutes=1
+WebURL=
+WebUserID=
+WebPassword=
+WebPort=0
+AttachedFiles=
+ProxyURL=
+ProxyUser=
+ProxyPassword=
+ProxyPort=8080
+TrakerUser=
+TrakerPassword=
+TrakerAssignTo=
+TrakerProject=
+TrakerCategory=
+TrakerTrialID=
+ZipPassword=
+PreBuildEvent=
+PostSuccessfulBuildEvent=
+PostFailureBuildEvent=
+ExceptionDialogType=3
+Count=2
+Act0=1
+T0=EAbort
+NM0=0
+Z0=2
+D0=1
+H0=1
+A0=0
+Act1=1
+T1=EIdClosedSocket
+NM1=0
+Z1=2
+D1=1
+H1=1
+A1=0
+EMail Message Line Count=0
+loNoDuplicateErrors=0
+loAppendReproduceText=1
+loDeleteLogAtVersionChange=1
+loAddComputerNameInLogFileName=1
+loSaveModulesAndProcessesSections=1
+loSaveAssemblerAndCPUSections=1
+soAppStartDate=1
+soAppName=1
+soAppVersionNumber=1
+soAppParameters=1
+soAppCompilationDate=1
+soAppUpTime=1
+soExcDate=1
+soExcAddress=1
+soExcModuleName=1
+soExcModuleVersion=1
+soExcType=1
+soExcMessage=1
+soExcID=1
+soExcCount=1
+soExcStatus=1
+soExcNote=1
+soUserID=1
+soUserName=1
+soUserEmail=1
+soUserPrivileges=1
+soUserCompany=1
+soActCtlsFormClass=1
+soActCtlsFormText=1
+soActCtlsControlClass=1
+soActCtlsControlText=1
+soCmpName=1
+soCmpTotalMemory=1
+soCmpFreeMemory=1
+soCmpTotalDisk=1
+soCmpFreeDisk=1
+soCmpSysUpTime=1
+soCmpProcessor=1
+soCmpDisplayMode=1
+soCmpDisplayDPI=1
+soCmpVideoCard=1
+soCmpPrinter=1
+soOSType=1
+soOSBuildN=1
+soOSUpdate=1
+soOSLanguage=1
+soOSCharset=1
+soNetIP=1
+soNetSubmask=1
+soNetGateway=1
+soNetDNS1=1
+soNetDNS2=1
+soNetDHCP=1
+soCustomData=1
+sndShowSendDialog=1
+sndShowSuccessFailureMsg=1
+sndSendEntireLog=1
+sndSendXMLLogCopy=1
+sndSendScreenshot=1
+sndUseOnlyActiveWindow=0
+sndSendLastHTMLPage=1
+sndSendInSeparatedThread=1
+sndAddDateInFileName=1
+sndAddComputerNameInFileName=1
+edoSendErrorReportChecked=0
+edoAttachScreenshotChecked=1
+edoShowCopyToClipOption=0
+edoShowDetailsButton=1
+edoShowInDetailedMode=0
+edoShowInTopMostMode=1
+edoUseEurekaLogLookAndFeel=0
+edoShowSendErrorReportOption=1
+edoShowAttachScreenshotOption=0
+edoShowCustomButton=0
+csoShowDLLs=1
+csoShowBPLs=1
+csoShowBorlandThreads=1
+csoShowWindowsThreads=1
+csoDoNotStoreProcNames=0
+boPauseBorlandThreads=0
+boDoNotPauseMainThread=0
+boPauseWindowsThreads=0
+boUseMainModuleOptions=1
+boCopyLogInCaseOfError=1
+boSaveCompressedCopyInCaseOfError=0
+boHandleSafeCallExceptions=1
+boCallRTLExceptionEvent=0
+boCatchHandledExceptions=0
+loCatchLeaks=0
+loGroupsSonLeaks=1
+loHideBorlandLeaks=1
+loFreeAllLeaks=1
+loCatchLeaksExceptions=0
+cfoReduceFileSize=1
+cfoCheckFileCorruption=1
+Count mtInformationMsgCaption=1
+mtInformationMsgCaption0="Information."
+Count mtQuestionMsgCaption=1
+mtQuestionMsgCaption0="Quest%E3o."
+Count mtErrorMsgCaption=1
+mtErrorMsgCaption0="Erro."
+Count mtDialog_Caption=1
+mtDialog_Caption0="Erro"
+Count mtDialog_ErrorMsgCaption=2
+mtDialog_ErrorMsgCaption0="Ocorreu um erro durante a a execu%E7%E3o do programa."
+mtDialog_ErrorMsgCaption1="Por favor leia a informa%E7%E3o seguinte para outros detalhes"
+Count mtDialog_GeneralCaption=1
+mtDialog_GeneralCaption0="Geral"
+Count mtDialog_GeneralHeader=1
+mtDialog_GeneralHeader0="Informa%E7%E3o Geral"
+Count mtDialog_CallStackCaption=1
+mtDialog_CallStackCaption0="Pilha de execu%E7%E3o"
+Count mtDialog_CallStackHeader=1
+mtDialog_CallStackHeader0="Informa%E7%E3o da pilha de execu%E7%E3o"
+Count mtDialog_ModulesCaption=1
+mtDialog_ModulesCaption0="M%F3dulos"
+Count mtDialog_ModulesHeader=1
+mtDialog_ModulesHeader0="Informa%E7%E3o dos M%F3dulos"
+Count mtDialog_ProcessesCaption=1
+mtDialog_ProcessesCaption0="Processos"
+Count mtDialog_ProcessesHeader=1
+mtDialog_ProcessesHeader0="Informa%E7%E3o dos Processos"
+Count mtDialog_AsmCaption=1
+mtDialog_AsmCaption0="Assembler"
+Count mtDialog_AsmHeader=1
+mtDialog_AsmHeader0="Informa%E7%E3o Assembler"
+Count mtDialog_CPUCaption=1
+mtDialog_CPUCaption0="CPU"
+Count mtDialog_CPUHeader=1
+mtDialog_CPUHeader0="Informa%E7%E3o do CPU"
+Count mtDialog_OKButtonCaption=1
+mtDialog_OKButtonCaption0="%26OK"
+Count mtDialog_TerminateButtonCaption=1
+mtDialog_TerminateButtonCaption0="%26Terminado"
+Count mtDialog_RestartButtonCaption=1
+mtDialog_RestartButtonCaption0="%26Reiniciar"
+Count mtDialog_DetailsButtonCaption=1
+mtDialog_DetailsButtonCaption0="%26Detalhes"
+Count mtDialog_CustomButtonCaption=1
+mtDialog_CustomButtonCaption0="%26Ajuda"
+Count mtDialog_SendMessage=1
+mtDialog_SendMessage0="%26Enviar erro por Internet"
+Count mtDialog_ScreenshotMessage=1
+mtDialog_ScreenshotMessage0="%26Anexar uma imagem com o erro"
+Count mtDialog_CopyMessage=1
+mtDialog_CopyMessage0="%26Copiar para a Area de Transfer%EAncia"
+Count mtDialog_SupportMessage=1
+mtDialog_SupportMessage0="Ir para a p%E1gina de suporte"
+Count mtMSDialog_ErrorMsgCaption=1
+mtMSDialog_ErrorMsgCaption0="A aplica%E7%E3o encontrou um problema.Pedimos desculpa pelo incoveniente."
+Count mtMSDialog_RestartCaption=1
+mtMSDialog_RestartCaption0="Reinicie a aplica%E7%E3o."
+Count mtMSDialog_TerminateCaption=1
+mtMSDialog_TerminateCaption0="Aplica%E7%E3o terminou."
+Count mtMSDialog_PleaseCaption=1
+mtMSDialog_PleaseCaption0="Por favor contacte%2Dnos sobre este problema."
+Count mtMSDialog_DescriptionCaption=1
+mtMSDialog_DescriptionCaption0="Foi criado um relat%F3rio de erro para nos enviar. O relat%F3rio ser%E1 confidencial."
+Count mtMSDialog_SeeDetailsCaption=1
+mtMSDialog_SeeDetailsCaption0="Para visualizar os dados do erro do relat%F3rio,"
+Count mtMSDialog_SeeClickCaption=1
+mtMSDialog_SeeClickCaption0="clique aqui."
+Count mtMSDialog_HowToReproduceCaption=1
+mtMSDialog_HowToReproduceCaption0="Que opera%E7%E3o estava a efectuar quando se verificou erro (opcional)?"
+Count mtMSDialog_EmailCaption=1
+mtMSDialog_EmailCaption0="Endere%E7o de Email (opcional):"
+Count mtMSDialog_SendButtonCaption=1
+mtMSDialog_SendButtonCaption0="%26Enviar Relat%F3rio com o erro"
+Count mtMSDialog_NoSendButtonCaption=1
+mtMSDialog_NoSendButtonCaption0="%26N%E3o Enviar"
+Count mtLog_AppHeader=1
+mtLog_AppHeader0="Aplica%E7%E3o Application"
+Count mtLog_AppStartDate=1
+mtLog_AppStartDate0="Data inicial"
+Count mtLog_AppName=1
+mtLog_AppName0="Nome/Descri%E7%E3o"
+Count mtLog_AppVersionNumber=1
+mtLog_AppVersionNumber0="N%FAmero da vers%E3o"
+Count mtLog_AppParameters=1
+mtLog_AppParameters0="Par%E2metros"
+Count mtLog_AppCompilationDate=1
+mtLog_AppCompilationDate0="Data de Compila%E7%E3o"
+Count mtLog_AppUpTime=1
+mtLog_AppUpTime0="Tempo"
+Count mtLog_ExcHeader=1
+mtLog_ExcHeader0="Excep%E7%E3o"
+Count mtLog_ExcDate=1
+mtLog_ExcDate0="Data"
+Count mtLog_ExcAddress=1
+mtLog_ExcAddress0="Endere%E7o"
+Count mtLog_ExcModuleName=1
+mtLog_ExcModuleName0="Nome do M%F3dulo"
+Count mtLog_ExcModuleVersion=1
+mtLog_ExcModuleVersion0="Vers%E3o do M%F3dulo"
+Count mtLog_ExcType=1
+mtLog_ExcType0="Tipo"
+Count mtLog_ExcMessage=1
+mtLog_ExcMessage0="Mensagem"
+Count mtLog_ExcID=1
+mtLog_ExcID0="ID"
+Count mtLog_ExcCount=1
+mtLog_ExcCount0="Contador"
+Count mtLog_ExcStatus=1
+mtLog_ExcStatus0="Estado"
+Count mtLog_ExcNote=1
+mtLog_ExcNote0="Nota"
+Count mtLog_UserHeader=1
+mtLog_UserHeader0="Utilizador"
+Count mtLog_UserID=1
+mtLog_UserID0="ID"
+Count mtLog_UserName=1
+mtLog_UserName0="Nome"
+Count mtLog_UserEmail=1
+mtLog_UserEmail0="Email"
+Count mtLog_UserCompany=1
+mtLog_UserCompany0="Companhia"
+Count mtLog_UserPrivileges=1
+mtLog_UserPrivileges0="Privil%E9gios"
+Count mtLog_ActCtrlsHeader=1
+mtLog_ActCtrlsHeader0="Controlos Activos"
+Count mtLog_ActCtrlsFormClass=1
+mtLog_ActCtrlsFormClass0="Classe Form"
+Count mtLog_ActCtrlsFormText=1
+mtLog_ActCtrlsFormText0="Texto Form "
+Count mtLog_ActCtrlsControlClass=1
+mtLog_ActCtrlsControlClass0="Classe Controlo"
+Count mtLog_ActCtrlsControlText=1
+mtLog_ActCtrlsControlText0="Texto Controlo"
+Count mtLog_CmpHeader=1
+mtLog_CmpHeader0="Computador"
+Count mtLog_CmpName=1
+mtLog_CmpName0="Nome"
+Count mtLog_CmpTotalMemory=1
+mtLog_CmpTotalMemory0="Mem%F3ria Total"
+Count mtLog_CmpFreeMemory=1
+mtLog_CmpFreeMemory0="Mem%F3ria Livre"
+Count mtLog_CmpTotalDisk=1
+mtLog_CmpTotalDisk0="Disco Total"
+Count mtLog_CmpFreeDisk=1
+mtLog_CmpFreeDisk0="Disco Livre"
+Count mtLog_CmpSystemUpTime=1
+mtLog_CmpSystemUpTime0="Tempo de Sistema esgotado"
+Count mtLog_CmpProcessor=1
+mtLog_CmpProcessor0="Processador"
+Count mtLog_CmpDisplayMode=1
+mtLog_CmpDisplayMode0="Modo de Display"
+Count mtLog_CmpDisplayDPI=1
+mtLog_CmpDisplayDPI0="Display DPI"
+Count mtLog_CmpVideoCard=1
+mtLog_CmpVideoCard0="Placa de Video"
+Count mtLog_CmpPrinter=1
+mtLog_CmpPrinter0="Impressora"
+Count mtLog_OSHeader=1
+mtLog_OSHeader0="Sistema Operativo"
+Count mtLog_OSType=1
+mtLog_OSType0="Tipo"
+Count mtLog_OSBuildN=1
+mtLog_OSBuildN0="Configura%E7%E3o #"
+Count mtLog_OSUpdate=1
+mtLog_OSUpdate0="Actualiza%E7%E3o"
+Count mtLog_OSLanguage=1
+mtLog_OSLanguage0="L%EDngua"
+Count mtLog_OSCharset=1
+mtLog_OSCharset0="Charset"
+Count mtLog_NetHeader=1
+mtLog_NetHeader0="Rede"
+Count mtLog_NetIP=1
+mtLog_NetIP0="Endere%E7o IP"
+Count mtLog_NetSubmask=1
+mtLog_NetSubmask0="Sub%2Dmascara"
+Count mtLog_NetGateway=1
+mtLog_NetGateway0="Gateway"
+Count mtLog_NetDNS1=1
+mtLog_NetDNS10="DNS 1"
+Count mtLog_NetDNS2=1
+mtLog_NetDNS20="DNS 2"
+Count mtLog_NetDHCP=1
+mtLog_NetDHCP0="DHCP"
+Count mtLog_CustInfoHeader=1
+mtLog_CustInfoHeader0="Informa%E7%E3o personalizada"
+Count mtCallStack_Address=1
+mtCallStack_Address0="Endere%E7o"
+Count mtCallStack_Name=1
+mtCallStack_Name0="M%F3dulo"
+Count mtCallStack_Unit=1
+mtCallStack_Unit0="Unit"
+Count mtCallStack_Class=1
+mtCallStack_Class0="Class"
+Count mtCallStack_Procedure=1
+mtCallStack_Procedure0="Procedimento/M%E9todo"
+Count mtCallStack_Line=1
+mtCallStack_Line0="Linha"
+Count mtCallStack_MainThread=1
+mtCallStack_MainThread0="Main"
+Count mtCallStack_ExceptionThread=1
+mtCallStack_ExceptionThread0="Excep%E7%E3o na Thread"
+Count mtCallStack_RunningThread=1
+mtCallStack_RunningThread0="Thread a correr"
+Count mtCallStack_CallingThread=1
+mtCallStack_CallingThread0="Thread invocada"
+Count mtCallStack_ThreadID=1
+mtCallStack_ThreadID0="ID"
+Count mtCallStack_ThreadPriority=1
+mtCallStack_ThreadPriority0="Prioridade"
+Count mtCallStack_ThreadClass=1
+mtCallStack_ThreadClass0="Class"
+Count mtCallStack_LeakCaption=1
+mtCallStack_LeakCaption0="Memory Leak"
+Count mtCallStack_LeakData=1
+mtCallStack_LeakData0="Data"
+Count mtCallStack_LeakType=1
+mtCallStack_LeakType0="Tipo"
+Count mtCallStack_LeakSize=1
+mtCallStack_LeakSize0="Tamanho total"
+Count mtCallStack_LeakCount=1
+mtCallStack_LeakCount0="Contador"
+Count mtSendDialog_Caption=1
+mtSendDialog_Caption0="Enviar."
+Count mtSendDialog_Message=1
+mtSendDialog_Message0="Mensagem"
+Count mtSendDialog_Resolving=1
+mtSendDialog_Resolving0="A resolver DNS..."
+Count mtSendDialog_Login=1
+mtSendDialog_Login0="Autenticar..."
+Count mtSendDialog_Connecting=1
+mtSendDialog_Connecting0="A efectuar a conex%E3o com o servidor..."
+Count mtSendDialog_Connected=1
+mtSendDialog_Connected0="Ligado ao servidor."
+Count mtSendDialog_Sending=1
+mtSendDialog_Sending0="A enviar mensagem..."
+Count mtSendDialog_Sent=1
+mtSendDialog_Sent0="Mensagem enviada."
+Count mtSendDialog_SelectProject=1
+mtSendDialog_SelectProject0="Seleccionar projecto..."
+Count mtSendDialog_Searching=1
+mtSendDialog_Searching0="A procurar..."
+Count mtSendDialog_Modifying=1
+mtSendDialog_Modifying0="A efectuar altera%E7%F5es..."
+Count mtSendDialog_Disconnecting=1
+mtSendDialog_Disconnecting0="Disconnecting..."
+Count mtSendDialog_Disconnected=1
+mtSendDialog_Disconnected0="Desligado."
+Count mtReproduceDialog_Caption=1
+mtReproduceDialog_Caption0="Pedido"
+Count mtReproduceDialog_Request=1
+mtReproduceDialog_Request0="Por favor descreva os passos para reproduzir o erro:"
+Count mtReproduceDialog_OKButtonCaption=1
+mtReproduceDialog_OKButtonCaption0="%26OK"
+Count mtModules_Handle=1
+mtModules_Handle0="Handle"
+Count mtModules_Name=1
+mtModules_Name0="Nome"
+Count mtModules_Description=1
+mtModules_Description0="Descri%E7%E3o"
+Count mtModules_Version=1
+mtModules_Version0="Vers%E3o"
+Count mtModules_Size=1
+mtModules_Size0="Tamanho"
+Count mtModules_LastModified=1
+mtModules_LastModified0="Modificado"
+Count mtModules_Path=1
+mtModules_Path0="Caminho"
+Count mtProcesses_ID=1
+mtProcesses_ID0="ID"
+Count mtProcesses_Name=1
+mtProcesses_Name0="Nome"
+Count mtProcesses_Description=1
+mtProcesses_Description0="Descri%E7%E3o"
+Count mtProcesses_Version=1
+mtProcesses_Version0="Vers%E3o"
+Count mtProcesses_Memory=1
+mtProcesses_Memory0="Mem%F3ria"
+Count mtProcesses_Priority=1
+mtProcesses_Priority0="Prioridade"
+Count mtProcesses_Threads=1
+mtProcesses_Threads0="Threads"
+Count mtProcesses_Path=1
+mtProcesses_Path0="Caminho"
+Count mtCPU_Registers=1
+mtCPU_Registers0="Registos"
+Count mtCPU_Stack=1
+mtCPU_Stack0="Stack"
+Count mtCPU_MemoryDump=1
+mtCPU_MemoryDump0="Dump de Mem%F3ria"
+Count mtSend_SuccessMsg=1
+mtSend_SuccessMsg0="A mensagem foi enviada com sucesso."
+Count mtSend_FailureMsg=1
+mtSend_FailureMsg0="Pedimos Desculpa, mas n%E3o foi poss%EDvel enviar a mensagem."
+Count mtSend_BugClosedMsg=2
+mtSend_BugClosedMsg0="Erro corrigido."
+mtSend_BugClosedMsg1="Contacte o suporte do programa para obter uma actualiza%E7%E3o."
+Count mtSend_UnknownErrorMsg=1
+mtSend_UnknownErrorMsg0="Erro desconhecido."
+Count mtSend_InvalidLoginMsg=1
+mtSend_InvalidLoginMsg0="Pedido de login inv%E1lido."
+Count mtSend_InvalidSearchMsg=1
+mtSend_InvalidSearchMsg0="Pedido de pesquisa inv%E1lido."
+Count mtSend_InvalidSelectionMsg=1
+mtSend_InvalidSelectionMsg0="Pedido inv%E1lido de selec%E7%E3o."
+Count mtSend_InvalidInsertMsg=1
+mtSend_InvalidInsertMsg0="Pedido inv%E1lido da inser%E7%E3o ."
+Count mtSend_InvalidModifyMsg=1
+mtSend_InvalidModifyMsg0="Pedido de modifica%E7%E3o inv%E1lido."
+Count mtFileCrackedMsg=2
+mtFileCrackedMsg0="Este ficheiro est%E1 corrumpido."
+mtFileCrackedMsg1="A aplica%E7%E3o vai terminar."
+Count mtException_LeakMultiFree=1
+mtException_LeakMultiFree0="Multi Free memory leak."
+Count mtException_LeakMemoryOverrun=1
+mtException_LeakMemoryOverrun0="Overrun leak da mem%F3ria."
+Count mtException_AntiFreeze=1
+mtException_AntiFreeze0="A aplica%E7%E3o parece estar parada."
+Count mtInvalidEmailMsg=1
+mtInvalidEmailMsg0="Email inv%E1lido."
+TextsCollection=
+EurekaLog Last Line -->

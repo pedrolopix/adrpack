@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{93abbe12-86eb-458d-b59c-b049b9510415}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="ExtendedFileTransferServer">
+    <MSBuild Projects="ExtendedFileTransferServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ExtendedFileTransferServer:Clean">
+    <MSBuild Projects="ExtendedFileTransferServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ExtendedFileTransferServer:Make">
+    <MSBuild Projects="ExtendedFileTransferServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ExtendedFileTransferClient">
+    <MSBuild Projects="ExtendedFileTransferClient.dproj" Targets="" />
+  </Target>
+  <Target Name="ExtendedFileTransferClient:Clean">
+    <MSBuild Projects="ExtendedFileTransferClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ExtendedFileTransferClient:Make">
+    <MSBuild Projects="ExtendedFileTransferClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="ExtendedFileTransferServer;ExtendedFileTransferClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="ExtendedFileTransferServer:Clean;ExtendedFileTransferClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="ExtendedFileTransferServer:Make;ExtendedFileTransferClient:Make" />
+  </Target>
+</Project>

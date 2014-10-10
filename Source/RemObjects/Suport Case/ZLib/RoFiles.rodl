@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="RoFiles" UID="{0B42A3E4-657D-4C91-94FE-434A0B7B94F8}" Version="3.0">
+<Services>
+<Service Name="ROFiles" UID="{EB378E45-786F-4F30-8432-0E118C236CCC}">
+<Interfaces>
+<Interface Name="Default" UID="{7BDEBC7B-BEF2-480B-A643-2A8DC5991E41}">
+<Operations>
+<Operation Name="GetFile" UID="{DFB17C13-EF8A-49B8-B386-B0337B514473}">
+<Parameters>
+<Parameter Name="FileName" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="TheFile" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SendFile" UID="{8F3E02D9-5D3D-43EC-BB83-B4FE37B60D8A}">
+<Parameters>
+<Parameter Name="FileName" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="TheFile" DataType="Binary" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Ping" UID="{06180662-1C09-4ABB-83D0-73FBC0514247}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="ROFile1" UID="{D6E1E251-9E13-4F26-B6BF-72A322A64BF1}">
+<Interfaces>
+<Interface Name="Default" UID="{8CF1A838-31D0-4A2A-A2D8-0B247202492A}">
+<Operations>
+<Operation Name="GetFicheiro" UID="{88ACF5CC-94DD-4468-AB9E-B40963226AB1}">
+<Parameters>
+<Parameter Name="Caminho" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="NomeFicheiro" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Offset" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Count" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Ficheiro" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="ServiceCgUpdate" UID="{6F3B66EE-8625-4428-8519-072371612610}">
+<Interfaces>
+<Interface Name="Default" UID="{81522E24-720F-433A-A2C5-B40BBEF6DFAF}">
+<Documentation><![CDATA[Service NewService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="GetFicheiro" UID="{7BFB40D0-59C8-4BFD-A1D0-30D662E3A1F9}">
+<Parameters>
+<Parameter Name="Caminho" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="NomeFicheiro" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="Offset" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Count" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="Ficheiro" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetFicheirosInfo" UID="{84F3D27A-5707-40F8-ADC9-FD4FBE005A61}">
+<Parameters>
+<Parameter Name="Caminho" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="Mascara" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="ListaFicheiroInfo" DataType="TFicheiroInfoList" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetFicheiroInfo" UID="{6589F70C-88C5-479A-937C-50B9E29B23AB}">
+<Parameters>
+<Parameter Name="Caminho" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="NomeFicheiro" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="FicheiroInfo" DataType="TFicheiroInfo" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetVersion" UID="{17979B63-83DD-4F85-96C0-FB0E9FD56D3D}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SetFicheiro" UID="{B971887D-0455-4D3D-BAFA-58792128F49D}">
+<Parameters>
+<Parameter Name="Caminho" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="NomeFicheiro" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="Ficheiro" DataType="Binary" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="DeleteFicheiro" UID="{3E7A6CB5-8C9B-4994-ACFF-7075398B35BF}">
+<Parameters>
+<Parameter Name="Caminho" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="NomeFicheiro" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="TFicheiroInfo" UID="{AC3F48F5-E3B5-4E4B-9495-3A39A837FFE0}" AutoCreateParams="1">
+<Elements>
+<Element Name="Filename" DataType="Widestring">
+</Element>
+<Element Name="Size" DataType="Integer">
+</Element>
+<Element Name="ModificationDate" DataType="DateTime">
+</Element>
+<Element Name="Version" DataType="Widestring">
+</Element>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+<Array Name="TFicheiroInfoList" UID="{4E4783A1-4AC6-40EF-B6A3-96FAACE6C97E}">
+<ElementType DataType="TFicheiroInfo" />
+</Array>
+</Arrays>
+</Library>

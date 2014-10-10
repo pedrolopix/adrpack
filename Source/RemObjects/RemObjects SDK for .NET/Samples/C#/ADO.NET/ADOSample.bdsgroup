@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{86BFE0C9-E3E6-4B40-A989-CA3085A817AB}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="ADOServer.exe">Server\ADOServer.bdsproj</Projects>
+      <Projects Name="ADOClient.exe">Client\ADOClient.bdsproj</Projects>
+      <Projects Name="Targets">ADOServer.exe ADOClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,64 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{b294678d-2380-495b-810a-0fdc6e0f2e2f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Projects Include="..\..\..\CGPacks\CGExpert\CGExpertD11.dproj" />
+    <Projects Include="..\..\RemObjects SDK for Delphi\Source\RemObjects_Synapse_D11.dproj" />
+    <Projects Include="Client.dproj" />
+    <Projects Include="Server.dproj" />
+  </ItemGroup>
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+<BorlandProject xmlns=""><Default.Personality></Default.Personality></BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="Server">
+    <MSBuild Projects="Server.dproj" Targets="" />
+  </Target>
+  <Target Name="Server:Clean">
+    <MSBuild Projects="Server.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Server:Make">
+    <MSBuild Projects="Server.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Client">
+    <MSBuild Projects="Client.dproj" Targets="" />
+  </Target>
+  <Target Name="Client:Clean">
+    <MSBuild Projects="Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Client:Make">
+    <MSBuild Projects="Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="RemObjects_Synapse_D11">
+    <MSBuild Projects="..\..\RemObjects SDK for Delphi\Source\RemObjects_Synapse_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="RemObjects_Synapse_D11:Clean">
+    <MSBuild Projects="..\..\RemObjects SDK for Delphi\Source\RemObjects_Synapse_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="RemObjects_Synapse_D11:Make">
+    <MSBuild Projects="..\..\RemObjects SDK for Delphi\Source\RemObjects_Synapse_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="CGExpertD11">
+    <MSBuild Projects="..\..\..\CGPacks\CGExpert\CGExpertD11.dproj" Targets="" />
+  </Target>
+  <Target Name="CGExpertD11:Clean">
+    <MSBuild Projects="..\..\..\CGPacks\CGExpert\CGExpertD11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="CGExpertD11:Make">
+    <MSBuild Projects="..\..\..\CGPacks\CGExpert\CGExpertD11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="Server;Client;RemObjects_Synapse_D11;CGExpertD11" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="Server:Clean;Client:Clean;RemObjects_Synapse_D11:Clean;CGExpertD11:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="Server:Make;Client:Make;RemObjects_Synapse_D11:Make;CGExpertD11:Make" />
+  </Target>
+  <Import Condition="Exists('$(MSBuildBinPath)\Borland.Group.Targets')" Project="$(MSBuildBinPath)\Borland.Group.Targets" />
+</Project>

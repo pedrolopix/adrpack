@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="NewLibrary" UID="{EBA4557B-CD8A-4434-B34F-1954640CE0A0}" Version="3.0">
+<Services>
+<Service Name="NewService" UID="{EE1E8F3E-DBC0-42D3-934C-5876FE6928CA}">
+<Interfaces>
+<Interface Name="Default" UID="{2C1490E2-C8F7-4011-A606-1F028A06C8A6}">
+<Operations>
+<Operation Name="Sum" UID="{DF09FE7C-36C0-4999-8954-2F929F0697B4}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{CFFE035A-A7A1-4DB0-BD97-633811FD2D75}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

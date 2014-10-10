@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{57C335F9-2E6F-4E82-822E-30D41B7BBD51}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="ThreadServer.exe">Server\ThreadServer.bdsproj</Projects>
+      <Projects Name="ThreadClient.exe">Client\ThreadClient.bdsproj</Projects>
+      <Projects Name="Targets">ThreadServer.exe ThreadClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,74 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{45654adb-d240-4043-a769-10b6e8189706}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Projects Include="DemoAudioOutput\DemoAudioOutput.dproj" />
+    <Projects Include="DemoPasLibVlcMediaListPlayer\DemoPasLibVlcMediaListPlayer.dproj" />
+    <Projects Include="DemoPasLibVlcPlayer\PasLibVlcPlayerDemo.dproj" />
+    <Projects Include="DemoPasLibVlc\PasLibVlcDemo.dproj" />
+    <Projects Include="PasLibVlcPlayer.dproj" />
+  </ItemGroup>
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+<BorlandProject xmlns=""><Default.Personality></Default.Personality></BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="PasLibVlcPlayer">
+    <MSBuild Projects="PasLibVlcPlayer.dproj" Targets="" />
+  </Target>
+  <Target Name="PasLibVlcPlayer:Clean">
+    <MSBuild Projects="PasLibVlcPlayer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="PasLibVlcPlayer:Make">
+    <MSBuild Projects="PasLibVlcPlayer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="PasLibVlcDemo">
+    <MSBuild Projects="DemoPasLibVlc\PasLibVlcDemo.dproj" Targets="" />
+  </Target>
+  <Target Name="PasLibVlcDemo:Clean">
+    <MSBuild Projects="DemoPasLibVlc\PasLibVlcDemo.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="PasLibVlcDemo:Make">
+    <MSBuild Projects="DemoPasLibVlc\PasLibVlcDemo.dproj" Targets="Make" />
+  </Target>
+  <Target Name="PasLibVlcPlayerDemo">
+    <MSBuild Projects="DemoPasLibVlcPlayer\PasLibVlcPlayerDemo.dproj" Targets="" />
+  </Target>
+  <Target Name="PasLibVlcPlayerDemo:Clean">
+    <MSBuild Projects="DemoPasLibVlcPlayer\PasLibVlcPlayerDemo.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="PasLibVlcPlayerDemo:Make">
+    <MSBuild Projects="DemoPasLibVlcPlayer\PasLibVlcPlayerDemo.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DemoPasLibVlcMediaListPlayer">
+    <MSBuild Projects="DemoPasLibVlcMediaListPlayer\DemoPasLibVlcMediaListPlayer.dproj" Targets="" />
+  </Target>
+  <Target Name="DemoPasLibVlcMediaListPlayer:Clean">
+    <MSBuild Projects="DemoPasLibVlcMediaListPlayer\DemoPasLibVlcMediaListPlayer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DemoPasLibVlcMediaListPlayer:Make">
+    <MSBuild Projects="DemoPasLibVlcMediaListPlayer\DemoPasLibVlcMediaListPlayer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DemoAudioOutput">
+    <MSBuild Projects="DemoAudioOutput\DemoAudioOutput.dproj" Targets="" />
+  </Target>
+  <Target Name="DemoAudioOutput:Clean">
+    <MSBuild Projects="DemoAudioOutput\DemoAudioOutput.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DemoAudioOutput:Make">
+    <MSBuild Projects="DemoAudioOutput\DemoAudioOutput.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="PasLibVlcPlayer;PasLibVlcDemo;PasLibVlcPlayerDemo;DemoPasLibVlcMediaListPlayer;DemoAudioOutput" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="PasLibVlcPlayer:Clean;PasLibVlcDemo:Clean;PasLibVlcPlayerDemo:Clean;DemoPasLibVlcMediaListPlayer:Clean;DemoAudioOutput:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="PasLibVlcPlayer:Make;PasLibVlcDemo:Make;PasLibVlcPlayerDemo:Make;DemoPasLibVlcMediaListPlayer:Make;DemoAudioOutput:Make" />
+  </Target>
+  <Import Condition="Exists('$(MSBuildBinPath)\Borland.Group.Targets')" Project="$(MSBuildBinPath)\Borland.Group.Targets" />
+</Project>

@@ -1,0 +1,49 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{908dd4fb-64f2-4f8b-b627-9f3ff95b8990}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="ProxyServer_MainServer">
+    <MSBuild Projects="ProxyServer_MainServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ProxyServer_MainServer:Clean">
+    <MSBuild Projects="ProxyServer_MainServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ProxyServer_MainServer:Make">
+    <MSBuild Projects="ProxyServer_MainServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ProxyServer_Client">
+    <MSBuild Projects="ProxyServer_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="ProxyServer_Client:Clean">
+    <MSBuild Projects="ProxyServer_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ProxyServer_Client:Make">
+    <MSBuild Projects="ProxyServer_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ProxyServer_ProxyServer">
+    <MSBuild Projects="ProxyServer_ProxyServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ProxyServer_ProxyServer:Clean">
+    <MSBuild Projects="ProxyServer_ProxyServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ProxyServer_ProxyServer:Make">
+    <MSBuild Projects="ProxyServer_ProxyServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="ProxyServer_MainServer;ProxyServer_Client;ProxyServer_ProxyServer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="ProxyServer_MainServer:Clean;ProxyServer_Client:Clean;ProxyServer_ProxyServer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="ProxyServer_MainServer:Make;ProxyServer_Client:Make;ProxyServer_ProxyServer:Make" />
+  </Target>
+</Project>

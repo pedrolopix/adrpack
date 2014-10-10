@@ -1,0 +1,50 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="../../styles.css"/>
+</head>
+<body>
+<img src="../../../ro.png" alt="" align="right"/>
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1"><span>BabelFish Sample</span></p>
+
+<h2>Purpose</h2>
+
+<p>
+  	The sample shows how access an existing SOAP Web Service using the RemObjects SDK. 	
+</p>
+
+
+<h2>Examine the code</h2>
+<ul>
+<li>
+In order to consume a SOAP WebService, our main task is to obtain the interface file of this service.
+<br/>To do this we should:
+<ul>
+<li>Open Service Builder and create new library.</li>
+<li>Import the SOAP service we want to use, by executing the
+ <b>Edit->Import->Import SOAP WebService (WSDL)...&nbsp;</b> menu item</li>
+ <li>In the opened dialog, we can define the local WSDL file name, 
+ or url of the required SOAP service. Next, click on the "Import" button.
+<br/>The new service should now be created in our library.</li>
+<li>The next step is to obtain interface file for the service just imported. To do that,
+ we should execute the <b>CodeGen->C#->Interface.</b> menu item</li>
+<li>Now save the generated code in our project folder. Later we include this interface in our project. </li>
+</ul>
+</li>
+<li>Look at the MainForm.cs file. Using our SOAP service is pretty simple. 
+We created our service in the <b>MainForm_Load</b> handler and used it in
+the <b>translate</b> function.</li> 
+</ul>
+
+<h2>Getting started</h2>
+<ul>
+<li>Compile the BabelFish solution. <strong>Note</strong>: this web service does not
+    always seem to be available. We are looking at providing a different example in
+    a later release.</li><li>Try to translate your custom sentences from the English to French language.</li> 
+</ul>
+
+<!-------------------------------------------------------------------------->
+</body>
+</html>

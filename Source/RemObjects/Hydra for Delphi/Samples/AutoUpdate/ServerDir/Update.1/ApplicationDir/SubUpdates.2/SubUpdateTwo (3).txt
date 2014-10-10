@@ -1,0 +1,51 @@
+unit fServerForm;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs, StdCtrls,
+  uROClient, uROPoweredByRemObjectsButton, uROClientIntf, uROServer, uROClasses,
+  uROServiceComponent, uHYLocalService;
+
+type
+  TServerForm = class(TForm)
+    RoPoweredByRemObjectsButton1: TRoPoweredByRemObjectsButton;
+    svcUpdateService: THYLocalService;
+    Button1: TButton;
+    procedure Button1Click(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  ServerForm: TServerForm;
+
+implementation
+
+uses AutoUpdateTestService_Impl, HYAutoUpdateService_Impl;
+
+{$R *.dfm}
+
+procedure TServerForm.Button1Click(Sender: TObject);
+var svc : TAutoUpdateTestService;
+    res : integer;
+    i : integer;
+    s : string;
+begin
+  svc := TAutoUpdateTestService.Create(Self);
+  try
+    res := svc.PopulateUpdateList('*.*', '$APPLICATION\Updates', TRUE, TRUE);
+
+    s := '';
+    for i := 0 to (svc.UpdateList.Count-1) do
+      s := s+svc.UpdateList[i].FileName+' in '+svc.UpdateList[i].TargetDirectory+#13;
+
+    ShowMessage(s);
+  finally
+    svc.Free;
+  end;
+end;
+
+end.

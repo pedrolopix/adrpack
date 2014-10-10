@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="BabelFishLibrary" UID="{AFA4F3B4-EADE-4E48-A0D4-6CAC8FEFE665}" Version="3.0">
+<CustomAttributes>
+<Wsdl Value="http://www.xmethods.net/sd/2001/BabelFishService.wsdl" />
+</CustomAttributes>
+<Services>
+<Service Name="BabelFishService" UID="{267428F2-51D2-45E9-9576-46CF9DD69D40}">
+<CustomAttributes>
+<Type Value="SOAP" />
+<Location Value="http://services.xmethods.net:80/perl/soaplite.cgi" />
+<Style Value="rpc" />
+<Transport Value="http://schemas.xmlsoap.org/soap/http" />
+</CustomAttributes>
+<Interfaces>
+<Interface Name="Default" UID="{5DEAA567-0474-41E1-9149-E833F7EC5991}">
+<Operations>
+<Operation Name="BabelFish" UID="{D50206C1-EF40-4715-A9CD-9A365298C659}">
+<CustomAttributes>
+<Type Value="SOAP" />
+<Action Value="urn:xmethodsBabelFish#BabelFish" />
+<InputUse Value="encoded" />
+<InputNamespace Value="urn:xmethodsBabelFish" />
+<InputEncodingStyle Value="http://schemas.xmlsoap.org/soap/encoding/" />
+<OutputUse Value="encoded" />
+<OutputNamespace Value="urn:xmethodsBabelFish" />
+<OutputEncodingStyle Value="http://schemas.xmlsoap.org/soap/encoding/" />
+</CustomAttributes>
+<Parameters>
+<Parameter Name="return" DataType="WideString" Flag="Result">
+</Parameter>
+<Parameter Name="translationmode" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="sourcedata" DataType="WideString" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

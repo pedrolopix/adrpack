@@ -1,0 +1,43 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="../../styles.css"/>
+</head>
+<body>
+<img src="../../../ro.png" alt="" align="right"/>
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1"><span>ASP.NET 1.1 Sample</span></p>
+
+<h2>Purpose</h2>
+
+<p>
+  The sample shows how to create an ASP.NET 1.1 based RemObjects SDK webservice. 
+</p>
+
+
+<h2>Examine the code</h2>
+<ul>
+<li>The service code, rodl and ashx file are defined in a single project in ASP.NET 1.1. </li>
+<li>The handler code is a simple Handle.ashx file that sets a few properties and dispatches the call to the RemObjects SDK WebProcessor. </li>
+</ul>
+
+<h2>Getting started</h2>
+<ul>
+<li>Copy the sample folder to the asp.net 1.1 folder in the IIS wwwroot. </li> 
+<li>In the "Internet Information Services (IIS) Manager", the project has to be made into an application
+<ul>
+<li>Go to the folder in the IIS Manager</li>
+<li>Right click the folder, click properties</li>
+<li>Under Application settings, click "Create"</li>
+<li>click ok, close the IIS Manager</li>
+</ul>
+</li>
+<li>In VS2003, File/Open/Open Project from web, type the url to the csproj file</li> 
+<li>click the ashx file, select "Set as start page" and run the project
+<li>A web browser will open at: http://localhost/path/to/Handler.ashx/bin, where the webservice can be accessed.</li> 
+</ul>
+
+<!-------------------------------------------------------------------------->
+</body>
+</html>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="AsyncLibrary" UID="{D34B1991-1F3D-47A0-9984-50FE83013C35}" Version="3.0">
+<Services>
+<Service Name="AsyncService" UID="{00000000-0000-0000-0000-000000000000}">
+<Interfaces>
+<Interface Name="Default" UID="{D34B1991-1F3D-47A0-9984-50FE83013C35}">
+<Documentation>
+<![CDATA[Service_CalcServer__This_service_has_been_automatically_generated_using_the_RODL_template_you_can_find_in_the_Templates_directory_]]>
+</Documentation>
+<Operations>
+<Operation Name="Sum" UID="{D34B1991-1F3D-47A0-9984-50FE83013C35}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

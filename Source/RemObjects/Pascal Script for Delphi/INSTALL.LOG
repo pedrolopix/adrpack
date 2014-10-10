@@ -1,0 +1,245 @@
+***  Installation Started 06/06/2005 11:08  ***
+Title: RemObjects Pascal Script
+Source: C:\DOCUME~1\Pedro\DEFINI~1\Temp\GLB36A6.tmp | 06-06-2005 | 11:08:04 | 71680
+Made Dir: C:\temp\Pascal Script for Delphi
+File Copy: C:\Temp\Pascal Script for Delphi\UNWISE.EXE | 07-26-2002 | 18:02:06 | | 153088 | 5be5019b
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: Pascal Script
+RegDB Name: DisplayName
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: C:\Temp\PASCAL~1\UNWISE.EXE C:\Temp\PASCAL~1\INSTALL.LOG
+RegDB Name: UninstallString
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: CentralGest, SA
+RegDB Name: RegCompany
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: CentralGest
+RegDB Name: RegOwner
+RegDB Root: 2
+File Copy: C:\Temp\Pascal Script for Delphi\README.html | 04-20-2004 | 16:23:38 | | 1747 | 19f2794a
+File Copy: C:\Temp\Pascal Script for Delphi\ps.png | 04-25-2004 | 16:10:08 | | 16701 | a7a101
+File Copy: C:\Temp\Pascal Script for Delphi\Launch.exe | 02-21-2003 | 13:47:32 | | 14848 | 81197b84
+File Copy: C:\Temp\Pascal Script for Delphi\Changes.txt | 12-07-2004 | 01:00:06 | | 4359 | 15b2c9f4
+File Copy: C:\Temp\Pascal Script for Delphi\Pascal Script.ico | 04-21-2004 | 22:14:42 | | 22486 | d564aa43
+Made Dir: C:\temp\Pascal Script for Delphi\Bin
+File Copy: C:\Temp\Pascal Script for Delphi\Bin\PSUnitImporter.exe | 04-04-2005 | 14:31:42 | 3.0.3.53 | 963272 | 40071442
+Made Dir: C:\temp\Pascal Script for Delphi\Dcu
+Made Dir: C:\temp\Pascal Script for Delphi\Dcu\D6
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D6\PascalScript_Core_D6.bpl | 04-04-2005 | 14:31:34 | 3.0.3.53 | 626688 | dfc338ef
+Made Dir: C:\temp\Pascal Script for Delphi\Dcu\D7
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D7\PascalScript_Core_D7.bpl | 04-04-2005 | 14:31:34 | 3.0.3.53 | 628224 | 4d2e0873
+Made Dir: C:\temp\Pascal Script for Delphi\Dcu\D9
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D9\PascalScript_Core_D9.bpl | 04-04-2005 | 14:31:38 | 3.0.3.53 | 629760 | 144e2570
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D6\PascalScript_Core_D6.dcp | 04-04-2005 | 14:31:34 | | 764571 | f2078118
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D7\PascalScript_Core_D7.dcp | 04-04-2005 | 14:31:34 | | 769766 | 9a31bb41
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D9\PascalScript_Core_D9.dcp | 04-04-2005 | 14:31:38 | | 767177 | a5c39b28
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D7\PascalScript_RO_D7.bpl | 04-04-2005 | 14:31:36 | 3.0.3.53 | 60416 | 874d1d2c
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D9\PascalScript_RO_D9.bpl | 04-04-2005 | 14:31:38 | 3.0.3.53 | 61440 | 59fc176e
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D7\PascalScript_RO_D7.dcp | 04-04-2005 | 14:31:36 | | 45132 | accd3da9
+File Copy: C:\Temp\Pascal Script for Delphi\Dcu\D9\PascalScript_RO_D9.dcp | 04-04-2005 | 14:31:38 | | 44732 | 722b7140
+Made Dir: C:\temp\Pascal Script for Delphi\Source
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D9.dpk | 11-15-2004 | 13:44:42 | | 2209 | 1616c8eb
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D9.res | 04-04-2005 | 14:31:36 | | 616 | bc726cff
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D9.bdsproj | 04-04-2005 | 14:31:38 | | 8252 | b43135e7
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D9.cfg | 11-15-2004 | 13:44:42 | | 539 | 3acd73a6
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D7.dpk | 04-26-2004 | 22:34:18 | | 2209 | 8028607a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D7.dof | 04-04-2005 | 14:31:34 | | 2011 | a790cf2e
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D7.res | 04-04-2005 | 14:31:34 | | 616 | bc726cff
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D6.dof | 04-04-2005 | 14:31:34 | | 1988 | e4159952
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D6.dpk | 04-26-2004 | 22:34:18 | | 2209 | 664ec50d
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D6.res | 04-04-2005 | 14:31:32 | | 616 | bc726cff
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D5.dof | 04-04-2005 | 14:31:32 | | 1786 | 21061a8c
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D5.dpk | 04-20-2004 | 16:36:16 | | 2209 | 97942cd5
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D4.dpk | 04-20-2004 | 16:36:16 | | 2208 | 5c6a3f8d
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D4.dof | 04-04-2005 | 14:31:32 | | 1786 | c918aa04
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D3.dof | 04-04-2005 | 14:31:32 | | 1804 | 5288eae4
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_D3.dpk | 04-20-2004 | 16:36:16 | | 2209 | af50f924
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_K3.kof | 04-20-2004 | 16:20:46 | | 1786 | 2be344e0
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_K3.dpk | 04-20-2004 | 16:20:46 | | 2209 | 69dc73d4
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_Glyphs.RES | 04-04-2005 | 14:31:32 | | 18328 | e7641689
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_Core_Reg.pas | 06-21-2004 | 16:26:28 | | 1365 | f5adf436
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D9.cfg | 12-06-2004 | 15:40:48 | | 903 | 42b20e21
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D9.dpk | 12-06-2004 | 15:40:48 | | 871 | 67211d7f
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_Glyphs.RES | 04-04-2005 | 14:31:32 | | 1876 | 88704ce0
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D9.bdsproj | 04-04-2005 | 14:31:38 | | 7878 | e4b6f992
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D7.dpk | 07-02-2004 | 18:59:08 | | 834 | 248688b2
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D7.dof | 04-04-2005 | 14:31:36 | | 2029 | ae8f44c4
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D7.res | 04-04-2005 | 14:31:36 | | 616 | bc726cff
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D6.dpk | 04-25-2004 | 15:49:40 | | 834 | 47cf37de
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D6.dof | 04-04-2005 | 14:31:32 | | 1804 | 252473d1
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_D6.res | 04-25-2004 | 15:49:40 | | 616 | 9bbf6df1
+Made Dir: C:\temp\Pascal Script for Delphi\BACKUP
+File Overwrite: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_Glyphs.RES | 04-04-2005 | 14:31:32 | | 1876 | 88704ce0
+Backup Copy: C:\temp\Pascal Script for Delphi\BACKUP\PascalScript_RO_Glyphs.RES
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript_RO_Reg.pas | 04-25-2004 | 15:22:42 | | 734 | a6ce3a4f
+File Copy: C:\Temp\Pascal Script for Delphi\Source\PascalScript.inc | 10-01-2004 | 19:17:06 | | 1159 | a8996efe
+File Copy: C:\Temp\Pascal Script for Delphi\Source\eDefines.inc | 11-13-2004 | 22:42:28 | | 8618 | ff600c20
+File Copy: C:\Temp\Pascal Script for Delphi\Source\BuildPackages_D7.bpg | 04-25-2004 | 14:16:46 | | 875 | dc57cb7
+File Copy: C:\Temp\Pascal Script for Delphi\Source\BuildPackages_D6.bpg | 04-25-2004 | 15:47:52 | | 875 | 17e01450
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSDebugger.pas | 09-17-2004 | 16:47:08 | | 14609 | 3eb7e3f
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSDisassembly.pas | 09-17-2004 | 16:47:08 | | 15741 | 5a947342
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSPreProcessor.pas | 09-17-2004 | 16:47:08 | | 18704 | 92e21876
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_buttons.pas | 09-17-2004 | 16:47:08 | | 789 | 45ccccdd
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_classes.pas | 09-17-2004 | 16:47:08 | | 14364 | f0db1c8
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_comobj.pas | 09-17-2004 | 16:47:08 | | 977 | 7ef0059f
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_controls.pas | 09-17-2004 | 16:47:08 | | 10809 | c3a55f09
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_dateutils.pas | 09-17-2004 | 16:47:08 | | 1842 | eebc89a5
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_DB.pas | 10-01-2004 | 19:18:08 | | 74799 | 2a5ec6f7
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_dll.pas | 09-17-2004 | 16:47:08 | | 5766 | e8fd56cb
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_extctrls.pas | 09-17-2004 | 16:47:08 | | 3603 | 40997769
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_forms.pas | 09-17-2004 | 16:47:08 | | 13528 | a50cd06c
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_graphics.pas | 09-17-2004 | 16:47:08 | | 8232 | ce2429e8
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_menus.pas | 09-17-2004 | 16:47:08 | | 16910 | 853b0c1
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_std.pas | 09-17-2004 | 16:47:08 | | 2710 | 17cc7c4a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSR_stdctrls.pas | 10-01-2004 | 19:28:20 | | 10967 | 9286f6eb
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSRuntime.pas | 11-02-2004 | 10:43:50 | | 393618 | bfe55e9a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSUtils.pas | 10-29-2004 | 11:00:52 | | 35083 | 65738373
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_buttons.pas | 10-01-2004 | 19:19:56 | | 2806 | 35ea551
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_classes.pas | 10-01-2004 | 19:20:26 | | 12241 | bc7fbd7a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_comobj.pas | 10-01-2004 | 19:20:52 | | 612 | 38614afb
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_controls.pas | 10-01-2004 | 19:21:30 | | 9610 | 39602b44
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_dateutils.pas | 10-01-2004 | 19:22:44 | | 1553 | 6121bee5
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_DB.pas | 10-01-2004 | 19:18:44 | | 36345 | 3e26c95a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_dll.pas | 10-01-2004 | 19:22:58 | | 2669 | 22ac1766
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_extctrls.pas | 10-01-2004 | 19:24:08 | | 12642 | c083d4a1
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_forms.pas | 10-01-2004 | 19:24:26 | | 11886 | 907df131
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_graphics.pas | 10-01-2004 | 19:24:38 | | 13154 | 5f68cb9a
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_menus.pas | 10-01-2004 | 19:25:18 | | 9821 | 17d13f15
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_std.pas | 10-01-2004 | 19:25:34 | | 2707 | b9b9ec2d
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSC_stdctrls.pas | 10-01-2004 | 19:25:54 | | 25058 | de1f95f1
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSCompiler.pas | 11-12-2004 | 21:50:14 | | 417902 | 1a67e633
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent.pas | 09-17-2004 | 16:47:08 | | 32351 | 6bfd27fc
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponentExt.pas | 09-17-2004 | 00:06:00 | | 27924 | a4f63603
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_COM.pas | 09-17-2004 | 16:47:08 | | 755 | 7d8d0635
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_Controls.pas | 09-17-2004 | 16:47:08 | | 1636 | 63d346df
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_DB.pas | 09-17-2004 | 16:47:08 | | 696 | 197f2c57
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_Default.pas | 09-17-2004 | 16:47:08 | | 1968 | e32d8f36
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_Forms.pas | 09-17-2004 | 16:47:08 | | 1434 | 17682422
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uPSComponent_StdCtrls.pas | 09-17-2004 | 16:47:08 | | 1558 | 64f7e87b
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uROPSServerLink.pas | 09-17-2004 | 16:47:08 | | 34735 | 9ac39837
+File Copy: C:\Temp\Pascal Script for Delphi\Source\uROPSImports.pas | 12-06-2004 | 15:44:52 | | 10888 | 6277a7f
+Made Dir: C:\temp\Pascal Script for Delphi\Samples
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\Console
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample4.dpr | 05-04-2004 | 10:59:02 | | 3532 | 7ac7002a
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample5.dpr | 05-04-2004 | 10:59:02 | | 3832 | 306f4918
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample6.dpr | 05-04-2004 | 10:59:02 | | 4607 | 1308753f
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample7.dpr | 05-04-2004 | 10:59:02 | | 4851 | 8fbda676
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample8.dpr | 05-04-2004 | 10:59:04 | | 4052 | 330822ef
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample1.dpr | 05-04-2004 | 10:59:02 | | 2020 | cfb68dbb
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample2.dpr | 05-04-2004 | 10:59:02 | | 2730 | 215677b8
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Console\sample3.dpr | 05-04-2004 | 10:59:02 | | 2785 | 4d1843a9
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\Debug
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide_debugoutput.pas | 05-04-2004 | 10:59:04 | | 580 | 6d77c2b7
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide_editor.dfm | 05-04-2004 | 10:59:04 | | 5732 | 212433b7
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide_editor.pas | 05-04-2004 | 10:59:04 | | 10086 | deb814f6
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\readme.txt | 05-04-2004 | 10:59:04 | | 62 | c9df037d
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide.dpr | 05-04-2004 | 10:59:04 | | 309 | 3133d127
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide.res | 05-04-2004 | 10:59:04 | | 876 | 1671909e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Debug\ide_debugoutput.dfm | 05-04-2004 | 10:59:04 | | 521 | 69396746
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\Import
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\fDwin.pas | 04-20-2004 | 16:29:56 | | 380 | 2aca94c7
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\fMain.pas | 04-25-2004 | 12:51:06 | | 12130 | 2d5abf1f
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\Import.res | 04-19-2004 | 21:02:16 | | 22748 | 7b82a90a
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\fDwin.dfm | 04-20-2004 | 16:29:56 | | 608 | b0dc1522
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\fMain.dfm | 04-25-2004 | 12:51:06 | | 1997 | 2b89a703
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\Import.dpr | 04-19-2004 | 21:02:16 | | 310 | fbd0d2b2
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\importtest.rops | 04-19-2004 | 15:04:28 | | 188 | 8ad17bd8
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\longfortest.rops | 04-19-2004 | 15:04:30 | | 132 | f2f55245
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\rectest.rops | 04-19-2004 | 15:04:30 | | 168 | 95f5d1ea
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\stringtest.rops | 04-19-2004 | 15:04:28 | | 81 | e855a712
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t1.rops | 04-25-2004 | 12:51:06 | | 82 | fdd4ff5e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t2.rops | 04-19-2004 | 15:04:28 | | 71 | ac71c911
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t3.rops | 04-19-2004 | 15:04:30 | | 44 | fae7f743
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t4.rops | 04-19-2004 | 15:04:30 | | 92 | a4ea2881
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t5.rops | 04-19-2004 | 15:04:30 | | 120 | 9555109e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t6.rops | 04-19-2004 | 15:04:30 | | 314 | 146387e4
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t7.rops | 04-19-2004 | 15:04:30 | | 76 | 1fdd5565
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t8.rops | 04-19-2004 | 15:04:30 | | 748 | ec525a55
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t9.rops | 04-25-2004 | 12:51:06 | | 236 | 8ce601a5
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t10.rops | 04-19-2004 | 15:04:30 | | 187 | 79538f8a
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\t11.rops | 04-25-2004 | 12:51:06 | | 1353 | fda91ca6
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\testdefine.rops | 04-25-2004 | 12:51:06 | | 172 | db084c84
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\testinclude.rops | 04-25-2004 | 12:51:06 | | 214 | b8fe8ebb
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\vartype.rops | 04-25-2004 | 12:51:06 | | 286 | d18add38
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\wordole.rops | 04-19-2004 | 15:04:28 | | 126 | cfeabde8
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\arraytest.rops | 04-19-2004 | 15:04:28 | | 313 | 308fcb11
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\booleantest.rops | 04-19-2004 | 15:04:32 | | 303 | 1c2a740e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\bytearray.rops | 04-25-2004 | 12:51:04 | | 319 | 1a6d5b0f
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\casetest.rops | 04-19-2004 | 15:04:30 | | 162 | f882dc71
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\dlltest.rops | 04-19-2004 | 15:04:28 | | 876 | 7464642d
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\exittest.rops | 04-19-2004 | 15:04:28 | | 145 | 877c07ad
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\fortest.rops | 04-19-2004 | 15:04:32 | | 117 | 786be752
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\if.rops | 04-19-2004 | 15:04:30 | | 131 | 3bac7a0e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Import\iformtest.rops | 04-19-2004 | 15:04:32 | | 2337 | 8e8ce14d
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\Kylix
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\Import.dpr | 04-20-2004 | 19:55:40 | | 270 | 4fa91fdc
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\fDwin.pas | 04-20-2004 | 19:55:40 | | 367 | 679c1d4e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\fMain.pas | 04-20-2004 | 19:55:40 | | 8059 | a23cd22c
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\fDwin.dfm | 04-20-2004 | 19:55:40 | | 666 | 7202d3fa
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\fMain.dfm | 04-20-2004 | 19:55:40 | | 1775 | 22ef8cf0
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\bytearray.rops | 04-19-2004 | 15:04:26 | | 157 | bc32e18
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\casetest.rops | 04-19-2004 | 15:04:26 | | 162 | f882dc71
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\exittest.rops | 04-19-2004 | 15:04:26 | | 145 | 877c07ad
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\fortest.rops | 04-19-2004 | 15:04:26 | | 117 | 786be752
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\if.rops | 04-19-2004 | 15:04:24 | | 131 | 3bac7a0e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\importtest.rops | 04-19-2004 | 15:04:26 | | 188 | 8ad17bd8
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\longfortest.rops | 04-19-2004 | 15:04:26 | | 132 | f2f55245
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\rectest.rops | 04-19-2004 | 15:04:26 | | 168 | 95f5d1ea
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\vartype.rops | 04-20-2004 | 19:55:40 | | 273 | 8fa661e1
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\arraytest.rops | 04-19-2004 | 15:04:26 | | 313 | 6db1db30
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\Kylix\booleantest.rops | 04-19-2004 | 15:04:26 | | 303 | 1c2a740e
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\TestApp
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\TestApp\fMain.dfm | 04-19-2004 | 20:56:32 | | 1232 | 72734836
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\TestApp\fMain.pas | 04-19-2004 | 20:56:32 | | 4048 | d11eb69e
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\TestApp\TestApplication.dpr | 04-19-2004 | 20:56:36 | | 239 | 2688dabc
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\TestApp\TestApplication.res | 04-19-2004 | 20:56:36 | | 22748 | 7b82a90a
+Made Dir: C:\temp\Pascal Script for Delphi\Samples\RemObjects SDK Client
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\MegaDemo.RODL | 04-25-2004 | 12:51:08 | | 5125 | 48070b2a
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\MegaDemo.rops | 04-25-2004 | 12:51:06 | | 2369 | fce045d7
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\TestApplication.dpr | 04-25-2004 | 12:51:06 | | 239 | 2688dabc
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\TestApplication.res | 04-25-2004 | 12:51:06 | | 22748 | 7b82a90a
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\fMain.dfm | 04-25-2004 | 16:24:16 | | 1923 | 2def403d
+File Copy: C:\Temp\Pascal Script for Delphi\Samples\RemObjects SDK Client\fMain.pas | 04-25-2004 | 16:24:16 | | 4816 | e4ab80f4
+Made Dir: C:\temp\Pascal Script for Delphi\Help
+File Copy: C:\Temp\Pascal Script for Delphi\Help\RegisterDelphiHelp.exe | 06-05-2003 | 12:24:14 | | 97280 | bd823b42
+RegDB Key: Software\RemObjects\Pascal Script
+RegDB Val: 1
+RegDB Name: Installed
+RegDB Root: 1
+RegDB Key: Software\RemObjects\Pascal Script
+RegDB Val: C:\temp\Pascal Script for Delphi
+RegDB Name: InstallDir
+RegDB Root: 1
+RegDB Key: Software\RemObjects\Pascal Script
+RegDB Val: 3.0.3.53
+RegDB Name: Version
+RegDB Root: 1
+Shell Link: C:\Documents and Settings\Pedro\Menu Iniciar\Programas\RemObjects Pascal Script\Unit Importer.lnk
+Link Info: C:\Temp\Pascal Script for Delphi\Bin\PSUnitImporter.exe |  |  | 0 | 1 | 0 | 
+File Delete: C:\temp\Pascal Script for Delphi\Launch.exe
+Backup Copy: C:\temp\Pascal Script for Delphi\BACKUP\Launch.exe
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: 3.0.3.53
+RegDB Name: DisplayVersion
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: http://www.remobjects.com?ps
+RegDB Name: HelpLink
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: RemObjects Software
+RegDB Name: Publisher
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: C:\temp\Pascal Script for Delphi\Pascal Script.ico
+RegDB Name: DisplayIcon
+RegDB Root: 2
+RegDB Key: Software\Microsoft\Windows\CurrentVersion\Uninstall\Pascal Script
+RegDB Val: RemObjects Pascal Script
+RegDB Name: DisplayName
+RegDB Root: 2
+RegDB Old: Pascal Script
+User Rights: Admin

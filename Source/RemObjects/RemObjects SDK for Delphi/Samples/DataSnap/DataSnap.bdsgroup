@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{0BFC19ED-65B3-4CF2-9403-63A53F4ADF29}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="DataSnapServer.exe">DataSnapServer.bdsproj</Projects>
+      <Projects Name="DataSnapClient.exe">DataSnapClient.bdsproj</Projects>
+      <Projects Name="DataSnapIsapiServer.dll">DataSnapIsapiServer.bdsproj</Projects>
+      <Projects Name="Targets">DataSnapServer.exe DataSnapClient.exe DataSnapIsapiServer.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

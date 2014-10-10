@@ -1,0 +1,4 @@
+RemObjectsHtmlServerDocumentation RCDATA DISCARDABLE "uROHtmlServerInfoRes.xsl"
+RemObjectsHtmlServerInfo RCDATA DISCARDABLE "uROHtmlServerInfoRes.html"
+RemObjectsHtmlIcon RCDATA DISCARDABLE "uROHtmlServerInfoRes.ico"
+RemObjectsHtmlServerDocumentationCss RCDATA DISCARDABLE "uROHtmlServerInfoRes.css"

@@ -1,0 +1,39 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MegaServer", "..\MegaDemo\MegaServer\MegaServer.csproj", "{77F20D1B-24F8-4976-B581-352DB4E2CB64}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClientEvents", "ClientEvents.csproj", "{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		IDE = IDE
+		Release = Release
+		RO = RO
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.Debug.ActiveCfg = Debug|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.Debug.Build.0 = Debug|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.IDE.ActiveCfg = Release|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.IDE.Build.0 = Release|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.Release.ActiveCfg = Release|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.Release.Build.0 = Release|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.RO.ActiveCfg = Release|.NET
+		{200BAEA5-7822-4BD7-B963-F3CCC86E1D73}.RO.Build.0 = Release|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Debug.ActiveCfg = Debug|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Debug.Build.0 = Debug|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.IDE.ActiveCfg = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.IDE.Build.0 = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Release.ActiveCfg = Release|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Release.Build.0 = Release|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.RO.ActiveCfg = RO|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.RO.Build.0 = RO|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

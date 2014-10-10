@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="TimeServer" UID="{7770C1E4-5982-485B-8815-3B5E4A437783}" Version="3.0">
+<Services>
+<Service Name="TimeServer" UID="{F0E068AF-890B-45CA-B475-0C1E249653BB}">
+<Interfaces>
+<Interface Name="Default" UID="{F8D4CC88-6268-43E9-980D-D46E6923D589}">
+<Documentation><![CDATA[Service NewService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="Sum" UID="{FAB3ACBE-8EC9-4B92-AF44-6B5D64301BD6}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{1FE0ADDE-C407-4EB5-823D-7029063AC68D}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

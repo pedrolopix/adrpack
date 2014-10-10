@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality" Type="String">CSharp.Personality</Option>
+			<Option Name="GUID" Type="String">{E4577FB7-F379-4C3B-87DE-111D7148E604}</Option>
+			<Option Name="ProjectType" Type="String">Application</Option>
+			<Option Name="Version" Type="String">2.0</Option>
+		</Option>
+	</PersonalityInfo>
+	<CSharp.Personality>
+		<Options>
+			<SelectedOptionSet Name="OptionsSet" Type="String">Debug</SelectedOptionSet>
+			<OptionsSet Name="Debug">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">true</Options>
+					<Options Name="Optimization" Type="Boolean">false</Options>
+					<Options Name="Incremental" Type="Boolean">false</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">4</Options>
+					<Options Name="Defines" Type="String">DEBUG;TRACE</Options>
+					<Options Name="TargetName" Type="String">MegaDemo</Options>
+					<Options Name="TargetType" Type="String">Windows</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">bin\debug\</Options>
+					<Options Name="DefaultNamespace" Type="String">MegaDemo</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+			<OptionsSet Name="Release">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">false</Options>
+					<Options Name="Optimization" Type="Boolean">true</Options>
+					<Options Name="Incremental" Type="Boolean">false</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">4</Options>
+					<Options Name="Defines" Type="String">TRACE</Options>
+					<Options Name="TargetName" Type="String">MegaDemo</Options>
+					<Options Name="TargetType" Type="String">Windows</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">..\..\Bin\Samples\</Options>
+					<Options Name="DefaultNamespace" Type="String">MegaDemo</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+			<OptionsSet Name="Compact">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">true</Options>
+					<Options Name="Optimization" Type="Boolean">false</Options>
+					<Options Name="Incremental" Type="Boolean">true</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">1</Options>
+					<Options Name="Defines" Type="String"></Options>
+					<Options Name="TargetName" Type="String">MegaDemo</Options>
+					<Options Name="TargetType" Type="String">Windows</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">..\..\Bin\Assemblies\</Options>
+					<Options Name="DefaultNamespace" Type="String">MegaDemo</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+			<OptionsSet Name="RO">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">true</Options>
+					<Options Name="Optimization" Type="Boolean">false</Options>
+					<Options Name="Incremental" Type="Boolean">false</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">4</Options>
+					<Options Name="Defines" Type="String">DEBUG;TRACE</Options>
+					<Options Name="TargetName" Type="String">MegaDemo</Options>
+					<Options Name="TargetType" Type="String">Windows</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">bin\debug\</Options>
+					<Options Name="DefaultNamespace" Type="String">MegaDemo</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+			<OptionsSet Name="IDE">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">true</Options>
+					<Options Name="Optimization" Type="Boolean">false</Options>
+					<Options Name="Incremental" Type="Boolean">true</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">1</Options>
+					<Options Name="Defines" Type="String"></Options>
+					<Options Name="TargetName" Type="String">MegaDemo</Options>
+					<Options Name="TargetType" Type="String">Windows</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">bin\IDE\</Options>
+					<Options Name="DefaultNamespace" Type="String">MegaDemo</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+		</Options>
+		<FileList>
+			<File FileName="D:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System" AssemblyName="System"/>
+			<File FileName="D:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.Data.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.Data" AssemblyName="System.Data"/>
+			<File FileName="D:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.Drawing.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.Drawing" AssemblyName="System.Drawing"/>
+			<File FileName="D:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.Windows.Forms.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.Windows.Forms" AssemblyName="System.Windows.Forms"/>
+			<File FileName="D:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.XML.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.XML" AssemblyName="System.Xml"/>
+			<File FileName="..\..\..\Bin\RemObjects.SDK.ZLib.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="RemObjects.SDK.ZLib" AssemblyName="RemObjects.SDK.ZLib" CopyLocal="False"/>
+			<File FileName="..\..\..\Bin\RemObjects.InternetPack.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="RemObjects.InternetPack" AssemblyName="RemObjects.InternetPack" CopyLocal="False"/>
+			<File FileName="..\..\..\Bin\RemObjects.SDK.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="RemObjects.SDK" AssemblyName="RemObjects.SDK" CopyLocal="False"/>
+			<File FileName="App.ico" ContainerId="" ModuleName="App" BuildAction="Content"/>
+			<File FileName="AssemblyInfo.cs" ContainerId="CSharpCompiler" ModuleName="AssemblyInfo"/>
+			<File FileName="Main.cs" ContainerId="CSharpCompiler" ModuleName="Main" FileTypeString="System.Windows.Forms.Form" RootComponentClassName="MegaDemo.Main"/>
+			<File FileName="Main.resx" ModuleName="Main" Parent="Main.cs"/>
+			<File FileName="..\MegaServer\MegaDemoLibrary_Intf.cs" ContainerId="CSharpCompiler" ModuleName="MegaDemoLibrary_Intf"/>
+		</FileList>
+	</CSharp.Personality>
+	<ImportData>
+		<CSharpProjectOptions ApplicationIcon="App.ico" AssemblyKeyContainerName="" AssemblyName="MegaDemo" AssemblyOriginatorKeyFile="" DefaultClientScript="JScript" DefaultHTMLPageLayout="Grid" DefaultTargetSchema="IE50" DelaySign="false" OutputType="WinExe" PreBuildEvent="" PostBuildEvent="" RootNamespace="MegaDemo" RunPostBuildEvent="OnBuildSuccess" StartupObject=""/>
+		<CSharpLocalOptions Name="Debug" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="DEBUG;TRACE" DocumentationFile="" DebugSymbols="true" FileAlignment="4096" IncrementalBuild="false" NoStdLib="false" NoWarn="" Optimize="false" OutputPath="bin\debug\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="4"/>
+		<CSharpLocalOptions Name="Release" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="TRACE" DocumentationFile="" DebugSymbols="false" FileAlignment="4096" IncrementalBuild="false" NoStdLib="false" NoWarn="" Optimize="true" OutputPath="..\..\Bin\Samples\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="4"/>
+		<CSharpLocalOptions Name="Compact" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="" DocumentationFile="" DebugSymbols="true" FileAlignment="4096" IncrementalBuild="true" NoStdLib="false" NoWarn="" Optimize="false" OutputPath="..\..\Bin\Assemblies\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="1"/>
+		<CSharpLocalOptions Name="RO" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="DEBUG;TRACE" DocumentationFile="" DebugSymbols="true" FileAlignment="4096" IncrementalBuild="false" NoStdLib="false" NoWarn="" Optimize="false" OutputPath="bin\debug\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="4"/>
+		<CSharpLocalOptions Name="IDE" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="" DocumentationFile="" DebugSymbols="true" FileAlignment="4096" IncrementalBuild="true" NoStdLib="false" NoWarn="" Optimize="false" OutputPath="bin\IDE\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="1"/>
+	</ImportData>
+</BorlandProject>

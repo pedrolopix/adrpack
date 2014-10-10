@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="ChatLibrary" UID="{FE3287A7-D648-4B90-95FE-FD8AEF3CE959}" Version="3.0">
+<Services>
+<Service Name="ChatService" UID="{C9B0623F-6F0C-41C6-9739-7416D70C46CF}">
+<Interfaces>
+<Interface Name="Default" UID="{139ECA4F-AD40-44D1-8E88-1B7AD8433454}">
+<Documentation><![CDATA[Service ChatService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="Enter" UID="{AD413050-D8E9-4093-8CCD-471E9AE1E8EF}">
+<Parameters>
+<Parameter Name="aUsername" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="aPassword" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Leave" UID="{C6B49261-889D-48B8-9217-E72F697788E2}">
+<Parameters>
+</Parameters>
+</Operation>
+<Operation Name="SendMessage" UID="{E7B64317-2AC2-457D-A2C5-9B0733675F4B}">
+<Parameters>
+<Parameter Name="aMessage" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<EventSinks>
+<EventSink Name="ChatEvents" UID="{195F3148-3EC6-4BA9-A6A8-F53D514D6E05}">
+<Interfaces>
+<Interface Name="Default" UID="{FEDD9033-EC23-4D53-8A1A-7517B210C346}">
+<Operations>
+<Operation Name="OnUserEntered" UID="{BD11A082-B79F-454E-B086-9E43D3879968}">
+<Parameters>
+<Parameter Name="aUser" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="OnUserLeft" UID="{B5356232-9619-42F3-A975-60063B5C96D1}">
+<Parameters>
+<Parameter Name="aUser" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="OnMessage" UID="{B450EB52-381A-494F-B2A6-E2A3A8B33480}">
+<Parameters>
+<Parameter Name="aFrom" DataType="String" Flag="In">
+</Parameter>
+<Parameter Name="aMessage" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</EventSink>
+</EventSinks>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

@@ -1,0 +1,52 @@
+package Hydra_RO_D12;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  vcl,
+  Hydra_Core_D12,
+  RemObjects_Core_D12;
+
+contains
+  Hydra_RO_Reg in 'Hydra_RO_Reg.pas',
+  uHYROFactory in 'uHYROFactory.pas',
+  uHYLocalService in 'uHYLocalService.pas',
+  uHYRODLReader in 'uHYRODLReader.pas',
+  uHYEnumProcs in 'uHYEnumProcs.pas',
+  uHYROModuleManager in 'uHYROModuleManager.pas',
+  uHYROIntf in 'uHYROIntf.pas',
+  HYAutoUpdateService_Impl in 'HYAutoUpdateService_Impl.pas' {AutoUpdateService: TRORemoteDataModule},
+  HydraAutoUpdate_Intf in 'HydraAutoUpdate_Intf.pas',
+  HydraAutoUpdate_Invk in 'HydraAutoUpdate_Invk.pas',
+  uHYAutoUpdateClient in 'uHYAutoUpdateClient.pas';
+
+{$IFDEF Hydra_Trial}
+{$DESCRIPTION 'RemObjects Hydra - RemObjects SDK Integration Library TRIAL'}
+{$ELSE}
+{$DESCRIPTION 'RemObjects Hydra - RemObjects SDK Integration Library'}
+{$ENDIF}
+
+end.

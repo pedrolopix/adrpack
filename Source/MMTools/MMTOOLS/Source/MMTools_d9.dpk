@@ -1,0 +1,46 @@
+package MMTools_d9;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS OFF}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS OFF}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'SwiftSoft Multimedia Tools 2.0'}
+{$IMPLICITBUILD ON}
+{%File 'ModelSupport\MMTools\MMTools.txvpck'}
+{%File 'ModelSupport\default.txvpck'}
+{%File 'MMTools.txvpck'}
+
+requires
+  Designide,
+  vclx,
+  rtl,
+  vcl,
+  dbrtl,
+  dclstd,
+  xmlrtl,
+  vclactnband,
+  vcldb,
+  bdertl;
+
+contains
+  MMTools in 'MMTools.pas';
+
+end.

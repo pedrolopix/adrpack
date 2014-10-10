@@ -1,0 +1,35 @@
+<Library Name="ROServerDiscovery" UID="{943975A3-664A-4F07-AD0F-7357744276BF}" Version="3.0">
+<Services>
+<Service Name="IROServerDiscoveryService">
+<Interfaces>
+<Interface Name="Default" UID="{D0F69433-544B-4003-946F-AD35046169B0}">
+<Operations>
+<Operation Name="FindService" UID="{F3CBA367-1C02-4BAE-AEC3-ECD092090883}" ForceAsyncResponse="1">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+<Parameter Name="iName" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="ioServerOptions" DataType="TRODiscoveryOptions" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="TRODiscoveryOptions" UID="{F9C17F81-F8C2-4890-A282-AF6DF0E38462}" AutoCreateParams="1">
+<Documentation>
+<![CDATA[Use this base class to define custom Option strcuts that you can pass back from your Server Discovery calls]]>
+</Documentation>
+<Elements>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

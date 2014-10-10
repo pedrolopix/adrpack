@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="ArraysLibrary" UID="{7BFDF035-4BE8-4255-9337-E112A2F30DA0}" Version="3.0">
+<Services>
+<Service Name="ArraysService" UID="{D719C651-D01D-403F-AD58-5CA4FCA8602B}">
+<Interfaces>
+<Interface Name="Default" UID="{426D1A36-4EBF-4241-8E63-A26D303AA90E}">
+<Documentation><![CDATA[Service NewService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="GetTables" UID="{235E789A-5375-40FA-8DDB-5E1A6C3A408C}">
+<Parameters>
+<Parameter Name="Result" DataType="Tables" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="Customers" UID="{A068B538-8B9F-44B0-A4DD-9C710597ABC9}" AutoCreateParams="1">
+<Elements>
+<Element Name="CustomerID" DataType="WideString">
+</Element>
+<Element Name="CompanyName" DataType="WideString">
+</Element>
+<Element Name="ContactName" DataType="WideString">
+</Element>
+<Element Name="ContactTitle" DataType="WideString">
+</Element>
+<Element Name="Address" DataType="WideString">
+</Element>
+<Element Name="City" DataType="WideString">
+</Element>
+<Element Name="Region" DataType="WideString">
+</Element>
+<Element Name="Postalcode" DataType="WideString">
+</Element>
+<Element Name="Country" DataType="WideString">
+</Element>
+<Element Name="Phone" DataType="WideString">
+</Element>
+<Element Name="Fax" DataType="WideString">
+</Element>
+</Elements>
+</Struct>
+<Struct Name="Orders" UID="{86D757B1-FDC5-4313-85CE-D0C20219EB8F}" AutoCreateParams="1">
+<Elements>
+<Element Name="OrderID" DataType="Integer">
+</Element>
+<Element Name="CustomerID" DataType="WideString">
+</Element>
+<Element Name="EmployeeID" DataType="Integer">
+</Element>
+<Element Name="OrderDate" DataType="DateTime">
+</Element>
+<Element Name="RequiredDate" DataType="DateTime">
+</Element>
+<Element Name="ShippedDate" DataType="DateTime">
+</Element>
+<Element Name="ShipVia" DataType="Integer">
+</Element>
+<Element Name="Freight" DataType="Currency">
+</Element>
+<Element Name="ShipName" DataType="WideString">
+</Element>
+<Element Name="ShipAddress" DataType="WideString">
+</Element>
+<Element Name="ShipCity" DataType="WideString">
+</Element>
+<Element Name="ShipRegion" DataType="WideString">
+</Element>
+<Element Name="ShipPostalCode" DataType="WideString">
+</Element>
+<Element Name="ShipCountry" DataType="WideString">
+</Element>
+</Elements>
+</Struct>
+<Struct Name="Tables" UID="{C17DEA24-ED4C-42E3-9A9D-7B0591060099}" AutoCreateParams="1">
+<Elements>
+<Element Name="aCustomers" DataType="CustomersArray">
+</Element>
+<Element Name="aOrders" DataType="OrdersArray">
+</Element>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+<Array Name="CustomersArray" UID="{4C035F1C-63BA-4B4A-BEBB-1EF666FE229A}">
+<ElementType DataType="Customers" />
+</Array>
+<Array Name="OrdersArray" UID="{670274D7-D9B2-4857-84EB-72D863CD2AE2}">
+<ElementType DataType="Orders" />
+</Array>
+</Arrays>
+</Library>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="FileTransferLibrary" Namespace="FileTransferLibrary" UID="{4EE0150A-9567-4A95-AFE3-41F134DC4519}" Version="3.0">
+<Services>
+<Service Name="FileTransferService" UID="{3A8D5300-6515-4CED-AE08-B06C014D8EE2}">
+<Interfaces>
+<Interface Name="Default" UID="{B52CCB54-F462-4FC5-9BC6-0589E56E0D17}">
+<Documentation><![CDATA[
+Service FileTransferService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="GetDirectory" UID="{CA73247E-BFE5-4E71-AC05-216572EDE1BF}">
+<Parameters>
+<Parameter Name="Result" DataType="TFileInfoArray" Flag="Result">
+</Parameter>
+<Parameter Name="FullPath" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="ReadFile" UID="{41E39E43-484A-4D3B-81C0-97D5E1DA035E}">
+<Parameters>
+<Parameter Name="Result" DataType="Binary" Flag="Result">
+</Parameter>
+<Parameter Name="FileName" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="TFileInfo" UID="{3F651FD1-61BC-43BD-B356-2199890393FB}" AutoCreateParams="1">
+<Elements>
+<Element Name="FileName" DataType="String">
+</Element>
+<Element Name="Size" DataType="Integer">
+</Element>
+<Element Name="TypeName" DataType="String">
+</Element>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+<Array Name="TFileInfoArray" UID="{00C69735-C503-429F-9F93-9040D0DD1D9F}">
+<ElementType DataType="TFileInfo" />
+</Array>
+</Arrays>
+</Library>

@@ -1,0 +1,94 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{AD36FB40-C714-49B0-9067-F68FC377DC27}</ProjectGuid>
+    <StartPage>Handler.ashx/bin</StartPage>
+    <RootNamespace>ROASPNET11Chrome</RootNamespace>
+    <StartupClass>handler.ashx/bin</StartupClass>
+    <OutputType>library</OutputType>
+    <AssemblyName>ASP.NET1.1 (Chrome)</AssemblyName>
+    <AllowGlobals>False</AllowGlobals>
+    <AllowLegacyWith>False</AllowLegacyWith>
+    <AllowLegacyCreate>False</AllowLegacyCreate>
+    <AllowLegacyOutParams>True</AllowLegacyOutParams>
+    <AllowUnsafeCode>False</AllowUnsafeCode>
+    <ServerPath>http://localhost/ASP.NET1.1 (Chrome)/ASP.NET1.1 (Chrome).chrome</ServerPath>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DefineConstants>DEBUG;TRACE;</DefineConstants>
+    <OutputPath>./bin</OutputPath>
+    <GeneratePDB>True</GeneratePDB>
+    <GenerateMDB>True</GenerateMDB>
+    <EnableAsserts>True</EnableAsserts>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <RegisterForComInterop>False</RegisterForComInterop>
+    <CaptureConsoleOutput>False</CaptureConsoleOutput>
+    <StartMode>Web</StartMode>
+    <CpuType>anycpu</CpuType>
+    <RuntimeVersion>v25</RuntimeVersion>
+    <EnableUnmanagedDebugging>False</EnableUnmanagedDebugging>
+    <WebDebugTarget>Cassini</WebDebugTarget>
+    <WebLaunchBrowser>True</WebLaunchBrowser>
+    <XmlDocAllMembers>False</XmlDocAllMembers>
+    <CodeFlowAnalysis>True</CodeFlowAnalysis>
+    <UseXmlDoc>False</UseXmlDoc>
+    <XmlDocWarning>WarningOnPublicMembers</XmlDocWarning>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <OutputPath>./bin</OutputPath>
+    <GeneratePDB>False</GeneratePDB>
+    <GenerateMDB>False</GenerateMDB>
+    <EnableAsserts>False</EnableAsserts>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <RegisterForComInterop>False</RegisterForComInterop>
+    <CaptureConsoleOutput>False</CaptureConsoleOutput>
+    <StartMode>Web</StartMode>
+    <CpuType>anycpu</CpuType>
+    <RuntimeVersion>v25</RuntimeVersion>
+    <EnableUnmanagedDebugging>False</EnableUnmanagedDebugging>
+    <WebDebugTarget>IIS</WebDebugTarget>
+    <WebLaunchBrowser>True</WebLaunchBrowser>
+    <XmlDocAllMembers>False</XmlDocAllMembers>
+    <CodeFlowAnalysis>True</CodeFlowAnalysis>
+    <UseXmlDoc>False</UseXmlDoc>
+    <XmlDocWarning>WarningOnPublicMembers</XmlDocWarning>
+  </PropertyGroup>
+  <Import Project="$(MSBuildExtensionsPath)\RemObjects Software\Chrome\RemObjects.Chrome.targets" />
+  <ItemGroup>
+    <Reference Include="$(Framework)\mscorlib.dll" />
+    <Reference Include="RemObjects.InternetPack">
+      <HintPath>..\..\..\..\Internet Pack for .NET\Bin\RemObjects.InternetPack.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="RemObjects.SDK">
+      <HintPath>..\..\..\Bin\RemObjects.SDK.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="RemObjects.SDK.Server">
+      <HintPath>..\..\..\Bin\RemObjects.SDK.Server.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="RemObjects.SDK.ZLib">
+      <HintPath>..\..\..\Bin\RemObjects.SDK.ZLib.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="$(Framework)\System.dll" />
+    <Reference Include="$(Framework)\System.Data.dll" />
+    <Reference Include="$(Framework)\System.Drawing.dll" />
+    <Reference Include="$(Framework)\System.Web.dll" />
+    <Reference Include="$(Framework)\System.Xml.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddResource Include="ASP.RODL" />
+    <Compile Include="AssemblyInfo.pas" />
+    <Content Include="Handler.ashx" />
+    <Compile Include="NewLibrary_Intf.pas" />
+    <Compile Include="NewLibrary_Invk.pas" />
+    <Compile Include="NewService_Impl.pas">
+      <Subtype>Component</Subtype>
+      <DesignableClassName>ROASPNET11Chrome.NewService</DesignableClassName>
+    </Compile>
+    <EmbeddResource Include="NewService_Impl.resx" />
+    <Content Include="Web.config" />
+  </ItemGroup>
+</Project>

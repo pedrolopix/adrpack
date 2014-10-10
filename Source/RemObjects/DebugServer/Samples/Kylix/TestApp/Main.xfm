@@ -1,0 +1,225 @@
+object MainForm: TMainForm
+  Left = 304
+  Top = 113
+  Width = 378
+  Height = 512
+  ActiveControl = ed_String
+  Caption = 'DebugServer Test Application'
+  Color = clButton
+  Font.CharSet = fcsAnyCharSet
+  Font.Color = clText
+  Font.Height = 13
+  Font.Name = 'MS Sans Serif'
+  Font.Pitch = fpVariable
+  Font.Style = []
+  ParentFont = False
+  Scaled = False
+  OnCreate = FormCreate
+  PixelsPerInch = 75
+  object GroupBox1: TGroupBox
+    Left = 4
+    Top = 64
+    Width = 180
+    Height = 189
+    Caption = ' Simple Strings '
+    TabOrder = 0
+    object Label1: TLabel
+      Left = 8
+      Top = 76
+      Width = 161
+      Height = 105
+      AutoSize = False
+      Caption = 
+        'Send a simple one-line string to the DebugServer using the Write' +
+        '() methods. Actualy, these methods can be passed strings, intege' +
+        'rs, Exceptions, Objects and so on.'
+      Layout = tlCenter
+      WordWrap = True
+    end
+    object ed_String: TEdit
+      Left = 10
+      Top = 18
+      Width = 160
+      Height = 23
+      AutoSelect = False
+      MaxLength = 32767
+      TabOrder = 0
+      Text = 'Sample String'
+    end
+    object btn_SendString: TButton
+      Left = 10
+      Top = 45
+      Width = 160
+      Height = 25
+      Caption = 'Send String'
+      TabOrder = 1
+      OnClick = btn_SendStringClick
+    end
+  end
+  object GroupBox2: TGroupBox
+    Left = 192
+    Top = 64
+    Width = 180
+    Height = 337
+    Caption = ' Complex Data '
+    TabOrder = 1
+    object Label2: TLabel
+      Left = 10
+      Top = 172
+      Width = 157
+      Height = 137
+      AutoSize = False
+      Caption = 
+        'Send a Stringlist or a block of Data to the DebugServer. Binary ' +
+        'Data can be put out as Hex dump using the WriteHexDump functions' +
+        '. Again, you can pass String Lists (TStrings), Pointers or singl' +
+        'e strings to be dumped as hex.'
+      Layout = tlCenter
+      WordWrap = True
+    end
+    object ed_Memo: TMemo
+      Left = 10
+      Top = 18
+      Width = 160
+      Height = 89
+      Lines.Strings = (
+        'Sample Text of'
+        'multiple lines. This'
+        'can be send to the'
+        'DebugServer as '
+        'Stringlist or'
+        'as Hexdump.')
+      TabOrder = 0
+    end
+    object btn_SendStringList: TButton
+      Left = 10
+      Top = 114
+      Width = 160
+      Height = 25
+      Caption = 'Send StringList'
+      TabOrder = 1
+      OnClick = btn_SendStringsClick
+    end
+    object btn_SendHexDump: TButton
+      Left = 10
+      Top = 144
+      Width = 160
+      Height = 25
+      Caption = 'Send HexDump'
+      TabOrder = 2
+      OnClick = btn_SendHexDumpClick
+    end
+  end
+  object GroupBox3: TGroupBox
+    Left = 4
+    Top = 256
+    Width = 180
+    Height = 145
+    Caption = ' Exceptions '
+    TabOrder = 2
+    object Label3: TLabel
+      Left = 10
+      Top = 47
+      Width = 149
+      Height = 82
+      AutoSize = False
+      Caption = 
+        'Send an Expetion object to the DebugServer in an "except" statem' +
+        'ent, to log the class and message of the Exception.'
+      Layout = tlCenter
+      WordWrap = True
+    end
+    object btn_Exception: TButton
+      Left = 10
+      Top = 18
+      Width = 160
+      Height = 25
+      Caption = 'raise && send &Exception'
+      TabOrder = 0
+      OnClick = btn_ExceptionClick
+    end
+  end
+  object GroupBox4: TGroupBox
+    Left = 4
+    Top = 404
+    Width = 368
+    Height = 69
+    Caption = 'Named Values'
+    TabOrder = 3
+    object Label4: TLabel
+      Left = 8
+      Top = 20
+      Width = 47
+      Height = 15
+      AutoSize = False
+      Caption = 'Value 1:'
+      Layout = tlCenter
+    end
+    object Label5: TLabel
+      Left = 8
+      Top = 44
+      Width = 47
+      Height = 15
+      AutoSize = False
+      Caption = 'Value 2:'
+      Layout = tlCenter
+    end
+    object ed_Value2: TEdit
+      Left = 64
+      Top = 40
+      Width = 297
+      Height = 23
+      AutoSelect = False
+      MaxLength = 32767
+      TabOrder = 0
+      OnChange = ed_Value2Change
+    end
+    object ed_Value1: TEdit
+      Left = 64
+      Top = 16
+      Width = 297
+      Height = 23
+      AutoSelect = False
+      MaxLength = 32767
+      TabOrder = 1
+      OnChange = ed_Value1Change
+    end
+  end
+  object GroupBox5: TGroupBox
+    Left = 4
+    Top = 4
+    Width = 368
+    Height = 61
+    Caption = 'Categories'
+    TabOrder = 4
+    object Label6: TLabel
+      Left = 10
+      Top = 16
+      Width = 278
+      Height = 15
+      AutoSize = False
+      Caption = 'Enter a categories to which the messages belong.'
+      Layout = tlCenter
+    end
+    object ed_Categories: TEdit
+      Left = 10
+      Top = 31
+      Width = 343
+      Height = 23
+      AutoSelect = False
+      MaxLength = 32767
+      TabOrder = 0
+      Text = 'severe'
+    end
+  end
+  object btn_SendGraphic: TBitBtn
+    Left = 8
+    Top = 480
+    Width = 145
+    Height = 25
+    Caption = 'Send Graphic'
+    TabOrder = 5
+    OnClick = btn_SendGraphicClick
+    Kind = bkIgnore
+  end
+end

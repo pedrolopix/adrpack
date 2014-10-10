@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{0C1A0C0A-4CEF-4478-9F01-8E1BE15CF416}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="AutoServer.exe">AutoServer.bdsproj</Projects>
+      <Projects Name="AutoServer_Client.exe">AutoServer_Client.bdsproj</Projects>
+      <Projects Name="Targets">AutoServer.exe AutoServer_Client.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{be071276-ccf9-403b-899d-27eaddb3adba}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="TimeServer">
+    <MSBuild Projects="TimeServer.dproj" Targets="" />
+  </Target>
+  <Target Name="TimeServer:Clean">
+    <MSBuild Projects="TimeServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="TimeServer:Make">
+    <MSBuild Projects="TimeServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="TimeServer_Client">
+    <MSBuild Projects="TimeServer_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="TimeServer_Client:Clean">
+    <MSBuild Projects="TimeServer_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="TimeServer_Client:Make">
+    <MSBuild Projects="TimeServer_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="TimeServer;TimeServer_Client" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="TimeServer:Clean;TimeServer_Client:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="TimeServer:Make;TimeServer_Client:Make" />
+  </Target>
+</Project>

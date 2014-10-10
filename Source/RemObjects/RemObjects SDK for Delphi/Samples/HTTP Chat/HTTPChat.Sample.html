@@ -1,0 +1,34 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\ro.png" alt="" align="right">
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1">
+  <span>HTTP Chat Sample</span> 
+</p>
+
+
+<h2>Purpose</h2>
+
+<p>The Http Chat sample shows how to use polled events to create an HTTP based chat program. 
+    <br />
+The clients poll every few seconds for new messages and the server distributes the messages to the appropriate client(s).</p>
+
+<h2>
+    Testing</h2>
+        <p>
+            To test this sample properly, you need to run at least three clients:</p>
+        <ul>
+            <li>send a message to all clients</li>
+            <li>send a message to selected clients</li>
+            <li>close a client via the server</li>
+            <li>logout a user and see the effect on the server and other clients</li>
+            <li>issue shutdown warning from server</li>
+            <li>deactivate server and try to send messages</li>
+        </ul>
+</body>
+</html>

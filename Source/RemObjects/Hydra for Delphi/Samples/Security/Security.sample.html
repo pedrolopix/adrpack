@@ -1,0 +1,44 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<p class="h1">
+			Security Example
+		</p>
+		<p>
+			This example shows how to take advantage of&nbsp;Hydra's security. Both host 
+			and&nbsp;Hydra module projects reference&nbsp;the unit 
+			uApplicationPrivileges.pas that contains the list of privileges known to the 
+			application (add, delete and view).
+		</p>
+		<P>After the initial login, functionality in the plugin will be disabled according 
+			to the user privileges.</P>
+		<P>&nbsp;</P>
+		<p class="h2">Things to look at in SecureModule.dpr</p>
+		<UL>
+			<LI>
+				Look at the property RequiredPrivilege of the actions contained in the unit 
+				fVisualPlugin.pas. They match the values declared in uApplicationPrivileges.pas
+			</LI>
+			<LI>
+				Look at the values of the properties DisableOptions and DisplayOptions. These 
+				options will be enforced once the host application creates an instance of the 
+				plugin and loops through all its actions.</LI>
+		</UL>
+		<P>&nbsp;</P>
+		<p class="h2">Things to look at in Host.dpr</p>
+		<P>The most important code is in the method TMainData.UserProfileProcessLogin, 
+			contained in the unit dmMainData.pas.</P>
+		<P>This method simulates a login and assigns privileges to the THYUserProfile 
+			component. In a real life scenario, these privileges are usually retrieved 
+			from a database or a middle-tier. This application just uses hard coded values.
+		</P>
+		<P>Logging in with a different user will result in actions being disabled or 
+			enabled in a different way.</P>
+		<OL>
+		</OL>
+		<P></P>
+	</body>
+</html>

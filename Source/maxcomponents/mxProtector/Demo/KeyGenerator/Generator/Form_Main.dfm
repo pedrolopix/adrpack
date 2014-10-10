@@ -1,0 +1,135 @@
+object frm_MainWindow: Tfrm_MainWindow
+  Left = 455
+  Top = 307
+  BorderIcons = []
+  BorderStyle = bsDialog
+  Caption = 'mxProtector Demo'
+  ClientHeight = 224
+  ClientWidth = 352
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'MS Sans Serif'
+  Font.Style = []
+  OldCreateOrder = False
+  OnCreate = FormCreate
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Label1: TLabel
+    Left = 8
+    Top = 8
+    Width = 195
+    Height = 20
+    Caption = 'Serial number generator'
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clNavy
+    Font.Height = -16
+    Font.Name = 'MS Sans Serif'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object btn_Cancel: TButton
+    Left = 144
+    Top = 192
+    Width = 75
+    Height = 25
+    Cancel = True
+    Caption = '&Quit'
+    TabOrder = 0
+    OnClick = btn_CancelClick
+  end
+  object grp_Reg: TGroupBox
+    Left = 8
+    Top = 40
+    Width = 337
+    Height = 145
+    TabOrder = 1
+    object Label2: TLabel
+      Left = 8
+      Top = 16
+      Width = 51
+      Height = 13
+      Caption = 'Username:'
+    end
+    object lbl_Serial: TLabel
+      Left = 8
+      Top = 96
+      Width = 67
+      Height = 13
+      Caption = 'Serial number:'
+    end
+    object Label3: TLabel
+      Left = 8
+      Top = 56
+      Width = 63
+      Height = 13
+      Caption = 'Hardware ID:'
+    end
+    object Edit_UserName: TEdit
+      Left = 8
+      Top = 32
+      Width = 321
+      Height = 21
+      TabOrder = 0
+      Text = 'Enter user name here'
+    end
+    object Edit_Serial: TEdit
+      Left = 8
+      Top = 112
+      Width = 233
+      Height = 21
+      Color = clBtnFace
+      ReadOnly = True
+      TabOrder = 1
+    end
+    object btn_GetSer: TButton
+      Left = 248
+      Top = 112
+      Width = 80
+      Height = 25
+      Caption = '&Get Serial'
+      Default = True
+      TabOrder = 2
+      OnClick = btn_GetSerClick
+    end
+    object Edit_HWID: TEdit
+      Left = 8
+      Top = 72
+      Width = 321
+      Height = 21
+      MaxLength = 19
+      TabOrder = 3
+      Text = 'Edit_HWID'
+    end
+  end
+  object btn_About: TButton
+    Left = 272
+    Top = 8
+    Width = 75
+    Height = 25
+    Caption = '&About...'
+    TabOrder = 2
+    OnClick = btn_AboutClick
+  end
+  object mxProtector: TmxProtector
+    CodeKey = 'Ignore'
+    ProtectionTypes = [stRegister]
+    Options = [poAutoInit, poCheckSytemTime, poPasswordOnce, poUseHardwareKey]
+    RegistryRootKey = rkLocalMachine
+    Expiration = 37207.5692350231
+    MaxStartNumber = 0
+    MaxDayNumber = 0
+    UserName = 'Pedro'
+    Version = '1.32'
+    OnGetHardwareID = mxProtectorGetHardwareID
+    Left = 232
+    Top = 8
+    UniqueCodeID = 
+      '7A364641443E343D4D27494A3D3B2221205626395426225A342A2B242D2B5919' +
+      '63611B16115B'
+    UniqueID = 
+      '210D26011A7A62670376036E7B516C1A7165646E1A7B6C7B4E066C0E67640067' +
+      '021E75547424'
+  end
+end

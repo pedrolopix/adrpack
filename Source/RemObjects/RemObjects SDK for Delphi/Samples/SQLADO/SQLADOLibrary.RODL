@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="SQLADOLibrary" UID="{181D529A-2CE6-46C2-BA04-FF35957E59F4}" Version="3.0">
+<Services>
+<Service Name="SQLADOService" UID="{00000000-0000-0000-0000-000000000000}">
+<Interfaces>
+<Interface Name="Default" UID="{181D529A-2CE6-46C2-BA04-FF35957E59F4}">
+<Documentation>
+<![CDATA[Service_SQLADOService__This_service_has_been_automatically_generated_using_the_RODL_template_you_can_find_in_the_Templates_directory_]]>
+</Documentation>
+<Operations>
+<Operation Name="ExecuteQuery" UID="{181D529A-2CE6-46C2-BA04-FF35957E59F4}">
+<Parameters>
+<Parameter Name="Result" DataType="string" Flag="Result">
+</Parameter>
+<Parameter Name="SQLCommand" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="RecordAffected" DataType="Integer" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

@@ -1,0 +1,95 @@
+<ChromeProject>
+  <ProjectOptions>
+    <ProjectID>{CAEDB656-EC22-4251-9109-7366671E0FC1}</ProjectID>
+    <DefaultNamespace>FileTransferServer</DefaultNamespace>
+    <OutputType>winexe</OutputType>
+    <AssemblyName>FileTransferServer</AssemblyName>
+    <AllowGlobals>False</AllowGlobals>
+    <AllowLegacyWith>False</AllowLegacyWith>
+    <AllowLegacyOutParams>True</AllowLegacyOutParams>
+    <AllowUnsafeCode>False</AllowUnsafeCode>
+    <AllowLegacyCreate>True</AllowLegacyCreate>
+    <ApplicationIcon>App.ico</ApplicationIcon>
+  </ProjectOptions>
+  <References>
+    <Reference Assembly="$(Framework)\mscorlib.dll" Display="mscorlib" CopyLocal="False" />
+    <Reference Assembly="..\..\..\..\Bin\RemObjects.InternetPack.dll" Display="RemObjects.InternetPack" CopyLocal="False" />
+    <Reference Assembly="..\..\..\..\Bin\RemObjects.SDK.dll" Display="RemObjects.SDK" CopyLocal="False" />
+    <Reference Assembly="..\..\..\..\Bin\RemObjects.SDK.Server.dll" Display="RemObjects.SDK.Server" CopyLocal="False" />
+    <Reference Assembly="..\..\..\..\Bin\RemObjects.SDK.ZLib.dll" Display="RemObjects.SDK.ZLib" CopyLocal="False" />
+    <Reference Assembly="$(Framework)\System.dll" Display="System" CopyLocal="False" />
+    <Reference Assembly="$(Framework)\System.Drawing.dll" Display="System.Drawing" CopyLocal="False" />
+    <Reference Assembly="$(Framework)\System.Windows.Forms.dll" Display="System.Windows.Forms" CopyLocal="False" />
+  </References>
+  <Configurations>
+    <Configuration Name="Debug">
+      <Conditionals>DEBUG;TRACE;</Conditionals>
+      <OutputPath>.\</OutputPath>
+      <GeneratePDB>True</GeneratePDB>
+      <GenerateMDB>False</GenerateMDB>
+      <EnableAsserts>True</EnableAsserts>
+      <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+      <CaptureConsoleOutput>False</CaptureConsoleOutput>
+      <StartMode>Project</StartMode>
+      <RegisterForComInterop>False</RegisterForComInterop>
+      <CpuType>anycpu</CpuType>
+      <RuntimeVersion>v25</RuntimeVersion>
+      <XmlDoc>False</XmlDoc>
+      <XmlDocWarningLevel>WarningOnPublicMembers</XmlDocWarningLevel>
+      <EnableUnmanagedDebugging>False</EnableUnmanagedDebugging>
+    </Configuration>
+    <Configuration Name="Release">
+      <OutputPath>.\</OutputPath>
+      <GeneratePDB>False</GeneratePDB>
+      <GenerateMDB>False</GenerateMDB>
+      <EnableAsserts>False</EnableAsserts>
+      <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+      <CaptureConsoleOutput>False</CaptureConsoleOutput>
+      <StartMode>Project</StartMode>
+      <RegisterForComInterop>False</RegisterForComInterop>
+      <CpuType>anycpu</CpuType>
+      <RuntimeVersion>v25</RuntimeVersion>
+      <XmlDoc>False</XmlDoc>
+      <XmlDocWarningLevel>WarningOnPublicMembers</XmlDocWarningLevel>
+      <EnableUnmanagedDebugging>False</EnableUnmanagedDebugging>
+    </Configuration>
+  </Configurations>
+  <Files>
+    <File Filename="App.ico">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Content</BuildAction>
+    </File>
+    <File Filename="AssemblyInfo.pas">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Compile</BuildAction>
+    </File>
+    <File Filename="FileTransferLibrary_Intf.pas">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Compile</BuildAction>
+    </File>
+    <File Filename="FileTransferLibrary_Invk.pas">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Compile</BuildAction>
+    </File>
+    <File Filename="FileTransferService.RODL">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>EmbeddedResource</BuildAction>
+    </File>
+    <File Filename="FileTransferService_Impl.pas">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Compile</BuildAction>
+      <Subtype>Component</Subtype>
+      <DesignableClassName>FileTransferLibrary.FileTransferService_Impl</DesignableClassName>
+    </File>
+    <File Filename="Main.pas">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>Compile</BuildAction>
+      <Subtype>Form</Subtype>
+      <DesignableClassName>FileTransferServer.FileServerForm</DesignableClassName>
+    </File>
+    <File Filename="Main.resx">
+      <ExcludeFromBuild>False</ExcludeFromBuild>
+      <BuildAction>EmbeddedResource</BuildAction>
+    </File>
+  </Files>
+</ChromeProject>

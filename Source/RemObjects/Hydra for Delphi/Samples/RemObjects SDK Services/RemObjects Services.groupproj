@@ -1,0 +1,58 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{6a368c1b-ea24-4a49-946b-7e3b9544331b}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="HydraServices">
+    <MSBuild Projects="HydraServices.dproj" Targets="" />
+  </Target>
+  <Target Name="HydraServices:Clean">
+    <MSBuild Projects="HydraServices.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HydraServices:Make">
+    <MSBuild Projects="HydraServices.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ModularServer">
+    <MSBuild Projects="ModularServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ModularServer:Clean">
+    <MSBuild Projects="ModularServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ModularServer:Make">
+    <MSBuild Projects="ModularServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ModularServerClient">
+    <MSBuild Projects="ModularServerClient.dproj" Targets="" />
+  </Target>
+  <Target Name="ModularServerClient:Clean">
+    <MSBuild Projects="ModularServerClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ModularServerClient:Make">
+    <MSBuild Projects="ModularServerClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="HydraServicesSecond">
+    <MSBuild Projects="HydraServicesSecond.dproj" Targets="" />
+  </Target>
+  <Target Name="HydraServicesSecond:Clean">
+    <MSBuild Projects="HydraServicesSecond.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HydraServicesSecond:Make">
+    <MSBuild Projects="HydraServicesSecond.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="HydraServices;ModularServer;ModularServerClient;HydraServicesSecond" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="HydraServices:Clean;ModularServer:Clean;ModularServerClient:Clean;HydraServicesSecond:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="HydraServices:Make;ModularServer:Make;ModularServerClient:Make;HydraServicesSecond:Make" />
+  </Target>
+</Project>

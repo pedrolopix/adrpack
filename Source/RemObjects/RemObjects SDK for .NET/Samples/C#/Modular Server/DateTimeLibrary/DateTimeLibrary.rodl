@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="DateTimeLibrary" Namespace="DateTimeLibrary" UID="{1FBF267C-E76F-4C13-B367-8806DBFF39A5}" Version="3.0">
+<Services>
+<Service Name="BasicDateTimeService" UID="{AC760E5C-1716-473D-9639-A5D10D6919FD}">
+<Documentation><![CDATA[Service that contain basic operations]]></Documentation><Interfaces>
+<Interface Name="Default" UID="{91554CF9-21B8-48B7-B00C-C44BC3316606}">
+<Operations>
+<Operation Name="GetCurrentTime" UID="{012ED4AE-0905-46AC-8ED5-6FEB4A55CDC9}">
+<Documentation><![CDATA[Return current server time.]]></Documentation><Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

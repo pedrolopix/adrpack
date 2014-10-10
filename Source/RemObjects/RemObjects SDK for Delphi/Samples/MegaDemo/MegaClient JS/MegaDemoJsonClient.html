@@ -1,0 +1,108 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+    <title>RemObjects MegaDemo Json Client</title>
+    <script type="text/javascript" src="yui/build/yahoo/yahoo.js"></script>
+    <script type="text/javascript" src="yui/build/event/event.js"></script>
+    <script type="text/javascript" src="yui/build/json/json.js"></script>
+    <script type="text/javascript" src="yui/build/connection/connection.js"></script>
+    <script type="text/javascript" src="MegaDemoLibrary_intf.js"></script>
+    <script type="text/javascript" src="script.js"></script>
+	<link rel="stylesheet" href="ro.css" type="text/css">
+</head>
+<body>
+    <table width="100%">
+
+      <tr>
+        <th width="10%"/>
+        <th width="10%"/>
+        <th width="1%"/>
+        <th width="*"/>
+      </tr>
+
+      <tr>
+          <td colspan="2"><h2>MegaDemo Json Client</h2></td>
+          <td />
+          <td align="right" valign="center">
+			<img src="images/ro.png"  />
+		  </td>
+      </tr>
+
+      <tr>
+          <td colspan="2"><h3>Sum Method</h3></td>
+          <td />
+          <td><h3>Log</h3 ></td>
+      </tr>
+
+      <tr>
+          <td>Value A:<br/><input type="text" maxlength="3" id="editA" value="3" /></td>
+          <td>Value B:<br/><input type="text" maxlength="3" id="editB" value="5" /></td>
+          <td />
+          <td rowspan="9">
+              <textarea id="log" rows="19" title="Log" style="width:99%"></textarea>
+          </td>
+      </tr>
+      
+      <tr>
+          <td colspan="2"><input type="button" value="Call Sum" id="btnRun" onclick="BeginSumMethod();"/></td>
+          <td />
+      </tr>
+      
+      <tr>
+          <td colspan="2" height="20"/>
+          <td />
+      </tr>
+      
+      <tr>
+          <td colspan="2">
+              <h3>GetServerTime Method</h3>
+          </td>
+          <td />
+      </tr>
+      
+      <tr>
+          <td colspan="2">
+              <input type="button" value="Call GetServerTime" id="btnrun" onclick="BeginGetServerTimeMethod();" />
+          </td>
+          <td></td>
+      </tr>
+      <tr>
+          <td colspan="2" height="20"/>
+          <td></td>
+      </tr>
+      <tr>
+          <td colspan="2">
+              <h3>EchoPerson Method</h3>
+          </td>
+          <td />
+      </tr>
+      <tr>
+          <td>First Name:<br/><input type="text" id="editFN" value="John" /></td>
+          <td>Last Name:<br/><input type="text" id="editLN" value="Doe" /></td>
+          <td />
+      </tr>
+      <tr>
+          <td>Age:<br/><input type="text" id="editAg" value="35" /></td>
+          <td>Sex:<br/><input type="text" id="editSx" value="sxMale" /></td>
+          <td />
+      <tr>
+          <td colspan="2"><input type="button" value="Call EchoPerson" id="btnEchoPerson" onclick="BeginEchoPersonMethod();" /></td>
+          <td />
+		<td align="right"><input type="button" value="Clear Log" id="btnClearLog" onclick="ClearLog();"  /></td>
+      </tr>
+          
+      </tr>
+      <!--tr>
+          <td colspan="3">
+              <h3>TestPersonArray Method</h3>
+          </td>
+      </tr>
+      <tr>
+          <td>
+              <input type="button" value="Call TestPersonArray" id="btnTestPersonArray" onclick="BeginTestPersonArrayMethod();" />
+          </td>
+      </tr-->
+      
+    </table>
+</body>
+</html>

@@ -1,0 +1,55 @@
+:Base TmxProtector.hlp
+1 TmxProtector Help
+2 Alphabetical classes list
+3 TmxProtector=TmxProtector
+2 Alphabetical types list
+3 TEventOnCheckRegistration - TEventOnInvalidTimeTrial
+4 TEventOnCheckRegistration=TEventOnCheckRegistration
+4 TEventOnCodeData=TEventOnCodeData
+4 TEventOnDayTrial=TEventOnDayTrial
+4 TEventOnGetBoolean=TEventOnGetBoolean
+4 TEventOnGetHardwareID=TEventOnGetHardwareID
+4 TEventOnGetPassword=TEventOnGetPassword
+4 TEventOnGetRegistryPath=TEventOnGetRegistryPath
+4 TEventOnGetSerialNumber=TEventOnGetSerialNumber
+4 TEventOnGetString=TEventOnGetString
+4 TEventOnInvalidTimeTrial=TEventOnInvalidTimeTrial
+3 TEventOnPutBoolean - TEventOnWrongPassword
+4 TEventOnPutBoolean=TEventOnPutBoolean
+4 TEventOnPutString=TEventOnPutString
+4 TEventOnRegister=TEventOnRegister
+4 TEventOnReset=TEventOnReset
+4 TEventOnStartTrial=TEventOnStartTrial
+4 TEventOnTimeTrial=TEventOnTimeTrial
+4 TEventOnWrongPassword=TEventOnWrongPassword
+3 TmxProtectionOption - TmxRegistryRootKey
+4 TmxProtectionOption=TmxProtectionOption
+4 TmxProtectionType=TmxProtectionType
+4 TmxRegistrationType=TmxRegistrationType
+4 TmxRegistryRootKey=TmxRegistryRootKey
+2 Classes and procedures by units
+3 mxProtector
+4 Unit description=mxProtector
+4 TmxProtector=TmxProtector
+4 Types
+5 TEventOnCheckRegistration=TEventOnCheckRegistration
+5 TEventOnCodeData=TEventOnCodeData
+5 TEventOnDayTrial=TEventOnDayTrial
+5 TEventOnGetBoolean=TEventOnGetBoolean
+5 TEventOnGetHardwareID=TEventOnGetHardwareID
+5 TEventOnGetPassword=TEventOnGetPassword
+5 TEventOnGetRegistryPath=TEventOnGetRegistryPath
+5 TEventOnGetSerialNumber=TEventOnGetSerialNumber
+5 TEventOnGetString=TEventOnGetString
+5 TEventOnInvalidTimeTrial=TEventOnInvalidTimeTrial
+5 TEventOnPutBoolean=TEventOnPutBoolean
+5 TEventOnPutString=TEventOnPutString
+5 TEventOnRegister=TEventOnRegister
+5 TEventOnReset=TEventOnReset
+5 TEventOnStartTrial=TEventOnStartTrial
+5 TEventOnTimeTrial=TEventOnTimeTrial
+5 TEventOnWrongPassword=TEventOnWrongPassword
+5 TmxProtectionOption=TmxProtectionOption
+5 TmxProtectionType=TmxProtectionType
+5 TmxRegistrationType=TmxRegistrationType
+5 TmxRegistryRootKey=TmxRegistryRootKey

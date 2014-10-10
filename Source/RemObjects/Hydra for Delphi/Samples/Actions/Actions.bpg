@@ -1,0 +1,29 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = HydraModule.dll VCLHost.exe DXHost.exe TB2KHost.exe
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+VCLHost.exe: VCL Host\VCLHost.dpr
+  $(DCC)
+
+HydraModule.dll: HydraModule\HydraModule.dpr
+  $(DCC)
+
+DXHost.exe: DX Host\DXHost.dpr
+  $(DCC)
+
+TB2KHost.exe: TB2K Host\TB2KHost.dpr
+  $(DCC)
+
+

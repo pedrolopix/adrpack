@@ -1,0 +1,24 @@
+<Library Name="AutoUpdateServerTestLib" UID="{4C2417F0-65E7-4C8E-AF9D-DA5E1D013A15}" Version="3.0">
+<Services>
+<Service Name="AutoUpdateTestService" UID="{BAE5123B-A747-477E-A692-14289F59C963}" Ancestor="HYAutoUpdateService">
+<Interfaces>
+<Interface Name="Default" UID="{1253EA22-71B3-4ABC-9229-4301573085B7}">
+<Documentation>
+<![CDATA[Service AutoUpdateTestService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]>
+</Documentation>
+<Operations>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+<Uses>
+<Use Name="HydraAutoUpdate" UID="{DF11126A-0391-43E0-981B-1969036C26E0}" Rodl="C:\Dev\Hydra\Source\HydraAutoUpdate.RODL">
+</Use></Uses>
+</Library>

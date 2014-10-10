@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{FCDF948E-808C-425B-A5B8-7AE66E5453FC}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="Hydra_Core_D10.bpl">Hydra_Core_D10.bdsproj</Projects>
+      <Projects Name="Hydra_DX_D10.bpl">Hydra_DX_D10.bdsproj</Projects>
+      <Projects Name="Hydra_TB2K_D10.bpl">Hydra_TB2K_D10.bdsproj</Projects>
+      <Projects Name="Hydra_RO_D10.bpl">Hydra_RO_D10.bdsproj</Projects>
+      <Projects Name="Hydra_IDE_D10.bpl">IDE\Hydra_IDE_D10.bdsproj</Projects>
+      <Projects Name="Hydra_RO_IDE_D10.bpl">IDE\Hydra_RO_IDE_D10.bdsproj</Projects>
+      <Projects Name="Targets">Hydra_Core_D10.bpl Hydra_DX_D10.bpl Hydra_TB2K_D10.bpl Hydra_RO_D10.bpl Hydra_IDE_D10.bpl Hydra_RO_IDE_D10.bpl</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+	<StarTeamAssociation></StarTeamAssociation>
+	<StarTeamNonRelativeFiles></StarTeamNonRelativeFiles>
+</BorlandProject>

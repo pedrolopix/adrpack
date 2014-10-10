@@ -1,0 +1,31 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{ef0a7fe5-f92c-4bdb-91fd-94eda40dcab8}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="HYModuleExplorer">
+    <MSBuild Projects="HYModuleExplorer.dproj" Targets="" />
+  </Target>
+  <Target Name="HYModuleExplorer:Clean">
+    <MSBuild Projects="HYModuleExplorer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HYModuleExplorer:Make">
+    <MSBuild Projects="HYModuleExplorer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="HYModuleExplorer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="HYModuleExplorer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="HYModuleExplorer:Make" />
+  </Target>
+</Project>

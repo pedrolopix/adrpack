@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "FileTransferServer", "Server\FileTransferServer.chrome", "{CAEDB656-EC22-4251-9109-7366671E0FC1}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "FileTransferClient", "Client\FileTransferClient.chrome", "{115A743D-A991-4786-8A9F-E12D2E664685}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{CAEDB656-EC22-4251-9109-7366671E0FC1}.Debug.ActiveCfg = Debug
+		{CAEDB656-EC22-4251-9109-7366671E0FC1}.Debug.Build.0 = Debug
+		{CAEDB656-EC22-4251-9109-7366671E0FC1}.Release.ActiveCfg = Release
+		{CAEDB656-EC22-4251-9109-7366671E0FC1}.Release.Build.0 = Release
+		{115A743D-A991-4786-8A9F-E12D2E664685}.Debug.ActiveCfg = Debug
+		{115A743D-A991-4786-8A9F-E12D2E664685}.Debug.Build.0 = Debug
+		{115A743D-A991-4786-8A9F-E12D2E664685}.Release.ActiveCfg = Release
+		{115A743D-A991-4786-8A9F-E12D2E664685}.Release.Build.0 = Release
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

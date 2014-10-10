@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{0A7DED35-368D-48D9-B31E-C92AF570D6A3}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="UnmanagedHost.exe">Delphi for Win32\UnmanagedHost\UnmanagedHost.bdsproj</Projects>
+      <Projects Name="UnmanagedPluginModule.dll">Delphi for Win32\UnmanagedPluginModule\UnmanagedPluginModule.bdsproj</Projects>
+      <Projects Name="Targets">UnmanagedHost.exe UnmanagedPluginModule.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{0fdd2da8-7771-46ec-80ff-8029ed719481}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="ClassFactoryServer">
+    <MSBuild Projects="ClassFactoryServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ClassFactoryServer:Clean">
+    <MSBuild Projects="ClassFactoryServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ClassFactoryServer:Make">
+    <MSBuild Projects="ClassFactoryServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ClassFactoryClient">
+    <MSBuild Projects="ClassFactoryClient.dproj" Targets="" />
+  </Target>
+  <Target Name="ClassFactoryClient:Clean">
+    <MSBuild Projects="ClassFactoryClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ClassFactoryClient:Make">
+    <MSBuild Projects="ClassFactoryClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="ClassFactoryServer;ClassFactoryClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="ClassFactoryServer:Clean;ClassFactoryClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="ClassFactoryServer:Make;ClassFactoryClient:Make" />
+  </Target>
+</Project>

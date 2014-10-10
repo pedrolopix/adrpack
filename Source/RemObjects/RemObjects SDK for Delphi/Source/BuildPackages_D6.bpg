@@ -1,0 +1,41 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = RemObjects_Core_D6.bpl RemObjects_IDE_D6.bpl RemObjects_Indy_D6.bpl \
+  dclRemObjects_Indy_D6.bpl RemObjects_Synapse_D6.bpl RemObjects_RODX_D6.bpl \
+  RemObjects_BPDX_D6.bpl
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+
+RemObjects_Core_D6.bpl: RemObjects_Core_D6.dpk
+  $(DCC)
+
+RemObjects_IDE_D6.bpl: IDE\RemObjects_IDE_D6.dpk
+  $(DCC)
+
+RemObjects_Indy_D6.bpl: RemObjects_Indy_D6.dpk
+  $(DCC)
+
+dclRemObjects_Indy_D6.bpl: dclRemObjects_Indy_D6.dpk
+  $(DCC)
+
+RemObjects_Synapse_D6.bpl: RemObjects_Synapse_D6.dpk
+  $(DCC)
+
+RemObjects_RODX_D6.bpl: RODX\RemObjects_RODX_D6.dpk
+  $(DCC)
+
+RemObjects_BPDX_D6.bpl: RemObjects_BPDX_D6.dpk
+  $(DCC)
+
+

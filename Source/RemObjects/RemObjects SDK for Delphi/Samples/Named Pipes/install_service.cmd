@@ -1,0 +1,2 @@
+NamedPipeServer.exe /install
+net start NamedPipeServerService

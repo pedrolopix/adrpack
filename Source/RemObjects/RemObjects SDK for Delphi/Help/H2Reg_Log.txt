@@ -1,0 +1,130 @@
+===============================================================================
+Log File:             	C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\H2Reg_Log.txt
+Date:                 	17-03-2008 11:07:03
+Operating System:      	Windows 2000 5.0 (Build 2195) Service Pack 4
+SysLocale.DefaultLCID: 	0x0816 (2070)
+SysLocale.PriLangID:   	0x0016 (22)
+SysLocale.SubLangID:   	0x0002 (2)
+DecimalSeparator:      	.
+-------------------------------------------------------------------------------
+EXE Path =          	C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\H2Reg.exe
+Cmdline Param(s) =  	-r
+Actual CmdLine =  	"C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\H2Reg.exe" -r
+_RunDir =           	C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help
+_ModuleName =       	H2Reg.exe
+_ModuleDir =        	C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help
+-------------------------------------------------------------------------------
+_hhInstalled =      	YES
+_hhVerStr =         	5.2.3735.1
+_hhFriendlyVerStr = 	> 1.4a
+-------------------------------------------------------------------------------
+_ieInstalled =      	YES
+_ieVerStr =         	6.0.2800.1106
+_ieFriendlyVerStr = 	Internet Explorer 6 SP1
+===============================================================================
+MS Help 2.x Runtime Found: YES
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxds.dll
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxvz.dll
+NT Admin Log On: YES
+PC Language ID = pt
+-------------------------------------------------------------------------------
+Quiet Mode (-Q): No
+Registration Mode (-R): Yes
+UnRegistration Mode (-U): No
+Append Log Mode (-A): No
+No NT Admin Check (-N): No
+Merge Indexes Mode (-M): No
+Cmd Script File (CmdFile=): C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\H2Reg.ini
+User Dir 1 (UserDir1=): 
+User Dir 2 (UserDir2=): 
+User Dir 3 (UserDir3=): 
+User Dir 4 (UserDir4=): 
+===============================================================================
+CmdFile = C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\H2Reg.ini
+<windir> = C:\WINNT
+<winsysdir> = C:\WINNT\system32
+<programfilesdir> = C:\Programas
+<exedir> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help
+<exedirparent> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1
+<cmdfiledir> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help
+<cmdfiledirparent> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1
+<userdir1> = 
+<userdir1parent> = 
+<userdir2> = 
+<userdir2parent> = 
+<userdir3> = 
+<userdir3parent> = 
+<userdir4> = 
+<userdir4parent> = 
+-------------------------------------------------------------------------------
+[Reg_Namespace]
+remobjects.sdk.delphi|RemObjects SDK for Delphi.HxC|RemObjects SDK for Delphi - www.remobjects.com
+
+[Reg_Title]
+remobjects.sdk.delphi|rosdkdelphi|1033|RemObjects SDK for Delphi.HxS|RemObjects SDK for Delphi.HxI
+
+[Reg_Plugin]
+remobjects|_DEFAULT|remobjects.sdk.delphi|_DEFAULT|RemObjects SDK for Delphi.HxA
+
+[Reg_Filter]
+remobjects.sdk.delphi|RemObjects SDK for Delphi|("Product"="RemObjects SDK") AND ("Platform"="Delphi")
+remobjects.sdk.delphi|RemObjects SDK|("Product"="RemObjects SDK")
+
+[UnReg_Namespace]
+remobjects.sdk.delphi
+
+[UnReg_Title]
+remobjects.sdk.delphi|rosdkdelphi|1033
+
+[UnReg_Plugin]
+remobjects|_DEFAULT|remobjects.sdk.delphit|_DEFAULT|RemObjects SDK for Delphi.HxA
+
+[UnReg_Filter]
+remobjects.sdk.delphi|RemObjects SDK for Delphi
+remobjects.sdk.delphi|RemObjects SDK
+-------------------------------------------------------------------------------
+11:07:03   [Reg_Namespace] - Lines To Process = 1
+11:07:03     <nsName>="remobjects.sdk.delphi"
+11:07:03     <nsColfile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\RemObjects SDK for Delphi.HxC"
+11:07:03     <nsDesc>="RemObjects SDK for Delphi - www.remobjects.com"
+11:07:03     +Mode = Not Enabled
+11:07:04     Preparation: Old Namespace "remobjects.sdk.delphi" successfully removed. Its important to start with a clean slate.
+11:07:04    -->Registered OK
+-------------------------------------------------------------------------------
+11:07:04   [Reg_Title] - Lines To Process = 1
+11:07:04     <nsName>="remobjects.sdk.delphi"
+11:07:04     <TitleID>="rosdkdelphi"
+11:07:04     <LangID>="1033"
+11:07:04     <HxS_HelpFile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\RemObjects SDK for Delphi.HxS"
+11:07:04     <HxI_IndexFile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\RemObjects SDK for Delphi.HxI"
+11:07:04     <HxQ_QueryFile>=""
+11:07:04     <HxR_AttrQueryFile>=""
+11:07:04     <HxsMediaLoc>=""
+11:07:04     <HxqMediaLoc>=""
+11:07:04     <HxrMediaLoc>=""
+11:07:04     <SampleMediaLoc>=""
+11:07:04    -->Registered OK
+-------------------------------------------------------------------------------
+11:07:04   [Reg_Plugin] - Lines To Process = 1
+11:07:04     <nsName_Parent>="remobjects"
+11:07:04     <HxT_Parent>="_DEFAULT"
+11:07:04     <nsName_Child>="remobjects.sdk.delphi"
+11:07:04     <HxT_Child>="_DEFAULT"
+11:07:04     <HxA_Child>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1\Help\RemObjects SDK for Delphi.HxA"
+11:07:04   Plug Child "remobjects.sdk.delphi" into "remobjects"
+11:07:04    -->Registered OK
+-------------------------------------------------------------------------------
+11:07:04   [Reg_Filter] - Lines To Process = 2
+11:07:04     <nsName>="remobjects.sdk.delphi"
+11:07:04     <FilterName>="RemObjects SDK for Delphi"
+11:07:04     <FilterQueryStr>="("Product"="RemObjects SDK") AND ("Platform"="Delphi")"
+11:07:04    -->Registered OK
+11:07:04   
+11:07:04     <nsName>="remobjects.sdk.delphi"
+11:07:04     <FilterName>="RemObjects SDK"
+11:07:04     <FilterQueryStr>="("Product"="RemObjects SDK")"
+11:07:04    -->Registered OK
+===============================================================================
+
+--END OF FILE--
+

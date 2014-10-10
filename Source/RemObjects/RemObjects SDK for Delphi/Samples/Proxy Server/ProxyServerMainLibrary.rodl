@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="ProxyServerMainLibrary" UID="{00B1E82E-7479-4679-AB2F-4D18228C6F44}" Version="3.0">
+<Services>
+<Service Name="ProxyServerMainService" UID="{AB9E523C-5E79-4C12-8DEC-63DADC0108B5}">
+<Interfaces>
+<Interface Name="Default" UID="{00B1E82E-7479-4679-AB2F-4D18228C6F44}">
+<Documentation>
+<![CDATA[Service_MainService__This_service_has_been_automatically_generated_using_the_RODL_template_you_can_find_in_the_Templates_directory_]]>
+</Documentation>
+<Operations>
+<Operation Name="Sum" UID="{00B1E82E-7479-4679-AB2F-4D18228C6F44}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{00B1E82E-7479-4679-AB2F-4D18228C6F44}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="EchoStruct" UID="{BE79DB91-CFE6-4EC0-BEBB-208CBEEF37AD}">
+<Parameters>
+<Parameter Name="Result" DataType="TestStruct" Flag="Result">
+</Parameter>
+<Parameter Name="aTestStruct" DataType="TestStruct" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+<Struct Name="TestStruct" UID="{AA24203A-A751-4F9E-A681-E2ECE939DA05}" AutoCreateParams="1">
+<Elements>
+<Element Name="Name" DataType="String">
+</Element>
+<Element Name="IntNumber" DataType="Integer">
+</Element>
+</Elements>
+</Struct>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

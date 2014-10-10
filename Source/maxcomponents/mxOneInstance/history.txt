@@ -1,0 +1,38 @@
+*******************************************************
+
+ TmxOneInstance for Delphi 5,6,7,2005,2006,2007,2009
+ Copyright (c) 2002-2008 Bitvadász Kft.
+
+*******************************************************
+
+ [*] : Bug
+ [+] : New
+ [?] : Modified
+ [-] : Removed
+
+HISTORY:
+--------
+
+1.21:
+
+ [+] : Delphi 2009 package added
+
+1.20a:
+
+ [+] : Delphi 2006,2007 package added
+
+1.20:
+
+ [+] : Delphi 2005 package added
+
+1.10a:
+
+ [*] : Missing MAX.INC file added to setup kit.
+
+1.10: 
+ 
+ [+] : Delphi 7 compatible release
+
+1.00:
+
+ [+] : First Public Release

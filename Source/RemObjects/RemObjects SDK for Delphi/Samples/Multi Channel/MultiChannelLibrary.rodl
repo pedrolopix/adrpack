@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="MultiChannelLibrary" UID="{60A753C4-1ED0-4385-AD64-B6B547D42BD5}" Version="3.0">
+<Services>
+<Service Name="MultiChannelService" UID="{12954C00-6685-4F58-B412-512A50979DB2}">
+<Interfaces>
+<Interface Name="Default" UID="{DCA9C2C8-5CE4-4270-829D-503B0E9547B9}">
+<Operations>
+<Operation Name="GetServerTime" UID="{3CF453DE-B275-429C-A75A-F92F668636EC}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

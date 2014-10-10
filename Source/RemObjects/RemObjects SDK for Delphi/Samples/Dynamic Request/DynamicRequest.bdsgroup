@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{EE1378C0-27D8-4649-AA55-9F6763115D4C}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="DynamicRequestClient.exe">DynamicRequestClient.bdsproj</Projects>
+      <Projects Name="DynamicRequestServer.exe">DynamicRequestServer.bdsproj</Projects>
+      <Projects Name="Targets">DynamicRequestClient.exe DynamicRequestServer.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

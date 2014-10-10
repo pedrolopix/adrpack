@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{427F887E-74A0-4A15-9410-2710E1B964A6}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="SuperTCPChannelChat_Server.exe">SuperTCPChannelChat_Server.bdsproj</Projects>
+      <Projects Name="SuperTCPChannelChat_Client.exe">SuperTCPChannelChat_Client.bdsproj</Projects>
+      <Projects Name="Targets">SuperTCPChannelChat_Server.exe SuperTCPChannelChat_Client.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

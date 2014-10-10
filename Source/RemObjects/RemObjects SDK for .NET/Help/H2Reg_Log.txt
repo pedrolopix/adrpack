@@ -1,0 +1,129 @@
+===============================================================================
+Log File:             	C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\H2Reg_Log.txt
+Date:                 	16-04-2007 19:23:24
+Operating System:      	Windows XP 5.1 (Build 2600) Service Pack 2
+SysLocale.DefaultLCID: 	0x0816 (2070)
+SysLocale.PriLangID:   	0x0016 (22)
+SysLocale.SubLangID:   	0x0002 (2)
+DecimalSeparator:      	.
+-------------------------------------------------------------------------------
+EXE Path =          	C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\H2Reg.exe
+Cmdline Param(s) =  	-r
+Actual CmdLine =  	"C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\H2Reg.exe" -r
+_RunDir =           	C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help
+_ModuleName =       	H2Reg.exe
+_ModuleDir =        	C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help
+-------------------------------------------------------------------------------
+_hhInstalled =      	YES
+_hhVerStr =         	5.2.3790.2744
+_hhFriendlyVerStr = 	> 1.4a
+-------------------------------------------------------------------------------
+_ieInstalled =      	YES
+_ieVerStr =         	6.0.2900.2987
+_ieFriendlyVerStr = 	> Internet Explorer 6 SP1
+===============================================================================
+MS Help 2.x Runtime Found: YES
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxds.dll
+    2.5.50727.42, C:\Programas\Ficheiros comuns\Microsoft Shared\Help\hxvz.dll
+NT Admin Log On: YES
+PC Language ID = pt
+-------------------------------------------------------------------------------
+Quiet Mode (-Q): No
+Registration Mode (-R): Yes
+UnRegistration Mode (-U): No
+Append Log Mode (-A): No
+No NT Admin Check (-N): No
+Merge Indexes Mode (-M): No
+Cmd Script File (CmdFile=): C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\H2Reg.ini
+User Dir 1 (UserDir1=): 
+User Dir 2 (UserDir2=): 
+User Dir 3 (UserDir3=): 
+User Dir 4 (UserDir4=): 
+===============================================================================
+CmdFile = C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\H2Reg.ini
+<windir> = C:\WINDOWS
+<winsysdir> = C:\WINDOWS\system32
+<programfilesdir> = C:\Programas
+<exedir> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help
+<exedirparent> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET
+<cmdfiledir> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help
+<cmdfiledirparent> = C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET
+<userdir1> = 
+<userdir1parent> = 
+<userdir2> = 
+<userdir2parent> = 
+<userdir3> = 
+<userdir3parent> = 
+<userdir4> = 
+<userdir4parent> = 
+-------------------------------------------------------------------------------
+[Reg_Namespace]
+remobjects.sdk.net|RemObjects SDK for .NET.HxC|RemObjects SDK for .NET - www.remobjects.com
+
+[Reg_Title]
+remobjects.sdk.net|rosdk.net|1033|RemObjects SDK for .NET.HxS|RemObjects SDK for .NET.HxI
+
+[Reg_Plugin]
+remobjects|_DEFAULT|remobjects.sdk.net|_DEFAULT|RemObjects SDK for .NET.HxA
+
+[Reg_Filter]
+remobjects.sdk.net|RemObjects SDK for .NET|("Product"="RemObjects SDK") AND ("Platform"=".NET")
+remobjects.sdk.net|RemObjects SDK|("Product"="RemObjects SDK")
+
+[UnReg_Namespace]
+remobjects.sdk.net
+
+[UnReg_Title]
+remobjects.sdk.net|rosdk.net|1033
+
+[UnReg_Plugin]
+remobjects|_DEFAULT|remobjects.sdk.net|_DEFAULT|RemObjects SDK for .NET.HxA
+
+[UnReg_Filter]
+remobjects.sdk.net|RemObjects SDK for .NET
+remobjects.sdk.net|RemObjects SDK
+-------------------------------------------------------------------------------
+19:23:24   [Reg_Namespace] - Lines To Process = 1
+19:23:24     <nsName>="remobjects.sdk.net"
+19:23:24     <nsColfile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\RemObjects SDK for .NET.HxC"
+19:23:24     <nsDesc>="RemObjects SDK for .NET - www.remobjects.com"
+19:23:24     +Mode = Not Enabled
+19:23:24    -->Registered OK
+-------------------------------------------------------------------------------
+19:23:24   [Reg_Title] - Lines To Process = 1
+19:23:24     <nsName>="remobjects.sdk.net"
+19:23:24     <TitleID>="rosdk.net"
+19:23:24     <LangID>="1033"
+19:23:24     <HxS_HelpFile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\RemObjects SDK for .NET.HxS"
+19:23:24     <HxI_IndexFile>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\RemObjects SDK for .NET.HxI"
+19:23:24     <HxQ_QueryFile>=""
+19:23:24     <HxR_AttrQueryFile>=""
+19:23:24     <HxsMediaLoc>=""
+19:23:24     <HxqMediaLoc>=""
+19:23:24     <HxrMediaLoc>=""
+19:23:24     <SampleMediaLoc>=""
+19:23:24    -->Registered OK
+-------------------------------------------------------------------------------
+19:23:24   [Reg_Plugin] - Lines To Process = 1
+19:23:24     <nsName_Parent>="remobjects"
+19:23:24     <HxT_Parent>="_DEFAULT"
+19:23:24     <nsName_Child>="remobjects.sdk.net"
+19:23:24     <HxT_Child>="_DEFAULT"
+19:23:24     <HxA_Child>="C:\PROGRA~1\REMOBJ~1\REMOBJ~1.NET\Help\RemObjects SDK for .NET.HxA"
+19:23:25   Plug Child "remobjects.sdk.net" into "remobjects"
+19:23:25    -->Registered OK
+-------------------------------------------------------------------------------
+19:23:25   [Reg_Filter] - Lines To Process = 2
+19:23:25     <nsName>="remobjects.sdk.net"
+19:23:25     <FilterName>="RemObjects SDK for .NET"
+19:23:25     <FilterQueryStr>="("Product"="RemObjects SDK") AND ("Platform"=".NET")"
+19:23:25    -->Registered OK
+19:23:25   
+19:23:25     <nsName>="remobjects.sdk.net"
+19:23:25     <FilterName>="RemObjects SDK"
+19:23:25     <FilterQueryStr>="("Product"="RemObjects SDK")"
+19:23:25    -->Registered OK
+===============================================================================
+
+--END OF FILE--
+

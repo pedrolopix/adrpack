@@ -1,0 +1,26 @@
+﻿<?xml version="1.0"?>
+<!DOCTYPE HelpAttributes>
+<HelpAttributes DTDVersion="1.0">
+  <AttName Id="1" Name="RemObjectsSDKforNET" Display="Yes" UIString="RemObjects SDK for .NET Help Collection" AttType="Enum">
+    <AttVal Id="1_1" Name="MyTitle1" Display="Yes" UIString="First Title Help" />
+    <AttVal Id="1_2" Name="MyTitle2" Display="Yes" UIString="Second Title Help" />
+    <AttVal Id="1_3" Name="MyTitle3" Display="Yes" UIString="Third Title Help" />
+  </AttName>
+  <AttName Id="2" Name="DevLang" Display="Yes" UIString="DevLang" AttType="Enum">
+    <AttVal Id="2_1" Name="CSharp" Display="Yes" UIString="CSharp" />
+  </AttName>
+  <AttName Id="3" Name="Locale" Display="No" UIString="Locale" AttType="Enum">
+    <AttVal Id="3_1" Name="kbEnglish" Display="No" UIString="English" />
+  </AttName>
+  <AttName Id="4" Name="TargetOS" Display="No" UIString="TargetOS" AttType="Enum">
+    <AttVal Id="4_1" Name="Windows" Display="No" UIString="Windows" />
+  </AttName>
+  <AttName Id="5" Name="TopicType" Display="No" UIString="TopicType" AttType="Enum">
+    <AttVal Id="5_1" Name="kbArticle" Display="No" UIString="Article" />
+    <AttVal Id="5_2" Name="kbHowTo" Display="No" UIString="How To" />
+    <AttVal Id="5_3" Name="kbSyntax" Display="No" UIString="Syntax" />
+  </AttName>
+  <AttName Id="8" Name="LinkGroup" Display="Yes" UIString="LinkGroup" AttType="Enum">
+    <AttVal Id="8_1" Name="remobjectssdknet" Display="Yes" UIString="RemObjects SDK for .NET" />
+  </AttName>
+</HelpAttributes>

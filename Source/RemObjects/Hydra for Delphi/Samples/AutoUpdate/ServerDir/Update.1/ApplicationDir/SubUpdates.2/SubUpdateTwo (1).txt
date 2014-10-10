@@ -1,0 +1,3 @@
+[Project Generation]
+PrjDir=C:\Dev\Hydra\Tests\AutoUpdate\
+sss

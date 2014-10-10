@@ -1,0 +1,10 @@
+<Library Name="NewLibrary" UID="{EBA4557B-CD8A-4434-B34F-1954640CE0A0}" Documentation="">
+   <Services>
+   </Services>
+   <Structs>
+   </Structs>
+   <Enums>
+   </Enums>
+   <Arrays>
+   </Arrays>
+</Library>

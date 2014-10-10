@@ -1,0 +1,47 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 9.00
+# Visual Studio 2005
+Project("{E24C65DC-7377-472B-9ABA-BC803B73C61A}") = "C:\...\WebSite\", "WebSite", "{3C353A96-C099-428B-BA43-B4734E2FD581}"
+	ProjectSection(WebsiteProperties) = preProject
+		Debug.AspNetCompiler.VirtualPath = "/WebSite"
+		Debug.AspNetCompiler.PhysicalPath = "..\WebSite\"
+		Debug.AspNetCompiler.TargetPath = "PrecompiledWeb\WebSite\"
+		Debug.AspNetCompiler.Updateable = "true"
+		Debug.AspNetCompiler.ForceOverwrite = "true"
+		Debug.AspNetCompiler.FixedNames = "false"
+		Debug.AspNetCompiler.Debug = "True"
+		Release.AspNetCompiler.VirtualPath = "/WebSite"
+		Release.AspNetCompiler.PhysicalPath = "..\WebSite\"
+		Release.AspNetCompiler.TargetPath = "PrecompiledWeb\WebSite\"
+		Release.AspNetCompiler.Updateable = "true"
+		Release.AspNetCompiler.ForceOverwrite = "true"
+		Release.AspNetCompiler.FixedNames = "false"
+		Release.AspNetCompiler.Debug = "False"
+		VWDPort = "3697"
+		DefaultWebSiteLanguage = "Chrome"
+	EndProjectSection
+	ProjectSection(ProjectDependencies) = postProject
+		{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E} = {9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}
+	EndProjectSection
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ASP.NETClassLib", "ASP.NET ClassLib\ASP.NETClassLib.chrome", "{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|.NET = Debug|.NET
+		Release|.NET = Release|.NET
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}.Debug|.NET.ActiveCfg = Debug
+		{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}.Debug|.NET.Build.0 = Debug
+		{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}.Release|.NET.ActiveCfg = Release
+		{9CAFBF1B-52B1-4375-8B93-F330FAF3E46E}.Release|.NET.Build.0 = Release
+		{3C353A96-C099-428B-BA43-B4734E2FD581}.Debug|.NET.ActiveCfg = Debug|.NET
+		{3C353A96-C099-428B-BA43-B4734E2FD581}.Debug|.NET.Build.0 = Debug|.NET
+		{3C353A96-C099-428B-BA43-B4734E2FD581}.Release|.NET.ActiveCfg = Debug|.NET
+		{3C353A96-C099-428B-BA43-B4734E2FD581}.Release|.NET.Build.0 = Debug|.NET
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

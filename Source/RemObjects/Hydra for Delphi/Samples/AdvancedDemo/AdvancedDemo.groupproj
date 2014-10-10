@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{38ade710-5dbe-42cf-9adf-98f93836173d}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="Host">
+    <MSBuild Projects="Host.dproj" Targets="" />
+  </Target>
+  <Target Name="Host:Clean">
+    <MSBuild Projects="Host.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Host:Make">
+    <MSBuild Projects="Host.dproj" Targets="Make" />
+  </Target>
+  <Target Name="EMailModule">
+    <MSBuild Projects="EMailModule.dproj" Targets="" />
+  </Target>
+  <Target Name="EMailModule:Clean">
+    <MSBuild Projects="EMailModule.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="EMailModule:Make">
+    <MSBuild Projects="EMailModule.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="Host;EMailModule" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="Host:Clean;EMailModule:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="Host:Make;EMailModule:Make" />
+  </Target>
+</Project>

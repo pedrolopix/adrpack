@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{cdfc88bc-0e18-4996-9f16-38b101e7bef5}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="AsyncServer">
+    <MSBuild Projects="AsyncServer.dproj" Targets="" />
+  </Target>
+  <Target Name="AsyncServer:Clean">
+    <MSBuild Projects="AsyncServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AsyncServer:Make">
+    <MSBuild Projects="AsyncServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="AsyncClient">
+    <MSBuild Projects="AsyncClient.dproj" Targets="" />
+  </Target>
+  <Target Name="AsyncClient:Clean">
+    <MSBuild Projects="AsyncClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AsyncClient:Make">
+    <MSBuild Projects="AsyncClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="AsyncServer;AsyncClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="AsyncServer:Clean;AsyncClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="AsyncServer:Make;AsyncClient:Make" />
+  </Target>
+</Project>

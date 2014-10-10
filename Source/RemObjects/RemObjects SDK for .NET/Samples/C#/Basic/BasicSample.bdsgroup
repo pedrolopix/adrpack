@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{EEE1ADB3-FED7-4CBB-8C30-F622ADE7D077}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="BasicServer.exe">Server\BasicServer.bdsproj</Projects>
+      <Projects Name="BasicClient.exe">Client\BasicClient.bdsproj</Projects>
+      <Projects Name="Targets">BasicServer.exe BasicClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

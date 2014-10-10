@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{0C1E5AA3-4B44-4993-A379-E37C50797DB3}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="MegaDemoServer.exe">MegaDemoServer.bdsproj</Projects>
+      <Projects Name="MegaDemoClient.exe">MegaDemoClient.bdsproj</Projects>
+      <Projects Name="MegaDemoISAPI.dll">MegaDemoISAPI.bdsproj</Projects>
+      <Projects Name="Targets">MegaDemoServer.exe MegaDemoClient.exe MegaDemoISAPI.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

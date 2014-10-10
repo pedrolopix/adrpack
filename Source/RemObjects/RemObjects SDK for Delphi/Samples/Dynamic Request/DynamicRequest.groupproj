@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{c6294125-5ef4-4e86-a9e4-372c2755e652}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="DynamicRequestClient">
+    <MSBuild Projects="DynamicRequestClient.dproj" Targets="" />
+  </Target>
+  <Target Name="DynamicRequestClient:Clean">
+    <MSBuild Projects="DynamicRequestClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DynamicRequestClient:Make">
+    <MSBuild Projects="DynamicRequestClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DynamicRequestServer">
+    <MSBuild Projects="DynamicRequestServer.dproj" Targets="" />
+  </Target>
+  <Target Name="DynamicRequestServer:Clean">
+    <MSBuild Projects="DynamicRequestServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DynamicRequestServer:Make">
+    <MSBuild Projects="DynamicRequestServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="DynamicRequestClient;DynamicRequestServer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="DynamicRequestClient:Clean;DynamicRequestServer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="DynamicRequestClient:Make;DynamicRequestServer:Make" />
+  </Target>
+</Project>

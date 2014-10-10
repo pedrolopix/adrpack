@@ -1,0 +1,109 @@
+<Library Name="uRODataSnap" UID="{9EC7C50C-DAC2-48A9-9A0F-CBAA29A11EF7}" Version="3.0">
+<Services>
+<Service Name="AppServer" UID="{C7A0ADB7-2DE1-4AD6-A518-D64B1D9CB236}" ImplUnit="uRODataSnapModule" ImplClass="TRODataSnapModule">
+<Interfaces>
+<Interface Name="Default" UID="{1AEFCC20-7A24-11D2-98B0-C69BEB4B5B6D}">
+<Operations>
+<Operation Name="AS_ApplyUpdates" UID="{C6FC4450-1E8F-4088-B589-3EF7CAE3F116}">
+<Parameters>
+<Parameter Name="Result" DataType="binary" Flag="Result">
+</Parameter>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Delta" DataType="Binary" Flag="In" >
+</Parameter>
+<Parameter Name="MaxErrors" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="ErrorCount" DataType="Integer" Flag="Out" >
+</Parameter>
+<Parameter Name="OwnerData" DataType="String" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_GetRecords" UID="{E6FDDD1C-4BF7-49B8-A113-36041E8135D2}">
+<Parameters>
+<Parameter Name="Result" DataType="binary" Flag="Result">
+</Parameter>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Count" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="RecsOut" DataType="Integer" Flag="Out" >
+</Parameter>
+<Parameter Name="Options" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="CommandText" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Params" DataType="Binary" Flag="InOut" >
+</Parameter>
+<Parameter Name="OwnerData" DataType="String" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_DataRequest" UID="{E0E88556-1DA8-4025-AF70-B5240A5F8F7A}">
+<Parameters>
+<Parameter Name="Result" DataType="binary" Flag="Result">
+</Parameter>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Data" DataType="Binary" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_GetProviderNames" UID="{B90907BB-07EB-43FE-80E2-FC519AFF6E2B}">
+<Parameters>
+<Parameter Name="Result" DataType="TProviderNames" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_GetParams" UID="{75A73D48-E132-4065-8304-FE408C74FAA6}">
+<Parameters>
+<Parameter Name="Result" DataType="binary" Flag="Result">
+</Parameter>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="OwnerData" DataType="String" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_RowRequest" UID="{C130225A-AE9B-4070-B40C-C58EB2A2AE5D}">
+<Parameters>
+<Parameter Name="Result" DataType="binary" Flag="Result">
+</Parameter>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Row" DataType="Binary" Flag="In" >
+</Parameter>
+<Parameter Name="RequestType" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="OwnerData" DataType="String" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="AS_Execute" UID="{6D3093D6-EAD4-4671-A1CF-CD03BB33DFF7}">
+<Parameters>
+<Parameter Name="ProviderName" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="CommandText" DataType="WideString" Flag="In" >
+</Parameter>
+<Parameter Name="Params" DataType="Binary" Flag="InOut" >
+</Parameter>
+<Parameter Name="OwnerData" DataType="String" Flag="InOut" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+<Array Name="TProviderNames" UID="{7DF5C761-593D-4FB2-B636-0FB35AF4DEDE}">
+<ElementType DataType="string" />
+</Array>
+</Arrays>
+</Library>

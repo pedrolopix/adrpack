@@ -1,0 +1,29 @@
+<Library Name="ThreadServerLibrary" Namespace="ThreadServer.Namespace" UID="{922BB637-ABDC-4AF2-8986-59BDEA695EC2}" Version="3.0">
+<Services>
+<Service Name="ThreadServerService" UID="{F0539194-6748-4B0E-8234-6AF8F9A3CFBF}">
+<Interfaces>
+<Interface Name="Default" UID="{397F47C5-B989-4333-9B27-0B75AB464429}">
+<Documentation>
+<![CDATA[Service ThreadServerService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]>
+</Documentation>
+<Operations>
+<Operation Name="DoSomethingLong" UID="{4C634744-BB24-4BA8-BA97-5ED920F16B21}">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+<Parameter Name="Delay" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

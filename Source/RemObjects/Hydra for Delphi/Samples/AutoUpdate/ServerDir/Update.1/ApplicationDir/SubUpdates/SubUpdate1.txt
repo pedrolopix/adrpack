@@ -1,0 +1,59 @@
+object ClientForm: TClientForm
+  Left = 372
+  Top = 277
+  Width = 220
+  Height = 86
+  Caption = 'RemObjects Client'
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'MS Sans Serif'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  PixelsPerInch = 96
+  TextHeight = 13
+  object ROMessage: TROBinMessage
+    Left = 36
+    Top = 16
+  end
+  object ROChannel: TROIndyHTTPChannel
+    ServerLocators = <>
+    DispatchOptions = []
+    ProbeServers = False
+    ProbeFrequency = 60000
+    IndyClient.MaxLineAction = maException
+    IndyClient.ReadTimeout = 0
+    IndyClient.Host = '127.0.0.1'
+    IndyClient.Port = 8099
+    IndyClient.AllowCookies = True
+    IndyClient.ProxyParams.BasicAuthentication = False
+    IndyClient.ProxyParams.ProxyPort = 0
+    IndyClient.Request.ContentLength = -1
+    IndyClient.Request.ContentRangeEnd = 0
+    IndyClient.Request.ContentRangeStart = 0
+    IndyClient.Request.ContentType = 'text/html'
+    IndyClient.Request.Accept = 'text/html, */*'
+    IndyClient.Request.BasicAuthentication = False
+    IndyClient.Request.UserAgent = 'RemObjects SDK'
+    IndyClient.HTTPOptions = [hoForceEncodeParams]
+    TargetURL = 'http://localhost:8099/BIN'
+    Left = 8
+    Top = 16
+  end
+  object RORemoteService: TRORemoteService
+    ServiceName = 'AutoUpdateTestService'
+    Message = ROMessage
+    Channel = ROChannel
+    Left = 64
+    Top = 16
+  end
+  object HYModuleManager1: THYModuleManager
+    AutoLoad = False
+    EnforceSecurity = False
+    ResolveInterfacesToOwner = True
+    Left = 104
+    Top = 16
+  end
+end

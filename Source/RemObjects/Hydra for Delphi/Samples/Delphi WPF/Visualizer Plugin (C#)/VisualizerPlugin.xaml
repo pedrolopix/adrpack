@@ -1,0 +1,54 @@
+﻿<hydra:VisualPlugin x:Class="Visualizer.Plugin"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:hydra="clr-namespace:RemObjects.Hydra.WPF;assembly=RemObjects.Hydra.WPF"
+    Height="281" Width="375"
+    >
+  <Grid>
+    <Grid.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF404040" Offset="0"/>
+        <GradientStop Color="#FF080808" Offset="1"/>
+      </LinearGradientBrush>
+    </Grid.Background>
+    <Grid Name="MainGrid">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="95*" />
+        <RowDefinition Height="5*" />
+      </Grid.RowDefinitions>
+    </Grid>
+    <Canvas HorizontalAlignment="Center" VerticalAlignment="Center" Width="169.080078" Height="169.080078" Opacity="0.5">
+        <!-- Layer 1/<Group>/<Path> -->
+        <Path Data="F1 M 169.080078,84.540039 C 169.080078,131.228516 131.225586,169.080078 84.537109,169.080078 C 37.848633,169.080078 0.000000,131.228516 0.000000,84.540039 C 0.000000,37.848633 37.848633,0.000000 84.537109,0.000000 C 131.225586,0.000000 169.080078,37.848633 169.080078,84.540039 Z">
+          <Path.Fill>
+            <LinearGradientBrush MappingMode="Absolute" StartPoint="299.123535,402.466309" EndPoint="423.450836,278.139008">
+              <LinearGradientBrush.GradientStops>
+                <GradientStop Offset="0.000000" Color="#ff6a6a6a"/>
+                <GradientStop Offset="1.000000" Color="#ff000000"/>
+              </LinearGradientBrush.GradientStops>
+              <LinearGradientBrush.Transform>
+                <MatrixTransform Matrix="1.000000,0.000000,-0.000000,-1.000000,-274.087891,427.502930" />
+              </LinearGradientBrush.Transform>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+        <!-- Layer 1/<Group>/<Compound Path> -->
+        <Path Data="F1 M 122.807617,123.083984 C 112.212891,133.671875 99.227539,139.038086 84.208008,139.038086 C 69.187500,139.038086 56.203125,133.668945 45.612305,123.079102 C 35.022461,112.486328 29.648926,99.499023 29.648926,84.479492 L 29.648926,83.180664 L 42.898438,83.180664 L 42.898438,84.479492 C 42.898438,95.825195 46.972656,105.651367 55.004883,113.681641 C 63.032227,121.713867 72.861328,125.789063 84.208008,125.789063 C 95.558594,125.789063 105.382813,121.719727 113.410156,113.691406 C 121.442383,105.664063 125.517578,95.845703 125.517578,84.509766 C 125.517578,73.219727 121.529297,63.447266 113.664063,55.462891 C 105.803711,47.487305 96.167969,43.443359 85.029297,43.443359 L 83.730469,43.443359 L 83.730469,30.193359 L 85.029297,30.193359 C 99.846680,30.193359 112.643555,35.539063 123.066406,46.083008 C 133.484375,56.625000 138.766602,69.552734 138.766602,84.509766 C 138.766602,99.519531 133.397461,112.499023 122.807617,123.083984 Z M 84.537109,16.062500 C 69.025391,16.062500 54.726563,21.227051 43.243164,29.920410 L 71.714844,29.920410 C 71.714844,29.920410 56.922852,44.772461 55.309570,46.396484 C 57.049805,48.133789 89.779297,80.773438 89.779297,80.773438 L 80.462891,90.083984 C 80.462891,90.083984 47.733398,57.438477 45.993164,55.703125 C 44.375000,57.320313 29.648926,72.038086 29.648926,72.038086 L 29.648926,43.590820 C 21.114258,55.011719 16.060059,69.185547 16.060059,84.540039 C 16.060059,122.358398 46.718750,153.017578 84.537109,153.017578 C 122.356445,153.017578 153.014648,122.358398 153.014648,84.540039 C 153.014648,46.719727 122.356445,16.062500 84.537109,16.062500 Z">
+          <Path.Fill>
+            <LinearGradientBrush MappingMode="Absolute" StartPoint="310.890625,390.697266" EndPoint="411.113190,290.474701">
+              <LinearGradientBrush.GradientStops>
+                <GradientStop Offset="0.000000" Color="#fffc9cff"/>
+                <GradientStop Offset="0.500000" Color="#ffff65ff"/>
+                <GradientStop Offset="0.994872" Color="#ff903990"/>
+              </LinearGradientBrush.GradientStops>
+              <LinearGradientBrush.Transform>
+                <MatrixTransform Matrix="1.000000,0.000000,-0.000000,-1.000000,-274.087891,427.502930" />
+              </LinearGradientBrush.Transform>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+    </Canvas>
+  </Grid>
+</hydra:VisualPlugin>

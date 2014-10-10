@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<Library Name="ChatServerLibrary" UID="{8A53A750-1F2B-4060-AAC0-77B4FC071D2D}" Version="3.0">
+<Services>
+<Service Name="ChatServerService" UID="{456C487D-EE81-4671-B2D4-6B5D592DBDA6}">
+<Interfaces>
+<Interface Name="Default" UID="{6CC2111F-DDD6-4CF5-AB57-2CD98EF4FF5B}">
+<Documentation>
+<![CDATA[Service ChatServerService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]>
+</Documentation>
+<Operations>
+<Operation Name="TalkPrivate" UID="{B6C25DA5-764E-4878-A19E-B81F4AC94648}">
+<Parameters>
+<Parameter Name="TargetNickname" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="Message" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Talk" UID="{D4D882C3-14B6-4534-81C1-56F38E20B8D0}">
+<Parameters>
+<Parameter Name="Message" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="LoginService" UID="{9CFAAF14-4EB9-4B3F-A81F-B84E3036BC1F}">
+<Interfaces>
+<Interface Name="Default" UID="{3D19AEB1-6D2F-4142-B937-B97367133A2F}">
+<Operations>
+<Operation Name="Login" UID="{5653E358-459F-488B-BB61-1BD012A54CD1}">
+<Parameters>
+<Parameter Name="Nickname" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Logout" UID="{BB17EE97-EC45-4577-8A41-EEB63CB55C12}">
+<Parameters>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<EventSinks>
+<EventSink Name="ChatEvents" UID="{D5918F11-0C9D-4CDB-9AFE-E358FACF8A05}">
+<Interfaces>
+<Interface Name="Default" UID="{C456D3B2-E44A-4FA6-8F71-3838D7F7525B}">
+<Operations>
+<Operation Name="Message" UID="{A224F15E-9DDC-4CC0-B074-5205655907D9}">
+<Parameters>
+<Parameter Name="From" DataType="String" Flag="In">
+</Parameter>
+<Parameter Name="Target" DataType="String" Flag="In">
+</Parameter>
+<Parameter Name="Message" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="UserLogin" UID="{E5F262EE-0762-4A14-97C9-FAA5B16A448C}">
+<Parameters>
+<Parameter Name="Nickname" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="UserLogout" UID="{27E8F7EA-C428-4349-B9EC-01D4AFEF3A2C}">
+<Parameters>
+<Parameter Name="Nickname" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</EventSink>
+</EventSinks>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

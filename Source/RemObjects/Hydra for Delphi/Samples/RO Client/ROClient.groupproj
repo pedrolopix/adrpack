@@ -1,0 +1,49 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{f74282e4-6daa-4b5d-9d65-aae350209d03}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="MegaDemoPackage">
+    <MSBuild Projects="MegaDemoPackage.dproj" Targets="" />
+  </Target>
+  <Target Name="MegaDemoPackage:Clean">
+    <MSBuild Projects="MegaDemoPackage.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MegaDemoPackage:Make">
+    <MSBuild Projects="MegaDemoPackage.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ROClient">
+    <MSBuild Projects="ROClient.dproj" Targets="" />
+  </Target>
+  <Target Name="ROClient:Clean">
+    <MSBuild Projects="ROClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ROClient:Make">
+    <MSBuild Projects="ROClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ROPlugin">
+    <MSBuild Projects="ROPlugin.dproj" Targets="" />
+  </Target>
+  <Target Name="ROPlugin:Clean">
+    <MSBuild Projects="ROPlugin.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ROPlugin:Make">
+    <MSBuild Projects="ROPlugin.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="MegaDemoPackage;ROClient;ROPlugin" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="MegaDemoPackage:Clean;ROClient:Clean;ROPlugin:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="MegaDemoPackage:Make;ROClient:Make;ROPlugin:Make" />
+  </Target>
+</Project>

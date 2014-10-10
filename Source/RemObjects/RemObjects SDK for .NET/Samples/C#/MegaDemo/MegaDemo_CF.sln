@@ -1,0 +1,35 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{20D4826A-C6FA-45DB-90F4-C717570B9F32}") = "MegaClient_CF", "MegaClient CF\MegaClient_CF.csdproj", "{60E1B063-9E5D-4CFD-BC69-B354E753095E}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Compact = Compact
+		Debug = Debug
+		IDE = IDE
+		Release = Release
+		RO = RO
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Compact.ActiveCfg = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Compact.Build.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Compact.Deploy.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Debug.ActiveCfg = Debug|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Debug.Build.0 = Debug|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Debug.Deploy.0 = Debug|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.IDE.ActiveCfg = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.IDE.Build.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.IDE.Deploy.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Release.ActiveCfg = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Release.Build.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.Release.Deploy.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.RO.ActiveCfg = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.RO.Build.0 = Release|Pocket PC
+		{60E1B063-9E5D-4CFD-BC69-B354E753095E}.RO.Deploy.0 = Release|Pocket PC
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

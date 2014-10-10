@@ -1,0 +1,59 @@
+package EWFServerPack_IDE_D7;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects ESP - IDE Package'}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  designide,
+  vcl,
+  EWFServerPack_Core_D7,
+  dclcxWebD7,
+  vclactnband,
+  vclx,
+  indy,
+  vcljpg,
+  adortl,
+  dbrtl,
+  VclSmp,
+  vcldesigner,
+  cxWebD7,
+  cxScriptEngineD7,
+  cxDataD7,
+  inet,
+  vclie;
+
+contains
+  EWFServerPack_IDE_Reg in 'EWFServerPack_IDE_Reg.pas',
+  uESPIDEMenu in 'uESPIDEMenu.pas',
+  fSingleBinaryWizard in 'fSingleBinaryWizard.pas' {SingleBinaryForm},
+  uESPIDETools in 'uESPIDETools.pas',
+  uESPWizards in 'uESPWizards.pas',
+  fNewWinEXEWizard in 'fNewWinEXEWizard.pas' {NewWinEXEWizard},
+  uESPEditors in 'uESPEditors.pas',
+  uESPColorForm in 'uESPColorForm.pas' {ESPColorForm},
+  fExternalResWizard in 'fExternalResWizard.pas' {ExternalResForm};
+
+end.

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{c97fac85-2668-4287-ac6c-28cc66870612}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="HTTPChatServer">
+    <MSBuild Projects="HTTPChatServer.dproj" Targets="" />
+  </Target>
+  <Target Name="HTTPChatServer:Clean">
+    <MSBuild Projects="HTTPChatServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HTTPChatServer:Make">
+    <MSBuild Projects="HTTPChatServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="HTTPChatClient">
+    <MSBuild Projects="HTTPChatClient.dproj" Targets="" />
+  </Target>
+  <Target Name="HTTPChatClient:Clean">
+    <MSBuild Projects="HTTPChatClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HTTPChatClient:Make">
+    <MSBuild Projects="HTTPChatClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="HTTPChatServer;HTTPChatClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="HTTPChatServer:Clean;HTTPChatClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="HTTPChatServer:Make;HTTPChatClient:Make" />
+  </Target>
+</Project>

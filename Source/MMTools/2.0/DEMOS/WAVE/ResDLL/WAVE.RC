@@ -1,0 +1,16 @@
+/****************************************************************************
+
+
+wave.rc
+
+produced by Borland Resource Workshop
+
+
+*****************************************************************************/
+
+
+BASS WAVE "d:/sound/bass.wav"
+
+
+TERMINATE WAVE "d:/sound/terminat.wav"
+

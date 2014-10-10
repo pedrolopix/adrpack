@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{9C1F1DD0-84D6-4117-A9E1-09E22E4D2771}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="HTTPChatServer.exe">HTTPChatServer.bdsproj</Projects>
+      <Projects Name="HTTPChatClient.exe">HTTPChatClient.bdsproj</Projects>
+      <Projects Name="Targets">HTTPChatServer.exe HTTPChatClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

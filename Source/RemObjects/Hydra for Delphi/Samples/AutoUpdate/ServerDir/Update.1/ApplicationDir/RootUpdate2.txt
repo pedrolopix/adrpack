@@ -1,0 +1,14 @@
+object AutoUpdateTestService: TAutoUpdateTestService
+  OldCreateOrder = True
+  UpdateList = <
+    item
+      Mandatory = False
+    end
+    item
+      Mandatory = False
+    end>
+  Left = 345
+  Top = 150
+  Height = 300
+  Width = 300
+end

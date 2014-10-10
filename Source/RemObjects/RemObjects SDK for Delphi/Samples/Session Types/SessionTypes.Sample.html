@@ -1,0 +1,63 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\ro.png" alt="" align="right">
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1">
+  <span>Session Types</span> 
+</p>
+
+<br>
+<h2>Purpose</h2>
+<p>
+  This example shows the use of sessions and illustrates:
+<ul>
+<li><b>TROEventSessionManager</b></li>
+<li><b>TROInMemorySessionManager</b></li>
+<li><b>TROMasterServerSessionManager</b></li>
+<li><b>TRODBSessionManager</b></li>
+</ul>  
+</p>
+
+<h2>Getting Started</h2>
+<ul>
+	<li>Build or compile all projects.</li>
+	<li>Launch the server (via the menu option: <strong>RemObjects | Launch Server Executable</strong>).</li>
+	<li>Activate the session desired.</li>
+	<li>Ensure that <b>SessionTypes_Client</b> is the selected project and run it.</li>
+	</ul>
+<h2>Examine the Code</h2>
+<ul>
+	<li>
+	   Examine the simple code needed for changing the session in <b>SessionTypes_ServerMain.pas</b>.
+	</li>
+</ul>
+
+
+<p>
+  <b>Important note:</b> this sample needs a &quot;Sessions&quot; table to be created in one of your databases. By default, the sample looks for the Sessions table in MSSQL's Northwind Database, but you can easily change to connect to any other database.
+</p>
+<p>
+  To create the Sessions table, run the .SQL script provided:
+</p>
+<p>
+  <b>..\RemObjects SDK for Delphi\Samples\Session Types\SessionTypes Create Session Table.sql</b>
+</p>
+<p>
+  using the appropriate query tool provided with your database (e.g. Query Analyzer for MSSQL).
+</p>
+
+<h2>Data Abstract Users</h2>
+This sample can easily be extended to encompass Data Abstract via the following steps:
+<ul>
+	<li>Create TDAConnectionManager, TDADriverManager, TDAADODriver and TDASchema instances.</li>
+	<li>Relink.</li>
+	<li>In the schema, create the datasets and commands similar to qu* (TADOQuery).</li>
+	<li>Create a DADBSessionManager instance and assign the corresponding datasets and commands.</li>
+	</ul>
+</body>
+</html>

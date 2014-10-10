@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{3CB424EF-B184-4F6C-B022-2FE158625483}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="DispatchNotifierClient.exe">DispatchNotifierClient.bdsproj</Projects>
+      <Projects Name="DispatchNotifierServer.exe">DispatchNotifierServer.bdsproj</Projects>
+      <Projects Name="Targets">DispatchNotifierClient.exe DispatchNotifierServer.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

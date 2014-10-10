@@ -1,0 +1,44 @@
+package Hydra_RO_IDE_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects Hydra - RemObjects SDK IDE Integration'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE DESIGNTIME}
+
+requires
+  rtl,
+  designide,
+  RemObjects_Core_D11,
+  RemObjects_IDE_D11,
+  Hydra_Core_D11,
+  Hydra_IDE_D11,
+  Hydra_RO_D11;
+
+contains
+  uHYNewROPluginExpert in 'uHYNewROPluginExpert.pas',
+  Hydra_RO_IDE_Reg in 'Hydra_RO_IDE_Reg.pas';
+
+end.
+

@@ -1,0 +1,45 @@
+package RemObjects_RODX_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - RODXSock Library'}
+{$IMPLICITBUILD OFF}
+
+requires
+  vcl,
+  rtl;
+
+contains
+  uRODXServerCore in 'uRODXServerCore.pas',
+  uRODXSessionTracker in 'uRODXSessionTracker.pas',
+  uRODXSock in 'uRODXSock.pas',
+  uRODXSockClient in 'uRODXSockClient.pas',
+  uRODXSocket in 'uRODXSocket.pas',
+  uRODXString in 'uRODXString.pas',
+  uRODXHTTPHeaderTools in 'uRODXHTTPHeaderTools.pas',
+  uRODXHTTPServerCore in 'uRODXHTTPServerCore.pas',
+  uRODXISAPI in 'uRODXISAPI.pas',
+  uRODXISAPIFilter in 'uRODXISAPIFilter.pas',
+  uRODXSecurity in 'uRODXSecurity.pas';
+
+end.

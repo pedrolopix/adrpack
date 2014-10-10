@@ -1,0 +1,53 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular_Server", "Server\Modular_Server.csproj", "{996D01A8-BDAD-4212-AD0D-6E4E75C8D7C4}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular_Client", "Client\Modular_Client.csproj", "{8113B8A3-07BC-42A3-A3EC-C5E252BB3AC7}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MathLibrary", "MathLibrary\MathLibrary.csproj", "{CC2B3653-5A21-4184-88AC-407BD84E70CA}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TextLibrary", "TextLibrary\TextLibrary.csproj", "{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DateTimeLibrary", "DateTimeLibrary\DateTimeLibrary.csproj", "{54635876-5571-4D14-A36D-8F516EAE57EA}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{996D01A8-BDAD-4212-AD0D-6E4E75C8D7C4}.Debug.ActiveCfg = Debug|.NET
+		{996D01A8-BDAD-4212-AD0D-6E4E75C8D7C4}.Debug.Build.0 = Debug|.NET
+		{996D01A8-BDAD-4212-AD0D-6E4E75C8D7C4}.Release.ActiveCfg = Release|.NET
+		{996D01A8-BDAD-4212-AD0D-6E4E75C8D7C4}.Release.Build.0 = Release|.NET
+		{8113B8A3-07BC-42A3-A3EC-C5E252BB3AC7}.Debug.ActiveCfg = Debug|.NET
+		{8113B8A3-07BC-42A3-A3EC-C5E252BB3AC7}.Debug.Build.0 = Debug|.NET
+		{8113B8A3-07BC-42A3-A3EC-C5E252BB3AC7}.Release.ActiveCfg = Release|.NET
+		{8113B8A3-07BC-42A3-A3EC-C5E252BB3AC7}.Release.Build.0 = Release|.NET
+		{CC2B3653-5A21-4184-88AC-407BD84E70CA}.Debug.ActiveCfg = Debug|.NET
+		{CC2B3653-5A21-4184-88AC-407BD84E70CA}.Debug.Build.0 = Debug|.NET
+		{CC2B3653-5A21-4184-88AC-407BD84E70CA}.Release.ActiveCfg = Release|.NET
+		{CC2B3653-5A21-4184-88AC-407BD84E70CA}.Release.Build.0 = Release|.NET
+		{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}.Debug.ActiveCfg = Debug|.NET
+		{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}.Debug.Build.0 = Debug|.NET
+		{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}.Release.ActiveCfg = Release|.NET
+		{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}.Release.Build.0 = Release|.NET
+		{54635876-5571-4D14-A36D-8F516EAE57EA}.Debug.ActiveCfg = Debug|.NET
+		{54635876-5571-4D14-A36D-8F516EAE57EA}.Debug.Build.0 = Debug|.NET
+		{54635876-5571-4D14-A36D-8F516EAE57EA}.Release.ActiveCfg = Release|.NET
+		{54635876-5571-4D14-A36D-8F516EAE57EA}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

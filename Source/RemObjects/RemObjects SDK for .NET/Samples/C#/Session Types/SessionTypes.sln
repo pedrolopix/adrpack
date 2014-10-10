@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SessionTypes", "Server\SessionTypes.csproj", "{FC08EE23-34AC-4816-AB02-4D64AEC11179}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SessionTypesClient", "Client\SessionTypesClient.csproj", "{767E4CB8-317E-4EE8-A6B8-A2DE954A5116}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{FC08EE23-34AC-4816-AB02-4D64AEC11179}.Debug.ActiveCfg = Debug|.NET
+		{FC08EE23-34AC-4816-AB02-4D64AEC11179}.Debug.Build.0 = Debug|.NET
+		{FC08EE23-34AC-4816-AB02-4D64AEC11179}.Release.ActiveCfg = Release|.NET
+		{FC08EE23-34AC-4816-AB02-4D64AEC11179}.Release.Build.0 = Release|.NET
+		{767E4CB8-317E-4EE8-A6B8-A2DE954A5116}.Debug.ActiveCfg = Debug|.NET
+		{767E4CB8-317E-4EE8-A6B8-A2DE954A5116}.Debug.Build.0 = Debug|.NET
+		{767E4CB8-317E-4EE8-A6B8-A2DE954A5116}.Release.ActiveCfg = Release|.NET
+		{767E4CB8-317E-4EE8-A6B8-A2DE954A5116}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

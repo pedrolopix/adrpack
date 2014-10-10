@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{E0A50BA1-0636-4593-90FE-0C133A79288D}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="AsyncServer.exe">AsyncServer.bdsproj</Projects>
+      <Projects Name="AsyncClient.exe">AsyncClient.bdsproj</Projects>
+      <Projects Name="Targets">AsyncServer.exe AsyncClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

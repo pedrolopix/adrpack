@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{E3B6536C-3716-4616-92B4-638F6BF87CEB}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="HydraModule.dll">HydraModule\HydraModule.bdsproj</Projects>
+      <Projects Name="VCLHost.exe">VCL Host\VCLHost.bdsproj</Projects>
+      <Projects Name="DXHost.exe">DX Host\DXHost.bdsproj</Projects>
+      <Projects Name="TB2KHost.exe">TB2K Host\TB2KHost.bdsproj</Projects>
+      <Projects Name="ManagedCSharpModule.dll">Managed Module (C#)\ManagedCSharpModule.bdsproj</Projects>
+      <Projects Name="Targets">HydraModule.dll VCLHost.exe DXHost.exe TB2KHost.exe ManagedCSharpModule.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

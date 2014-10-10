@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{e1bdacf8-8968-4f38-ad8d-e3172cdffd20}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="ArraysServer">
+    <MSBuild Projects="ArraysServer.dproj" Targets="" />
+  </Target>
+  <Target Name="ArraysServer:Clean">
+    <MSBuild Projects="ArraysServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ArraysServer:Make">
+    <MSBuild Projects="ArraysServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="ArraysClient">
+    <MSBuild Projects="ArraysClient.dproj" Targets="" />
+  </Target>
+  <Target Name="ArraysClient:Clean">
+    <MSBuild Projects="ArraysClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="ArraysClient:Make">
+    <MSBuild Projects="ArraysClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="ArraysServer;ArraysClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="ArraysServer:Clean;ArraysClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="ArraysServer:Make;ArraysClient:Make" />
+  </Target>
+</Project>

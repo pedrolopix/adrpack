@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{ee6c030a-a2a2-4e8d-8869-acf773696e8f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="SessionTypes_Server">
+    <MSBuild Projects="SessionTypes_Server.dproj" Targets="" />
+  </Target>
+  <Target Name="SessionTypes_Server:Clean">
+    <MSBuild Projects="SessionTypes_Server.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="SessionTypes_Server:Make">
+    <MSBuild Projects="SessionTypes_Server.dproj" Targets="Make" />
+  </Target>
+  <Target Name="SessionTypes_Client">
+    <MSBuild Projects="SessionTypes_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="SessionTypes_Client:Clean">
+    <MSBuild Projects="SessionTypes_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="SessionTypes_Client:Make">
+    <MSBuild Projects="SessionTypes_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="SessionTypes_Server;SessionTypes_Client" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="SessionTypes_Server:Clean;SessionTypes_Client:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="SessionTypes_Server:Make;SessionTypes_Client:Make" />
+  </Target>
+</Project>

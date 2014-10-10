@@ -1,0 +1,66 @@
+<Library Name="BasicLibrary" Namespace="BasicLibrary.Namespace" UID="{EBA4557B-CD8A-4434-B34F-1954640CE0A0}" Version="3.0">
+<Services>
+<Service Name="BasicService" UID="{DA9E7C73-F51F-4DB7-BF41-EA623159F171}">
+<Interfaces>
+<Interface Name="Default" UID="{DA3CA5E6-A6C7-416F-9A8C-0A39E4800B47}">
+<Operations>
+<Operation Name="Sum" UID="{A63D895C-9A59-4B2C-BF9E-40A9714BC8CD}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{06EA3405-D68D-4919-8C88-B41C68E63A10}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="EchoTypes" UID="{729158BA-1824-403B-882F-2BCDDA2AEBCC}">
+<Parameters>
+<Parameter Name="inString" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="inInt" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="inBoolean" DataType="Boolean" Flag="In" >
+</Parameter>
+<Parameter Name="inDateTime" DataType="DateTime" Flag="In" >
+</Parameter>
+<Parameter Name="inDouble" DataType="Double" Flag="In" >
+</Parameter>
+<Parameter Name="inWidestring" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="inBinary" DataType="Binary" Flag="In" >
+</Parameter>
+<Parameter Name="outString" DataType="String" Flag="Out" >
+</Parameter>
+<Parameter Name="outInt" DataType="Integer" Flag="Out" >
+</Parameter>
+<Parameter Name="outBoolean" DataType="Boolean" Flag="Out" >
+</Parameter>
+<Parameter Name="outDateTime" DataType="DateTime" Flag="Out" >
+</Parameter>
+<Parameter Name="outDouble" DataType="Double" Flag="Out" >
+</Parameter>
+<Parameter Name="outWidestring" DataType="Widestring" Flag="Out" >
+</Parameter>
+<Parameter Name="outBinary" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

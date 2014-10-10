@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{47627C45-F146-4B73-A898-717BCDF47ADE}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="AutoUpdateClient.exe">AutoUpdateClient.bdsproj</Projects>
+      <Projects Name="AutoUpdateServerTest.exe">AutoUpdateServerTest.bdsproj</Projects>
+      <Projects Name="Targets">AutoUpdateClient.exe AutoUpdateServerTest.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

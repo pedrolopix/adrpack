@@ -1,0 +1,345 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 00001E7CH .text                   CODE
+ 0002:00000000 0000002CH .data                   DATA
+ 0002:0000002C 00000051H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 000000B6 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:000000B8 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:000002A4 00000026 C=CODE     S=.text    G=(none)   M=DesignIntf ACBP=A9
+ 0001:000002CC 000000E6 C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:000003B4 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:000003C4 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:000003D4 00000036 C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:0000040C 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:0000041C 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:00000454 00000038 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:0000048C 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:0000049C 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:000004AC 0000000E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:000004BC 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:000004CC 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:000004DC 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:000004EC 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:000004FC 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:0000050C 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:0000051C 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:00000554 0000000E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:00000564 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:00000574 00000126 C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:0000069C 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:000006AC 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:000006BC 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:000006F4 0000000E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:00000704 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:00000714 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:00000724 0000001E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:00000744 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:0000077C 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:000007B4 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:000007EC 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:00000824 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:0000085C 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:0000086C 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:000008A4 0000000E C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:000008B4 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:000008EC 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:00000924 0000000E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:00000934 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:00000944 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:00000954 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:00000964 0000000E C=CODE     S=.text    G=(none)   M=DesignMenus ACBP=A9
+ 0001:00000974 0000000E C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:00000984 000000E6 C=CODE     S=.text    G=(none)   M=DesignEditors ACBP=A9
+ 0001:00000A6C 0000000E C=CODE     S=.text    G=(none)   M=Proxies  ACBP=A9
+ 0001:00000A7C 0000000E C=CODE     S=.text    G=(none)   M=DesignConst ACBP=A9
+ 0001:00000A8C 0000000E C=CODE     S=.text    G=(none)   M=PropertyCategories ACBP=A9
+ 0001:00000A9C 0000000E C=CODE     S=.text    G=(none)   M=Masks    ACBP=A9
+ 0001:00000AAC 0000001E C=CODE     S=.text    G=(none)   M=CPort    ACBP=A9
+ 0001:00000ACC 0000000E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:00000ADC 0000000E C=CODE     S=.text    G=(none)   M=CPortTypes ACBP=A9
+ 0001:00000AEC 0000000E C=CODE     S=.text    G=(none)   M=CPortSetup ACBP=A9
+ 0001:00000AFC 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00000B0C 00000016 C=CODE     S=.text    G=(none)   M=CPortCtl ACBP=A9
+ 0001:00000B24 0000000E C=CODE     S=.text    G=(none)   M=CPortEsc ACBP=A9
+ 0001:00000B34 0000000E C=CODE     S=.text    G=(none)   M=CPortTrmSet ACBP=A9
+ 0001:00000B44 00000288 C=CODE     S=.text    G=(none)   M=CPortAbout ACBP=A9
+ 0001:00000DCC 00000E90 C=CODE     S=.text    G=(none)   M=CPortReg ACBP=A9
+ 0001:00001C5C 0000021D C=CODE     S=.text    G=(none)   M=DsgnCPort6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortAbout ACBP=A9
+ 0002:0000104C 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortReg ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:0000102C       .1
+ 0002:00001018       .1
+ 0002:00001040       .1
+ 0002:00001028       .1
+ 0002:00001030       .1
+ 0002:00001038       .1
+ 0002:00001024       .1
+ 0002:00001034       .1
+ 0002:00001010       .1
+ 0002:00001020       .1
+ 0002:00001044       .1
+ 0002:00001048       .2
+ 0002:0000103C       .3
+ 0002:0000101C       .3
+ 0002:0000104C       .6
+ 0001:00001E54       @GetPackageInfoTable
+ 0001:000001F0       @InitPkg
+ 0001:00000254       @PackageLoad
+ 0001:00001E5C       @PackageLoad
+ 0001:00000260       @PackageUnload
+ 0001:00001E68       @PackageUnload
+ 0001:000000F0       AllocTlsBuffer
+ 0001:0000054C       CommCtrl
+ 0001:000008E4       CommDlg
+ 0001:00000DC4       CPortAbout
+ 0001:00001C54       CPortReg
+ 0001:0000091C       Dlgs
+ 0001:00001E74       DsgnCPort6
+ 0001:0000019C       ExitProcessTLS
+ 0001:00000174       ExitThreadTLS
+ 0001:00000744       Finalization
+ 0001:0000077C       Finalization
+ 0001:000006BC       Finalization
+ 0001:0000051C       Finalization
+ 0001:00000454       Finalization
+ 0001:0000041C       Finalization
+ 0001:0000026C       Finalization
+ 0001:000007B4       Finalization
+ 0001:000008B4       Finalization
+ 0001:000007EC       Finalization
+ 0001:00000D94       Finalization
+ 0001:00001C24       Finalization
+ 0001:00000824       Finalization
+ 0001:0000086C       Finalization
+ 0001:000008EC       Finalization
+ 0001:000000B8       FreeLibrary
+ 0001:000000FC       GetTlsSize
+ 0002:0000100C       HInstance
+ 0001:000006EC       Imm
+ 0001:000001C0       InitializeModule
+ 0001:00000148       InitProcessTLS
+ 0001:00000104       InitThreadTLS
+ 0001:000000C0       LocalAlloc
+ 0001:000000C8       LocalFree
+ 0001:0000044C       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0001:00001478       Register
+ 0001:0000081C       RegStr
+ 0001:00000854       ShellAPI
+ 0001:00000774       ShlObj
+ 0001:00000D48       ShowAbout
+ 0001:0000029C       SysInit
+ 0001:00000D6C       TAboutBox.FormCreate
+ 0001:000013DC       TComFontProperty.Edit
+ 0001:0000146C       TComFontProperty.GetAttributes
+ 0001:00001154       TComLibraryEditor.ExecuteVerb
+ 0001:00001160       TComLibraryEditor.GetVerb
+ 0001:0000119C       TComLibraryEditor.GetVerbCount
+ 0001:000011A4       TComPortEditor.Edit
+ 0001:00001200       TComPortEditor.ExecuteVerb
+ 0001:0000121C       TComPortEditor.GetVerb
+ 0001:0000125C       TComPortEditor.GetVerbCount
+ 0001:00001340       TComPortProperty.GetAttributes
+ 0001:0000134C       TComPortProperty.GetValues
+ 0001:0000126C       TComTerminalEditor.Edit
+ 0001:000012C8       TComTerminalEditor.ExecuteVerb
+ 0001:000012E4       TComTerminalEditor.GetVerb
+ 0001:00001330       TComTerminalEditor.GetVerbCount
+ 0001:000000D0       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:000000D8       TlsFree
+ 0001:000000E0       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBFD000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:000000E8       TlsSetValue
+ 0001:000001CC       UninitializeModule
+ 0001:000007AC       UrlMon
+ 0001:00000484       Windows
+ 0001:000007E4       WinInet
+ 0001:0000089C       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBFD000       TlsLast
+ 0001:000000B8       FreeLibrary
+ 0001:000000C0       LocalAlloc
+ 0001:000000C8       LocalFree
+ 0001:000000D0       TlsAlloc
+ 0001:000000D8       TlsFree
+ 0001:000000E0       TlsGetValue
+ 0001:000000E8       TlsSetValue
+ 0001:000000F0       AllocTlsBuffer
+ 0001:000000FC       GetTlsSize
+ 0001:00000104       InitThreadTLS
+ 0001:00000148       InitProcessTLS
+ 0001:00000174       ExitThreadTLS
+ 0001:0000019C       ExitProcessTLS
+ 0001:000001C0       InitializeModule
+ 0001:000001CC       UninitializeModule
+ 0001:000001F0       @InitPkg
+ 0001:00000254       @PackageLoad
+ 0001:00000260       @PackageUnload
+ 0001:0000026C       Finalization
+ 0001:0000029C       SysInit
+ 0001:0000041C       Finalization
+ 0001:0000044C       Messages
+ 0001:00000454       Finalization
+ 0001:00000484       Windows
+ 0001:0000051C       Finalization
+ 0001:0000054C       CommCtrl
+ 0001:000006BC       Finalization
+ 0001:000006EC       Imm
+ 0001:00000744       Finalization
+ 0001:00000774       ShlObj
+ 0001:0000077C       Finalization
+ 0001:000007AC       UrlMon
+ 0001:000007B4       Finalization
+ 0001:000007E4       WinInet
+ 0001:000007EC       Finalization
+ 0001:0000081C       RegStr
+ 0001:00000824       Finalization
+ 0001:00000854       ShellAPI
+ 0001:0000086C       Finalization
+ 0001:0000089C       WinSpool
+ 0001:000008B4       Finalization
+ 0001:000008E4       CommDlg
+ 0001:000008EC       Finalization
+ 0001:0000091C       Dlgs
+ 0001:00000D48       ShowAbout
+ 0001:00000D6C       TAboutBox.FormCreate
+ 0001:00000D94       Finalization
+ 0001:00000DC4       CPortAbout
+ 0001:00001154       TComLibraryEditor.ExecuteVerb
+ 0001:00001160       TComLibraryEditor.GetVerb
+ 0001:0000119C       TComLibraryEditor.GetVerbCount
+ 0001:000011A4       TComPortEditor.Edit
+ 0001:00001200       TComPortEditor.ExecuteVerb
+ 0001:0000121C       TComPortEditor.GetVerb
+ 0001:0000125C       TComPortEditor.GetVerbCount
+ 0001:0000126C       TComTerminalEditor.Edit
+ 0001:000012C8       TComTerminalEditor.ExecuteVerb
+ 0001:000012E4       TComTerminalEditor.GetVerb
+ 0001:00001330       TComTerminalEditor.GetVerbCount
+ 0001:00001340       TComPortProperty.GetAttributes
+ 0001:0000134C       TComPortProperty.GetValues
+ 0001:000013DC       TComFontProperty.Edit
+ 0001:0000146C       TComFontProperty.GetAttributes
+ 0001:00001478       Register
+ 0001:00001C24       Finalization
+ 0001:00001C54       CPortReg
+ 0001:00001E54       @GetPackageInfoTable
+ 0001:00001E5C       @PackageLoad
+ 0001:00001E68       @PackageUnload
+ 0001:00001E74       DsgnCPort6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .1
+ 0002:0000101C       .3
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .2
+ 0002:0000104C       .6
+
+
+Line numbers for SysInit(SysInit.pas) segment .text
+
+    79 0001:000000B8    88 0001:000000C0    91 0001:000000C8    94 0001:000000D0
+    97 0001:000000D8   100 0001:000000E0   103 0001:000000E8   114 0001:000000F0
+   115 0001:000000F8   262 0001:000000FC   263 0001:00000101   270 0001:00000104
+   271 0001:00000105   272 0001:0000010C   276 0001:00000110   277 0001:00000123
+   278 0001:0000012A   279 0001:0000012E   281 0001:0000013A   282 0001:00000146
+   287 0001:00000148   289 0001:00000151   290 0001:0000015B   291 0001:00000160
+   292 0001:00000170   298 0001:00000174   300 0001:0000017D   301 0001:00000186
+   302 0001:00000191   303 0001:00000195   305 0001:0000019B   309 0001:0000019C
+   311 0001:000001A5   312 0001:000001AA   313 0001:000001B3   314 0001:000001BE
+   400 0001:000001C0   401 0001:000001CA   405 0001:000001CC   406 0001:000001D6
+   407 0001:000001E7   408 0001:000001ED   470 0001:000001F0   471 0001:000001FB
+   472 0001:00000202   473 0001:00000209   474 0001:0000020E   475 0001:00000216
+   476 0001:0000021E   477 0001:00000223   478 0001:0000022C   479 0001:00000235
+   480 0001:0000023A   481 0001:00000241   482 0001:00000245   483 0001:0000024A
+   484 0001:0000024D   515 0001:00000254   516 0001:0000025E   520 0001:00000260
+   521 0001:0000026A   791 0001:0000029C   791 0001:000002A3
+
+Line numbers for CPortAbout(CPortAbout.pas) segment .text
+
+    47 0001:00000D48    48 0001:00000D49    50 0001:00000D59    51 0001:00000D63
+    53 0001:00000D6A    57 0001:00000D6C    58 0001:00000D7C    60 0001:00000DC4
+    60 0001:00000DCB
+
+Line numbers for CPortReg(CPortReg.pas) segment .text
+
+   127 0001:00001154   128 0001:00001158   129 0001:0000115D   132 0001:00001160
+   133 0001:00001163   134 0001:00001167   135 0001:00001173   139 0001:0000119C
+   140 0001:000011A1   156 0001:000011A4   157 0001:000011BA   158 0001:000011CD
+   159 0001:000011FC   162 0001:00001200   163 0001:00001206   164 0001:0000120F
+   165 0001:00001212   166 0001:00001219   179 0001:0000121C   180 0001:00001225
+   181 0001:00001230   182 0001:00001233   183 0001:0000123F   186 0001:0000125C
+   187 0001:0000125F   188 0001:00001267   195 0001:0000126C   196 0001:00001282
+   197 0001:00001295   198 0001:000012C4   201 0001:000012C8   202 0001:000012CE
+   203 0001:000012D7   204 0001:000012DA   205 0001:000012E1   218 0001:000012E4
+   219 0001:000012ED   220 0001:000012F8   221 0001:000012FB   222 0001:00001307
+   225 0001:00001330   226 0001:00001333   227 0001:0000133B   235 0001:00001340
+   236 0001:00001346   242 0001:0000134C   243 0001:00001368   244 0001:00001376
+   245 0001:0000137D   246 0001:00001393   245 0001:000013AC   247 0001:000013AF
+   248 0001:000013D3   257 0001:000013DC   258 0001:000013E3   259 0001:000013FA
+   260 0001:00001408   261 0001:00001419   262 0001:0000142E   264 0001:00001454
+   266 0001:00001464   270 0001:0000146C   271 0001:00001472   348 0001:00001478
+   349 0001:0000147E   351 0001:000014C4   352 0001:000014D4   353 0001:000014E4
+   354 0001:000014F4   355 0001:00001504   356 0001:00001514   357 0001:00001524
+   358 0001:0000153F   378 0001:0000155A   384 0001:00001669   386 0001:000016B5
+   388 0001:0000170A   390 0001:0000173B   394 0001:000017CC   396 0001:00001C54
+   396 0001:00001C5B
+
+Line numbers for DsgnCPort6(E:\Develop\PacksPL\Source\firmata\cportu\source\DsgnCPort6.dpk) segment .text
+
+    38 0001:00001E74
+
+Bound resource files
+
+CPortAbout.DFM
+CPortImg.res
+DsgnCPort6.res
+DsgnCPort6.drf
+
+
+Program entry point at 0001:00001E74

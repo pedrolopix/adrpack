@@ -1,0 +1,21 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<p class="H1">SelfClose&nbsp;Example
+		</p>
+		<p>
+			This is another example that shows how to extend Hydra hosts by implementing 
+			custom interfaces.
+		</p>
+		<P>The example is very simple. The unit uSelfCloseInterfaces.pas contains the 
+			definition of the interface ICanClosePlugin which is implemented by the host 
+			form. Plugins ask the host to  close them by type casting the Host property to the  ICanClosePlugin interface using the  CloseMe method.</P>
+		<P>The method implementation of CloseMe in the unit fHostForm.pas gives you control 
+			of what happens (from a host perspective) when a plugin asks to be closed. You can
+            use this pattern to create a custom notification framework between hosts 
+			and plugins.</P>
+	</body>
+</html>

@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<definitions 
+   xmlns="http://schemas.xmlsoap.org/wsdl/" 
+   xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+   name="BaseLibrary" 
+   targetNamespace="http://tempuri.org/" 
+   xmlns:tns="http://tempuri.org/" 
+   xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" 
+   xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" 
+   xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" 
+   xmlns:ro="urn:BaseLibrary"
+>
+   <types>
+      <xs:schema targetNamespace="urn:BaseLibrary" xmlns="urn:BaseLibrary">
+         <xs:simpleType name="BaseEnum">
+            <xs:restriction base="xs:string">
+               <xs:enumeration value="Value1" />
+               <xs:enumeration value="Value2" />
+               <xs:enumeration value="Value3" />
+               <xs:enumeration value="Value4" />
+            </xs:restriction>
+         </xs:simpleType>
+         <xs:simpleType name="HydraEnum">
+            <xs:restriction base="xs:string">
+               <xs:enumeration value="Value1" />
+               <xs:enumeration value="Value2" />
+               <xs:enumeration value="Value3" />
+               <xs:enumeration value="Value4" />
+               <xs:enumeration value="Value5" />
+               <xs:enumeration value="Value6" />
+            </xs:restriction>
+         </xs:simpleType>
+         <xs:complexType name="BaseStruct">
+            <xs:sequence>
+               <xs:element name="Field1" type="xs:int"/>
+               <xs:element name="Field2" type="xs:string"/>
+               <xs:element name="Field3" type="xs:boolean"/>
+            </xs:sequence>
+         </xs:complexType>
+         <xs:complexType name="HydraStruct">
+            <xs:sequence>
+               <xs:element name="Field1" type="xs:int"/>
+               <xs:element name="Field2" type="xs:string"/>
+            </xs:sequence>
+         </xs:complexType>
+         <xs:complexType name="BaseArray">
+            <xs:complexContent>
+               <xs:restriction base="soapenc:Array">
+                  <xs:sequence />
+                  <xs:attribute ref="soapenc:arrayType" n1:arrayType="xs:int[]" xmlns:n1="http://schemas.xmlsoap.org/wsdl/" />
+               </xs:restriction>
+            </xs:complexContent>
+         </xs:complexType>
+         <xs:complexType name="HydraArray">
+            <xs:complexContent>
+               <xs:restriction base="soapenc:Array">
+                  <xs:sequence />
+                  <xs:attribute ref="soapenc:arrayType" n1:arrayType="xs:string[]" xmlns:n1="http://schemas.xmlsoap.org/wsdl/" />
+               </xs:restriction>
+            </xs:complexContent>
+         </xs:complexType>
+      </xs:schema>
+   </types>
+   <message name="SumRequest">
+      <part name="A" type="xs:int" />
+      <part name="B" type="xs:int" />
+   </message>
+   <message name="SumResponse">
+      <part name="Result" type="xs:int" />
+   </message>
+   <message name="GetServerTimeRequest">
+   </message>
+   <message name="GetServerTimeResponse">
+      <part name="Result" type="xs:dateTime" />
+   </message>
+   <message name="DoNothingRequest">
+   </message>
+   <message name="DoNothingResponse">
+   </message>
+   <message name="GetRandomSentenceRequest">
+   </message>
+   <message name="GetRandomSentenceResponse">
+      <part name="Result" type="xs:string" />
+   </message>
+   <message name="DummyMethodTwoRequest">
+   </message>
+   <message name="DummyMethodTwoResponse">
+   </message>
+   <message name="GenerateRandomNumberRequest">
+   </message>
+   <message name="GenerateRandomNumberResponse">
+      <part name="Result" type="xs:int" />
+   </message>
+   <portType name="MainService">
+      <operation name="Sum">
+         <input message="tns:SumRequest" />
+         <output message="tns:SumResponse" />
+      </operation>
+      <operation name="GetServerTime">
+         <input message="tns:GetServerTimeRequest" />
+         <output message="tns:GetServerTimeResponse" />
+      </operation>
+   </portType>
+   <portType name="DummyService">
+      <operation name="DoNothing">
+         <input message="tns:DoNothingRequest" />
+         <output message="tns:DoNothingResponse" />
+      </operation>
+   </portType>
+   <portType name="HydraService">
+      <operation name="GetRandomSentence">
+         <input message="tns:GetRandomSentenceRequest" />
+         <output message="tns:GetRandomSentenceResponse" />
+      </operation>
+   </portType>
+   <portType name="HydraServiceTwo">
+      <operation name="DummyMethodTwo">
+         <input message="tns:DummyMethodTwoRequest" />
+         <output message="tns:DummyMethodTwoResponse" />
+      </operation>
+   </portType>
+   <portType name="SecondModuleService">
+      <operation name="GenerateRandomNumber">
+         <input message="tns:GenerateRandomNumberRequest" />
+         <output message="tns:GenerateRandomNumberResponse" />
+      </operation>
+   </portType>
+   <binding name="MainServiceBinding" type="tns:MainService">
+      <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http" />
+         <operation name="Sum">
+            <soap:operation soapAction="urn:BaseLibrary-MainService#Sum" style="rpc" />
+            <input message="SumRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-MainService" />
+            </input>
+            <output message="SumResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-MainService" />
+            </output>
+         </operation>
+         <operation name="GetServerTime">
+            <soap:operation soapAction="urn:BaseLibrary-MainService#GetServerTime" style="rpc" />
+            <input message="GetServerTimeRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-MainService" />
+            </input>
+            <output message="GetServerTimeResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-MainService" />
+            </output>
+         </operation>
+   </binding>
+   <binding name="DummyServiceBinding" type="tns:DummyService">
+      <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http" />
+         <operation name="DoNothing">
+            <soap:operation soapAction="urn:BaseLibrary-DummyService#DoNothing" style="rpc" />
+            <input message="DoNothingRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-DummyService" />
+            </input>
+            <output message="DoNothingResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-DummyService" />
+            </output>
+         </operation>
+   </binding>
+   <binding name="HydraServiceBinding" type="tns:HydraService">
+      <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http" />
+         <operation name="GetRandomSentence">
+            <soap:operation soapAction="urn:BaseLibrary-HydraService#GetRandomSentence" style="rpc" />
+            <input message="GetRandomSentenceRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-HydraService" />
+            </input>
+            <output message="GetRandomSentenceResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-HydraService" />
+            </output>
+         </operation>
+   </binding>
+   <binding name="HydraServiceTwoBinding" type="tns:HydraServiceTwo">
+      <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http" />
+         <operation name="DummyMethodTwo">
+            <soap:operation soapAction="urn:BaseLibrary-HydraServiceTwo#DummyMethodTwo" style="rpc" />
+            <input message="DummyMethodTwoRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-HydraServiceTwo" />
+            </input>
+            <output message="DummyMethodTwoResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-HydraServiceTwo" />
+            </output>
+         </operation>
+   </binding>
+   <binding name="SecondModuleServiceBinding" type="tns:SecondModuleService">
+      <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http" />
+         <operation name="GenerateRandomNumber">
+            <soap:operation soapAction="urn:BaseLibrary-SecondModuleService#GenerateRandomNumber" style="rpc" />
+            <input message="GenerateRandomNumberRequest">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-SecondModuleService" />
+            </input>
+            <output message="GenerateRandomNumberResponse">
+               <soap:body use="encoded" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" namespace="urn:BaseLibrary-SecondModuleService" />
+            </output>
+         </operation>
+   </binding>
+   <service name="MainServiceService">
+      <documentation>Service MainService. This service has been automatically generated using the RODL template you can find in the Templates directory.</documentation>
+      <port name="MainServicePort" binding="tns:MainServiceBinding">
+         <soap:address location="" />
+      </port>
+   </service>
+   <service name="DummyServiceService">
+      <documentation></documentation>
+      <port name="DummyServicePort" binding="tns:DummyServiceBinding">
+         <soap:address location="" />
+      </port>
+   </service>
+   <service name="HydraServiceService">
+      <documentation></documentation>
+      <port name="HydraServicePort" binding="tns:HydraServiceBinding">
+         <soap:address location="" />
+      </port>
+   </service>
+   <service name="HydraServiceTwoService">
+      <documentation></documentation>
+      <port name="HydraServiceTwoPort" binding="tns:HydraServiceTwoBinding">
+         <soap:address location="" />
+      </port>
+   </service>
+   <service name="SecondModuleServiceService">
+      <documentation></documentation>
+      <port name="SecondModuleServicePort" binding="tns:SecondModuleServiceBinding">
+         <soap:address location="" />
+      </port>
+   </service>
+</definitions>

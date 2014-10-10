@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatServer", "Server\ChatServer.csproj", "{795DE5BF-9537-41FB-A68C-84921E635FEC}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatClient", "Client\ChatClient.csproj", "{629B75B7-FD67-4088-8776-24D9C3CBF210}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{795DE5BF-9537-41FB-A68C-84921E635FEC}.Debug.ActiveCfg = Debug|.NET
+		{795DE5BF-9537-41FB-A68C-84921E635FEC}.Debug.Build.0 = Debug|.NET
+		{795DE5BF-9537-41FB-A68C-84921E635FEC}.Release.ActiveCfg = Release|.NET
+		{795DE5BF-9537-41FB-A68C-84921E635FEC}.Release.Build.0 = Release|.NET
+		{629B75B7-FD67-4088-8776-24D9C3CBF210}.Debug.ActiveCfg = Debug|.NET
+		{629B75B7-FD67-4088-8776-24D9C3CBF210}.Debug.Build.0 = Debug|.NET
+		{629B75B7-FD67-4088-8776-24D9C3CBF210}.Release.ActiveCfg = Release|.NET
+		{629B75B7-FD67-4088-8776-24D9C3CBF210}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

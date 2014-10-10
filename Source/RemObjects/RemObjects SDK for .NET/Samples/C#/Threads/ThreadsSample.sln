@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreadServer", "Server\ThreadServer.csproj", "{18B71820-E532-48A1-A8FF-364B25134108}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreadClient", "Client\ThreadClient.csproj", "{C5D87A7D-0721-4438-BD48-9CC5CCE24049}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{18B71820-E532-48A1-A8FF-364B25134108}.Debug.ActiveCfg = Debug|.NET
+		{18B71820-E532-48A1-A8FF-364B25134108}.Debug.Build.0 = Debug|.NET
+		{18B71820-E532-48A1-A8FF-364B25134108}.Release.ActiveCfg = Release|.NET
+		{18B71820-E532-48A1-A8FF-364B25134108}.Release.Build.0 = Release|.NET
+		{C5D87A7D-0721-4438-BD48-9CC5CCE24049}.Debug.ActiveCfg = Debug|.NET
+		{C5D87A7D-0721-4438-BD48-9CC5CCE24049}.Debug.Build.0 = Debug|.NET
+		{C5D87A7D-0721-4438-BD48-9CC5CCE24049}.Release.ActiveCfg = Release|.NET
+		{C5D87A7D-0721-4438-BD48-9CC5CCE24049}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

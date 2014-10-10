@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality" Type="String">CSharp.Personality</Option>
+			<Option Name="GUID" Type="String">{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}</Option>
+			<Option Name="ProjectType" Type="String">Application</Option>
+			<Option Name="Version" Type="String">2.0</Option>
+		</Option>
+	</PersonalityInfo>
+	<CSharp.Personality>
+		<Options>
+			<SelectedOptionSet Name="OptionsSet" Type="String">Debug</SelectedOptionSet>
+			<OptionsSet Name="Debug">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">true</Options>
+					<Options Name="Optimization" Type="Boolean">false</Options>
+					<Options Name="Incremental" Type="Boolean">false</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">4</Options>
+					<Options Name="Defines" Type="String">DEBUG;TRACE;xREMOBJECTS_CHROME</Options>
+					<Options Name="TargetName" Type="String">Rodl</Options>
+					<Options Name="TargetType" Type="String">Console</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">bin\Debug\</Options>
+					<Options Name="DefaultNamespace" Type="String">Rodl</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+			<OptionsSet Name="Release">
+				<Options>
+					<Options Name="DebugInformation" Type="Boolean">false</Options>
+					<Options Name="Optimization" Type="Boolean">true</Options>
+					<Options Name="Incremental" Type="Boolean">false</Options>
+					<Options Name="Overflow" Type="Boolean">false</Options>
+					<Options Name="DocumentationFile" Type="String"></Options>
+					<Options Name="ivUnsafe" Type="Boolean">false</Options>
+					<Options Name="WarningAsError" Type="Boolean">false</Options>
+					<Options Name="Warning" Type="Integer">4</Options>
+					<Options Name="Defines" Type="String">TRACE;xREMOBJECTS_CHROME</Options>
+					<Options Name="TargetName" Type="String">Rodl</Options>
+					<Options Name="TargetType" Type="String">Console</Options>
+					<Options Name="BaseAddress" Type="String">285212672</Options>
+					<Options Name="OutputDirectory" Type="String">bin\Release\</Options>
+					<Options Name="DefaultNamespace" Type="String">Rodl</Options>
+					<Options Name="Main" Type="String"></Options>
+					<Options Name="RunParams" Type="String"></Options>
+					<Options Name="HostApplication" Type="String"></Options>
+					<Options Name="Launcher" Type="String"></Options>
+					<Options Name="UseLauncher" Type="Boolean">False</Options>
+					<Options Name="DebugCWD" Type="String"></Options>
+					<Options Name="RemotePath" Type="String"></Options>
+					<Options Name="RemoteHost" Type="String"></Options>
+					<Options Name="RemoteLauncher" Type="String"></Options>
+					<Options Name="RemoteDebug" Type="Boolean">False</Options>
+					<Options Name="AspNetUseHostServer" Type="Boolean">False</Options>
+					<Options Name="AspNetLaunchBrowser" Type="Boolean">False</Options>
+					<Options Name="AspNetHostServer" Type="String"></Options>
+					<Options Name="AspNetStartPage" Type="String"></Options>
+					<Options Name="AspNetCassiniVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetIISVirtualDirectory" Type="String"></Options>
+					<Options Name="AspNetHTTPAddress" Type="String"></Options>
+					<Options Name="ApplicationIcon" Type="String">App.ico</Options>
+					<Options Name="BuildInOutput" Type="Boolean">True</Options>
+				</Options>
+			</OptionsSet>
+		</Options>
+		<FileList>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System" AssemblyName="System"/>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.Data.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.Data" AssemblyName="System.Data"/>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.XML.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="System.XML" AssemblyName="System.Xml"/>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\Microsoft.VisualBasic.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="Microsoft.VisualBasic" AssemblyName="Microsoft.VisualBasic"/>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\Microsoft.JScript.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="Microsoft.JScript" AssemblyName="Microsoft.JScript"/>
+			<File FileName="C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\Microsoft.VisualC.Dll" ContainerId="DotNetAssemblyCompiler" ModuleName="Microsoft.VisualC" AssemblyName="Microsoft.VisualC"/>
+			<File FileName="..\..\Bin\RemObjects.SDK.dll" ContainerId="DotNetAssemblyCompiler" ModuleName="RemObjects.SDK" AssemblyName="RemObjects.SDK"/>
+			<File FileName="App.ico" ContainerId="" ModuleName="App" BuildAction="Content"/>
+			<File FileName="AssemblyInfo.cs" ContainerId="CSharpCompiler" ModuleName="AssemblyInfo"/>
+			<File FileName="Main.cs" ContainerId="CSharpCompiler" ModuleName="Main"/>
+			<File FileName="TestLibrary.rodl" ContainerId="" ModuleName="TestLibrary" BuildAction="Content"/>
+		</FileList>
+	</CSharp.Personality>
+	<ImportData>
+		<CSharpProjectOptions ApplicationIcon="App.ico" AssemblyKeyContainerName="" AssemblyName="Rodl" AssemblyOriginatorKeyFile="" DefaultClientScript="JScript" DefaultHTMLPageLayout="Grid" DefaultTargetSchema="IE50" DelaySign="false" OutputType="Exe" PreBuildEvent="" PostBuildEvent="" RootNamespace="Rodl" RunPostBuildEvent="OnBuildSuccess" StartupObject=""/>
+		<CSharpLocalOptions Name="Debug" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="DEBUG;TRACE;xREMOBJECTS_CHROME" DocumentationFile="" DebugSymbols="true" FileAlignment="4096" IncrementalBuild="false" NoStdLib="false" NoWarn="" Optimize="false" OutputPath="bin\Debug\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="4"/>
+		<CSharpLocalOptions Name="Release" AllowUnsafeBlocks="false" BaseAddress="285212672" CheckForOverflowUnderflow="false" ConfigurationOverrideFile="" DefineConstants="TRACE;xREMOBJECTS_CHROME" DocumentationFile="" DebugSymbols="false" FileAlignment="4096" IncrementalBuild="false" NoStdLib="false" NoWarn="" Optimize="true" OutputPath="bin\Release\" RegisterForComInterop="false" RemoveIntegerChecks="false" TreatWarningsAsErrors="false" WarningLevel="4"/>
+	</ImportData>
+</BorlandProject>

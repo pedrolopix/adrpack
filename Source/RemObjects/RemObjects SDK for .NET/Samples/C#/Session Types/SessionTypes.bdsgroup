@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{B8B7E8F8-9F63-4F58-9F12-76823370CCB7}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="SessionTypes.exe">Server\SessionTypes.bdsproj</Projects>
+      <Projects Name="SessionTypesClient.exe">Client\SessionTypesClient.bdsproj</Projects>
+      <Projects Name="Targets">SessionTypes.exe SessionTypesClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,23 @@
+<Library Name="SecondHydraModule" UID="{EFCD0E0D-BE83-4FE6-8885-5EEDB614A598}" Documentation="">
+   <Services>
+      <Service Name="SecondModuleService" UID="{09932D68-C3BE-4A4D-BDFB-50A753A8AFC5}">
+      <Interfaces>
+         <Interface Name="Default" UID="{579CDD38-63B7-48A9-AAF8-19B8AFF03BF1}" Documentation="">
+      <Operations>
+         <Operation Name="GenerateRandomNumber" UID="{5B5D0A60-0ECA-4EA9-BAEA-BADACA84EF8D}" Documentation="">
+      <Parameters>
+         <Parameter Name="Result" DataType="Integer" Flag="Result" Documentation=""/>
+      </Parameters>
+         </Operation>
+      </Operations>
+         </Interface>
+      </Interfaces>
+      </Service>
+   </Services>
+   <Structs>
+   </Structs>
+   <Enums>
+   </Enums>
+   <Arrays>
+   </Arrays>
+</Library>

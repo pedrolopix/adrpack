@@ -1,0 +1,44 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\..\ro.png" alt="" align="right">
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1">
+  <span>Session Types</span> 
+</p>
+
+<br>
+<h2>Purpose</h2>
+<p>
+  This example shows the use of sessions and illustrates:</p>
+<ul>
+<li><b>MemorySessionManager</b></li>
+<li><b>MasterServerSessionManager</b></li>
+<li><b>Writing a custom SessionManager</b></li>
+</ul>  
+
+
+<h2>Getting Started</h2>
+<ul>
+	<li>Build or compile all projects.</li>
+	<li>Launch the server. </li>
+	<li>Activate the session manager desired.</li>
+	<li>Launch the client. </li>
+	</ul>
+<h2>Examine the Code</h2>
+<ul>
+	<li>
+	   Examine the session manager code in <b>CustomSessionManager.cs</b>.
+	</li>
+</ul>
+
+
+<p>
+  <b>Important note:</b> this sample's custom session manager needs to create a session table in one of your databases. By default, the sample looks for the Sessions table in MSSQL's Northwind Database, but you can easily change to connect to another database by changing the connection string in CustomSessionManager.cs.
+</p>
+</body>
+</html>

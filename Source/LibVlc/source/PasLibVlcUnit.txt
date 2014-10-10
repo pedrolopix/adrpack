@@ -1,0 +1,77 @@
+2012.10.28 Add compiler options {$A4,Z4}
+
+2012.07.21 Add new functions from libvlc 2.0.3
+
+           libvlc_set_exit_handler
+		   libvlc_free
+		   libvlc_module_description_list_release
+		   libvlc_audio_filter_list_get
+		   libvlc_video_filter_list_get
+		   libvlc_clock
+		   libvlc_media_list_player_retain
+		   libvlc_video_set_format_callbacks
+		   libvlc_video_get_spu_delay
+		   libvlc_video_set_spu_delay
+		   libvlc_audio_set_callbacks
+		   libvlc_audio_set_volume_callback
+		   libvlc_audio_set_format_callbacks
+		   libvlc_audio_set_format
+		   libvlc_media_player_navigate
+
+2011.08.22 Crossplatform modifications (Linux)
+
+           Request by: "Maloupi" <maloupi@2n-tech.com>
+
+2011.08.20 Add new function:
+
+           libvlc_dynamic_dll_init_with_path(vlc_install_path: string);
+
+2010.12.08 Add new functions from libvlc 1.1.5
+
+           libvlc_media_new_fd
+
+2010.11.24 incorrect declaration in functions (stdcall calling convention instead of cdecl)
+
+           lock_call_fun
+		   unlock_call_fun
+		   display_call_fun		   
+		   
+		   Request by: Alexey lelikz@users.sourceforge.net
+
+2010.09.07 incorrect declaration of function (stdcall calling convention instead of cdecl)
+
+           libvlc_log_iterator_has_next
+		   
+		   Request by: Alain Gawlik a.gawlik@gmx.com
+
+2010.09.06 incorrect declaration of function (stdcall calling convention instead of cdecl)
+
+           libvlc_media_player_set_hwnd
+		   
+		   Request by: Alain Gawlik a.gawlik@gmx.com
+
+2010.09.02 Add support for libvlc 1.1.4
+
+2010.07.22 Add new functions from libvlc 1.1.1
+
+           libvlc_set_user_agent
+		   libvlc_media_player_set_pause
+		   libvlc_video_set_callbacks
+		   libvlc_video_set_format
+		   libvlc_video_get_adjust_int
+		   libvlc_video_set_adjust_int
+		   libvlc_video_get_adjust_float
+		   libvlc_video_set_adjust_float
+		   libvlc_audio_get_delay
+		   libvlc_audio_set_delay
+
+2010.07.14 Change PChar to PAnsiChar
+
+           Request by: David Nottage, davidnottage@gmail.com
+ 
+2010.07.13 Change registry read mode from default KEY_ALL_ACCESS to KEY_READ.
+
+           Request by: David Nottage, davidnottage@gmail.com
+		   
+2010.07.01 Start		   
+

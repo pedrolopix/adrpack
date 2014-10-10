@@ -1,0 +1,47 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<p class="h1">
+			SimpleNonVisual Example
+		</p>
+		<p>
+			This example is very similar to the SimpleVisual sample, with the exception that in 
+			this case we will load and control a non-visual plugin.
+		</p>
+		<P>&nbsp;</P>
+		<P class="h2">Things to look at in Host.exe</P>
+		<UL>
+			<LI>
+				Non-visual plugins have a very simple interface that reminds of NT services. 
+				They have a <STRONG>Start</STRONG>, a <STRONG>Stop</STRONG>, a <STRONG>Pause</STRONG>
+				and a <STRONG>Resume</STRONG>
+			method. It is of course up to you to define what these methods do.
+			<LI>
+				The <STRONG>CreateInstance</STRONG> method used in the method bLoadClick takes 
+				a plugin name as input parameter and returns an IInterface. By querying this 
+				for interfaces such as <STRONG>IHYVisualPLugin</STRONG>, <STRONG>IHYNonVisualPlugin 
+					or your own interfaces</STRONG>, you can understand what functionality the 
+				plugin supports. While it might look complex at first, this  
+				pattern is extremely useful when you want to create special plugins and 
+				introduce your own custom interfaces to extend Hydra's functionality. <STRONG><FONT color="black">
+						It would have been&nbsp;possible to use the ModuleManager's 
+						CreateNonVisualPlugin method as well.</FONT></STRONG>
+			<LI>
+			The four buttons on the form simply invoke the IHYNonVisualPlugin methods.
+			<LI>
+				It is worth noticing that we also provided an implementation for the 
+				ModuleManager <FONT color="red">OnPluginMessage event</FONT>. Plugins can send 
+				simple messages to the host application via the method SendMessage. See how we 
+				do that in the unit dmNonVisualPlugin.pas.</LI>
+		</UL>
+		<P>&nbsp;</P>
+		<P class="h1">Things to look at in NonVisualModule.hpm</P>
+		<P>Once again, this project contains very simple code. What this plugin does is 
+			simply to send text messages every second by using a TTimer component.</P>
+		<P>The TTimer is activated or stopped by providing an implementation for  events 
+			like OnStop and OnStart in the plugin data module.</P>
+	</body>
+</html>

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{2e8914d7-b093-4000-9332-506ca0aff99d}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="NewPluginLibrary">
+    <MSBuild Projects="NewPluginLibrary.dproj" Targets="" />
+  </Target>
+  <Target Name="NewPluginLibrary:Clean">
+    <MSBuild Projects="NewPluginLibrary.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="NewPluginLibrary:Make">
+    <MSBuild Projects="NewPluginLibrary.dproj" Targets="Make" />
+  </Target>
+  <Target Name="HostApp">
+    <MSBuild Projects="HostApp.dproj" Targets="" />
+  </Target>
+  <Target Name="HostApp:Clean">
+    <MSBuild Projects="HostApp.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HostApp:Make">
+    <MSBuild Projects="HostApp.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="NewPluginLibrary;HostApp" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="NewPluginLibrary:Clean;HostApp:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="NewPluginLibrary:Make;HostApp:Make" />
+  </Target>
+</Project>

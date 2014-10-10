@@ -1,0 +1,1985 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 0001184CH .text                   CODE
+ 0002:00000000 000001D8H .data                   DATA
+ 0002:000001D8 00000065H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 00000196 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000198 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000384 000001A0 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:00000524 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:00000534 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:0000056C 0000013E C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:000006AC 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:000006BC 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:000006CC 0000003E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:0000070C 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:0000071C 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:0000072C 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:0000073C 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:0000074C 00000016 C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:00000764 00000046 C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:000007AC 000008E4 C=CODE     S=.text    G=(none)   M=CPortTypes ACBP=A9
+ 0001:00001090 0000016E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:00001200 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:00001210 00000386 C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:00001598 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:000015A8 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:000015B8 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:000015C8 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:000015D8 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:00001610 00000146 C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:00001758 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:00001768 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:00001778 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:000017B0 0000000E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:000017C0 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:000017D0 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:000017E0 0000001E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:00001800 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:00001838 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:00001870 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:000018A8 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:000018E0 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:00001918 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:00001928 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:00001960 00000116 C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:00001A78 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:00001AB0 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:00001AE8 0000005E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:00001B48 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:00001B58 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:00001B68 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:00001B78 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00001B88 000016A8 C=CODE     S=.text    G=(none)   M=CPortEsc ACBP=A9
+ 0001:00003230 0000060C C=CODE     S=.text    G=(none)   M=CPortTrmSet ACBP=A9
+ 0001:0000383C 000062D8 C=CODE     S=.text    G=(none)   M=CPortCtl ACBP=A9
+ 0001:00009B14 000003B0 C=CODE     S=.text    G=(none)   M=CPortSetup ACBP=A9
+ 0001:00009EC4 000077B0 C=CODE     S=.text    G=(none)   M=CPort    ACBP=A9
+ 0001:00011674 000001D5 C=CODE     S=.text    G=(none)   M=CPortLib6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00000040 C=DATA     S=.data    G=DGROUP   M=CPortCtl ACBP=A9
+ 0002:00000068 00000168 C=DATA     S=.data    G=DGROUP   M=CPort    ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortTypes ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:0000104C 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortEsc ACBP=A9
+ 0002:00001050 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortTrmSet ACBP=A9
+ 0002:00001054 00000008 C=BSS      S=.bss     G=DGROUP   M=CPortCtl ACBP=A9
+ 0002:0000105C 00000004 C=BSS      S=.bss     G=DGROUP   M=CPortSetup ACBP=A9
+ 0002:00001060 00000004 C=BSS      S=.bss     G=DGROUP   M=CPort    ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:0000103C       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000101C       .1
+ 0002:00001044       .1
+ 0002:00001010       .1
+ 0002:00001048       .1
+ 0002:00001030       .1
+ 0002:00001024       .1
+ 0002:00001020       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001050       .2
+ 0002:0000105C       .2
+ 0002:00001040       .3
+ 0002:00001018       .3
+ 0002:00001060       .31
+ 0002:0000104C       .4
+ 0002:00001058       .9
+ 0001:00011824       @GetPackageInfoTable
+ 0001:000002D0       @InitPkg
+ 0001:00000334       @PackageLoad
+ 0001:0001182C       @PackageLoad
+ 0001:00000340       @PackageUnload
+ 0001:00011838       @PackageUnload
+ 0001:000001D0       AllocTlsBuffer
+ 0001:00008650       AllOff
+ 0001:000096F4       AppendLineFeeds
+ 0002:00000150       BaudRateInts
+ 0002:00000110       BaudRateStrings
+ 0001:000113F4       BaudRateToInt
+ 0001:000113D8       BaudRateToStr
+ 0001:0000D3DC       BoolToStr
+ 0002:00000060       BorderStyles
+ 0002:00000088       CBaudRate
+ 0002:000000E8       CControlDTR
+ 0002:000000D8       CControlRTS
+ 0002:000000C8       CDataBits
+ 0001:0000FDBC       CheckLinks
+ 0001:0000039C       ClearCommError
+ 0001:000003A4       CloseHandle
+ 0001:00002E88       CodeDevice
+ 0001:00002D88       CodeEraseLine
+ 0001:00002D08       CodeEraseScreen
+ 0001:00002F18       CodeIdentify
+ 0001:00002E08       CodeTab
+ 0001:0000AFC8       ComErrorMessage
+ 0001:00000ED0       ComErrorsToStr
+ 0001:00001608       CommCtrl
+ 0001:00001AA8       CommDlg
+ 0002:00001054       ComTerminalFont
+ 0002:00000068       CParityBits
+ 0001:0001166C       CPort
+ 0001:0000D70C       CPortCharToStr
+ 0001:00009AB8       CPortCtl
+ 0001:00010E4C       CportDoneAsync
+ 0001:00003228       CPortEsc
+ 0001:00010E0C       CportInitAsync
+ 0001:00011844       CPortLib6
+ 0001:0000CC10       CPortPrepareAsync
+ 0001:00009EBC       CPortSetup
+ 0001:0000D644       CPortStrToChar
+ 0001:00003834       CPortTrmSet
+ 0001:00001088       CPortTypes
+ 0001:0000045C       CreateCaret
+ 0001:000003AC       CreateEvent
+ 0001:000003B4       CreateFile
+ 0002:0000007C       CStopBits
+ 0002:0000019C       DataBitsStrings
+ 0001:00011470       DataBitsToStr
+ 0001:00000464       DefWindowProc
+ 0001:0000046C       DestroyCaret
+ 0001:000105EC       DiscardPacketToPos
+ 0001:00001AE0       Dlgs
+ 0002:000000F4       DTRStrings
+ 0001:0000D4B0       DTRToStr
+ 0001:00000E4C       e
+ 0001:00010D08       EComPort.Create
+ 0001:00010DD0       EComPort.Create
+ 0001:00010C24       EComPortExt.Create
+ 0001:00009D7C       EditComPort
+ 0001:000034F0       EditComTerminal
+ 0001:0001080C       EndPacket
+ 0001:00010E7C       EnumComPorts
+ 0001:0000D0D8       ErrorCode
+ 0001:000003BC       EscapeCommFunction
+ 0001:0000B59C       EventsToInt
+ 0001:0000027C       ExitProcessTLS
+ 0001:00000254       ExitThreadTLS
+ 0001:00001778       Finalization
+ 0001:00009A54       Finalization
+ 0001:00003804       Finalization
+ 0001:00001800       Finalization
+ 0001:000015D8       Finalization
+ 0001:00001AB0       Finalization
+ 0001:00001838       Finalization
+ 0001:00001058       Finalization
+ 0001:000115A4       Finalization
+ 0001:00001870       Finalization
+ 0001:0000034C       Finalization
+ 0001:00001A78       Finalization
+ 0001:000018A8       Finalization
+ 0001:00009E8C       Finalization
+ 0001:00000534       Finalization
+ 0001:000018E0       Finalization
+ 0001:000031F8       Finalization
+ 0001:000004EC       Finalization
+ 0001:00001928       Finalization
+ 0002:000001C0       FlowControlStrings
+ 0001:0001153C       FlowControlToStr
+ 0001:000097A4       Force7BitData
+ 0001:00010690       FormPacket
+ 0001:00000198       FreeLibrary
+ 0001:000003C4       GetCommModemStatus
+ 0001:00000474       GetDC
+ 0001:000003CC       GetLastError
+ 0001:000003D4       GetOverlappedResult
+ 0001:0000047C       GetScrollPos
+ 0001:00000484       GetScrollRange
+ 0001:0000048C       GetSystemMetrics
+ 0001:00000444       GetTextMetrics
+ 0001:000001DC       GetTlsSize
+ 0001:0000C73C       GetTOValue
+ 0001:00000494       HideCaret
+ 0002:0000100C       HInstance
+ 0001:000017A8       Imm
+ 0001:000002A0       InitializeModule
+ 0001:00000228       InitProcessTLS
+ 0001:000001E4       InitThreadTLS
+ 0001:0000049C       InSendMessage
+ 0001:0000B608       IntToEvents
+ 0001:000004A4       InvalidateRect
+ 0001:0001097C       IsBufferTooLarge
+ 0001:000001A0       LocalAlloc
+ 0001:000001A8       LocalFree
+ 0001:0000606C       Max
+ 0001:00000564       Messages
+ 0001:00006064       Min
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00000044       OffBitmaps
+ 0002:00000028       OnBitmaps
+ 0001:000003DC       OutputDebugString
+ 0002:000001AC       ParityBitsStrings
+ 0001:000114D8       ParityToStr
+ 0001:00002C48       ParseParams
+ 0001:0000044C       PatBlt
+ 0001:0000FD78       PerformRead
+ 0001:000003E4       PurgeComm
+ 0001:000003EC       ReadFile
+ 0001:00000384       RegCloseKey
+ 0001:0000038C       RegEnumValue
+ 0001:00000394       RegOpenKeyEx
+ 0001:000018D8       RegStr
+ 0001:000004AC       ReleaseDC
+ 0001:000004B4       ReplyMessage
+ 0002:00000100       RTSStrings
+ 0001:0000D510       RTSToStr
+ 0001:00008AC8       ScrollBarVisible
+ 0001:000004BC       ScrollWindowEx
+ 0001:00000454       SelectObject
+ 0001:000004C4       SendMessage
+ 0001:000004CC       SetCaretPos
+ 0001:000003F4       SetCommMask
+ 0001:000003FC       SetCommState
+ 0001:00000404       SetCommTimeouts
+ 0001:0000040C       SetEvent
+ 0001:00008B60       SetHorzRange
+ 0001:00008B38       SetRange
+ 0001:0000F558       SetRegistry
+ 0001:000004D4       SetScrollPos
+ 0001:000004DC       SetScrollRange
+ 0001:00000414       SetupComm
+ 0001:00008BC4       SetVertRange
+ 0001:00001910       ShellAPI
+ 0001:00001830       ShlObj
+ 0001:000004E4       ShowCaret
+ 0001:00010720       StartPacket
+ 0002:00000190       StopBitsStrings
+ 0001:00011424       StopBitsToStr
+ 0001:00011028       StrToBaudRate
+ 0001:0000D418       StrToBool
+ 0001:00011140       StrToDataBits
+ 0001:0000D5B8       StrToDTR
+ 0001:00011258       StrToFlowControl
+ 0001:000111CC       StrToParity
+ 0001:0000D52C       StrToRTS
+ 0001:000110B4       StrToStopBits
+ 0001:0000037C       SysInit
+ 0001:0000BF6C       TComBuffer.AssignTo
+ 0001:0000BF28       TComBuffer.Create
+ 0001:0000BFA0       TComBuffer.SetComPort
+ 0001:0000BFA4       TComBuffer.SetInputSize
+ 0001:0000BFD8       TComBuffer.SetOutputSize
+ 0001:0000666C       TComComboBox.ApplySettings
+ 0001:000066E4       TComComboBox.Change
+ 0001:000065D4       TComComboBox.Create
+ 0001:0000663C       TComComboBox.Destroy
+ 0001:00006770       TComComboBox.GetAutoApply
+ 0001:00006764       TComComboBox.GetComPort
+ 0001:00006848       TComComboBox.GetComProperty
+ 0001:00006788       TComComboBox.GetText
+ 0001:0000669C       TComComboBox.Notification
+ 0001:0000677C       TComComboBox.SetAutoApply
+ 0001:0000673C       TComComboBox.SetComPort
+ 0001:000067F8       TComComboBox.SetComProperty
+ 0001:000067C4       TComComboBox.SetText
+ 0001:00006678       TComComboBox.UpdateSettings
+ 0001:0001040C       TComDataPacket.AddData
+ 0001:000104D0       TComDataPacket.CheckIncludeStrings
+ 0001:00010374       TComDataPacket.Create
+ 0001:000103D4       TComDataPacket.Destroy
+ 0001:000104A0       TComDataPacket.DoCustomStart
+ 0001:000104B8       TComDataPacket.DoCustomStop
+ 0001:00010470       TComDataPacket.DoDiscard
+ 0001:00010488       TComDataPacket.DoPacket
+ 0001:00010AB0       TComDataPacket.EmptyBuffer
+ 0001:000109AC       TComDataPacket.HandleBuffer
+ 0001:00010444       TComDataPacket.Notification
+ 0001:00010A44       TComDataPacket.RxBuf
+ 0001:00010B44       TComDataPacket.SetCaseInsensitive
+ 0001:00010B0C       TComDataPacket.SetComPort
+ 0001:00010B58       TComDataPacket.SetSize
+ 0001:00010B6C       TComDataPacket.SetStartString
+ 0001:00010B98       TComDataPacket.SetStopString
+ 0001:000105C8       TComDataPacket.Upper
+ 0001:00010A20       TComDataPacket.ValidStop
+ 0001:0000BBE0       TComFlowControl.AssignTo
+ 0001:0000BBA0       TComFlowControl.Create
+ 0001:0000BD88       TComFlowControl.GetFlowControl
+ 0001:0000BC44       TComFlowControl.SetComPort
+ 0001:0000BC48       TComFlowControl.SetControlDTR
+ 0001:0000BC68       TComFlowControl.SetControlRTS
+ 0001:0000BD08       TComFlowControl.SetDSRSensitivity
+ 0001:0000BDE0       TComFlowControl.SetFlowControl
+ 0001:0000BC88       TComFlowControl.SetOutCTSFlow
+ 0001:0000BCA8       TComFlowControl.SetOutDSRFlow
+ 0001:0000BD28       TComFlowControl.SetTxContinueOnXoff
+ 0001:0000BD68       TComFlowControl.SetXoffChar
+ 0001:0000BD48       TComFlowControl.SetXonChar
+ 0001:0000BCC8       TComFlowControl.SetXonXoffIn
+ 0001:0000BCE8       TComFlowControl.SetXonXoffOut
+ 0001:00006CAC       TComLed.BitmapNeeded
+ 0001:00007228       TComLed.BitmapToDraw
+ 0001:00006E1C       TComLed.CalcBitmapPos
+ 0001:00006C84       TComLed.CMEnabledChanged
+ 0001:00006A94       TComLed.Create
+ 0001:00006BA0       TComLed.Destroy
+ 0001:00006C8C       TComLed.DoChange
+ 0001:00006C64       TComLed.DoTimer
+ 0001:000071AC       TComLed.GetGlyph
+ 0001:00006F2C       TComLed.IsStateOn
+ 0001:00006C34       TComLed.Notification
+ 0001:00006BFC       TComLed.Paint
+ 0001:00006EF8       TComLed.RingDetect
+ 0001:00006DD4       TComLed.SelectLedBitmap
+ 0001:00007018       TComLed.SetComPort
+ 0001:000071C8       TComLed.SetGlyph
+ 0001:00006FF0       TComLed.SetKind
+ 0001:000070D8       TComLed.SetLedSignal
+ 0001:000070A0       TComLed.SetState
+ 0001:00006FC0       TComLed.SetStateInternal
+ 0001:00006E9C       TComLed.SignalChange
+ 0001:0000721C       TComLed.StoredGlyph
+ 0001:0000BE64       TComParity.AssignTo
+ 0001:0000BE28       TComParity.Create
+ 0001:0000BEA8       TComParity.SetBits
+ 0001:0000BEC8       TComParity.SetCheck
+ 0001:0000BEA4       TComParity.SetComPort
+ 0001:0000BEE8       TComParity.SetReplace
+ 0001:0000BF08       TComParity.SetReplaceChar
+ 0001:000068EC       TComRadioGroup.ApplySettings
+ 0001:00006970       TComRadioGroup.Click
+ 0001:00006854       TComRadioGroup.Create
+ 0001:000068BC       TComRadioGroup.Destroy
+ 0001:00006A24       TComRadioGroup.GetAutoApply
+ 0001:00006A18       TComRadioGroup.GetComPort
+ 0001:00006A88       TComRadioGroup.GetComProperty
+ 0001:00006920       TComRadioGroup.Notification
+ 0001:00006A30       TComRadioGroup.SetAutoApply
+ 0001:000069F0       TComRadioGroup.SetComPort
+ 0001:00006A3C       TComRadioGroup.SetComProperty
+ 0001:000068F8       TComRadioGroup.UpdateSettings
+ 0001:0000636C       TComSelect.ApplySettings
+ 0001:000062E0       TComSelect.Change
+ 0001:00006074       TComSelect.SelectBaudRate
+ 0001:000060EC       TComSelect.SelectDataBits
+ 0001:0000620C       TComSelect.SelectFlowControl
+ 0001:0000614C       TComSelect.SelectParity
+ 0001:000060D4       TComSelect.SelectPort
+ 0001:000061AC       TComSelect.SelectStopBits
+ 0001:0000626C       TComSelect.SetComProperty
+ 0001:000063E8       TComSelect.UpdateSettings
+ 0001:00009E88       TComSetupFrm.FormCreate
+ 0001:00010BC4       TComStream.Create
+ 0001:00010C00       TComStream.Read
+ 0001:00010C20       TComStream.Seek
+ 0001:00010C10       TComStream.Write
+ 0001:000076D0       TComTermBuffer.ClearAllTabs
+ 0001:0000724C       TComTermBuffer.Create
+ 0001:00007288       TComTermBuffer.Destroy
+ 0001:000074E8       TComTermBuffer.EraseLine
+ 0001:0000755C       TComTermBuffer.EraseScreen
+ 0001:00007304       TComTermBuffer.GetChar
+ 0001:00007730       TComTermBuffer.GetLastLine
+ 0001:000076E4       TComTermBuffer.GetLineLength
+ 0001:00007688       TComTermBuffer.GetTab
+ 0001:000075EC       TComTermBuffer.Init
+ 0001:00007698       TComTermBuffer.NextTab
+ 0001:00007330       TComTermBuffer.ScrollDown
+ 0001:00007414       TComTermBuffer.ScrollUp
+ 0001:000072C4       TComTermBuffer.SetChar
+ 0001:00007690       TComTermBuffer.SetTab
+ 0001:0000B704       TComThread.Create
+ 0001:0000B784       TComThread.Destroy
+ 0001:0000B88C       TComThread.DispatchComMsg
+ 0001:0000B9D4       TComThread.DoEvents
+ 0001:0000B7B0       TComThread.Execute
+ 0001:0000B8B8       TComThread.SendEvents
+ 0001:0000B878       TComThread.Stop
+ 0001:0000BAB4       TComTimeouts.AssignTo
+ 0001:0000BA68       TComTimeouts.Create
+ 0001:0000BAFC       TComTimeouts.SetComPort
+ 0001:0000BB00       TComTimeouts.SetReadInterval
+ 0001:0000BB20       TComTimeouts.SetReadTotalC
+ 0001:0000BB40       TComTimeouts.SetReadTotalM
+ 0001:0000BB60       TComTimeouts.SetWriteTotalC
+ 0001:0000BB80       TComTimeouts.SetWriteTotalM
+ 0001:00003800       TComTrmSetForm.FormCreate
+ 0001:0000D1B8       TCustomComPort.AbortAllAsync
+ 0001:0000C7E8       TCustomComPort.ApplyBuffer
+ 0001:0000C5B0       TCustomComPort.ApplyDCB
+ 0001:0000C748       TCustomComPort.ApplyTimeouts
+ 0001:0000C454       TCustomComPort.BeginUpdate
+ 0001:0000FC24       TCustomComPort.CallAfterClose
+ 0001:0000FC44       TCustomComPort.CallAfterOpen
+ 0001:0000FC6C       TCustomComPort.CallBeforeClose
+ 0001:0000FC88       TCustomComPort.CallBeforeOpen
+ 0001:0000FC94       TCustomComPort.CallBreak
+ 0001:0000FCA0       TCustomComPort.CallCTSChange
+ 0001:0000FCCC       TCustomComPort.CallDSRChange
+ 0001:0000FD24       TCustomComPort.CallError
+ 0001:0000FD50       TCustomComPort.CallRing
+ 0001:0000FCF8       TCustomComPort.CallRLSDChange
+ 0001:0000FD6C       TCustomComPort.CallRx80Full
+ 0001:0000FEB8       TCustomComPort.CallRxChar
+ 0001:0000FF0C       TCustomComPort.CallRxFlag
+ 0001:0000FF28       TCustomComPort.CallTxEmpty
+ 0001:0000FBB8       TCustomComPort.CheckSignals
+ 0001:0000CADC       TCustomComPort.ClearBuffer
+ 0001:0000C55C       TCustomComPort.Close
+ 0001:0000C00C       TCustomComPort.Create
+ 0001:0000C184       TCustomComPort.CreateHandle
+ 0001:0000C130       TCustomComPort.Destroy
+ 0001:0000C270       TCustomComPort.DestroyHandle
+ 0001:0000FA38       TCustomComPort.DoAfterClose
+ 0001:0000FA18       TCustomComPort.DoAfterOpen
+ 0001:0000F9D8       TCustomComPort.DoBeforeClose
+ 0001:0000F9F8       TCustomComPort.DoBeforeOpen
+ 0001:0000FA90       TCustomComPort.DoBreak
+ 0001:0000FAF0       TCustomComPort.DoCTSChange
+ 0001:0000FB10       TCustomComPort.DoDSRChange
+ 0001:0000FB50       TCustomComPort.DoError
+ 0001:0000FAD0       TCustomComPort.DoRing
+ 0001:0000FB30       TCustomComPort.DoRLSDChange
+ 0001:0000FB98       TCustomComPort.DoRx80Full
+ 0001:0000FA70       TCustomComPort.DoRxBuf
+ 0001:0000FA58       TCustomComPort.DoRxChar
+ 0001:0000FB78       TCustomComPort.DoRxFlag
+ 0001:0000FAB0       TCustomComPort.DoTxEmpty
+ 0001:0000C458       TCustomComPort.EndUpdate
+ 0001:00010300       TCustomComPort.GetTriggersOnRxChar
+ 0001:0000FF50       TCustomComPort.HasLink
+ 0001:0000C864       TCustomComPort.InputCount
+ 0001:0000D1F4       TCustomComPort.IsAsyncCompleted
+ 0001:0000CB20       TCustomComPort.LastErrors
+ 0001:0000C280       TCustomComPort.Loaded
+ 0001:0000E514       TCustomComPort.LoadIniFile
+ 0001:0000EE4C       TCustomComPort.LoadRegistry
+ 0001:0000F7EC       TCustomComPort.LoadSettings
+ 0001:0000FFEC       TCustomComPort.NotifyLink
+ 0001:0000C470       TCustomComPort.Open
+ 0001:0000C8B0       TCustomComPort.OutputCount
+ 0001:0000CF84       TCustomComPort.Read
+ 0001:0000CED4       TCustomComPort.ReadAsync
+ 0001:0000D064       TCustomComPort.ReadStr
+ 0001:0000CFEC       TCustomComPort.ReadStrAsync
+ 0001:0000F948       TCustomComPort.RegisterLink
+ 0001:00010080       TCustomComPort.SendSignalToLink
+ 0001:0001019C       TCustomComPort.SetBaudRate
+ 0001:0000C9CC       TCustomComPort.SetBreak
+ 0001:0001035C       TCustomComPort.SetBuffer
+ 0001:00010174       TCustomComPort.SetConnected
+ 0001:000101B4       TCustomComPort.SetCustomBaudRate
+ 0001:000101CC       TCustomComPort.SetDataBits
+ 0001:000101E4       TCustomComPort.SetDiscardNull
+ 0001:0000CA10       TCustomComPort.SetDTR
+ 0001:000101FC       TCustomComPort.SetEventChar
+ 0001:000102C8       TCustomComPort.SetEventThreadPriority
+ 0001:00010314       TCustomComPort.SetFlowControl
+ 0001:00011594       TCustomComPort.SetOverlapped
+ 0001:0001032C       TCustomComPort.SetParity
+ 0001:00010214       TCustomComPort.SetPort
+ 0001:0000CA54       TCustomComPort.SetRTS
+ 0001:00010254       TCustomComPort.SetStopBits
+ 0001:0001026C       TCustomComPort.SetSyncMethod
+ 0001:00010344       TCustomComPort.SetTimeouts
+ 0001:000102A4       TCustomComPort.SetTriggersOnRxChar
+ 0001:0000C83C       TCustomComPort.SetupComPort
+ 0001:0000CA98       TCustomComPort.SetXonXoff
+ 0001:0000D3D4       TCustomComPort.ShowSetupDialog
+ 0001:0000C8F4       TCustomComPort.Signals
+ 0001:0000C988       TCustomComPort.StateFlags
+ 0001:0000D794       TCustomComPort.StoreIniFile
+ 0001:0000DE90       TCustomComPort.StoreRegistry
+ 0001:0000F6C4       TCustomComPort.StoreSettings
+ 0001:0000D3A0       TCustomComPort.TransmitChar
+ 0001:0000FF8C       TCustomComPort.TxNotifyLink
+ 0001:0000F990       TCustomComPort.UnRegisterLink
+ 0001:0000D0F8       TCustomComPort.WaitForAsync
+ 0001:0000D26C       TCustomComPort.WaitForEvent
+ 0001:0000C2EC       TCustomComPort.WindowMethod
+ 0001:00011558       TCustomComPort.Write
+ 0001:0000CCC4       TCustomComPort.WriteAsync
+ 0001:0000CE04       TCustomComPort.WriteStr
+ 0001:0000CDCC       TCustomComPort.WriteStrAsync
+ 0001:0000CC54       TCustomComPort._SyncRead
+ 0001:0000CC88       TCustomComPort._SyncWrite
+ 0001:0000CD64       TCustomComPort._WriteAsyncWrapper
+ 0001:0000CE50       TCustomComPort._WriteStrWrapper
+ 0001:00008508       TCustomComTerminal.AdvanceCaret
+ 0001:00009314       TCustomComTerminal.CalculateMetrics
+ 0001:00007E70       TCustomComTerminal.CanAutoSize
+ 0001:000078F0       TCustomComTerminal.ClearScreen
+ 0001:00007D98       TCustomComTerminal.CMColorChanged
+ 0001:00007CC0       TCustomComTerminal.CMCtl3DChanged
+ 0001:00007CEC       TCustomComTerminal.CMFontChanged
+ 0001:00007764       TCustomComTerminal.Create
+ 0001:00009434       TCustomComTerminal.CreateEscapeCodes
+ 0001:00007F10       TCustomComTerminal.CreateParams
+ 0001:0000830C       TCustomComTerminal.CreateTerminalCaret
+ 0001:000078A0       TCustomComTerminal.Destroy
+ 0001:00009370       TCustomComTerminal.DoChar
+ 0001:00009390       TCustomComTerminal.DoGetEscapeCodes
+ 0001:000093B0       TCustomComTerminal.DoStrRecieved
+ 0001:000093D0       TCustomComTerminal.DoUnhandledCode
+ 0001:000083D4       TCustomComTerminal.DrawChar
+ 0001:0000952C       TCustomComTerminal.GetCharAttr
+ 0001:00009884       TCustomComTerminal.GetConnected
+ 0001:00008D14       TCustomComTerminal.HideCaret
+ 0001:0000964C       TCustomComTerminal.InitCaret
+ 0001:0000887C       TCustomComTerminal.InvalidatePortion
+ 0001:00007F88       TCustomComTerminal.KeyDown
+ 0001:00008054       TCustomComTerminal.KeyPress
+ 0001:00008070       TCustomComTerminal.Loaded
+ 0001:00007B0C       TCustomComTerminal.LoadFromStream
+ 0001:00008918       TCustomComTerminal.ModifyScrollBar
+ 0001:00007918       TCustomComTerminal.MoveCaret
+ 0001:00008094       TCustomComTerminal.Notification
+ 0001:00008220       TCustomComTerminal.Paint
+ 0001:00008184       TCustomComTerminal.PaintDesign
+ 0001:000080C4       TCustomComTerminal.PaintTerminal
+ 0001:00009490       TCustomComTerminal.PerformTest
+ 0001:00009588       TCustomComTerminal.PutChar
+ 0001:00008F38       TCustomComTerminal.PutEscapeCode
+ 0001:000096A4       TCustomComTerminal.RestoreAttr
+ 0001:00009674       TCustomComTerminal.RestoreCaretPos
+ 0001:000097E0       TCustomComTerminal.RxBuf
+ 0001:000096CC       TCustomComTerminal.SaveAttr
+ 0001:00009688       TCustomComTerminal.SaveCaretPos
+ 0001:00007B54       TCustomComTerminal.SaveToStream
+ 0001:00007C60       TCustomComTerminal.SelectFont
+ 0001:00008D4C       TCustomComTerminal.SendChar
+ 0001:00008E14       TCustomComTerminal.SendCode
+ 0001:00008EB8       TCustomComTerminal.SendCodeNoEcho
+ 0001:00009A38       TCustomComTerminal.SetAltColor
+ 0001:00008694       TCustomComTerminal.SetAttributes
+ 0001:000098AC       TCustomComTerminal.SetBorderStyle
+ 0001:000099C0       TCustomComTerminal.SetCaret
+ 0001:000098D4       TCustomComTerminal.SetColumns
+ 0001:000099F0       TCustomComTerminal.SetComPort
+ 0001:00009898       TCustomComTerminal.SetConnected
+ 0001:00009994       TCustomComTerminal.SetEmulation
+ 0001:00008790       TCustomComTerminal.SetMode
+ 0001:00009934       TCustomComTerminal.SetRows
+ 0001:000098C0       TCustomComTerminal.SetScrollBars
+ 0001:00009504       TCustomComTerminal.SetTermAttrColors
+ 0001:00008D30       TCustomComTerminal.ShowCaret
+ 0001:00007CB8       TCustomComTerminal.ShowSetupDialog
+ 0001:00008378       TCustomComTerminal.StringReceived
+ 0001:00008A48       TCustomComTerminal.UpdateScrollPos
+ 0001:00008C2C       TCustomComTerminal.UpdateScrollRange
+ 0001:00007DB0       TCustomComTerminal.WMGetDlgCode
+ 0001:00007E48       TCustomComTerminal.WMHScroll
+ 0001:00007DC8       TCustomComTerminal.WMKillFocus
+ 0001:00007DFC       TCustomComTerminal.WMLButtonDown
+ 0001:00007DE8       TCustomComTerminal.WMSetFocus
+ 0001:00007E34       TCustomComTerminal.WMSize
+ 0001:00007E5C       TCustomComTerminal.WMVScroll
+ 0001:000079B0       TCustomComTerminal.Write
+ 0001:00007AFC       TCustomComTerminal.WriteEscCode
+ 0001:000079FC       TCustomComTerminal.WriteStr
+ 0001:00001FB8       TEscapeCodes.Create
+ 0001:00001FFC       TEscapeCodes.Destroy
+ 0001:0000202C       TEscapeCodes.GetParam
+ 0001:00002B68       TEscapeCodesVT100.DetectCode
+ 0001:00002FE8       TEscapeCodesVT100.DetectExtCode
+ 0001:000025F0       TEscapeCodesVT100.EscCodeToStr
+ 0001:00002530       TEscapeCodesVT100.ProcessChar
+ 0001:0000239C       TEscapeCodesVT52.DetectCode
+ 0001:00002158       TEscapeCodesVT52.EscCodeToStr
+ 0001:000020C0       TEscapeCodesVT52.ProcessChar
+ 0001:000001B0       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:000001B8       TlsFree
+ 0001:000001C0       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBED000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:000001C8       TlsSetValue
+ 0001:0000041C       TransmitCommChar
+ 0001:000002AC       UninitializeModule
+ 0001:00001868       UrlMon
+ 0001:00000424       WaitCommEvent
+ 0001:0000042C       WaitForMultipleObjects
+ 0001:00000434       WaitForSingleObject
+ 0001:0000051C       Windows
+ 0001:000018A0       WinInet
+ 0001:00001958       WinSpool
+ 0001:0000043C       WriteFile
+
+
+  Address         Publics by Value
+
+ 0002:FFBED000       TlsLast
+ 0001:00000198       FreeLibrary
+ 0001:000001A0       LocalAlloc
+ 0001:000001A8       LocalFree
+ 0001:000001B0       TlsAlloc
+ 0001:000001B8       TlsFree
+ 0001:000001C0       TlsGetValue
+ 0001:000001C8       TlsSetValue
+ 0001:000001D0       AllocTlsBuffer
+ 0001:000001DC       GetTlsSize
+ 0001:000001E4       InitThreadTLS
+ 0001:00000228       InitProcessTLS
+ 0001:00000254       ExitThreadTLS
+ 0001:0000027C       ExitProcessTLS
+ 0001:000002A0       InitializeModule
+ 0001:000002AC       UninitializeModule
+ 0001:000002D0       @InitPkg
+ 0001:00000334       @PackageLoad
+ 0001:00000340       @PackageUnload
+ 0001:0000034C       Finalization
+ 0001:0000037C       SysInit
+ 0001:00000384       RegCloseKey
+ 0001:0000038C       RegEnumValue
+ 0001:00000394       RegOpenKeyEx
+ 0001:0000039C       ClearCommError
+ 0001:000003A4       CloseHandle
+ 0001:000003AC       CreateEvent
+ 0001:000003B4       CreateFile
+ 0001:000003BC       EscapeCommFunction
+ 0001:000003C4       GetCommModemStatus
+ 0001:000003CC       GetLastError
+ 0001:000003D4       GetOverlappedResult
+ 0001:000003DC       OutputDebugString
+ 0001:000003E4       PurgeComm
+ 0001:000003EC       ReadFile
+ 0001:000003F4       SetCommMask
+ 0001:000003FC       SetCommState
+ 0001:00000404       SetCommTimeouts
+ 0001:0000040C       SetEvent
+ 0001:00000414       SetupComm
+ 0001:0000041C       TransmitCommChar
+ 0001:00000424       WaitCommEvent
+ 0001:0000042C       WaitForMultipleObjects
+ 0001:00000434       WaitForSingleObject
+ 0001:0000043C       WriteFile
+ 0001:00000444       GetTextMetrics
+ 0001:0000044C       PatBlt
+ 0001:00000454       SelectObject
+ 0001:0000045C       CreateCaret
+ 0001:00000464       DefWindowProc
+ 0001:0000046C       DestroyCaret
+ 0001:00000474       GetDC
+ 0001:0000047C       GetScrollPos
+ 0001:00000484       GetScrollRange
+ 0001:0000048C       GetSystemMetrics
+ 0001:00000494       HideCaret
+ 0001:0000049C       InSendMessage
+ 0001:000004A4       InvalidateRect
+ 0001:000004AC       ReleaseDC
+ 0001:000004B4       ReplyMessage
+ 0001:000004BC       ScrollWindowEx
+ 0001:000004C4       SendMessage
+ 0001:000004CC       SetCaretPos
+ 0001:000004D4       SetScrollPos
+ 0001:000004DC       SetScrollRange
+ 0001:000004E4       ShowCaret
+ 0001:000004EC       Finalization
+ 0001:0000051C       Windows
+ 0001:00000534       Finalization
+ 0001:00000564       Messages
+ 0001:00000E4C       e
+ 0001:00000ED0       ComErrorsToStr
+ 0001:00001058       Finalization
+ 0001:00001088       CPortTypes
+ 0001:000015D8       Finalization
+ 0001:00001608       CommCtrl
+ 0001:00001778       Finalization
+ 0001:000017A8       Imm
+ 0001:00001800       Finalization
+ 0001:00001830       ShlObj
+ 0001:00001838       Finalization
+ 0001:00001868       UrlMon
+ 0001:00001870       Finalization
+ 0001:000018A0       WinInet
+ 0001:000018A8       Finalization
+ 0001:000018D8       RegStr
+ 0001:000018E0       Finalization
+ 0001:00001910       ShellAPI
+ 0001:00001928       Finalization
+ 0001:00001958       WinSpool
+ 0001:00001A78       Finalization
+ 0001:00001AA8       CommDlg
+ 0001:00001AB0       Finalization
+ 0001:00001AE0       Dlgs
+ 0001:00001FB8       TEscapeCodes.Create
+ 0001:00001FFC       TEscapeCodes.Destroy
+ 0001:0000202C       TEscapeCodes.GetParam
+ 0001:000020C0       TEscapeCodesVT52.ProcessChar
+ 0001:00002158       TEscapeCodesVT52.EscCodeToStr
+ 0001:0000239C       TEscapeCodesVT52.DetectCode
+ 0001:00002530       TEscapeCodesVT100.ProcessChar
+ 0001:000025F0       TEscapeCodesVT100.EscCodeToStr
+ 0001:00002B68       TEscapeCodesVT100.DetectCode
+ 0001:00002C48       ParseParams
+ 0001:00002D08       CodeEraseScreen
+ 0001:00002D88       CodeEraseLine
+ 0001:00002E08       CodeTab
+ 0001:00002E88       CodeDevice
+ 0001:00002F18       CodeIdentify
+ 0001:00002FE8       TEscapeCodesVT100.DetectExtCode
+ 0001:000031F8       Finalization
+ 0001:00003228       CPortEsc
+ 0001:000034F0       EditComTerminal
+ 0001:00003800       TComTrmSetForm.FormCreate
+ 0001:00003804       Finalization
+ 0001:00003834       CPortTrmSet
+ 0001:00006064       Min
+ 0001:0000606C       Max
+ 0001:00006074       TComSelect.SelectBaudRate
+ 0001:000060D4       TComSelect.SelectPort
+ 0001:000060EC       TComSelect.SelectDataBits
+ 0001:0000614C       TComSelect.SelectParity
+ 0001:000061AC       TComSelect.SelectStopBits
+ 0001:0000620C       TComSelect.SelectFlowControl
+ 0001:0000626C       TComSelect.SetComProperty
+ 0001:000062E0       TComSelect.Change
+ 0001:0000636C       TComSelect.ApplySettings
+ 0001:000063E8       TComSelect.UpdateSettings
+ 0001:000065D4       TComComboBox.Create
+ 0001:0000663C       TComComboBox.Destroy
+ 0001:0000666C       TComComboBox.ApplySettings
+ 0001:00006678       TComComboBox.UpdateSettings
+ 0001:0000669C       TComComboBox.Notification
+ 0001:000066E4       TComComboBox.Change
+ 0001:0000673C       TComComboBox.SetComPort
+ 0001:00006764       TComComboBox.GetComPort
+ 0001:00006770       TComComboBox.GetAutoApply
+ 0001:0000677C       TComComboBox.SetAutoApply
+ 0001:00006788       TComComboBox.GetText
+ 0001:000067C4       TComComboBox.SetText
+ 0001:000067F8       TComComboBox.SetComProperty
+ 0001:00006848       TComComboBox.GetComProperty
+ 0001:00006854       TComRadioGroup.Create
+ 0001:000068BC       TComRadioGroup.Destroy
+ 0001:000068EC       TComRadioGroup.ApplySettings
+ 0001:000068F8       TComRadioGroup.UpdateSettings
+ 0001:00006920       TComRadioGroup.Notification
+ 0001:00006970       TComRadioGroup.Click
+ 0001:000069F0       TComRadioGroup.SetComPort
+ 0001:00006A18       TComRadioGroup.GetComPort
+ 0001:00006A24       TComRadioGroup.GetAutoApply
+ 0001:00006A30       TComRadioGroup.SetAutoApply
+ 0001:00006A3C       TComRadioGroup.SetComProperty
+ 0001:00006A88       TComRadioGroup.GetComProperty
+ 0001:00006A94       TComLed.Create
+ 0001:00006BA0       TComLed.Destroy
+ 0001:00006BFC       TComLed.Paint
+ 0001:00006C34       TComLed.Notification
+ 0001:00006C64       TComLed.DoTimer
+ 0001:00006C84       TComLed.CMEnabledChanged
+ 0001:00006C8C       TComLed.DoChange
+ 0001:00006CAC       TComLed.BitmapNeeded
+ 0001:00006DD4       TComLed.SelectLedBitmap
+ 0001:00006E1C       TComLed.CalcBitmapPos
+ 0001:00006E9C       TComLed.SignalChange
+ 0001:00006EF8       TComLed.RingDetect
+ 0001:00006F2C       TComLed.IsStateOn
+ 0001:00006FC0       TComLed.SetStateInternal
+ 0001:00006FF0       TComLed.SetKind
+ 0001:00007018       TComLed.SetComPort
+ 0001:000070A0       TComLed.SetState
+ 0001:000070D8       TComLed.SetLedSignal
+ 0001:000071AC       TComLed.GetGlyph
+ 0001:000071C8       TComLed.SetGlyph
+ 0001:0000721C       TComLed.StoredGlyph
+ 0001:00007228       TComLed.BitmapToDraw
+ 0001:0000724C       TComTermBuffer.Create
+ 0001:00007288       TComTermBuffer.Destroy
+ 0001:000072C4       TComTermBuffer.SetChar
+ 0001:00007304       TComTermBuffer.GetChar
+ 0001:00007330       TComTermBuffer.ScrollDown
+ 0001:00007414       TComTermBuffer.ScrollUp
+ 0001:000074E8       TComTermBuffer.EraseLine
+ 0001:0000755C       TComTermBuffer.EraseScreen
+ 0001:000075EC       TComTermBuffer.Init
+ 0001:00007688       TComTermBuffer.GetTab
+ 0001:00007690       TComTermBuffer.SetTab
+ 0001:00007698       TComTermBuffer.NextTab
+ 0001:000076D0       TComTermBuffer.ClearAllTabs
+ 0001:000076E4       TComTermBuffer.GetLineLength
+ 0001:00007730       TComTermBuffer.GetLastLine
+ 0001:00007764       TCustomComTerminal.Create
+ 0001:000078A0       TCustomComTerminal.Destroy
+ 0001:000078F0       TCustomComTerminal.ClearScreen
+ 0001:00007918       TCustomComTerminal.MoveCaret
+ 0001:000079B0       TCustomComTerminal.Write
+ 0001:000079FC       TCustomComTerminal.WriteStr
+ 0001:00007AFC       TCustomComTerminal.WriteEscCode
+ 0001:00007B0C       TCustomComTerminal.LoadFromStream
+ 0001:00007B54       TCustomComTerminal.SaveToStream
+ 0001:00007C60       TCustomComTerminal.SelectFont
+ 0001:00007CB8       TCustomComTerminal.ShowSetupDialog
+ 0001:00007CC0       TCustomComTerminal.CMCtl3DChanged
+ 0001:00007CEC       TCustomComTerminal.CMFontChanged
+ 0001:00007D98       TCustomComTerminal.CMColorChanged
+ 0001:00007DB0       TCustomComTerminal.WMGetDlgCode
+ 0001:00007DC8       TCustomComTerminal.WMKillFocus
+ 0001:00007DE8       TCustomComTerminal.WMSetFocus
+ 0001:00007DFC       TCustomComTerminal.WMLButtonDown
+ 0001:00007E34       TCustomComTerminal.WMSize
+ 0001:00007E48       TCustomComTerminal.WMHScroll
+ 0001:00007E5C       TCustomComTerminal.WMVScroll
+ 0001:00007E70       TCustomComTerminal.CanAutoSize
+ 0001:00007F10       TCustomComTerminal.CreateParams
+ 0001:00007F88       TCustomComTerminal.KeyDown
+ 0001:00008054       TCustomComTerminal.KeyPress
+ 0001:00008070       TCustomComTerminal.Loaded
+ 0001:00008094       TCustomComTerminal.Notification
+ 0001:000080C4       TCustomComTerminal.PaintTerminal
+ 0001:00008184       TCustomComTerminal.PaintDesign
+ 0001:00008220       TCustomComTerminal.Paint
+ 0001:0000830C       TCustomComTerminal.CreateTerminalCaret
+ 0001:00008378       TCustomComTerminal.StringReceived
+ 0001:000083D4       TCustomComTerminal.DrawChar
+ 0001:00008508       TCustomComTerminal.AdvanceCaret
+ 0001:00008650       AllOff
+ 0001:00008694       TCustomComTerminal.SetAttributes
+ 0001:00008790       TCustomComTerminal.SetMode
+ 0001:0000887C       TCustomComTerminal.InvalidatePortion
+ 0001:00008918       TCustomComTerminal.ModifyScrollBar
+ 0001:00008A48       TCustomComTerminal.UpdateScrollPos
+ 0001:00008AC8       ScrollBarVisible
+ 0001:00008B38       SetRange
+ 0001:00008B60       SetHorzRange
+ 0001:00008BC4       SetVertRange
+ 0001:00008C2C       TCustomComTerminal.UpdateScrollRange
+ 0001:00008D14       TCustomComTerminal.HideCaret
+ 0001:00008D30       TCustomComTerminal.ShowCaret
+ 0001:00008D4C       TCustomComTerminal.SendChar
+ 0001:00008E14       TCustomComTerminal.SendCode
+ 0001:00008EB8       TCustomComTerminal.SendCodeNoEcho
+ 0001:00008F38       TCustomComTerminal.PutEscapeCode
+ 0001:00009314       TCustomComTerminal.CalculateMetrics
+ 0001:00009370       TCustomComTerminal.DoChar
+ 0001:00009390       TCustomComTerminal.DoGetEscapeCodes
+ 0001:000093B0       TCustomComTerminal.DoStrRecieved
+ 0001:000093D0       TCustomComTerminal.DoUnhandledCode
+ 0001:00009434       TCustomComTerminal.CreateEscapeCodes
+ 0001:00009490       TCustomComTerminal.PerformTest
+ 0001:00009504       TCustomComTerminal.SetTermAttrColors
+ 0001:0000952C       TCustomComTerminal.GetCharAttr
+ 0001:00009588       TCustomComTerminal.PutChar
+ 0001:0000964C       TCustomComTerminal.InitCaret
+ 0001:00009674       TCustomComTerminal.RestoreCaretPos
+ 0001:00009688       TCustomComTerminal.SaveCaretPos
+ 0001:000096A4       TCustomComTerminal.RestoreAttr
+ 0001:000096CC       TCustomComTerminal.SaveAttr
+ 0001:000096F4       AppendLineFeeds
+ 0001:000097A4       Force7BitData
+ 0001:000097E0       TCustomComTerminal.RxBuf
+ 0001:00009884       TCustomComTerminal.GetConnected
+ 0001:00009898       TCustomComTerminal.SetConnected
+ 0001:000098AC       TCustomComTerminal.SetBorderStyle
+ 0001:000098C0       TCustomComTerminal.SetScrollBars
+ 0001:000098D4       TCustomComTerminal.SetColumns
+ 0001:00009934       TCustomComTerminal.SetRows
+ 0001:00009994       TCustomComTerminal.SetEmulation
+ 0001:000099C0       TCustomComTerminal.SetCaret
+ 0001:000099F0       TCustomComTerminal.SetComPort
+ 0001:00009A38       TCustomComTerminal.SetAltColor
+ 0001:00009A54       Finalization
+ 0001:00009AB8       CPortCtl
+ 0001:00009D7C       EditComPort
+ 0001:00009E88       TComSetupFrm.FormCreate
+ 0001:00009E8C       Finalization
+ 0001:00009EBC       CPortSetup
+ 0001:0000AFC8       ComErrorMessage
+ 0001:0000B59C       EventsToInt
+ 0001:0000B608       IntToEvents
+ 0001:0000B704       TComThread.Create
+ 0001:0000B784       TComThread.Destroy
+ 0001:0000B7B0       TComThread.Execute
+ 0001:0000B878       TComThread.Stop
+ 0001:0000B88C       TComThread.DispatchComMsg
+ 0001:0000B8B8       TComThread.SendEvents
+ 0001:0000B9D4       TComThread.DoEvents
+ 0001:0000BA68       TComTimeouts.Create
+ 0001:0000BAB4       TComTimeouts.AssignTo
+ 0001:0000BAFC       TComTimeouts.SetComPort
+ 0001:0000BB00       TComTimeouts.SetReadInterval
+ 0001:0000BB20       TComTimeouts.SetReadTotalC
+ 0001:0000BB40       TComTimeouts.SetReadTotalM
+ 0001:0000BB60       TComTimeouts.SetWriteTotalC
+ 0001:0000BB80       TComTimeouts.SetWriteTotalM
+ 0001:0000BBA0       TComFlowControl.Create
+ 0001:0000BBE0       TComFlowControl.AssignTo
+ 0001:0000BC44       TComFlowControl.SetComPort
+ 0001:0000BC48       TComFlowControl.SetControlDTR
+ 0001:0000BC68       TComFlowControl.SetControlRTS
+ 0001:0000BC88       TComFlowControl.SetOutCTSFlow
+ 0001:0000BCA8       TComFlowControl.SetOutDSRFlow
+ 0001:0000BCC8       TComFlowControl.SetXonXoffIn
+ 0001:0000BCE8       TComFlowControl.SetXonXoffOut
+ 0001:0000BD08       TComFlowControl.SetDSRSensitivity
+ 0001:0000BD28       TComFlowControl.SetTxContinueOnXoff
+ 0001:0000BD48       TComFlowControl.SetXonChar
+ 0001:0000BD68       TComFlowControl.SetXoffChar
+ 0001:0000BD88       TComFlowControl.GetFlowControl
+ 0001:0000BDE0       TComFlowControl.SetFlowControl
+ 0001:0000BE28       TComParity.Create
+ 0001:0000BE64       TComParity.AssignTo
+ 0001:0000BEA4       TComParity.SetComPort
+ 0001:0000BEA8       TComParity.SetBits
+ 0001:0000BEC8       TComParity.SetCheck
+ 0001:0000BEE8       TComParity.SetReplace
+ 0001:0000BF08       TComParity.SetReplaceChar
+ 0001:0000BF28       TComBuffer.Create
+ 0001:0000BF6C       TComBuffer.AssignTo
+ 0001:0000BFA0       TComBuffer.SetComPort
+ 0001:0000BFA4       TComBuffer.SetInputSize
+ 0001:0000BFD8       TComBuffer.SetOutputSize
+ 0001:0000C00C       TCustomComPort.Create
+ 0001:0000C130       TCustomComPort.Destroy
+ 0001:0000C184       TCustomComPort.CreateHandle
+ 0001:0000C270       TCustomComPort.DestroyHandle
+ 0001:0000C280       TCustomComPort.Loaded
+ 0001:0000C2EC       TCustomComPort.WindowMethod
+ 0001:0000C454       TCustomComPort.BeginUpdate
+ 0001:0000C458       TCustomComPort.EndUpdate
+ 0001:0000C470       TCustomComPort.Open
+ 0001:0000C55C       TCustomComPort.Close
+ 0001:0000C5B0       TCustomComPort.ApplyDCB
+ 0001:0000C73C       GetTOValue
+ 0001:0000C748       TCustomComPort.ApplyTimeouts
+ 0001:0000C7E8       TCustomComPort.ApplyBuffer
+ 0001:0000C83C       TCustomComPort.SetupComPort
+ 0001:0000C864       TCustomComPort.InputCount
+ 0001:0000C8B0       TCustomComPort.OutputCount
+ 0001:0000C8F4       TCustomComPort.Signals
+ 0001:0000C988       TCustomComPort.StateFlags
+ 0001:0000C9CC       TCustomComPort.SetBreak
+ 0001:0000CA10       TCustomComPort.SetDTR
+ 0001:0000CA54       TCustomComPort.SetRTS
+ 0001:0000CA98       TCustomComPort.SetXonXoff
+ 0001:0000CADC       TCustomComPort.ClearBuffer
+ 0001:0000CB20       TCustomComPort.LastErrors
+ 0001:0000CC10       CPortPrepareAsync
+ 0001:0000CC54       TCustomComPort._SyncRead
+ 0001:0000CC88       TCustomComPort._SyncWrite
+ 0001:0000CCC4       TCustomComPort.WriteAsync
+ 0001:0000CD64       TCustomComPort._WriteAsyncWrapper
+ 0001:0000CDCC       TCustomComPort.WriteStrAsync
+ 0001:0000CE04       TCustomComPort.WriteStr
+ 0001:0000CE50       TCustomComPort._WriteStrWrapper
+ 0001:0000CED4       TCustomComPort.ReadAsync
+ 0001:0000CF84       TCustomComPort.Read
+ 0001:0000CFEC       TCustomComPort.ReadStrAsync
+ 0001:0000D064       TCustomComPort.ReadStr
+ 0001:0000D0D8       ErrorCode
+ 0001:0000D0F8       TCustomComPort.WaitForAsync
+ 0001:0000D1B8       TCustomComPort.AbortAllAsync
+ 0001:0000D1F4       TCustomComPort.IsAsyncCompleted
+ 0001:0000D26C       TCustomComPort.WaitForEvent
+ 0001:0000D3A0       TCustomComPort.TransmitChar
+ 0001:0000D3D4       TCustomComPort.ShowSetupDialog
+ 0001:0000D3DC       BoolToStr
+ 0001:0000D418       StrToBool
+ 0001:0000D4B0       DTRToStr
+ 0001:0000D510       RTSToStr
+ 0001:0000D52C       StrToRTS
+ 0001:0000D5B8       StrToDTR
+ 0001:0000D644       CPortStrToChar
+ 0001:0000D70C       CPortCharToStr
+ 0001:0000D794       TCustomComPort.StoreIniFile
+ 0001:0000DE90       TCustomComPort.StoreRegistry
+ 0001:0000E514       TCustomComPort.LoadIniFile
+ 0001:0000EE4C       TCustomComPort.LoadRegistry
+ 0001:0000F558       SetRegistry
+ 0001:0000F6C4       TCustomComPort.StoreSettings
+ 0001:0000F7EC       TCustomComPort.LoadSettings
+ 0001:0000F948       TCustomComPort.RegisterLink
+ 0001:0000F990       TCustomComPort.UnRegisterLink
+ 0001:0000F9D8       TCustomComPort.DoBeforeClose
+ 0001:0000F9F8       TCustomComPort.DoBeforeOpen
+ 0001:0000FA18       TCustomComPort.DoAfterOpen
+ 0001:0000FA38       TCustomComPort.DoAfterClose
+ 0001:0000FA58       TCustomComPort.DoRxChar
+ 0001:0000FA70       TCustomComPort.DoRxBuf
+ 0001:0000FA90       TCustomComPort.DoBreak
+ 0001:0000FAB0       TCustomComPort.DoTxEmpty
+ 0001:0000FAD0       TCustomComPort.DoRing
+ 0001:0000FAF0       TCustomComPort.DoCTSChange
+ 0001:0000FB10       TCustomComPort.DoDSRChange
+ 0001:0000FB30       TCustomComPort.DoRLSDChange
+ 0001:0000FB50       TCustomComPort.DoError
+ 0001:0000FB78       TCustomComPort.DoRxFlag
+ 0001:0000FB98       TCustomComPort.DoRx80Full
+ 0001:0000FBB8       TCustomComPort.CheckSignals
+ 0001:0000FC24       TCustomComPort.CallAfterClose
+ 0001:0000FC44       TCustomComPort.CallAfterOpen
+ 0001:0000FC6C       TCustomComPort.CallBeforeClose
+ 0001:0000FC88       TCustomComPort.CallBeforeOpen
+ 0001:0000FC94       TCustomComPort.CallBreak
+ 0001:0000FCA0       TCustomComPort.CallCTSChange
+ 0001:0000FCCC       TCustomComPort.CallDSRChange
+ 0001:0000FCF8       TCustomComPort.CallRLSDChange
+ 0001:0000FD24       TCustomComPort.CallError
+ 0001:0000FD50       TCustomComPort.CallRing
+ 0001:0000FD6C       TCustomComPort.CallRx80Full
+ 0001:0000FD78       PerformRead
+ 0001:0000FDBC       CheckLinks
+ 0001:0000FEB8       TCustomComPort.CallRxChar
+ 0001:0000FF0C       TCustomComPort.CallRxFlag
+ 0001:0000FF28       TCustomComPort.CallTxEmpty
+ 0001:0000FF50       TCustomComPort.HasLink
+ 0001:0000FF8C       TCustomComPort.TxNotifyLink
+ 0001:0000FFEC       TCustomComPort.NotifyLink
+ 0001:00010080       TCustomComPort.SendSignalToLink
+ 0001:00010174       TCustomComPort.SetConnected
+ 0001:0001019C       TCustomComPort.SetBaudRate
+ 0001:000101B4       TCustomComPort.SetCustomBaudRate
+ 0001:000101CC       TCustomComPort.SetDataBits
+ 0001:000101E4       TCustomComPort.SetDiscardNull
+ 0001:000101FC       TCustomComPort.SetEventChar
+ 0001:00010214       TCustomComPort.SetPort
+ 0001:00010254       TCustomComPort.SetStopBits
+ 0001:0001026C       TCustomComPort.SetSyncMethod
+ 0001:000102A4       TCustomComPort.SetTriggersOnRxChar
+ 0001:000102C8       TCustomComPort.SetEventThreadPriority
+ 0001:00010300       TCustomComPort.GetTriggersOnRxChar
+ 0001:00010314       TCustomComPort.SetFlowControl
+ 0001:0001032C       TCustomComPort.SetParity
+ 0001:00010344       TCustomComPort.SetTimeouts
+ 0001:0001035C       TCustomComPort.SetBuffer
+ 0001:00010374       TComDataPacket.Create
+ 0001:000103D4       TComDataPacket.Destroy
+ 0001:0001040C       TComDataPacket.AddData
+ 0001:00010444       TComDataPacket.Notification
+ 0001:00010470       TComDataPacket.DoDiscard
+ 0001:00010488       TComDataPacket.DoPacket
+ 0001:000104A0       TComDataPacket.DoCustomStart
+ 0001:000104B8       TComDataPacket.DoCustomStop
+ 0001:000104D0       TComDataPacket.CheckIncludeStrings
+ 0001:000105C8       TComDataPacket.Upper
+ 0001:000105EC       DiscardPacketToPos
+ 0001:00010690       FormPacket
+ 0001:00010720       StartPacket
+ 0001:0001080C       EndPacket
+ 0001:0001097C       IsBufferTooLarge
+ 0001:000109AC       TComDataPacket.HandleBuffer
+ 0001:00010A20       TComDataPacket.ValidStop
+ 0001:00010A44       TComDataPacket.RxBuf
+ 0001:00010AB0       TComDataPacket.EmptyBuffer
+ 0001:00010B0C       TComDataPacket.SetComPort
+ 0001:00010B44       TComDataPacket.SetCaseInsensitive
+ 0001:00010B58       TComDataPacket.SetSize
+ 0001:00010B6C       TComDataPacket.SetStartString
+ 0001:00010B98       TComDataPacket.SetStopString
+ 0001:00010BC4       TComStream.Create
+ 0001:00010C00       TComStream.Read
+ 0001:00010C10       TComStream.Write
+ 0001:00010C20       TComStream.Seek
+ 0001:00010C24       EComPortExt.Create
+ 0001:00010D08       EComPort.Create
+ 0001:00010DD0       EComPort.Create
+ 0001:00010E0C       CportInitAsync
+ 0001:00010E4C       CportDoneAsync
+ 0001:00010E7C       EnumComPorts
+ 0001:00011028       StrToBaudRate
+ 0001:000110B4       StrToStopBits
+ 0001:00011140       StrToDataBits
+ 0001:000111CC       StrToParity
+ 0001:00011258       StrToFlowControl
+ 0001:000113D8       BaudRateToStr
+ 0001:000113F4       BaudRateToInt
+ 0001:00011424       StopBitsToStr
+ 0001:00011470       DataBitsToStr
+ 0001:000114D8       ParityToStr
+ 0001:0001153C       FlowControlToStr
+ 0001:00011558       TCustomComPort.Write
+ 0001:00011594       TCustomComPort.SetOverlapped
+ 0001:000115A4       Finalization
+ 0001:0001166C       CPort
+ 0001:00011824       @GetPackageInfoTable
+ 0001:0001182C       @PackageLoad
+ 0001:00011838       @PackageUnload
+ 0001:00011844       CPortLib6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       OnBitmaps
+ 0002:00000044       OffBitmaps
+ 0002:00000060       BorderStyles
+ 0002:00000068       CParityBits
+ 0002:0000007C       CStopBits
+ 0002:00000088       CBaudRate
+ 0002:000000C8       CDataBits
+ 0002:000000D8       CControlRTS
+ 0002:000000E8       CControlDTR
+ 0002:000000F4       DTRStrings
+ 0002:00000100       RTSStrings
+ 0002:00000110       BaudRateStrings
+ 0002:00000150       BaudRateInts
+ 0002:00000190       StopBitsStrings
+ 0002:0000019C       DataBitsStrings
+ 0002:000001AC       ParityBitsStrings
+ 0002:000001C0       FlowControlStrings
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .3
+ 0002:0000101C       .1
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .1
+ 0002:00001040       .3
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       .4
+ 0002:00001050       .2
+ 0002:00001054       ComTerminalFont
+ 0002:00001058       .9
+ 0002:0000105C       .2
+ 0002:00001060       .31
+
+
+Line numbers for SysInit(SysInit.pas) segment .text
+
+    79 0001:00000198    88 0001:000001A0    91 0001:000001A8    94 0001:000001B0
+    97 0001:000001B8   100 0001:000001C0   103 0001:000001C8   114 0001:000001D0
+   115 0001:000001D8   262 0001:000001DC   263 0001:000001E1   270 0001:000001E4
+   271 0001:000001E5   272 0001:000001EC   276 0001:000001F0   277 0001:00000203
+   278 0001:0000020A   279 0001:0000020E   281 0001:0000021A   282 0001:00000226
+   287 0001:00000228   289 0001:00000231   290 0001:0000023B   291 0001:00000240
+   292 0001:00000250   298 0001:00000254   300 0001:0000025D   301 0001:00000266
+   302 0001:00000271   303 0001:00000275   305 0001:0000027B   309 0001:0000027C
+   311 0001:00000285   312 0001:0000028A   313 0001:00000293   314 0001:0000029E
+   400 0001:000002A0   401 0001:000002AA   405 0001:000002AC   406 0001:000002B6
+   407 0001:000002C7   408 0001:000002CD   470 0001:000002D0   471 0001:000002DB
+   472 0001:000002E2   473 0001:000002E9   474 0001:000002EE   475 0001:000002F6
+   476 0001:000002FE   477 0001:00000303   478 0001:0000030C   479 0001:00000315
+   480 0001:0000031A   481 0001:00000321   482 0001:00000325   483 0001:0000032A
+   484 0001:0000032D   515 0001:00000334   516 0001:0000033E   520 0001:00000340
+   521 0001:0000034A   791 0001:0000037C   791 0001:00000383
+
+Line numbers for CPortTypes(CPortTypes.pas) segment .text
+
+    79 0001:00000E4C    80 0001:00000E69    81 0001:00000E74    83 0001:00000E84
+    84 0001:00000EC1    85 0001:00000ED0    86 0001:00000EDC    87 0001:00000EE4
+    88 0001:00000EF6    89 0001:00000F08    90 0001:00000F1A    91 0001:00000F2C
+    92 0001:00000F3E    93 0001:00000F50    94 0001:00000F62    95 0001:00000F74
+    96 0001:00000F7C    98 0001:00000F8B    99 0001:00000FA7   101 0001:00001088
+   101 0001:0000108F
+
+Line numbers for CPortEsc(CPortEsc.pas) segment .text
+
+    92 0001:00001FB8    93 0001:00001FCA    94 0001:00001FD3    95 0001:00001FF9
+    98 0001:00001FFC    99 0001:00002007   100 0001:0000200F   101 0001:00002026
+   104 0001:0000202C   105 0001:00002046   106 0001:00002055   108 0001:0000205C
+   109 0001:0000206A   111 0001:00002090   113 0001:000020B9   123 0001:000020C0
+   124 0001:000020E0   125 0001:000020E2   127 0001:000020E8   129 0001:000020EE
+   130 0001:000020F6   133 0001:000020FC   134 0001:00002102   138 0001:00002106
+   139 0001:0000211C   140 0001:00002126   142 0001:0000212A   143 0001:0000212D
+   144 0001:00002131   147 0001:00002152   151 0001:00002158   152 0001:0000217B
+   153 0001:000021E7   154 0001:000021F8   155 0001:00002209   156 0001:0000221A
+   157 0001:0000222B   158 0001:0000223C   159 0001:0000224D   160 0001:0000225E
+   161 0001:0000226C   162 0001:0000227A   163 0001:00002288   166 0001:000022E4
+   168 0001:0000230D   172 0001:0000239C   173 0001:000023C2   174 0001:000023C4
+   175 0001:0000243F   176 0001:00002446   177 0001:0000244D   178 0001:00002454
+   179 0001:0000245B   180 0001:00002462   181 0001:00002469   182 0001:00002470
+   183 0001:00002477   185 0001:0000247B   186 0001:00002486   188 0001:0000248A
+   189 0001:000024A6   192 0001:000024AA   193 0001:000024B7   196 0001:000024BB
+   197 0001:000024BD   198 0001:000024DA   202 0001:0000251B   212 0001:00002530
+   213 0001:00002550   214 0001:00002552   216 0001:00002558   218 0001:0000255E
+   219 0001:00002566   222 0001:0000256C   223 0001:00002572   227 0001:00002576
+   228 0001:0000258C   229 0001:0000258E   230 0001:00002594   233 0001:000025A0
+   234 0001:000025A8   236 0001:000025AE   237 0001:000025B8   239 0001:000025BC
+   240 0001:000025BF   241 0001:000025C3   242 0001:000025C7   245 0001:000025E8
+   252 0001:000025F0   253 0001:0000260F   254 0001:000026B3   255 0001:000026C5
+   256 0001:000026F2   257 0001:00002704   258 0001:00002749   259 0001:0000275B
+   260 0001:0000276D   261 0001:0000277F   262 0001:00002791   263 0001:000027A3
+   264 0001:000027B5   265 0001:000027C7   266 0001:000027D9   267 0001:000027EB
+   268 0001:000027FD   269 0001:0000280F   270 0001:00002821   271 0001:00002866
+   272 0001:00002878   273 0001:0000288A   274 0001:0000289C   275 0001:000028AE
+   276 0001:000028C0   277 0001:000028D2   278 0001:000028E4   279 0001:000028F6
+   280 0001:00002905   281 0001:00002914   282 0001:00002923   283 0001:00002932
+   284 0001:00002941   285 0001:00002950   286 0001:0000295F   288 0001:0000296E
+   290 0001:00002976   291 0001:0000299E   295 0001:00002B68   296 0001:00002B86
+   297 0001:00002B91   298 0001:00002BB9   299 0001:00002BBD   300 0001:00002BC1
+   301 0001:00002BC5   302 0001:00002BC9   303 0001:00002BCD   305 0001:00002BD1
+   309 0001:00002BD5   310 0001:00002BD7   311 0001:00002BE6   312 0001:00002BE8
+   313 0001:00002BF0   314 0001:00002C08   315 0001:00002C0C   316 0001:00002C10
+   317 0001:00002C14   320 0001:00002C35   332 0001:00002C48   333 0001:00002C6C
+   334 0001:00002C71   337 0001:00002C7B   339 0001:00002C8D   340 0001:00002C9B
+   343 0001:00002CA5   344 0001:00002CBD   335 0001:00002CBE   346 0001:00002CCA
+   347 0001:00002CD0   348 0001:00002D00   353 0001:00002D08   354 0001:00002D1C
+   355 0001:00002D2B   358 0001:00002D2F   359 0001:00002D3F   360 0001:00002D4E
+   361 0001:00002D52   363 0001:00002D56   366 0001:00002D58   367 0001:00002D82
+   372 0001:00002D88   373 0001:00002D9C   374 0001:00002DAB   377 0001:00002DAF
+   378 0001:00002DBF   379 0001:00002DCE   380 0001:00002DD2   382 0001:00002DD6
+   385 0001:00002DD8   386 0001:00002E02   391 0001:00002E08   392 0001:00002E1C
+   393 0001:00002E2B   396 0001:00002E2F   397 0001:00002E3F   398 0001:00002E4E
+   399 0001:00002E52   401 0001:00002E56   404 0001:00002E58   405 0001:00002E82
+   410 0001:00002E88   411 0001:00002E9C   412 0001:00002EAB   415 0001:00002EAF
+   416 0001:00002EBF   417 0001:00002ED6   418 0001:00002EDA   419 0001:00002EDE
+   420 0001:00002EE2   422 0001:00002EE6   425 0001:00002EE8   426 0001:00002F12
+   429 0001:00002F18   430 0001:00002F2E   433 0001:00002F6A   435 0001:00002F6E
+   436 0001:00002FA0   438 0001:00002FA4   439 0001:00002FCA   441 0001:00002FE8
+   442 0001:00003010   443 0001:00003014   448 0001:00003023   451 0001:00003035
+   452 0001:00003044   453 0001:00003052   454 0001:0000307A   455 0001:00003114
+   456 0001:0000311D   457 0001:00003123   458 0001:00003129   459 0001:0000312F
+   460 0001:00003135   461 0001:0000313B   462 0001:00003147   463 0001:00003153
+   464 0001:0000315F   465 0001:00003165   466 0001:0000316B   467 0001:00003171
+   468 0001:00003177   469 0001:0000317D   470 0001:00003189   471 0001:00003195
+   473 0001:0000319B   475 0001:0000319F   477 0001:000031B7   479 0001:000031EF
+   481 0001:00003228   481 0001:0000322F
+
+Line numbers for CPortTrmSet(CPortTrmSet.pas) segment .text
+
+    60 0001:000034F0    61 0001:0000350F    63 0001:00003520    64 0001:0000353A
+    65 0001:00003554    66 0001:0000356E    67 0001:00003588    68 0001:000035A2
+    69 0001:000035BE    70 0001:000035DA    71 0001:000035FC    72 0001:0000361E
+    73 0001:0000363A    75 0001:0000364C    76 0001:00003666    77 0001:00003680
+    78 0001:0000369A    79 0001:000036B4    80 0001:000036CE    81 0001:000036E9
+    82 0001:00003704    83 0001:00003712    85 0001:00003744    87 0001:00003756
+    88 0001:00003764    90 0001:00003796    92 0001:000037A8    94 0001:000037C2
+    96 0001:000037F9   107 0001:00003800   109 0001:00003834   109 0001:0000383B
+
+Line numbers for CPortCtl(CPortCtl.pas) segment .text
+
+   617 0001:00006064   620 0001:00006068   621 0001:0000606A   625 0001:0000606C
+   628 0001:00006070   629 0001:00006072   639 0001:00006074   640 0001:0000608B
+   641 0001:00006093   642 0001:00006095   641 0001:000060AB   643 0001:000060CD
+   647 0001:000060D4   648 0001:000060D7   649 0001:000060DF   650 0001:000060E7
+   656 0001:000060EC   657 0001:00006103   658 0001:0000610B   659 0001:0000610D
+   658 0001:00006123   660 0001:00006145   666 0001:0000614C   667 0001:00006163
+   668 0001:0000616B   669 0001:0000616D   668 0001:00006183   670 0001:000061A5
+   676 0001:000061AC   677 0001:000061C3   678 0001:000061CB   679 0001:000061CD
+   678 0001:000061E3   680 0001:00006205   686 0001:0000620C   687 0001:00006223
+   688 0001:0000622B   689 0001:0000622D   688 0001:00006243   690 0001:00006265
+   694 0001:0000626C   695 0001:0000626F   696 0001:00006274   697 0001:0000629F
+   698 0001:000062A8   699 0001:000062B1   700 0001:000062BA   701 0001:000062C3
+   702 0001:000062CC   704 0001:000062D5   706 0001:000062DD   710 0001:000062E0
+   711 0001:000062E6   712 0001:00006313   713 0001:0000631F   714 0001:0000632B
+   715 0001:00006337   716 0001:00006343   717 0001:0000634F   719 0001:00006359
+   720 0001:0000635F   721 0001:00006366   726 0001:0000636C   730 0001:00006373
+   731 0001:000063A0   732 0001:000063AB   733 0001:000063B6   734 0001:000063C1
+   735 0001:000063CC   736 0001:000063DA   740 0001:000063E6   744 0001:000063E8
+   745 0001:0000640D   746 0001:00006418   747 0001:0000641A   750 0001:0000644B
+   751 0001:00006458   752 0001:00006461   756 0001:0000647E   757 0001:00006496
+   758 0001:0000649F   762 0001:000064BC   763 0001:000064D4   764 0001:000064DD
+   768 0001:000064FA   769 0001:00006512   770 0001:0000651B   774 0001:00006535
+   775 0001:00006550   776 0001:00006555   780 0001:0000656F   781 0001:0000658C
+   782 0001:00006591   785 0001:000065CB   793 0001:000065D4   794 0001:000065E9
+   795 0001:000065FB   796 0001:00006606   797 0001:00006615   798 0001:00006638
+   802 0001:0000663C   803 0001:00006647   804 0001:00006653   805 0001:00006669
+   810 0001:0000666C   811 0001:00006677   817 0001:00006678   818 0001:0000667C
+   819 0001:00006689   820 0001:00006696   825 0001:0000669C   826 0001:000066A5
+   827 0001:000066B0   829 0001:000066C0   830 0001:000066C5   831 0001:000066D4
+   833 0001:000066E0   837 0001:000066E4   838 0001:000066FA   839 0001:00006712
+   840 0001:00006736   844 0001:0000673C   845 0001:0000673F   847 0001:0000674A
+   848 0001:0000674F   850 0001:00006753   852 0001:0000675A   855 0001:00006761
+   859 0001:00006764   860 0001:0000676D   864 0001:00006770   865 0001:00006779
+   869 0001:0000677C   870 0001:00006785   873 0001:00006788   874 0001:0000678E
+   875 0001:0000679B   877 0001:000067A5   878 0001:000067BE   881 0001:000067C4
+   882 0001:000067CA   883 0001:000067DA   884 0001:000067F3   890 0001:000067F8
+   891 0001:000067FC   892 0001:00006807   893 0001:00006816   896 0001:00006822
+   897 0001:00006829   900 0001:00006838   901 0001:00006844   905 0001:00006848
+   906 0001:00006851   914 0001:00006854   915 0001:00006869   916 0001:0000687B
+   917 0001:00006886   918 0001:00006895   919 0001:000068B6   923 0001:000068BC
+   924 0001:000068C7   925 0001:000068D3   926 0001:000068E9   931 0001:000068EC
+   932 0001:000068F7   938 0001:000068F8   939 0001:000068FC   940 0001:00006909
+   941 0001:00006913   942 0001:0000691C   947 0001:00006920   948 0001:00006929
+   949 0001:00006934   951 0001:00006944   952 0001:00006949   954 0001:00006958
+   955 0001:00006961   958 0001:00006969   962 0001:00006970   963 0001:00006987
+   965 0001:00006995   966 0001:0000699A   967 0001:000069B8   969 0001:000069C4
+   970 0001:000069E8   974 0001:000069F0   975 0001:000069F3   977 0001:000069FE
+   978 0001:00006A03   980 0001:00006A07   982 0001:00006A0E   985 0001:00006A15
+   989 0001:00006A18   990 0001:00006A21   994 0001:00006A24   995 0001:00006A2D
+   999 0001:00006A30  1000 0001:00006A39  1006 0001:00006A3C  1007 0001:00006A40
+  1008 0001:00006A4B  1009 0001:00006A5A  1012 0001:00006A66  1013 0001:00006A6D
+  1016 0001:00006A79  1017 0001:00006A82  1021 0001:00006A88  1022 0001:00006A91
+  1030 0001:00006A94  1031 0001:00006AAB  1032 0001:00006AB4  1033 0001:00006AC1
+  1034 0001:00006ACD  1035 0001:00006AD9  1036 0001:00006AED  1037 0001:00006AF7
+  1038 0001:00006B0B  1039 0001:00006B14  1040 0001:00006B21  1041 0001:00006B35
+  1042 0001:00006B3E  1043 0001:00006B4B  1044 0001:00006B61  1045 0001:00006B6A
+  1046 0001:00006B94  1050 0001:00006BA0  1051 0001:00006BAB  1052 0001:00006BB6
+  1053 0001:00006BC1  1054 0001:00006BCC  1055 0001:00006BD5  1056 0001:00006BE0
+  1057 0001:00006BF7  1063 0001:00006BFC  1065 0001:00006C02  1067 0001:00006C09
+  1069 0001:00006C12  1070 0001:00006C2D  1075 0001:00006C34  1076 0001:00006C3D
+  1077 0001:00006C48  1078 0001:00006C55  1079 0001:00006C5E  1083 0001:00006C64
+  1084 0001:00006C67  1085 0001:00006C74  1086 0001:00006C81  1090 0001:00006C84
+  1091 0001:00006C89  1095 0001:00006C8C  1096 0001:00006C8D  1097 0001:00006C97
+  1098 0001:00006CA9  1102 0001:00006CAC  1103 0001:00006CAF  1104 0001:00006CCD
+  1105 0001:00006CDA  1113 0001:00006DD4  1114 0001:00006DDB  1116 0001:00006DE0
+  1117 0001:00006DFD  1119 0001:00006E15  1125 0001:00006E1C  1126 0001:00006E26
+  1127 0001:00006E2F  1128 0001:00006E60  1129 0001:00006E93  1145 0001:00006E9C
+  1147 0001:00006E9F  1149 0001:00006EA9  1150 0001:00006EAD  1151 0001:00006EBA
+  1152 0001:00006EC3  1154 0001:00006ED1  1155 0001:00006EDE  1156 0001:00006EEE
+  1159 0001:00006EF5  1163 0001:00006EF8  1164 0001:00006EFB  1165 0001:00006F0C
+  1166 0001:00006F19  1167 0001:00006F22  1168 0001:00006F29  1172 0001:00006F2C
+  1173 0001:00006F2F  1174 0001:00006F5F  1175 0001:00006F71  1176 0001:00006F83
+  1177 0001:00006F95  1178 0001:00006F99  1179 0001:00006F9D  1180 0001:00006FA1
+  1182 0001:00006FB9  1184 0001:00006FBB  1188 0001:00006FC0  1189 0001:00006FC8
+  1190 0001:00006FD1  1191 0001:00006FD7  1192 0001:00006FE4  1193 0001:00006FEB
+  1197 0001:00006FF0  1198 0001:00006FF3  1200 0001:00006FFB  1201 0001:00007003
+  1202 0001:0000700C  1204 0001:00007013  1208 0001:00007018  1209 0001:0000701E
+  1211 0001:00007028  1212 0001:0000702C  1213 0001:00007037  1214 0001:0000703F
+  1216 0001:00007043  1217 0001:0000704A  1218 0001:0000705B  1220 0001:00007073
+  1221 0001:0000707E  1223 0001:00007089  1226 0001:00007094  1228 0001:0000709D
+  1233 0001:000070A0  1234 0001:000070A9  1235 0001:000070C1  1236 0001:000070C6
+  1241 0001:000070D8  1243 0001:000070E4  1244 0001:000070EA  1245 0001:000070F8
+  1246 0001:00007100  1247 0001:00007108  1248 0001:00007110  1249 0001:00007118
+  1250 0001:00007120  1251 0001:00007128  1252 0001:00007158  1253 0001:00007164
+  1254 0001:00007170  1255 0001:0000717C  1256 0001:00007188  1257 0001:00007194
+  1258 0001:000071A0  1261 0001:000071AA  1265 0001:000071AC  1266 0001:000071B5
+  1267 0001:000071BC  1269 0001:000071C3  1271 0001:000071C5  1275 0001:000071C8
+  1276 0001:000071D1  1278 0001:000071DA  1279 0001:000071E3  1280 0001:000071EC
+  1281 0001:000071F5  1282 0001:00007204  1284 0001:00007211  1286 0001:00007218
+  1290 0001:0000721C  1291 0001:00007226  1297 0001:00007228  1298 0001:0000722B
+  1299 0001:00007236  1301 0001:0000723A  1302 0001:00007240  1303 0001:0000724A
+  1312 0001:0000724C  1313 0001:00007261  1314 0001:0000726A  1315 0001:00007284
+  1319 0001:00007288  1320 0001:00007293  1322 0001:0000729A  1323 0001:0000729F
+  1325 0001:000072A7  1326 0001:000072BE  1333 0001:000072C4  1334 0001:000072D7
+  1335 0001:000072E5  1339 0001:000072F9  1345 0001:00007304  1346 0001:00007308
+  1347 0001:00007316  1351 0001:0000732B  1359 0001:00007330  1360 0001:00007337
+  1361 0001:0000734D  1363 0001:00007355  1364 0001:0000735F  1366 0001:0000737A
+  1370 0001:00007384  1371 0001:00007389  1372 0001:000073AA  1373 0001:000073B0
+  1377 0001:000073D1  1378 0001:000073DD  1381 0001:000073E6  1383 0001:0000740E
+  1391 0001:00007414  1392 0001:0000741B  1393 0001:00007433  1395 0001:00007439
+  1396 0001:00007442  1400 0001:00007458  1401 0001:0000745D  1402 0001:0000747E
+  1403 0001:00007484  1407 0001:000074A5  1408 0001:000074B1  1411 0001:000074BA
+  1413 0001:000074E0  1420 0001:000074E8  1422 0001:000074F5  1423 0001:00007506
+  1425 0001:00007517  1428 0001:0000751F  1429 0001:0000752B  1432 0001:00007534
+  1433 0001:00007552  1440 0001:0000755C  1442 0001:00007569  1444 0001:0000758D
+  1446 0001:0000759F  1449 0001:000075A6  1450 0001:000075B2  1453 0001:000075BB
+  1454 0001:000075E3  1460 0001:000075EC  1461 0001:000075F1  1463 0001:000075F8
+  1464 0001:000075FD  1466 0001:00007605  1467 0001:00007621  1468 0001:0000763D
+  1469 0001:00007650  1470 0001:00007662  1473 0001:00007669  1474 0001:00007674
+  1471 0001:00007677  1476 0001:00007682  1481 0001:00007688  1482 0001:0000768E
+  1487 0001:00007690  1488 0001:00007696  1494 0001:00007698  1495 0001:0000769C
+  1497 0001:000076A0  1500 0001:000076AD  1496 0001:000076AE  1501 0001:000076B9
+  1502 0001:000076C4  1504 0001:000076C9  1505 0001:000076CB  1510 0001:000076D0
+  1511 0001:000076E3  1516 0001:000076E4  1517 0001:000076EF  1518 0001:000076F4
+  1519 0001:00007706  1520 0001:0000771D  1518 0001:00007721  1521 0001:00007727
+  1526 0001:00007730  1527 0001:00007736  1528 0001:00007738  1529 0001:0000774A
+  1530 0001:00007757  1528 0001:0000775A  1531 0001:0000775F  1540 0001:00007764
+  1541 0001:0000777D  1542 0001:00007786  1543 0001:0000778F  1544 0001:00007798
+  1545 0001:000077A1  1546 0001:000077AD  1547 0001:000077B9  1548 0001:000077C6
+  1549 0001:000077D0  1550 0001:000077E4  1551 0001:000077EE  1552 0001:000077F5
+  1553 0001:000077FF  1554 0001:00007809  1555 0001:0000782D  1556 0001:00007851
+  1557 0001:00007858  1558 0001:0000786C  1559 0001:00007878  1560 0001:0000789A
+  1564 0001:000078A0  1565 0001:000078AB  1566 0001:000078B4  1567 0001:000078BF
+  1568 0001:000078CA  1569 0001:000078D5  1570 0001:000078EC  1574 0001:000078F0
+  1575 0001:000078F3  1576 0001:000078FE  1577 0001:0000790F  1578 0001:00007916
+  1582 0001:00007918  1583 0001:00007919  1584 0001:00007923  1586 0001:0000792B
+  1587 0001:00007930  1589 0001:0000793C  1591 0001:00007942  1592 0001:0000794C
+  1594 0001:00007954  1595 0001:00007959  1597 0001:00007965  1599 0001:0000796B
+  1600 0001:00007974  1602 0001:000079AB  1608 0001:000079B0  1611 0001:000079C6
+  1612 0001:000079CE  1613 0001:000079F5  1620 0001:000079FC  1621 0001:00007A0A
+  1622 0001:00007A12  1624 0001:00007A20  1626 0001:00007A3B  1627 0001:00007A44
+  1629 0001:00007A51  1630 0001:00007A59  1631 0001:00007A5F  1632 0001:00007A73
+  1634 0001:00007A79  1635 0001:00007A94  1636 0001:00007AAF  1640 0001:00007AC2
+  1641 0001:00007ACC  1624 0001:00007ACF  1643 0001:00007AE3  1645 0001:00007AF3
+  1653 0001:00007AFC  1654 0001:00007B05  1655 0001:00007B0A  1662 0001:00007B0C
+  1663 0001:00007B15  1664 0001:00007B1C  1666 0001:00007B2B  1667 0001:00007B39
+  1664 0001:00007B43  1669 0001:00007B46  1670 0001:00007B4D  1678 0001:00007B54
+  1679 0001:00007B76  1680 0001:00007B83  1681 0001:00007B94  1683 0001:00007BA7
+  1684 0001:00007BB7  1686 0001:00007BBB  1688 0001:00007BC8  1690 0001:00007BE5
+  1691 0001:00007BEB  1692 0001:00007BEF  1693 0001:00007BFF  1686 0001:00007C02
+  1696 0001:00007C05  1697 0001:00007C0A  1698 0001:00007C26  1681 0001:00007C27
+  1699 0001:00007C4D  1703 0001:00007C60  1704 0001:00007C64  1706 0001:00007C7A
+  1707 0001:00007C88  1708 0001:00007C92  1709 0001:00007C9D  1710 0001:00007CA7
+  1712 0001:00007CAE  1717 0001:00007CB8  1718 0001:00007CBD  1721 0001:00007CC0
+  1722 0001:00007CC6  1723 0001:00007CD9  1724 0001:00007CE0  1725 0001:00007CE9
+  1729 0001:00007CEC  1730 0001:00007D03  1731 0001:00007D0A  1732 0001:00007D16
+  1733 0001:00007D21  1734 0001:00007D39  1735 0001:00007D45  1737 0001:00007D60
+  1739 0001:00007D6B  1740 0001:00007D8F  1743 0001:00007D98  1744 0001:00007D9B
+  1745 0001:00007DA2  1746 0001:00007DAB  1751 0001:00007DB0  1753 0001:00007DB7
+  1754 0001:00007DC0  1755 0001:00007DC4  1759 0001:00007DC8  1761 0001:00007DCE
+  1762 0001:00007DD3  1763 0001:00007DDA  1764 0001:00007DE3  1768 0001:00007DE8
+  1769 0001:00007DEB  1771 0001:00007DF2  1772 0001:00007DF9  1776 0001:00007DFC
+  1778 0001:00007E03  1779 0001:00007E1B  1780 0001:00007E25  1781 0001:00007E2E
+  1785 0001:00007E34  1786 0001:00007E37  1787 0001:00007E3E  1788 0001:00007E45
+  1793 0001:00007E48  1794 0001:00007E58  1799 0001:00007E5C  1800 0001:00007E6F
+  1808 0001:00007E70  1809 0001:00007E7C  1810 0001:00007E7E  1812 0001:00007E8B
+  1813 0001:00007E9A  1815 0001:00007EA3  1816 0001:00007EAC  1818 0001:00007EB3
+  1819 0001:00007EB8  1822 0001:00007EC3  1824 0001:00007ECA  1825 0001:00007EDB
+  1827 0001:00007EE4  1828 0001:00007EED  1830 0001:00007EF4  1831 0001:00007EF9
+  1834 0001:00007F08  1841 0001:00007F10  1842 0001:00007F16  1845 0001:00007F1F
+  1846 0001:00007F31  1848 0001:00007F4D  1849 0001:00007F54  1851 0001:00007F5B
+  1852 0001:00007F67  1853 0001:00007F6E  1854 0001:00007F7C  1856 0001:00007F83
+  1862 0001:00007F88  1863 0001:00007F92  1864 0001:00007F9E  1865 0001:00007FC4
+  1866 0001:00007FC8  1867 0001:00007FCC  1868 0001:00007FD0  1869 0001:00007FD4
+  1871 0001:00007FD8  1873 0001:00007FDA  1875 0001:00007FE3  1876 0001:00007FE7
+  1877 0001:00007FF0  1879 0001:00007FFD  1882 0001:0000800A  1883 0001:0000801C
+  1884 0001:00008029  1885 0001:00008036  1886 0001:00008043  1888 0001:0000804E
+  1892 0001:00008054  1893 0001:0000805A  1894 0001:00008063  1895 0001:0000806C
+  1898 0001:00008070  1899 0001:00008073  1900 0001:0000807A  1901 0001:00008081
+  1902 0001:00008087  1903 0001:00008092  1907 0001:00008094  1908 0001:0000809D
+  1909 0001:000080A8  1910 0001:000080B5  1911 0001:000080BE  1918 0001:000080C4
+  1919 0001:000080D7  1920 0001:000080EA  1921 0001:000080EE  1922 0001:00008101
+  1923 0001:00008105  1925 0001:00008119  1926 0001:00008127  1928 0001:00008134
+  1929 0001:0000813D  1930 0001:00008153  1931 0001:0000815A  1932 0001:0000816C
+  1926 0001:0000816D  1933 0001:00008170  1923 0001:00008173  1934 0001:00008179
+  1937 0001:00008184  1938 0001:00008187  1939 0001:0000819B  1940 0001:000081AF
+  1941 0001:000081C7  1942 0001:000081DB  1943 0001:00008205  1948 0001:00008220
+  1949 0001:00008226  1950 0001:00008234  1951 0001:00008245  1952 0001:0000824B
+  1955 0001:00008257  1957 0001:0000826A  1958 0001:00008288  1959 0001:000082B2
+  1960 0001:000082D1  1961 0001:000082FB  1963 0001:00008304  1967 0001:0000830C
+  1968 0001:0000830F  1969 0001:00008317  1970 0001:00008321  1972 0001:0000832F
+  1973 0001:00008333  1974 0001:00008349  1976 0001:00008352  1977 0001:0000836F
+  1979 0001:00008376  1983 0001:00008378  1984 0001:00008399  1985 0001:000083A7
+  1986 0001:000083CE  1993 0001:000083D4  1994 0001:00008402  1995 0001:00008412
+  1996 0001:0000841E  1997 0001:00008429  1998 0001:0000843A  1999 0001:00008440
+  2001 0001:00008466  2002 0001:0000848C  2003 0001:000084BC  2004 0001:000084CC
+  2005 0001:000084F9  2011 0001:00008508  2012 0001:0000850B  2015 0001:00008537
+  2017 0001:00008545  2018 0001:00008552  2020 0001:00008560  2021 0001:0000856B
+  2024 0001:00008582  2027 0001:00008596  2029 0001:000085A8  2032 0001:000085BC
+  2033 0001:000085CA  2035 0001:000085D7  2039 0001:000085E9  2040 0001:000085F4
+  2042 0001:00008601  2044 0001:00008613  2047 0001:00008629  2048 0001:0000863B
+  2049 0001:0000863F  2052 0001:0000864E  2060 0001:00008650  2061 0001:00008659
+  2062 0001:00008669  2063 0001:00008676  2064 0001:0000867F  2065 0001:00008688
+  2066 0001:00008691  2068 0001:00008694  2069 0001:000086A2  2070 0001:000086AE
+  2071 0001:000086B5  2073 0001:000086CC  2074 0001:000086DF  2075 0001:00008731
+  2076 0001:0000873A  2077 0001:00008746  2078 0001:00008752  2079 0001:0000875E
+  2080 0001:0000876A  2081 0001:00008776  2083 0001:00008780  2071 0001:00008781
+  2084 0001:00008788  2089 0001:00008790  2090 0001:000087B2  2092 0001:000087BD
+  2093 0001:000087C9  2094 0001:000087D8  2095 0001:000087DE  2097 0001:000087E7
+  2098 0001:000087EE  2099 0001:000087FD  2100 0001:00008806  2101 0001:00008815
+  2102 0001:0000881B  2104 0001:00008829  2105 0001:00008852  2111 0001:0000887C
+  2112 0001:0000888D  2113 0001:000088A7  2114 0001:000088C3  2115 0001:000088DE
+  2116 0001:000088FA  2117 0001:0000890E  2124 0001:00008918  2125 0001:00008928
+  2129 0001:00008945  2130 0001:00008949  2132 0001:00008954  2133 0001:0000895D
+  2134 0001:0000896D  2135 0001:00008970  2136 0001:00008997  2137 0001:0000899A
+  2138 0001:0000899D  2139 0001:000089AC  2141 0001:000089BB  2143 0001:000089BE
+  2144 0001:000089CF  2145 0001:000089DF  2147 0001:000089E3  2148 0001:000089EC
+  2149 0001:000089F8  2152 0001:000089FC  2153 0001:00008A05  2154 0001:00008A07
+  2157 0001:00008A14  2158 0001:00008A1D  2161 0001:00008A26  2162 0001:00008A3F
+  2166 0001:00008A48  2167 0001:00008A4B  2169 0001:00008A59  2170 0001:00008A6F
+  2172 0001:00008A88  2174 0001:00008A94  2175 0001:00008AAA  2177 0001:00008AC3
+  2189 0001:00008AC8  2190 0001:00008AD1  2191 0001:00008AD3  2195 0001:00008B0B
+  2196 0001:00008B28  2198 0001:00008B31  2201 0001:00008B38  2202 0001:00008B41
+  2203 0001:00008B59  2210 0001:00008B60  2211 0001:00008B63  2213 0001:00008B71
+  2214 0001:00008B86  2215 0001:00008B96  2218 0001:00008BA9  2219 0001:00008BB1
+  2222 0001:00008BBF  2228 0001:00008BC4  2229 0001:00008BC7  2231 0001:00008BD3
+  2232 0001:00008BE8  2233 0001:00008BF8  2236 0001:00008C0E  2237 0001:00008C16
+  2240 0001:00008C27  2242 0001:00008C2C  2243 0001:00008C35  2245 0001:00008C45
+  2246 0001:00008C50  2247 0001:00008C5B  2248 0001:00008C68  2249 0001:00008C72
+  2250 0001:00008C81  2252 0001:00008C8B  2253 0001:00008C97  2254 0001:00008CA1
+  2255 0001:00008CAF  2256 0001:00008CB6  2257 0001:00008CC1  2258 0001:00008CC8
+  2260 0001:00008CD5  2261 0001:00008CE0  2264 0001:00008CF4  2267 0001:00008D08
+  2268 0001:00008D10  2272 0001:00008D14  2273 0001:00008D17  2274 0001:00008D20
+  2275 0001:00008D2D  2279 0001:00008D30  2280 0001:00008D33  2281 0001:00008D3C
+  2282 0001:00008D49  2286 0001:00008D4C  2287 0001:00008D66  2290 0001:00008D6F
+  2291 0001:00008D76  2292 0001:00008D7F  2293 0001:00008D86  2294 0001:00008D9D
+  2295 0001:00008DA4  2296 0001:00008DAD  2300 0001:00008DB4  2302 0001:00008DC4
+  2304 0001:00008DD8  2305 0001:00008DE6  2307 0001:00008E0C  2311 0001:00008E14
+  2312 0001:00008E38  2314 0001:00008E51  2315 0001:00008E70  2318 0001:00008E79
+  2319 0001:00008E80  2320 0001:00008E8D  2323 0001:00008EB1  2327 0001:00008EB8
+  2328 0001:00008EDC  2329 0001:00008EF5  2330 0001:00008F31  2334 0001:00008F38
+  2335 0001:00008F5F  2336 0001:00008F61  2337 0001:00008F67  2339 0001:0000900C
+  2340 0001:00009035  2341 0001:0000905E  2342 0001:00009087  2344 0001:000090B0
+  2345 0001:000090DE  2346 0001:000090EC  2347 0001:00009108  2348 0001:00009124
+  2351 0001:0000914F  2352 0001:00009165  2356 0001:0000917C  2357 0001:00009184
+  2358 0001:00009191  2360 0001:000091A2  2361 0001:000091BA  2362 0001:000091D2
+  2363 0001:000091E2  2364 0001:000091F1  2365 0001:00009202  2368 0001:00009213
+  2369 0001:0000921B  2370 0001:00009228  2372 0001:00009237  2373 0001:00009243
+  2374 0001:0000924F  2375 0001:0000925F  2378 0001:0000926F  2379 0001:00009277
+  2380 0001:00009290  2381 0001:000092A9  2383 0001:000092B7  2384 0001:000092C4
+  2386 0001:000092CF  2388 0001:000092F5  2395 0001:00009314  2396 0001:0000931C
+  2397 0001:00009325  2398 0001:00009336  2399 0001:0000933D  2400 0001:00009344
+  2401 0001:0000934C  2402 0001:00009355  2404 0001:0000935F  2405 0001:00009367
+  2409 0001:00009370  2410 0001:00009371  2411 0001:0000937B  2412 0001:0000938D
+  2417 0001:00009390  2418 0001:00009391  2419 0001:0000939B  2420 0001:000093AD
+  2424 0001:000093B0  2425 0001:000093B1  2426 0001:000093BB  2427 0001:000093CD
+  2432 0001:000093D0  2433 0001:000093F3  2434 0001:000093FD  2435 0001:0000942E
+  2439 0001:00009434  2440 0001:00009438  2442 0001:0000943E  2443 0001:0000944A
+  2444 0001:0000945E  2447 0001:00009472  2448 0001:0000947A  2451 0001:0000948B
+  2458 0001:00009490  2461 0001:00009499  2462 0001:0000949D  2463 0001:000094A7
+  2464 0001:000094AE  2466 0001:000094B3  2467 0001:000094C5  2468 0001:000094D4
+  2467 0001:000094E9  2468 0001:000094EC  2466 0001:000094ED  2469 0001:000094F2
+  2470 0001:000094F9  2473 0001:00009504  2474 0001:00009508  2475 0001:00009511
+  2476 0001:0000951A  2477 0001:00009520  2478 0001:00009526  2483 0001:0000952C
+  2484 0001:00009535  2486 0001:00009540  2487 0001:00009549  2489 0001:00009554
+  2490 0001:0000955D  2491 0001:00009566  2493 0001:00009571  2495 0001:0000957A
+  2496 0001:00009583  2497 0001:00009586  2503 0001:00009588  2504 0001:00009591
+  2505 0001:000095BD  2506 0001:000095C8  2507 0001:000095D3  2508 0001:000095DE
+  2511 0001:000095E9  2512 0001:000095F2  2513 0001:000095F5  2514 0001:0000960D
+  2516 0001:0000962F  2519 0001:00009638  2520 0001:00009645  2524 0001:0000964C
+  2525 0001:0000964F  2526 0001:00009656  2527 0001:00009669  2528 0001:00009670
+  2533 0001:00009674  2534 0001:00009685  2539 0001:00009688  2540 0001:000096A0
+  2545 0001:000096A4  2546 0001:000096C8  2551 0001:000096CC  2552 0001:000096F0
+  2563 0001:000096F4  2564 0001:00009711  2567 0001:00009718  2568 0001:00009721
+  2569 0001:00009763  2565 0001:00009764  2571 0001:00009791  2577 0001:000097A4
+  2578 0001:000097B0  2579 0001:000097C2  2578 0001:000097D7  2580 0001:000097DA
+  2582 0001:000097E0  2583 0001:000097FD  2585 0001:00009805  2586 0001:0000980A
+  2590 0001:00009814  2591 0001:0000981E  2597 0001:00009831  2598 0001:0000983A
+  2599 0001:00009841  2600 0001:0000984A  2601 0001:00009851  2602 0001:00009878
+  2606 0001:00009884  2607 0001:00009886  2608 0001:00009890  2609 0001:00009895
+  2613 0001:00009898  2614 0001:000098A2  2615 0001:000098A9  2619 0001:000098AC
+  2621 0001:000098B4  2622 0001:000098BA  2624 0001:000098BF  2628 0001:000098C0
+  2630 0001:000098C8  2631 0001:000098CE  2633 0001:000098D3  2636 0001:000098D4
+  2637 0001:000098DA  2639 0001:000098E2  2641 0001:000098FE  2643 0001:00009909
+  2644 0001:00009910  2646 0001:0000991C  2647 0001:00009927  2650 0001:0000992E
+  2653 0001:00009934  2654 0001:0000993A  2656 0001:00009942  2658 0001:0000995E
+  2660 0001:00009969  2661 0001:00009970  2663 0001:0000997C  2664 0001:00009987
+  2667 0001:0000998E  2670 0001:00009994  2671 0001:00009997  2673 0001:0000999F
+  2674 0001:000099A5  2676 0001:000099AB  2677 0001:000099B6  2680 0001:000099BD
+  2683 0001:000099C0  2684 0001:000099C4  2686 0001:000099CC  2687 0001:000099D2
+  2689 0001:000099E1  2690 0001:000099E6  2693 0001:000099ED  2696 0001:000099F0
+  2697 0001:000099F6  2699 0001:00009A00  2700 0001:00009A04  2701 0001:00009A0F
+  2702 0001:00009A17  2704 0001:00009A1B  2705 0001:00009A22  2708 0001:00009A33
+  2712 0001:00009A38  2714 0001:00009A40  2715 0001:00009A46  2716 0001:00009A4C
+  2718 0001:00009A51  2728 0001:00009A54  2730 0001:00009AB6  2720 0001:00009AB8
+  2722 0001:00009AC1  2723 0001:00009AD2  2724 0001:00009AE1  2725 0001:00009AF0
+  2727 0001:00009AFF
+
+Line numbers for CPortSetup(CPortSetup.pas) segment .text
+
+    60 0001:00009D7C    61 0001:00009D80    63 0001:00009D90    64 0001:00009D9D
+    65 0001:00009DAA    66 0001:00009DB7    67 0001:00009DC4    68 0001:00009DD1
+    69 0001:00009DDE    70 0001:00009DE9    71 0001:00009DF4    72 0001:00009DFF
+    73 0001:00009E0A    74 0001:00009E15    75 0001:00009E20    77 0001:00009E2D
+    78 0001:00009E34    79 0001:00009E3F    80 0001:00009E4A    81 0001:00009E55
+    82 0001:00009E60    83 0001:00009E6B    84 0001:00009E76    86 0001:00009E7D
+    88 0001:00009E84   101 0001:00009E88   103 0001:00009EBC   103 0001:00009EC3
+
+Line numbers for CPort(CPort.pas) segment .text
+
+   638 0001:0000AFC8   639 0001:0000AFE1   640 0001:0000B053   641 0001:0000B064
+   642 0001:0000B075   643 0001:0000B086   644 0001:0000B097   645 0001:0000B0A8
+   646 0001:0000B0B9   647 0001:0000B0CA   648 0001:0000B0DB   649 0001:0000B0EC
+   650 0001:0000B0FD   651 0001:0000B10E   652 0001:0000B11F   653 0001:0000B130
+   654 0001:0000B141   655 0001:0000B152   656 0001:0000B160   657 0001:0000B16E
+   658 0001:0000B17C   659 0001:0000B18A   660 0001:0000B198   661 0001:0000B1A6
+   662 0001:0000B1B4   664 0001:0000B1C2   666 0001:0000B1F8   684 0001:0000B59C
+   685 0001:0000B5A1   686 0001:0000B5A3   687 0001:0000B5A9   688 0001:0000B5AC
+   689 0001:0000B5B2   690 0001:0000B5B5   691 0001:0000B5BB   692 0001:0000B5BE
+   693 0001:0000B5C4   694 0001:0000B5C9   695 0001:0000B5CF   696 0001:0000B5D2
+   697 0001:0000B5D8   698 0001:0000B5DB   699 0001:0000B5E2   700 0001:0000B5E5
+   701 0001:0000B5EB   702 0001:0000B5F0   703 0001:0000B5F6   704 0001:0000B5F9
+   705 0001:0000B600   706 0001:0000B605   709 0001:0000B608   710 0001:0000B60C
+   711 0001:0000B613   712 0001:0000B61B   713 0001:0000B626   714 0001:0000B62E
+   715 0001:0000B639   716 0001:0000B641   717 0001:0000B64C   718 0001:0000B654
+   719 0001:0000B65F   720 0001:0000B667   721 0001:0000B672   722 0001:0000B67A
+   723 0001:0000B685   724 0001:0000B68D   725 0001:0000B698   726 0001:0000B6A0
+   727 0001:0000B6AB   728 0001:0000B6B3   729 0001:0000B6BE   730 0001:0000B6C6
+   731 0001:0000B6D3   739 0001:0000B704   740 0001:0000B71D   741 0001:0000B728
+   742 0001:0000B738   744 0001:0000B73D   746 0001:0000B747   748 0001:0000B75D
+   749 0001:0000B77D   753 0001:0000B784   754 0001:0000B78F   755 0001:0000B796
+   756 0001:0000B7AD   764 0001:0000B7B0   766 0001:0000B7BC   767 0001:0000B7CA
+   768 0001:0000B7DC   769 0001:0000B7E2   772 0001:0000B7E6   773 0001:0000B7F8
+   775 0001:0000B80A   779 0001:0000B827   780 0001:0000B834   782 0001:0000B83B
+   784 0001:0000B840   785 0001:0000B84E   786 0001:0000B85C   787 0001:0000B865
+   788 0001:0000B86E   793 0001:0000B878   794 0001:0000B881   795 0001:0000B888
+   800 0001:0000B88C   803 0001:0000B89F   805 0001:0000B8AB   806 0001:0000B8B1
+   810 0001:0000B8B7   814 0001:0000B8B8   815 0001:0000B8BB   816 0001:0000B8C1
+   817 0001:0000B8D9   818 0001:0000B8DF   819 0001:0000B8F4   820 0001:0000B8FA
+   821 0001:0000B90F   822 0001:0000B915   823 0001:0000B92A   824 0001:0000B930
+   825 0001:0000B948   826 0001:0000B94E   827 0001:0000B963   828 0001:0000B969
+   829 0001:0000B97E   830 0001:0000B984   831 0001:0000B999   832 0001:0000B99F
+   833 0001:0000B9B4   834 0001:0000B9BA   835 0001:0000B9D2   839 0001:0000B9D4
+   840 0001:0000B9D7   841 0001:0000B9DD   842 0001:0000B9E5   843 0001:0000B9EB
+   844 0001:0000B9F3   845 0001:0000B9F9   846 0001:0000BA01   847 0001:0000BA07
+   848 0001:0000BA0F   849 0001:0000BA15   850 0001:0000BA1D   851 0001:0000BA23
+   852 0001:0000BA2B   853 0001:0000BA31   854 0001:0000BA39   855 0001:0000BA3F
+   856 0001:0000BA47   857 0001:0000BA4D   858 0001:0000BA55   859 0001:0000BA5B
+   860 0001:0000BA63   868 0001:0000BA68   869 0001:0000BA7A   870 0001:0000BA83
+   871 0001:0000BA8A   872 0001:0000BA91   873 0001:0000BAAF   877 0001:0000BAB4
+   878 0001:0000BABA   882 0001:0000BACB   883 0001:0000BAD3   884 0001:0000BAD9
+   885 0001:0000BADF   886 0001:0000BAE5   890 0001:0000BAEE   891 0001:0000BAF7
+   896 0001:0000BAFC   897 0001:0000BAFF   901 0001:0000BB00   902 0001:0000BB03
+   904 0001:0000BB08   906 0001:0000BB0B   907 0001:0000BB12   909 0001:0000BB1B
+   913 0001:0000BB20   914 0001:0000BB23   916 0001:0000BB28   917 0001:0000BB2B
+   918 0001:0000BB32   920 0001:0000BB3B   924 0001:0000BB40   925 0001:0000BB43
+   927 0001:0000BB48   928 0001:0000BB4B   929 0001:0000BB52   931 0001:0000BB5B
+   935 0001:0000BB60   936 0001:0000BB63   938 0001:0000BB68   939 0001:0000BB6B
+   940 0001:0000BB72   942 0001:0000BB7B   946 0001:0000BB80   947 0001:0000BB83
+   949 0001:0000BB88   950 0001:0000BB8B   951 0001:0000BB92   953 0001:0000BB9B
+   961 0001:0000BBA0   962 0001:0000BBB2   963 0001:0000BBBB   964 0001:0000BBBF
+   965 0001:0000BBDA   969 0001:0000BBE0   970 0001:0000BBE6   974 0001:0000BBF7
+   975 0001:0000BBFF   976 0001:0000BC05   977 0001:0000BC0B   978 0001:0000BC11
+   979 0001:0000BC17   980 0001:0000BC1D   981 0001:0000BC23   982 0001:0000BC29
+   983 0001:0000BC2F   987 0001:0000BC38   988 0001:0000BC41   993 0001:0000BC44
+   994 0001:0000BC47   998 0001:0000BC48   999 0001:0000BC4B  1001 0001:0000BC50
+  1002 0001:0000BC53  1003 0001:0000BC5A  1005 0001:0000BC63  1009 0001:0000BC68
+  1010 0001:0000BC6B  1012 0001:0000BC70  1013 0001:0000BC73  1014 0001:0000BC7A
+  1016 0001:0000BC83  1020 0001:0000BC88  1021 0001:0000BC8B  1023 0001:0000BC90
+  1024 0001:0000BC93  1025 0001:0000BC9A  1027 0001:0000BCA3  1031 0001:0000BCA8
+  1032 0001:0000BCAB  1034 0001:0000BCB0  1035 0001:0000BCB3  1036 0001:0000BCBA
+  1038 0001:0000BCC3  1042 0001:0000BCC8  1043 0001:0000BCCB  1045 0001:0000BCD0
+  1046 0001:0000BCD3  1047 0001:0000BCDA  1049 0001:0000BCE3  1053 0001:0000BCE8
+  1054 0001:0000BCEB  1056 0001:0000BCF0  1057 0001:0000BCF3  1058 0001:0000BCFA
+  1060 0001:0000BD03  1064 0001:0000BD08  1065 0001:0000BD0B  1067 0001:0000BD10
+  1068 0001:0000BD13  1069 0001:0000BD1A  1071 0001:0000BD23  1075 0001:0000BD28
+  1076 0001:0000BD2B  1078 0001:0000BD30  1079 0001:0000BD33  1080 0001:0000BD3A
+  1082 0001:0000BD43  1086 0001:0000BD48  1087 0001:0000BD4B  1089 0001:0000BD50
+  1090 0001:0000BD53  1091 0001:0000BD5A  1093 0001:0000BD63  1097 0001:0000BD68
+  1098 0001:0000BD6B  1100 0001:0000BD70  1101 0001:0000BD73  1102 0001:0000BD7A
+  1104 0001:0000BD83  1109 0001:0000BD88  1112 0001:0000BDA0  1114 0001:0000BDA3
+  1117 0001:0000BDBB  1119 0001:0000BDBF  1122 0001:0000BDD7  1124 0001:0000BDDB
+  1125 0001:0000BDDD  1129 0001:0000BDE0  1130 0001:0000BDE3  1132 0001:0000BDE8
+  1133 0001:0000BDEC  1134 0001:0000BDF0  1135 0001:0000BDF4  1136 0001:0000BDF8
+  1139 0001:0000BE01  1140 0001:0000BE05  1144 0001:0000BE0B  1145 0001:0000BE0F
+  1149 0001:0000BE13  1150 0001:0000BE1A  1151 0001:0000BE23  1159 0001:0000BE28
+  1160 0001:0000BE3A  1161 0001:0000BE43  1162 0001:0000BE5E  1166 0001:0000BE64
+  1167 0001:0000BE6A  1171 0001:0000BE7B  1172 0001:0000BE83  1173 0001:0000BE89
+  1174 0001:0000BE8F  1178 0001:0000BE98  1179 0001:0000BEA1  1184 0001:0000BEA4
+  1185 0001:0000BEA7  1189 0001:0000BEA8  1190 0001:0000BEAB  1192 0001:0000BEB0
+  1193 0001:0000BEB3  1194 0001:0000BEBA  1196 0001:0000BEC3  1200 0001:0000BEC8
+  1201 0001:0000BECB  1203 0001:0000BED0  1204 0001:0000BED3  1205 0001:0000BEDA
+  1207 0001:0000BEE3  1211 0001:0000BEE8  1212 0001:0000BEEB  1214 0001:0000BEF0
+  1215 0001:0000BEF3  1216 0001:0000BEFA  1218 0001:0000BF03  1222 0001:0000BF08
+  1223 0001:0000BF0B  1225 0001:0000BF10  1226 0001:0000BF13  1227 0001:0000BF1A
+  1229 0001:0000BF23  1237 0001:0000BF28  1238 0001:0000BF3A  1239 0001:0000BF43
+  1240 0001:0000BF4A  1241 0001:0000BF68  1245 0001:0000BF6C  1246 0001:0000BF72
+  1250 0001:0000BF83  1251 0001:0000BF8B  1255 0001:0000BF94  1256 0001:0000BF9D
+  1261 0001:0000BFA0  1262 0001:0000BFA3  1266 0001:0000BFA4  1267 0001:0000BFA7
+  1269 0001:0000BFAC  1270 0001:0000BFB1  1271 0001:0000BFC0  1272 0001:0000BFC3
+  1273 0001:0000BFCA  1275 0001:0000BFD3  1279 0001:0000BFD8  1280 0001:0000BFDB
+  1282 0001:0000BFE0  1283 0001:0000BFE5  1284 0001:0000BFF4  1285 0001:0000BFF7
+  1286 0001:0000BFFE  1288 0001:0000C007  1296 0001:0000C00C  1297 0001:0000C023
+  1299 0001:0000C02C  1301 0001:0000C033  1302 0001:0000C040  1303 0001:0000C04F
+  1304 0001:0000C053  1305 0001:0000C057  1306 0001:0000C05B  1307 0001:0000C062
+  1308 0001:0000C06F  1309 0001:0000C073  1310 0001:0000C077  1312 0001:0000C081
+  1313 0001:0000C088  1314 0001:0000C090  1315 0001:0000C0A1  1316 0001:0000C0AA
+  1317 0001:0000C0BB  1318 0001:0000C0C4  1319 0001:0000C0D5  1320 0001:0000C0DE
+  1321 0001:0000C0EF  1322 0001:0000C111  1326 0001:0000C130  1327 0001:0000C13B
+  1328 0001:0000C142  1329 0001:0000C14A  1330 0001:0000C152  1331 0001:0000C15A
+  1332 0001:0000C162  1333 0001:0000C16E  1334 0001:0000C181  1341 0001:0000C184
+  1342 0001:0000C19E  1344 0001:0000C1AE  1345 0001:0000C1B7  1347 0001:0000C1BE
+  1349 0001:0000C1C0  1358 0001:0000C1E1  1359 0001:0000C1E6  1360 0001:0000C204
+  1362 0001:0000C242  1367 0001:0000C270  1368 0001:0000C278  1369 0001:0000C27E
+  1372 0001:0000C280  1373 0001:0000C28A  1375 0001:0000C292  1377 0001:0000C2A4
+  1378 0001:0000C2AB  1379 0001:0000C2B9  1381 0001:0000C2D0  1384 0001:0000C2E4
+  1388 0001:0000C2EC  1390 0001:0000C2F8  1391 0001:0000C306  1392 0001:0000C314
+  1393 0001:0000C31D  1394 0001:0000C324  1395 0001:0000C331  1396 0001:0000C3AD
+  1397 0001:0000C3B7  1398 0001:0000C3C1  1399 0001:0000C3CB  1400 0001:0000C3D5
+  1401 0001:0000C3DF  1402 0001:0000C3E9  1403 0001:0000C3F3  1404 0001:0000C3FD
+  1405 0001:0000C407  1408 0001:0000C41E  1411 0001:0000C434  1412 0001:0000C44C
+  1417 0001:0000C454  1418 0001:0000C457  1423 0001:0000C458  1425 0001:0000C45E
+  1426 0001:0000C461  1427 0001:0000C467  1429 0001:0000C46C  1433 0001:0000C470
+  1435 0001:0000C47A  1437 0001:0000C494  1439 0001:0000C49C  1440 0001:0000C4A4
+  1441 0001:0000C4AB  1443 0001:0000C4B9  1446 0001:0000C4D0  1447 0001:0000C4D8
+  1448 0001:0000C4DF  1451 0001:0000C4E9  1452 0001:0000C4F9  1455 0001:0000C502
+  1459 0001:0000C50B  1463 0001:0000C51F  1464 0001:0000C52B  1465 0001:0000C540
+  1469 0001:0000C547  1471 0001:0000C54F  1475 0001:0000C55C  1477 0001:0000C55F
+  1479 0001:0000C56B  1481 0001:0000C572  1483 0001:0000C579  1485 0001:0000C57F
+  1486 0001:0000C587  1487 0001:0000C58B  1491 0001:0000C591  1497 0001:0000C599
+  1498 0001:0000C5A0  1500 0001:0000C5A4  1502 0001:0000C5AB  1529 0001:0000C5B0
+  1531 0001:0000C5B6  1534 0001:0000C5DE  1535 0001:0000C5E5  1536 0001:0000C5FA
+  1537 0001:0000C5FF  1539 0001:0000C606  1540 0001:0000C60E  1541 0001:0000C614
+  1543 0001:0000C61C  1545 0001:0000C61F  1546 0001:0000C626  1547 0001:0000C62D
+  1548 0001:0000C633  1549 0001:0000C638  1550 0001:0000C63E  1551 0001:0000C643
+  1553 0001:0000C663  1554 0001:0000C669  1555 0001:0000C671  1556 0001:0000C677
+  1557 0001:0000C67F  1558 0001:0000C685  1559 0001:0000C68A  1560 0001:0000C690
+  1563 0001:0000C698  1564 0001:0000C6AB  1565 0001:0000C6BB  1566 0001:0000C6C1
+  1568 0001:0000C6D3  1569 0001:0000C6DA  1571 0001:0000C6EA  1573 0001:0000C6F0
+  1574 0001:0000C6F5  1576 0001:0000C6FB  1577 0001:0000C703  1582 0001:0000C70A
+  1583 0001:0000C718  1585 0001:0000C734  1594 0001:0000C73C  1595 0001:0000C741
+  1598 0001:0000C744  1600 0001:0000C748  1602 0001:0000C74E  1605 0001:0000C76E
+  1606 0001:0000C77C  1607 0001:0000C78B  1608 0001:0000C79A  1609 0001:0000C7A9
+  1612 0001:0000C7B8  1613 0001:0000C7C6  1615 0001:0000C7E2  1619 0001:0000C7E8
+  1621 0001:0000C7EC  1625 0001:0000C804  1626 0001:0000C81C  1627 0001:0000C838
+  1631 0001:0000C83C  1632 0001:0000C840  1633 0001:0000C84B  1634 0001:0000C856
+  1635 0001:0000C861  1642 0001:0000C864  1643 0001:0000C86A  1644 0001:0000C870
+  1645 0001:0000C872  1648 0001:0000C874  1649 0001:0000C88B  1650 0001:0000C8A7
+  1651 0001:0000C8AB  1658 0001:0000C8B0  1659 0001:0000C8B6  1660 0001:0000C8CD
+  1661 0001:0000C8E9  1662 0001:0000C8ED  1668 0001:0000C8F4  1669 0001:0000C8F9
+  1670 0001:0000C902  1671 0001:0000C910  1672 0001:0000C92C  1674 0001:0000C932
+  1675 0001:0000C938  1676 0001:0000C941  1677 0001:0000C947  1678 0001:0000C950
+  1679 0001:0000C956  1680 0001:0000C95F  1681 0001:0000C965  1682 0001:0000C970
+  1689 0001:0000C988  1690 0001:0000C98E  1691 0001:0000C9A5  1692 0001:0000C9C1
+  1693 0001:0000C9C5  1699 0001:0000C9CC  1700 0001:0000C9D0  1701 0001:0000C9D4
+  1703 0001:0000C9DB  1705 0001:0000C9E0  1706 0001:0000C9EE  1707 0001:0000CA0A
+  1713 0001:0000CA10  1714 0001:0000CA14  1715 0001:0000CA18  1717 0001:0000CA1F
+  1719 0001:0000CA24  1720 0001:0000CA32  1721 0001:0000CA4E  1727 0001:0000CA54
+  1728 0001:0000CA58  1729 0001:0000CA5C  1731 0001:0000CA63  1733 0001:0000CA68
+  1734 0001:0000CA76  1735 0001:0000CA92  1741 0001:0000CA98  1742 0001:0000CA9C
+  1743 0001:0000CAA0  1745 0001:0000CAA7  1747 0001:0000CAAC  1748 0001:0000CABA
+  1749 0001:0000CAD6  1755 0001:0000CADC  1756 0001:0000CAE0  1757 0001:0000CAE2
+  1758 0001:0000CAE6  1759 0001:0000CAEB  1760 0001:0000CAEF  1762 0001:0000CAF2
+  1763 0001:0000CB00  1764 0001:0000CB1C  1771 0001:0000CB20  1772 0001:0000CB27
+  1773 0001:0000CB3E  1774 0001:0000CB5A  1776 0001:0000CB60  1777 0001:0000CB66
+  1778 0001:0000CB6F  1779 0001:0000CB7E  1780 0001:0000CB87  1781 0001:0000CB8D
+  1782 0001:0000CB96  1783 0001:0000CB9C  1784 0001:0000CBA5  1785 0001:0000CBAC
+  1786 0001:0000CBB5  1787 0001:0000CBBB  1788 0001:0000CBC4  1789 0001:0000CBCB
+  1790 0001:0000CBD4  1791 0001:0000CBDB  1792 0001:0000CBE6  1797 0001:0000CC10
+  1798 0001:0000CC1C  1800 0001:0000CC1F  1801 0001:0000CC22  1802 0001:0000CC29
+  1803 0001:0000CC2E  1804 0001:0000CC3A  1805 0001:0000CC46  1807 0001:0000CC49
+  1813 0001:0000CC54  1814 0001:0000CC5D  1815 0001:0000CC63  1816 0001:0000CC67
+  1817 0001:0000CC69  1819 0001:0000CC6B  1820 0001:0000CC81  1826 0001:0000CC88
+  1827 0001:0000CC92  1828 0001:0000CC94  1830 0001:0000CC9A  1831 0001:0000CCB2
+  1832 0001:0000CCB6  1833 0001:0000CCBC  1842 0001:0000CCC4  1843 0001:0000CCD7
+  1844 0001:0000CCDC  1845 0001:0000CCF2  1847 0001:0000CD01  1848 0001:0000CD1F
+  1850 0001:0000CD2C  1851 0001:0000CD31  1853 0001:0000CD4D  1854 0001:0000CD58
+  1855 0001:0000CD5B  1866 0001:0000CD64  1871 0001:0000CD73  1872 0001:0000CD7B
+  1874 0001:0000CD89  1875 0001:0000CD98  1881 0001:0000CDB2  1890 0001:0000CDC5
+  1896 0001:0000CDCC  1897 0001:0000CDD5  1898 0001:0000CDE0  1900 0001:0000CDFC
+  1901 0001:0000CDFE  1904 0001:0000CE04  1905 0001:0000CE0B  1906 0001:0000CE14
+  1908 0001:0000CE21  1909 0001:0000CE23  1910 0001:0000CE40  1912 0001:0000CE4B
+  1918 0001:0000CE50  1920 0001:0000CE5C  1922 0001:0000CE66  1923 0001:0000CE6E
+  1924 0001:0000CE7C  1925 0001:0000CE88  1927 0001:0000CEA2  1929 0001:0000CEB5
+  1938 0001:0000CED4  1939 0001:0000CEE7  1940 0001:0000CEEC  1941 0001:0000CF02
+  1943 0001:0000CF08  1945 0001:0000CF0D  1948 0001:0000CF3A  1949 0001:0000CF3E
+  1950 0001:0000CF45  1951 0001:0000CF4E  1953 0001:0000CF67  1954 0001:0000CF6D
+  1955 0001:0000CF73  1956 0001:0000CF75  1960 0001:0000CF77  1961 0001:0000CF7A
+  1967 0001:0000CF84  1972 0001:0000CF93  1973 0001:0000CF9B  1974 0001:0000CFA9
+  1975 0001:0000CFB9  1977 0001:0000CFD3  1979 0001:0000CFE6  1985 0001:0000CFEC
+  1986 0001:0000CFFB  1987 0001:0000CFFF  1988 0001:0000D009  1989 0001:0000D017
+  1990 0001:0000D02A  1992 0001:0000D043  1995 0001:0000D053  1996 0001:0000D05B
+  2002 0001:0000D064  2007 0001:0000D073  2008 0001:0000D07B  2009 0001:0000D089
+  2010 0001:0000D098  2011 0001:0000D0A5  2013 0001:0000D0BC  2015 0001:0000D0CF
+  2019 0001:0000D0D8  2020 0001:0000D0DA  2021 0001:0000D0E5  2022 0001:0000D0ED
+  2024 0001:0000D0F4  2031 0001:0000D0F8  2032 0001:0000D100  2033 0001:0000D105
+  2039 0001:0000D11B  2045 0001:0000D12A  2048 0001:0000D14B  2049 0001:0000D14F
+  2051 0001:0000D171  2053 0001:0000D177  2057 0001:0000D18A  2059 0001:0000D197
+  2063 0001:0000D1A0  2071 0001:0000D1AE  2072 0001:0000D1B1  2076 0001:0000D1B8
+  2077 0001:0000D1BB  2078 0001:0000D1C4  2079 0001:0000D1D3  2080 0001:0000D1EF
+  2086 0001:0000D1F4  2087 0001:0000D1FC  2088 0001:0000D200  2090 0001:0000D216
+  2091 0001:0000D22D  2092 0001:0000D231  2093 0001:0000D249  2094 0001:0000D267
+  2105 0001:0000D26C  2107 0001:0000D27C  2108 0001:0000D282  2110 0001:0000D298
+  2111 0001:0000D2A7  2112 0001:0000D2B9  2113 0001:0000D2BC  2115 0001:0000D2C0
+  2116 0001:0000D2C3  2119 0001:0000D2CA  2121 0001:0000D2CF  2122 0001:0000D2DD
+  2124 0001:0000D2F2  2126 0001:0000D309  2128 0001:0000D319  2130 0001:0000D329
+  2132 0001:0000D33F  2135 0001:0000D34A  2136 0001:0000D34E  2138 0001:0000D36A
+  2140 0001:0000D385  2142 0001:0000D396  2146 0001:0000D3A0  2147 0001:0000D3A6
+  2148 0001:0000D3B4  2149 0001:0000D3D0  2154 0001:0000D3D4  2155 0001:0000D3D9
+  2159 0001:0000D3DC  2160 0001:0000D3DF  2161 0001:0000D3E3  2163 0001:0000D3F1
+  2164 0001:0000D3FD  2167 0001:0000D418  2168 0001:0000D42E  2169 0001:0000D447
+  2171 0001:0000D44B  2172 0001:0000D46C  2178 0001:0000D4B0  2179 0001:0000D4B6
+  2180 0001:0000D4C8  2186 0001:0000D510  2187 0001:0000D516  2188 0001:0000D528
+  2193 0001:0000D52C  2194 0001:0000D54F  2197 0001:0000D551  2199 0001:0000D580
+  2195 0001:0000D581  2201 0001:0000D586  2202 0001:0000D58B  2204 0001:0000D58D
+  2205 0001:0000D5B1  2210 0001:0000D5B8  2211 0001:0000D5DB  2214 0001:0000D5DD
+  2216 0001:0000D60C  2212 0001:0000D60D  2218 0001:0000D612  2219 0001:0000D617
+  2221 0001:0000D619  2222 0001:0000D63D  2227 0001:0000D644  2228 0001:0000D66B
+  2230 0001:0000D677  2232 0001:0000D68A  2233 0001:0000D698  2235 0001:0000D6CD
+  2237 0001:0000D6D4  2240 0001:0000D6D6  2243 0001:0000D6DD  2244 0001:0000D703
+  2247 0001:0000D70C  2248 0001:0000D727  2249 0001:0000D72F  2251 0001:0000D73A
+  2252 0001:0000D782  2256 0001:0000D794  2257 0001:0000D7B8  2259 0001:0000D7C2
+  2260 0001:0000D7D5  2261 0001:0000D7F3  2262 0001:0000D7F9  2263 0001:0000D80C
+  2264 0001:0000D82A  2265 0001:0000D848  2266 0001:0000D869  2268 0001:0000D88C
+  2270 0001:0000D892  2271 0001:0000D8B0  2273 0001:0000D8CE  2275 0001:0000D8D4
+  2276 0001:0000D8F5  2277 0001:0000D916  2279 0001:0000D937  2281 0001:0000D93D
+  2282 0001:0000D953  2284 0001:0000D969  2286 0001:0000D96F  2287 0001:0000D985
+  2288 0001:0000D99B  2289 0001:0000D9B1  2290 0001:0000D9C7  2292 0001:0000D9DD
+  2294 0001:0000D9E7  2295 0001:0000DA08  2296 0001:0000DA29  2297 0001:0000DA4A
+  2298 0001:0000DA6B  2299 0001:0000DA8C  2300 0001:0000DAAD  2301 0001:0000DACE
+  2302 0001:0000DAEF  2303 0001:0000DB10  2305 0001:0000DB53  2309 0001:0000DE90
+  2310 0001:0000DEB3  2312 0001:0000DEBD  2313 0001:0000DECC  2314 0001:0000DEE6
+  2315 0001:0000DEEC  2316 0001:0000DEFB  2317 0001:0000DF15  2318 0001:0000DF2F
+  2319 0001:0000DF4C  2321 0001:0000DF6B  2323 0001:0000DF71  2324 0001:0000DF8B
+  2326 0001:0000DFA5  2328 0001:0000DFAB  2329 0001:0000DFC8  2330 0001:0000DFE5
+  2332 0001:0000E002  2334 0001:0000E008  2335 0001:0000E01A  2337 0001:0000E02C
+  2339 0001:0000E032  2340 0001:0000E044  2341 0001:0000E056  2342 0001:0000E068
+  2343 0001:0000E07A  2345 0001:0000E08C  2347 0001:0000E096  2348 0001:0000E0B3
+  2349 0001:0000E0D0  2350 0001:0000E0ED  2351 0001:0000E10A  2352 0001:0000E127
+  2353 0001:0000E144  2354 0001:0000E161  2355 0001:0000E17E  2356 0001:0000E19B
+  2358 0001:0000E1DA  2362 0001:0000E514  2363 0001:0000E539  2365 0001:0000E543
+  2366 0001:0000E563  2367 0001:0000E595  2368 0001:0000E59B  2369 0001:0000E5B8
+  2370 0001:0000E5EA  2371 0001:0000E61C  2372 0001:0000E652  2375 0001:0000E68A
+  2377 0001:0000E690  2378 0001:0000E6C2  2380 0001:0000E6F4  2382 0001:0000E6FE
+  2383 0001:0000E734  2384 0001:0000E76A  2386 0001:0000E7A0  2388 0001:0000E7A6
+  2389 0001:0000E7C6  2391 0001:0000E7E6  2393 0001:0000E7F0  2394 0001:0000E810
+  2395 0001:0000E830  2396 0001:0000E850  2397 0001:0000E870  2399 0001:0000E890
+  2401 0001:0000E89A  2402 0001:0000E8D0  2403 0001:0000E906  2404 0001:0000E93C
+  2405 0001:0000E972  2406 0001:0000E9A8  2407 0001:0000E9E4  2408 0001:0000EA26
+  2409 0001:0000EA68  2410 0001:0000EAAA  2412 0001:0000EB11  2416 0001:0000EE4C
+  2417 0001:0000EE70  2419 0001:0000EE7A  2420 0001:0000EE93  2421 0001:0000EEB3
+  2422 0001:0000EEB9  2423 0001:0000EECE  2424 0001:0000EEEE  2425 0001:0000EF0E
+  2426 0001:0000EF2F  2428 0001:0000EF50  2430 0001:0000EF56  2431 0001:0000EF76
+  2433 0001:0000EF96  2435 0001:0000EF9C  2436 0001:0000EFBD  2437 0001:0000EFDE
+  2439 0001:0000EFFF  2441 0001:0000F005  2442 0001:0000F01B  2444 0001:0000F031
+  2446 0001:0000F037  2447 0001:0000F04D  2448 0001:0000F063  2449 0001:0000F079
+  2450 0001:0000F08F  2452 0001:0000F0A5  2454 0001:0000F0AF  2455 0001:0000F0D0
+  2456 0001:0000F0F1  2457 0001:0000F112  2458 0001:0000F133  2459 0001:0000F154
+  2460 0001:0000F175  2461 0001:0000F196  2462 0001:0000F1B7  2463 0001:0000F1D8
+  2465 0001:0000F21B  2472 0001:0000F558  2473 0001:0000F58D  2474 0001:0000F59C
+  2476 0001:0000F5A4  2477 0001:0000F5B8  2478 0001:0000F5D2  2480 0001:0000F5E0
+  2481 0001:0000F5FA  2482 0001:0000F606  2483 0001:0000F621  2484 0001:0000F633
+  2485 0001:0000F640  2486 0001:0000F64B  2488 0001:0000F679  2495 0001:0000F6C4
+  2496 0001:0000F6EB  2497 0001:0000F6F9  2499 0001:0000F6FD  2500 0001:0000F70C
+  2501 0001:0000F71A  2502 0001:0000F72B  2504 0001:0000F743  2508 0001:0000F753
+  2509 0001:0000F765  2510 0001:0000F773  2512 0001:0000F78B  2516 0001:0000F7AA
+  2518 0001:0000F7E5  2525 0001:0000F7EC  2526 0001:0000F813  2527 0001:0000F81B
+  2528 0001:0000F829  2529 0001:0000F837  2531 0001:0000F83B  2532 0001:0000F84A
+  2533 0001:0000F858  2534 0001:0000F869  2536 0001:0000F881  2540 0001:0000F891
+  2541 0001:0000F8A3  2542 0001:0000F8B1  2544 0001:0000F8C9  2548 0001:0000F8E6
+  2551 0001:0000F905  2553 0001:0000F940  2557 0001:0000F948  2558 0001:0000F94F
+  2559 0001:0000F95E  2561 0001:0000F976  2562 0001:0000F980  2563 0001:0000F98A
+  2567 0001:0000F990  2568 0001:0000F997  2569 0001:0000F9A6  2571 0001:0000F9BE
+  2572 0001:0000F9C8  2573 0001:0000F9D2  2578 0001:0000F9D8  2579 0001:0000F9D9
+  2580 0001:0000F9E3  2581 0001:0000F9F3  2584 0001:0000F9F8  2585 0001:0000F9F9
+  2586 0001:0000FA03  2587 0001:0000FA13  2590 0001:0000FA18  2591 0001:0000FA19
+  2592 0001:0000FA23  2593 0001:0000FA33  2596 0001:0000FA38  2597 0001:0000FA39
+  2598 0001:0000FA43  2599 0001:0000FA53  2602 0001:0000FA58  2603 0001:0000FA59
+  2604 0001:0000FA60  2605 0001:0000FA6C  2608 0001:0000FA70  2609 0001:0000FA71
+  2610 0001:0000FA7B  2611 0001:0000FA8E  2614 0001:0000FA90  2615 0001:0000FA91
+  2616 0001:0000FA9B  2617 0001:0000FAAB  2620 0001:0000FAB0  2621 0001:0000FAB1
+  2622 0001:0000FABB  2623 0001:0000FACB  2626 0001:0000FAD0  2627 0001:0000FAD1
+  2628 0001:0000FADB  2629 0001:0000FAEB  2632 0001:0000FAF0  2633 0001:0000FAF1
+  2634 0001:0000FAFB  2635 0001:0000FB0D  2638 0001:0000FB10  2639 0001:0000FB11
+  2640 0001:0000FB1B  2641 0001:0000FB2D  2644 0001:0000FB30  2645 0001:0000FB31
+  2646 0001:0000FB3B  2647 0001:0000FB4D  2650 0001:0000FB50  2651 0001:0000FB55
+  2652 0001:0000FB5F  2653 0001:0000FB72  2656 0001:0000FB78  2657 0001:0000FB79
+  2658 0001:0000FB83  2659 0001:0000FB93  2662 0001:0000FB98  2663 0001:0000FB99
+  2664 0001:0000FBA3  2665 0001:0000FBB3  2670 0001:0000FBB8  2671 0001:0000FBBC
+  2673 0001:0000FBC0  2674 0001:0000FBC7  2675 0001:0000FBCE  2678 0001:0000FBD8
+  2679 0001:0000FBE3  2680 0001:0000FBEE  2681 0001:0000FBF9  2682 0001:0000FC06
+  2683 0001:0000FC13  2685 0001:0000FC20  2690 0001:0000FC24  2691 0001:0000FC28
+  2692 0001:0000FC33  2693 0001:0000FC3E  2696 0001:0000FC44  2697 0001:0000FC48
+  2698 0001:0000FC53  2699 0001:0000FC5E  2700 0001:0000FC67  2703 0001:0000FC6C
+  2705 0001:0000FC70  2706 0001:0000FC79  2707 0001:0000FC84  2710 0001:0000FC88
+  2711 0001:0000FC89  2712 0001:0000FC92  2715 0001:0000FC94  2716 0001:0000FC95
+  2717 0001:0000FC9E  2722 0001:0000FCA0  2723 0001:0000FCA4  2725 0001:0000FCB0
+  2726 0001:0000FCBB  2727 0001:0000FCC8  2732 0001:0000FCCC  2733 0001:0000FCD0
+  2735 0001:0000FCDC  2736 0001:0000FCE7  2737 0001:0000FCF4  2742 0001:0000FCF8
+  2743 0001:0000FCFC  2745 0001:0000FD08  2746 0001:0000FD13  2747 0001:0000FD20
+  2752 0001:0000FD24  2753 0001:0000FD28  2754 0001:0000FD31  2755 0001:0000FD3A
+  2756 0001:0000FD47  2759 0001:0000FD50  2760 0001:0000FD54  2761 0001:0000FD5D
+  2762 0001:0000FD68  2765 0001:0000FD6C  2766 0001:0000FD6D  2767 0001:0000FD76
+  2775 0001:0000FD78  2776 0001:0000FD7F  2777 0001:0000FD8C  2779 0001:0000FD9F
+  2780 0001:0000FDB6  2790 0001:0000FDBC  2791 0001:0000FDC4  2793 0001:0000FDC9
+  2795 0001:0000FDE9  2796 0001:0000FDED  2798 0001:0000FDFB  2800 0001:0000FE14
+  2801 0001:0000FE27  2804 0001:0000FE2E  2808 0001:0000FE34  2809 0001:0000FE38
+  2812 0001:0000FE45  2814 0001:0000FE5B  2798 0001:0000FE5E  2815 0001:0000FE61
+  2817 0001:0000FE73  2818 0001:0000FE77  2821 0001:0000FE91  2823 0001:0000FE97
+  2825 0001:0000FE9F  2829 0001:0000FEAF  2831 0001:0000FEB8  2832 0001:0000FEC2
+  2834 0001:0000FECB  2835 0001:0000FED6  2836 0001:0000FEDC  2837 0001:0000FEE8
+  2838 0001:0000FEEF  2839 0001:0000FEF5  2840 0001:0000FF04  2843 0001:0000FF0C
+  2844 0001:0000FF10  2845 0001:0000FF19  2846 0001:0000FF24  2849 0001:0000FF28
+  2850 0001:0000FF2C  2851 0001:0000FF37  2852 0001:0000FF40  2853 0001:0000FF4B
+  2860 0001:0000FF50  2861 0001:0000FF56  2863 0001:0000FF58  2864 0001:0000FF62
+  2866 0001:0000FF6C  2867 0001:0000FF76  2868 0001:0000FF7D  2869 0001:0000FF7F
+  2864 0001:0000FF80  2870 0001:0000FF85  2877 0001:0000FF8C  2878 0001:0000FF9B
+  2879 0001:0000FFA5  2881 0001:0000FFB5  2882 0001:0000FFC1  2883 0001:0000FFC8
+  2884 0001:0000FFDB  2879 0001:0000FFDF  2885 0001:0000FFE2  2893 0001:0000FFEC
+  2894 0001:0000FFF7  2895 0001:00010001  2897 0001:0001000B  2898 0001:00010015
+  2899 0001:0001001F  2900 0001:00010032  2901 0001:00010042  2902 0001:00010052
+  2904 0001:00010060  2905 0001:00010068  2906 0001:00010072  2895 0001:00010073
+  2907 0001:00010076  2915 0001:00010080  2916 0001:0001008F  2918 0001:0001009D
+  2920 0001:000100AB  2921 0001:000100B5  2922 0001:000100BF  2923 0001:000100F0
+  2924 0001:00010100  2925 0001:00010110  2926 0001:00010120  2927 0001:00010130
+  2928 0001:00010140  2931 0001:0001014E  2932 0001:00010156  2933 0001:00010164
+  2918 0001:00010165  2934 0001:0001016C  2939 0001:00010174  2941 0001:00010180
+  2942 0001:00010185  2943 0001:00010189  2945 0001:00010190  2948 0001:00010196
+  2949 0001:00010199  2953 0001:0001019C  2954 0001:0001019F  2956 0001:000101A4
+  2958 0001:000101A7  2960 0001:000101B2  2964 0001:000101B4  2965 0001:000101B7
+  2967 0001:000101BC  2968 0001:000101BF  2970 0001:000101CA  2974 0001:000101CC
+  2975 0001:000101CF  2977 0001:000101D4  2978 0001:000101D7  2980 0001:000101E2
+  2984 0001:000101E4  2985 0001:000101E7  2987 0001:000101EC  2988 0001:000101EF
+  2990 0001:000101FA  2994 0001:000101FC  2995 0001:000101FF  2997 0001:00010204
+  2998 0001:00010207  3000 0001:00010212  3004 0001:00010214  3007 0001:0001021A
+  3009 0001:00010226  3010 0001:00010230  3013 0001:00010242  3014 0001:00010249
+  3017 0001:00010250  3021 0001:00010254  3022 0001:00010257  3024 0001:0001025C
+  3025 0001:0001025F  3027 0001:0001026A  3031 0001:0001026C  3032 0001:0001026F
+  3034 0001:00010274  3037 0001:00010286  3039 0001:0001029E  3041 0001:000102A1
+  3045 0001:000102A4  3046 0001:000102A7  3047 0001:000102AD  3048 0001:000102C3
+  3049 0001:000102C6  3053 0001:000102C8  3054 0001:000102CB  3056 0001:000102D0
+  3059 0001:000102E2  3061 0001:000102FA  3063 0001:000102FD  3068 0001:00010300
+  3069 0001:00010311  3073 0001:00010314  3074 0001:00010317  3075 0001:0001031F
+  3076 0001:0001032A  3080 0001:0001032C  3081 0001:0001032F  3082 0001:00010337
+  3083 0001:00010342  3087 0001:00010344  3088 0001:00010347  3089 0001:0001034F
+  3090 0001:0001035A  3094 0001:0001035C  3095 0001:0001035F  3096 0001:00010367
+  3097 0001:00010372  3105 0001:00010374  3106 0001:0001038B  3107 0001:00010394
+  3108 0001:000103A5  3109 0001:000103AF  3110 0001:000103CF  3114 0001:000103D4
+  3115 0001:000103DF  3116 0001:000103E8  3117 0001:000103F0  3118 0001:00010407
+  3122 0001:0001040C  3123 0001:00010412  3125 0001:0001041D  3126 0001:00010427
+  3129 0001:00010431  3130 0001:0001043E  3135 0001:00010444  3136 0001:0001044D
+  3137 0001:00010458  3138 0001:00010462  3139 0001:0001046B  3143 0001:00010470
+  3144 0001:00010471  3145 0001:00010478  3146 0001:00010484  3150 0001:00010488
+  3151 0001:00010489  3152 0001:00010490  3153 0001:0001049C  3158 0001:000104A0
+  3159 0001:000104A1  3160 0001:000104A8  3161 0001:000104B5  3165 0001:000104B8
+  3166 0001:000104B9  3167 0001:000104C0  3168 0001:000104CD  3174 0001:000104D0
+  3175 0001:000104EF  3177 0001:000104F9  3178 0001:00010504  3180 0001:0001050E
+  3181 0001:00010537  3183 0001:0001054F  3184 0001:00010585  3185 0001:000105BF
+  3189 0001:000105C8  3190 0001:000105CE  3191 0001:000105D4  3193 0001:000105E0
+  3194 0001:000105E9  3202 0001:000105EC  3203 0001:00010603  3204 0001:0001060D
+  3206 0001:00010612  3207 0001:0001062C  3208 0001:00010659  3210 0001:00010688
+  3215 0001:00010690  3216 0001:000106AD  3217 0001:000106C2  3218 0001:000106E3
+  3219 0001:000106ED  3220 0001:00010718  3225 0001:00010720  3227 0001:00010738
+  3228 0001:0001073F  3229 0001:0001075A  3230 0001:00010760  3231 0001:0001076D
+  3233 0001:00010773  3235 0001:00010785  3236 0001:000107C3  3237 0001:000107C9
+  3240 0001:000107D8  3242 0001:00010804  3247 0001:0001080C  3249 0001:00010825
+  3250 0001:0001082C  3251 0001:00010847  3254 0001:0001084D  3255 0001:00010850
+  3258 0001:0001085F  3260 0001:00010869  3261 0001:00010879  3264 0001:0001088D
+  3265 0001:00010897  3269 0001:000108A5  3270 0001:000108B5  3272 0001:00010914
+  3275 0001:0001091A  3276 0001:00010930  3280 0001:0001093A  3281 0001:00010946
+  3282 0001:00010974  3285 0001:0001097C  3286 0001:00010980  3287 0001:000109A9
+  3289 0001:000109AC  3290 0001:000109B3  3291 0001:000109C1  3292 0001:000109CA
+  3293 0001:000109D1  3295 0001:000109DA  3296 0001:000109E1  3297 0001:000109EA
+  3300 0001:000109FF  3301 0001:00010A0A  3303 0001:00010A1A  3307 0001:00010A20
+  3308 0001:00010A23  3310 0001:00010A42  3317 0001:00010A44  3318 0001:00010A61
+  3319 0001:00010A6B  3321 0001:00010A7E  3322 0001:00010AA5  3326 0001:00010AB0
+  3327 0001:00010AB8  3329 0001:00010AC1  3330 0001:00010ACF  3332 0001:00010AEE
+  3333 0001:00010AF9  3336 0001:00010B08  3340 0001:00010B0C  3341 0001:00010B12
+  3343 0001:00010B19  3344 0001:00010B1D  3345 0001:00010B25  3346 0001:00010B2A
+  3348 0001:00010B2E  3349 0001:00010B35  3352 0001:00010B40  3357 0001:00010B44
+  3359 0001:00010B49  3360 0001:00010B4C  3361 0001:00010B52  3363 0001:00010B57
+  3368 0001:00010B58  3370 0001:00010B5D  3371 0001:00010B60  3372 0001:00010B66
+  3374 0001:00010B6B  3378 0001:00010B6C  3379 0001:00010B72  3381 0001:00010B7E
+  3382 0001:00010B88  3383 0001:00010B8E  3385 0001:00010B95  3389 0001:00010B98
+  3390 0001:00010B9E  3392 0001:00010BAA  3393 0001:00010BB4  3394 0001:00010BBA
+  3396 0001:00010BC1  3404 0001:00010BC4  3405 0001:00010BD9  3406 0001:00010BE2
+  3407 0001:00010BFC  3411 0001:00010C00  3412 0001:00010C01  3413 0001:00010C0D
+  3417 0001:00010C10  3418 0001:00010C11  3419 0001:00010C1B  3424 0001:00010C20
+  3425 0001:00010C22  3433 0001:00010C24  3434 0001:00010C5C  3435 0001:00010C5F
+  3437 0001:00010C65  3438 0001:00010CD1  3442 0001:00010D08  3443 0001:00010D45
+  3444 0001:00010D48  3445 0001:00010DB3  3448 0001:00010DD0  3449 0001:00010DE2
+  3450 0001:00010DEB  3451 0001:00010E06  3459 0001:00010E0C  3460 0001:00010E0F
+  3461 0001:00010E1B  3463 0001:00010E1F  3464 0001:00010E2D  3465 0001:00010E3D
+  3466 0001:00010E42  3468 0001:00010E47  3472 0001:00010E4C  3473 0001:00010E50
+  3475 0001:00010E52  3476 0001:00010E5B  3477 0001:00010E62  3479 0001:00010E67
+  3480 0001:00010E73  3481 0001:00010E77  3490 0001:00010E7C  3491 0001:00010E9D
+  3498 0001:00010EB9  3499 0001:00010EBD  3501 0001:00010ED6  3502 0001:00010EE5
+  3503 0001:00010EF3  3505 0001:00010EF5  3506 0001:00010EFC  3507 0001:00010F03
+  3508 0001:00010F0E  3509 0001:00010F19  3523 0001:00010F45  3525 0001:00010F49
+  3526 0001:00010F54  3527 0001:00010F5F  3530 0001:00010F62  3531 0001:00010F6A
+  3533 0001:00010F83  3535 0001:00010F8B  3536 0001:00010F96  3538 0001:00010FAD
+  3539 0001:00010FB6  3542 0001:00010FE8  3548 0001:00011028  3549 0001:0001104B
+  3552 0001:0001104D  3554 0001:0001107C  3550 0001:0001107D  3556 0001:00011082
+  3557 0001:00011087  3559 0001:00011089  3560 0001:000110AD  3566 0001:000110B4
+  3567 0001:000110D7  3570 0001:000110D9  3572 0001:00011108  3568 0001:00011109
+  3574 0001:0001110E  3575 0001:00011113  3577 0001:00011115  3578 0001:00011139
+  3584 0001:00011140  3585 0001:00011163  3588 0001:00011165  3590 0001:00011194
+  3586 0001:00011195  3592 0001:0001119A  3593 0001:0001119F  3595 0001:000111A1
+  3596 0001:000111C5  3602 0001:000111CC  3603 0001:000111EF  3606 0001:000111F1
+  3608 0001:00011220  3604 0001:00011221  3610 0001:00011226  3611 0001:0001122B
+  3613 0001:0001122D  3614 0001:00011251  3620 0001:00011258  3621 0001:0001127B
+  3624 0001:0001127D  3626 0001:000112AC  3622 0001:000112AD  3628 0001:000112B2
+  3629 0001:000112B7  3631 0001:000112B9  3632 0001:000112DD  3640 0001:000113D8
+  3641 0001:000113DE  3642 0001:000113F0  3651 0001:000113F4  3652 0001:000113FE
+  3659 0001:00011424  3660 0001:0001142A  3661 0001:0001143C  3667 0001:00011470
+  3668 0001:00011476  3669 0001:00011488  3676 0001:000114D8  3677 0001:000114DE
+  3678 0001:000114F0  3685 0001:0001153C  3686 0001:00011542  3687 0001:00011554
+  3719 0001:00011558  3720 0001:00011562  3721 0001:0001156B  3723 0001:0001157A
+  3724 0001:0001157C  3725 0001:0001158B  3727 0001:0001158F  3731 0001:00011594
+  3732 0001:0001159A  3733 0001:000115A0  3737 0001:0001166C  3737 0001:00011673
+
+Line numbers for CPortLib6(E:\Develop\PacksPL\Source\firmata\cportu\source\CPortLib6.dpk) segment .text
+
+    39 0001:00011844
+
+Bound resource files
+
+CPortTrmSet.DFM
+CPortImg.res
+CPortSetup.DFM
+CPortLib6.res
+CPortLib6.drf
+
+
+Program entry point at 0001:00011844

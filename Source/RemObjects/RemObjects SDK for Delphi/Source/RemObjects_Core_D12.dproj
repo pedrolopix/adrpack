@@ -1,0 +1,175 @@
+﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+		<PropertyGroup>
+			<ProjectGuid>{698068b8-4884-426d-a991-66d8c3907ce0}</ProjectGuid>
+			<MainSource>RemObjects_Core_D12.dpk</MainSource>
+			<Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+			<Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
+			<DCC_DependencyCheckOutputName>..\Dcu\D12\RemObjects_Core_D12.bpl</DCC_DependencyCheckOutputName>
+			<ProjectVersion>11.1</ProjectVersion>
+			<Config Condition="'$(Config)'==''">Base</Config>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+			<Base>true</Base>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Base)'!=''">
+			<DCC_SymbolReferenceInfo>1</DCC_SymbolReferenceInfo>
+			<DCC_IMPLICIT_STRING_CAST>error</DCC_IMPLICIT_STRING_CAST>
+			<DCC_IMPLICIT_STRING_CAST_LOSS>error</DCC_IMPLICIT_STRING_CAST_LOSS>
+			<DCC_EXPLICIT_STRING_CAST_LOSS>error</DCC_EXPLICIT_STRING_CAST_LOSS>
+			<DCC_EXPLICIT_STRING_CAST>error</DCC_EXPLICIT_STRING_CAST>
+			<DCC_CVT_ACHAR_TO_WCHAR>error</DCC_CVT_ACHAR_TO_WCHAR>
+			<DCC_CVT_WCHAR_TO_ACHAR>error</DCC_CVT_WCHAR_TO_ACHAR>
+			<DCC_CVT_WIDENING_STRING_LOST>error</DCC_CVT_WIDENING_STRING_LOST>
+			<DCC_CVT_NARROWING_STRING_LOST>error</DCC_CVT_NARROWING_STRING_LOST>
+			<GenDll>true</GenDll>
+			<DCC_DcpOutput>..\Dcu\D12</DCC_DcpOutput>
+			<DCC_OutputNeverBuildDcps>true</DCC_OutputNeverBuildDcps>
+			<DCC_DcuOutput>..\Dcu\D12</DCC_DcuOutput>
+			<GenPackage>true</GenPackage>
+			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+			<DesignOnlyPackage>true</DesignOnlyPackage>
+			<DCC_ImageBase>00400000</DCC_ImageBase>
+			<DCC_DependencyCheckOutputName>..\Dcu\D12\RemObjects_Core_D12.bpl</DCC_DependencyCheckOutputName>
+			<DCC_UnitSearchPath>..\Dcu\D12;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+			<DCC_Description>RemObjects SDK - Core Library</DCC_Description>
+			<DCC_Define>DESIGNTIME;$(DCC_Define)</DCC_Define>
+			<DCC_BplOutput>..\Dcu\D12</DCC_BplOutput>
+		</PropertyGroup>
+		<ItemGroup>
+			<DelphiCompile Include="RemObjects_Core_D12.dpk">
+				<MainSource>MainSource</MainSource>
+			</DelphiCompile>
+			<None Include="RemObjects.inc">
+				<ContainerId>File</ContainerId>
+			</None>
+			<DCCReference Include="rtl.dcp"/>
+			<DCCReference Include="vcl.dcp"/>
+			<DCCReference Include="dbrtl.dcp"/>
+			<DCCReference Include="uROWinMessageChannel.pas"/>
+			<DCCReference Include="uROWinMessageServer.pas"/>
+			<DCCReference Include="uROWinInetHttpChannel.pas"/>
+			<DCCReference Include="Zlib\uROZLib.pas"/>
+			<DCCReference Include="RODEC\uRORng.pas"/>
+			<DCCReference Include="RODEC\uROCipher1.pas"/>
+			<DCCReference Include="RODEC\uROCipher.pas"/>
+			<DCCReference Include="RODEC\uROCiphers.pas"/>
+			<DCCReference Include="RODEC\uRODECConst.pas"/>
+			<DCCReference Include="RODEC\uRODECUtil.pas"/>
+			<DCCReference Include="RODEC\uROHash.pas"/>
+			<DCCReference Include="RODEC\uROHCMngr.pas"/>
+			<DCCReference Include="RODEC\uRORFC2289.pas"/>
+			<DCCReference Include="uRODLLChannel.pas"/>
+			<DCCReference Include="uRODLLHelpers.pas"/>
+			<DCCReference Include="uROMSXMLImpl.pas"/>
+			<DCCReference Include="uROMSXML2_TLB.pas"/>
+			<DCCReference Include="uROEncryption.pas"/>
+			<DCCReference Include="CodeGen\uRODLToXML.pas"/>
+			<DCCReference Include="CodeGen\uRODLToWSDL.pas"/>
+			<DCCReference Include="uROSOAPMessage.pas"/>
+			<DCCReference Include="uROBinMessage.pas"/>
+			<DCCReference Include="uRODL.pas"/>
+			<DCCReference Include="uROServerIntf.pas"/>
+			<DCCReference Include="uROClient.pas"/>
+			<DCCReference Include="uROClientIntf.pas"/>
+			<DCCReference Include="uRORes.pas"/>
+			<DCCReference Include="uROServer.pas"/>
+			<DCCReference Include="uROUnicodeConv.pas"/>
+			<DCCReference Include="uROXDOM_2_3.pas"/>
+			<DCCReference Include="uROTypes.pas"/>
+			<DCCReference Include="RemObjects_Core_Reg.pas"/>
+			<DCCReference Include="uROSerializer.pas"/>
+			<DCCReference Include="uROStreamSerializer.pas"/>
+			<DCCReference Include="uROXMLSerializer.pas"/>
+			<DCCReference Include="uROHTTPTools.pas"/>
+			<DCCReference Include="uROIdeOnly.pas"/>
+			<DCCReference Include="uROHTTPDispatch.pas"/>
+			<DCCReference Include="uROPoweredByRemObjectsButton.pas"/>
+			<DCCReference Include="uROCompression.pas"/>
+			<DCCReference Include="uROXMLIntf.pas"/>
+			<DCCReference Include="uROOpenXMLImpl.pas"/>
+			<DCCReference Include="uROClasses.pas"/>
+			<DCCReference Include="uROClassFactories.pas"/>
+			<DCCReference Include="uRORemoteDataModule.pas"/>
+			<DCCReference Include="uROAsync.pas"/>
+			<DCCReference Include="uROThread.pas"/>
+			<DCCReference Include="uROSessions.pas"/>
+			<DCCReference Include="uRORemoteService.pas"/>
+			<DCCReference Include="uROBinaryHelpers.pas"/>
+			<DCCReference Include="uROPleaseWaitForm.pas">
+				<Form>PleaseWaitForm</Form>
+			</DCCReference>
+			<DCCReference Include="uRONamedPipeServer.pas"/>
+			<DCCReference Include="uRONamedPipeChannel.pas"/>
+			<DCCReference Include="uRODBSessionManager.pas"/>
+			<DCCReference Include="uRODynamicRequest.pas"/>
+			<DCCReference Include="uROEventRepository.pas"/>
+			<DCCReference Include="uROMasterServerEventRepository.pas"/>
+			<DCCReference Include="ROMasterServerLibrary_Intf.pas"/>
+			<DCCReference Include="uROMasterServerSessionManager.pas"/>
+			<DCCReference Include="uROPostMessage.pas"/>
+			<DCCReference Include="uROComboService.pas"/>
+			<DCCReference Include="uROLocalChannel.pas"/>
+			<DCCReference Include="uROLocalServer.pas"/>
+			<DCCReference Include="uROHtmlServerInfo.pas"/>
+			<DCCReference Include="uROXmlRpcMessage.pas"/>
+			<DCCReference Include="uROThreadPool.pas"/>
+			<DCCReference Include="uIPHttpHeaders.pas"/>
+			<DCCReference Include="uROBaseSuperHttpServer.pas"/>
+			<DCCReference Include="uROBaseSuperHttpChannel.pas"/>
+			<DCCReference Include="uROServerMultiMessage.pas"/>
+			<DCCReference Include="uROAsyncSCHelpers.pas"/>
+			<DCCReference Include="uROAsyncSuperTcpServer.pas"/>
+			<DCCReference Include="uROEncryptionEnvelope.pas"/>
+			<DCCReference Include="uRODBEventRepository.pas"/>
+			<DCCReference Include="uROJSONMessage.pas"/>
+			<BuildConfiguration Include="Base">
+				<Key>Base</Key>
+			</BuildConfiguration>
+		</ItemGroup>
+		<Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+		<ProjectExtensions>
+			<Borland.Personality>Delphi.Personality.12</Borland.Personality>
+			<Borland.ProjectType>Package</Borland.ProjectType>
+			<BorlandProject>
+				<Delphi.Personality>
+					<Parameters>
+						<Parameters Name="UseLauncher">False</Parameters>
+						<Parameters Name="LoadAllSymbols">True</Parameters>
+						<Parameters Name="LoadUnspecifiedSymbols">False</Parameters>
+					</Parameters>
+					<VersionInfo>
+						<VersionInfo Name="IncludeVerInfo">True</VersionInfo>
+						<VersionInfo Name="AutoIncBuild">False</VersionInfo>
+						<VersionInfo Name="MajorVer">4</VersionInfo>
+						<VersionInfo Name="MinorVer">0</VersionInfo>
+						<VersionInfo Name="Release">0</VersionInfo>
+						<VersionInfo Name="Build">404</VersionInfo>
+						<VersionInfo Name="Debug">False</VersionInfo>
+						<VersionInfo Name="PreRelease">False</VersionInfo>
+						<VersionInfo Name="Special">False</VersionInfo>
+						<VersionInfo Name="Private">False</VersionInfo>
+						<VersionInfo Name="DLL">False</VersionInfo>
+						<VersionInfo Name="Locale">1033</VersionInfo>
+						<VersionInfo Name="CodePage">1252</VersionInfo>
+					</VersionInfo>
+					<VersionInfoKeys>
+						<VersionInfoKeys Name="CompanyName">RemObjects Software</VersionInfoKeys>
+						<VersionInfoKeys Name="FileDescription"/>
+						<VersionInfoKeys Name="FileVersion">4.0.0.404</VersionInfoKeys>
+						<VersionInfoKeys Name="InternalName"/>
+						<VersionInfoKeys Name="LegalCopyright"/>
+						<VersionInfoKeys Name="LegalTrademarks"/>
+						<VersionInfoKeys Name="OriginalFilename"/>
+						<VersionInfoKeys Name="ProductName">RemObjects SDK</VersionInfoKeys>
+						<VersionInfoKeys Name="ProductVersion">1.0.0.0</VersionInfoKeys>
+					</VersionInfoKeys>
+					<Source>
+						<Source Name="MainSource">RemObjects_Core_D12.dpk</Source>
+					</Source>
+					<Excluded_Packages/>
+				</Delphi.Personality>
+			</BorlandProject>
+			<ProjectFileVersion>12</ProjectFileVersion>
+		</ProjectExtensions>
+	</Project>

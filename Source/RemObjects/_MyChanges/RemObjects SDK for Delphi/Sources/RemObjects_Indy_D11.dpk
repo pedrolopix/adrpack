@@ -1,0 +1,64 @@
+package RemObjects_Indy_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - Indy Library'}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE DESIGNTIME}
+{%File 'RemObjects.inc'}
+
+requires
+  rtl,
+  IndyCore,
+  IndySystem,
+  IndyProtocols,
+  vcl,
+  vclx,
+  RemObjects_Core_D11;
+
+contains
+//  RemObjects_Indy_Reg in 'RemObjects_Indy_Reg.pas',
+  uROIndyHTTPChannel in 'uROIndyHTTPChannel.pas',
+  uROIndyTCPChannel in 'uROIndyTCPChannel.pas',
+  uROIndyTCPServer in 'uROIndyTCPServer.pas',
+  uROIndyHTTPServer in 'uROIndyHTTPServer.pas',
+  uROIndyUDPServer in 'uROIndyUDPServer.pas',
+  uROIndyUDPChannel in 'uROIndyUDPChannel.pas',
+  uROBroadcastServer in 'uROBroadcastServer.pas',
+  uROBroadcastChannel in 'uROBroadcastChannel.pas',
+  uROStreamUtils in 'uROStreamUtils.pas',
+  uROIndyEmailChannel in 'uROIndyEmailChannel.pas',
+  uROIndyEmailServer in 'uROIndyEmailServer.pas',
+  uROIndyEmail in 'uROIndyEmail.pas',
+  uRODiscovery in 'uRODiscovery.pas',
+  uRODiscoveryService_Impl in 'uRODiscoveryService_Impl.pas',
+  uRODiscovery_Async in 'uRODiscovery_Async.pas',
+  uRODiscovery_Intf in 'uRODiscovery_Intf.pas',
+  uRODiscovery_Invk in 'uRODiscovery_Invk.pas',
+  uROAsyncResponseStorage in 'uROAsyncResponseStorage.pas',
+  uROSuperTCPServer in 'uROSuperTCPServer.pas',
+  uROSuperTCPChannel in 'uROSuperTCPChannel.pas',
+  uROSCHelpers in 'uROSCHelpers.pas';
+
+end.

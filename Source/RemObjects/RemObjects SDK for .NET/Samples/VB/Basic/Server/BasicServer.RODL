@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="BasicLibrary" UID="{7A252FE4-C538-4DE5-B4B8-A77D5BA4815C}" Version="3.0">
+<Services>
+<Service Name="BasicService" UID="{8C6C9F89-DDBC-4788-B753-A455105EF09C}">
+<Interfaces>
+<Interface Name="Default" UID="{6842EE28-65FE-4893-9BDC-72B1A4945DF9}">
+<Documentation><![CDATA[Service BasicService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation><Operations>
+<Operation Name="Sum" UID="{DA99A1C8-B2AF-4C86-997A-82828206BE27}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{D0926700-3D02-441D-B99F-0163F94EEC64}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="EchoTypes" UID="{9A00B72F-3351-4736-BB86-59566454A80B}">
+<Parameters>
+<Parameter Name="inString" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="inInteger" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="inBoolean" DataType="Boolean" Flag="In" >
+</Parameter>
+<Parameter Name="inDateTime" DataType="DateTime" Flag="In" >
+</Parameter>
+<Parameter Name="inDouble" DataType="Double" Flag="In" >
+</Parameter>
+<Parameter Name="inWidestring" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="inBinary" DataType="Binary" Flag="In" >
+</Parameter>
+<Parameter Name="outString" DataType="String" Flag="Out" >
+</Parameter>
+<Parameter Name="outInteger" DataType="Integer" Flag="Out" >
+</Parameter>
+<Parameter Name="outBoolean" DataType="Boolean" Flag="Out" >
+</Parameter>
+<Parameter Name="outDateTime" DataType="DateTime" Flag="Out" >
+</Parameter>
+<Parameter Name="outDouble" DataType="Double" Flag="Out" >
+</Parameter>
+<Parameter Name="outWidestring" DataType="Widestring" Flag="Out" >
+</Parameter>
+<Parameter Name="outBinary" DataType="Binary" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

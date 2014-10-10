@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{3C68344C-8F58-4405-928F-3A75A835E628}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="Modular_Client.exe">Client\Modular_Client.bdsproj</Projects>
+      <Projects Name="DateTimeLibrary.dll">DateTimeLibrary\DateTimeLibrary.bdsproj</Projects>
+      <Projects Name="MathLibrary.dll">MathLibrary\MathLibrary.bdsproj</Projects>
+      <Projects Name="TextLibrary.dll">TextLibrary\TextLibrary.bdsproj</Projects>
+      <Projects Name="Modular_Server.exe">Server\Modular_Server.bdsproj</Projects>
+      <Projects Name="Targets">Modular_Client.exe DateTimeLibrary.dll MathLibrary.dll TextLibrary.dll Modular_Server.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>  <StarTeamAssociation></StarTeamAssociation>
+  <StarTeamNonRelativeFiles></StarTeamNonRelativeFiles>
+</BorlandProject>

@@ -1,0 +1,49 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{3788f490-6c3b-412b-924c-ca4e290cbf69}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="MultiChannel_Server">
+    <MSBuild Projects="MultiChannel_Server.dproj" Targets="" />
+  </Target>
+  <Target Name="MultiChannel_Server:Clean">
+    <MSBuild Projects="MultiChannel_Server.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MultiChannel_Server:Make">
+    <MSBuild Projects="MultiChannel_Server.dproj" Targets="Make" />
+  </Target>
+  <Target Name="MultiChannel_DLLServer">
+    <MSBuild Projects="MultiChannel_DLLServer.dproj" Targets="" />
+  </Target>
+  <Target Name="MultiChannel_DLLServer:Clean">
+    <MSBuild Projects="MultiChannel_DLLServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MultiChannel_DLLServer:Make">
+    <MSBuild Projects="MultiChannel_DLLServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="MultiChannel_Client">
+    <MSBuild Projects="MultiChannel_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="MultiChannel_Client:Clean">
+    <MSBuild Projects="MultiChannel_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MultiChannel_Client:Make">
+    <MSBuild Projects="MultiChannel_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="MultiChannel_Server;MultiChannel_DLLServer;MultiChannel_Client" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="MultiChannel_Server:Clean;MultiChannel_DLLServer:Clean;MultiChannel_Client:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="MultiChannel_Server:Make;MultiChannel_DLLServer:Make;MultiChannel_Client:Make" />
+  </Target>
+</Project>

@@ -1,0 +1,58 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<h2 class="h1">
+			AdvancedDemo Example
+		</h2>
+		<p align="left">
+			This example shows how to build a very basic&nbsp;Outlook like application.
+		</p>
+        <h3>
+            Getting Started
+        </h3>
+        <ul>
+            <li>Build or compile all. </li>
+            <li>Run the Host exe. </li>
+            <li>Double-click on either child node (EMail Composer or News Browser). </li>
+            <li>See how the Plugin menu item has the appropriate subitem for the currently selected
+                plugin.</li>
+        </ul>
+		<h3>
+			Things to look at in Host.exe
+		</h3>
+		<UL>
+			<li>
+				<p>
+					See how we load all the Hydra modules of the current directory in the method 
+					THostForm.LoadLocalModules, and how we create a tree by reading the information 
+					accessible through the plugin descriptor collection.
+				</p>
+			<LI>
+				<P>Pay attention to the menu miPlugin that changes after a plugin has been loaded. The 
+					method THostForm.TreeViewDblClick shows how to create custom menu items and 
+					attach them to the plugin actions dynamically. By using similar code you could 
+					create very flexible UIs.</P>
+			</LI>
+		</UL>
+		<h3>Things to look at in the plugin forms</h3>
+		<UL>
+			<LI>
+				Open the action lists and select an action. If you notice, they are of type <STRONG>
+					<FONT color="black">THYHydraAction</FONT></STRONG>, which contains 
+				additional properties such as <STRONG>DisableOptions</STRONG> and <STRONG>DisplayOptions</STRONG>. 
+				You could use DisplayOptions from the host module to&nbsp;determine how to 
+				display an action. The value of this property could have been used in the 
+				method THostForm.TreeViewDblClick described above.</LI>
+		</UL>
+		<P><EM><STRONG>Tip</STRONG>: you can create THYHydraAction using the standard 
+				ActionList editor. Just click "New Standard Action" and browse to the end of 
+				the list to find the class THYHydraAction.</EM></P>
+		<P><EM>See the following screenshot.</EM></P>
+		<P align="center">
+			<img src="ActionLIst.png">
+		</P>
+	</body>
+</html>

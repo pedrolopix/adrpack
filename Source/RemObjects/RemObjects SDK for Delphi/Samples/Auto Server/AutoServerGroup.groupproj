@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{0a3399f8-920b-4d34-a340-d1364c5a4d1f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="AutoServer">
+    <MSBuild Projects="AutoServer.dproj" Targets="" />
+  </Target>
+  <Target Name="AutoServer:Clean">
+    <MSBuild Projects="AutoServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AutoServer:Make">
+    <MSBuild Projects="AutoServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="AutoServer_Client">
+    <MSBuild Projects="AutoServer_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="AutoServer_Client:Clean">
+    <MSBuild Projects="AutoServer_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="AutoServer_Client:Make">
+    <MSBuild Projects="AutoServer_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="AutoServer;AutoServer_Client" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="AutoServer:Clean;AutoServer_Client:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="AutoServer:Make;AutoServer_Client:Make" />
+  </Target>
+</Project>

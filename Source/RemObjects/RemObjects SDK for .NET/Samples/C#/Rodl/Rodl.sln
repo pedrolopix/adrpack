@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Rodl", "Rodl.csproj", "{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Debug = Debug
+		Release = Release
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}.Debug.ActiveCfg = Debug|.NET
+		{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}.Debug.Build.0 = Debug|.NET
+		{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}.Release.ActiveCfg = Release|.NET
+		{7B3A86CB-D17B-4500-87B4-FFC1DBE754C2}.Release.Build.0 = Release|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

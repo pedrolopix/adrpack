@@ -1,0 +1,2 @@
+SET NDD6=C:\PROGRA~1\Borland\Delphi6
+SET NDWINSYS=C:\WINDOWS\system32

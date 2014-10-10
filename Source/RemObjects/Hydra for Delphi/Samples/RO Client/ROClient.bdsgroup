@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{46EA1695-B190-4BE8-BFF5-ADC0279D48AB}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="MegaDemoPackage.bpl">MegaDemoPackage.bdsproj</Projects>
+      <Projects Name="ROClient.exe">ROClient.bdsproj</Projects>
+      <Projects Name="ROPlugin.dll">ROPlugin.bdsproj</Projects>
+      <Projects Name="Targets">MegaDemoPackage.bpl ROClient.exe ROPlugin.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{7F7B3956-DCA9-4373-8327-36D88BEA2E58}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="FileTransferServer.exe">Server\FileTransferServer.bdsproj</Projects>
+      <Projects Name="FIleTransferClient.exe">Client\FileTransferClient.bdsproj</Projects>
+      <Projects Name="Targets">FileTransferServer.exe FIleTransferClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

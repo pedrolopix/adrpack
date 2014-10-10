@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{ED015953-5EDB-4C12-976E-0004BA278DA8}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="ProxyServer_MainServer.exe">ProxyServer_MainServer.bdsproj</Projects>
+      <Projects Name="ProxyServer_Client.exe">ProxyServer_Client.bdsproj</Projects>
+      <Projects Name="ProxyServer_ProxyServer.exe">ProxyServer_ProxyServer.bdsproj</Projects>
+      <Projects Name="Targets">ProxyServer_MainServer.exe ProxyServer_Client.exe ProxyServer_ProxyServer.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

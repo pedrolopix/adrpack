@@ -1,0 +1,79 @@
+package RemObjects_IDE_D12;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - IDE Integration for Win32'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE HYDRA_DESIGNTIME}
+
+requires
+  designide,
+  vclx,
+  inet,
+  vcl,
+  rtl,
+  RemObjects_Core_D12,
+  RemObjects_Everwood_D12;
+
+contains
+  uROIDEPrjWizard in 'uROIDEPrjWizard.pas',
+  uROIDEMenu in 'uROIDEMenu.pas',
+  uRORODLNotifier in 'uRORODLNotifier.pas',
+  uROIDETools in 'uROIDETools.pas',
+  uRODLGenTools in '..\CodeGen\uRODLGenTools.pas',
+  uRODLToPascalImpl in '..\CodeGen\uRODLToPascalImpl.pas',
+  uRODLToPascalIntf in '..\CodeGen\uRODLToPascalIntf.pas',
+  uRODLToPascalInvk in '..\CodeGen\uRODLToPascalInvk.pas',
+  fServerProjectOptions in 'fServerProjectOptions.pas' {ServerProjectOptions},
+  fCustomIDEMessagesForm in 'fCustomIDEMessagesForm.pas' {CustomIDEMessagesForm},
+  RemObjects_IDE_Reg in 'RemObjects_IDE_Reg.pas',
+  uROResWriter in 'uROResWriter.pas',
+  fDispatchersEditorForm in 'fDispatchersEditorForm.pas' {DispatchersEditorForm},
+  uROIDEData in 'uROIDEData.pas' {IdeData: TDataModule},
+  uRODLToPascal in '..\CodeGen\uRODLToPascal.pas',
+  fROAbout in 'fROAbout.pas' {AboutForm},
+  uROIDEEditors in 'uROIDEEditors.pas',
+  uROProductVersionInfoForm in 'uROProductVersionInfoForm.pas' {ProductVersionInfoForm},
+  uROProductVersionInfo in 'uROProductVersionInfo.pas',
+  uROProductVersionInfo_Intf in 'uROProductVersionInfo_Intf.pas',
+  fROServerClassForm in 'fROServerClassForm.pas' {ROServerClassForm},
+  uRODECReg in '..\RODEC\uRODECReg.pas',
+  uROEncKeyPropEditor in '..\RODEC\uROEncKeyPropEditor.pas' {CryptoKeyGenForm},
+  uROExtraEditors in 'uROExtraEditors.pas',
+  fNewProjectForm in 'fNewProjectForm.pas' {NewProjectForm},
+  uRODLToPascalAsync in '..\CodeGen\uRODLToPascalAsync.pas',
+  uROLoginNeededForm in 'uROLoginNeededForm.pas' {ROLoginNeededForm},
+  uRODLTemplateBasedConverterUtils in '..\CodeGen2\uRODLTemplateBasedConverterUtils.pas',
+  uRODLAsyncConverter in '..\CodeGen2\uRODLAsyncConverter.pas',
+  uRODLConvertersUtils in '..\CodeGen2\uRODLConvertersUtils.pas',
+  uRODLCppConverters in '..\CodeGen2\uRODLCppConverters.pas',
+  uRODLDelphiConverters in '..\CodeGen2\uRODLDelphiConverters.pas',
+  uRODLImplConverter in '..\CodeGen2\uRODLImplConverter.pas',
+  uRODLIntfConverter in '..\CodeGen2\uRODLIntfConverter.pas',
+  uRODLInvkConverter in '..\CodeGen2\uRODLInvkConverter.pas',
+  uRODLSplitableConverter in '..\CodeGen2\uRODLSplitableConverter.pas',
+  uRODLTemplateBasedConverter in '..\CodeGen2\uRODLTemplateBasedConverter.pas',
+  uRODLLineStream in '..\CodeGen2\uRODLLineStream.pas';
+
+end.

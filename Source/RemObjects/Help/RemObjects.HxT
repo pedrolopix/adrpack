@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!DOCTYPE HelpTOC>
+<HelpTOC
+   DTDVersion="1.0"
+   Id="1.0"
+   FileVersion="1.0"
+   LangId="1033"
+   Font=""
+   FontSize="8"
+   Charset="0"
+   ParentNodeIcon="Book"
+   IconFile=""
+   PluginStyle="Flat"
+   PluginTitle="">
+
+  <HelpTOCNode Title="RemObjects" Url="remobjects/index.html">
+    <HelpTOCNode NodeType="TOC" Url="remobjects/index.html"/>
+  </HelpTOCNode>
+
+   <ToolData Name="MSTOCEXPST" Value="Expanded"/>
+   <ToolData Name="MSTOCMRUDIR" Value="D:\Proj\vss\H2Reg\DOC\Help\"/>
+
+</HelpTOC>

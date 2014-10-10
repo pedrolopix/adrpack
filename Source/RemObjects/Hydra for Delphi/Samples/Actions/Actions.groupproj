@@ -1,0 +1,58 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{01408cd7-2f01-4afb-98db-af3c545f3e34}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="HydraModule">
+    <MSBuild Projects="HydraModule\HydraModule.dproj" Targets="" />
+  </Target>
+  <Target Name="HydraModule:Clean">
+    <MSBuild Projects="HydraModule\HydraModule.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="HydraModule:Make">
+    <MSBuild Projects="HydraModule\HydraModule.dproj" Targets="Make" />
+  </Target>
+  <Target Name="VCLHost">
+    <MSBuild Projects="VCL Host\VCLHost.dproj" Targets="" />
+  </Target>
+  <Target Name="VCLHost:Clean">
+    <MSBuild Projects="VCL Host\VCLHost.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="VCLHost:Make">
+    <MSBuild Projects="VCL Host\VCLHost.dproj" Targets="Make" />
+  </Target>
+  <Target Name="DXHost">
+    <MSBuild Projects="DX Host\DXHost.dproj" Targets="" />
+  </Target>
+  <Target Name="DXHost:Clean">
+    <MSBuild Projects="DX Host\DXHost.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="DXHost:Make">
+    <MSBuild Projects="DX Host\DXHost.dproj" Targets="Make" />
+  </Target>
+  <Target Name="TB2KHost">
+    <MSBuild Projects="TB2K Host\TB2KHost.dproj" Targets="" />
+  </Target>
+  <Target Name="TB2KHost:Clean">
+    <MSBuild Projects="TB2K Host\TB2KHost.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="TB2KHost:Make">
+    <MSBuild Projects="TB2K Host\TB2KHost.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="HydraModule;VCLHost;DXHost;TB2KHost" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="HydraModule:Clean;VCLHost:Clean;DXHost:Clean;TB2KHost:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="HydraModule:Make;VCLHost:Make;DXHost:Make;TB2KHost:Make" />
+  </Target>
+</Project>

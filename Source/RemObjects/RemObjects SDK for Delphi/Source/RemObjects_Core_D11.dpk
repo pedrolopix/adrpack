@@ -1,0 +1,122 @@
+package RemObjects_Core_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects SDK - Core Library'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE DESIGNTIME}
+
+requires
+  vcl,
+  rtl,
+  dbrtl;
+
+contains
+  uROWinMessageChannel in 'uROWinMessageChannel.pas',
+  uROWinMessageServer in 'uROWinMessageServer.pas',
+  uROWinInetHttpChannel in 'uROWinInetHttpChannel.pas',
+  uROZLib in 'Zlib\uROZLib.pas',
+  uRORng in 'RODEC\uRORng.pas',
+  uROCipher1 in 'RODEC\uROCipher1.pas',
+  uROCipher in 'RODEC\uROCipher.pas',
+  uROCiphers in 'RODEC\uROCiphers.pas',
+  uRODECConst in 'RODEC\uRODECConst.pas',
+  uRODECUtil in 'RODEC\uRODECUtil.pas',
+  uROHash in 'RODEC\uROHash.pas',
+  uROHCMngr in 'RODEC\uROHCMngr.pas',
+  uRORFC2289 in 'RODEC\uRORFC2289.pas',
+  uRODLLChannel in 'uRODLLChannel.pas',
+  uRODLLHelpers in 'uRODLLHelpers.pas',
+  uROMSXMLImpl in 'uROMSXMLImpl.pas',
+  uROMSXML2_TLB in 'uROMSXML2_TLB.pas',
+  uROEncryption in 'uROEncryption.pas',
+  uRODLToXML in 'CodeGen\uRODLToXML.pas',
+  uRODLToWSDL in 'CodeGen\uRODLToWSDL.pas',
+  uROSOAPMessage in 'uROSOAPMessage.pas',
+  uROBinMessage in 'uROBinMessage.pas',
+  uRODL in 'uRODL.pas',
+  uROServerIntf in 'uROServerIntf.pas',
+  uROClient in 'uROClient.pas',
+  uROClientIntf in 'uROClientIntf.pas',
+  uRORes in 'uRORes.pas',
+  uROServer in 'uROServer.pas',
+  uROUnicodeConv in 'uROUnicodeConv.pas',
+  uROXDOM_2_3 in 'uROXDOM_2_3.pas',
+  uROTypes in 'uROTypes.pas',
+  RemObjects_Core_Reg in 'RemObjects_Core_Reg.pas',
+  uROSerializer in 'uROSerializer.pas',
+  uROStreamSerializer in 'uROStreamSerializer.pas',
+  uROXMLSerializer in 'uROXMLSerializer.pas',
+  uROHTTPTools in 'uROHTTPTools.pas',
+  uROIdeOnly in 'uROIdeOnly.pas',
+  uROHTTPDispatch in 'uROHTTPDispatch.pas',
+  uROPoweredByRemObjectsButton in 'uROPoweredByRemObjectsButton.pas',
+  uROCompression in 'uROCompression.pas',
+  uROXMLIntf in 'uROXMLIntf.pas',
+  uROOpenXMLImpl in 'uROOpenXMLImpl.pas',
+  uROClasses in 'uROClasses.pas',
+  uROClassFactories in 'uROClassFactories.pas',
+  uRORemoteDataModule in 'uRORemoteDataModule.pas',
+  uROAsync in 'uROAsync.pas',
+  uROThread in 'uROThread.pas',
+  uROSessions in 'uROSessions.pas',
+  uRORemoteService in 'uRORemoteService.pas',
+  uROBinaryHelpers in 'uROBinaryHelpers.pas',
+  uROPleaseWaitForm in 'uROPleaseWaitForm.pas' {PleaseWaitForm},
+  uRONamedPipeServer in 'uRONamedPipeServer.pas',
+  uRONamedPipeChannel in 'uRONamedPipeChannel.pas',
+  uRODBSessionManager in 'uRODBSessionManager.pas',
+  uRODynamicRequest in 'uRODynamicRequest.pas',
+  uROEventRepository in 'uROEventRepository.pas',
+  uROMasterServerEventRepository in 'uROMasterServerEventRepository.pas',
+  ROMasterServerLibrary_Intf in 'ROMasterServerLibrary_Intf.pas',
+  uROMasterServerSessionManager in 'uROMasterServerSessionManager.pas',
+  uROPostMessage in 'uROPostMessage.pas',
+  uROComboService in 'uROComboService.pas',
+  uROLocalChannel in 'uROLocalChannel.pas',
+  uROLocalServer in 'uROLocalServer.pas',
+  uROHtmlServerInfo in 'uROHtmlServerInfo.pas',
+  uROXmlRpcMessage in 'uROXmlRpcMessage.pas',
+  uROThreadPool in 'uROThreadPool.pas',
+  uIPHttpHeaders in 'uIPHttpHeaders.pas',
+  uROBaseSuperHttpServer in 'uROBaseSuperHttpServer.pas',
+  uROBaseSuperHttpChannel in 'uROBaseSuperHttpChannel.pas',
+  uROServerMultiMessage in 'uROServerMultiMessage.pas',
+  uROAsyncSCHelpers in 'uROAsyncSCHelpers.pas',
+  uROAsyncSuperTcpServer in 'uROAsyncSuperTcpServer.pas',
+  uROEncryptionEnvelope in 'uROEncryptionEnvelope.pas',
+  uRODBEventRepository in 'uRODBEventRepository.pas',
+  uROJSONParser in 'uROJSONParser.pas',
+  uROJSONMessage in 'uROJSONMessage.pas',
+  // after .37
+  uROOlympiaEventRepository in 'uROOlympiaEventRepository.pas',  
+  uROOlympiaSessionManager in 'uROOlympiaSessionManager.pas',  
+  ROOlympia_Intf in 'ROOlympia_Intf.pas',
+  uROmDNS in 'uROmDNS.pas',
+  uROZeroConfHub in 'uROZeroConfHub.pas',
+  uROZeroConfStreamWorker in 'uROZeroConfStreamWorker.pas'
+  ;
+
+
+end.

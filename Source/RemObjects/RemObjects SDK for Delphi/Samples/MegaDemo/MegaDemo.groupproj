@@ -1,0 +1,49 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{ef074fbb-1501-498f-9a4b-0f5d4c51bf53}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="MegaDemoServer">
+    <MSBuild Projects="MegaDemoServer.dproj" Targets="" />
+  </Target>
+  <Target Name="MegaDemoServer:Clean">
+    <MSBuild Projects="MegaDemoServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MegaDemoServer:Make">
+    <MSBuild Projects="MegaDemoServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="MegaDemoClient">
+    <MSBuild Projects="MegaDemoClient.dproj" Targets="" />
+  </Target>
+  <Target Name="MegaDemoClient:Clean">
+    <MSBuild Projects="MegaDemoClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MegaDemoClient:Make">
+    <MSBuild Projects="MegaDemoClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="MegaDemoISAPI">
+    <MSBuild Projects="MegaDemoISAPI.dproj" Targets="" />
+  </Target>
+  <Target Name="MegaDemoISAPI:Clean">
+    <MSBuild Projects="MegaDemoISAPI.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MegaDemoISAPI:Make">
+    <MSBuild Projects="MegaDemoISAPI.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="MegaDemoServer;MegaDemoClient;MegaDemoISAPI" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="MegaDemoServer:Clean;MegaDemoClient:Clean;MegaDemoISAPI:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="MegaDemoServer:Make;MegaDemoClient:Make;MegaDemoISAPI:Make" />
+  </Target>
+</Project>

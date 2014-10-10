@@ -1,0 +1,154 @@
+﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+		<PropertyGroup>
+			<ProjectGuid>{fe71e26f-b3f6-4155-b226-b778db554247}</ProjectGuid>
+			<MainSource>RemObjects_IDE_D12.dpk</MainSource>
+			<Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+			<Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+			<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
+			<DCC_DependencyCheckOutputName>..\..\Dcu\D11\RemObjects_IDE_D11.bpl</DCC_DependencyCheckOutputName>
+			<ProjectVersion>11.1</ProjectVersion>
+			<Config Condition="'$(Config)'==''">Base</Config>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+			<Base>true</Base>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Base)'!=''">
+			<DCC_SymbolReferenceInfo>1</DCC_SymbolReferenceInfo>
+			<DCC_IMPLICIT_STRING_CAST>error</DCC_IMPLICIT_STRING_CAST>
+			<DCC_IMPLICIT_STRING_CAST_LOSS>error</DCC_IMPLICIT_STRING_CAST_LOSS>
+			<DCC_EXPLICIT_STRING_CAST_LOSS>error</DCC_EXPLICIT_STRING_CAST_LOSS>
+			<DCC_EXPLICIT_STRING_CAST>error</DCC_EXPLICIT_STRING_CAST>
+			<DCC_CVT_ACHAR_TO_WCHAR>error</DCC_CVT_ACHAR_TO_WCHAR>
+			<DCC_CVT_WCHAR_TO_ACHAR>error</DCC_CVT_WCHAR_TO_ACHAR>
+			<DCC_CVT_WIDENING_STRING_LOST>error</DCC_CVT_WIDENING_STRING_LOST>
+			<DCC_CVT_NARROWING_STRING_LOST>error</DCC_CVT_NARROWING_STRING_LOST>
+			<GenDll>true</GenDll>
+			<DCC_DcpOutput>..\..\Dcu\D12</DCC_DcpOutput>
+			<DCC_OutputNeverBuildDcps>true</DCC_OutputNeverBuildDcps>
+			<DCC_DcuOutput>..\..\Dcu\D12</DCC_DcuOutput>
+			<GenPackage>true</GenPackage>
+			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+			<DesignOnlyPackage>true</DesignOnlyPackage>
+			<DCC_ImageBase>00400000</DCC_ImageBase>
+			<DCC_DependencyCheckOutputName>..\..\Dcu\D12\RemObjects_IDE_D12.bpl</DCC_DependencyCheckOutputName>
+			<DCC_UnitSearchPath>..\..\Dcu\D12;..;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+			<DCC_Description>RemObjects SDK - IDE Integration for Win32</DCC_Description>
+			<DCC_Define>HYDRA_DESIGNTIME;$(DCC_Define)</DCC_Define>
+			<DCC_BplOutput>..\..\Dcu\D12</DCC_BplOutput>
+		</PropertyGroup>
+		<ItemGroup>
+			<DelphiCompile Include="RemObjects_IDE_D12.dpk">
+				<MainSource>MainSource</MainSource>
+			</DelphiCompile>
+			<DCCReference Include="designide.dcp"/>
+			<DCCReference Include="vclx.dcp"/>
+			<DCCReference Include="inet.dcp"/>
+			<DCCReference Include="vcl.dcp"/>
+			<DCCReference Include="rtl.dcp"/>
+			<DCCReference Include="RemObjects_Core_D12.dcp"/>
+			<DCCReference Include="RemObjects_Everwood_D12.dcp"/>
+			<DCCReference Include="uROIDEPrjWizard.pas"/>
+			<DCCReference Include="uROIDEMenu.pas"/>
+			<DCCReference Include="uRORODLNotifier.pas"/>
+			<DCCReference Include="uROIDETools.pas"/>
+			<DCCReference Include="..\CodeGen\uRODLGenTools.pas"/>
+			<DCCReference Include="..\CodeGen\uRODLToPascalImpl.pas"/>
+			<DCCReference Include="..\CodeGen\uRODLToPascalIntf.pas"/>
+			<DCCReference Include="..\CodeGen\uRODLToPascalInvk.pas"/>
+			<DCCReference Include="fServerProjectOptions.pas">
+				<Form>ServerProjectOptions</Form>
+			</DCCReference>
+			<DCCReference Include="fCustomIDEMessagesForm.pas">
+				<Form>CustomIDEMessagesForm</Form>
+			</DCCReference>
+			<DCCReference Include="RemObjects_IDE_Reg.pas"/>
+			<DCCReference Include="uROResWriter.pas"/>
+			<DCCReference Include="fDispatchersEditorForm.pas">
+				<Form>DispatchersEditorForm</Form>
+			</DCCReference>
+			<DCCReference Include="uROIDEData.pas">
+				<Form>IdeData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
+			<DCCReference Include="..\CodeGen\uRODLToPascal.pas"/>
+			<DCCReference Include="fROAbout.pas">
+				<Form>AboutForm</Form>
+			</DCCReference>
+			<DCCReference Include="uROIDEEditors.pas"/>
+			<DCCReference Include="uROProductVersionInfoForm.pas">
+				<Form>ProductVersionInfoForm</Form>
+			</DCCReference>
+			<DCCReference Include="uROProductVersionInfo.pas"/>
+			<DCCReference Include="uROProductVersionInfo_Intf.pas"/>
+			<DCCReference Include="fROServerClassForm.pas">
+				<Form>ROServerClassForm</Form>
+			</DCCReference>
+			<DCCReference Include="uROExtraEditors.pas"/>
+			<DCCReference Include="fNewProjectForm.pas">
+				<Form>NewProjectForm</Form>
+			</DCCReference>
+			<DCCReference Include="..\CodeGen\uRODLToPascalAsync.pas"/>
+			<DCCReference Include="uROLoginNeededForm.pas">
+				<Form>ROLoginNeededForm</Form>
+			</DCCReference>
+			<DCCReference Include="..\CodeGen2\uRODLTemplateBasedConverterUtils.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLAsyncConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLConvertersUtils.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLCppConverters.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLDelphiConverters.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLImplConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLIntfConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLInvkConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLSplitableConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLTemplateBasedConverter.pas"/>
+			<DCCReference Include="..\CodeGen2\uRODLLineStream.pas"/>
+			<BuildConfiguration Include="Base">
+				<Key>Base</Key>
+			</BuildConfiguration>
+		</ItemGroup>
+		<Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+		<ProjectExtensions>
+			<Borland.Personality>Delphi.Personality.12</Borland.Personality>
+			<Borland.ProjectType>Package</Borland.ProjectType>
+			<BorlandProject>
+				<Delphi.Personality>
+					<Parameters>
+						<Parameters Name="UseLauncher">False</Parameters>
+						<Parameters Name="LoadAllSymbols">True</Parameters>
+						<Parameters Name="LoadUnspecifiedSymbols">False</Parameters>
+					</Parameters>
+					<VersionInfo>
+						<VersionInfo Name="IncludeVerInfo">True</VersionInfo>
+						<VersionInfo Name="AutoIncBuild">False</VersionInfo>
+						<VersionInfo Name="MajorVer">0</VersionInfo>
+						<VersionInfo Name="MinorVer">0</VersionInfo>
+						<VersionInfo Name="Release">0</VersionInfo>
+						<VersionInfo Name="Build">0</VersionInfo>
+						<VersionInfo Name="Debug">False</VersionInfo>
+						<VersionInfo Name="PreRelease">False</VersionInfo>
+						<VersionInfo Name="Special">False</VersionInfo>
+						<VersionInfo Name="Private">False</VersionInfo>
+						<VersionInfo Name="DLL">False</VersionInfo>
+						<VersionInfo Name="Locale">1033</VersionInfo>
+						<VersionInfo Name="CodePage">1252</VersionInfo>
+					</VersionInfo>
+					<VersionInfoKeys>
+						<VersionInfoKeys Name="CompanyName">RemObjects Software</VersionInfoKeys>
+						<VersionInfoKeys Name="FileDescription"/>
+						<VersionInfoKeys Name="FileVersion">0.0.0.0</VersionInfoKeys>
+						<VersionInfoKeys Name="InternalName"/>
+						<VersionInfoKeys Name="LegalCopyright"/>
+						<VersionInfoKeys Name="LegalTrademarks"/>
+						<VersionInfoKeys Name="OriginalFilename"/>
+						<VersionInfoKeys Name="ProductName">RemObjects SDK</VersionInfoKeys>
+						<VersionInfoKeys Name="ProductVersion">1.0.0.0</VersionInfoKeys>
+					</VersionInfoKeys>
+					<Source>
+						<Source Name="MainSource">RemObjects_IDE_D12.dpk</Source>
+					</Source>
+					<Excluded_Packages/>
+				</Delphi.Personality>
+			</BorlandProject>
+			<ProjectFileVersion>12</ProjectFileVersion>
+		</ProjectExtensions>
+	</Project>

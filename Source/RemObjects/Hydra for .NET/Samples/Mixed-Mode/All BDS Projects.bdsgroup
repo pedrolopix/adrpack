@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<PersonalityInfo>
+		<Option>
+			<Option Name="Personality">Default.Personality</Option>
+			<Option Name="ProjectType"></Option>
+			<Option Name="Version">1.0</Option>
+			<Option Name="GUID">{DD5AE402-F607-4978-B52D-0E9AFE514F0D}</Option>
+		</Option>
+	</PersonalityInfo>
+	<Default.Personality>  <Projects>
+      <Projects Name="UnmanagedHost.exe">Delphi for Win32\UnmanagedHost\UnmanagedHost.bdsproj</Projects>
+      <Projects Name="UnmanagedPluginModule.dll">Delphi for Win32\UnmanagedPluginModule\UnmanagedPluginModule.bdsproj</Projects>
+      <Projects Name="ManagedDelphiHost.exe">Delphi for .NET\ManagedDelphiHost\ManagedDelphiHost.bdsproj</Projects>
+      <Projects Name="ManagedDelphiPluginModule.dll">Delphi for .NET\ManagedDelphiPluginModule\ManagedDelphiPluginModule.bdsproj</Projects>
+      <Projects Name="ManagedCSharpHost.exe">C#\ManagedCSharpHost\ManagedCSharpHost.bdsproj</Projects>
+      <Projects Name="ManagedCSharpPluginModule.dll">C#\ManagedCSharpPluginModule\ManagedCSharpPluginModule.bdsproj</Projects>
+      <Projects Name="Targets">UnmanagedHost.exe UnmanagedPluginModule.dll ManagedDelphiHost.exe ManagedDelphiPluginModule.dll ManagedCSharpHost.exe ManagedCSharpPluginModule.dll</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

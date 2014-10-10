@@ -1,0 +1,52 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+<h2 class="H1">AutoUpdate&nbsp;Sample</h2>
+<p>
+ This example shows how to handle file auto-updating
+ easily by using the <b>THYAutoUpdateService</b> and <b>THYAutoUpdateClient</b> classes.
+</p>
+        <p>
+            <span style="color: #ff0033"><strong>Note</strong></span>: this sample requires
+            the RemObjects SDK product.</p>
+        <h2>
+            Getting Started
+        </h2>
+        <ul>
+            <li>Build or compile both projects. </li>
+            <li>Launch the server (via the menu option: RemObjects | Launch Server Executable).
+            </li>
+            <li>Ensure that AutoUpdateClient is the selected project and run it. </li>
+            <li>Check that the client buttons work as expected (Check for Updates &amp; Download
+                Updates). </li>
+            <li>Exit the client and re-run to confirm that the application has been updated.</li>
+        </ul>
+		
+
+<h2>Examine the Code</h2>
+<ul>
+	<li>
+	    When the server is started, the Channel and Message settings are read from the <b>AutoUpdateServerTest.ini</b> file.<br>
+	    The list of upgrades is stored in the server's <b>FileSearchInfo</b> property .
+            The check of upgrade availability is made in the <b>VerifyUpdateStatus</b> event.	    
+	</li>
+	<li>
+            The client settings are also stored in <b>AutoUpdateClient.ini</b> and 
+            read at the start. 
+	</li>
+	<li>
+	    To check for client upgrades, call the server <b>CheckForUpdates</b> method. Take a look at the <b>OnResetUpdates</b> event.
+	   
+	</li>
+	<li>
+	   See the simple code needed in  <strong>dmAutoUpdateClientData.pas</strong>.
+	</li>	
+</ul>
+
+		
+		
+	</body>
+</html>

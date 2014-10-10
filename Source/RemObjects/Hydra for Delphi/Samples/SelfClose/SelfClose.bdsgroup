@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{7136291D-6DC4-4F2B-8420-1CBC520A9A2E}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="NewPluginLibrary.dll">NewPluginLibrary.bdsproj</Projects>
+      <Projects Name="HostApp.exe">HostApp.bdsproj</Projects>
+      <Projects Name="Targets">NewPluginLibrary.dll HostApp.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

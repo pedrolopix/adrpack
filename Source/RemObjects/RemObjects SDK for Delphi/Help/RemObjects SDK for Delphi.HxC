@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!DOCTYPE HelpCollection>
+<HelpCollection
+  DTDVersion="1.0"
+  Id=""
+  FileVersion="2.0.0.0"
+  LangId=""
+  Font=""
+  FontSize=""
+  Charset=""
+  Title="RemObjects SDK for Delphi"
+  Copyright="Copyright (c) 2002-2006, RemObjects Software, LLC.">
+
+
+  <AttributeDef File="RemObjects SDK for Delphi.HxA"/>
+
+  <TOCDef File="RemObjects SDK for Delphi.HxT"/>
+
+  <KeywordIndexDef File="RemObjects SDK for Delphi_K.HxK"/>
+  <KeywordIndexDef File="RemObjects SDK for Delphi_F.HxK"/>
+
+  <ItemMoniker Name="!DefaultFullTextSearch" ProgId="HxDs.HxFullTextSearch" InitData="FTS"/>
+  <ItemMoniker Name="!DefaultTOC" ProgId="HxDs.HxHierarchy" InitData="COL_Master"/>
+  <ItemMoniker Name="!DefaultKeywordIndex" ProgId="HxDs.HxIndex" InitData="K"/>
+  <ItemMoniker Name="!DefaultAssociativeIndex" ProgId="HxDs.HxIndex" InitData=""/>
+  <ItemMoniker Name="!DefaultContextWindowIndex" ProgId="HxDs.HxIndex" InitData="F"/>
+  <ItemMoniker Name="!DefaultNamedUrlIndex" ProgId="HxDs.HxIndex" InitData=""/>
+
+</HelpCollection>

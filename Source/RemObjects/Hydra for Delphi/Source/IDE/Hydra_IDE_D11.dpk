@@ -1,0 +1,61 @@
+package Hydra_IDE_D11;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'RemObjects Hydra - IDE Integration'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+{$DEFINE DESIGNTIME}
+
+requires
+  rtl,
+  designide,
+  Hydra_Core_D11,
+  RemObjects_Everwood_D11,
+  vcl,
+  vclx,
+  vclie;
+
+contains
+  Hydra_IDE_Reg in 'Hydra_IDE_Reg.pas',
+  uHYIDERes in 'uHYIDERes.pas',
+  uHYWizard in 'uHYWizard.pas' {HYWizardForm},
+  uHYNewModuleControllerExpert in 'uHYNewModuleControllerExpert.pas',
+  uHYNewPluginLibraryExpert in 'uHYNewPluginLibraryExpert.pas',
+  uHYNewPluginExpert in 'uHYNewPluginExpert.pas',
+  uHYNewPluginLibraryProjectWizard in 'uHYNewPluginLibraryProjectWizard.pas' {HYNewPluginLibraryProjectWizardForm},
+  uHYNewProjectWizard in 'uHYNewProjectWizard.pas' {HYNewProjectWizardForm},
+  uHYNewPluginWizard in 'uHYNewPluginWizard.pas' {HYNewPluginWizardForm},
+  uHYIDETools in 'uHYIDETools.pas',
+  uHYNewHostAppProjectWizard in 'uHYNewHostAppProjectWizard.pas' {HYNewHostAppProjectWizardForm},
+  uHYNewHostAppExpert in 'uHYNewHostAppExpert.pas',
+  uHYIDEAdjustPackagesForm in 'uHYIDEAdjustPackagesForm.pas' {HYAdjustPackagesForm},
+  uHYIDEMenu in 'uHYIDEMenu.pas',
+  uHYIDEData in 'uHYIDEData.pas' {HYIDEData: TDataModule},
+  uHYPluginControlsRepositoryEditor in 'uHYPluginControlsRepositoryEditor.pas' {THYPluginControlsRepositoryEditor},
+  uHYPluginControlsRepositoryComponentEditor in 'uHYPluginControlsRepositoryComponentEditor.pas',
+  uHYIDEPackageChecker in 'uHYIDEPackageChecker.pas' {HYPackageCheckerForm},
+  uHYIDEManagedInterfaces in 'uHYIDEManagedInterfaces.pas',
+  uHYIDEImportDotNetAssembliesForm in 'uHYIDEImportDotNetAssembliesForm.pas' {HYIDEImportDotNetAssembliesForm};
+
+end.

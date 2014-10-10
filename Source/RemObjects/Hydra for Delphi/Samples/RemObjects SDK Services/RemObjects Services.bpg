@@ -1,0 +1,29 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = HydraServices.hpm ModularServer.exe ModularServerClient.exe HydraServicesSecond.hpm
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+ModularServerClient.exe: ModularServerClient.dpr
+  $(DCC)
+
+ModularServer.exe: ModularServer.dpr
+  $(DCC)
+
+HydraServices.hpm: HydraServices.dpr
+  $(DCC)
+
+HydraServicesSecond.hpm: HydraServicesSecond.dpr
+  $(DCC)
+
+

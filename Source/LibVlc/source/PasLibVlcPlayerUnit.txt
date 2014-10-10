@@ -1,0 +1,150 @@
+2013.02.02 Improve events handling
+
+           Add new properties:
+		   
+		   OsdShow default true		   
+		   SpuShow default true		   
+		   SnapshotPrv default false		  
+		   
+2013.01.31 Rewrite events handling
+  
+2012.10.28 Add compiler options {$A4,Z4}
+           Add property TPasLibVlcPlayer.StartOptions
+		   Now each player component use own instance of libvlc.
+
+2012.07.27 new property TPasLibVlcPlayer.UseEvents default FALSE
+           fix bug in TPasLibVlcPlayer.function EventsEnable:
+		   if (p_mi = NIL) then -> if (p_mi <> NIL) then
+		   add function TPasLibVlcPlayer.Stop
+		   add try..finally in TPasLibVlcPlayer.Destroy
+  
+2012.07.20 Add critical section to improve calls from event handlers
+  
+2011.08.22 Crossplatform modifications (Linux)
+
+           Request by: "Maloupi" <maloupi@2n-tech.com>
+
+2011.08.20 add new functions:
+
+           function  GetChannel(): Integer;
+		   procedure SetChannel(chanel: Integer);
+		   function  GetAudioDelay(): Int64;
+		   procedure SetAudioDelay(delay: Int64);
+  
+2011.08.20 add new functions:
+
+           function  GetAudioTrackCount(): Integer;
+		   function  GetAudioTrackDescription(track: Integer): String;
+		   function  GetAudioTrack(): Integer;
+		   procedure SetAudioTrack(track: Integer);
+		   Request by: Mark Schneider <dhwz@gmx.net>
+
+2011.08.20 add new feature: load vlc.dll from custom path
+
+           VLC.Path := YOUR CUSTOM PATH
+		   
+		   Requested by: "Mark Schneider" <dhwz@users.sourceforge.net>
+
+2011.08.19 add properties to deinterlace filter
+
+           Requested by: "Mark Schneider" <dhwz@users.sourceforge.net
+
+2011.04.07 add new component: TPasLibVlcMediaList
+
+           Methods for change play list mode:
+		   
+		   PlayerSetPlayModeNormal;
+		   PlayerSetPlayModeLoop;
+		   PlayerSetPlayModeRepeat;
+		   
+		   Methods for play, stop, pause:
+		   
+		   Play;
+		   Pause;
+		   Stop;
+		   Next;
+		   Prev;
+		   IsPlay(): Boolean;
+		   GetState(): TPasLibVlcPlayerState;
+		   PlayItem(item: libvlc_media_t_ptr);
+		   
+		   Methods for operate on play list:
+		   
+		   Add(mrl: WideString);
+		   Get(index: Integer);
+		   Count(): Integer;
+		   Delete(index: Integer);
+		   Insert(index: Integer; mrl: WideString);
+		   GetItemAtIndex(index: Integer): libvlc_media_t_ptr;
+		   IndexOfItem(item: libvlc_media_t_ptr): Integer;
+
+		   After execute any method application will be notified about it via events:
+		   
+		   OnItemAdded - after LIBVLC add item to play list
+		   OnWillAddItem - before LIBVLC add item to play list
+		   OnItemDeleted - after LIBVLC del item from play list
+		   OnWillDeleteItem - before LIBVLC del item from play list
+		   OnPlayed - after player start play
+		   OnStopped - after player stop
+		   OnNextItemSet - afer player play next item
+		   
+		   Requested by: Christian cf. Fillion <christian@rhesus.net>
+
+2011.04.06 add new functions:
+
+           SetPlayRate() - change current play rate
+		   GetPlayRate() - return current play rate
+		   
+		   playRate = 100 - play with normal speed
+		   playRate = 200 - play with speed x 2
+		   playRate =  50 - play with slow speed is 0.5
+		   
+		   Requested by: Johann Mitterhauser <>
+
+  
+2011.02.11 make compatibile with Lazarus
+
+           Requested by: Christian cf. Fillion <christian@rhesus.net>
+
+2011.02.08 simple help for play YouTube video links
+
+           Now Play function detect YouTube link, and play it correctly.
+		   
+		   Requested by: Christian cf. Fillion <christian@rhesus.net>
+
+2011.01.05 add new functions:
+
+           GetVideoLenStr() - return video length as time string
+		   GetVideoPosStr() - return video position as time string
+		   
+		   Requested by: Edijs van Kole de McSnikovics <terminedijs@yahoo.com>
+		   
+2011.01.05 add new properties: PopupMenu, etc.
+
+           Requested by: Edijs van Kole de McSnikovics <terminedijs@yahoo.com>
+
+2011.01.04 correct creation of VCL at runtime, error: control '' has no parent window
+
+           This error will be found by: Edijs van Kole de McSnikovics <terminedijs@yahoo.com>
+		   
+2011.01.03 rename variable: FHideTitle to FShowTitle
+   
+           if ShowTitle = TRUE  then SHOW title at begin of play
+		   if ShowTitle = FALSE then HIDE title at begin of play
+		   
+		   default value: FALSE
+
+2010.12.08 Add support for version 1.1.5, new properties:
+
+           HideTitle - if TRUE prevent display title at begin of play, default TRUE
+		   UseEvents - if TRUE then enable event propagation, default FALSE
+
+2010.10.01 Add support for unicode file names
+
+2010.07.22 Add support for set/get Audio Volume Level
+ 
+2010.09.02 Add support for version 1.1.4
+
+2010.07.14 Change PChar to PAnsiChar
+
+           Requested by: David Nottage, davidnottage@gmail.com

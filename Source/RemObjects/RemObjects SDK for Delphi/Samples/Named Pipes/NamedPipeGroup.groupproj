@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{08382df8-e356-42f2-9a54-b54aca159b7f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="NamedPipeServer">
+    <MSBuild Projects="NamedPipeServer.dproj" Targets="" />
+  </Target>
+  <Target Name="NamedPipeServer:Clean">
+    <MSBuild Projects="NamedPipeServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="NamedPipeServer:Make">
+    <MSBuild Projects="NamedPipeServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="NamedPipeClient">
+    <MSBuild Projects="NamedPipeClient.dproj" Targets="" />
+  </Target>
+  <Target Name="NamedPipeClient:Clean">
+    <MSBuild Projects="NamedPipeClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="NamedPipeClient:Make">
+    <MSBuild Projects="NamedPipeClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="NamedPipeServer;NamedPipeClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="NamedPipeServer:Clean;NamedPipeClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="NamedPipeServer:Make;NamedPipeClient:Make" />
+  </Target>
+</Project>

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{352fd1c6-4fbe-4ec9-bc17-20a16a676c6f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="SuperTCPChannelChat_Server">
+    <MSBuild Projects="SuperTCPChannelChat_Server.dproj" Targets="" />
+  </Target>
+  <Target Name="SuperTCPChannelChat_Server:Clean">
+    <MSBuild Projects="SuperTCPChannelChat_Server.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="SuperTCPChannelChat_Server:Make">
+    <MSBuild Projects="SuperTCPChannelChat_Server.dproj" Targets="Make" />
+  </Target>
+  <Target Name="SuperTCPChannelChat_Client">
+    <MSBuild Projects="SuperTCPChannelChat_Client.dproj" Targets="" />
+  </Target>
+  <Target Name="SuperTCPChannelChat_Client:Clean">
+    <MSBuild Projects="SuperTCPChannelChat_Client.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="SuperTCPChannelChat_Client:Make">
+    <MSBuild Projects="SuperTCPChannelChat_Client.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="SuperTCPChannelChat_Server;SuperTCPChannelChat_Client" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="SuperTCPChannelChat_Server:Clean;SuperTCPChannelChat_Client:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="SuperTCPChannelChat_Server:Make;SuperTCPChannelChat_Client:Make" />
+  </Target>
+</Project>

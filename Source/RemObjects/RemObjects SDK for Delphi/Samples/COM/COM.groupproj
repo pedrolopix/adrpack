@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{b969aecf-2818-493a-a1fe-bf1d8ea44a88}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="COMClient">
+    <MSBuild Projects="COMClient.dproj" Targets="" />
+  </Target>
+  <Target Name="COMClient:Clean">
+    <MSBuild Projects="COMClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="COMClient:Make">
+    <MSBuild Projects="COMClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="MegaDemoServer">
+    <MSBuild Projects="..\MegaDemo\MegaDemoServer.dproj" Targets="" />
+  </Target>
+  <Target Name="MegaDemoServer:Clean">
+    <MSBuild Projects="..\MegaDemo\MegaDemoServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="MegaDemoServer:Make">
+    <MSBuild Projects="..\MegaDemo\MegaDemoServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="COMClient;MegaDemoServer" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="COMClient:Clean;MegaDemoServer:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="COMClient:Make;MegaDemoServer:Make" />
+  </Target>
+</Project>

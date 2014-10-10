@@ -1,0 +1,67 @@
+<Library Name="Sessions_Library" Namespace="RemObjects.SDK.Samples.Sessions" UID="{6D0A608C-CED2-40D9-A485-739EA23597C5}" Version="3.0">
+<Services>
+<Service Name="SessionService" UID="{D7B9B2AB-D4CC-4709-9070-E541DA04311E}">
+<Interfaces>
+<Interface Name="Default" UID="{188C2CD0-1ED3-4F12-828A-D0DBEE01533B}">
+<Documentation>
+<![CDATA[Service SessionService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]>
+</Documentation>
+<Operations>
+<Operation Name="GetSessionValue" UID="{557CAE6E-1072-4D17-BE75-7BAF38D33878}">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+<Parameter Name="Name" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SetSessionValue" UID="{F8355040-5384-4400-AD15-77D942891C18}">
+<Parameters>
+<Parameter Name="Name" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="Value" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetSessionID" UID="{DB5D23E6-163F-47F9-9369-20222506ED08}">
+<Parameters>
+<Parameter Name="Result" DataType="String" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="LoginService" UID="{33C5C37D-611D-4EE5-A8A5-384D0B924965}">
+<Interfaces>
+<Interface Name="Default" UID="{E0B9DB6E-783A-49A6-AE5A-8EF2009BF886}">
+<Operations>
+<Operation Name="Login" UID="{4AB56260-9B86-4C14-BBA5-999B40F2A3DC}">
+<Parameters>
+<Parameter Name="Result" DataType="boolean" Flag="Result">
+</Parameter>
+<Parameter Name="UserID" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="Password" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Logout" UID="{D6D4EE02-FF8C-4A7A-9708-CE5BEF05EF16}">
+<Parameters>
+<Parameter Name="SessionID" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

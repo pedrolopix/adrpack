@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="TestLib" UID="{90A18139-E673-4DB5-B95E-A66B2E2F4691}" Version="3.0">
+<Services>
+<Service Name="Test" UID="{E04F0F1C-419E-4826-B248-B3BE9DEFA7F1}">
+<Interfaces>
+<Interface Name="Default" UID="{1873463F-112D-43F3-BD78-8334F3FE3227}">
+<Documentation><![CDATA[Service Test. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation>
+<Operations>
+<Operation Name="Sum" UID="{D3EBFCA0-951E-401A-8B52-1E3BC493149A}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetServerTime" UID="{2BA40DE5-417F-47EC-BDE8-F6C8C68C25D0}">
+<Parameters>
+<Parameter Name="Result" DataType="DateTime" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Login" UID="{A3CFA14A-4FFF-4AF2-B73F-52161F90B252}">
+<Parameters>
+<Parameter Name="UserName" DataType="AnsiString" Flag="In" >
+</Parameter>
+<Parameter Name="PassWord" DataType="AnsiString" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="LogOut" UID="{5471CF60-8D87-4250-BD42-A5BAF03B326D}">
+<Parameters>
+</Parameters>
+</Operation>
+<Operation Name="IsLoggedIn" UID="{CB993252-CB0F-4395-A3B6-5F355E412D3A}">
+<Parameters>
+<Parameter Name="Result" DataType="Boolean" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SendMessage" UID="{82B1069E-5500-4B8E-A9B3-6D6F4D8ACD16}">
+<Parameters>
+<Parameter Name="nMessages" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Cancel" UID="{5A1854E9-5B0B-4BB3-A614-F259CCC9C9CF}">
+<Parameters>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="ProtectedService" UID="{EF10077D-46F2-48D3-B139-E832B31BA0A1}">
+<Interfaces>
+<Interface Name="Default" UID="{A0856CC1-B1BF-461A-A8A9-5567580E75C1}">
+<Operations>
+<Operation Name="GetVariable" UID="{E5F7176A-11E2-4F5B-AA62-CBF01B48FD66}">
+<Parameters>
+<Parameter Name="Name" DataType="AnsiString" Flag="In" >
+</Parameter>
+<Parameter Name="Value" DataType="Variant" Flag="Out" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SetVariable" UID="{D77FCED7-3866-4041-93BC-09AE6981D89B}">
+<Parameters>
+<Parameter Name="Name" DataType="AnsiString" Flag="In" >
+</Parameter>
+<Parameter Name="Value" DataType="Variant" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<EventSinks>
+<EventSink Name="Event" UID="{0D75AA59-7592-4FC0-8794-CCA1F51F5A4E}">
+<Interfaces>
+<Interface Name="Default" UID="{35E98D3F-E583-495A-989C-F53AC758894E}">
+<Operations>
+<Operation Name="SendMessage" UID="{A82E645C-9499-480E-810F-22307335EE33}">
+<Parameters>
+<Parameter Name="Message" DataType="AnsiString" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</EventSink>
+</EventSinks>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

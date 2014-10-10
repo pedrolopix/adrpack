@@ -1,0 +1,936 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 00008568H .text                   CODE
+ 0002:00000000 00000104H .data                   DATA
+ 0002:00000104 0000008DH .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 00000116 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000118 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000304 00000040 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:00000344 00000016 C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:0000035C 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:00000394 0000018E C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:00000524 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:00000534 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:00000544 0000002E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:00000574 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:00000584 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:00000594 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:000005A4 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:000005B4 00000016 C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:000005CC 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:000005DC 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:000005EC 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:000005FC 00000026 C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:00000624 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:0000065C 0000001E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:0000067C 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:0000068C 0000000E C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:0000069C 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:000006AC 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:000006BC 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:000006F4 000000AE C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:000007A4 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:000007B4 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:000007C4 0000000E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:000007D4 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:0000080C 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:00000844 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:0000087C 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:000008B4 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:000008EC 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:000008FC 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:00000934 0000000E C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:00000944 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:0000097C 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:000009B4 0000000E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:000009C4 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:000009D4 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:000009E4 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:000009F4 00000026 C=CODE     S=.text    G=(none)   M=cxGridCustomView ACBP=A9
+ 0001:00000A1C 00000016 C=CODE     S=.text    G=(none)   M=cxClasses ACBP=A9
+ 0001:00000A34 0000000E C=CODE     S=.text    G=(none)   M=cxControls ACBP=A9
+ 0001:00000A44 0000000E C=CODE     S=.text    G=(none)   M=cxGraphics ACBP=A9
+ 0001:00000A54 0000000E C=CODE     S=.text    G=(none)   M=cxScrollBar ACBP=A9
+ 0001:00000A64 0000000E C=CODE     S=.text    G=(none)   M=dxThemeManager ACBP=A9
+ 0001:00000A74 0000000E C=CODE     S=.text    G=(none)   M=dxUxTheme ACBP=A9
+ 0001:00000A84 0000000E C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:00000A94 0000000E C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:00000AA4 0000000E C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:00000AB4 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:00000AEC 0000000E C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:00000AFC 0000000E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:00000B0C 0000000E C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:00000B1C 0000000E C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:00000B2C 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00000B3C 0000000E C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:00000B4C 0000000E C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:00000B5C 0000000E C=CODE     S=.text    G=(none)   M=SyncObjs ACBP=A9
+ 0001:00000B6C 0000000E C=CODE     S=.text    G=(none)   M=dxThemeConsts ACBP=A9
+ 0001:00000B7C 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeels ACBP=A9
+ 0001:00000B8C 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeelPainters ACBP=A9
+ 0001:00000B9C 0000000E C=CODE     S=.text    G=(none)   M=cxStyles ACBP=A9
+ 0001:00000BAC 0000000E C=CODE     S=.text    G=(none)   M=cxStorage ACBP=A9
+ 0001:00000BBC 0000000E C=CODE     S=.text    G=(none)   M=cxLibraryStrs ACBP=A9
+ 0001:00000BCC 0000000E C=CODE     S=.text    G=(none)   M=cxGridCommon ACBP=A9
+ 0001:00000BDC 000000BE C=CODE     S=.text    G=(none)   M=cxCustomData ACBP=A9
+ 0001:00000C9C 0000000E C=CODE     S=.text    G=(none)   M=cxVariants ACBP=A9
+ 0001:00000CAC 0000000E C=CODE     S=.text    G=(none)   M=FMTBcd   ACBP=A9
+ 0001:00000CBC 0000000E C=CODE     S=.text    G=(none)   M=DBConsts ACBP=A9
+ 0001:00000CCC 0000000E C=CODE     S=.text    G=(none)   M=SqlTimSt ACBP=A9
+ 0001:00000CDC 0000000E C=CODE     S=.text    G=(none)   M=DateUtils ACBP=A9
+ 0001:00000CEC 0000000E C=CODE     S=.text    G=(none)   M=cxDataConsts ACBP=A9
+ 0001:00000CFC 0000000E C=CODE     S=.text    G=(none)   M=cxDataUtils ACBP=A9
+ 0001:00000D0C 0000000E C=CODE     S=.text    G=(none)   M=cxDataStorage ACBP=A9
+ 0001:00000D1C 0000000E C=CODE     S=.text    G=(none)   M=cxFilter ACBP=A9
+ 0001:00000D2C 0000000E C=CODE     S=.text    G=(none)   M=cxLike   ACBP=A9
+ 0001:00000D3C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterConsts ACBP=A9
+ 0001:00000D4C 0000000E C=CODE     S=.text    G=(none)   M=cxData   ACBP=A9
+ 0001:00000D5C 0000001E C=CODE     S=.text    G=(none)   M=cxGrid   ACBP=A9
+ 0001:00000D7C 0000000E C=CODE     S=.text    G=(none)   M=cxNavigator ACBP=A9
+ 0001:00000D8C 0000000E C=CODE     S=.text    G=(none)   M=cxContainer ACBP=A9
+ 0001:00000D9C 0000000E C=CODE     S=.text    G=(none)   M=cxEditPaintUtils ACBP=A9
+ 0001:00000DAC 0000000E C=CODE     S=.text    G=(none)   M=cxEditUtils ACBP=A9
+ 0001:00000DBC 0000000E C=CODE     S=.text    G=(none)   M=cxCheckBox ACBP=A9
+ 0001:00000DCC 0000001E C=CODE     S=.text    G=(none)   M=cxEdit   ACBP=A9
+ 0001:00000DEC 0000000E C=CODE     S=.text    G=(none)   M=cxListBox ACBP=A9
+ 0001:00000DFC 0000000E C=CODE     S=.text    G=(none)   M=cxDateUtils ACBP=A9
+ 0001:00000E0C 0000000E C=CODE     S=.text    G=(none)   M=cxEditConsts ACBP=A9
+ 0001:00000E1C 0000000E C=CODE     S=.text    G=(none)   M=cxFormats ACBP=A9
+ 0001:00000E2C 0000000E C=CODE     S=.text    G=(none)   M=cxTextEdit ACBP=A9
+ 0001:00000E3C 0000000E C=CODE     S=.text    G=(none)   M=cxEditTextUtils ACBP=A9
+ 0001:00000E4C 0000000E C=CODE     S=.text    G=(none)   M=cxDropDownEdit ACBP=A9
+ 0001:00000E5C 0000000E C=CODE     S=.text    G=(none)   M=cxMaskEdit ACBP=A9
+ 0001:00000E6C 0000000E C=CODE     S=.text    G=(none)   M=cxRegExpr ACBP=A9
+ 0001:00000E7C 0000000E C=CODE     S=.text    G=(none)   M=cxStandardMask ACBP=A9
+ 0001:00000E8C 0000000E C=CODE     S=.text    G=(none)   M=cxMemo   ACBP=A9
+ 0001:00000E9C 0000000E C=CODE     S=.text    G=(none)   M=cxSpinEdit ACBP=A9
+ 0001:00000EAC 0000000E C=CODE     S=.text    G=(none)   M=cxGridLevel ACBP=A9
+ 0001:00000EBC 0000007E C=CODE     S=.text    G=(none)   M=cxGridCustomTableView ACBP=A9
+ 0001:00000F3C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControl ACBP=A9
+ 0001:00000F4C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlUtils ACBP=A9
+ 0001:00000F5C 0000000E C=CODE     S=.text    G=(none)   M=cxBlobEdit ACBP=A9
+ 0001:00000F6C 0000000E C=CODE     S=.text    G=(none)   M=cxButtons ACBP=A9
+ 0001:00000F7C 0000000E C=CODE     S=.text    G=(none)   M=cxImage  ACBP=A9
+ 0001:00000F8C 0000000E C=CODE     S=.text    G=(none)   M=jpeg     ACBP=A9
+ 0001:00000F9C 0000000E C=CODE     S=.text    G=(none)   M=JConsts  ACBP=A9
+ 0001:00000FAC 0000000E C=CODE     S=.text    G=(none)   M=cxButtonEdit ACBP=A9
+ 0001:00000FBC 0000000E C=CODE     S=.text    G=(none)   M=cxCalc   ACBP=A9
+ 0001:00000FCC 0000000E C=CODE     S=.text    G=(none)   M=cxCalendar ACBP=A9
+ 0001:00000FDC 0000000E C=CODE     S=.text    G=(none)   M=cxCurrencyEdit ACBP=A9
+ 0001:00000FEC 0000000E C=CODE     S=.text    G=(none)   M=cxDBLookupComboBox ACBP=A9
+ 0001:00000FFC 0000000E C=CODE     S=.text    G=(none)   M=DB       ACBP=A9
+ 0001:0000100C 0000000E C=CODE     S=.text    G=(none)   M=MaskUtils ACBP=A9
+ 0001:0000101C 0000000E C=CODE     S=.text    G=(none)   M=ComObj   ACBP=A9
+ 0001:0000102C 0000000E C=CODE     S=.text    G=(none)   M=ComConst ACBP=A9
+ 0001:0000103C 0000000E C=CODE     S=.text    G=(none)   M=cxDBEdit ACBP=A9
+ 0001:0000104C 0000000E C=CODE     S=.text    G=(none)   M=DBCtrls  ACBP=A9
+ 0001:0000105C 0000000E C=CODE     S=.text    G=(none)   M=Mask     ACBP=A9
+ 0001:0000106C 0000000E C=CODE     S=.text    G=(none)   M=VDBConsts ACBP=A9
+ 0001:0000107C 0000000E C=CODE     S=.text    G=(none)   M=DBPWDlg  ACBP=A9
+ 0001:0000108C 0000000E C=CODE     S=.text    G=(none)   M=DBLogDlg ACBP=A9
+ 0001:0000109C 0000000E C=CODE     S=.text    G=(none)   M=cxDB     ACBP=A9
+ 0001:000010AC 0000000E C=CODE     S=.text    G=(none)   M=cxHyperLinkEdit ACBP=A9
+ 0001:000010BC 0000000E C=CODE     S=.text    G=(none)   M=cxImageComboBox ACBP=A9
+ 0001:000010CC 0000000E C=CODE     S=.text    G=(none)   M=cxMRUEdit ACBP=A9
+ 0001:000010DC 0000000E C=CODE     S=.text    G=(none)   M=cxRadioGroup ACBP=A9
+ 0001:000010EC 0000000E C=CODE     S=.text    G=(none)   M=cxTimeEdit ACBP=A9
+ 0001:000010FC 0000000E C=CODE     S=.text    G=(none)   M=cxDBData ACBP=A9
+ 0001:0000110C 0000000E C=CODE     S=.text    G=(none)   M=cxDBFilter ACBP=A9
+ 0001:0000111C 0000000E C=CODE     S=.text    G=(none)   M=cxLookupEdit ACBP=A9
+ 0001:0000112C 0000000E C=CODE     S=.text    G=(none)   M=cxDBLookupEdit ACBP=A9
+ 0001:0000113C 0000000E C=CODE     S=.text    G=(none)   M=cxLookupGrid ACBP=A9
+ 0001:0000114C 0000000E C=CODE     S=.text    G=(none)   M=cxEditRepositoryItems ACBP=A9
+ 0001:0000115C 0000000E C=CODE     S=.text    G=(none)   M=cxEditRegisteredRepositoryItems ACBP=A9
+ 0001:0000116C 0000000E C=CODE     S=.text    G=(none)   M=cxEditDataRegisteredRepositoryItems ACBP=A9
+ 0001:0000117C 0000000E C=CODE     S=.text    G=(none)   M=cxLookupDBGrid ACBP=A9
+ 0001:0000118C 0000000E C=CODE     S=.text    G=(none)   M=cxEditDBRegisteredRepositoryItems ACBP=A9
+ 0001:0000119C 0000000E C=CODE     S=.text    G=(none)   M=cxDBEditRepository ACBP=A9
+ 0001:000011AC 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlStrs ACBP=A9
+ 0001:000011BC 0000000E C=CODE     S=.text    G=(none)   M=cxFilterDialog ACBP=A9
+ 0001:000011CC 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlDialog ACBP=A9
+ 0001:000011DC 0000000E C=CODE     S=.text    G=(none)   M=cxGridDetailsSite ACBP=A9
+ 0001:000011EC 0000000E C=CODE     S=.text    G=(none)   M=cxGridStrs ACBP=A9
+ 0001:000011FC 000000BE C=CODE     S=.text    G=(none)   M=cxGridTableView ACBP=A9
+ 0001:000012BC 0000000E C=CODE     S=.text    G=(none)   M=cxGridViewData ACBP=A9
+ 0001:000012CC 0000000E C=CODE     S=.text    G=(none)   M=cxGridRows ACBP=A9
+ 0001:000012DC 0000001E C=CODE     S=.text    G=(none)   M=cxGridBandedTableView ACBP=A9
+ 0001:000012FC 00000016 C=CODE     S=.text    G=(none)   M=cxGridCardView ACBP=A9
+ 0001:00001314 00001001 C=CODE     S=.text    G=(none)   M=cxGridCustomPopupMenu ACBP=A9
+ 0001:00002318 00001005 C=CODE     S=.text    G=(none)   M=cxGridUIHelper ACBP=A9
+ 0001:00003320 0000000E C=CODE     S=.text    G=(none)   M=cxGridDBDataDefinitions ACBP=A9
+ 0001:00003330 000001B4 C=CODE     S=.text    G=(none)   M=cxGridUICustomTableHelper ACBP=A9
+ 0001:000034E4 0000050C C=CODE     S=.text    G=(none)   M=cxGridUITableHelper ACBP=A9
+ 0001:000039F0 0000019C C=CODE     S=.text    G=(none)   M=cxGridUIBandedTableHelper ACBP=A9
+ 0001:00003B8C 00000190 C=CODE     S=.text    G=(none)   M=cxGridUICardHelper ACBP=A9
+ 0001:00003D1C 000000E8 C=CODE     S=.text    G=(none)   M=cxGridPopupMenuConsts ACBP=A9
+ 0001:00003E04 00000704 C=CODE     S=.text    G=(none)   M=cxGridMenuOperations ACBP=A9
+ 0001:00004508 00000016 C=CODE     S=.text    G=(none)   M=cxGridDBTableView ACBP=A9
+ 0001:00004520 000007DC C=CODE     S=.text    G=(none)   M=cxGridStdPopupMenu ACBP=A9
+ 0001:00004CFC 000017D8 C=CODE     S=.text    G=(none)   M=cxGridHeaderPopupMenuItems ACBP=A9
+ 0001:000064D4 00000E84 C=CODE     S=.text    G=(none)   M=cxGridFooterPopupMenuItems ACBP=A9
+ 0001:00007358 00000CA8 C=CODE     S=.text    G=(none)   M=cxGridPopupMenu ACBP=A9
+ 0001:00008000 00000565 C=CODE     S=.text    G=(none)   M=cxGridUtilsVCLD6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00000060 C=DATA     S=.data    G=DGROUP   M=cxGridCustomPopupMenu ACBP=A9
+ 0002:00000088 00000004 C=DATA     S=.data    G=DGROUP   M=cxGridUIHelper ACBP=A9
+ 0002:0000008C 00000006 C=DATA     S=.data    G=DGROUP   M=cxGridUICustomTableHelper ACBP=A9
+ 0002:00000094 00000006 C=DATA     S=.data    G=DGROUP   M=cxGridUITableHelper ACBP=A9
+ 0002:0000009C 00000006 C=DATA     S=.data    G=DGROUP   M=cxGridUICardHelper ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:0000104C 0000000C C=BSS      S=.bss     G=DGROUP   M=cxGridCustomPopupMenu ACBP=A9
+ 0002:00001058 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridUIHelper ACBP=A9
+ 0002:0000105C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridUICustomTableHelper ACBP=A9
+ 0002:00001060 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridUITableHelper ACBP=A9
+ 0002:00001064 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridUIBandedTableHelper ACBP=A9
+ 0002:00001068 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridUICardHelper ACBP=A9
+ 0002:0000106C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridPopupMenuConsts ACBP=A9
+ 0002:00001070 00000008 C=BSS      S=.bss     G=DGROUP   M=cxGridMenuOperations ACBP=A9
+ 0002:00001078 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridStdPopupMenu ACBP=A9
+ 0002:0000107C 00000008 C=BSS      S=.bss     G=DGROUP   M=cxGridHeaderPopupMenuItems ACBP=A9
+ 0002:00001084 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridFooterPopupMenuItems ACBP=A9
+ 0002:00001088 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridPopupMenu ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00001048       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001028       .1
+ 0002:00001024       .1
+ 0002:00001020       .1
+ 0002:0000101C       .1
+ 0002:00001044       .1
+ 0002:00001040       .1
+ 0002:00001034       .1
+ 0002:00001010       .1
+ 0002:00001038       .1
+ 0002:0000106C       .1
+ 0002:00001068       .2
+ 0002:00001060       .2
+ 0002:00001088       .2
+ 0002:0000105C       .2
+ 0002:00001064       .2
+ 0002:00001018       .3
+ 0002:0000103C       .3
+ 0002:00001070       .4
+ 0002:00001078       .4
+ 0002:00001054       .6
+ 0002:00001058       .6
+ 0002:00001080       .81
+ 0002:00001084       .9
+ 0001:00008540       @GetPackageInfoTable
+ 0001:00000250       @InitPkg
+ 0001:000002B4       @PackageLoad
+ 0001:00008548       @PackageLoad
+ 0001:000002C0       @PackageUnload
+ 0001:00008554       @PackageUnload
+ 0001:00006C6C       AddItem
+ 0001:00000150       AllocTlsBuffer
+ 0002:0000107C       AOperationList
+ 0002:00000098       BoolToGridLines
+ 0002:0000009C       BoolToLayoutDirection
+ 0002:00000090       BoolToShowEditButtons
+ 0001:00002A24       CanDelete
+ 0001:00002A6C       CanInsert
+ 0001:0000327C       ClearGridViewOperationHelperList
+ 0001:00000654       CommCtrl
+ 0001:00000974       CommDlg
+ 0001:000044C0       cxGetGridPopupMenuOperation
+ 0001:000022E0       cxGridCustomPopupMenu
+ 0001:00007280       cxGridFooterPopupMenuItems
+ 0001:000062F0       cxGridHeaderPopupMenuItems
+ 0001:00004500       cxGridMenuOperations
+ 0001:00007FF8       cxGridPopupMenu
+ 0001:00003DFC       cxGridPopupMenuConsts
+ 0002:00001050       cxGridPopupMenuImages
+ 0001:000040F4       cxGridPopupMenuOperations
+ 0001:00004CBC       cxGridStdPopupMenu
+ 0001:00003B78       cxGridUIBandedTableHelper
+ 0001:00003D08       cxGridUICardHelper
+ 0001:000034D0       cxGridUICustomTableHelper
+ 0001:000032F8       cxGridUIHelper
+ 0001:000039DC       cxGridUITableHelper
+ 0001:00008560       cxGridUtilsVCLD6
+ 0002:00000028       cxGridViewHitCodes
+ 0001:000009AC       Dlgs
+ 0001:000078D0       DoAutoPopup
+ 0001:000048C8       DoClearOperations
+ 0001:00007B50       DoPopupDefault
+ 0001:000079E8       DoPopupLocal
+ 0001:000001FC       ExitProcessTLS
+ 0001:000001D4       ExitThreadTLS
+ 0002:0000104C       FBuiltInPopupMenuList
+ 0002:00001074       FcxGridPopupMenuOperations
+ 0002:00000088       FGridViewOperationHelperList
+ 0001:00002270       Finalization
+ 0001:000034A0       Finalization
+ 0001:000039AC       Finalization
+ 0001:00003B48       Finalization
+ 0001:00003CD8       Finalization
+ 0001:00000AB4       Finalization
+ 0001:0000097C       Finalization
+ 0001:00000944       Finalization
+ 0001:000008FC       Finalization
+ 0001:00003DCC       Finalization
+ 0001:000008B4       Finalization
+ 0001:0000087C       Finalization
+ 0001:00000844       Finalization
+ 0001:0000080C       Finalization
+ 0001:000007D4       Finalization
+ 0001:000006BC       Finalization
+ 0001:00000624       Finalization
+ 0001:000044C4       Finalization
+ 0001:0000035C       Finalization
+ 0001:0000030C       Finalization
+ 0001:000002CC       Finalization
+ 0001:00004C8C       Finalization
+ 0001:000062C0       Finalization
+ 0001:00007250       Finalization
+ 0001:00007FC8       Finalization
+ 0001:000032B0       Finalization
+ 0001:00000118       FreeLibrary
+ 0001:00000304       GetCursorPos
+ 0001:00006D18       GetDownBySummaryItems
+ 0001:00003208       GetGridViewOperationHelperByGridViewClass
+ 0001:00001B18       GetHitTypeByHitCode
+ 0001:00004968       GetMenuItemByOperationClass
+ 0001:00006BF8       GetSummaryItem
+ 0001:0000015C       GetTlsSize
+ 0002:00000094       GridLinesToBool
+ 0002:0000100C       HInstance
+ 0001:000006EC       Imm
+ 0001:00000220       InitializeModule
+ 0001:000001A8       InitProcessTLS
+ 0001:00000164       InitThreadTLS
+ 0001:00004928       InsertNewGroup
+ 0002:000000A0       LayoutDirectionToBool
+ 0001:00000120       LocalAlloc
+ 0001:00000128       LocalFree
+ 0001:0000038C       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0001:0000319C       RegisterGridViewOperationHelper
+ 0001:00002240       RegisterPopupMenuClass
+ 0001:000008AC       RegStr
+ 0001:00000AE4       RichEdit
+ 0001:000008E4       ShellAPI
+ 0001:00000804       ShlObj
+ 0002:0000008C       ShowEditButtonsToBool
+ 0001:000002FC       SysInit
+ 0001:00003040       TcxCustomGridOperationHelper.CopyToClipboard
+ 0001:00002C7C       TcxCustomGridOperationHelper.Create
+ 0001:00002CD0       TcxCustomGridOperationHelper.Destroy
+ 0001:000030AC       TcxCustomGridOperationHelper.DoColumnAutoWidth
+ 0001:00002D58       TcxCustomGridOperationHelper.DoCustomizationFormVisibleChanged
+ 0001:00003034       TcxCustomGridOperationHelper.DoDelete
+ 0001:00002FFC       TcxCustomGridOperationHelper.DoFirst
+ 0001:00002D44       TcxCustomGridOperationHelper.DoFocusedRecordChanged
+ 0001:00002E50       TcxCustomGridOperationHelper.DoFocusedViewChanged
+ 0001:00003028       TcxCustomGridOperationHelper.DoInsert
+ 0001:000030EC       TcxCustomGridOperationHelper.DoInvertSelect
+ 0001:00003004       TcxCustomGridOperationHelper.DoLast
+ 0001:000030DC       TcxCustomGridOperationHelper.DoLayoutDirection
+ 0001:00003010       TcxCustomGridOperationHelper.DoNext
+ 0001:0000301C       TcxCustomGridOperationHelper.DoPrev
+ 0001:0000307C       TcxCustomGridOperationHelper.DoShowBands
+ 0001:0000304C       TcxCustomGridOperationHelper.DoShowColumnCustomizing
+ 0001:000030CC       TcxCustomGridOperationHelper.DoShowEditButtons
+ 0001:0000309C       TcxCustomGridOperationHelper.DoShowGrid
+ 0001:0000305C       TcxCustomGridOperationHelper.DoShowGroupingPanel
+ 0001:0000306C       TcxCustomGridOperationHelper.DoShowHeaders
+ 0001:000030FC       TcxCustomGridOperationHelper.DoShowIndicator
+ 0001:000030BC       TcxCustomGridOperationHelper.DoShowPreview
+ 0001:0000308C       TcxCustomGridOperationHelper.DoShowSummaryFooter
+ 0001:00002D30       TcxCustomGridOperationHelper.DoUpdateOperations
+ 0001:00002D6C       TcxCustomGridOperationHelper.FocusedView
+ 0001:00002D80       TcxCustomGridOperationHelper.FocusedViewClass
+ 0001:00002DD0       TcxCustomGridOperationHelper.GetIsOperationAccessible
+ 0001:00002E10       TcxCustomGridOperationHelper.GetIsOperationEnabled
+ 0001:00002F8C       TcxCustomGridOperationHelper.GetIsOperationShowing
+ 0001:00003130       TcxCustomGridOperationHelper.IsBandsShowing
+ 0001:00003154       TcxCustomGridOperationHelper.IsColumnAutoWidth
+ 0001:0000310C       TcxCustomGridOperationHelper.IsColumnsCustomizingShowing
+ 0001:00003148       TcxCustomGridOperationHelper.IsGridShowing
+ 0001:00003118       TcxCustomGridOperationHelper.IsGroupingPanelShowing
+ 0001:00003124       TcxCustomGridOperationHelper.IsHeadersShowing
+ 0001:00003184       TcxCustomGridOperationHelper.IsInvertSelect
+ 0001:0000316C       TcxCustomGridOperationHelper.IsShowEditButtons
+ 0001:00003190       TcxCustomGridOperationHelper.IsShowIndicator
+ 0001:00003160       TcxCustomGridOperationHelper.IsShowPreview
+ 0001:0000313C       TcxCustomGridOperationHelper.IsSummaryFooterShowing
+ 0001:00003178       TcxCustomGridOperationHelper.IsVertLayoutDirection
+ 0001:00002D08       TcxCustomGridOperationHelper.Notification
+ 0001:00002DA0       TcxCustomGridOperationHelper.PerformOperation
+ 0001:00002F20       TcxCustomGridOperationHelper.PerformShowingOperation
+ 0001:00002EC0       TcxCustomGridOperationHelper.PerformStarndardOperation
+ 0001:00002E78       TcxCustomGridOperationHelper.SetGrid
+ 0001:00002870       TcxCustomGridOperationHelperParameters.Create
+ 0001:00001FA4       TcxCustomGridPopupMenu.AddMenuInfo
+ 0001:00001E98       TcxCustomGridPopupMenu.CheckShortCuts
+ 0001:00001E20       TcxCustomGridPopupMenu.Create
+ 0001:00001E68       TcxCustomGridPopupMenu.Destroy
+ 0001:00002000       TcxCustomGridPopupMenu.GetMenuInfo
+ 0001:0000200C       TcxCustomGridPopupMenu.GetMenuInfoCount
+ 0001:00001F98       TcxCustomGridPopupMenu.GetPopupMenuInfo
+ 0001:00001F40       TcxCustomGridPopupMenu.Notification
+ 0001:00002018       TcxCustomGridPopupMenu.SetPopupMenuInfos
+ 0001:000028A0       TcxCustomGridViewOperationHelper.Create
+ 0001:000028E4       TcxCustomGridViewOperationHelper.Destroy
+ 0001:00002C48       TcxCustomGridViewOperationHelper.DoDelete
+ 0001:00002C08       TcxCustomGridViewOperationHelper.DoFirst
+ 0001:00002C38       TcxCustomGridViewOperationHelper.DoInsert
+ 0001:00002C14       TcxCustomGridViewOperationHelper.DoLast
+ 0001:00002C20       TcxCustomGridViewOperationHelper.DoNext
+ 0001:00002C2C       TcxCustomGridViewOperationHelper.DoPrev
+ 0001:00002BB0       TcxCustomGridViewOperationHelper.GetShowProperty
+ 0001:0000293C       TcxCustomGridViewOperationHelper.GetViewClass
+ 0001:000029E8       TcxCustomGridViewOperationHelper.IsOperationAccessible
+ 0001:00002AB4       TcxCustomGridViewOperationHelper.IsOperationEnabled
+ 0001:00002B64       TcxCustomGridViewOperationHelper.PerformOperation
+ 0001:00002944       TcxCustomGridViewOperationHelper.RegisterOperation
+ 0001:00002978       TcxCustomGridViewOperationHelper.RegisterOperations
+ 0001:00002BDC       TcxCustomGridViewOperationHelper.SetShowProperty
+ 0001:00005E20       TcxGridAlign.DoAlign
+ 0001:00005EA0       TcxGridAlign.GetDown
+ 0001:00005EF4       TcxGridAlign.GetEnabled
+ 0001:00005F10       TcxGridAlign.GetSubOperationClass
+ 0001:00005FB4       TcxGridAlignCenter.Create
+ 0001:00005F18       TcxGridAlignLeft.Create
+ 0001:00005DD4       TcxGridAlignmentSubMenu.Create
+ 0001:00005E1C       TcxGridAlignmentSubMenu.DoAlign
+ 0001:00005F64       TcxGridAlignRight.Create
+ 0001:000071B0       TcxGridAvgMenuItem.Create
+ 0001:00003AEC       TcxGridBandedTableViewOperationHelper.DoShowBands
+ 0001:00003B40       TcxGridBandedTableViewOperationHelper.GetViewClass
+ 0001:00003ACC       TcxGridBandedTableViewOperationHelper.RegisterOperations
+ 0001:00006004       TcxGridBestFit.Create
+ 0001:0000604C       TcxGridBestFit.DoBestFit
+ 0001:00006060       TcxGridBestFitAllColumns.Create
+ 0001:000060A8       TcxGridBestFitAllColumns.DoBestFitAllColumns
+ 0001:00003C70       TcxGridCardViewOperationHelper.DoLayoutDirection
+ 0001:00003CD0       TcxGridCardViewOperationHelper.GetViewClass
+ 0001:00003C50       TcxGridCardViewOperationHelper.RegisterOperations
+ 0001:000075BC       TcxGridContextPopupNotification.NotificationKinds
+ 0001:0000759C       TcxGridContextPopupNotification.Notify
+ 0001:00007160       TcxGridCountMenuItem.Create
+ 0001:0000343C       TcxGridCustomTableViewOperationHelper.DoCopyToClipboard
+ 0001:00003448       TcxGridCustomTableViewOperationHelper.DoShowEditButtons
+ 0001:00003498       TcxGridCustomTableViewOperationHelper.GetViewClass
+ 0001:0000340C       TcxGridCustomTableViewOperationHelper.RegisterOperations
+ 0001:0000201C       TcxGridDefaultPopupMenu.GetPopupMenuInfo
+ 0001:00002048       TcxGridDefaultPopupMenu.GetPopupMenuInfo
+ 0001:000020EC       TcxGridDefaultPopupMenu.RegisterPopupMenu
+ 0001:00002144       TcxGridDefaultPopupMenu.UnRegisterPopupMenu
+ 0001:0000611C       TcxGridFieldChooser.Create
+ 0001:00006164       TcxGridFieldChooser.DoFieldChooser
+ 0001:00006188       TcxGridFieldChooser.GetDown
+ 0001:00006CA4       TcxGridFooterMenuItem.AddSummaryItem
+ 0001:00006B60       TcxGridFooterMenuItem.DoFooter
+ 0001:00006DA8       TcxGridFooterMenuItem.GetDown
+ 0001:00006E08       TcxGridFooterMenuItem.GetEnabled
+ 0001:00006F10       TcxGridFooterMenuItem.GetGroupSummaryItemsByGroupedColumn
+ 0001:00006ED8       TcxGridFooterMenuItem.GetKind
+ 0001:00006B58       TcxGridFooterPopupMenuOperation.GetPopupMenuClass
+ 0001:00005D54       TcxGridGroupByBox.Create
+ 0001:00005DB0       TcxGridGroupByBox.DoGroupByBox
+ 0001:00005D9C       TcxGridGroupByBox.GetDown
+ 0001:00005C14       TcxGridGroupByThisField.Create
+ 0001:00005CDC       TcxGridGroupByThisField.DoGroupBy
+ 0001:00005C5C       TcxGridGroupByThisField.GetCaption
+ 0001:00005C90       TcxGridGroupByThisField.GetEnabled
+ 0001:00005A84       TcxGridHeaderPopupMenuOperation.GetPopupMenuClass
+ 0001:00007110       TcxGridMaxMenuItem.Create
+ 0001:000070C0       TcxGridMinMenuItem.Create
+ 0001:00007200       TcxGridNoneMenuItem.Create
+ 0001:00002864       TcxGridNotifications.NotificationKinds
+ 0001:0000282C       TcxGridNotifications.Notify
+ 0001:000076A0       TcxGridPopupMenu.CheckShortCuts
+ 0001:000075C8       TcxGridPopupMenu.Create
+ 0001:00007DBC       TcxGridPopupMenu.CreateBuiltInPopupMenus
+ 0001:0000764C       TcxGridPopupMenu.Destroy
+ 0001:000078A0       TcxGridPopupMenu.DoOnPopup
+ 0001:00007CC0       TcxGridPopupMenu.DoPopup
+ 0001:00007E88       TcxGridPopupMenu.FreeBuiltInPopupMenus
+ 0001:000076C0       TcxGridPopupMenu.GetBuiltInPopupMenuByClass
+ 0001:00007718       TcxGridPopupMenu.GetPopupMenuInfo
+ 0001:00007DB8       TcxGridPopupMenu.GetPopupMenus
+ 0001:000077B0       TcxGridPopupMenu.Notification
+ 0001:000077D8       TcxGridPopupMenu.RegisterPopupMenu
+ 0001:00007830       TcxGridPopupMenu.RegisterPopupMenu
+ 0001:00007EF8       TcxGridPopupMenu.SetGrid
+ 0001:00007F4C       TcxGridPopupMenu.SetPopupMenus
+ 0001:00007ED0       TcxGridPopupMenu.SetUseBuiltInPopupMenus
+ 0001:00007888       TcxGridPopupMenu.UnregisterPopupMenu
+ 0001:00007854       TcxGridPopupMenu.UnregisterPopupMenu
+ 0001:00004114       TcxGridPopupMenuOperation.Create
+ 0001:0000414C       TcxGridPopupMenuOperation.DoExecute
+ 0001:0000425C       TcxGridPopupMenuOperation.GetCaption
+ 0001:00004224       TcxGridPopupMenuOperation.GetCheckedState
+ 0001:00004220       TcxGridPopupMenuOperation.GetDown
+ 0001:00004234       TcxGridPopupMenuOperation.GetEnabled
+ 0001:00004238       TcxGridPopupMenuOperation.GetEnabledState
+ 0001:00004270       TcxGridPopupMenuOperation.GetGridOperationHelper
+ 0001:00004280       TcxGridPopupMenuOperation.GetGridPopupMenu
+ 0001:00004214       TcxGridPopupMenuOperation.GetPopupMenuClass
+ 0001:00004288       TcxGridPopupMenuOperation.GetState
+ 0001:0000421C       TcxGridPopupMenuOperation.GetSubOperationClass
+ 0001:00004248       TcxGridPopupMenuOperation.GetVisible
+ 0001:0000424C       TcxGridPopupMenuOperation.GetVisibleState
+ 0001:000041F4       TcxGridPopupMenuOperation.SetProperties
+ 0001:000042A8       TcxGridPopupMenuOperations.Create
+ 0001:00004434       TcxGridPopupMenuOperations.Destroy
+ 0001:00004418       TcxGridPopupMenuOperations.GetCount
+ 0001:00004420       TcxGridPopupMenuOperations.GetItem
+ 0001:0000440C       TcxGridPopupMenuOperations.IndexOf
+ 0001:000042E4       TcxGridPopupMenuOperations.RegisterOperation
+ 0001:000060C0       TcxGridRemoveColumn.Create
+ 0001:00006108       TcxGridRemoveColumn.DoRemoveThisColumn
+ 0001:0000619C       TcxGridShowFooter.Create
+ 0001:000061E4       TcxGridShowFooter.DoShowFooter
+ 0001:00006208       TcxGridShowFooter.GetDown
+ 0001:0000621C       TcxGridShowGroupFooter.Create
+ 0001:00006264       TcxGridShowGroupFooter.DoShowFooter
+ 0001:000062A0       TcxGridShowGroupFooter.GetDown
+ 0001:00005A8C       TcxGridSortColumn.DoSort
+ 0001:00005AFC       TcxGridSortColumn.GetDown
+ 0001:00005B2C       TcxGridSortColumn.GetEnabled
+ 0001:00005B78       TcxGridSortColumnAsc.Create
+ 0001:00005BC4       TcxGridSortColumnDesc.Create
+ 0001:00007070       TcxGridSumMenuItem.Create
+ 0001:0000448C       TcxGridTablePopupMenuOperation.GetHitColumn
+ 0001:000037CC       TcxGridTableViewOperationHelper.DoColumnAutoWidth
+ 0001:0000393C       TcxGridTableViewOperationHelper.DoInvertSelect
+ 0001:00003904       TcxGridTableViewOperationHelper.DoShowColumnCustomize
+ 0001:0000366C       TcxGridTableViewOperationHelper.DoShowColumnsCustomizing
+ 0001:00003768       TcxGridTableViewOperationHelper.DoShowGrid
+ 0001:000036C0       TcxGridTableViewOperationHelper.DoShowGroupingPanel
+ 0001:00003878       TcxGridTableViewOperationHelper.DoShowHeaders
+ 0001:00003974       TcxGridTableViewOperationHelper.DoShowIndicator
+ 0001:00003820       TcxGridTableViewOperationHelper.DoShowPreview
+ 0001:00003714       TcxGridTableViewOperationHelper.DoShowSummaryFooter
+ 0001:000038CC       TcxGridTableViewOperationHelper.GetViewClass
+ 0001:000038D4       TcxGridTableViewOperationHelper.IsOperationEnabled
+ 0001:000035AC       TcxGridTableViewOperationHelper.RegisterOperations
+ 0001:00001D54       TcxPopupMenuInfo.Assign
+ 0001:00001B40       TcxPopupMenuInfo.BeginUpdate
+ 0001:00001B50       TcxPopupMenuInfo.DoChanged
+ 0001:00001B48       TcxPopupMenuInfo.EndUpdate
+ 0001:00001CA4       TcxPopupMenuInfo.SetPopupMenu
+ 0001:00001D18       TcxPopupMenuInfo.SetView
+ 0001:00001D38       TcxPopupMenuInfo.SetViewClass
+ 0001:00002178       TcxPopupMenuInfos.Create
+ 0001:00002224       TcxPopupMenuInfos.GetItem
+ 0001:000021F8       TcxPopupMenuInfos.GetOwner
+ 0001:000021B8       TcxPopupMenuInfos.GetSameMenuCount
+ 0001:000021FC       TcxPopupMenuInfos.Notify
+ 0001:00002238       TcxPopupMenuInfos.SetItem
+ 0001:00000130       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:00000138       TlsFree
+ 0001:00000140       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBF6000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:00000148       TlsSetValue
+ 0001:00004918       TStdGridPopupMenu.ClearOperations
+ 0001:00004848       TStdGridPopupMenu.Create
+ 0001:00004A10       TStdGridPopupMenu.CreateMenuItems
+ 0001:00004894       TStdGridPopupMenu.Destroy
+ 0001:00004C50       TStdGridPopupMenu.DoPopup
+ 0001:00004C6C       TStdGridPopupMenu.GetPopupHandler
+ 0001:00004C78       TStdGridPopupMenu.GridMenuPopup
+ 0001:00004B44       TStdGridPopupMenu.InitItems
+ 0001:0000022C       UninitializeModule
+ 0001:000031B8       UnregisterGridViewOperationHelper
+ 0001:0000083C       UrlMon
+ 0001:0000033C       Windows
+ 0001:00000874       WinInet
+ 0001:0000092C       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBF6000       TlsLast
+ 0001:00000118       FreeLibrary
+ 0001:00000120       LocalAlloc
+ 0001:00000128       LocalFree
+ 0001:00000130       TlsAlloc
+ 0001:00000138       TlsFree
+ 0001:00000140       TlsGetValue
+ 0001:00000148       TlsSetValue
+ 0001:00000150       AllocTlsBuffer
+ 0001:0000015C       GetTlsSize
+ 0001:00000164       InitThreadTLS
+ 0001:000001A8       InitProcessTLS
+ 0001:000001D4       ExitThreadTLS
+ 0001:000001FC       ExitProcessTLS
+ 0001:00000220       InitializeModule
+ 0001:0000022C       UninitializeModule
+ 0001:00000250       @InitPkg
+ 0001:000002B4       @PackageLoad
+ 0001:000002C0       @PackageUnload
+ 0001:000002CC       Finalization
+ 0001:000002FC       SysInit
+ 0001:00000304       GetCursorPos
+ 0001:0000030C       Finalization
+ 0001:0000033C       Windows
+ 0001:0000035C       Finalization
+ 0001:0000038C       Messages
+ 0001:00000624       Finalization
+ 0001:00000654       CommCtrl
+ 0001:000006BC       Finalization
+ 0001:000006EC       Imm
+ 0001:000007D4       Finalization
+ 0001:00000804       ShlObj
+ 0001:0000080C       Finalization
+ 0001:0000083C       UrlMon
+ 0001:00000844       Finalization
+ 0001:00000874       WinInet
+ 0001:0000087C       Finalization
+ 0001:000008AC       RegStr
+ 0001:000008B4       Finalization
+ 0001:000008E4       ShellAPI
+ 0001:000008FC       Finalization
+ 0001:0000092C       WinSpool
+ 0001:00000944       Finalization
+ 0001:00000974       CommDlg
+ 0001:0000097C       Finalization
+ 0001:000009AC       Dlgs
+ 0001:00000AB4       Finalization
+ 0001:00000AE4       RichEdit
+ 0001:00001B18       GetHitTypeByHitCode
+ 0001:00001B40       TcxPopupMenuInfo.BeginUpdate
+ 0001:00001B48       TcxPopupMenuInfo.EndUpdate
+ 0001:00001B50       TcxPopupMenuInfo.DoChanged
+ 0001:00001CA4       TcxPopupMenuInfo.SetPopupMenu
+ 0001:00001D18       TcxPopupMenuInfo.SetView
+ 0001:00001D38       TcxPopupMenuInfo.SetViewClass
+ 0001:00001D54       TcxPopupMenuInfo.Assign
+ 0001:00001E20       TcxCustomGridPopupMenu.Create
+ 0001:00001E68       TcxCustomGridPopupMenu.Destroy
+ 0001:00001E98       TcxCustomGridPopupMenu.CheckShortCuts
+ 0001:00001F40       TcxCustomGridPopupMenu.Notification
+ 0001:00001F98       TcxCustomGridPopupMenu.GetPopupMenuInfo
+ 0001:00001FA4       TcxCustomGridPopupMenu.AddMenuInfo
+ 0001:00002000       TcxCustomGridPopupMenu.GetMenuInfo
+ 0001:0000200C       TcxCustomGridPopupMenu.GetMenuInfoCount
+ 0001:00002018       TcxCustomGridPopupMenu.SetPopupMenuInfos
+ 0001:0000201C       TcxGridDefaultPopupMenu.GetPopupMenuInfo
+ 0001:00002048       TcxGridDefaultPopupMenu.GetPopupMenuInfo
+ 0001:000020EC       TcxGridDefaultPopupMenu.RegisterPopupMenu
+ 0001:00002144       TcxGridDefaultPopupMenu.UnRegisterPopupMenu
+ 0001:00002178       TcxPopupMenuInfos.Create
+ 0001:000021B8       TcxPopupMenuInfos.GetSameMenuCount
+ 0001:000021F8       TcxPopupMenuInfos.GetOwner
+ 0001:000021FC       TcxPopupMenuInfos.Notify
+ 0001:00002224       TcxPopupMenuInfos.GetItem
+ 0001:00002238       TcxPopupMenuInfos.SetItem
+ 0001:00002240       RegisterPopupMenuClass
+ 0001:00002270       Finalization
+ 0001:000022E0       cxGridCustomPopupMenu
+ 0001:0000282C       TcxGridNotifications.Notify
+ 0001:00002864       TcxGridNotifications.NotificationKinds
+ 0001:00002870       TcxCustomGridOperationHelperParameters.Create
+ 0001:000028A0       TcxCustomGridViewOperationHelper.Create
+ 0001:000028E4       TcxCustomGridViewOperationHelper.Destroy
+ 0001:0000293C       TcxCustomGridViewOperationHelper.GetViewClass
+ 0001:00002944       TcxCustomGridViewOperationHelper.RegisterOperation
+ 0001:00002978       TcxCustomGridViewOperationHelper.RegisterOperations
+ 0001:000029E8       TcxCustomGridViewOperationHelper.IsOperationAccessible
+ 0001:00002A24       CanDelete
+ 0001:00002A6C       CanInsert
+ 0001:00002AB4       TcxCustomGridViewOperationHelper.IsOperationEnabled
+ 0001:00002B64       TcxCustomGridViewOperationHelper.PerformOperation
+ 0001:00002BB0       TcxCustomGridViewOperationHelper.GetShowProperty
+ 0001:00002BDC       TcxCustomGridViewOperationHelper.SetShowProperty
+ 0001:00002C08       TcxCustomGridViewOperationHelper.DoFirst
+ 0001:00002C14       TcxCustomGridViewOperationHelper.DoLast
+ 0001:00002C20       TcxCustomGridViewOperationHelper.DoNext
+ 0001:00002C2C       TcxCustomGridViewOperationHelper.DoPrev
+ 0001:00002C38       TcxCustomGridViewOperationHelper.DoInsert
+ 0001:00002C48       TcxCustomGridViewOperationHelper.DoDelete
+ 0001:00002C7C       TcxCustomGridOperationHelper.Create
+ 0001:00002CD0       TcxCustomGridOperationHelper.Destroy
+ 0001:00002D08       TcxCustomGridOperationHelper.Notification
+ 0001:00002D30       TcxCustomGridOperationHelper.DoUpdateOperations
+ 0001:00002D44       TcxCustomGridOperationHelper.DoFocusedRecordChanged
+ 0001:00002D58       TcxCustomGridOperationHelper.DoCustomizationFormVisibleChanged
+ 0001:00002D6C       TcxCustomGridOperationHelper.FocusedView
+ 0001:00002D80       TcxCustomGridOperationHelper.FocusedViewClass
+ 0001:00002DA0       TcxCustomGridOperationHelper.PerformOperation
+ 0001:00002DD0       TcxCustomGridOperationHelper.GetIsOperationAccessible
+ 0001:00002E10       TcxCustomGridOperationHelper.GetIsOperationEnabled
+ 0001:00002E50       TcxCustomGridOperationHelper.DoFocusedViewChanged
+ 0001:00002E78       TcxCustomGridOperationHelper.SetGrid
+ 0001:00002EC0       TcxCustomGridOperationHelper.PerformStarndardOperation
+ 0001:00002F20       TcxCustomGridOperationHelper.PerformShowingOperation
+ 0001:00002F8C       TcxCustomGridOperationHelper.GetIsOperationShowing
+ 0001:00002FFC       TcxCustomGridOperationHelper.DoFirst
+ 0001:00003004       TcxCustomGridOperationHelper.DoLast
+ 0001:00003010       TcxCustomGridOperationHelper.DoNext
+ 0001:0000301C       TcxCustomGridOperationHelper.DoPrev
+ 0001:00003028       TcxCustomGridOperationHelper.DoInsert
+ 0001:00003034       TcxCustomGridOperationHelper.DoDelete
+ 0001:00003040       TcxCustomGridOperationHelper.CopyToClipboard
+ 0001:0000304C       TcxCustomGridOperationHelper.DoShowColumnCustomizing
+ 0001:0000305C       TcxCustomGridOperationHelper.DoShowGroupingPanel
+ 0001:0000306C       TcxCustomGridOperationHelper.DoShowHeaders
+ 0001:0000307C       TcxCustomGridOperationHelper.DoShowBands
+ 0001:0000308C       TcxCustomGridOperationHelper.DoShowSummaryFooter
+ 0001:0000309C       TcxCustomGridOperationHelper.DoShowGrid
+ 0001:000030AC       TcxCustomGridOperationHelper.DoColumnAutoWidth
+ 0001:000030BC       TcxCustomGridOperationHelper.DoShowPreview
+ 0001:000030CC       TcxCustomGridOperationHelper.DoShowEditButtons
+ 0001:000030DC       TcxCustomGridOperationHelper.DoLayoutDirection
+ 0001:000030EC       TcxCustomGridOperationHelper.DoInvertSelect
+ 0001:000030FC       TcxCustomGridOperationHelper.DoShowIndicator
+ 0001:0000310C       TcxCustomGridOperationHelper.IsColumnsCustomizingShowing
+ 0001:00003118       TcxCustomGridOperationHelper.IsGroupingPanelShowing
+ 0001:00003124       TcxCustomGridOperationHelper.IsHeadersShowing
+ 0001:00003130       TcxCustomGridOperationHelper.IsBandsShowing
+ 0001:0000313C       TcxCustomGridOperationHelper.IsSummaryFooterShowing
+ 0001:00003148       TcxCustomGridOperationHelper.IsGridShowing
+ 0001:00003154       TcxCustomGridOperationHelper.IsColumnAutoWidth
+ 0001:00003160       TcxCustomGridOperationHelper.IsShowPreview
+ 0001:0000316C       TcxCustomGridOperationHelper.IsShowEditButtons
+ 0001:00003178       TcxCustomGridOperationHelper.IsVertLayoutDirection
+ 0001:00003184       TcxCustomGridOperationHelper.IsInvertSelect
+ 0001:00003190       TcxCustomGridOperationHelper.IsShowIndicator
+ 0001:0000319C       RegisterGridViewOperationHelper
+ 0001:000031B8       UnregisterGridViewOperationHelper
+ 0001:00003208       GetGridViewOperationHelperByGridViewClass
+ 0001:0000327C       ClearGridViewOperationHelperList
+ 0001:000032B0       Finalization
+ 0001:000032F8       cxGridUIHelper
+ 0001:0000340C       TcxGridCustomTableViewOperationHelper.RegisterOperations
+ 0001:0000343C       TcxGridCustomTableViewOperationHelper.DoCopyToClipboard
+ 0001:00003448       TcxGridCustomTableViewOperationHelper.DoShowEditButtons
+ 0001:00003498       TcxGridCustomTableViewOperationHelper.GetViewClass
+ 0001:000034A0       Finalization
+ 0001:000034D0       cxGridUICustomTableHelper
+ 0001:000035AC       TcxGridTableViewOperationHelper.RegisterOperations
+ 0001:0000366C       TcxGridTableViewOperationHelper.DoShowColumnsCustomizing
+ 0001:000036C0       TcxGridTableViewOperationHelper.DoShowGroupingPanel
+ 0001:00003714       TcxGridTableViewOperationHelper.DoShowSummaryFooter
+ 0001:00003768       TcxGridTableViewOperationHelper.DoShowGrid
+ 0001:000037CC       TcxGridTableViewOperationHelper.DoColumnAutoWidth
+ 0001:00003820       TcxGridTableViewOperationHelper.DoShowPreview
+ 0001:00003878       TcxGridTableViewOperationHelper.DoShowHeaders
+ 0001:000038CC       TcxGridTableViewOperationHelper.GetViewClass
+ 0001:000038D4       TcxGridTableViewOperationHelper.IsOperationEnabled
+ 0001:00003904       TcxGridTableViewOperationHelper.DoShowColumnCustomize
+ 0001:0000393C       TcxGridTableViewOperationHelper.DoInvertSelect
+ 0001:00003974       TcxGridTableViewOperationHelper.DoShowIndicator
+ 0001:000039AC       Finalization
+ 0001:000039DC       cxGridUITableHelper
+ 0001:00003ACC       TcxGridBandedTableViewOperationHelper.RegisterOperations
+ 0001:00003AEC       TcxGridBandedTableViewOperationHelper.DoShowBands
+ 0001:00003B40       TcxGridBandedTableViewOperationHelper.GetViewClass
+ 0001:00003B48       Finalization
+ 0001:00003B78       cxGridUIBandedTableHelper
+ 0001:00003C50       TcxGridCardViewOperationHelper.RegisterOperations
+ 0001:00003C70       TcxGridCardViewOperationHelper.DoLayoutDirection
+ 0001:00003CD0       TcxGridCardViewOperationHelper.GetViewClass
+ 0001:00003CD8       Finalization
+ 0001:00003D08       cxGridUICardHelper
+ 0001:00003DCC       Finalization
+ 0001:00003DFC       cxGridPopupMenuConsts
+ 0001:000040F4       cxGridPopupMenuOperations
+ 0001:00004114       TcxGridPopupMenuOperation.Create
+ 0001:0000414C       TcxGridPopupMenuOperation.DoExecute
+ 0001:000041F4       TcxGridPopupMenuOperation.SetProperties
+ 0001:00004214       TcxGridPopupMenuOperation.GetPopupMenuClass
+ 0001:0000421C       TcxGridPopupMenuOperation.GetSubOperationClass
+ 0001:00004220       TcxGridPopupMenuOperation.GetDown
+ 0001:00004224       TcxGridPopupMenuOperation.GetCheckedState
+ 0001:00004234       TcxGridPopupMenuOperation.GetEnabled
+ 0001:00004238       TcxGridPopupMenuOperation.GetEnabledState
+ 0001:00004248       TcxGridPopupMenuOperation.GetVisible
+ 0001:0000424C       TcxGridPopupMenuOperation.GetVisibleState
+ 0001:0000425C       TcxGridPopupMenuOperation.GetCaption
+ 0001:00004270       TcxGridPopupMenuOperation.GetGridOperationHelper
+ 0001:00004280       TcxGridPopupMenuOperation.GetGridPopupMenu
+ 0001:00004288       TcxGridPopupMenuOperation.GetState
+ 0001:000042A8       TcxGridPopupMenuOperations.Create
+ 0001:000042E4       TcxGridPopupMenuOperations.RegisterOperation
+ 0001:0000440C       TcxGridPopupMenuOperations.IndexOf
+ 0001:00004418       TcxGridPopupMenuOperations.GetCount
+ 0001:00004420       TcxGridPopupMenuOperations.GetItem
+ 0001:00004434       TcxGridPopupMenuOperations.Destroy
+ 0001:0000448C       TcxGridTablePopupMenuOperation.GetHitColumn
+ 0001:000044C0       cxGetGridPopupMenuOperation
+ 0001:000044C4       Finalization
+ 0001:00004500       cxGridMenuOperations
+ 0001:00004848       TStdGridPopupMenu.Create
+ 0001:00004894       TStdGridPopupMenu.Destroy
+ 0001:000048C8       DoClearOperations
+ 0001:00004918       TStdGridPopupMenu.ClearOperations
+ 0001:00004928       InsertNewGroup
+ 0001:00004968       GetMenuItemByOperationClass
+ 0001:00004A10       TStdGridPopupMenu.CreateMenuItems
+ 0001:00004B44       TStdGridPopupMenu.InitItems
+ 0001:00004C50       TStdGridPopupMenu.DoPopup
+ 0001:00004C6C       TStdGridPopupMenu.GetPopupHandler
+ 0001:00004C78       TStdGridPopupMenu.GridMenuPopup
+ 0001:00004C8C       Finalization
+ 0001:00004CBC       cxGridStdPopupMenu
+ 0001:00005A84       TcxGridHeaderPopupMenuOperation.GetPopupMenuClass
+ 0001:00005A8C       TcxGridSortColumn.DoSort
+ 0001:00005AFC       TcxGridSortColumn.GetDown
+ 0001:00005B2C       TcxGridSortColumn.GetEnabled
+ 0001:00005B78       TcxGridSortColumnAsc.Create
+ 0001:00005BC4       TcxGridSortColumnDesc.Create
+ 0001:00005C14       TcxGridGroupByThisField.Create
+ 0001:00005C5C       TcxGridGroupByThisField.GetCaption
+ 0001:00005C90       TcxGridGroupByThisField.GetEnabled
+ 0001:00005CDC       TcxGridGroupByThisField.DoGroupBy
+ 0001:00005D54       TcxGridGroupByBox.Create
+ 0001:00005D9C       TcxGridGroupByBox.GetDown
+ 0001:00005DB0       TcxGridGroupByBox.DoGroupByBox
+ 0001:00005DD4       TcxGridAlignmentSubMenu.Create
+ 0001:00005E1C       TcxGridAlignmentSubMenu.DoAlign
+ 0001:00005E20       TcxGridAlign.DoAlign
+ 0001:00005EA0       TcxGridAlign.GetDown
+ 0001:00005EF4       TcxGridAlign.GetEnabled
+ 0001:00005F10       TcxGridAlign.GetSubOperationClass
+ 0001:00005F18       TcxGridAlignLeft.Create
+ 0001:00005F64       TcxGridAlignRight.Create
+ 0001:00005FB4       TcxGridAlignCenter.Create
+ 0001:00006004       TcxGridBestFit.Create
+ 0001:0000604C       TcxGridBestFit.DoBestFit
+ 0001:00006060       TcxGridBestFitAllColumns.Create
+ 0001:000060A8       TcxGridBestFitAllColumns.DoBestFitAllColumns
+ 0001:000060C0       TcxGridRemoveColumn.Create
+ 0001:00006108       TcxGridRemoveColumn.DoRemoveThisColumn
+ 0001:0000611C       TcxGridFieldChooser.Create
+ 0001:00006164       TcxGridFieldChooser.DoFieldChooser
+ 0001:00006188       TcxGridFieldChooser.GetDown
+ 0001:0000619C       TcxGridShowFooter.Create
+ 0001:000061E4       TcxGridShowFooter.DoShowFooter
+ 0001:00006208       TcxGridShowFooter.GetDown
+ 0001:0000621C       TcxGridShowGroupFooter.Create
+ 0001:00006264       TcxGridShowGroupFooter.DoShowFooter
+ 0001:000062A0       TcxGridShowGroupFooter.GetDown
+ 0001:000062C0       Finalization
+ 0001:000062F0       cxGridHeaderPopupMenuItems
+ 0001:00006B58       TcxGridFooterPopupMenuOperation.GetPopupMenuClass
+ 0001:00006B60       TcxGridFooterMenuItem.DoFooter
+ 0001:00006BF8       GetSummaryItem
+ 0001:00006C6C       AddItem
+ 0001:00006CA4       TcxGridFooterMenuItem.AddSummaryItem
+ 0001:00006D18       GetDownBySummaryItems
+ 0001:00006DA8       TcxGridFooterMenuItem.GetDown
+ 0001:00006E08       TcxGridFooterMenuItem.GetEnabled
+ 0001:00006ED8       TcxGridFooterMenuItem.GetKind
+ 0001:00006F10       TcxGridFooterMenuItem.GetGroupSummaryItemsByGroupedColumn
+ 0001:00007070       TcxGridSumMenuItem.Create
+ 0001:000070C0       TcxGridMinMenuItem.Create
+ 0001:00007110       TcxGridMaxMenuItem.Create
+ 0001:00007160       TcxGridCountMenuItem.Create
+ 0001:000071B0       TcxGridAvgMenuItem.Create
+ 0001:00007200       TcxGridNoneMenuItem.Create
+ 0001:00007250       Finalization
+ 0001:00007280       cxGridFooterPopupMenuItems
+ 0001:0000759C       TcxGridContextPopupNotification.Notify
+ 0001:000075BC       TcxGridContextPopupNotification.NotificationKinds
+ 0001:000075C8       TcxGridPopupMenu.Create
+ 0001:0000764C       TcxGridPopupMenu.Destroy
+ 0001:000076A0       TcxGridPopupMenu.CheckShortCuts
+ 0001:000076C0       TcxGridPopupMenu.GetBuiltInPopupMenuByClass
+ 0001:00007718       TcxGridPopupMenu.GetPopupMenuInfo
+ 0001:000077B0       TcxGridPopupMenu.Notification
+ 0001:000077D8       TcxGridPopupMenu.RegisterPopupMenu
+ 0001:00007830       TcxGridPopupMenu.RegisterPopupMenu
+ 0001:00007854       TcxGridPopupMenu.UnregisterPopupMenu
+ 0001:00007888       TcxGridPopupMenu.UnregisterPopupMenu
+ 0001:000078A0       TcxGridPopupMenu.DoOnPopup
+ 0001:000078D0       DoAutoPopup
+ 0001:000079E8       DoPopupLocal
+ 0001:00007B50       DoPopupDefault
+ 0001:00007CC0       TcxGridPopupMenu.DoPopup
+ 0001:00007DB8       TcxGridPopupMenu.GetPopupMenus
+ 0001:00007DBC       TcxGridPopupMenu.CreateBuiltInPopupMenus
+ 0001:00007E88       TcxGridPopupMenu.FreeBuiltInPopupMenus
+ 0001:00007ED0       TcxGridPopupMenu.SetUseBuiltInPopupMenus
+ 0001:00007EF8       TcxGridPopupMenu.SetGrid
+ 0001:00007F4C       TcxGridPopupMenu.SetPopupMenus
+ 0001:00007FC8       Finalization
+ 0001:00007FF8       cxGridPopupMenu
+ 0001:00008540       @GetPackageInfoTable
+ 0001:00008548       @PackageLoad
+ 0001:00008554       @PackageUnload
+ 0001:00008560       cxGridUtilsVCLD6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       cxGridViewHitCodes
+ 0002:00000088       FGridViewOperationHelperList
+ 0002:0000008C       ShowEditButtonsToBool
+ 0002:00000090       BoolToShowEditButtons
+ 0002:00000094       GridLinesToBool
+ 0002:00000098       BoolToGridLines
+ 0002:0000009C       BoolToLayoutDirection
+ 0002:000000A0       LayoutDirectionToBool
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .3
+ 0002:0000101C       .1
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       FBuiltInPopupMenuList
+ 0002:00001050       cxGridPopupMenuImages
+ 0002:00001054       .6
+ 0002:00001058       .6
+ 0002:0000105C       .2
+ 0002:00001060       .2
+ 0002:00001064       .2
+ 0002:00001068       .2
+ 0002:0000106C       .1
+ 0002:00001070       .4
+ 0002:00001074       FcxGridPopupMenuOperations
+ 0002:00001078       .4
+ 0002:0000107C       AOperationList
+ 0002:00001080       .81
+ 0002:00001084       .9
+ 0002:00001088       .2
+
+
+Bound resource files
+
+cxGridMenuOperations.res
+cxGridUtilsVCLD6.res
+cxGridUtilsVCLD6.drf
+
+
+Program entry point at 0001:00008560

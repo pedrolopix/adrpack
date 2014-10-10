@@ -1,0 +1,64 @@
+<Library Name="BaseLibrary" UID="{FAE1D124-6FAA-4FA4-A3B8-32BBBBB545C7}" Documentation="">
+   <Services>
+      <Service Name="MainService" UID="{21241FF1-87D6-474A-8210-76EE7ED5D081}">
+      <Interfaces>
+         <Interface Name="Default" UID="{0EE125B9-1589-41D7-A99B-3AEE77F0A406}" Documentation="Service MainService. This service has been automatically generated using the RODL template you can find in the Templates directory.">
+      <Operations>
+         <Operation Name="Sum" UID="{E3E0F020-A8E4-4FD4-9F5B-B521E547606E}" Documentation="">
+      <Parameters>
+         <Parameter Name="Result" DataType="Integer" Flag="Result" Documentation=""/>
+         <Parameter Name="A" DataType="Integer" Flag="In" Documentation=""/>
+         <Parameter Name="B" DataType="Integer" Flag="In" Documentation=""/>
+      </Parameters>
+         </Operation>
+         <Operation Name="GetServerTime" UID="{C0E265C0-A1D2-4451-BB71-049AE9980445}" Documentation="">
+      <Parameters>
+         <Parameter Name="Result" DataType="DateTime" Flag="Result" Documentation=""/>
+      </Parameters>
+         </Operation>
+      </Operations>
+         </Interface>
+      </Interfaces>
+      </Service>
+      <Service Name="DummyService" UID="{151935C3-AAF1-44BF-AC99-CCB7055D7493}">
+      <Interfaces>
+         <Interface Name="Default" UID="{B1B424E7-BC27-499F-AF22-F03F9B1EB408}" Documentation="">
+      <Operations>
+         <Operation Name="DoNothing" UID="{59336E6E-60C6-4B48-AAEA-05550B0EB6AB}" Documentation="">
+      <Parameters>
+      </Parameters>
+         </Operation>
+      </Operations>
+         </Interface>
+      </Interfaces>
+      </Service>
+   </Services>
+   <Structs>
+      <Struct Name="BaseStruct" UID="{A032273C-530E-42D9-8B9C-AEC439A228DA}" Documentation="">
+   <Elements>
+         <Element Name="Field1" DataType="Integer" Documentation=""/>
+         <Element Name="Field2" DataType="String" Documentation=""/>
+         <Element Name="Field3" DataType="Boolean" Documentation=""/>
+   </Elements>
+      </Struct>
+   </Structs>
+   <Enums>
+      <Enum Name="BaseEnum" UID="{EE8303C0-272D-47B1-B153-EF3F478BE69C}" Documentation="">
+   <EnumValues>
+         <EnumValue Name="Value1" Documentation=""/>
+         <EnumValue Name="Value2" Documentation=""/>
+         <EnumValue Name="Value3" Documentation=""/>
+         <EnumValue Name="Value4" Documentation=""/>
+   </EnumValues>
+      </Enum>
+   </Enums>
+   <Arrays>
+      <Array Name="BaseArray" UID="{3B0EB0F4-78C5-40E0-96D2-EAEBC3903F1B}" Documentation="">
+   <ElementType DataType="Integer" />
+      </Array>
+   </Arrays>
+   <Exceptions>
+      <Exception Name="BaseException1" UID="{4BA1BEDA-B03E-44D5-8A86-8C4CCACF995C}" Documentation="" />
+      <Exception Name="BaseException2" UID="{B89F73DC-F82C-4E25-ACA7-C6D4DD14198D}" Documentation="" />
+   </Exceptions>
+</Library>

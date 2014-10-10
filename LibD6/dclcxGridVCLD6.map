@@ -1,0 +1,1609 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 0001EA30H .text                   CODE
+ 0002:00000000 00000048H .data                   DATA
+ 0002:00000048 00000099H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 00000216 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000218 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000404 00000070 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:00000474 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:00000484 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:000004BC 00000026 C=CODE     S=.text    G=(none)   M=DesignIntf ACBP=A9
+ 0001:000004E4 000001B6 C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:0000069C 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:000006AC 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:000006BC 00000216 C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:000008D4 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:000008E4 00000016 C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:000008FC 0000003E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:0000093C 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:0000094C 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:0000095C 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:0000096C 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:0000097C 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:0000098C 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:0000099C 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:000009D4 0000007E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:00000A54 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:00000A64 00000146 C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:00000BAC 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:00000BBC 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:00000BCC 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:00000C04 0000004E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:00000C54 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:00000C64 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:00000C74 0000000E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:00000C84 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:00000CBC 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:00000CF4 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:00000D2C 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:00000D64 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:00000D9C 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:00000DAC 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:00000DE4 00000016 C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:00000DFC 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:00000E34 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:00000E6C 0000001E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:00000E8C 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:00000E9C 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:00000EAC 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:00000EBC 0000000E C=CODE     S=.text    G=(none)   M=DesignMenus ACBP=A9
+ 0001:00000ECC 0000000E C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:00000EDC 0000016E C=CODE     S=.text    G=(none)   M=cxControls ACBP=A9
+ 0001:0000104C 00000066 C=CODE     S=.text    G=(none)   M=cxGraphics ACBP=A9
+ 0001:000010B4 0000000E C=CODE     S=.text    G=(none)   M=cxScrollBar ACBP=A9
+ 0001:000010C4 0000000E C=CODE     S=.text    G=(none)   M=dxThemeManager ACBP=A9
+ 0001:000010D4 0000000E C=CODE     S=.text    G=(none)   M=dxUxTheme ACBP=A9
+ 0001:000010E4 00000016 C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:000010FC 0000000E C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:0000110C 0000000E C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:0000111C 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:00001154 0000000E C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:00001164 0000002E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:00001194 0000000E C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:000011A4 00000026 C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:000011CC 0000000E C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:000011DC 0000000E C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:000011EC 0000000E C=CODE     S=.text    G=(none)   M=SyncObjs ACBP=A9
+ 0001:000011FC 0000000E C=CODE     S=.text    G=(none)   M=dxThemeConsts ACBP=A9
+ 0001:0000120C 00000016 C=CODE     S=.text    G=(none)   M=cxLookAndFeels ACBP=A9
+ 0001:00001224 0000009E C=CODE     S=.text    G=(none)   M=cxClasses ACBP=A9
+ 0001:000012C4 00000326 C=CODE     S=.text    G=(none)   M=cxLookAndFeelPainters ACBP=A9
+ 0001:000015EC 0000011E C=CODE     S=.text    G=(none)   M=cxDesignWindows ACBP=A9
+ 0001:0000170C 0000000E C=CODE     S=.text    G=(none)   M=DesignConst ACBP=A9
+ 0001:0000171C 0000000E C=CODE     S=.text    G=(none)   M=ComponentDesigner ACBP=A9
+ 0001:0000172C 0000000E C=CODE     S=.text    G=(none)   M=EditIntf ACBP=A9
+ 0001:0000173C 0000000E C=CODE     S=.text    G=(none)   M=VirtIntf ACBP=A9
+ 0001:0000174C 0000000E C=CODE     S=.text    G=(none)   M=Events   ACBP=A9
+ 0001:0000175C 0000000E C=CODE     S=.text    G=(none)   M=ToolUtils ACBP=A9
+ 0001:0000176C 0000000E C=CODE     S=.text    G=(none)   M=ToolsAPI ACBP=A9
+ 0001:0000177C 0000000E C=CODE     S=.text    G=(none)   M=Update   ACBP=A9
+ 0001:0000178C 0000000E C=CODE     S=.text    G=(none)   M=LibConst ACBP=A9
+ 0001:0000179C 00000196 C=CODE     S=.text    G=(none)   M=DesignEditors ACBP=A9
+ 0001:00001934 0000000E C=CODE     S=.text    G=(none)   M=Proxies  ACBP=A9
+ 0001:00001944 0000000E C=CODE     S=.text    G=(none)   M=Designer ACBP=A9
+ 0001:00001954 0000000E C=CODE     S=.text    G=(none)   M=TopLevels ACBP=A9
+ 0001:00001964 0000000E C=CODE     S=.text    G=(none)   M=StFilSys ACBP=A9
+ 0001:00001974 0000000E C=CODE     S=.text    G=(none)   M=IStreams ACBP=A9
+ 0001:00001984 0000000E C=CODE     S=.text    G=(none)   M=AxCtrls  ACBP=A9
+ 0001:00001994 0000000E C=CODE     S=.text    G=(none)   M=StdVCL   ACBP=A9
+ 0001:000019A4 0000000E C=CODE     S=.text    G=(none)   M=ComObj   ACBP=A9
+ 0001:000019B4 0000000E C=CODE     S=.text    G=(none)   M=ComConst ACBP=A9
+ 0001:000019C4 0000000E C=CODE     S=.text    G=(none)   M=TreeIntf ACBP=A9
+ 0001:000019D4 00000056 C=CODE     S=.text    G=(none)   M=DesignWindows ACBP=A9
+ 0001:00001A2C 0000000E C=CODE     S=.text    G=(none)   M=VCLEditors ACBP=A9
+ 0001:00001A3C 0000000E C=CODE     S=.text    G=(none)   M=cxGridCommon ACBP=A9
+ 0001:00001A4C 0000006E C=CODE     S=.text    G=(none)   M=cxGrid   ACBP=A9
+ 0001:00001ABC 0000000E C=CODE     S=.text    G=(none)   M=cxNavigator ACBP=A9
+ 0001:00001ACC 0000001E C=CODE     S=.text    G=(none)   M=cxFilter ACBP=A9
+ 0001:00001AEC 0000000E C=CODE     S=.text    G=(none)   M=cxVariants ACBP=A9
+ 0001:00001AFC 0000000E C=CODE     S=.text    G=(none)   M=FMTBcd   ACBP=A9
+ 0001:00001B0C 0000000E C=CODE     S=.text    G=(none)   M=DBConsts ACBP=A9
+ 0001:00001B1C 0000000E C=CODE     S=.text    G=(none)   M=SqlTimSt ACBP=A9
+ 0001:00001B2C 0000000E C=CODE     S=.text    G=(none)   M=DateUtils ACBP=A9
+ 0001:00001B3C 0000000E C=CODE     S=.text    G=(none)   M=cxDataConsts ACBP=A9
+ 0001:00001B4C 0000000E C=CODE     S=.text    G=(none)   M=cxLike   ACBP=A9
+ 0001:00001B5C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterConsts ACBP=A9
+ 0001:00001B6C 0000000E C=CODE     S=.text    G=(none)   M=cxDataUtils ACBP=A9
+ 0001:00001B7C 0000000E C=CODE     S=.text    G=(none)   M=cxContainer ACBP=A9
+ 0001:00001B8C 0000000E C=CODE     S=.text    G=(none)   M=cxEditPaintUtils ACBP=A9
+ 0001:00001B9C 0000000E C=CODE     S=.text    G=(none)   M=cxEditUtils ACBP=A9
+ 0001:00001BAC 0000003E C=CODE     S=.text    G=(none)   M=cxCheckBox ACBP=A9
+ 0001:00001BEC 000000D6 C=CODE     S=.text    G=(none)   M=cxCustomData ACBP=A9
+ 0001:00001CC4 0000000E C=CODE     S=.text    G=(none)   M=cxDataStorage ACBP=A9
+ 0001:00001CD4 0000005E C=CODE     S=.text    G=(none)   M=cxEdit   ACBP=A9
+ 0001:00001D34 0000000E C=CODE     S=.text    G=(none)   M=cxListBox ACBP=A9
+ 0001:00001D44 0000000E C=CODE     S=.text    G=(none)   M=cxDateUtils ACBP=A9
+ 0001:00001D54 0000000E C=CODE     S=.text    G=(none)   M=cxEditConsts ACBP=A9
+ 0001:00001D64 0000000E C=CODE     S=.text    G=(none)   M=cxFormats ACBP=A9
+ 0001:00001D74 00000046 C=CODE     S=.text    G=(none)   M=cxTextEdit ACBP=A9
+ 0001:00001DBC 0000000E C=CODE     S=.text    G=(none)   M=cxEditTextUtils ACBP=A9
+ 0001:00001DCC 00000036 C=CODE     S=.text    G=(none)   M=cxDropDownEdit ACBP=A9
+ 0001:00001E04 0000000E C=CODE     S=.text    G=(none)   M=cxMaskEdit ACBP=A9
+ 0001:00001E14 0000000E C=CODE     S=.text    G=(none)   M=cxRegExpr ACBP=A9
+ 0001:00001E24 0000000E C=CODE     S=.text    G=(none)   M=cxStandardMask ACBP=A9
+ 0001:00001E34 00000036 C=CODE     S=.text    G=(none)   M=cxMemo   ACBP=A9
+ 0001:00001E6C 0000000E C=CODE     S=.text    G=(none)   M=cxSpinEdit ACBP=A9
+ 0001:00001E7C 0000003E C=CODE     S=.text    G=(none)   M=cxGridLevel ACBP=A9
+ 0001:00001EBC 00000056 C=CODE     S=.text    G=(none)   M=cxStyles ACBP=A9
+ 0001:00001F14 0000001E C=CODE     S=.text    G=(none)   M=cxGridCustomView ACBP=A9
+ 0001:00001F34 00000026 C=CODE     S=.text    G=(none)   M=cxStorage ACBP=A9
+ 0001:00001F5C 0000000E C=CODE     S=.text    G=(none)   M=cxLibraryStrs ACBP=A9
+ 0001:00001F6C 0000000E C=CODE     S=.text    G=(none)   M=cxData   ACBP=A9
+ 0001:00001F7C 0000013E C=CODE     S=.text    G=(none)   M=cxGridCustomTableView ACBP=A9
+ 0001:000020BC 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControl ACBP=A9
+ 0001:000020CC 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlUtils ACBP=A9
+ 0001:000020DC 0000000E C=CODE     S=.text    G=(none)   M=cxBlobEdit ACBP=A9
+ 0001:000020EC 0000000E C=CODE     S=.text    G=(none)   M=cxButtons ACBP=A9
+ 0001:000020FC 00000016 C=CODE     S=.text    G=(none)   M=cxImage  ACBP=A9
+ 0001:00002114 0000000E C=CODE     S=.text    G=(none)   M=jpeg     ACBP=A9
+ 0001:00002124 0000000E C=CODE     S=.text    G=(none)   M=JConsts  ACBP=A9
+ 0001:00002134 0000000E C=CODE     S=.text    G=(none)   M=cxButtonEdit ACBP=A9
+ 0001:00002144 0000000E C=CODE     S=.text    G=(none)   M=cxCalc   ACBP=A9
+ 0001:00002154 0000001E C=CODE     S=.text    G=(none)   M=cxCalendar ACBP=A9
+ 0001:00002174 0000000E C=CODE     S=.text    G=(none)   M=cxCurrencyEdit ACBP=A9
+ 0001:00002184 00000026 C=CODE     S=.text    G=(none)   M=cxDBLookupComboBox ACBP=A9
+ 0001:000021AC 0000003E C=CODE     S=.text    G=(none)   M=DB       ACBP=A9
+ 0001:000021EC 0000000E C=CODE     S=.text    G=(none)   M=MaskUtils ACBP=A9
+ 0001:000021FC 0000000E C=CODE     S=.text    G=(none)   M=cxDBEdit ACBP=A9
+ 0001:0000220C 0000000E C=CODE     S=.text    G=(none)   M=DBCtrls  ACBP=A9
+ 0001:0000221C 0000000E C=CODE     S=.text    G=(none)   M=Mask     ACBP=A9
+ 0001:0000222C 0000000E C=CODE     S=.text    G=(none)   M=VDBConsts ACBP=A9
+ 0001:0000223C 0000000E C=CODE     S=.text    G=(none)   M=DBPWDlg  ACBP=A9
+ 0001:0000224C 0000000E C=CODE     S=.text    G=(none)   M=DBLogDlg ACBP=A9
+ 0001:0000225C 0000000E C=CODE     S=.text    G=(none)   M=cxDB     ACBP=A9
+ 0001:0000226C 0000000E C=CODE     S=.text    G=(none)   M=cxHyperLinkEdit ACBP=A9
+ 0001:0000227C 0000002E C=CODE     S=.text    G=(none)   M=cxImageComboBox ACBP=A9
+ 0001:000022AC 00000016 C=CODE     S=.text    G=(none)   M=cxMRUEdit ACBP=A9
+ 0001:000022C4 0000000E C=CODE     S=.text    G=(none)   M=cxRadioGroup ACBP=A9
+ 0001:000022D4 0000000E C=CODE     S=.text    G=(none)   M=cxTimeEdit ACBP=A9
+ 0001:000022E4 00000056 C=CODE     S=.text    G=(none)   M=cxDBData ACBP=A9
+ 0001:0000233C 0000000E C=CODE     S=.text    G=(none)   M=cxDBFilter ACBP=A9
+ 0001:0000234C 0000001E C=CODE     S=.text    G=(none)   M=cxLookupEdit ACBP=A9
+ 0001:0000236C 00000016 C=CODE     S=.text    G=(none)   M=cxDBLookupEdit ACBP=A9
+ 0001:00002384 0000003E C=CODE     S=.text    G=(none)   M=cxLookupGrid ACBP=A9
+ 0001:000023C4 0000000E C=CODE     S=.text    G=(none)   M=cxEditRepositoryItems ACBP=A9
+ 0001:000023D4 0000000E C=CODE     S=.text    G=(none)   M=cxEditRegisteredRepositoryItems ACBP=A9
+ 0001:000023E4 0000000E C=CODE     S=.text    G=(none)   M=cxEditDataRegisteredRepositoryItems ACBP=A9
+ 0001:000023F4 00000026 C=CODE     S=.text    G=(none)   M=cxLookupDBGrid ACBP=A9
+ 0001:0000241C 0000000E C=CODE     S=.text    G=(none)   M=cxEditDBRegisteredRepositoryItems ACBP=A9
+ 0001:0000242C 0000000E C=CODE     S=.text    G=(none)   M=cxDBEditRepository ACBP=A9
+ 0001:0000243C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlStrs ACBP=A9
+ 0001:0000244C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterDialog ACBP=A9
+ 0001:0000245C 0000000E C=CODE     S=.text    G=(none)   M=cxFilterControlDialog ACBP=A9
+ 0001:0000246C 0000000E C=CODE     S=.text    G=(none)   M=cxGridDetailsSite ACBP=A9
+ 0001:0000247C 0000000E C=CODE     S=.text    G=(none)   M=cxGridStrs ACBP=A9
+ 0001:0000248C 00000126 C=CODE     S=.text    G=(none)   M=cxGridTableView ACBP=A9
+ 0001:000025B4 0000000E C=CODE     S=.text    G=(none)   M=cxGridViewData ACBP=A9
+ 0001:000025C4 0000000E C=CODE     S=.text    G=(none)   M=cxGridRows ACBP=A9
+ 0001:000025D4 00000036 C=CODE     S=.text    G=(none)   M=cxGridDBTableView ACBP=A9
+ 0001:0000260C 00000026 C=CODE     S=.text    G=(none)   M=cxGridDBDataDefinitions ACBP=A9
+ 0001:00002634 000000CE C=CODE     S=.text    G=(none)   M=cxGridBandedTableView ACBP=A9
+ 0001:00002704 00000036 C=CODE     S=.text    G=(none)   M=cxGridDBBandedTableView ACBP=A9
+ 0001:0000273C 0000004E C=CODE     S=.text    G=(none)   M=cxGridCardView ACBP=A9
+ 0001:0000278C 0000000E C=CODE     S=.text    G=(none)   M=cxGridDBCardView ACBP=A9
+ 0001:0000279C 000004D8 C=CODE     S=.text    G=(none)   M=cxGridViewLayoutEditor ACBP=A9
+ 0001:00002C74 000008BF C=CODE     S=.text    G=(none)   M=cxViewEditor ACBP=A9
+ 0001:00003534 000019B8 C=CODE     S=.text    G=(none)   M=cxGridEditor ACBP=A9
+ 0001:00004EEC 000033CF C=CODE     S=.text    G=(none)   M=cxGridStructureNavigator ACBP=A9
+ 0001:000082BC 00002596 C=CODE     S=.text    G=(none)   M=cxCustomTableViewEditor ACBP=A9
+ 0001:0000A854 00000498 C=CODE     S=.text    G=(none)   M=cxTableViewEditor ACBP=A9
+ 0001:0000ACEC 00000900 C=CODE     S=.text    G=(none)   M=cxBandedTableViewEditor ACBP=A9
+ 0001:0000B5EC 00000454 C=CODE     S=.text    G=(none)   M=cxCardViewEditor ACBP=A9
+ 0001:0000BA40 00000046 C=CODE     S=.text    G=(none)   M=cxConverterFactory ACBP=A9
+ 0001:0000BA88 0000007E C=CODE     S=.text    G=(none)   M=cxCustomConverter ACBP=A9
+ 0001:0000BB08 0000050C C=CODE     S=.text    G=(none)   M=cxGridConverter ACBP=A9
+ 0001:0000C014 00001398 C=CODE     S=.text    G=(none)   M=cxGridImportDialog ACBP=A9
+ 0001:0000D3AC 00000016 C=CODE     S=.text    G=(none)   M=cxDBExtLookupComboBox ACBP=A9
+ 0001:0000D3C4 0000002E C=CODE     S=.text    G=(none)   M=cxPropEditors ACBP=A9
+ 0001:0000D3F4 0000002E C=CODE     S=.text    G=(none)   M=cxEditPropEditors ACBP=A9
+ 0001:0000D424 0000000E C=CODE     S=.text    G=(none)   M=DBReg    ACBP=A9
+ 0001:0000D434 0000000E C=CODE     S=.text    G=(none)   M=DSDesign ACBP=A9
+ 0001:0000D444 0000000E C=CODE     S=.text    G=(none)   M=DrpCtrls ACBP=A9
+ 0001:0000D454 0000000E C=CODE     S=.text    G=(none)   M=DsnDBCst ACBP=A9
+ 0001:0000D464 0000000E C=CODE     S=.text    G=(none)   M=DSDefine ACBP=A9
+ 0001:0000D474 0000000E C=CODE     S=.text    G=(none)   M=LibHelp  ACBP=A9
+ 0001:0000D484 0000000E C=CODE     S=.text    G=(none)   M=DSAdd    ACBP=A9
+ 0001:0000D494 0000000E C=CODE     S=.text    G=(none)   M=DBGrids  ACBP=A9
+ 0001:0000D4A4 0000000E C=CODE     S=.text    G=(none)   M=Grids    ACBP=A9
+ 0001:0000D4B4 0000000E C=CODE     S=.text    G=(none)   M=DBColnEd ACBP=A9
+ 0001:0000D4C4 0000000E C=CODE     S=.text    G=(none)   M=ToolWnds ACBP=A9
+ 0001:0000D4D4 0000000E C=CODE     S=.text    G=(none)   M=ColnEdit ACBP=A9
+ 0001:0000D4E4 0000000E C=CODE     S=.text    G=(none)   M=DBActRes ACBP=A9
+ 0001:0000D4F4 0000000E C=CODE     S=.text    G=(none)   M=DBActns  ACBP=A9
+ 0001:0000D504 00000016 C=CODE     S=.text    G=(none)   M=cxEditRepositoryEditor ACBP=A9
+ 0001:0000D51C 0000000E C=CODE     S=.text    G=(none)   M=cxSelectEditRepositoryItem ACBP=A9
+ 0001:0000D52C 0000000E C=CODE     S=.text    G=(none)   M=cxEditMaskEditor ACBP=A9
+ 0001:0000D53C 0000000E C=CODE     S=.text    G=(none)   M=cxMaskEditTextEditor ACBP=A9
+ 0001:0000D54C 00002112 C=CODE     S=.text    G=(none)   M=cxGridReg ACBP=A9
+ 0001:0000F660 0000002E C=CODE     S=.text    G=(none)   M=cxConverterUtils ACBP=A9
+ 0001:0000F690 000012D0 C=CODE     S=.text    G=(none)   M=cxDBGridConverter ACBP=A9
+ 0001:00010960 0000000E C=CODE     S=.text    G=(none)   M=cxPropertiesConverters ACBP=A9
+ 0001:00010970 0000620C C=CODE     S=.text    G=(none)   M=cxDXGridConverter ACBP=A9
+ 0001:00016B7C 00003E74 C=CODE     S=.text    G=(none)   M=cxWWGridConverter ACBP=A9
+ 0001:0001A9F0 0000002E C=CODE     S=.text    G=(none)   M=cxStyleSheetEditor ACBP=A9
+ 0001:0001AA20 00000D08 C=CODE     S=.text    G=(none)   M=cxGridStyleSheetsPreview ACBP=A9
+ 0001:0001B728 00000036 C=CODE     S=.text    G=(none)   M=cxStyleSheetsLoad ACBP=A9
+ 0001:0001B760 00002BA8 C=CODE     S=.text    G=(none)   M=cxGridPredefinedStyles ACBP=A9
+ 0001:0001E308 00000725 C=CODE     S=.text    G=(none)   M=dclcxGridVCLD6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00000004 C=DATA     S=.data    G=DGROUP   M=cxGridStructureNavigator ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:0000104C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridViewLayoutEditor ACBP=A9
+ 0002:00001050 0000000C C=BSS      S=.bss     G=DGROUP   M=cxViewEditor ACBP=A9
+ 0002:0000105C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridEditor ACBP=A9
+ 0002:00001060 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridStructureNavigator ACBP=A9
+ 0002:00001064 00000004 C=BSS      S=.bss     G=DGROUP   M=cxCustomTableViewEditor ACBP=A9
+ 0002:00001068 00000004 C=BSS      S=.bss     G=DGROUP   M=cxTableViewEditor ACBP=A9
+ 0002:0000106C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxBandedTableViewEditor ACBP=A9
+ 0002:00001070 00000004 C=BSS      S=.bss     G=DGROUP   M=cxCardViewEditor ACBP=A9
+ 0002:00001074 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridConverter ACBP=A9
+ 0002:00001078 00000008 C=BSS      S=.bss     G=DGROUP   M=cxGridImportDialog ACBP=A9
+ 0002:00001080 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridReg ACBP=A9
+ 0002:00001084 00000004 C=BSS      S=.bss     G=DGROUP   M=cxDBGridConverter ACBP=A9
+ 0002:00001088 00000004 C=BSS      S=.bss     G=DGROUP   M=cxDXGridConverter ACBP=A9
+ 0002:0000108C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxWWGridConverter ACBP=A9
+ 0002:00001090 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridStyleSheetsPreview ACBP=A9
+ 0002:00001094 00000004 C=BSS      S=.bss     G=DGROUP   M=cxGridPredefinedStyles ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00001020       .1
+ 0002:00001044       .1
+ 0002:00001040       .1
+ 0002:00001048       .1
+ 0002:00001024       .1
+ 0002:0000101C       .1
+ 0002:00001010       .1
+ 0002:00001090       .1
+ 0002:00001038       .1
+ 0002:00001028       .1
+ 0002:00001080       .1
+ 0002:0000102C       .1
+ 0002:00001034       .1
+ 0002:00001030       .1
+ 0002:0000107C       .2
+ 0002:00001094       .2
+ 0002:0000104C       .2
+ 0002:00001074       .2
+ 0002:0000108C       .2
+ 0002:00001084       .2
+ 0002:0000105C       .2
+ 0002:00001018       .3
+ 0002:00001064       .3
+ 0002:0000106C       .3
+ 0002:00001070       .3
+ 0002:00001088       .3
+ 0002:00001050       .3
+ 0002:0000103C       .3
+ 0002:00001068       .3
+ 0002:00001060       .7
+ 0001:0001EA08       @GetPackageInfoTable
+ 0001:00000350       @InitPkg
+ 0001:0001EA10       @PackageLoad
+ 0001:000003B4       @PackageLoad
+ 0001:000003C0       @PackageUnload
+ 0001:0001EA1C       @PackageUnload
+ 0001:00000250       AllocTlsBuffer
+ 0001:00006518       CalculateCount
+ 0001:00006308       CalculateCount
+ 0001:000090D0       CheckInDataController
+ 0001:00006F78       CheckLevel
+ 0001:0000697C       CheckLevel
+ 0001:00002FF4       CheckLevels
+ 0001:000069B4       CheckView
+ 0001:00006F98       CheckView
+ 0002:00000028       ColorIndexA
+ 0001:000009CC       CommCtrl
+ 0001:00000E2C       CommDlg
+ 0001:00005AE0       CreateCloseBitmap
+ 0001:00004C94       CreateMenuItem
+ 0001:000071B8       CreateMenuItem
+ 0001:000042A4       CreateView
+ 0001:00007810       CreateView
+ 0001:00005928       CreateViewAllItems
+ 0001:0000B5C8       cxBandedTableViewEditor
+ 0001:0000BA1C       cxCardViewEditor
+ 0001:0000A838       cxCustomTableViewEditor
+ 0001:00010908       cxDBGridConverter
+ 0001:00016AE4       cxDXGridConverter
+ 0001:0000C00C       cxGridConverter
+ 0001:00004EE4       cxGridEditor
+ 0001:0000D3A4       cxGridImportDialog
+ 0001:0001E2F4       cxGridPredefinedStyles
+ 0001:0000F5C8       cxGridReg
+ 0001:000082A4       cxGridStructureNavigator
+ 0001:0001B700       cxGridStyleSheetsPreview
+ 0001:00002C6C       cxGridViewLayoutEditor
+ 0001:0000ACC8       cxTableViewEditor
+ 0001:00003518       cxViewEditor
+ 0001:0001A990       cxWWGridConverter
+ 0001:0001EA28       dclcxGridVCLD6
+ 0002:00001058       DefaultViewStorages
+ 0001:00000E64       Dlgs
+ 0001:000060A4       DrawCell
+ 0001:00006124       DrawRows
+ 0001:000002FC       ExitProcessTLS
+ 0001:000002D4       ExitThreadTLS
+ 0001:0000F578       Finalization
+ 0001:00002C3C       Finalization
+ 0001:00000DAC       Finalization
+ 0001:00000D64       Finalization
+ 0001:00000D2C       Finalization
+ 0001:00008274       Finalization
+ 0001:00004EB4       Finalization
+ 0001:00000CF4       Finalization
+ 0001:0000D374       Finalization
+ 0001:0001A960       Finalization
+ 0001:00016AB4       Finalization
+ 0001:000034D4       Finalization
+ 0001:00000CBC       Finalization
+ 0001:0000111C       Finalization
+ 0001:00000C84       Finalization
+ 0001:0000BFDC       Finalization
+ 0001:0001E2B8       Finalization
+ 0001:00000BCC       Finalization
+ 0001:0000B9D0       Finalization
+ 0001:0000099C       Finalization
+ 0001:0000B57C       Finalization
+ 0001:00000484       Finalization
+ 0001:0000043C       Finalization
+ 0001:0000AC7C       Finalization
+ 0001:0001B6B0       Finalization
+ 0001:0000A7F8       Finalization
+ 0001:000108D8       Finalization
+ 0001:00000DFC       Finalization
+ 0001:00000E34       Finalization
+ 0001:000003CC       Finalization
+ 0001:00000218       FreeLibrary
+ 0001:000058C0       GenLevelName
+ 0001:000058F4       GenViewName
+ 0001:00018CFC       GetCalendarAlignment
+ 0001:000063B8       GetCompName
+ 0001:000150D4       GetCXColumnByFieldName
+ 0001:00003164       GetDefaultViewStorageByViewClass
+ 0001:00009450       GetGroupByItemLinks
+ 0001:000093EC       GetGroupByItems
+ 0001:00002FB0       GetLinkedView
+ 0001:00018120       GetNullStyle
+ 0001:000094B4       GetSummaryGroup
+ 0001:0000025C       GetTlsSize
+ 0001:00002F74       GetViewEditorClass
+ 0001:0000309C       GetViewTemplateRegKey
+ 0002:0000100C       HInstance
+ 0001:00000BFC       Imm
+ 0002:00001078       ImportDialog
+ 0001:00018480       ImportToImageComboBox
+ 0001:00018748       ImportToMRUEdit
+ 0001:00000404       InflateRect
+ 0001:00000320       InitializeModule
+ 0001:000002A8       InitProcessTLS
+ 0001:00000264       InitThreadTLS
+ 0001:00006C34       IsEquals
+ 0001:000045EC       IsExist
+ 0001:0000040C       IsRectEmpty
+ 0001:00005A94       IsViewDataBound
+ 0001:00005AA8       IsViewDataLinked
+ 0001:00007294       IsViewEmpty
+ 0001:00003050       IsViewLinkedToComponent
+ 0001:00000220       LocalAlloc
+ 0001:00000228       LocalFree
+ 0001:00000414       MessageBox
+ 0001:000004B4       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0001:0000041C       OffsetRect
+ 0001:00000424       PeekMessage
+ 0001:0000042C       PostMessage
+ 0001:000072AC       PrepareGridMenu
+ 0001:000072F8       PrepareLevelMenu
+ 0001:000073D0       PrepareViewMenu
+ 0001:00007208       PrepareViewSubMenu
+ 0001:00000434       PtInRect
+ 0001:0000EF68       Register
+ 0001:00003110       RegisterDefaultViewStorage
+ 0001:00002F88       RegisterViewEditorClass
+ 0001:00000D5C       RegStr
+ 0001:00003210       RestoreViewFromTemplate
+ 0001:0000114C       RichEdit
+ 0001:000032BC       SaveViewToTemplate
+ 0001:00005F5C       SetFontAndBrush
+ 0001:00000D94       ShellAPI
+ 0001:00000CB4       ShlObj
+ 0001:000039D4       ShowGridEditor
+ 0001:0000C42C       ShowGridImportDialog
+ 0001:000029D0       ShowGridViewLayoutEditor
+ 0001:00003A28       ShowViewRepositoryEditor
+ 0001:000003FC       SysInit
+ 0001:0000B458       TcxBandedTableViewEditor.BAddBandClick
+ 0001:0000B4C4       TcxBandedTableViewEditor.BBandMoveDownClick
+ 0001:0000B4AC       TcxBandedTableViewEditor.BBandMoveUpClick
+ 0001:0000B474       TcxBandedTableViewEditor.BDeleteBandClick
+ 0001:0000B37C       TcxBandedTableViewEditor.GetBands
+ 0001:0000B21C       TcxBandedTableViewEditor.GetViewByObject
+ 0001:0000B490       TcxBandedTableViewEditor.LBBandsClick
+ 0001:0000B550       TcxBandedTableViewEditor.LBBandsDragDrop
+ 0001:0000B500       TcxBandedTableViewEditor.LBBandsDragOver
+ 0001:0000B52C       TcxBandedTableViewEditor.LBBandsEndDrag
+ 0001:0000B4F4       TcxBandedTableViewEditor.LBBandsStartDrag
+ 0001:0000B4DC       TcxBandedTableViewEditor.MIBandsSelectAllClick
+ 0001:0000B39C       TcxBandedTableViewEditor.ReindexBandsProc
+ 0001:0000B27C       TcxBandedTableViewEditor.SelectAllBands
+ 0001:0000B3D8       TcxBandedTableViewEditor.UpdateBandList
+ 0001:0000B3F4       TcxBandedTableViewEditor.UpdateBandListSelection
+ 0001:0000B288       TcxBandedTableViewEditor.UpdateButtons
+ 0001:0000B354       TcxBandedTableViewEditor.UpdateEditor
+ 0001:0000B368       TcxBandedTableViewEditor.UpdateSelection
+ 0001:0001B250       TcxBandedTableViewStyleSheetEditorPreview.Create
+ 0001:0001B334       TcxBandedTableViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B33C       TcxBandedTableViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B330       TcxBandedTableViewStyleSheetEditorPreview.TableView
+ 0001:0000B99C       TcxCardViewEditor.GetDeleteItemsCaption
+ 0001:0001B354       TcxCardViewStyleSheetEditorPreview.Create
+ 0001:0001B3C8       TcxCardViewStyleSheetEditorPreview.CreateData
+ 0001:0001B3C0       TcxCardViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B698       TcxCardViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B648       TcxCardViewStyleSheetEditorPreview.SetupView
+ 0001:0000EE70       TcxCustomDBTableViewSelectionEditor.RequiresUnits
+ 0001:0000BC18       TcxCustomGridConverter.CanConvert
+ 0001:0000BD84       TcxCustomGridConverter.ClearAllSublevels
+ 0001:0000BDB8       TcxCustomGridConverter.ClearGrid
+ 0001:0000BE7C       TcxCustomGridConverter.ClearSublevels
+ 0001:0000BBD0       TcxCustomGridConverter.Create
+ 0001:0000BCD4       TcxCustomGridConverter.DoImport
+ 0001:0000BD34       TcxCustomGridConverter.DoRealImport
+ 0001:0000BF24       TcxCustomGridConverter.GetcxGridView
+ 0001:0000BEC0       TcxCustomGridConverter.GetDestination
+ 0001:0000BED4       TcxCustomGridConverter.GetDestinationLevel
+ 0001:0000BD38       TcxCustomGridConverter.GetGridViewClass
+ 0001:0000BC0C       TcxCustomGridConverter.GetIntermediaryClassName
+ 0001:0000BF2C       TcxCustomGridConverter.GetSource
+ 0001:0000BF40       TcxCustomGridConverter.SetIntermediary
+ 0001:0000BFD8       TcxCustomGridConverter.SetSource
+ 0001:0000BD40       TcxCustomGridConverter.TestIntermediary
+ 0001:0000BD44       TcxCustomGridConverter.UniqueColumnName
+ 0001:0000DF70       TcxCustomGridTableItemPropertiesProperty.GetAttributes
+ 0001:0000DFB0       TcxCustomGridTableItemPropertiesProperty.GetValue
+ 0001:0000DFE8       TcxCustomGridTableItemPropertiesProperty.GetValues
+ 0001:0000DF40       TcxCustomGridTableItemPropertiesProperty.HasSubProperties
+ 0001:0000E054       TcxCustomGridTableItemPropertiesProperty.SetValue
+ 0001:0000E4D4       TcxCustomGridTableItemProperty.GetGridView
+ 0001:0000E520       TcxCustomGridTableItemProperty.GetGridViewItemNames
+ 0001:0000E4AC       TcxCustomGridTableItemProperty.GetValues
+ 0001:0000EEF0       TcxCustomGridTableItemSelectionEditor.GetGridTableItem
+ 0001:0000EEB8       TcxCustomGridTableItemSelectionEditor.RequiresUnits
+ 0001:00009238       TcxCustomGridTableViewStorage.CustomTableView
+ 0001:00009224       TcxCustomGridTableViewStorage.GetNavigatorButtons
+ 0001:0000924C       TcxCustomGridTableViewStorage.GetViewClass
+ 0001:00003370       TcxCustomGridViewStorage.Create
+ 0001:000033B4       TcxCustomGridViewStorage.GetObjectName
+ 0001:000033E0       TcxCustomGridViewStorage.GetProperties
+ 0001:000033E4       TcxCustomGridViewStorage.GetPropertyValue
+ 0001:000033B0       TcxCustomGridViewStorage.GetViewClass
+ 0001:000033E8       TcxCustomGridViewStorage.SetPropertyValue
+ 0001:0000A38C       TcxCustomTableViewEditor.BAddFooterSummaryItemClick
+ 0001:0000A280       TcxCustomTableViewEditor.BColumnAddAllClick
+ 0001:0000A070       TcxCustomTableViewEditor.BColumnAddClick
+ 0001:0000A108       TcxCustomTableViewEditor.BColumnAddExClick
+ 0001:0000A10C       TcxCustomTableViewEditor.BColumnDeleteClick
+ 0001:0000A4F8       TcxCustomTableViewEditor.BColumnLinkClick
+ 0001:0000A268       TcxCustomTableViewEditor.BColumnMoveDownClick
+ 0001:0000A250       TcxCustomTableViewEditor.BColumnMoveUpClick
+ 0001:0000A190       TcxCustomTableViewEditor.BColumnRestoreClick
+ 0001:0000A5C0       TcxCustomTableViewEditor.BColumnUnlinkClick
+ 0001:0000A3E0       TcxCustomTableViewEditor.BDefaultGroupSummaryAddClick
+ 0001:0000A3FC       TcxCustomTableViewEditor.BDefaultGroupSummaryDeleteClick
+ 0001:0000A3A8       TcxCustomTableViewEditor.BDeleteFooterSummaryItemClick
+ 0001:0000A49C       TcxCustomTableViewEditor.BGroupSummaryItemAddClick
+ 0001:0000A4C4       TcxCustomTableViewEditor.BGroupSummaryItemDeleteClick
+ 0001:0000A43C       TcxCustomTableViewEditor.BSummaryGroupAddClick
+ 0001:0000A458       TcxCustomTableViewEditor.BSummaryGroupDeleteClick
+ 0001:00009284       TcxCustomTableViewEditor.CollectionItemsAdd
+ 0001:000092CC       TcxCustomTableViewEditor.CollectionItemsClick
+ 0001:00009370       TcxCustomTableViewEditor.CollectionItemsDelete
+ 0001:0000A7EC       TcxCustomTableViewEditor.FormCreate
+ 0001:00009598       TcxCustomTableViewEditor.GetCurrentGroup
+ 0001:00009CEC       TcxCustomTableViewEditor.GetDefaultGroupSummaryItems
+ 0001:00009654       TcxCustomTableViewEditor.GetDeleteItemsCaption
+ 0001:00009D08       TcxCustomTableViewEditor.GetFooterSummaryItems
+ 0001:00009D24       TcxCustomTableViewEditor.GetSummaryGroups
+ 0001:00009D40       TcxCustomTableViewEditor.GetView
+ 0001:00009254       TcxCustomTableViewEditor.GetViewByObject
+ 0001:00009FC4       TcxCustomTableViewEditor.LBColumnsClick
+ 0001:0000A750       TcxCustomTableViewEditor.LBColumnsDragDrop
+ 0001:0000A700       TcxCustomTableViewEditor.LBColumnsDragOver
+ 0001:0000A72C       TcxCustomTableViewEditor.LBColumnsEndDrag
+ 0001:0000A7F0       TcxCustomTableViewEditor.LBColumnsMouseDown
+ 0001:0000A6F4       TcxCustomTableViewEditor.LBColumnsStartDrag
+ 0001:0000A3C4       TcxCustomTableViewEditor.LBDefaultGroupsSummaryClick
+ 0001:0000A370       TcxCustomTableViewEditor.LBFooterSummaryClick
+ 0001:0000A474       TcxCustomTableViewEditor.LBGroupSummaryItemsClick
+ 0001:0000A418       TcxCustomTableViewEditor.LBSummaryGroupsClick
+ 0001:0000A4EC       TcxCustomTableViewEditor.LBUnlinkedColumnsClick
+ 0001:0000A358       TcxCustomTableViewEditor.MIColumnSelectAllClick
+ 0001:0000A798       TcxCustomTableViewEditor.MIDefaultGroupSummarySelectAllClick
+ 0001:0000A77C       TcxCustomTableViewEditor.MIFooterSummarySelectAllClick
+ 0001:0000A7D0       TcxCustomTableViewEditor.MIGroupSummaryItemsSelectAllClick
+ 0001:0000A7B4       TcxCustomTableViewEditor.MISummaryGroupSelectAllClick
+ 0001:0000A67C       TcxCustomTableViewEditor.PLinksResize
+ 0001:0000A6B8       TcxCustomTableViewEditor.PSummaryGroupsResize
+ 0001:00009D58       TcxCustomTableViewEditor.ReindexColumnsProc
+ 0001:0000968C       TcxCustomTableViewEditor.SelectAllColumns
+ 0001:00009698       TcxCustomTableViewEditor.UpdateButtons
+ 0001:000099DC       TcxCustomTableViewEditor.UpdateColumnList
+ 0001:00009B48       TcxCustomTableViewEditor.UpdateColumnListSelection
+ 0001:00009BAC       TcxCustomTableViewEditor.UpdateEditor
+ 0001:00009BDC       TcxCustomTableViewEditor.UpdateSelection
+ 0001:00009BFC       TcxCustomTableViewEditor.UpdateSummary
+ 0001:00009DCC       TcxCustomTableViewEditor.UpdateSummaryGroupLinks
+ 0001:00009F8C       TcxCustomTableViewEditor.UpdateSummaryGroups
+ 0001:00009C44       TcxCustomTableViewEditor.UpdateSummarySelection
+ 0001:0000ED90       TcxCustomTableViewSelectionEditor.RequiresUnits
+ 0001:0001AD7C       TcxCustomTableViewStyleSheetEditorPreview.CreateData
+ 0001:0001B124       TcxCustomTableViewStyleSheetEditorPreview.SetupView
+ 0001:0001AD78       TcxCustomViewStyleSheetEditorPreview.Control
+ 0001:0001ACEC       TcxCustomViewStyleSheetEditorPreview.Create
+ 0001:0001AD48       TcxCustomViewStyleSheetEditorPreview.Destroy
+ 0001:0000E164       TcxDBDataSummaryItemFieldNameProperty.GetDataSource
+ 0001:0000F7D0       TcxDBGridConverter.DoImportStyles
+ 0001:0000F778       TcxDBGridConverter.DoRealImport
+ 0001:0000F7EC       TcxDBGridConverter.FindcxColumn
+ 0001:0000F884       TcxDBGridConverter.GetcxGridView
+ 0001:0000F7E4       TcxDBGridConverter.GetGridViewClass
+ 0001:0000F754       TcxDBGridConverter.GetSourceClassName
+ 0001:0000F89C       TcxDBGridConverter.ImportColumns
+ 0001:0000FF90       TcxDBGridConverter.ImportColumnsStyles
+ 0001:000102F0       TcxDBGridConverter.ImportGrid
+ 0001:000106B8       TcxDBGridConverter.ImportGridStyles
+ 0001:0001659C       TcxDXGridConverter.DoImportStyles
+ 0001:00016528       TcxDXGridConverter.DoRealImport
+ 0001:00016610       TcxDXGridConverter.GetGridViewClass
+ 0001:00016500       TcxDXGridConverter.GetSourceClassName
+ 0001:00016740       TcxDXGridLayoutConverter.DoRealImport
+ 0001:0001674C       TcxDXGridLayoutConverter.GetGridViewClass
+ 0001:00016948       TcxDXGridLayoutConverter.GetIntermediaryClassName
+ 0001:00016760       TcxDXGridLayoutConverter.GetSourceClassName
+ 0001:0001678C       TcxDXGridLayoutConverter.PostImport
+ 0001:000167B0       TcxDXGridLayoutConverter.PreImport
+ 0001:00016940       TcxDXGridLayoutConverter.TestIntermediary
+ 0001:00016970       TcxDXGridLayoutDataReader.SetName
+ 0001:0001697C       TcxDXGridLayoutDummy.Create
+ 0001:000169C0       TcxDXGridLayoutDummy.DefineProperties
+ 0001:000169EC       TcxDXGridLayoutDummy.ReadData
+ 0001:0000EA00       TcxExtLookupComboBoxPropertiesFieldNameProperty.GetDataSource
+ 0001:0000EA3C       TcxExtLookupComboBoxPropertiesItemColumnProperty.InternalGetGridView
+ 0001:0000EA74       TcxExtLookupComboBoxPropertiesViewProperty.CheckComponent
+ 0001:0000EA54       TcxExtLookupComboBoxPropertiesViewProperty.GetValues
+ 0001:0000B200       TcxGridBandedTableViewStorage.BandedTableView
+ 0001:0000B1D8       TcxGridBandedTableViewStorage.GetOptionsCustomize
+ 0001:0000B1EC       TcxGridBandedTableViewStorage.GetOptionsView
+ 0001:0000B214       TcxGridBandedTableViewStorage.GetViewClass
+ 0001:0000DE78       TcxGridBandStylesEventsProperty.GetInstance
+ 0001:0000B980       TcxGridCardViewStorage.CardView
+ 0001:0000B91C       TcxGridCardViewStorage.GetLayoutDirection
+ 0001:0000B930       TcxGridCardViewStorage.GetOptionsBehavior
+ 0001:0000B944       TcxGridCardViewStorage.GetOptionsData
+ 0001:0000B958       TcxGridCardViewStorage.GetOptionsSelection
+ 0001:0000B96C       TcxGridCardViewStorage.GetOptionsView
+ 0001:0000B994       TcxGridCardViewStorage.GetViewClass
+ 0001:0000DC1C       TcxGridDataControllerEventsProperty.GetInstance
+ 0001:000049D0       TcxGridEditor.BAddLevelClick
+ 0001:00004CD8       TcxGridEditor.BAddViewClick
+ 0001:000049C8       TcxGridEditor.BCloseClick
+ 0001:00004AC4       TcxGridEditor.BDeleteLevelClick
+ 0001:00004DDC       TcxGridEditor.BDeleteViewClick
+ 0001:00003A7C       TcxGridEditor.Create
+ 0001:000043DC       TcxGridEditor.CreateViewClick
+ 0001:00003AB4       TcxGridEditor.Destroy
+ 0001:00003AE4       TcxGridEditor.DoItemsModified
+ 0001:00004E94       TcxGridEditor.FormClose
+ 0001:0000442C       TcxGridEditor.GetGrid
+ 0001:00003AFC       TcxGridEditor.GetRegKey
+ 0001:00003B68       TcxGridEditor.GetRegSectionName
+ 0001:00003BAC       TcxGridEditor.GetSelectedViewInfo
+ 0001:00004454       TcxGridEditor.GetView
+ 0001:00004488       TcxGridEditor.GetViewCount
+ 0001:00003DE0       TcxGridEditor.GetViewEditorClass
+ 0001:000044B4       TcxGridEditor.GetViewRepository
+ 0001:000044DC       TcxGridEditor.GridStructureControlKeyPress
+ 0001:00004504       TcxGridEditor.GridStructureControlSelectionChanged
+ 0001:000045AC       TcxGridEditor.HideViewFrame
+ 0001:00003DF4       TcxGridEditor.InitFormEditor
+ 0001:00004BF0       TcxGridEditor.LBViewsClick
+ 0001:00003EE4       TcxGridEditor.LoadSettings
+ 0001:00004E5C       TcxGridEditor.miEditLayoutClick
+ 0001:00004044       TcxGridEditor.SaveSettings
+ 0001:00003B80       TcxGridEditor.SelectionsChanged
+ 0001:00004178       TcxGridEditor.ShowDefaultView
+ 0001:00004634       TcxGridEditor.ShowViewFrame
+ 0001:000041E4       TcxGridEditor.UniqueName
+ 0001:00004750       TcxGridEditor.UpdateButtons
+ 0001:00004278       TcxGridEditor.UpdateContent
+ 0001:000047D8       TcxGridEditor.UpdateDesigner
+ 0001:000047E4       TcxGridEditor.UpdateGridStructureControl
+ 0001:000047F0       TcxGridEditor.UpdateGridStructureControlSelection
+ 0001:00004850       TcxGridEditor.UpdateViewFrame
+ 0001:00004878       TcxGridEditor.UpdateViewFrameCaption
+ 0001:000048A8       TcxGridEditor.UpdateViewList
+ 0001:00004968       TcxGridEditor.UpdateViewListSelection
+ 0001:0000E248       TcxGridItemDBDataBindingFieldNameProperty.GetDataSource
+ 0001:0000ED68       TcxGridLevelSelectionEditor.RequiresUnits
+ 0001:0000DDB0       TcxGridLevelStylesEventsProperty.GetInstance
+ 0001:0001E280       TcxGridPredefinedStyleSheets.AddStyleSheets
+ 0001:0001E204       TcxGridPredefinedStyleSheets.Create
+ 0001:0001E250       TcxGridPredefinedStyleSheets.Destroy
+ 0001:0000E67C       TcxGridPreviewColumnProperty.InternalGetGridView
+ 0001:0000D9AC       TcxGridRootLevelStylesEventsProperty.GetInstance
+ 0001:0000ED40       TcxGridSelectionEditor.RequiresUnits
+ 0001:00006C8C       TcxGridStructureControl.AddToSelection
+ 0001:00006624       TcxGridStructureControl.BeginUpdate
+ 0001:00006DC4       TcxGridStructureControl.BoundsChanged
+ 0001:00006D4C       TcxGridStructureControl.CancelPressed
+ 0001:0000662C       TcxGridStructureControl.Changed
+ 0001:00006D84       TcxGridStructureControl.CheckMousePos
+ 0001:000070E8       TcxGridStructureControl.ClearSelection
+ 0001:000065A8       TcxGridStructureControl.Create
+ 0001:000065F4       TcxGridStructureControl.Destroy
+ 0001:00006640       TcxGridStructureControl.EndUpdate
+ 0001:00006DD8       TcxGridStructureControl.FontChanged
+ 0001:00006DEC       TcxGridStructureControl.GetComponentByHitInfo
+ 0001:00006E4C       TcxGridStructureControl.GetCursor
+ 0001:0000664C       TcxGridStructureControl.GetHitInfo
+ 0001:00006714       TcxGridStructureControl.GetLevelByRowIndex
+ 0001:00006720       TcxGridStructureControl.GetSelectedLevel
+ 0001:00006790       TcxGridStructureControl.GetSelection
+ 0001:0000687C       TcxGridStructureControl.GetSelectionLevelCount
+ 0001:0000683C       TcxGridStructureControl.GetSelectionLevels
+ 0001:0000691C       TcxGridStructureControl.GetSelectionViewCount
+ 0001:000068DC       TcxGridStructureControl.GetSelectionViews
+ 0001:00006E94       TcxGridStructureControl.MayFocus
+ 0001:00006AB0       TcxGridStructureControl.MouseDown
+ 0001:00006E9C       TcxGridStructureControl.MouseLeave
+ 0001:00006B9C       TcxGridStructureControl.MouseMove
+ 0001:00006BDC       TcxGridStructureControl.MouseUp
+ 0001:00006C28       TcxGridStructureControl.Paint
+ 0001:00006EBC       TcxGridStructureControl.SelectComponent
+ 0001:00006EDC       TcxGridStructureControl.SelectionChanged
+ 0001:000070F4       TcxGridStructureControl.SetGrid
+ 0001:00007108       TcxGridStructureControl.SetMultiSelect
+ 0001:00006EFC       TcxGridStructureControl.SetPressed
+ 0001:0000711C       TcxGridStructureControl.SetSelectOneItem
+ 0001:000069EC       TcxGridStructureControl.SyncSelection
+ 0001:00006F0C       TcxGridStructureControl.UpdateContent
+ 0001:00006FB8       TcxGridStructureControl.UpdateHighlighted
+ 0001:00005BB0       TcxGridStructureControlRowsViewInfo.GetItem
+ 0001:00005C48       TcxGridStructureControlViewInfo.Calculate
+ 0001:00005BC4       TcxGridStructureControlViewInfo.Create
+ 0001:00005C10       TcxGridStructureControlViewInfo.Destroy
+ 0001:000062B8       TcxGridStructureControlViewInfo.GetCanvas
+ 0001:00005EE8       TcxGridStructureControlViewInfo.GetContentColor
+ 0001:00005EF4       TcxGridStructureControlViewInfo.GetContentFont
+ 0001:00005EFC       TcxGridStructureControlViewInfo.GetContentFontColor
+ 0001:000062FC       TcxGridStructureControlViewInfo.GetGrid
+ 0001:00005F00       TcxGridStructureControlViewInfo.GetGridColor
+ 0001:00005F08       TcxGridStructureControlViewInfo.GetGridLineWidth
+ 0001:00005F10       TcxGridStructureControlViewInfo.GetGridTreeLineColor
+ 0001:00005F18       TcxGridStructureControlViewInfo.GetGridTreeLineWidth
+ 0001:00005F20       TcxGridStructureControlViewInfo.GetHighlightedFontColor
+ 0001:00006368       TcxGridStructureControlViewInfo.GetLevelByIndex
+ 0001:00005F28       TcxGridStructureControlViewInfo.GetLevelColor
+ 0001:000063E8       TcxGridStructureControlViewInfo.GetLevelInfo
+ 0001:00005F34       TcxGridStructureControlViewInfo.GetRootLevelColor
+ 0001:0000655C       TcxGridStructureControlViewInfo.GetRowCount
+ 0001:00005F40       TcxGridStructureControlViewInfo.GetSelectedColor
+ 0001:00005F48       TcxGridStructureControlViewInfo.GetSelectedFontColor
+ 0001:00005F50       TcxGridStructureControlViewInfo.GetViewColor
+ 0001:0000622C       TcxGridStructureControlViewInfo.Paint
+ 0001:00007130       TcxGridStructureHelper.Create
+ 0001:00007724       TcxGridStructureHelper.CreateAllItemsClick
+ 0001:00007760       TcxGridStructureHelper.CreateLevelClick
+ 0001:000078F8       TcxGridStructureHelper.CreateViewClick
+ 0001:00007948       TcxGridStructureHelper.DeleteAllItemsClick
+ 0001:00007980       TcxGridStructureHelper.DeleteLevelClick
+ 0001:000079D8       TcxGridStructureHelper.DeleteViewClick
+ 0001:00007188       TcxGridStructureHelper.Destroy
+ 0001:00007A34       TcxGridStructureHelper.EditViewLayoutClick
+ 0001:00007A50       TcxGridStructureHelper.SetAsDefaultClick
+ 0001:000075F0       TcxGridStructureHelper.StructureControlMouseDown
+ 0001:00007710       TcxGridStructureHelper.UpdateDesigner
+ 0001:00007C88       TcxGridStructureNavigator.BeforeGridLoading
+ 0001:00007D60       TcxGridStructureNavigator.Calculate
+ 0001:00007F04       TcxGridStructureNavigator.CalculateBoundsRect
+ 0001:00007F64       TcxGridStructureNavigator.Changed
+ 0001:0000811C       TcxGridStructureNavigator.CloseButtonClick
+ 0001:00008268       TcxGridStructureNavigator.CMDeferUpdate
+ 0001:00007AA0       TcxGridStructureNavigator.Create
+ 0001:00007F8C       TcxGridStructureNavigator.CreateDefaultComponents
+ 0001:00008120       TcxGridStructureNavigator.CustomizeButtonClick
+ 0001:00007C58       TcxGridStructureNavigator.Destroy
+ 0001:00008094       TcxGridStructureNavigator.GetDesigner
+ 0001:000080CC       TcxGridStructureNavigator.NotifyEditors
+ 0001:00007CA4       TcxGridStructureNavigator.Paint
+ 0001:00008190       TcxGridStructureNavigator.SelectComponent
+ 0001:00008200       TcxGridStructureNavigator.UpdateDesigner
+ 0001:0000DA80       TcxGridTableItemPropertiesEventsProperty.GetInstance
+ 0001:0000DB50       TcxGridTableItemStylesEventsProperty.GetInstance
+ 0001:0000E740       TcxGridTableSummaryItemColumnProperty.InternalGetGridView
+ 0001:0000ABD4       TcxGridTableViewStorage.GetFiltering
+ 0001:0000ABE8       TcxGridTableViewStorage.GetOptionsBehavior
+ 0001:0000ABFC       TcxGridTableViewStorage.GetOptionsCustomize
+ 0001:0000AC10       TcxGridTableViewStorage.GetOptionsData
+ 0001:0000AC24       TcxGridTableViewStorage.GetOptionsSelection
+ 0001:0000AC38       TcxGridTableViewStorage.GetOptionsView
+ 0001:0000AC4C       TcxGridTableViewStorage.GetPreview
+ 0001:0000AC74       TcxGridTableViewStorage.GetViewClass
+ 0001:0000AC60       TcxGridTableViewStorage.TableView
+ 0001:00002C00       TcxGridViewLayoutEditor.btnColumnsCustomizationClick
+ 0001:0000DCE4       TcxGridViewStylesEventsProperty.GetInstance
+ 0001:00014FA0       TcxRealConverterToBandedTableView.AssignColumn
+ 0001:00015438       TcxRealConverterToBandedTableView.AssignDXOptionsView
+ 0001:00015488       TcxRealConverterToBandedTableView.AssignGrid
+ 0001:00015520       TcxRealConverterToBandedTableView.AssignSummaryItem
+ 0001:00015670       TcxRealConverterToBandedTableView.CreateColumn
+ 0001:00014EA8       TcxRealConverterToBandedTableView.DoImport
+ 0001:00014F84       TcxRealConverterToBandedTableView.DoImportStyles
+ 0001:0001627C       TcxRealConverterToBandedTableView.GetCXColumnByFieldName
+ 0001:00016320       TcxRealConverterToBandedTableView.GetcxGridView
+ 0001:000150B0       TcxRealConverterToBandedTableView.ImportAutoDataSetFilter
+ 0001:00015884       TcxRealConverterToBandedTableView.ImportBands
+ 0001:00015BC4       TcxRealConverterToBandedTableView.ImportBandsStyles
+ 0001:00015684       TcxRealConverterToBandedTableView.ImportColumnsStyles
+ 0001:00015180       TcxRealConverterToBandedTableView.ImportColumnSummaryGroups
+ 0001:00016338       TcxRealConverterToBandedTableView.ImportDXOptionsCustomize
+ 0001:00015CD0       TcxRealConverterToBandedTableView.ImportSummaryGroups
+ 0001:000161EC       TcxRealConverterToBandedTableView.ImportSyncMode
+ 0001:00016210       TcxRealConverterToBandedTableView.TestPreviewFieldName
+ 0001:00010F00       TcxRealConverterToTableView.AssignColumn
+ 0001:0001136C       TcxRealConverterToTableView.AssignDXOptionsView
+ 0001:000115AC       TcxRealConverterToTableView.AssignGrid
+ 0001:000118C0       TcxRealConverterToTableView.AssignSummaryItem
+ 0001:00014D58       TcxRealConverterToTableView.ConvertColumnShowEditButtons
+ 0001:00010DA0       TcxRealConverterToTableView.Create
+ 0001:00011A10       TcxRealConverterToTableView.CreateColumn
+ 0001:00014A00       TcxRealConverterToTableView.DefaultPreviewFont
+ 0001:00010DE4       TcxRealConverterToTableView.Destroy
+ 0001:00010E14       TcxRealConverterToTableView.DoImport
+ 0001:00010EEC       TcxRealConverterToTableView.DoImportStyles
+ 0001:00014ACC       TcxRealConverterToTableView.GetColumn
+ 0001:00014BBC       TcxRealConverterToTableView.GetColumns
+ 0001:00014C90       TcxRealConverterToTableView.GetCXColumnByFieldName
+ 0001:00014D34       TcxRealConverterToTableView.GetcxGrid
+ 0001:00014D40       TcxRealConverterToTableView.GetcxGridView
+ 0001:00014DD0       TcxRealConverterToTableView.GetSummaryKind
+ 0001:00011A24       TcxRealConverterToTableView.ImportAutoDataSetFilter
+ 0001:00011A48       TcxRealConverterToTableView.ImportColumn
+ 0001:00011F3C       TcxRealConverterToTableView.ImportColumns
+ 0001:00011FC8       TcxRealConverterToTableView.ImportColumnsStyles
+ 0001:000121C8       TcxRealConverterToTableView.ImportColumnSummaryGroups
+ 0001:0001246C       TcxRealConverterToTableView.ImportDXFilter
+ 0001:00012768       TcxRealConverterToTableView.ImportDXOptionsBehavior
+ 0001:00012A4C       TcxRealConverterToTableView.ImportDXOptionsCustomize
+ 0001:00012BDC       TcxRealConverterToTableView.ImportDXOptionsDB
+ 0001:00012E44       TcxRealConverterToTableView.ImportDXOptionsView
+ 0001:00012F18       TcxRealConverterToTableView.ImportGrid
+ 0001:00012F50       TcxRealConverterToTableView.ImportGridStyles
+ 0001:000137AC       TcxRealConverterToTableView.ImportPreview
+ 0001:000138EC       TcxRealConverterToTableView.ImportPropertiesBlobEdit
+ 0001:000139CC       TcxRealConverterToTableView.ImportPropertiesButtonEdit
+ 0001:00013AAC       TcxRealConverterToTableView.ImportPropertiesCalcEdit
+ 0001:00013B8C       TcxRealConverterToTableView.ImportPropertiesCheckBox
+ 0001:00013BF0       TcxRealConverterToTableView.ImportPropertiesComboBox
+ 0001:00013CD0       TcxRealConverterToTableView.ImportPropertiesCurencyEdit
+ 0001:00013D34       TcxRealConverterToTableView.ImportPropertiesDateEdit
+ 0001:00013E14       TcxRealConverterToTableView.ImportPropertiesExLookupComboBox
+ 0001:00013E18       TcxRealConverterToTableView.ImportPropertiesHyperLinkEdit
+ 0001:00013E7C       TcxRealConverterToTableView.ImportPropertiesImage
+ 0001:00013EE0       TcxRealConverterToTableView.ImportPropertiesImageComboBox
+ 0001:00013FC0       TcxRealConverterToTableView.ImportPropertiesLookupComboBox
+ 0001:000140A0       TcxRealConverterToTableView.ImportPropertiesMaskEdit
+ 0001:00014104       TcxRealConverterToTableView.ImportPropertiesMemo
+ 0001:00014168       TcxRealConverterToTableView.ImportPropertiesMRUEdit
+ 0001:00014248       TcxRealConverterToTableView.ImportPropertiesPopupEdit
+ 0001:000142AC       TcxRealConverterToTableView.ImportPropertiesSpinEdit
+ 0001:0001438C       TcxRealConverterToTableView.ImportPropertiesTextEdit
+ 0001:000143F0       TcxRealConverterToTableView.ImportPropertiesTimeEdit
+ 0001:00014454       TcxRealConverterToTableView.ImportSummaryGroups
+ 0001:00014970       TcxRealConverterToTableView.ImportSyncMode
+ 0001:00014994       TcxRealConverterToTableView.TestPreviewFieldName
+ 0001:0001B1C0       TcxTableViewStyleSheetEditorPreview.Create
+ 0001:0001B230       TcxTableViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B238       TcxTableViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B22C       TcxTableViewStyleSheetEditorPreview.TableView
+ 0001:0000341C       TcxViewEditor.BeginUpdate
+ 0001:00003428       TcxViewEditor.EndUpdate
+ 0001:000034A8       TcxViewEditor.FormKeyPress
+ 0001:00003498       TcxViewEditor.GetOwnerForm
+ 0001:00003434       TcxViewEditor.GetSelectionList
+ 0001:000033EC       TcxViewEditor.GetViewByObject
+ 0001:000033F0       TcxViewEditor.HideFrame
+ 0001:000033F4       TcxViewEditor.SetView
+ 0001:00003418       TcxViewEditor.ShowFrame
+ 0001:00003440       TcxViewEditor.UniqueName
+ 0001:0000347C       TcxViewEditor.UpdateDesigner
+ 0001:00003490       TcxViewEditor.UpdateEditor
+ 0001:00003494       TcxViewEditor.UpdateSelection
+ 0001:00016CC4       TcxWWGridConverter.DoImportStyles
+ 0001:00016C68       TcxWWGridConverter.DoRealImport
+ 0001:00016CD4       TcxWWGridConverter.ExtractData
+ 0001:00016D50       TcxWWGridConverter.GetCharCase
+ 0001:00016DCC       TcxWWGridConverter.GetcxGridView
+ 0001:00016DE4       TcxWWGridConverter.GetFieldNames
+ 0001:00016ED0       TcxWWGridConverter.GetFontWidth
+ 0001:00016CCC       TcxWWGridConverter.GetGridViewClass
+ 0001:00016C40       TcxWWGridConverter.GetSourceClassName
+ 0001:0001772C       TcxWWGridConverter.ImportBands
+ 0001:00016F78       TcxWWGridConverter.ImportColumnCheckBox
+ 0001:00017060       TcxWWGridConverter.ImportColumnCustomEdit
+ 0001:000173C8       TcxWWGridConverter.ImportColumnImage
+ 0001:00017474       TcxWWGridConverter.ImportColumnRichEdit
+ 0001:00017758       TcxWWGridConverter.ImportColumns
+ 0001:000176EC       TcxWWGridConverter.ImportColumnText
+ 0001:0001770C       TcxWWGridConverter.ImportColumnUrlLink
+ 0001:00017C3C       TcxWWGridConverter.ImportGrid
+ 0001:00017C44       TcxWWGridConverter.ImportGridStyles
+ 0001:00018174       TcxWWGridConverter.ImportWWCheckBox
+ 0001:000189C8       TcxWWGridConverter.ImportWWComboBox
+ 0001:00018A78       TcxWWGridConverter.ImportWWComboDlg
+ 0001:00018D78       TcxWWGridConverter.ImportWWDateTimePicker
+ 0001:00018F68       TcxWWGridConverter.ImportWWExpandButton
+ 0001:00018F6C       TcxWWGridConverter.ImportWWLookupCombo
+ 0001:000196DC       TcxWWGridConverter.ImportWWLookupComboDlg
+ 0001:00019D8C       TcxWWGridConverter.ImportWWMonthCalendar
+ 0001:00019EA0       TcxWWGridConverter.ImportWWOptions
+ 0001:0001A3C8       TcxWWGridConverter.ImportWWRadioGroup
+ 0001:0001A5DC       TcxWWGridConverter.ImportWWSpinEdit
+ 0001:0001A710       TcxWWGridConverter.ImportWWTextEdit
+ 0001:0001A844       TcxWWGridConverter.IsColumnDefault
+ 0001:0001A928       TcxWWGridConverter.Pass
+ 0001:0000D5C4       TGridEditor.ExecuteVerb
+ 0001:0000D5C0       TGridEditor.GetGrid
+ 0001:0000D65C       TGridEditor.GetVerb
+ 0001:0000D740       TGridEditor.GetVerbCount
+ 0001:0000D7D0       TGridViewRepositoryEditor.ExecuteVerb
+ 0001:0000D7CC       TGridViewRepositoryEditor.GetGridViewRepository
+ 0001:0000D838       TGridViewRepositoryEditor.GetVerb
+ 0001:0000D8E8       TGridViewRepositoryEditor.GetVerbCount
+ 0001:0000C828       TImportDialog.Button1Click
+ 0001:0000C60C       TImportDialog.Button2Click
+ 0001:0000D19C       TImportDialog.Button3Click
+ 0001:0000D318       TImportDialog.cbImportStylesClick
+ 0001:0000CCD4       TImportDialog.DisableStylesOptions
+ 0001:0000CA7C       TImportDialog.DoImport
+ 0001:0000CD30       TImportDialog.EnableStylesOptions
+ 0001:0000D124       TImportDialog.FormCreate
+ 0001:0000D2FC       TImportDialog.FormDestroy
+ 0001:0000D14C       TImportDialog.FormKeyDown
+ 0001:0000C78C       TImportDialog.FormShow
+ 0001:0000C830       TImportDialog.GetConverterClass
+ 0001:0000C614       TImportDialog.GetConverterIndex
+ 0001:0000CE4C       TImportDialog.GetIntermediaryComponent
+ 0001:0000CF00       TImportDialog.IsParent
+ 0001:0000D170       TImportDialog.ListBox1Click
+ 0001:0000D194       TImportDialog.ListBox1DblClick
+ 0001:0000C8B4       TImportDialog.LoadComponent
+ 0001:0000C8F4       TImportDialog.LoadIntermediary
+ 0001:0000CA0C       TImportDialog.LoadStyleRepositories
+ 0001:0000D340       TImportDialog.RadioButton1Click
+ 0001:0000D348       TImportDialog.RadioButton2Click
+ 0001:0000C4E0       TImportDialog.SelectionChanged
+ 0001:0000D350       TImportDialog.TabSheet2Show
+ 0001:0000CF90       TImportDialog.UpdateComboBox
+ 0001:0000D088       TImportDialog.UpdateDesigner
+ 0001:00000230       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:00000238       TlsFree
+ 0001:00000240       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBE0000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:00000248       TlsSetValue
+ 0001:0000E320       TMasterKeyFieldNamesProperty.GetDataSource
+ 0001:0000032C       UninitializeModule
+ 0001:0000314C       UnregisterDefaultViewStorage
+ 0001:00002F9C       UnregisterViewEditorClass
+ 0001:00000CEC       UrlMon
+ 0002:00001054       ViewEditorClassList
+ 0001:0000046C       Windows
+ 0001:00000D24       WinInet
+ 0001:00000DDC       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBE0000       TlsLast
+ 0001:00000218       FreeLibrary
+ 0001:00000220       LocalAlloc
+ 0001:00000228       LocalFree
+ 0001:00000230       TlsAlloc
+ 0001:00000238       TlsFree
+ 0001:00000240       TlsGetValue
+ 0001:00000248       TlsSetValue
+ 0001:00000250       AllocTlsBuffer
+ 0001:0000025C       GetTlsSize
+ 0001:00000264       InitThreadTLS
+ 0001:000002A8       InitProcessTLS
+ 0001:000002D4       ExitThreadTLS
+ 0001:000002FC       ExitProcessTLS
+ 0001:00000320       InitializeModule
+ 0001:0000032C       UninitializeModule
+ 0001:00000350       @InitPkg
+ 0001:000003B4       @PackageLoad
+ 0001:000003C0       @PackageUnload
+ 0001:000003CC       Finalization
+ 0001:000003FC       SysInit
+ 0001:00000404       InflateRect
+ 0001:0000040C       IsRectEmpty
+ 0001:00000414       MessageBox
+ 0001:0000041C       OffsetRect
+ 0001:00000424       PeekMessage
+ 0001:0000042C       PostMessage
+ 0001:00000434       PtInRect
+ 0001:0000043C       Finalization
+ 0001:0000046C       Windows
+ 0001:00000484       Finalization
+ 0001:000004B4       Messages
+ 0001:0000099C       Finalization
+ 0001:000009CC       CommCtrl
+ 0001:00000BCC       Finalization
+ 0001:00000BFC       Imm
+ 0001:00000C84       Finalization
+ 0001:00000CB4       ShlObj
+ 0001:00000CBC       Finalization
+ 0001:00000CEC       UrlMon
+ 0001:00000CF4       Finalization
+ 0001:00000D24       WinInet
+ 0001:00000D2C       Finalization
+ 0001:00000D5C       RegStr
+ 0001:00000D64       Finalization
+ 0001:00000D94       ShellAPI
+ 0001:00000DAC       Finalization
+ 0001:00000DDC       WinSpool
+ 0001:00000DFC       Finalization
+ 0001:00000E2C       CommDlg
+ 0001:00000E34       Finalization
+ 0001:00000E64       Dlgs
+ 0001:0000111C       Finalization
+ 0001:0000114C       RichEdit
+ 0001:000029D0       ShowGridViewLayoutEditor
+ 0001:00002C00       TcxGridViewLayoutEditor.btnColumnsCustomizationClick
+ 0001:00002C3C       Finalization
+ 0001:00002C6C       cxGridViewLayoutEditor
+ 0001:00002F74       GetViewEditorClass
+ 0001:00002F88       RegisterViewEditorClass
+ 0001:00002F9C       UnregisterViewEditorClass
+ 0001:00002FB0       GetLinkedView
+ 0001:00002FF4       CheckLevels
+ 0001:00003050       IsViewLinkedToComponent
+ 0001:0000309C       GetViewTemplateRegKey
+ 0001:00003110       RegisterDefaultViewStorage
+ 0001:0000314C       UnregisterDefaultViewStorage
+ 0001:00003164       GetDefaultViewStorageByViewClass
+ 0001:00003210       RestoreViewFromTemplate
+ 0001:000032BC       SaveViewToTemplate
+ 0001:00003370       TcxCustomGridViewStorage.Create
+ 0001:000033B0       TcxCustomGridViewStorage.GetViewClass
+ 0001:000033B4       TcxCustomGridViewStorage.GetObjectName
+ 0001:000033E0       TcxCustomGridViewStorage.GetProperties
+ 0001:000033E4       TcxCustomGridViewStorage.GetPropertyValue
+ 0001:000033E8       TcxCustomGridViewStorage.SetPropertyValue
+ 0001:000033EC       TcxViewEditor.GetViewByObject
+ 0001:000033F0       TcxViewEditor.HideFrame
+ 0001:000033F4       TcxViewEditor.SetView
+ 0001:00003418       TcxViewEditor.ShowFrame
+ 0001:0000341C       TcxViewEditor.BeginUpdate
+ 0001:00003428       TcxViewEditor.EndUpdate
+ 0001:00003434       TcxViewEditor.GetSelectionList
+ 0001:00003440       TcxViewEditor.UniqueName
+ 0001:0000347C       TcxViewEditor.UpdateDesigner
+ 0001:00003490       TcxViewEditor.UpdateEditor
+ 0001:00003494       TcxViewEditor.UpdateSelection
+ 0001:00003498       TcxViewEditor.GetOwnerForm
+ 0001:000034A8       TcxViewEditor.FormKeyPress
+ 0001:000034D4       Finalization
+ 0001:00003518       cxViewEditor
+ 0001:000039D4       ShowGridEditor
+ 0001:00003A28       ShowViewRepositoryEditor
+ 0001:00003A7C       TcxGridEditor.Create
+ 0001:00003AB4       TcxGridEditor.Destroy
+ 0001:00003AE4       TcxGridEditor.DoItemsModified
+ 0001:00003AFC       TcxGridEditor.GetRegKey
+ 0001:00003B68       TcxGridEditor.GetRegSectionName
+ 0001:00003B80       TcxGridEditor.SelectionsChanged
+ 0001:00003BAC       TcxGridEditor.GetSelectedViewInfo
+ 0001:00003DE0       TcxGridEditor.GetViewEditorClass
+ 0001:00003DF4       TcxGridEditor.InitFormEditor
+ 0001:00003EE4       TcxGridEditor.LoadSettings
+ 0001:00004044       TcxGridEditor.SaveSettings
+ 0001:00004178       TcxGridEditor.ShowDefaultView
+ 0001:000041E4       TcxGridEditor.UniqueName
+ 0001:00004278       TcxGridEditor.UpdateContent
+ 0001:000042A4       CreateView
+ 0001:000043DC       TcxGridEditor.CreateViewClick
+ 0001:0000442C       TcxGridEditor.GetGrid
+ 0001:00004454       TcxGridEditor.GetView
+ 0001:00004488       TcxGridEditor.GetViewCount
+ 0001:000044B4       TcxGridEditor.GetViewRepository
+ 0001:000044DC       TcxGridEditor.GridStructureControlKeyPress
+ 0001:00004504       TcxGridEditor.GridStructureControlSelectionChanged
+ 0001:000045AC       TcxGridEditor.HideViewFrame
+ 0001:000045EC       IsExist
+ 0001:00004634       TcxGridEditor.ShowViewFrame
+ 0001:00004750       TcxGridEditor.UpdateButtons
+ 0001:000047D8       TcxGridEditor.UpdateDesigner
+ 0001:000047E4       TcxGridEditor.UpdateGridStructureControl
+ 0001:000047F0       TcxGridEditor.UpdateGridStructureControlSelection
+ 0001:00004850       TcxGridEditor.UpdateViewFrame
+ 0001:00004878       TcxGridEditor.UpdateViewFrameCaption
+ 0001:000048A8       TcxGridEditor.UpdateViewList
+ 0001:00004968       TcxGridEditor.UpdateViewListSelection
+ 0001:000049C8       TcxGridEditor.BCloseClick
+ 0001:000049D0       TcxGridEditor.BAddLevelClick
+ 0001:00004AC4       TcxGridEditor.BDeleteLevelClick
+ 0001:00004BF0       TcxGridEditor.LBViewsClick
+ 0001:00004C94       CreateMenuItem
+ 0001:00004CD8       TcxGridEditor.BAddViewClick
+ 0001:00004DDC       TcxGridEditor.BDeleteViewClick
+ 0001:00004E5C       TcxGridEditor.miEditLayoutClick
+ 0001:00004E94       TcxGridEditor.FormClose
+ 0001:00004EB4       Finalization
+ 0001:00004EE4       cxGridEditor
+ 0001:000058C0       GenLevelName
+ 0001:000058F4       GenViewName
+ 0001:00005928       CreateViewAllItems
+ 0001:00005A94       IsViewDataBound
+ 0001:00005AA8       IsViewDataLinked
+ 0001:00005AE0       CreateCloseBitmap
+ 0001:00005BB0       TcxGridStructureControlRowsViewInfo.GetItem
+ 0001:00005BC4       TcxGridStructureControlViewInfo.Create
+ 0001:00005C10       TcxGridStructureControlViewInfo.Destroy
+ 0001:00005C48       TcxGridStructureControlViewInfo.Calculate
+ 0001:00005EE8       TcxGridStructureControlViewInfo.GetContentColor
+ 0001:00005EF4       TcxGridStructureControlViewInfo.GetContentFont
+ 0001:00005EFC       TcxGridStructureControlViewInfo.GetContentFontColor
+ 0001:00005F00       TcxGridStructureControlViewInfo.GetGridColor
+ 0001:00005F08       TcxGridStructureControlViewInfo.GetGridLineWidth
+ 0001:00005F10       TcxGridStructureControlViewInfo.GetGridTreeLineColor
+ 0001:00005F18       TcxGridStructureControlViewInfo.GetGridTreeLineWidth
+ 0001:00005F20       TcxGridStructureControlViewInfo.GetHighlightedFontColor
+ 0001:00005F28       TcxGridStructureControlViewInfo.GetLevelColor
+ 0001:00005F34       TcxGridStructureControlViewInfo.GetRootLevelColor
+ 0001:00005F40       TcxGridStructureControlViewInfo.GetSelectedColor
+ 0001:00005F48       TcxGridStructureControlViewInfo.GetSelectedFontColor
+ 0001:00005F50       TcxGridStructureControlViewInfo.GetViewColor
+ 0001:00005F5C       SetFontAndBrush
+ 0001:000060A4       DrawCell
+ 0001:00006124       DrawRows
+ 0001:0000622C       TcxGridStructureControlViewInfo.Paint
+ 0001:000062B8       TcxGridStructureControlViewInfo.GetCanvas
+ 0001:000062FC       TcxGridStructureControlViewInfo.GetGrid
+ 0001:00006308       CalculateCount
+ 0001:00006368       TcxGridStructureControlViewInfo.GetLevelByIndex
+ 0001:000063B8       GetCompName
+ 0001:000063E8       TcxGridStructureControlViewInfo.GetLevelInfo
+ 0001:00006518       CalculateCount
+ 0001:0000655C       TcxGridStructureControlViewInfo.GetRowCount
+ 0001:000065A8       TcxGridStructureControl.Create
+ 0001:000065F4       TcxGridStructureControl.Destroy
+ 0001:00006624       TcxGridStructureControl.BeginUpdate
+ 0001:0000662C       TcxGridStructureControl.Changed
+ 0001:00006640       TcxGridStructureControl.EndUpdate
+ 0001:0000664C       TcxGridStructureControl.GetHitInfo
+ 0001:00006714       TcxGridStructureControl.GetLevelByRowIndex
+ 0001:00006720       TcxGridStructureControl.GetSelectedLevel
+ 0001:00006790       TcxGridStructureControl.GetSelection
+ 0001:0000683C       TcxGridStructureControl.GetSelectionLevels
+ 0001:0000687C       TcxGridStructureControl.GetSelectionLevelCount
+ 0001:000068DC       TcxGridStructureControl.GetSelectionViews
+ 0001:0000691C       TcxGridStructureControl.GetSelectionViewCount
+ 0001:0000697C       CheckLevel
+ 0001:000069B4       CheckView
+ 0001:000069EC       TcxGridStructureControl.SyncSelection
+ 0001:00006AB0       TcxGridStructureControl.MouseDown
+ 0001:00006B9C       TcxGridStructureControl.MouseMove
+ 0001:00006BDC       TcxGridStructureControl.MouseUp
+ 0001:00006C28       TcxGridStructureControl.Paint
+ 0001:00006C34       IsEquals
+ 0001:00006C8C       TcxGridStructureControl.AddToSelection
+ 0001:00006D4C       TcxGridStructureControl.CancelPressed
+ 0001:00006D84       TcxGridStructureControl.CheckMousePos
+ 0001:00006DC4       TcxGridStructureControl.BoundsChanged
+ 0001:00006DD8       TcxGridStructureControl.FontChanged
+ 0001:00006DEC       TcxGridStructureControl.GetComponentByHitInfo
+ 0001:00006E4C       TcxGridStructureControl.GetCursor
+ 0001:00006E94       TcxGridStructureControl.MayFocus
+ 0001:00006E9C       TcxGridStructureControl.MouseLeave
+ 0001:00006EBC       TcxGridStructureControl.SelectComponent
+ 0001:00006EDC       TcxGridStructureControl.SelectionChanged
+ 0001:00006EFC       TcxGridStructureControl.SetPressed
+ 0001:00006F0C       TcxGridStructureControl.UpdateContent
+ 0001:00006F78       CheckLevel
+ 0001:00006F98       CheckView
+ 0001:00006FB8       TcxGridStructureControl.UpdateHighlighted
+ 0001:000070E8       TcxGridStructureControl.ClearSelection
+ 0001:000070F4       TcxGridStructureControl.SetGrid
+ 0001:00007108       TcxGridStructureControl.SetMultiSelect
+ 0001:0000711C       TcxGridStructureControl.SetSelectOneItem
+ 0001:00007130       TcxGridStructureHelper.Create
+ 0001:00007188       TcxGridStructureHelper.Destroy
+ 0001:000071B8       CreateMenuItem
+ 0001:00007208       PrepareViewSubMenu
+ 0001:00007294       IsViewEmpty
+ 0001:000072AC       PrepareGridMenu
+ 0001:000072F8       PrepareLevelMenu
+ 0001:000073D0       PrepareViewMenu
+ 0001:000075F0       TcxGridStructureHelper.StructureControlMouseDown
+ 0001:00007710       TcxGridStructureHelper.UpdateDesigner
+ 0001:00007724       TcxGridStructureHelper.CreateAllItemsClick
+ 0001:00007760       TcxGridStructureHelper.CreateLevelClick
+ 0001:00007810       CreateView
+ 0001:000078F8       TcxGridStructureHelper.CreateViewClick
+ 0001:00007948       TcxGridStructureHelper.DeleteAllItemsClick
+ 0001:00007980       TcxGridStructureHelper.DeleteLevelClick
+ 0001:000079D8       TcxGridStructureHelper.DeleteViewClick
+ 0001:00007A34       TcxGridStructureHelper.EditViewLayoutClick
+ 0001:00007A50       TcxGridStructureHelper.SetAsDefaultClick
+ 0001:00007AA0       TcxGridStructureNavigator.Create
+ 0001:00007C58       TcxGridStructureNavigator.Destroy
+ 0001:00007C88       TcxGridStructureNavigator.BeforeGridLoading
+ 0001:00007CA4       TcxGridStructureNavigator.Paint
+ 0001:00007D60       TcxGridStructureNavigator.Calculate
+ 0001:00007F04       TcxGridStructureNavigator.CalculateBoundsRect
+ 0001:00007F64       TcxGridStructureNavigator.Changed
+ 0001:00007F8C       TcxGridStructureNavigator.CreateDefaultComponents
+ 0001:00008094       TcxGridStructureNavigator.GetDesigner
+ 0001:000080CC       TcxGridStructureNavigator.NotifyEditors
+ 0001:0000811C       TcxGridStructureNavigator.CloseButtonClick
+ 0001:00008120       TcxGridStructureNavigator.CustomizeButtonClick
+ 0001:00008190       TcxGridStructureNavigator.SelectComponent
+ 0001:00008200       TcxGridStructureNavigator.UpdateDesigner
+ 0001:00008268       TcxGridStructureNavigator.CMDeferUpdate
+ 0001:00008274       Finalization
+ 0001:000082A4       cxGridStructureNavigator
+ 0001:000090D0       CheckInDataController
+ 0001:00009224       TcxCustomGridTableViewStorage.GetNavigatorButtons
+ 0001:00009238       TcxCustomGridTableViewStorage.CustomTableView
+ 0001:0000924C       TcxCustomGridTableViewStorage.GetViewClass
+ 0001:00009254       TcxCustomTableViewEditor.GetViewByObject
+ 0001:00009284       TcxCustomTableViewEditor.CollectionItemsAdd
+ 0001:000092CC       TcxCustomTableViewEditor.CollectionItemsClick
+ 0001:00009370       TcxCustomTableViewEditor.CollectionItemsDelete
+ 0001:000093EC       GetGroupByItems
+ 0001:00009450       GetGroupByItemLinks
+ 0001:000094B4       GetSummaryGroup
+ 0001:00009598       TcxCustomTableViewEditor.GetCurrentGroup
+ 0001:00009654       TcxCustomTableViewEditor.GetDeleteItemsCaption
+ 0001:0000968C       TcxCustomTableViewEditor.SelectAllColumns
+ 0001:00009698       TcxCustomTableViewEditor.UpdateButtons
+ 0001:000099DC       TcxCustomTableViewEditor.UpdateColumnList
+ 0001:00009B48       TcxCustomTableViewEditor.UpdateColumnListSelection
+ 0001:00009BAC       TcxCustomTableViewEditor.UpdateEditor
+ 0001:00009BDC       TcxCustomTableViewEditor.UpdateSelection
+ 0001:00009BFC       TcxCustomTableViewEditor.UpdateSummary
+ 0001:00009C44       TcxCustomTableViewEditor.UpdateSummarySelection
+ 0001:00009CEC       TcxCustomTableViewEditor.GetDefaultGroupSummaryItems
+ 0001:00009D08       TcxCustomTableViewEditor.GetFooterSummaryItems
+ 0001:00009D24       TcxCustomTableViewEditor.GetSummaryGroups
+ 0001:00009D40       TcxCustomTableViewEditor.GetView
+ 0001:00009D58       TcxCustomTableViewEditor.ReindexColumnsProc
+ 0001:00009DCC       TcxCustomTableViewEditor.UpdateSummaryGroupLinks
+ 0001:00009F8C       TcxCustomTableViewEditor.UpdateSummaryGroups
+ 0001:00009FC4       TcxCustomTableViewEditor.LBColumnsClick
+ 0001:0000A070       TcxCustomTableViewEditor.BColumnAddClick
+ 0001:0000A108       TcxCustomTableViewEditor.BColumnAddExClick
+ 0001:0000A10C       TcxCustomTableViewEditor.BColumnDeleteClick
+ 0001:0000A190       TcxCustomTableViewEditor.BColumnRestoreClick
+ 0001:0000A250       TcxCustomTableViewEditor.BColumnMoveUpClick
+ 0001:0000A268       TcxCustomTableViewEditor.BColumnMoveDownClick
+ 0001:0000A280       TcxCustomTableViewEditor.BColumnAddAllClick
+ 0001:0000A358       TcxCustomTableViewEditor.MIColumnSelectAllClick
+ 0001:0000A370       TcxCustomTableViewEditor.LBFooterSummaryClick
+ 0001:0000A38C       TcxCustomTableViewEditor.BAddFooterSummaryItemClick
+ 0001:0000A3A8       TcxCustomTableViewEditor.BDeleteFooterSummaryItemClick
+ 0001:0000A3C4       TcxCustomTableViewEditor.LBDefaultGroupsSummaryClick
+ 0001:0000A3E0       TcxCustomTableViewEditor.BDefaultGroupSummaryAddClick
+ 0001:0000A3FC       TcxCustomTableViewEditor.BDefaultGroupSummaryDeleteClick
+ 0001:0000A418       TcxCustomTableViewEditor.LBSummaryGroupsClick
+ 0001:0000A43C       TcxCustomTableViewEditor.BSummaryGroupAddClick
+ 0001:0000A458       TcxCustomTableViewEditor.BSummaryGroupDeleteClick
+ 0001:0000A474       TcxCustomTableViewEditor.LBGroupSummaryItemsClick
+ 0001:0000A49C       TcxCustomTableViewEditor.BGroupSummaryItemAddClick
+ 0001:0000A4C4       TcxCustomTableViewEditor.BGroupSummaryItemDeleteClick
+ 0001:0000A4EC       TcxCustomTableViewEditor.LBUnlinkedColumnsClick
+ 0001:0000A4F8       TcxCustomTableViewEditor.BColumnLinkClick
+ 0001:0000A5C0       TcxCustomTableViewEditor.BColumnUnlinkClick
+ 0001:0000A67C       TcxCustomTableViewEditor.PLinksResize
+ 0001:0000A6B8       TcxCustomTableViewEditor.PSummaryGroupsResize
+ 0001:0000A6F4       TcxCustomTableViewEditor.LBColumnsStartDrag
+ 0001:0000A700       TcxCustomTableViewEditor.LBColumnsDragOver
+ 0001:0000A72C       TcxCustomTableViewEditor.LBColumnsEndDrag
+ 0001:0000A750       TcxCustomTableViewEditor.LBColumnsDragDrop
+ 0001:0000A77C       TcxCustomTableViewEditor.MIFooterSummarySelectAllClick
+ 0001:0000A798       TcxCustomTableViewEditor.MIDefaultGroupSummarySelectAllClick
+ 0001:0000A7B4       TcxCustomTableViewEditor.MISummaryGroupSelectAllClick
+ 0001:0000A7D0       TcxCustomTableViewEditor.MIGroupSummaryItemsSelectAllClick
+ 0001:0000A7EC       TcxCustomTableViewEditor.FormCreate
+ 0001:0000A7F0       TcxCustomTableViewEditor.LBColumnsMouseDown
+ 0001:0000A7F8       Finalization
+ 0001:0000A838       cxCustomTableViewEditor
+ 0001:0000ABD4       TcxGridTableViewStorage.GetFiltering
+ 0001:0000ABE8       TcxGridTableViewStorage.GetOptionsBehavior
+ 0001:0000ABFC       TcxGridTableViewStorage.GetOptionsCustomize
+ 0001:0000AC10       TcxGridTableViewStorage.GetOptionsData
+ 0001:0000AC24       TcxGridTableViewStorage.GetOptionsSelection
+ 0001:0000AC38       TcxGridTableViewStorage.GetOptionsView
+ 0001:0000AC4C       TcxGridTableViewStorage.GetPreview
+ 0001:0000AC60       TcxGridTableViewStorage.TableView
+ 0001:0000AC74       TcxGridTableViewStorage.GetViewClass
+ 0001:0000AC7C       Finalization
+ 0001:0000ACC8       cxTableViewEditor
+ 0001:0000B1D8       TcxGridBandedTableViewStorage.GetOptionsCustomize
+ 0001:0000B1EC       TcxGridBandedTableViewStorage.GetOptionsView
+ 0001:0000B200       TcxGridBandedTableViewStorage.BandedTableView
+ 0001:0000B214       TcxGridBandedTableViewStorage.GetViewClass
+ 0001:0000B21C       TcxBandedTableViewEditor.GetViewByObject
+ 0001:0000B27C       TcxBandedTableViewEditor.SelectAllBands
+ 0001:0000B288       TcxBandedTableViewEditor.UpdateButtons
+ 0001:0000B354       TcxBandedTableViewEditor.UpdateEditor
+ 0001:0000B368       TcxBandedTableViewEditor.UpdateSelection
+ 0001:0000B37C       TcxBandedTableViewEditor.GetBands
+ 0001:0000B39C       TcxBandedTableViewEditor.ReindexBandsProc
+ 0001:0000B3D8       TcxBandedTableViewEditor.UpdateBandList
+ 0001:0000B3F4       TcxBandedTableViewEditor.UpdateBandListSelection
+ 0001:0000B458       TcxBandedTableViewEditor.BAddBandClick
+ 0001:0000B474       TcxBandedTableViewEditor.BDeleteBandClick
+ 0001:0000B490       TcxBandedTableViewEditor.LBBandsClick
+ 0001:0000B4AC       TcxBandedTableViewEditor.BBandMoveUpClick
+ 0001:0000B4C4       TcxBandedTableViewEditor.BBandMoveDownClick
+ 0001:0000B4DC       TcxBandedTableViewEditor.MIBandsSelectAllClick
+ 0001:0000B4F4       TcxBandedTableViewEditor.LBBandsStartDrag
+ 0001:0000B500       TcxBandedTableViewEditor.LBBandsDragOver
+ 0001:0000B52C       TcxBandedTableViewEditor.LBBandsEndDrag
+ 0001:0000B550       TcxBandedTableViewEditor.LBBandsDragDrop
+ 0001:0000B57C       Finalization
+ 0001:0000B5C8       cxBandedTableViewEditor
+ 0001:0000B91C       TcxGridCardViewStorage.GetLayoutDirection
+ 0001:0000B930       TcxGridCardViewStorage.GetOptionsBehavior
+ 0001:0000B944       TcxGridCardViewStorage.GetOptionsData
+ 0001:0000B958       TcxGridCardViewStorage.GetOptionsSelection
+ 0001:0000B96C       TcxGridCardViewStorage.GetOptionsView
+ 0001:0000B980       TcxGridCardViewStorage.CardView
+ 0001:0000B994       TcxGridCardViewStorage.GetViewClass
+ 0001:0000B99C       TcxCardViewEditor.GetDeleteItemsCaption
+ 0001:0000B9D0       Finalization
+ 0001:0000BA1C       cxCardViewEditor
+ 0001:0000BBD0       TcxCustomGridConverter.Create
+ 0001:0000BC0C       TcxCustomGridConverter.GetIntermediaryClassName
+ 0001:0000BC18       TcxCustomGridConverter.CanConvert
+ 0001:0000BCD4       TcxCustomGridConverter.DoImport
+ 0001:0000BD34       TcxCustomGridConverter.DoRealImport
+ 0001:0000BD38       TcxCustomGridConverter.GetGridViewClass
+ 0001:0000BD40       TcxCustomGridConverter.TestIntermediary
+ 0001:0000BD44       TcxCustomGridConverter.UniqueColumnName
+ 0001:0000BD84       TcxCustomGridConverter.ClearAllSublevels
+ 0001:0000BDB8       TcxCustomGridConverter.ClearGrid
+ 0001:0000BE7C       TcxCustomGridConverter.ClearSublevels
+ 0001:0000BEC0       TcxCustomGridConverter.GetDestination
+ 0001:0000BED4       TcxCustomGridConverter.GetDestinationLevel
+ 0001:0000BF24       TcxCustomGridConverter.GetcxGridView
+ 0001:0000BF2C       TcxCustomGridConverter.GetSource
+ 0001:0000BF40       TcxCustomGridConverter.SetIntermediary
+ 0001:0000BFD8       TcxCustomGridConverter.SetSource
+ 0001:0000BFDC       Finalization
+ 0001:0000C00C       cxGridConverter
+ 0001:0000C42C       ShowGridImportDialog
+ 0001:0000C4E0       TImportDialog.SelectionChanged
+ 0001:0000C60C       TImportDialog.Button2Click
+ 0001:0000C614       TImportDialog.GetConverterIndex
+ 0001:0000C78C       TImportDialog.FormShow
+ 0001:0000C828       TImportDialog.Button1Click
+ 0001:0000C830       TImportDialog.GetConverterClass
+ 0001:0000C8B4       TImportDialog.LoadComponent
+ 0001:0000C8F4       TImportDialog.LoadIntermediary
+ 0001:0000CA0C       TImportDialog.LoadStyleRepositories
+ 0001:0000CA7C       TImportDialog.DoImport
+ 0001:0000CCD4       TImportDialog.DisableStylesOptions
+ 0001:0000CD30       TImportDialog.EnableStylesOptions
+ 0001:0000CE4C       TImportDialog.GetIntermediaryComponent
+ 0001:0000CF00       TImportDialog.IsParent
+ 0001:0000CF90       TImportDialog.UpdateComboBox
+ 0001:0000D088       TImportDialog.UpdateDesigner
+ 0001:0000D124       TImportDialog.FormCreate
+ 0001:0000D14C       TImportDialog.FormKeyDown
+ 0001:0000D170       TImportDialog.ListBox1Click
+ 0001:0000D194       TImportDialog.ListBox1DblClick
+ 0001:0000D19C       TImportDialog.Button3Click
+ 0001:0000D2FC       TImportDialog.FormDestroy
+ 0001:0000D318       TImportDialog.cbImportStylesClick
+ 0001:0000D340       TImportDialog.RadioButton1Click
+ 0001:0000D348       TImportDialog.RadioButton2Click
+ 0001:0000D350       TImportDialog.TabSheet2Show
+ 0001:0000D374       Finalization
+ 0001:0000D3A4       cxGridImportDialog
+ 0001:0000D5C0       TGridEditor.GetGrid
+ 0001:0000D5C4       TGridEditor.ExecuteVerb
+ 0001:0000D65C       TGridEditor.GetVerb
+ 0001:0000D740       TGridEditor.GetVerbCount
+ 0001:0000D7CC       TGridViewRepositoryEditor.GetGridViewRepository
+ 0001:0000D7D0       TGridViewRepositoryEditor.ExecuteVerb
+ 0001:0000D838       TGridViewRepositoryEditor.GetVerb
+ 0001:0000D8E8       TGridViewRepositoryEditor.GetVerbCount
+ 0001:0000D9AC       TcxGridRootLevelStylesEventsProperty.GetInstance
+ 0001:0000DA80       TcxGridTableItemPropertiesEventsProperty.GetInstance
+ 0001:0000DB50       TcxGridTableItemStylesEventsProperty.GetInstance
+ 0001:0000DC1C       TcxGridDataControllerEventsProperty.GetInstance
+ 0001:0000DCE4       TcxGridViewStylesEventsProperty.GetInstance
+ 0001:0000DDB0       TcxGridLevelStylesEventsProperty.GetInstance
+ 0001:0000DE78       TcxGridBandStylesEventsProperty.GetInstance
+ 0001:0000DF40       TcxCustomGridTableItemPropertiesProperty.HasSubProperties
+ 0001:0000DF70       TcxCustomGridTableItemPropertiesProperty.GetAttributes
+ 0001:0000DFB0       TcxCustomGridTableItemPropertiesProperty.GetValue
+ 0001:0000DFE8       TcxCustomGridTableItemPropertiesProperty.GetValues
+ 0001:0000E054       TcxCustomGridTableItemPropertiesProperty.SetValue
+ 0001:0000E164       TcxDBDataSummaryItemFieldNameProperty.GetDataSource
+ 0001:0000E248       TcxGridItemDBDataBindingFieldNameProperty.GetDataSource
+ 0001:0000E320       TMasterKeyFieldNamesProperty.GetDataSource
+ 0001:0000E4AC       TcxCustomGridTableItemProperty.GetValues
+ 0001:0000E4D4       TcxCustomGridTableItemProperty.GetGridView
+ 0001:0000E520       TcxCustomGridTableItemProperty.GetGridViewItemNames
+ 0001:0000E67C       TcxGridPreviewColumnProperty.InternalGetGridView
+ 0001:0000E740       TcxGridTableSummaryItemColumnProperty.InternalGetGridView
+ 0001:0000EA00       TcxExtLookupComboBoxPropertiesFieldNameProperty.GetDataSource
+ 0001:0000EA3C       TcxExtLookupComboBoxPropertiesItemColumnProperty.InternalGetGridView
+ 0001:0000EA54       TcxExtLookupComboBoxPropertiesViewProperty.GetValues
+ 0001:0000EA74       TcxExtLookupComboBoxPropertiesViewProperty.CheckComponent
+ 0001:0000ED40       TcxGridSelectionEditor.RequiresUnits
+ 0001:0000ED68       TcxGridLevelSelectionEditor.RequiresUnits
+ 0001:0000ED90       TcxCustomTableViewSelectionEditor.RequiresUnits
+ 0001:0000EE70       TcxCustomDBTableViewSelectionEditor.RequiresUnits
+ 0001:0000EEB8       TcxCustomGridTableItemSelectionEditor.RequiresUnits
+ 0001:0000EEF0       TcxCustomGridTableItemSelectionEditor.GetGridTableItem
+ 0001:0000EF68       Register
+ 0001:0000F578       Finalization
+ 0001:0000F5C8       cxGridReg
+ 0001:0000F754       TcxDBGridConverter.GetSourceClassName
+ 0001:0000F778       TcxDBGridConverter.DoRealImport
+ 0001:0000F7D0       TcxDBGridConverter.DoImportStyles
+ 0001:0000F7E4       TcxDBGridConverter.GetGridViewClass
+ 0001:0000F7EC       TcxDBGridConverter.FindcxColumn
+ 0001:0000F884       TcxDBGridConverter.GetcxGridView
+ 0001:0000F89C       TcxDBGridConverter.ImportColumns
+ 0001:0000FF90       TcxDBGridConverter.ImportColumnsStyles
+ 0001:000102F0       TcxDBGridConverter.ImportGrid
+ 0001:000106B8       TcxDBGridConverter.ImportGridStyles
+ 0001:000108D8       Finalization
+ 0001:00010908       cxDBGridConverter
+ 0001:00010DA0       TcxRealConverterToTableView.Create
+ 0001:00010DE4       TcxRealConverterToTableView.Destroy
+ 0001:00010E14       TcxRealConverterToTableView.DoImport
+ 0001:00010EEC       TcxRealConverterToTableView.DoImportStyles
+ 0001:00010F00       TcxRealConverterToTableView.AssignColumn
+ 0001:0001136C       TcxRealConverterToTableView.AssignDXOptionsView
+ 0001:000115AC       TcxRealConverterToTableView.AssignGrid
+ 0001:000118C0       TcxRealConverterToTableView.AssignSummaryItem
+ 0001:00011A10       TcxRealConverterToTableView.CreateColumn
+ 0001:00011A24       TcxRealConverterToTableView.ImportAutoDataSetFilter
+ 0001:00011A48       TcxRealConverterToTableView.ImportColumn
+ 0001:00011F3C       TcxRealConverterToTableView.ImportColumns
+ 0001:00011FC8       TcxRealConverterToTableView.ImportColumnsStyles
+ 0001:000121C8       TcxRealConverterToTableView.ImportColumnSummaryGroups
+ 0001:0001246C       TcxRealConverterToTableView.ImportDXFilter
+ 0001:00012768       TcxRealConverterToTableView.ImportDXOptionsBehavior
+ 0001:00012A4C       TcxRealConverterToTableView.ImportDXOptionsCustomize
+ 0001:00012BDC       TcxRealConverterToTableView.ImportDXOptionsDB
+ 0001:00012E44       TcxRealConverterToTableView.ImportDXOptionsView
+ 0001:00012F18       TcxRealConverterToTableView.ImportGrid
+ 0001:00012F50       TcxRealConverterToTableView.ImportGridStyles
+ 0001:000137AC       TcxRealConverterToTableView.ImportPreview
+ 0001:000138EC       TcxRealConverterToTableView.ImportPropertiesBlobEdit
+ 0001:000139CC       TcxRealConverterToTableView.ImportPropertiesButtonEdit
+ 0001:00013AAC       TcxRealConverterToTableView.ImportPropertiesCalcEdit
+ 0001:00013B8C       TcxRealConverterToTableView.ImportPropertiesCheckBox
+ 0001:00013BF0       TcxRealConverterToTableView.ImportPropertiesComboBox
+ 0001:00013CD0       TcxRealConverterToTableView.ImportPropertiesCurencyEdit
+ 0001:00013D34       TcxRealConverterToTableView.ImportPropertiesDateEdit
+ 0001:00013E14       TcxRealConverterToTableView.ImportPropertiesExLookupComboBox
+ 0001:00013E18       TcxRealConverterToTableView.ImportPropertiesHyperLinkEdit
+ 0001:00013E7C       TcxRealConverterToTableView.ImportPropertiesImage
+ 0001:00013EE0       TcxRealConverterToTableView.ImportPropertiesImageComboBox
+ 0001:00013FC0       TcxRealConverterToTableView.ImportPropertiesLookupComboBox
+ 0001:000140A0       TcxRealConverterToTableView.ImportPropertiesMaskEdit
+ 0001:00014104       TcxRealConverterToTableView.ImportPropertiesMemo
+ 0001:00014168       TcxRealConverterToTableView.ImportPropertiesMRUEdit
+ 0001:00014248       TcxRealConverterToTableView.ImportPropertiesPopupEdit
+ 0001:000142AC       TcxRealConverterToTableView.ImportPropertiesSpinEdit
+ 0001:0001438C       TcxRealConverterToTableView.ImportPropertiesTextEdit
+ 0001:000143F0       TcxRealConverterToTableView.ImportPropertiesTimeEdit
+ 0001:00014454       TcxRealConverterToTableView.ImportSummaryGroups
+ 0001:00014970       TcxRealConverterToTableView.ImportSyncMode
+ 0001:00014994       TcxRealConverterToTableView.TestPreviewFieldName
+ 0001:00014A00       TcxRealConverterToTableView.DefaultPreviewFont
+ 0001:00014ACC       TcxRealConverterToTableView.GetColumn
+ 0001:00014BBC       TcxRealConverterToTableView.GetColumns
+ 0001:00014C90       TcxRealConverterToTableView.GetCXColumnByFieldName
+ 0001:00014D34       TcxRealConverterToTableView.GetcxGrid
+ 0001:00014D40       TcxRealConverterToTableView.GetcxGridView
+ 0001:00014D58       TcxRealConverterToTableView.ConvertColumnShowEditButtons
+ 0001:00014DD0       TcxRealConverterToTableView.GetSummaryKind
+ 0001:00014EA8       TcxRealConverterToBandedTableView.DoImport
+ 0001:00014F84       TcxRealConverterToBandedTableView.DoImportStyles
+ 0001:00014FA0       TcxRealConverterToBandedTableView.AssignColumn
+ 0001:000150B0       TcxRealConverterToBandedTableView.ImportAutoDataSetFilter
+ 0001:000150D4       GetCXColumnByFieldName
+ 0001:00015180       TcxRealConverterToBandedTableView.ImportColumnSummaryGroups
+ 0001:00015438       TcxRealConverterToBandedTableView.AssignDXOptionsView
+ 0001:00015488       TcxRealConverterToBandedTableView.AssignGrid
+ 0001:00015520       TcxRealConverterToBandedTableView.AssignSummaryItem
+ 0001:00015670       TcxRealConverterToBandedTableView.CreateColumn
+ 0001:00015684       TcxRealConverterToBandedTableView.ImportColumnsStyles
+ 0001:00015884       TcxRealConverterToBandedTableView.ImportBands
+ 0001:00015BC4       TcxRealConverterToBandedTableView.ImportBandsStyles
+ 0001:00015CD0       TcxRealConverterToBandedTableView.ImportSummaryGroups
+ 0001:000161EC       TcxRealConverterToBandedTableView.ImportSyncMode
+ 0001:00016210       TcxRealConverterToBandedTableView.TestPreviewFieldName
+ 0001:0001627C       TcxRealConverterToBandedTableView.GetCXColumnByFieldName
+ 0001:00016320       TcxRealConverterToBandedTableView.GetcxGridView
+ 0001:00016338       TcxRealConverterToBandedTableView.ImportDXOptionsCustomize
+ 0001:00016500       TcxDXGridConverter.GetSourceClassName
+ 0001:00016528       TcxDXGridConverter.DoRealImport
+ 0001:0001659C       TcxDXGridConverter.DoImportStyles
+ 0001:00016610       TcxDXGridConverter.GetGridViewClass
+ 0001:00016740       TcxDXGridLayoutConverter.DoRealImport
+ 0001:0001674C       TcxDXGridLayoutConverter.GetGridViewClass
+ 0001:00016760       TcxDXGridLayoutConverter.GetSourceClassName
+ 0001:0001678C       TcxDXGridLayoutConverter.PostImport
+ 0001:000167B0       TcxDXGridLayoutConverter.PreImport
+ 0001:00016940       TcxDXGridLayoutConverter.TestIntermediary
+ 0001:00016948       TcxDXGridLayoutConverter.GetIntermediaryClassName
+ 0001:00016970       TcxDXGridLayoutDataReader.SetName
+ 0001:0001697C       TcxDXGridLayoutDummy.Create
+ 0001:000169C0       TcxDXGridLayoutDummy.DefineProperties
+ 0001:000169EC       TcxDXGridLayoutDummy.ReadData
+ 0001:00016AB4       Finalization
+ 0001:00016AE4       cxDXGridConverter
+ 0001:00016C40       TcxWWGridConverter.GetSourceClassName
+ 0001:00016C68       TcxWWGridConverter.DoRealImport
+ 0001:00016CC4       TcxWWGridConverter.DoImportStyles
+ 0001:00016CCC       TcxWWGridConverter.GetGridViewClass
+ 0001:00016CD4       TcxWWGridConverter.ExtractData
+ 0001:00016D50       TcxWWGridConverter.GetCharCase
+ 0001:00016DCC       TcxWWGridConverter.GetcxGridView
+ 0001:00016DE4       TcxWWGridConverter.GetFieldNames
+ 0001:00016ED0       TcxWWGridConverter.GetFontWidth
+ 0001:00016F78       TcxWWGridConverter.ImportColumnCheckBox
+ 0001:00017060       TcxWWGridConverter.ImportColumnCustomEdit
+ 0001:000173C8       TcxWWGridConverter.ImportColumnImage
+ 0001:00017474       TcxWWGridConverter.ImportColumnRichEdit
+ 0001:000176EC       TcxWWGridConverter.ImportColumnText
+ 0001:0001770C       TcxWWGridConverter.ImportColumnUrlLink
+ 0001:0001772C       TcxWWGridConverter.ImportBands
+ 0001:00017758       TcxWWGridConverter.ImportColumns
+ 0001:00017C3C       TcxWWGridConverter.ImportGrid
+ 0001:00017C44       TcxWWGridConverter.ImportGridStyles
+ 0001:00018120       GetNullStyle
+ 0001:00018174       TcxWWGridConverter.ImportWWCheckBox
+ 0001:00018480       ImportToImageComboBox
+ 0001:00018748       ImportToMRUEdit
+ 0001:000189C8       TcxWWGridConverter.ImportWWComboBox
+ 0001:00018A78       TcxWWGridConverter.ImportWWComboDlg
+ 0001:00018CFC       GetCalendarAlignment
+ 0001:00018D78       TcxWWGridConverter.ImportWWDateTimePicker
+ 0001:00018F68       TcxWWGridConverter.ImportWWExpandButton
+ 0001:00018F6C       TcxWWGridConverter.ImportWWLookupCombo
+ 0001:000196DC       TcxWWGridConverter.ImportWWLookupComboDlg
+ 0001:00019D8C       TcxWWGridConverter.ImportWWMonthCalendar
+ 0001:00019EA0       TcxWWGridConverter.ImportWWOptions
+ 0001:0001A3C8       TcxWWGridConverter.ImportWWRadioGroup
+ 0001:0001A5DC       TcxWWGridConverter.ImportWWSpinEdit
+ 0001:0001A710       TcxWWGridConverter.ImportWWTextEdit
+ 0001:0001A844       TcxWWGridConverter.IsColumnDefault
+ 0001:0001A928       TcxWWGridConverter.Pass
+ 0001:0001A960       Finalization
+ 0001:0001A990       cxWWGridConverter
+ 0001:0001ACEC       TcxCustomViewStyleSheetEditorPreview.Create
+ 0001:0001AD48       TcxCustomViewStyleSheetEditorPreview.Destroy
+ 0001:0001AD78       TcxCustomViewStyleSheetEditorPreview.Control
+ 0001:0001AD7C       TcxCustomTableViewStyleSheetEditorPreview.CreateData
+ 0001:0001B124       TcxCustomTableViewStyleSheetEditorPreview.SetupView
+ 0001:0001B1C0       TcxTableViewStyleSheetEditorPreview.Create
+ 0001:0001B22C       TcxTableViewStyleSheetEditorPreview.TableView
+ 0001:0001B230       TcxTableViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B238       TcxTableViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B250       TcxBandedTableViewStyleSheetEditorPreview.Create
+ 0001:0001B330       TcxBandedTableViewStyleSheetEditorPreview.TableView
+ 0001:0001B334       TcxBandedTableViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B33C       TcxBandedTableViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B354       TcxCardViewStyleSheetEditorPreview.Create
+ 0001:0001B3C0       TcxCardViewStyleSheetEditorPreview.GetStyleSheetClass
+ 0001:0001B3C8       TcxCardViewStyleSheetEditorPreview.CreateData
+ 0001:0001B648       TcxCardViewStyleSheetEditorPreview.SetupView
+ 0001:0001B698       TcxCardViewStyleSheetEditorPreview.SetStyleSheet
+ 0001:0001B6B0       Finalization
+ 0001:0001B700       cxGridStyleSheetsPreview
+ 0001:0001E204       TcxGridPredefinedStyleSheets.Create
+ 0001:0001E250       TcxGridPredefinedStyleSheets.Destroy
+ 0001:0001E280       TcxGridPredefinedStyleSheets.AddStyleSheets
+ 0001:0001E2B8       Finalization
+ 0001:0001E2F4       cxGridPredefinedStyles
+ 0001:0001EA08       @GetPackageInfoTable
+ 0001:0001EA10       @PackageLoad
+ 0001:0001EA1C       @PackageUnload
+ 0001:0001EA28       dclcxGridVCLD6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       ColorIndexA
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .3
+ 0002:0000101C       .1
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       .2
+ 0002:00001050       .3
+ 0002:00001054       ViewEditorClassList
+ 0002:00001058       DefaultViewStorages
+ 0002:0000105C       .2
+ 0002:00001060       .7
+ 0002:00001064       .3
+ 0002:00001068       .3
+ 0002:0000106C       .3
+ 0002:00001070       .3
+ 0002:00001074       .2
+ 0002:00001078       ImportDialog
+ 0002:0000107C       .2
+ 0002:00001080       .1
+ 0002:00001084       .2
+ 0002:00001088       .3
+ 0002:0000108C       .2
+ 0002:00001090       .1
+ 0002:00001094       .2
+
+
+Bound resource files
+
+cxGridViewLayoutEditor.dfm
+cxViewEditor.dfm
+cxGridEditor.dfm
+cxCustomTableViewEditor.dfm
+cxTableViewEditor.dfm
+cxBandedTableViewEditor.dfm
+cxCardViewEditor.dfm
+cxGridImportDialog.dfm
+cxGridPredefinedStyles.dfm
+dclcxGridVCLD6.res
+cxGridReg.dcr
+dclcxGridVCLD6.drf
+
+
+Program entry point at 0001:0001EA28

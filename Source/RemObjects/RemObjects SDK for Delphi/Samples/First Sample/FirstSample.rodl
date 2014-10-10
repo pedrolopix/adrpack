@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="FirstSample" UID="{37D864AA-068E-457B-81C3-828305C09F88}" Version="3.0">
+<Services>
+<Service Name="FirstSampleService" UID="{1FC2C634-DE3A-4275-9B3F-D55FC8275C0A}">
+<Interfaces>
+<Interface Name="Default" UID="{BC25168D-B5BF-47F3-AE9D-0E457528F16E}">
+<Operations>
+<Operation Name="Nicknames" UID="{2ED60F1C-2A6F-4CE2-B095-D55EDDDECB00}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+<Parameter Name="FullName" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="FullNames" UID="{6C8F63CD-0EF8-4EF4-A1F7-AABAA0DE91C9}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+<Parameter Name="Nickname" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="VerifyName" UID="{CB6FA615-AAA2-4B91-9F20-EE7374502C9C}">
+<Parameters>
+<Parameter Name="Result" DataType="Boolean" Flag="Result">
+</Parameter>
+<Parameter Name="NickName" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="FullName" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="CheckName" UID="{27F15F4E-441C-4A9F-9B02-F1D37FD0ABEC}">
+<Parameters>
+<Parameter Name="Result" DataType="Boolean" Flag="Result">
+</Parameter>
+<Parameter Name="NickName" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

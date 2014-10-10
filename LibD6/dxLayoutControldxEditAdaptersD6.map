@@ -1,0 +1,291 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 00000F74H .text                   CODE
+ 0002:00000000 00000034H .data                   DATA
+ 0002:00000034 00000051H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 0000007E C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000080 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:0000026C 0000006E C=CODE     S=.text    G=(none)   M=dxLayoutControl ACBP=A9
+ 0001:000002DC 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:00000314 00000038 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:0000034C 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:0000035C 0000000E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:0000036C 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:0000037C 0000000E C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:0000038C 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:0000039C 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:000003AC 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:000003BC 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:000003CC 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:000003DC 0000000E C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:000003EC 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:000003FC 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:0000040C 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:0000041C 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:0000042C 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:00000464 0000000E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:00000474 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:00000484 0000000E C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:00000494 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:000004A4 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:000004B4 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:000004EC 0000000E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:000004FC 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:0000050C 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:0000051C 0000000E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:0000052C 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:00000564 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:0000059C 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:000005D4 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:0000060C 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:00000644 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:00000654 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:0000068C 0000000E C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:0000069C 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:000006D4 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:0000070C 0000000E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:0000071C 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:0000072C 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:0000073C 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:0000074C 0000000E C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:0000075C 0000000E C=CODE     S=.text    G=(none)   M=cxGraphics ACBP=A9
+ 0001:0000076C 0000000E C=CODE     S=.text    G=(none)   M=cxControls ACBP=A9
+ 0001:0000077C 0000000E C=CODE     S=.text    G=(none)   M=cxScrollBar ACBP=A9
+ 0001:0000078C 0000000E C=CODE     S=.text    G=(none)   M=dxThemeManager ACBP=A9
+ 0001:0000079C 0000000E C=CODE     S=.text    G=(none)   M=dxUxTheme ACBP=A9
+ 0001:000007AC 0000000E C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:000007BC 0000000E C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:000007CC 0000000E C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:000007DC 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:00000814 0000000E C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:00000824 0000000E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:00000834 0000000E C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:00000844 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00000854 0000000E C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:00000864 0000000E C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:00000874 0000000E C=CODE     S=.text    G=(none)   M=SyncObjs ACBP=A9
+ 0001:00000884 0000000E C=CODE     S=.text    G=(none)   M=dxThemeConsts ACBP=A9
+ 0001:00000894 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeels ACBP=A9
+ 0001:000008A4 0000000E C=CODE     S=.text    G=(none)   M=cxClasses ACBP=A9
+ 0001:000008B4 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeelPainters ACBP=A9
+ 0001:000008C4 0000000E C=CODE     S=.text    G=(none)   M=dxLayoutCommon ACBP=A9
+ 0001:000008D4 0000000E C=CODE     S=.text    G=(none)   M=dxLayoutLookAndFeels ACBP=A9
+ 0001:000008E4 0000000E C=CODE     S=.text    G=(none)   M=dxLayoutControlAdapters ACBP=A9
+ 0001:000008F4 0000000E C=CODE     S=.text    G=(none)   M=dxLayoutCustomizeForm ACBP=A9
+ 0001:00000904 0000000E C=CODE     S=.text    G=(none)   M=dxLayoutEditForm ACBP=A9
+ 0001:00000914 00000026 C=CODE     S=.text    G=(none)   M=dxCntner ACBP=A9
+ 0001:0000093C 0000000E C=CODE     S=.text    G=(none)   M=dxUtils  ACBP=A9
+ 0001:0000094C 0000000E C=CODE     S=.text    G=(none)   M=dxEdStr  ACBP=A9
+ 0001:0000095C 0000000E C=CODE     S=.text    G=(none)   M=dxExEdtr ACBP=A9
+ 0001:0000096C 0000000E C=CODE     S=.text    G=(none)   M=Mask     ACBP=A9
+ 0001:0000097C 0000000E C=CODE     S=.text    G=(none)   M=MaskUtils ACBP=A9
+ 0001:0000098C 0000000E C=CODE     S=.text    G=(none)   M=dxEditor ACBP=A9
+ 0001:0000099C 0000000E C=CODE     S=.text    G=(none)   M=dxCalc   ACBP=A9
+ 0001:000009AC 0000000E C=CODE     S=.text    G=(none)   M=dxGrDate ACBP=A9
+ 0001:000009BC 0000000E C=CODE     S=.text    G=(none)   M=dxCommon ACBP=A9
+ 0001:000009CC 000002E6 C=CODE     S=.text    G=(none)   M=dxLayoutdxEditAdapters ACBP=A9
+ 0001:00000CB4 000002BD C=CODE     S=.text    G=(none)   M=dxLayoutControldxEditAdaptersD6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 0000000C C=DATA     S=.data    G=DGROUP   M=dxLayoutdxEditAdapters ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:0000104C 00000004 C=BSS      S=.bss     G=DGROUP   M=dxLayoutdxEditAdapters ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:00001010       .1
+ 0002:00001018       .1
+ 0002:00001040       .1
+ 0002:00001048       .1
+ 0002:0000102C       .1
+ 0002:00001044       .1
+ 0002:00001020       .1
+ 0002:0000104C       .3
+ 0002:0000101C       .3
+ 0002:0000103C       .3
+ 0001:00000F4C       @GetPackageInfoTable
+ 0001:000001B8       @InitPkg
+ 0001:0000021C       @PackageLoad
+ 0001:00000F54       @PackageLoad
+ 0001:00000F60       @PackageUnload
+ 0001:00000228       @PackageUnload
+ 0001:000000B8       AllocTlsBuffer
+ 0002:00000028       BorderStyles
+ 0002:0000002C       ButtonStyles
+ 0001:0000045C       CommCtrl
+ 0001:000006CC       CommDlg
+ 0001:00000704       Dlgs
+ 0001:00000F6C       dxLayoutControldxEditAdaptersD6
+ 0001:00000C88       dxLayoutdxEditAdapters
+ 0001:00000164       ExitProcessTLS
+ 0001:0000013C       ExitThreadTLS
+ 0001:0000069C       Finalization
+ 0001:000007DC       Finalization
+ 0001:00000314       Finalization
+ 0001:00000654       Finalization
+ 0001:0000042C       Finalization
+ 0001:00000C38       Finalization
+ 0001:000004B4       Finalization
+ 0001:0000060C       Finalization
+ 0001:0000052C       Finalization
+ 0001:000005D4       Finalization
+ 0001:0000059C       Finalization
+ 0001:00000564       Finalization
+ 0001:000002DC       Finalization
+ 0001:00000234       Finalization
+ 0001:000006D4       Finalization
+ 0001:00000080       FreeLibrary
+ 0001:000000C4       GetTlsSize
+ 0002:0000100C       HInstance
+ 0001:000004E4       Imm
+ 0001:00000188       InitializeModule
+ 0001:00000110       InitProcessTLS
+ 0001:000000CC       InitThreadTLS
+ 0001:00000088       LocalAlloc
+ 0001:00000090       LocalFree
+ 0001:0000030C       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00000030       PopupBorders
+ 0001:00000604       RegStr
+ 0001:0000080C       RichEdit
+ 0001:0000063C       ShellAPI
+ 0001:0000055C       ShlObj
+ 0001:00000264       SysInit
+ 0001:00000BE4       TdxLayoutdxDropDownEditAdapter.GetControl
+ 0001:00000BF0       TdxLayoutdxDropDownEditAdapter.LookAndFeelChanged
+ 0001:00000B64       TdxLayoutdxEditAdapter.GetControl
+ 0001:00000B70       TdxLayoutdxEditAdapter.GetControlStyle
+ 0001:00000B84       TdxLayoutdxEditAdapter.LookAndFeelChanged
+ 0001:00000098       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:000000A0       TlsFree
+ 0001:000000A8       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBFE000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:000000B0       TlsSetValue
+ 0001:00000194       UninitializeModule
+ 0001:00000594       UrlMon
+ 0001:00000344       Windows
+ 0001:000005CC       WinInet
+ 0001:00000684       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBFE000       TlsLast
+ 0001:00000080       FreeLibrary
+ 0001:00000088       LocalAlloc
+ 0001:00000090       LocalFree
+ 0001:00000098       TlsAlloc
+ 0001:000000A0       TlsFree
+ 0001:000000A8       TlsGetValue
+ 0001:000000B0       TlsSetValue
+ 0001:000000B8       AllocTlsBuffer
+ 0001:000000C4       GetTlsSize
+ 0001:000000CC       InitThreadTLS
+ 0001:00000110       InitProcessTLS
+ 0001:0000013C       ExitThreadTLS
+ 0001:00000164       ExitProcessTLS
+ 0001:00000188       InitializeModule
+ 0001:00000194       UninitializeModule
+ 0001:000001B8       @InitPkg
+ 0001:0000021C       @PackageLoad
+ 0001:00000228       @PackageUnload
+ 0001:00000234       Finalization
+ 0001:00000264       SysInit
+ 0001:000002DC       Finalization
+ 0001:0000030C       Messages
+ 0001:00000314       Finalization
+ 0001:00000344       Windows
+ 0001:0000042C       Finalization
+ 0001:0000045C       CommCtrl
+ 0001:000004B4       Finalization
+ 0001:000004E4       Imm
+ 0001:0000052C       Finalization
+ 0001:0000055C       ShlObj
+ 0001:00000564       Finalization
+ 0001:00000594       UrlMon
+ 0001:0000059C       Finalization
+ 0001:000005CC       WinInet
+ 0001:000005D4       Finalization
+ 0001:00000604       RegStr
+ 0001:0000060C       Finalization
+ 0001:0000063C       ShellAPI
+ 0001:00000654       Finalization
+ 0001:00000684       WinSpool
+ 0001:0000069C       Finalization
+ 0001:000006CC       CommDlg
+ 0001:000006D4       Finalization
+ 0001:00000704       Dlgs
+ 0001:000007DC       Finalization
+ 0001:0000080C       RichEdit
+ 0001:00000B64       TdxLayoutdxEditAdapter.GetControl
+ 0001:00000B70       TdxLayoutdxEditAdapter.GetControlStyle
+ 0001:00000B84       TdxLayoutdxEditAdapter.LookAndFeelChanged
+ 0001:00000BE4       TdxLayoutdxDropDownEditAdapter.GetControl
+ 0001:00000BF0       TdxLayoutdxDropDownEditAdapter.LookAndFeelChanged
+ 0001:00000C38       Finalization
+ 0001:00000C88       dxLayoutdxEditAdapters
+ 0001:00000F4C       @GetPackageInfoTable
+ 0001:00000F54       @PackageLoad
+ 0001:00000F60       @PackageUnload
+ 0001:00000F6C       dxLayoutControldxEditAdaptersD6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       BorderStyles
+ 0002:0000002C       ButtonStyles
+ 0002:00000030       PopupBorders
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .1
+ 0002:0000101C       .3
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       .3
+
+
+Bound resource files
+
+dxLayoutControldxEditAdaptersD6.res
+dxLayoutControldxEditAdaptersD6.drf
+
+
+Program entry point at 0001:00000F6C

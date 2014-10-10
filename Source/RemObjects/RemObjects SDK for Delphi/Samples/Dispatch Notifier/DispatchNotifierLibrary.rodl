@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="DispatchNotifierLibrary" UID="{6DA40FCA-5FC2-40CF-8FC6-7601B1CBFDDC}" Version="3.0">
+<Services>
+<Service Name="DispatchNotifierService" UID="{00000000-0000-0000-0000-000000000000}">
+<Interfaces>
+<Interface Name="Default" UID="{6DA40FCA-5FC2-40CF-8FC6-7601B1CBFDDC}">
+<Documentation><![CDATA[
+Service_DispService__This_service_has_been_automatically_generated_using_the_RODL_template_you_can_find_in_the_Templates_directory_]]></Documentation>
+<Operations>
+<Operation Name="SendMessage" UID="{6DA40FCA-5FC2-40CF-8FC6-7601B1CBFDDC}">
+<Parameters>
+<Parameter Name="aMessage" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

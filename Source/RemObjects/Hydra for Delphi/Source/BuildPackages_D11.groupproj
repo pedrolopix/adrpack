@@ -1,0 +1,94 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{9f8ad4f5-43a8-4c14-9f4e-97d2d762cc0e}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Projects Include="Hydra_Core_D11.dproj" />
+    <Projects Include="Hydra_DX_D11.dproj">
+      <Dependencies>Hydra_Core_D11.dproj</Dependencies>
+    </Projects>
+    <Projects Include="Hydra_RO_D11.dproj">
+      <Dependencies>Hydra_Core_D11.dproj</Dependencies>
+    </Projects>
+    <Projects Include="Hydra_TB2K_D11.dproj">
+      <Dependencies>Hydra_Core_D11.dproj</Dependencies>
+    </Projects>
+    <Projects Include="IDE\Hydra_IDE_D11.dproj">
+      <Dependencies>Hydra_Core_D11.dproj</Dependencies>
+    </Projects>
+    <Projects Include="IDE\Hydra_RO_IDE_D11.dproj">
+      <Dependencies>Hydra_Core_D11.dproj;IDE\Hydra_IDE_D11.dproj;Hydra_RO_D11.dproj</Dependencies>
+    </Projects>
+  </ItemGroup>
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+<BorlandProject xmlns=""><Default.Personality></Default.Personality></BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="Hydra_Core_D11">
+    <MSBuild Projects="Hydra_Core_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_Core_D11:Clean">
+    <MSBuild Projects="Hydra_Core_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_Core_D11:Make">
+    <MSBuild Projects="Hydra_Core_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Hydra_IDE_D11" DependsOnTargets="Hydra_Core_D11">
+    <MSBuild Projects="IDE\Hydra_IDE_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_IDE_D11:Clean" DependsOnTargets="Hydra_Core_D11:Clean">
+    <MSBuild Projects="IDE\Hydra_IDE_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_IDE_D11:Make" DependsOnTargets="Hydra_Core_D11:Make">
+    <MSBuild Projects="IDE\Hydra_IDE_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Hydra_RO_D11" DependsOnTargets="Hydra_Core_D11">
+    <MSBuild Projects="Hydra_RO_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_RO_D11:Clean" DependsOnTargets="Hydra_Core_D11:Clean">
+    <MSBuild Projects="Hydra_RO_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_RO_D11:Make" DependsOnTargets="Hydra_Core_D11:Make">
+    <MSBuild Projects="Hydra_RO_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Hydra_RO_IDE_D11" DependsOnTargets="Hydra_Core_D11;Hydra_IDE_D11;Hydra_RO_D11">
+    <MSBuild Projects="IDE\Hydra_RO_IDE_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_RO_IDE_D11:Clean" DependsOnTargets="Hydra_Core_D11:Clean;Hydra_IDE_D11:Clean;Hydra_RO_D11:Clean">
+    <MSBuild Projects="IDE\Hydra_RO_IDE_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_RO_IDE_D11:Make" DependsOnTargets="Hydra_Core_D11:Make;Hydra_IDE_D11:Make;Hydra_RO_D11:Make">
+    <MSBuild Projects="IDE\Hydra_RO_IDE_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Hydra_DX_D11" DependsOnTargets="Hydra_Core_D11">
+    <MSBuild Projects="Hydra_DX_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_DX_D11:Clean" DependsOnTargets="Hydra_Core_D11:Clean">
+    <MSBuild Projects="Hydra_DX_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_DX_D11:Make" DependsOnTargets="Hydra_Core_D11:Make">
+    <MSBuild Projects="Hydra_DX_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Hydra_TB2K_D11" DependsOnTargets="Hydra_Core_D11">
+    <MSBuild Projects="Hydra_TB2K_D11.dproj" Targets="" />
+  </Target>
+  <Target Name="Hydra_TB2K_D11:Clean" DependsOnTargets="Hydra_Core_D11:Clean">
+    <MSBuild Projects="Hydra_TB2K_D11.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Hydra_TB2K_D11:Make" DependsOnTargets="Hydra_Core_D11:Make">
+    <MSBuild Projects="Hydra_TB2K_D11.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="Hydra_Core_D11;Hydra_IDE_D11;Hydra_RO_D11;Hydra_RO_IDE_D11;Hydra_DX_D11;Hydra_TB2K_D11" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="Hydra_Core_D11:Clean;Hydra_IDE_D11:Clean;Hydra_RO_D11:Clean;Hydra_RO_IDE_D11:Clean;Hydra_DX_D11:Clean;Hydra_TB2K_D11:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="Hydra_Core_D11:Make;Hydra_IDE_D11:Make;Hydra_RO_D11:Make;Hydra_RO_IDE_D11:Make;Hydra_DX_D11:Make;Hydra_TB2K_D11:Make" />
+  </Target>
+  <Import Condition="Exists('$(MSBuildBinPath)\Borland.Group.Targets')" Project="$(MSBuildBinPath)\Borland.Group.Targets" />
+</Project>

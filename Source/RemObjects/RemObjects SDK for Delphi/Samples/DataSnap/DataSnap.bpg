@@ -1,0 +1,26 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = DataSnapServer.exe DataSnapClient.exe DataSnapIsapiServer.dll
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+DataSnapServer.exe: DataSnapServer.dpr
+  $(DCC)
+
+DataSnapClient.exe: DataSnapClient.dpr
+  $(DCC)
+
+DataSnapIsapiServer.dll: DataSnapIsapiServer.dpr
+  $(DCC)
+
+

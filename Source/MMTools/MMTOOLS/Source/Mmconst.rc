@@ -1,0 +1,171 @@
+#include "mmconst.inc"
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_WAVEOPEN, "Open Wave File"
+ IDS_BASE+IDS_WAVESAVE, "Save Wave File"
+ IDS_BASE+IDS_WAVESELECTFILE, "Select Wave File..."
+ IDS_BASE+IDS_WAVEFILTER, "Wave-Files(*.wav)|*.wav"
+ IDS_BASE+IDS_WAVEINVALID, "Invalid WaveFile..."
+ IDS_BASE+IDS_WAVEUNKNOWN, "Unknown"
+ IDS_BASE+IDS_PREVIEW, "Preview"
+ IDS_BASE+IDS_PICTUREOPEN, "Open Picture File"
+ IDS_BASE+IDS_PICTURESAVE, "Save Picture File"
+ IDS_BASE+IDS_AVIOPEN, "Open AVI File"
+ IDS_BASE+IDS_AVISAVE, "Save AVI File"
+ IDS_BASE+IDS_AVIFILTER, "AVI-Files(*.avi)|*.avi|Wave-Files(*.wav)|*.wav"
+ IDS_BASE+IDS_AVISELECTFILE, "Select AVI File..."
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_ABOUTOVER, "About..."
+ IDS_BASE+IDS_ABOUTNOIDE, "IDE not found. Please register !"
+ IDS_BASE+IDS_ABOUTTIME, "Your evalution period has expired. Please register !"
+ IDS_BASE+IDS_INITERROR, "Initialization Error !"
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_ACMSELECT, "Select..."
+ IDS_BASE+IDS_ACMNOACM, "The Audio Compression Manager (ACM) is not installed on this system. Most features of this application will not be available."
+ IDS_BASE+IDS_ACMBADVERSION, "This application requires Version 2.00 or greater of the Audio Compression Manager (ACM). The version installed on this system is Version %u.%.02u. Most features of this application will not be available."
+ IDS_BASE+IDS_ACMBADFORMAT, "This format is not valid for conversion"
+ IDS_BASE+IDS_ACMERROR, "Unable to convert wave file"
+ IDS_BASE+IDS_ACMABORT, "Conversion aborted!"
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_CDNODISC, "No Disc"
+ IDS_BASE+IDS_CDARTIST, "New Artist"
+ IDS_BASE+IDS_CDTITLE, "New Title"
+ IDS_BASE+IDS_CDTRACK, "Track"
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_DLLERROR, "Unable to load"
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_DSNODEVICE, "No DirectSound playing devices found"
+ IDS_BASE+IDS_DSNOTSUPPORTED, "Directsound is currently only supported under Windows 95 and NT 4.0"
+END
+
+STRINGTABLE
+{
+ IDS_BASE +IDS_PROPERTYOPEN, "Change to property while device was open"
+ IDS_BASE +IDS_INVALIDDEVICEID, "Invalid DeviceID"
+ IDS_BASE +IDS_INVALIDFORMAT, "Invalid WaveFormat"
+ IDS_BASE +IDS_NOMEMWAVE, "This is not a MemoryWave"
+ IDS_BASE +IDS_HEADERMEMERROR, "Unable to allocate memory for wave header"
+ IDS_BASE +IDS_HEADERFREEERROR, "Unable to free header memory"
+ IDS_BASE +IDS_POSITIONERROR, "Unable to get device position"
+ IDS_BASE +IDS_PREPAREERROR, "Unable to prepare waveheader"
+ IDS_BASE +IDS_UNPREPAREERROR, "Unable to unprepare waveheaders"
+ IDS_BASE +IDS_WRITEERROR, "Unable to write to device"
+ IDS_BASE +IDS_CANTPLAY, "The actual device can''t play this format"
+ IDS_BASE +IDS_OPENERROR, "Unable to open device"
+ IDS_BASE +IDS_CLOSEERROR, "Unable to close device"
+ IDS_BASE +IDS_PRIMARYERROR, "Unable to create primary buffer"
+ IDS_BASE +IDS_VOLUMEERROR, "Unable to set volume"
+ IDS_BASE +IDS_PANERROR, "Unable to set pan"
+ IDS_BASE +IDS_RATEERROR, "Unable to set playbackrate"
+ IDS_BASE +IDS_RESETERROR, "Unable to reset device"
+ IDS_BASE +IDS_PAUSEERROR, "Unable to pause device"
+ IDS_BASE +IDS_RESTARTERROR, "Unabele to restart device"
+ IDS_BASE +IDS_STARTERROR, "Unable to start device"
+ IDS_BASE +IDS_FILLERROR, "Error filling wave buffer"
+ IDS_BASE +IDS_SELECTFILE, "Select Filename"
+ IDS_BASE +IDS_NOJOYSTICK, "No joystick device found"
+ IDS_BASE +IDS_NOTSUPPORTED, "This function is not supported under Windows NT"
+ IDS_BASE +IDS_AUDIOPROPERTIES, "Audio Properties"
+ IDS_BASE +IDS_ERROROUTOFRANGE, "Specified error number is out of range (unknown error)"
+ IDS_BASE +IDS_CANTRECORD, "The actual device can''t record this format"
+ IDS_BASE +IDS_THREADERROR, "Could not create thread"
+ IDS_BASE +IDS_NOFORMAT, "Invalid wave format"
+ IDS_BASE +IDS_CANTRESET, "Unable to reset device"
+}
+
+STRINGTABLE
+BEGIN
+ IDS_BASE+IDS_FFMAXFILESERROR, "Unable to set MaxFiles while FastFile is open"
+ IDS_BASE+IDS_FFNOFASTFILE, "Not a FastFile"
+ IDS_BASE+IDS_FFNOTINIT, "FastFile not initialized"
+ IDS_BASE+IDS_FFBADINDEX, "Invalid Index "
+ IDS_BASE+IDS_FFBADFILENAME, "Invalid Filename"
+ IDS_BASE+IDS_FFCREATEERROR, "Could not create ""%s"""
+ IDS_BASE+IDS_FFWRITEERROR, "Error writing file"
+ IDS_BASE+IDS_FFDIRFULL, "FastFile directory full"
+ IDS_BASE+IDS_FFDUPLICATEFILENAME, "Duplicate Filename"
+ IDS_BASE+IDS_FFOPENERROR, "Error opening file"
+ IDS_BASE+IDS_FFREADERROR, "Error reading file"
+ IDS_BASE+IDS_FFNOTFOUND, "File ""%s"" not found"
+ IDS_BASE+IDS_FFBADPATH, "Invalid Path"
+ IDS_BASE+IDS_FFTEMPERROR, "Could not create temporary file"
+ IDS_BASE+IDS_FFPACKERROR, "Error packing FastFile"
+ IDS_BASE+IDS_FFNOHANDLES, "Out of file handles"
+ IDS_BASE+IDS_FFBADHANDLE, "Invalid Handle"
+ IDS_BASE+IDS_FFFILEEND, "Read past end of file"
+ IDS_BASE+IDS_FFBADOFFSET, "Invalid Offset"
+ IDS_BASE+IDS_FFBADORIGIN, "Invalid origin field"
+END
+
+STRINGTABLE
+BEGIN
+ IDS_BASE +IDS_MMTOBIG, "Files larger than 4gig not supported"
+ IDS_BASE +IDS_MMBEYOND, "Map offset beyond the end of file"
+ IDS_BASE +IDS_MMEXCEED, "Map size exceeds file size"
+ IDS_BASE +IDS_MMINVALIDOFFSET, "Invalid map offset"
+ IDS_BASE +IDS_MMINVALIDSIZE, "Invalid map size"
+END
+
+STRINGTABLE
+{
+ IDS_BASE +IDS_WFREADERROR, "Error reading wave file"
+ IDS_BASE +IDS_WFMEMFILEERROR, "Can't write to MemoryWave"
+ IDS_BASE +IDS_WFCHUNKNOTFOUND, "InfoChunk %s not found"
+ IDS_BASE +IDS_WFINVALIDFILE, "Invalid wave file..."
+ IDS_BASE +IDS_WFINVALIDPARAMS, "Invalid param passed!"
+ IDS_BASE +IDS_WFIMPORTERROR, "Unable to import wave file"
+ IDS_BASE +IDS_WFIMPORTABORTED, "Import aborted"
+ IDS_BASE +IDS_WFIOBUFERROR, "Unable to setup file IO buffer"
+ IDS_BASE +IDS_WFOPENERROR, "Unable to open wave file"
+ IDS_BASE +IDS_WFCREATEERROR, "Unable to create wave file"
+ IDS_BASE +IDS_WFSAVEERROR, "Unable to save wave file"
+ IDS_BASE +IDS_WFSAVEABORTED, "Saving was aborted"
+ IDS_BASE +IDS_WFCONVERTERROR, "Unable to convert wave file"
+ IDS_BASE +IDS_WFCONVERTABORTED, "Conversion aborted"
+ IDS_BASE +IDS_WFCONVERTINVALID, "This wave file is not valid for conversion"
+ IDS_BASE +IDS_WFSTARTPOSERROR, "Unable to set start position"
+ IDS_BASE +IDS_WFENDPOSERROR, "Unable to set end position"
+ IDS_BASE +IDS_WFSEEKERROR, "Error seeking file position"
+ IDS_BASE +IDS_WFDISKFULL, "Can't write to file, disk full ?"
+}
+
+STRINGTABLE
+{
+ IDS_BASE +IDS_WINODEVICE, "No wave audio recording device found"
+ IDS_BASE +IDS_WONODEVICE, "No wave audio playing device found"
+ IDS_BASE +IDS_CANTOPENDEVICE, "Unable to open device"
+ IDS_BASE +IDS_CANTCLOSEDEVICE, "Unable to close device"
+}
+
+STRINGTABLE
+{
+ IDS_BASE +IDS_MPEGSELECTFILE, "Select Mpeg File..."
+ IDS_BASE +IDS_AUDIOSELECTFILE, "Select Audio File..."
+}
+
+STRINGTABLE 
+{
+ IDS_BASE +IDS_AVIBUTTON0, "Play/Pause"
+ IDS_BASE +IDS_AVIBUTTON1, "Stop"
+ IDS_BASE +IDS_AVIBUTTON2, "Rewind"
+ IDS_BASE +IDS_AVIBUTTON3, "Back"
+ IDS_BASE +IDS_AVIBUTTON4, "Step"
+ IDS_BASE +IDS_AVIBUTTON5, "Forward"
+ IDS_BASE +IDS_AVISLIDER,  "Position"
+}

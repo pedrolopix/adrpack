@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{25fe2147-62d2-4629-b342-b8894d94273f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="Host">
+    <MSBuild Projects="Host.dproj" Targets="" />
+  </Target>
+  <Target Name="Host:Clean">
+    <MSBuild Projects="Host.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Host:Make">
+    <MSBuild Projects="Host.dproj" Targets="Make" />
+  </Target>
+  <Target Name="SecureModule">
+    <MSBuild Projects="SecureModule.dproj" Targets="" />
+  </Target>
+  <Target Name="SecureModule:Clean">
+    <MSBuild Projects="SecureModule.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="SecureModule:Make">
+    <MSBuild Projects="SecureModule.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="Host;SecureModule" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="Host:Clean;SecureModule:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="Host:Make;SecureModule:Make" />
+  </Target>
+</Project>

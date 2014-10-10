@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{ecb75d83-34ba-4d9e-8222-3bbf34aee98f}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="VariantsServer">
+    <MSBuild Projects="VariantsServer.dproj" Targets="" />
+  </Target>
+  <Target Name="VariantsServer:Clean">
+    <MSBuild Projects="VariantsServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="VariantsServer:Make">
+    <MSBuild Projects="VariantsServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="VariantsClient">
+    <MSBuild Projects="VariantsClient.dproj" Targets="" />
+  </Target>
+  <Target Name="VariantsClient:Clean">
+    <MSBuild Projects="VariantsClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="VariantsClient:Make">
+    <MSBuild Projects="VariantsClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="VariantsServer;VariantsClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="VariantsServer:Clean;VariantsClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="VariantsServer:Make;VariantsClient:Make" />
+  </Target>
+</Project>

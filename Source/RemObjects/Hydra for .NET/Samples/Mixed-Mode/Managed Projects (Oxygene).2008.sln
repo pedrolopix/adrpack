@@ -1,0 +1,44 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 10.00
+# Visual Studio 2008
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygeneHost", "Oxygene\ManagedOxygeneHost\ManagedOxygeneHost.oxygene", "{0CC219F0-941E-43D5-95B9-C6F760DE8669}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygenePluginModule", "Oxygene\ManagedOxygenePluginModule\ManagedOxygenePluginModule.oxygene", "{5581C390-7554-4254-8491-00C570D2FD59}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygeneWpfPluginModule", "Oxygene\ManagedOxygeneWpfPluginModule\ManagedOxygeneWpfPluginModule.oxygene", "{03A84002-E84D-445B-85D3-5A4A4B18DEAD}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "TicTacToePluginModule", "Oxygene\TicTacToePluginModule\TicTacToePluginModule.oxygene", "{75470AD0-E71D-48AF-9E65-FD1EF9398BE9}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "WPFTeapotPluginModule", "Oxygene\WPFTeapotPluginModule\WPFTeapotPluginModule.oxygene", "{27B4FF9B-E71D-41D5-BE03-77AC480C5FD8}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Default = Debug|Default
+		Release|Default = Release|Default
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Debug|Default.ActiveCfg = Debug
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Debug|Default.Build.0 = Debug
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Release|Default.ActiveCfg = Release
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Release|Default.Build.0 = Release
+		{5581C390-7554-4254-8491-00C570D2FD59}.Debug|Default.ActiveCfg = Debug
+		{5581C390-7554-4254-8491-00C570D2FD59}.Debug|Default.Build.0 = Debug
+		{5581C390-7554-4254-8491-00C570D2FD59}.Release|Default.ActiveCfg = Release
+		{5581C390-7554-4254-8491-00C570D2FD59}.Release|Default.Build.0 = Release
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Debug|Default.ActiveCfg = Debug
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Debug|Default.Build.0 = Debug
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Release|Default.ActiveCfg = Release
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Release|Default.Build.0 = Release
+		{75470AD0-E71D-48AF-9E65-FD1EF9398BE9}.Debug|Default.ActiveCfg = Debug
+		{75470AD0-E71D-48AF-9E65-FD1EF9398BE9}.Debug|Default.Build.0 = Debug
+		{75470AD0-E71D-48AF-9E65-FD1EF9398BE9}.Release|Default.ActiveCfg = Release
+		{75470AD0-E71D-48AF-9E65-FD1EF9398BE9}.Release|Default.Build.0 = Release
+		{27B4FF9B-E71D-41D5-BE03-77AC480C5FD8}.Debug|Default.ActiveCfg = Debug
+		{27B4FF9B-E71D-41D5-BE03-77AC480C5FD8}.Debug|Default.Build.0 = Debug
+		{27B4FF9B-E71D-41D5-BE03-77AC480C5FD8}.Release|Default.ActiveCfg = Release
+		{27B4FF9B-E71D-41D5-BE03-77AC480C5FD8}.Release|Default.Build.0 = Release
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

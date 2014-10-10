@@ -1,0 +1,50 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="..\styles.css">
+	</head>
+	<body>
+		<img src="..\..\hydra.png" alt="" align="right">
+		<p class="h1">
+            The RemObjects SDK Services Example
+		</p>
+		<p>
+			This example shows a variety of  Hydra Server features  such as accessing 
+			services through the use of the THYLocalService component and loading services 
+			dynamically at runtime.
+		</p>
+		<P>
+            Use this sample in conjunction with the online article <A href="http://www.remobjects.com?hy04" target="_blank" >http://www.remobjects.com?hy04</A>.</P>
+		<P>Refer to the Hydra 
+			reference guide for more information about the classes and methods used.</P>
+		<p class="h2">Things to look at in ModularServer.dpr</p>
+		<UL>
+			<li>
+				<p>
+					The TServerForm.bInvokeLocalServiceClick and 
+					TServerForm.bInvokeHydraServiceClick methods (unit fServerForm.pas) show how to use the 
+					component THYLocalService. Notice the call to the ReleaseInstance method in the 
+					"finally" block.
+				</p>
+			<LI>
+				<P>The TServerForm.bLoadRODLClick method shows how to access RODL 
+					metadata and display it as a RODL or WSDL document.</P>
+			<LI>
+				<P>TServerForm.DisplayServiceCount shows how to enumerate all services available in 
+					the server application.</P>
+			<LI>
+				<P>The TServerForm.Button1Click method shows how to read RODL metadata and use it 
+					in combination with the RODL helper classes.</P>
+			</LI>
+		</UL>
+		<p class="h2">Things to look at in the Hydra Modules</p>
+		<UL>
+			<LI>
+				Look at the initialization section of the _Impl units. The 
+				TROHYFactory class factory makes Hydra Service plugins accessible from the host server as 
+				plugins.</LI>
+			<LI>
+				The dpr file contains the new RemObjects preprocessor keyword "{#HYDRAMODULE}". 
+				This keyword is necessary to generate correct initialization code in the _Impl 
+				units.</LI></UL>
+	</body>
+</html>

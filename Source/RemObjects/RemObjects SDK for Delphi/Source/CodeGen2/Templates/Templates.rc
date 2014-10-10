@@ -1,0 +1,25 @@
+TEMPLATE_INTF_PAS          RCDATA "template.intf.pas"
+TEMPLATE_INVK_PAS          RCDATA "template.invk.pas"
+TEMPLATE_IMPL_PAS          RCDATA "template.impl.pas"
+TEMPLATE_ASYNC_PAS         RCDATA "template.async.pas"
+TEMPLATE_WRAPPER_INTF_PAS  RCDATA "template.wrapper_intf.pas"
+TEMPLATE_WRAPPER_INVK_PAS  RCDATA "template.wrapper_invk.pas"
+TEMPLATE_WRAPPER_ASYNC_PAS RCDATA "template.wrapper_async.pas"
+
+TEMPLATE_IMPL_DFM          RCDATA "template.impl.dfm"
+
+TEMPLATE_INTF_CPP          RCDATA "template.intf.cpp"
+TEMPLATE_INTF_H            RCDATA "template.intf.h"
+TEMPLATE_INVK_CPP          RCDATA "template.invk.cpp"
+TEMPLATE_INVK_H            RCDATA "template.invk.h"
+TEMPLATE_IMPL_CPP          RCDATA "template.impl.cpp"
+TEMPLATE_IMPL_H            RCDATA "template.impl.h"
+TEMPLATE_ASYNC_CPP         RCDATA "template.async.cpp"
+TEMPLATE_ASYNC_H           RCDATA "template.async.h"
+TEMPLATE_WRAPPER_INTF_H    RCDATA "template.wrapper_intf.h"
+TEMPLATE_WRAPPER_INVK_H    RCDATA "template.wrapper_invk.h"
+TEMPLATE_WRAPPER_ASYNC_H   RCDATA "template.wrapper_async.h"
+
+TEMPLATE_OBJC_INTF_M      RCDATA "template.Obj-C.intf.m"
+TEMPLATE_OBJC_INTF_H      RCDATA "template.Obj-C.intf.h"
+

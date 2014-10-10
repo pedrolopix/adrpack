@@ -1,0 +1,11 @@
+del *d5.* /s
+del *c5.* /s
+del *c6.* /s
+del *d6.* /s
+del *d7.* /s
+del *d8.* /s
+del *d9.* /s
+del *d10.* /s
+del *d10Net.* /s
+del *C10.* /s
+del *d9NET.* /s

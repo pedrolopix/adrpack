@@ -1,0 +1,43 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="../../styles.css"/>
+</head>
+<body>
+<img src="../../../ro.png" alt="" align="right"/>
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1"><span>ADO.NET Sample</span></p>
+
+<h2>Purpose</h2>
+
+<p>
+  	This sample shows how we can use ADO to connect to a database, obtain data and return it to the client. 	
+</p>
+
+
+<h2>Examine the code</h2>
+<ul>
+<li>Open <b>ADOServer.rodl</b> and look at AdoService's QueryData operation. This operation takes two parameters (SQL query and record count) and returns a Binary data as the result.</li> 
+<li>See the <b>QueryData</b> implemention in <b>AdoService.impl</b>:</li> 
+<ul>
+	<li>The connection string is hardcoded there, so if you have other credentials, this is where you should correct the connection string.</li>	
+	<li>We obtain data by using the standard <b>System.Data.SqlClient.DataAdapter</b> and <b>System.Data.DataSet</b></li>
+	<li>After getting data, we serialize them to XML format (<b>myDataset.WriteXml(myData, XmlWriteMode.WriteSchema);</b>) and return the data to the client in binary format.</li>
+</ul>
+
+<li>See how we obtain XML on the client side and deserialize it into a dataset that will be shown to the user (<b>Query_Click</b> handler in the client's MainForm).	
+</ul>
+
+<h2>Getting started</h2>
+<ul>
+<li>Compile the entire solution.</li> 
+<li>Run the server application.</li> 
+<li>Run the client application.</li> 
+<li>Adjust the desired record count and execute the query statement.</li>
+<li>Try the sample on your own query statements.</li>
+</ul>
+
+<!-------------------------------------------------------------------------->
+</body>
+</html>

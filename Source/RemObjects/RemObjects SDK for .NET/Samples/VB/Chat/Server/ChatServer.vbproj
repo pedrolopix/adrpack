@@ -1,0 +1,175 @@
+<VisualStudioProject>
+    <VisualBasic
+        ProjectType = "Local"
+        ProductVersion = "7.10.3077"
+        SchemaVersion = "2.0"
+        ProjectGuid = "{775BD2CC-EEEB-4CD5-AAF5-36F08658B7EB}"
+    >
+        <Build>
+            <Settings
+                ApplicationIcon = "App.ico"
+                AssemblyKeyContainerName = ""
+                AssemblyName = "ChatServer"
+                AssemblyOriginatorKeyFile = ""
+                AssemblyOriginatorKeyMode = "None"
+                DefaultClientScript = "JScript"
+                DefaultHTMLPageLayout = "Grid"
+                DefaultTargetSchema = "IE50"
+                DelaySign = "false"
+                OutputType = "WinExe"
+                OptionCompare = "Binary"
+                OptionExplicit = "On"
+                OptionStrict = "Off"
+                RootNamespace = "ChatServer"
+                StartupObject = "ChatServer.Form1"
+            >
+                <Config
+                    Name = "Debug"
+                    BaseAddress = "285212672"
+                    ConfigurationOverrideFile = ""
+                    DefineConstants = ""
+                    DefineDebug = "true"
+                    DefineTrace = "true"
+                    DebugSymbols = "true"
+                    IncrementalBuild = "true"
+                    Optimize = "false"
+                    OutputPath = "bin\"
+                    RegisterForComInterop = "false"
+                    RemoveIntegerChecks = "false"
+                    TreatWarningsAsErrors = "false"
+                    WarningLevel = "1"
+                />
+                <Config
+                    Name = "Release"
+                    BaseAddress = "285212672"
+                    ConfigurationOverrideFile = ""
+                    DefineConstants = ""
+                    DefineDebug = "false"
+                    DefineTrace = "true"
+                    DebugSymbols = "false"
+                    IncrementalBuild = "false"
+                    Optimize = "true"
+                    OutputPath = "bin\"
+                    RegisterForComInterop = "false"
+                    RemoveIntegerChecks = "false"
+                    TreatWarningsAsErrors = "false"
+                    WarningLevel = "1"
+                />
+            </Settings>
+            <References>
+                <Reference
+                    Name = "System"
+                    AssemblyName = "System"
+                />
+                <Reference
+                    Name = "System.Data"
+                    AssemblyName = "System.Data"
+                />
+                <Reference
+                    Name = "System.Drawing"
+                    AssemblyName = "System.Drawing"
+                />
+                <Reference
+                    Name = "System.Windows.Forms"
+                    AssemblyName = "System.Windows.Forms"
+                />
+                <Reference
+                    Name = "System.XML"
+                    AssemblyName = "System.Xml"
+                />
+                <Reference
+                    Name = "Remobjects.SDK.Server"
+                    AssemblyName = "RemObjects.SDK.Server"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.Server.dll"
+                    AssemblyFolderKey = "hklm\dn\ro"
+                />
+                <Reference
+                    Name = "RemObjects.SDK"
+                    AssemblyName = "RemObjects.SDK"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.dll"
+                    AssemblyFolderKey = "hklm\dn\ro"
+                />
+                <Reference
+                    Name = "Remobjects.SDK.ZLib"
+                    AssemblyName = "RemObjects.SDK.ZLib"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.ZLib.dll"
+                    AssemblyFolderKey = "hklm\dn\ro"
+                />
+                <Reference
+                    Name = "Remobjects.InternetPack"
+                    AssemblyName = "RemObjects.InternetPack"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.InternetPack.dll"
+                    AssemblyFolderKey = "hklm\dn\ro"
+                />
+            </References>
+            <Imports>
+                <Import Namespace = "Microsoft.VisualBasic" />
+                <Import Namespace = "System" />
+                <Import Namespace = "System.Collections" />
+                <Import Namespace = "System.Data" />
+                <Import Namespace = "System.Drawing" />
+                <Import Namespace = "System.Diagnostics" />
+                <Import Namespace = "System.Windows.Forms" />
+                <Import Namespace = "RemObjects.SDK" />
+                <Import Namespace = "RemObjects.SDK.Server" />
+            </Imports>
+        </Build>
+        <Files>
+            <Include>
+                <File
+                    RelPath = "App.ico"
+                    BuildAction = "Content"
+                />
+                <File
+                    RelPath = "AssemblyInfo.vb"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "ChatLibrary_Events.vb"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "ChatLibrary_Intf.vb"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "ChatLibrary_Invk.vb"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "ChatServer.RODL"
+                    BuildAction = "EmbeddedResource"
+                />
+                <File
+                    RelPath = "ChatService_Impl.vb"
+                    SubType = "Component"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "ChatService_Impl.resx"
+                    DependentUpon = "ChatService_Impl.vb"
+                    BuildAction = "EmbeddedResource"
+                />
+                <File
+                    RelPath = "Getting Started.html"
+                    BuildAction = "None"
+                />
+                <File
+                    RelPath = "Main.vb"
+                    SubType = "Form"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "Main.resx"
+                    DependentUpon = "Main.vb"
+                    BuildAction = "EmbeddedResource"
+                />
+            </Include>
+        </Files>
+    </VisualBasic>
+</VisualStudioProject>
+

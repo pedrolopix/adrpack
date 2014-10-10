@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="ROEventTest" UID="{151D2BEF-0A50-42F5-9E01-BC733A5B5EDE}" Version="3.0">
+<Services>
+<Service Name="Service" UID="{9FC7E721-1438-4F23-B94C-80E2862F7134}">
+<Interfaces>
+<Interface Name="Default" UID="{C2D8B951-C04C-4C4C-8591-6E00C47F9691}">
+<Operations>
+<Operation Name="SendMessage" UID="{8E096F89-CBD6-4E23-BDCA-D9345C583A60}">
+<Parameters>
+<Parameter Name="Command" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="Arg" DataType="String" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<EventSinks>
+<EventSink Name="Event" UID="{B840756D-BD21-4C43-866E-AFE9AD1FA087}">
+<Interfaces>
+<Interface Name="Default" UID="{974B2448-BBE0-40D7-85DE-91DCE36BA7B5}">
+<Operations>
+<Operation Name="ReceiveMessage" UID="{52E0D1DA-405C-445F-9E4A-A00905598D88}">
+<Parameters>
+<Parameter Name="Command" DataType="String" Flag="In">
+</Parameter>
+<Parameter Name="Arg" DataType="String" Flag="In">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</EventSink>
+</EventSinks>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

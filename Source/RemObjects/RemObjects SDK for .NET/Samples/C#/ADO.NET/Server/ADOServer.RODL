@@ -1,0 +1,31 @@
+<Library Name="ADOLibrary" Namespace="ADOLibrary.Namespace" UID="{DD4660B4-51A3-4584-B424-40B1BF8E0371}" Version="3.0">
+<Services>
+<Service Name="ADOService" UID="{364450E4-BDA6-4F64-8F97-179581A2BF3D}">
+<Interfaces>
+<Interface Name="Default" UID="{E826E433-BF41-45AC-AB7C-2060F02B98D1}">
+<Documentation>
+<![CDATA[Service ADOService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]>
+</Documentation>
+<Operations>
+<Operation Name="QueryData" UID="{B4942BC9-9BD1-4298-AB69-3659C234027E}">
+<Parameters>
+<Parameter Name="Result" DataType="Binary" Flag="Result">
+</Parameter>
+<Parameter Name="SQL" DataType="String" Flag="In" >
+</Parameter>
+<Parameter Name="MaxRecords" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

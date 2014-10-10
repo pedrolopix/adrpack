@@ -1,0 +1,84 @@
+*******************************************************
+
+ TmxProtector for Delphi 5,6,7,2005,2006,2007,2009
+                  C++ Builder 5,6
+
+ Copyright (c) 2001-2008 Bitvadász Kft.
+ All Rights Reserved
+
+*******************************************************
+
+ [*] : Bug
+ [+] : New
+ [?] : Modified
+ [-] : Removed
+
+HISTORY:
+--------
+
+1.32:
+
+ [+] : Delphi 2009 package added
+
+1.31b:
+
+ [+] : Delphi 2007 package added
+
+1.31a:
+
+ [+] : Delphi 2006 package added
+
+1.31:
+
+ [+] : Delphi 2005 package added
+
+1.30:
+
+ [+] : RegistryRootKey property added.
+ [+] : OnGetString event added.
+ [+] : OnGetBoolean event added.
+ [+] : OnPutString event added.
+ [+] : OnPutBoolean event added.
+ [+] : OnGetRegistryPath event added.
+ [+] : OnReset event added.
+ [+] : OnCodeData event added.
+ [+] : OnDeCodeData event added.
+ [+] : Custom save demo application added.
+
+1.23:  
+
+ [+] : Key generator demo application added.
+
+ [*] : Key generator bug has been fixed. It was not possible
+       to generate serial number for customer hardware ID.
+       Alberto Meyer: Thanks for this bug report.
+
+1.22: 
+
+ [+] : Component has been checked and upgraded to D6.
+       Peter Morgan: Thanks for your help.
+
+1.21:  
+
+ [*] : Package bug fixed.      
+
+1.20:
+
+ [+] : poUniqueHardwareID flag added to Options. Now it 
+       generates different hardware ID for each application.
+
+ [+] : stDayTrial added to Protection Types. Now you can set 
+       the maximum day limit from the first application start.
+       Please have a look at DayTrial demo for more information.
+
+ [+] : New Day Trial demo application added
+
+1.10:
+
+ [+] : Hardware key can be used to generate registration keys
+       IMPORTANT: Please note that if you use the hardware key 
+       option all existing serial numbers will be invalid!!!!!
+
+1.00:
+
+ [+] : First Public Release

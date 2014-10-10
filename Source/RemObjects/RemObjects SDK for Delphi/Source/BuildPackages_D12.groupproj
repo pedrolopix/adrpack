@@ -1,0 +1,130 @@
+﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+		<PropertyGroup>
+			<ProjectGuid>{426d6bef-d93c-4c13-9e7c-fff76629872a}</ProjectGuid>
+		</PropertyGroup>
+		<ItemGroup>
+			<Projects Include="RemObjects_Core_D12.dproj">
+				<Dependencies/>
+			</Projects>
+			<Projects Include="IDE\RemObjects_IDE_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj</Dependencies>
+			</Projects>
+			<Projects Include="RemObjects_WebBroker_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj</Dependencies>
+			</Projects>
+			<Projects Include="RemObjects_Indy_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj</Dependencies>
+			</Projects>
+			<Projects Include="RODX\RemObjects_RODX_D12.dproj">
+				<Dependencies/>
+			</Projects>
+			<Projects Include="RemObjects_BPDX_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj;RODX\RemObjects_RODX_D12.dproj</Dependencies>
+			</Projects>
+			<Projects Include="DataSnap\RemObjects_DataSnap_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj</Dependencies>
+			</Projects>
+			<Projects Include="RemObjects_Synapse_D12.dproj">
+				<Dependencies>RemObjects_Core_D12.dproj</Dependencies>
+			</Projects>
+		</ItemGroup>
+		<ProjectExtensions>
+			<Borland.Personality>Default.Personality.12</Borland.Personality>
+			<Borland.ProjectType/>
+			<BorlandProject>
+				<BorlandProject>
+					<BorlandProject>
+						<BorlandProject>
+							<BorlandProject>
+								<BorlandProject>
+									<Default.Personality/>
+								</BorlandProject>
+							</BorlandProject>
+						</BorlandProject>
+					</BorlandProject>
+				</BorlandProject>
+			</BorlandProject>
+		</ProjectExtensions>
+		<Target Name="RemObjects_Core_D12">
+			<MSBuild Projects="RemObjects_Core_D12.dproj"/>
+		</Target>
+		<Target Name="RemObjects_Core_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RemObjects_Core_D12.dproj"/>
+		</Target>
+		<Target Name="RemObjects_Core_D12:Make">
+			<MSBuild Targets="Make" Projects="RemObjects_Core_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12" Name="RemObjects_IDE_D12">
+			<MSBuild Projects="IDE\RemObjects_IDE_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean" Name="RemObjects_IDE_D12:Clean">
+			<MSBuild Targets="Clean" Projects="IDE\RemObjects_IDE_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make" Name="RemObjects_IDE_D12:Make">
+			<MSBuild Targets="Make" Projects="IDE\RemObjects_IDE_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12" Name="RemObjects_WebBroker_D12">
+			<MSBuild Projects="RemObjects_WebBroker_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean" Name="RemObjects_WebBroker_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RemObjects_WebBroker_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make" Name="RemObjects_WebBroker_D12:Make">
+			<MSBuild Targets="Make" Projects="RemObjects_WebBroker_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12" Name="RemObjects_Indy_D12">
+			<MSBuild Projects="RemObjects_Indy_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean" Name="RemObjects_Indy_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RemObjects_Indy_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make" Name="RemObjects_Indy_D12:Make">
+			<MSBuild Targets="Make" Projects="RemObjects_Indy_D12.dproj"/>
+		</Target>
+		<Target Name="RemObjects_RODX_D12">
+			<MSBuild Projects="RODX\RemObjects_RODX_D12.dproj"/>
+		</Target>
+		<Target Name="RemObjects_RODX_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RODX\RemObjects_RODX_D12.dproj"/>
+		</Target>
+		<Target Name="RemObjects_RODX_D12:Make">
+			<MSBuild Targets="Make" Projects="RODX\RemObjects_RODX_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12;RemObjects_RODX_D12" Name="RemObjects_BPDX_D12">
+			<MSBuild Projects="RemObjects_BPDX_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean;RemObjects_RODX_D12:Clean" Name="RemObjects_BPDX_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RemObjects_BPDX_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make;RemObjects_RODX_D12:Make" Name="RemObjects_BPDX_D12:Make">
+			<MSBuild Targets="Make" Projects="RemObjects_BPDX_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12" Name="RemObjects_DataSnap_D12">
+			<MSBuild Projects="DataSnap\RemObjects_DataSnap_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean" Name="RemObjects_DataSnap_D12:Clean">
+			<MSBuild Targets="Clean" Projects="DataSnap\RemObjects_DataSnap_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make" Name="RemObjects_DataSnap_D12:Make">
+			<MSBuild Targets="Make" Projects="DataSnap\RemObjects_DataSnap_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12" Name="RemObjects_Synapse_D12">
+			<MSBuild Projects="RemObjects_Synapse_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Clean" Name="RemObjects_Synapse_D12:Clean">
+			<MSBuild Targets="Clean" Projects="RemObjects_Synapse_D12.dproj"/>
+		</Target>
+		<Target DependsOnTargets="RemObjects_Core_D12:Make" Name="RemObjects_Synapse_D12:Make">
+			<MSBuild Targets="Make" Projects="RemObjects_Synapse_D12.dproj"/>
+		</Target>
+		<Target Name="Build">
+			<CallTarget Targets="RemObjects_Core_D12;RemObjects_IDE_D12;RemObjects_WebBroker_D12;RemObjects_Indy_D12;RemObjects_RODX_D12;RemObjects_BPDX_D12;RemObjects_DataSnap_D12;RemObjects_Synapse_D12"/>
+		</Target>
+		<Target Name="Clean">
+			<CallTarget Targets="RemObjects_Core_D12:Clean;RemObjects_IDE_D12:Clean;RemObjects_WebBroker_D12:Clean;RemObjects_Indy_D12:Clean;RemObjects_RODX_D12:Clean;RemObjects_BPDX_D12:Clean;RemObjects_DataSnap_D12:Clean;RemObjects_Synapse_D12:Clean"/>
+		</Target>
+		<Target Name="Make">
+			<CallTarget Targets="RemObjects_Core_D12:Make;RemObjects_IDE_D12:Make;RemObjects_WebBroker_D12:Make;RemObjects_Indy_D12:Make;RemObjects_RODX_D12:Make;RemObjects_BPDX_D12:Make;RemObjects_DataSnap_D12:Make;RemObjects_Synapse_D12:Make"/>
+		</Target>
+		<Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+	</Project>

@@ -1,0 +1,44 @@
+Microsoft Visual Studio Solution File, Format Version 8.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MegaServer", "MegaServer\MegaServer.csproj", "{77F20D1B-24F8-4976-B581-352DB4E2CB64}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MegaClient", "MegaClient\MegaClient.csproj", "{E4577FB7-F379-4C3B-87DE-111D7148E604}"
+	ProjectSection(ProjectDependencies) = postProject
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfiguration) = preSolution
+		Compact = Compact
+		Debug = Debug
+		IDE = IDE
+		Release = Release
+		RO = RO
+	EndGlobalSection
+	GlobalSection(ProjectConfiguration) = postSolution
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Compact.ActiveCfg = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Compact.Build.0 = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Debug.ActiveCfg = Debug|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Debug.Build.0 = Debug|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.IDE.ActiveCfg = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.IDE.Build.0 = IDE|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Release.ActiveCfg = Release|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.Release.Build.0 = Release|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.RO.ActiveCfg = RO|.NET
+		{77F20D1B-24F8-4976-B581-352DB4E2CB64}.RO.Build.0 = RO|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Compact.ActiveCfg = Compact|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Compact.Build.0 = Compact|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Debug.ActiveCfg = Debug|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Debug.Build.0 = Debug|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.IDE.ActiveCfg = IDE|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.IDE.Build.0 = IDE|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Release.ActiveCfg = Release|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.Release.Build.0 = Release|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.RO.ActiveCfg = RO|.NET
+		{E4577FB7-F379-4C3B-87DE-111D7148E604}.RO.Build.0 = RO|.NET
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+	EndGlobalSection
+	GlobalSection(ExtensibilityAddIns) = postSolution
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{2eda1776-3224-4223-aefc-d172f74514f9}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="FirstSampleServer">
+    <MSBuild Projects="FirstSampleServer.dproj" Targets="" />
+  </Target>
+  <Target Name="FirstSampleServer:Clean">
+    <MSBuild Projects="FirstSampleServer.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="FirstSampleServer:Make">
+    <MSBuild Projects="FirstSampleServer.dproj" Targets="Make" />
+  </Target>
+  <Target Name="FirstSampleClient">
+    <MSBuild Projects="FirstSampleClient.dproj" Targets="" />
+  </Target>
+  <Target Name="FirstSampleClient:Clean">
+    <MSBuild Projects="FirstSampleClient.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="FirstSampleClient:Make">
+    <MSBuild Projects="FirstSampleClient.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="FirstSampleServer;FirstSampleClient" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="FirstSampleServer:Clean;FirstSampleClient:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="FirstSampleServer:Make;FirstSampleClient:Make" />
+  </Target>
+</Project>

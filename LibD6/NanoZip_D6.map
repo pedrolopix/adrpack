@@ -1,0 +1,472 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 0000CE88H .text                   CODE
+ 0002:00000000 0000116CH .data                   DATA
+ 0002:0000116C 00001139H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 00000196 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000198 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000384 000000BE C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:00000444 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:00000454 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:0000048C 00000088 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:00000514 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:00000524 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:00000534 00000076 C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:000005AC 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:000005BC 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:000005CC 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:000005DC 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:000005EC 00008A00 C=CODE     S=.text    G=(none)   M=NanoZipUnzipCommon ACBP=A9
+ 0001:00008FEC 00003DEC C=CODE     S=.text    G=(none)   M=NanoZipUnzip ACBP=A9
+ 0001:0000CDD8 000000AD C=CODE     S=.text    G=(none)   M=NanoZip_D6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00001140 C=DATA     S=.data    G=DGROUP   M=NanoZipUnzipCommon ACBP=A9
+ 0002:00002000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00002018 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:0000201C 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:00002020 00001114 C=BSS      S=.bss     G=DGROUP   M=NanoZipUnzipCommon ACBP=A9
+ 0002:00003134 00000004 C=BSS      S=.bss     G=DGROUP   M=NanoZipUnzip ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00002010       .1
+ 0002:00002018       .1
+ 0002:0000201C       .3
+ 0002:00003130       .32
+ 0002:00003134       .5
+ 0001:0000CE60       @GetPackageInfoTable
+ 0001:000002D0       @InitPkg
+ 0001:0000CE68       @PackageLoad
+ 0001:00000334       @PackageLoad
+ 0001:0000CE74       @PackageUnload
+ 0001:00000340       @PackageUnload
+ 0001:00001970       Adler32Func
+ 0001:00001A14       Adler32Proc
+ 0001:000001D0       AllocTlsBuffer
+ 0001:00001740       AlterPhysicalFileTimes
+ 0001:00007D74       BlankSummary
+ 0001:00002F2C       BuildHuffmanTree
+ 0001:0000048C       CloseHandle
+ 0001:00002350       CompressBlock
+ 0001:00002B44       ComputeOptimalBitLengths
+ 0001:0000123C       ConvertToUnixPath
+ 0001:000012E4       ConvertToWindowsPath
+ 0001:00001C84       CopyStoredBlock
+ 0001:000017C0       Crc32Proc
+ 0002:00000D68       CrcTable
+ 0001:00000494       CreateFile
+ 0001:00001444       DaysInAMonth
+ 0001:00008D14       DeflateExecute
+ 0001:00003DD4       DeflateFast
+ 0001:00004150       DeflateFillWindow
+ 0001:00004930       DeflateFillWindow
+ 0001:00003A34       DeflateFillWindow
+ 0001:00008500       DeflateFinalize
+ 0001:00008B2C       DeflateFlushPending
+ 0001:00008664       DeflateInitialize
+ 0001:000035B4       DeflateLocalFlushBlockOnly
+ 0001:000044A4       DeflateLocalFlushBlockOnly
+ 0001:00003FFC       DeflateLocalFlushBlockOnly
+ 0001:00003688       DeflateLocalInsertString
+ 0001:00004578       DeflateLocalInsertString
+ 0001:0000371C       DeflateLongestMatch
+ 0001:0000460C       DeflateLongestMatch
+ 0001:00008304       DeflateLongestMatchInitialize
+ 0001:00008AD4       DeflatePutShortMSB
+ 0001:000040D0       DeflateReadBuffer
+ 0001:000048B0       DeflateReadBuffer
+ 0001:000039B4       DeflateReadBuffer
+ 0001:00004CD4       DeflateSlow
+ 0001:00004398       DeflateStored
+ 0001:0000027C       ExitProcessTLS
+ 0001:00000254       ExitThreadTLS
+ 0001:0000049C       FileTimeToLocalFileTime
+ 0001:000004A4       FileTimeToSystemTime
+ 0001:00001230       FillLong
+ 0001:00008FB4       Finalization
+ 0001:000004DC       Finalization
+ 0001:00000454       Finalization
+ 0001:0000034C       Finalization
+ 0001:0000CDA0       Finalization
+ 0001:0000C384       FinalizeContainer
+ 0001:000004AC       FindClose
+ 0001:000004B4       FindFirstFile
+ 0001:00001BDC       FlushAndAlignBitBuffer
+ 0001:00001F7C       FlushAndAlignBitBuffer
+ 0001:00008B98       FlushBitBuffer
+ 0001:00000198       FreeLibrary
+ 0002:00000828       GBaseDistances
+ 0002:000008A0       GBaseLengths
+ 0002:00000914       GBitLengthOrderTable
+ 0002:0000093C       GBitLengthTable
+ 0002:00000950       GCopyLengthsExtraTable
+ 0002:000009CC       GCopyLengthsTable
+ 0002:00000A48       GCopyOffsetsDistanceExtraTable
+ 0002:00000AC0       GCopyOffsetsDistanceTable
+ 0002:00000CF0       GDeflateConfigurationTable
+ 0002:00000528       GDistanceCodes
+ 0001:00002794       GenerateTreeCodes
+ 0001:0000169C       GetFileDateTime
+ 0001:000004BC       GetFileTime
+ 0001:000001DC       GetTlsSize
+ 0002:00000B38       GExtraBitLengthBitsTable
+ 0002:00000B84       GExtraBitsTable
+ 0002:00000BF8       GExtraDistamceBitsTable
+ 0002:00002020       GFixedBitDepth
+ 0002:00002024       GFixedBitLength
+ 0002:00002028       GFixedDistance
+ 0002:0000202C       GFixedHuffmanArray
+ 0002:0000312C       GFixedLiteral
+ 0002:00000C70       GInflatemaskTable
+ 0002:00000524       GIsFixedBuilt
+ 0002:00000728       GLengthCodes
+ 0002:00000CDC       GStaticBitLengthNode
+ 0002:00000CC8       GStaticDistanceNode
+ 0002:000004AC       GStaticDistanceTree
+ 0002:00000CB4       GStaticLiteralNode
+ 0002:0000002C       GStaticLiteralTree
+ 0002:0000200C       HInstance
+ 0001:000069D4       InflateBlocksExecute
+ 0001:00008A68       InflateBlocksFinalize
+ 0001:00005B90       InflateBlocksInitialize
+ 0001:00005CA0       InflateBlocksReset
+ 0001:0000513C       InflateCodesExecute
+ 0001:0000695C       InflateCodesInitialize
+ 0001:000078D4       InflateExecute
+ 0001:00008AA4       InflateFinalize
+ 0001:00004FD4       InflateFlush
+ 0001:00005D5C       InflateInitialize
+ 0001:00005D24       InflateReset
+ 0001:000065D8       InflateTreesBits
+ 0001:0000668C       InflateTreesDynamic
+ 0001:000067F0       InflateTreesFixed
+ 0001:00009ADC       InitializeContainer
+ 0001:0000BFB8       InitializeContainer
+ 0001:000002A0       InitializeModule
+ 0001:00000228       InitProcessTLS
+ 0001:000001E4       InitThreadTLS
+ 0001:0000AFAC       InnerCheckCoherency
+ 0001:00001490       IsValidDate
+ 0001:0000138C       IsValidPath
+ 0001:000014D0       IsValidTime
+ 0001:000001A0       LocalAlloc
+ 0001:00005ED0       LocalBuildHuffmanTree
+ 0001:0000A7F0       LocalContentFinalize
+ 0001:0000A2BC       LocalContentInitialize
+ 0001:00001510       LocalFileDateToDateTime
+ 0001:000004C4       LocalFileTimeToFileTime
+ 0001:000067E4       LocalFillLong
+ 0001:000001A8       LocalFree
+ 0001:0000B2D0       LocalInitializeContent
+ 0001:0000B4A4       LocalReadFromContent
+ 0001:000081DC       LocalRepositoryNodeCreate
+ 0001:00009964       LocalSeekRepositoryStartPosition
+ 0001:0000BE40       LocalSeekRepositoryStartPosition
+ 0001:0000A6E8       LocalWriteToContent
+ 0001:00000484       Messages
+ 0002:00000000       Module
+ 0002:00002000       ModuleIsLib
+ 0002:00002001       ModuleIsPackage
+ 0001:0000CDD0       NanoZipUnzip
+ 0001:00008FE4       NanoZipUnzipCommon
+ 0001:0000CE80       NanoZip_D6
+ 0001:000083F4       NewBlockInitialize
+ 0001:00001E20       NewBlockInitialize
+ 0002:00000028       OUTPUTBIT_BUFFER_SIZE
+ 0001:00007E00       ReadSummaryFromRepository
+ 0001:00009490       Register
+ 0001:00007D48       RepositoryClear
+ 0001:000081F8       RepositoryConstruct
+ 0001:000082B8       RepositoryToContainer
+ 0001:000028D4       RestoreHeapProperty
+ 0001:000025EC       ScanLiteralOrDistanceTree
+ 0001:00002260       SendAllTrees
+ 0001:00001ACC       SendBitsByValue
+ 0001:00002024       SendLiteralOrDistanceTree
+ 0001:00001EC0       SetDataKind
+ 0001:000004CC       SetFileTime
+ 0001:0000037C       SysInit
+ 0001:000004D4       SystemTimeToFileTime
+ 0001:000001B0       TlsAlloc
+ 0002:00002014       tlsBuffer
+ 0001:000001B8       TlsFree
+ 0001:000001C0       TlsGetValue
+ 0002:00002004       TlsIndex
+ 0002:FFBF2000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:000001C8       TlsSetValue
+ 0001:0000CA2C       TNanoContent.Clear
+ 0001:0000C9A8       TNanoContent.Create
+ 0001:0000C9F8       TNanoContent.Destroy
+ 0001:0000CA9C       TNanoContent.Finalize
+ 0001:0000CD44       TNanoContent.GetName
+ 0001:0000CD7C       TNanoContent.GetVersion
+ 0001:0000CB78       TNanoContent.SetName
+ 0001:0000AE2C       TNanoUnZip.Clear
+ 0001:0000C6FC       TNanoUnZip.ContentExists
+ 0001:0000B7D4       TNanoUnZip.ContentToStream
+ 0001:0000ADA8       TNanoUnZip.Create
+ 0001:0000ADF8       TNanoUnZip.Destroy
+ 0001:0000C750       TNanoUnZip.FinalizeContent
+ 0001:0000C50C       TNanoUnZip.GetCompressionLevel
+ 0001:0000BE3C       TNanoUnZip.GetContainer
+ 0001:0000BC74       TNanoUnZip.GetContent
+ 0001:0000BDD0       TNanoUnZip.GetIndex
+ 0001:0000BE14       TNanoUnZip.GetSummary
+ 0001:0000C510       TNanoUnZip.GetVersion
+ 0001:0000C534       TNanoUnZip.IndexOf
+ 0001:0000C3FC       TNanoUnZip.SetContainer
+ 0001:0000BAF0       TNanoUnZip.SetIndex
+ 0001:00009844       TNanoZip.AddContent
+ 0001:00009734       TNanoZip.AddContent
+ 0001:000096D4       TNanoZip.ContentExists
+ 0001:000094C8       TNanoZip.Create
+ 0001:000095C8       TNanoZip.Destroy
+ 0001:0000AAC8       TNanoZip.DoAddContent
+ 0001:00009938       TNanoZip.GetCompressionLevel
+ 0001:00009930       TNanoZip.GetCompressionMethod
+ 0001:00009608       TNanoZip.GetContainer
+ 0001:0000960C       TNanoZip.GetContentName
+ 0001:0000993C       TNanoZip.GetVersion
+ 0001:00009728       TNanoZip.IndexOf
+ 0001:00009960       TNanoZip.SetCompressionLevel
+ 0001:00009934       TNanoZip.SetCompressionMethod
+ 0001:00009E88       TNanoZip.SetContainer
+ 0001:00008C6C       TreesAlign
+ 0001:00003330       TreesFlushBlock
+ 0001:00008494       TreesInitialize
+ 0001:00001DA4       TreesStoredBlock
+ 0001:00004B78       TreesTally
+ 0001:00003C78       TreesTally
+ 0001:000002AC       UninitializeModule
+ 0001:0000050C       Windows
+
+
+  Address         Publics by Value
+
+ 0002:FFBF2000       TlsLast
+ 0001:00000198       FreeLibrary
+ 0001:000001A0       LocalAlloc
+ 0001:000001A8       LocalFree
+ 0001:000001B0       TlsAlloc
+ 0001:000001B8       TlsFree
+ 0001:000001C0       TlsGetValue
+ 0001:000001C8       TlsSetValue
+ 0001:000001D0       AllocTlsBuffer
+ 0001:000001DC       GetTlsSize
+ 0001:000001E4       InitThreadTLS
+ 0001:00000228       InitProcessTLS
+ 0001:00000254       ExitThreadTLS
+ 0001:0000027C       ExitProcessTLS
+ 0001:000002A0       InitializeModule
+ 0001:000002AC       UninitializeModule
+ 0001:000002D0       @InitPkg
+ 0001:00000334       @PackageLoad
+ 0001:00000340       @PackageUnload
+ 0001:0000034C       Finalization
+ 0001:0000037C       SysInit
+ 0001:00000454       Finalization
+ 0001:00000484       Messages
+ 0001:0000048C       CloseHandle
+ 0001:00000494       CreateFile
+ 0001:0000049C       FileTimeToLocalFileTime
+ 0001:000004A4       FileTimeToSystemTime
+ 0001:000004AC       FindClose
+ 0001:000004B4       FindFirstFile
+ 0001:000004BC       GetFileTime
+ 0001:000004C4       LocalFileTimeToFileTime
+ 0001:000004CC       SetFileTime
+ 0001:000004D4       SystemTimeToFileTime
+ 0001:000004DC       Finalization
+ 0001:0000050C       Windows
+ 0001:00001230       FillLong
+ 0001:0000123C       ConvertToUnixPath
+ 0001:000012E4       ConvertToWindowsPath
+ 0001:0000138C       IsValidPath
+ 0001:00001444       DaysInAMonth
+ 0001:00001490       IsValidDate
+ 0001:000014D0       IsValidTime
+ 0001:00001510       LocalFileDateToDateTime
+ 0001:0000169C       GetFileDateTime
+ 0001:00001740       AlterPhysicalFileTimes
+ 0001:000017C0       Crc32Proc
+ 0001:00001970       Adler32Func
+ 0001:00001A14       Adler32Proc
+ 0001:00001ACC       SendBitsByValue
+ 0001:00001BDC       FlushAndAlignBitBuffer
+ 0001:00001C84       CopyStoredBlock
+ 0001:00001DA4       TreesStoredBlock
+ 0001:00001E20       NewBlockInitialize
+ 0001:00001EC0       SetDataKind
+ 0001:00001F7C       FlushAndAlignBitBuffer
+ 0001:00002024       SendLiteralOrDistanceTree
+ 0001:00002260       SendAllTrees
+ 0001:00002350       CompressBlock
+ 0001:000025EC       ScanLiteralOrDistanceTree
+ 0001:00002794       GenerateTreeCodes
+ 0001:000028D4       RestoreHeapProperty
+ 0001:00002B44       ComputeOptimalBitLengths
+ 0001:00002F2C       BuildHuffmanTree
+ 0001:00003330       TreesFlushBlock
+ 0001:000035B4       DeflateLocalFlushBlockOnly
+ 0001:00003688       DeflateLocalInsertString
+ 0001:0000371C       DeflateLongestMatch
+ 0001:000039B4       DeflateReadBuffer
+ 0001:00003A34       DeflateFillWindow
+ 0001:00003C78       TreesTally
+ 0001:00003DD4       DeflateFast
+ 0001:00003FFC       DeflateLocalFlushBlockOnly
+ 0001:000040D0       DeflateReadBuffer
+ 0001:00004150       DeflateFillWindow
+ 0001:00004398       DeflateStored
+ 0001:000044A4       DeflateLocalFlushBlockOnly
+ 0001:00004578       DeflateLocalInsertString
+ 0001:0000460C       DeflateLongestMatch
+ 0001:000048B0       DeflateReadBuffer
+ 0001:00004930       DeflateFillWindow
+ 0001:00004B78       TreesTally
+ 0001:00004CD4       DeflateSlow
+ 0001:00004FD4       InflateFlush
+ 0001:0000513C       InflateCodesExecute
+ 0001:00005B90       InflateBlocksInitialize
+ 0001:00005CA0       InflateBlocksReset
+ 0001:00005D24       InflateReset
+ 0001:00005D5C       InflateInitialize
+ 0001:00005ED0       LocalBuildHuffmanTree
+ 0001:000065D8       InflateTreesBits
+ 0001:0000668C       InflateTreesDynamic
+ 0001:000067E4       LocalFillLong
+ 0001:000067F0       InflateTreesFixed
+ 0001:0000695C       InflateCodesInitialize
+ 0001:000069D4       InflateBlocksExecute
+ 0001:000078D4       InflateExecute
+ 0001:00007D48       RepositoryClear
+ 0001:00007D74       BlankSummary
+ 0001:00007E00       ReadSummaryFromRepository
+ 0001:000081DC       LocalRepositoryNodeCreate
+ 0001:000081F8       RepositoryConstruct
+ 0001:000082B8       RepositoryToContainer
+ 0001:00008304       DeflateLongestMatchInitialize
+ 0001:000083F4       NewBlockInitialize
+ 0001:00008494       TreesInitialize
+ 0001:00008500       DeflateFinalize
+ 0001:00008664       DeflateInitialize
+ 0001:00008A68       InflateBlocksFinalize
+ 0001:00008AA4       InflateFinalize
+ 0001:00008AD4       DeflatePutShortMSB
+ 0001:00008B2C       DeflateFlushPending
+ 0001:00008B98       FlushBitBuffer
+ 0001:00008C6C       TreesAlign
+ 0001:00008D14       DeflateExecute
+ 0001:00008FB4       Finalization
+ 0001:00008FE4       NanoZipUnzipCommon
+ 0001:00009490       Register
+ 0001:000094C8       TNanoZip.Create
+ 0001:000095C8       TNanoZip.Destroy
+ 0001:00009608       TNanoZip.GetContainer
+ 0001:0000960C       TNanoZip.GetContentName
+ 0001:000096D4       TNanoZip.ContentExists
+ 0001:00009728       TNanoZip.IndexOf
+ 0001:00009734       TNanoZip.AddContent
+ 0001:00009844       TNanoZip.AddContent
+ 0001:00009930       TNanoZip.GetCompressionMethod
+ 0001:00009934       TNanoZip.SetCompressionMethod
+ 0001:00009938       TNanoZip.GetCompressionLevel
+ 0001:0000993C       TNanoZip.GetVersion
+ 0001:00009960       TNanoZip.SetCompressionLevel
+ 0001:00009964       LocalSeekRepositoryStartPosition
+ 0001:00009ADC       InitializeContainer
+ 0001:00009E88       TNanoZip.SetContainer
+ 0001:0000A2BC       LocalContentInitialize
+ 0001:0000A6E8       LocalWriteToContent
+ 0001:0000A7F0       LocalContentFinalize
+ 0001:0000AAC8       TNanoZip.DoAddContent
+ 0001:0000ADA8       TNanoUnZip.Create
+ 0001:0000ADF8       TNanoUnZip.Destroy
+ 0001:0000AE2C       TNanoUnZip.Clear
+ 0001:0000AFAC       InnerCheckCoherency
+ 0001:0000B2D0       LocalInitializeContent
+ 0001:0000B4A4       LocalReadFromContent
+ 0001:0000B7D4       TNanoUnZip.ContentToStream
+ 0001:0000BAF0       TNanoUnZip.SetIndex
+ 0001:0000BC74       TNanoUnZip.GetContent
+ 0001:0000BDD0       TNanoUnZip.GetIndex
+ 0001:0000BE14       TNanoUnZip.GetSummary
+ 0001:0000BE3C       TNanoUnZip.GetContainer
+ 0001:0000BE40       LocalSeekRepositoryStartPosition
+ 0001:0000BFB8       InitializeContainer
+ 0001:0000C384       FinalizeContainer
+ 0001:0000C3FC       TNanoUnZip.SetContainer
+ 0001:0000C50C       TNanoUnZip.GetCompressionLevel
+ 0001:0000C510       TNanoUnZip.GetVersion
+ 0001:0000C534       TNanoUnZip.IndexOf
+ 0001:0000C6FC       TNanoUnZip.ContentExists
+ 0001:0000C750       TNanoUnZip.FinalizeContent
+ 0001:0000C9A8       TNanoContent.Create
+ 0001:0000C9F8       TNanoContent.Destroy
+ 0001:0000CA2C       TNanoContent.Clear
+ 0001:0000CA9C       TNanoContent.Finalize
+ 0001:0000CB78       TNanoContent.SetName
+ 0001:0000CD44       TNanoContent.GetName
+ 0001:0000CD7C       TNanoContent.GetVersion
+ 0001:0000CDA0       Finalization
+ 0001:0000CDD0       NanoZipUnzip
+ 0001:0000CE60       @GetPackageInfoTable
+ 0001:0000CE68       @PackageLoad
+ 0001:0000CE74       @PackageUnload
+ 0001:0000CE80       NanoZip_D6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       OUTPUTBIT_BUFFER_SIZE
+ 0002:0000002C       GStaticLiteralTree
+ 0002:000004AC       GStaticDistanceTree
+ 0002:00000524       GIsFixedBuilt
+ 0002:00000528       GDistanceCodes
+ 0002:00000728       GLengthCodes
+ 0002:00000828       GBaseDistances
+ 0002:000008A0       GBaseLengths
+ 0002:00000914       GBitLengthOrderTable
+ 0002:0000093C       GBitLengthTable
+ 0002:00000950       GCopyLengthsExtraTable
+ 0002:000009CC       GCopyLengthsTable
+ 0002:00000A48       GCopyOffsetsDistanceExtraTable
+ 0002:00000AC0       GCopyOffsetsDistanceTable
+ 0002:00000B38       GExtraBitLengthBitsTable
+ 0002:00000B84       GExtraBitsTable
+ 0002:00000BF8       GExtraDistamceBitsTable
+ 0002:00000C70       GInflatemaskTable
+ 0002:00000CB4       GStaticLiteralNode
+ 0002:00000CC8       GStaticDistanceNode
+ 0002:00000CDC       GStaticBitLengthNode
+ 0002:00000CF0       GDeflateConfigurationTable
+ 0002:00000D68       CrcTable
+ 0002:00002000       ModuleIsLib
+ 0002:00002001       ModuleIsPackage
+ 0002:00002004       TlsIndex
+ 0002:0000200C       HInstance
+ 0002:00002010       .1
+ 0002:00002014       tlsBuffer
+ 0002:00002018       .1
+ 0002:0000201C       .3
+ 0002:00002020       GFixedBitDepth
+ 0002:00002024       GFixedBitLength
+ 0002:00002028       GFixedDistance
+ 0002:0000202C       GFixedHuffmanArray
+ 0002:0000312C       GFixedLiteral
+ 0002:00003130       .32
+ 0002:00003134       .5
+
+
+Bound resource files
+
+NanoZip_D6.res
+NanoZipUnzip.dcr
+NanoZip_D6.drf
+
+
+Program entry point at 0001:0000CE80

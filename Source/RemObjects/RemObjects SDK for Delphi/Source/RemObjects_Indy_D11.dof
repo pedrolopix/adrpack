@@ -1,0 +1,145 @@
+[FileVersion]
+Version=6.0
+[Compiler]
+A=8
+B=0
+C=1
+D=1
+E=0
+F=0
+G=1
+H=1
+I=1
+J=0
+K=0
+L=1
+M=0
+N=1
+O=1
+P=1
+Q=0
+R=0
+S=0
+T=0
+U=0
+V=1
+W=1
+X=1
+Y=1
+Z=1
+ShowHints=1
+ShowWarnings=1
+UnitAliases=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
+[Linker]
+MapFile=0
+OutputObjs=0
+ConsoleApp=1
+DebugInfo=0
+RemoteSymbols=0
+MinStackSize=16384
+MaxStackSize=1048576
+ImageBase=4194304
+ExeDescription=RemObjects SDK - Indy Library
+[Directories]
+OutputDir=
+UnitOutputDir=C:\Develop\PacksPL\trunc\LibD6
+PackageDLLOutputDir=C:\Develop\PacksPL\trunc\LibD6
+PackageDCPOutputDir=C:\Develop\PacksPL\trunc\LibD6
+SearchPath=C:\Develop\PacksPL\trunc\LibD6
+Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;inetdb;nmfast;webdsnap;websnap;soaprtl;dbexpress;dbxcds;indy;dclOffice2k;A406_R60;cgdbexpressD6;LIB_CGD6;EQTLD6;dxEdtrD6;dxcomnd6;ECQDBCD6;dxDBEdD6;EQGridD6;dxGrEdD6;dxELibD6;cgword60;dxBarExtItemsD6;dxBarD6;WPTools4D6_RT;WPShared_D6_RT;DataAbstract_Core_D6;DataAbstract_DBXDriver_D6;DataAbstract_DiskDriver_D6;DataAbstract_IDE_D6;cgpack60;cxEditorsVCLD6;cxLibraryVCLD6;dxThemeD6;cxDataD6;cxExtEditorsVCLD6;cxGridUtilsVCLD6;cxGridVCLD6;cxPageControlVCLD6;cxSpreadSheetVCLD6;cxWebD6;cxWebTeeChartD6;dxBarDBNavD6;dxBarExtDBItemsD6;dxdborD6;dxorgcD6;dxdbtrD6;dxDockingD6;dxExELD6;dxForumLibD6;EQDBTLD6;dxLayoutControlD6;dxmdsd6;dxNavBarD6;dxPageControlD6;dxPSCoreD6;dxsbD6;dxtrmdD6;fc3000v6;dxLayoutControlcxEditAdaptersD6;dxLayoutControldxEditAdaptersD6;dxPScxGridLnkD6;dxPScxSSLnkD6;dxPSDBTeeChartD6;dxPSTeeChartD6;dxPSdxDBGrLnkD6;dxPSdxDBCtrlLnkD6;dxPSTLLnkD6;dxPSdxDBOCLnkD6;dxPSdxOCLnkD6;dxPSdxDBTLLnkD6;dxPSdxDBTVLnkD6;dxPSLnksD6;dxPsPrVwAdvD6;cxScriptEngineD6;EWCCConvertExpertD6;EWFServerPack_Core_D6;EWFServerPack_IDE_D6;GFDLIB60;DJCL60;ip3000v6;K102_R60;kprocs6;NT60;VclCommon60;O406_r60;O406br60;parsdpkD6;pc200r60;phGantTimePackage_D6;PrintSuiteD6;ps200r60;RemObjects_DataSnap_D6;S403_r60;S403br60;sakEmail_D6;SMExportD6r;SMImportD6;SMLogD6;sq6;sqpro6;TB97_d6;visualclx;visualdbclx;dclPL_LIB60;PL_LIB60;JamShellD6;mmtools_d6;EPCOTAUtils60
+Conditionals=DESIGNTIME
+DebugSourceDirs=C:\Develop\PacksPL\trunc\LibD6
+UsePackages=0
+[Parameters]
+RunParams=
+HostApplication=
+Launcher=
+UseLauncher=0
+DebugCWD=
+[Language]
+ActiveLang=
+ProjectLang=
+RootDir=C:\Borland\Delphi6\Bin\
+[Version Info]
+IncludeVerInfo=1
+AutoIncBuild=0
+MajorVer=6
+MinorVer=0
+Release=39
+Build=777
+Debug=0
+PreRelease=0
+Special=0
+Private=0
+DLL=0
+Locale=1033
+CodePage=1252
+[Version Info Keys]
+CompanyName=RemObjects Software
+FileDescription=
+FileVersion=6.0.39.777
+InternalName=
+LegalCopyright=
+LegalTrademarks=
+OriginalFilename=
+ProductName=RemObjects SDK
+ProductVersion=1.0.0.0
+[Excluded Packages]
+C:\Develop\PacksPL\trunc\LibD6\LIB_CGD6.bpl=CentralGest - Component Pack
+C:\Develop\PacksPL\trunc\LibD6\EQTLD6.bpl=ExpressQuantumTreeList by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxEdtrD6.bpl=Express inplace editors
+C:\Develop\PacksPL\trunc\LibD6\dxcomnd6.bpl=ExpressCommonLibrary by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\ECQDBCD6.bpl=ExpressQuantumDBControl by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxDBEdD6.bpl=Express data-aware inplace editors
+C:\Develop\PacksPL\trunc\LibD6\EQGridD6.bpl=ExpressQuantumGrid by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxGrEdD6.bpl=Express extended inplace editors
+C:\Develop\PacksPL\trunc\LibD6\dxELibD6.bpl=ExpressEditors Library by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\fc3000v6.bpl=Woll2Woll 1stClass 3000
+C:\Develop\PacksPL\trunc\LibD6\dxBarExtItemsD6.bpl=ExpressBars extended items by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxBarD6.bpl=ExpressBars by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\cxLibraryVCLD6.bpl=Express Cross Platform Library (VCL Edition) by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxThemeD6.bpl=Express XP Theme Manager by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\WPShared_D6_RT.bpl=WPShared - (C) by wpCubed GmbH - www.wptools.de
+C:\Develop\PacksPL\trunc\LibD6\dxorgcD6.bpl=ExpressOrgChart by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxdborD6.bpl=ExpressDBOrgChart by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxdbtrD6.bpl=ExpressDBTree by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxDockingD6.bpl=ExpressDocking Library by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxExELD6.bpl=ExpressEditors Library (Extended) by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxForumLibD6.bpl=Developer Express Forum Library
+C:\Develop\PacksPL\trunc\LibD6\EQDBTLD6.bpl=ExpressQuantumDBTreeList by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxPageControlD6.bpl=ExpressPageControl by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxPSCoreD6.bpl=ExpressPrinting System (core 2.5) by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxsbD6.bpl=ExpressSideBar by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\dxtrmdD6.bpl=ExpressTreePrintedDataSet by Developer Express Inc.
+C:\Develop\PacksPL\trunc\LibD6\ip3000v6.bpl=InfoPower 3000 for Delphi 6
+C:\Develop\PacksPL\trunc\LibD6\VclCommon60.bpl=(untitled)
+C:\Develop\PacksPL\trunc\LibD6\pc200r60.bpl=Pervasive Data Access Components (Common Classes)
+C:\Develop\PacksPL\trunc\LibD6\ps200r60.bpl=Pervasive Data Access Components for P.SQL
+C:\Develop\PacksPL\trunc\LibD6\S403_r60.bpl=TurboPower SysTools 4.03 Run-time package - VCL60
+C:\Develop\PacksPL\trunc\LibD6\S403br60.bpl=TurboPower SysTools 4.03 DB Run-time package - VCL60
+C:\Develop\PacksPL\trunc\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\Develop\PacksPL\trunc\LibD6\A406_R60.bpl=TurboPower Async Professional 4.06 Runtime Package - VCL60
+C:\Develop\PacksPL\trunc\LibD6\cgword60.bpl=Centralgest - Processador Texto
+C:\Develop\PacksPL\trunc\LibD6\RemObjects_BPDX_D6.bpl=RemObjects SDK - BPDX Library
+C:\Develop\PacksPL\trunc\LibD6\RemObjects_DataSnap_D6.bpl=RemObjects SDK - DataSnap Integration Pack
+[HistoryLists\hlDebugSourcePath]
+Count=1
+Item0=C:\Develop\PacksPL\trunc\LibD6
+[HistoryLists\hlConditionals]
+Count=1
+Item0=DESIGNTIME
+[HistoryLists\hlUnitAliases]
+Count=1
+Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
+[HistoryLists\hlSearchPath]
+Count=1
+Item0=C:\Develop\PacksPL\trunc\LibD6
+[HistoryLists\hlUnitOutputDirectory]
+Count=1
+Item0=C:\Develop\PacksPL\trunc\LibD6
+[HistoryLists\hlBPLOutput]
+Count=1
+Item0=C:\Develop\PacksPL\trunc\LibD6
+[HistoryLists\hlDCPOutput]
+Count=1
+Item0=C:\Develop\PacksPL\trunc\LibD6

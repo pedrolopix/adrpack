@@ -1,0 +1,54 @@
+object DataSnapServerDataModule: TDataSnapServerDataModule
+  OldCreateOrder = True
+  Providers = <
+    item
+      Provider = prv_Employees
+      Name = 'Employees'
+    end>
+  UseProviders = True
+  Left = 79
+  Top = 50
+  Height = 194
+  Width = 261
+  object prv_Employees: TDataSetProvider
+    DataSet = SQLQuery1
+    Constraints = True
+    Left = 46
+    Top = 119
+  end
+  object SQLConnection1: TSQLConnection
+    ConnectionName = 'IB'
+    DriverName = 'Interbase'
+    GetDriverFunc = 'getSQLDriverINTERBASE'
+    LibraryName = 'dbexpint.dll'
+    LoginPrompt = False
+    Params.Strings = (
+      'DriverName=Interbase'
+      'BlobSize=-1'
+      'CommitRetain=False'
+      
+        'Database=C:\Program Files\Borland\InterBase\examples\Database\em' +
+        'ployee.gdb'
+      'ErrorResourceFile='
+      'LocaleCode=0000'
+      'Password=masterkey'
+      'RoleName='
+      'ServerCharSet='
+      'SQLDialect=1'
+      'Interbase TransIsolation=ReadCommited'
+      'User_Name=sysdba'
+      'WaitOnLocks=True')
+    VendorLib = 'libgds.so'
+    Left = 52
+    Top = 16
+  end
+  object SQLQuery1: TSQLQuery
+    NoMetadata = True
+    SQLConnection = SQLConnection1
+    Params = <>
+    SQL.Strings = (
+      'SELECT * FROM EMPLOYEE')
+    Left = 48
+    Top = 73
+  end
+end

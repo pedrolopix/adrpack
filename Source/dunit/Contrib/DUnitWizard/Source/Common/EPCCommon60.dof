@@ -1,0 +1,152 @@
+[FileVersion]
+Version=6.0
+[Compiler]
+A=8
+B=0
+C=1
+D=0
+E=0
+F=0
+G=1
+H=1
+I=1
+J=1
+K=0
+L=0
+M=0
+N=1
+O=1
+P=1
+Q=1
+R=1
+S=0
+T=0
+U=0
+V=1
+W=0
+X=1
+Y=1
+Z=1
+ShowHints=1
+ShowWarnings=1
+UnitAliases=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
+[Linker]
+MapFile=0
+OutputObjs=0
+ConsoleApp=1
+DebugInfo=0
+RemoteSymbols=0
+MinStackSize=16384
+MaxStackSize=1048576
+ImageBase=4194304
+ExeDescription=EPC Common Units
+[Directories]
+OutputDir=
+UnitOutputDir=C:\Develop\3rdParty\dunit\Lib
+PackageDLLOutputDir=C:\Develop\PacksPL\Current\Lib
+PackageDCPOutputDir=C:\Develop\3rdParty\dunit\Lib
+SearchPath=C:\Develop\3rdParty\dunit\Lib
+Packages=
+Conditionals=
+DebugSourceDirs=C:\Develop\3rdParty\dunit\Lib
+UsePackages=0
+[Parameters]
+RunParams=
+HostApplication=
+Launcher=
+UseLauncher=0
+DebugCWD=
+[Language]
+ActiveLang=
+ProjectLang=
+RootDir=
+[Version Info]
+IncludeVerInfo=1
+AutoIncBuild=0
+MajorVer=1
+MinorVer=0
+Release=0
+Build=0
+Debug=0
+PreRelease=0
+Special=0
+Private=0
+DLL=0
+Locale=2070
+CodePage=1252
+[Version Info Keys]
+CompanyName=
+FileDescription=
+FileVersion=1.0.0.0
+InternalName=
+LegalCopyright=
+LegalTrademarks=
+OriginalFilename=
+ProductName=
+ProductVersion=1.0.0.0
+Comments=
+[Excluded Packages]
+C:\Borland\Delphi6\PACKAGE\A406_R60.bpl=TurboPower Async Professional 4.06 Runtime Package - VCL60
+C:\Borland\Delphi6\PACKAGE\LIB_CGD6.bpl=CentralGest - Component Pack
+C:\Borland\Delphi6\PACKAGE\EQTLD6.bpl=ExpressQuantumTreeList by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxEdtrD6.bpl=Express inplace editors
+C:\Borland\Delphi6\PACKAGE\dxcomnd6.bpl=ExpressCommonLibrary by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\ECQDBCD6.bpl=ExpressQuantumDBControl by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxDBEdD6.bpl=Express data-aware inplace editors
+C:\Borland\Delphi6\PACKAGE\EQGridD6.bpl=ExpressQuantumGrid by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxGrEdD6.bpl=Express extended inplace editors
+C:\Borland\Delphi6\PACKAGE\dxELibD6.bpl=ExpressEditors Library by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\fc3000v6.bpl=Woll2Woll 1stClass 3000
+C:\Borland\Delphi6\PACKAGE\dxBarExtItemsD6.bpl=ExpressBars extended items by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxBarD6.bpl=ExpressBars by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\cxLibraryVCLD6.bpl=Express Cross Platform Library (VCL Edition) by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxThemeD6.bpl=Express XP Theme Manager by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\WPShared_D6_RT.bpl=WPShared - (C) by wpCubed GmbH - www.wptools.de
+C:\Borland\Delphi6\PACKAGE\dxBarDBNavD6.bpl=ExpressBars DBNavigator by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxBarExtDBItemsD6.bpl=ExpressBars extended DB items by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxorgcD6.bpl=ExpressOrgChart by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxdborD6.bpl=ExpressDBOrgChart by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxdbtrD6.bpl=ExpressDBTree by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxDockingD6.bpl=ExpressDocking Library by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxExELD6.bpl=ExpressEditors Library (Extended) by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxForumLibD6.bpl=Developer Express Forum Library
+C:\Borland\Delphi6\PACKAGE\EQDBTLD6.bpl=ExpressQuantumDBTreeList by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxLayoutControlD6.bpl=ExpressLayout Control by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxmdsd6.bpl=ExpressMemData by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxNavBarD6.bpl=ExpressNavBar by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxGDIPlusD6.bpl=ExpressGDI+ Library by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxPageControlD6.bpl=ExpressPageControl by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxPSCoreD6.bpl=ExpressPrinting System (core 2.5) by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxsbD6.bpl=ExpressSideBar by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\dxtrmdD6.bpl=ExpressTreePrintedDataSet by Developer Express Inc.
+C:\Borland\Delphi6\PACKAGE\ip3000v6.bpl=InfoPower 3000 for Delphi 6
+C:\Borland\Delphi6\PACKAGE\K102_R60.bpl=TurboPower ShellShock 1.02 Runtime package - VCL60
+C:\Borland\Delphi6\PACKAGE\VclCommon60.bpl=(untitled)
+C:\Borland\Delphi6\Pl_lib\O406_r60.bpl=TurboPower Orpheus 4.06 runtime package - VCL60
+C:\Borland\Delphi6\Pl_lib\O406br60.bpl=TurboPower Orpheus 4.06 data-aware runtime package - VCL60
+C:\Borland\Delphi6\PACKAGE\pc200r60.bpl=Pervasive Data Access Components (Common Classes)
+C:\Borland\Delphi6\PACKAGE\ps200r60.bpl=Pervasive Data Access Components for P.SQL
+C:\Borland\Delphi6\PACKAGE\S403_r60.bpl=TurboPower SysTools 4.03 Run-time package - VCL60
+C:\Borland\Delphi6\PACKAGE\S403br60.bpl=TurboPower SysTools 4.03 DB Run-time package - VCL60
+C:\Borland\Delphi6\PACKAGE\SMExportD6r.bpl=SMExport suite: data export from dataset. Written by Mike Shkolnik/Scalabium, 1998-2002.
+C:\Borland\Delphi6\Pl_lib\PL_LIB60.bpl=LPSoft - Lib
+[HistoryLists\hlDebugSourcePath]
+Count=1
+Item0=C:\Develop\3rdParty\dunit\Lib
+[HistoryLists\hlUnitAliases]
+Count=1
+Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
+[HistoryLists\hlSearchPath]
+Count=2
+Item0=C:\Develop\3rdParty\dunit\Lib;C:\Develop\Packs\Current\Source\Jedi Code Libary\source
+Item1=C:\Develop\3rdParty\dunit\Lib
+[HistoryLists\hlUnitOutputDirectory]
+Count=1
+Item0=C:\Develop\3rdParty\dunit\Lib
+[HistoryLists\hlBPLOutput]
+Count=2
+Item0=C:\Develop\PacksPL\Current\Lib
+Item1=C:\Develop\3rdParty\dunit\Lib
+[HistoryLists\hlDCPOutput]
+Count=1
+Item0=C:\Develop\3rdParty\dunit\Lib

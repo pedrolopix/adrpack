@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Library Name="SessionTypesLibrary" UID="{EE96A14F-A446-4194-A1FD-C4F900DFBE62}" Version="3.0">
+<Services>
+<Service Name="SessionTypesService" UID="{0DF07F6B-5D69-4C69-958F-43AD356A0162}">
+<Interfaces>
+<Interface Name="Default" UID="{EE96A14F-A446-4194-A1FD-C4F900DFBE62}">
+<Documentation><![CDATA[
+Service SessionService. This service has been automatically generated using the RODL template you can find in the Templates directory.]]></Documentation>
+<Operations>
+<Operation Name="GetSessionValue" UID="{EE96A14F-A446-4194-A1FD-C4F900DFBE62}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+<Parameter Name="Name" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="SetSessionValue" UID="{EE96A14F-A446-4194-A1FD-C4F900DFBE62}">
+<Parameters>
+<Parameter Name="Name" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="Value" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetSessionID" UID="{12CB2C4F-0899-4B2B-BFD9-08DC99B7A030}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="GetSessionManagerName" UID="{E485A868-A8DC-4DB5-B4CB-5259EFA5966D}">
+<Parameters>
+<Parameter Name="Result" DataType="Widestring" Flag="Result">
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+<Service Name="LoginService" UID="{C15A04D3-C682-42A6-A73C-091E66EB6FB0}">
+<Interfaces>
+<Interface Name="Default" UID="{A8C9C8A2-3988-4E92-8846-6CDE7B35AA1E}">
+<Operations>
+<Operation Name="Login" UID="{AEB2CD47-A47F-4E73-9EEF-603BF24195C2}">
+<Parameters>
+<Parameter Name="Result" DataType="boolean" Flag="Result">
+</Parameter>
+<Parameter Name="UserID" DataType="Widestring" Flag="In" >
+</Parameter>
+<Parameter Name="Password" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+<Operation Name="Logout" UID="{55745D84-5AE4-457C-9EB7-9108125A3965}">
+<Parameters>
+<Parameter Name="SessionID" DataType="Widestring" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

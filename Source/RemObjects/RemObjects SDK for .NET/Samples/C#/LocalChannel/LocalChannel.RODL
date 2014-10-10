@@ -1,0 +1,28 @@
+<Library Name="NewLibrary" UID="{EBA4557B-CD8A-4434-B34F-1954640CE0A0}" Version="3.0">
+<Services>
+<Service Name="NewService" UID="{A43A8052-5F0B-495F-A962-795D8F2675BE}">
+<Interfaces>
+<Interface Name="Default" UID="{DEF7A727-4694-43C1-A01F-A0D89D773B37}">
+<Operations>
+<Operation Name="Sum" UID="{CCB51196-90D9-4573-AF9A-2B2A585F60D4}">
+<Parameters>
+<Parameter Name="Result" DataType="Integer" Flag="Result">
+</Parameter>
+<Parameter Name="A" DataType="Integer" Flag="In" >
+</Parameter>
+<Parameter Name="B" DataType="Integer" Flag="In" >
+</Parameter>
+</Parameters>
+</Operation>
+</Operations>
+</Interface>
+</Interfaces>
+</Service>
+</Services>
+<Structs>
+</Structs>
+<Enums>
+</Enums>
+<Arrays>
+</Arrays>
+</Library>

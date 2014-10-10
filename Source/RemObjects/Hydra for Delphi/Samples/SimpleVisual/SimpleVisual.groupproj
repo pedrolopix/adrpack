@@ -1,0 +1,40 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{26768855-c17e-4418-89ca-3039694b58d4}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup />
+  <ProjectExtensions>
+    <Borland.Personality>Default.Personality</Borland.Personality>
+    <Borland.ProjectType />
+    <BorlandProject>
+  <BorlandProject xmlns=""> <Default.Personality> </Default.Personality> </BorlandProject></BorlandProject>
+  </ProjectExtensions>
+  <Target Name="Host">
+    <MSBuild Projects="Host.dproj" Targets="" />
+  </Target>
+  <Target Name="Host:Clean">
+    <MSBuild Projects="Host.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="Host:Make">
+    <MSBuild Projects="Host.dproj" Targets="Make" />
+  </Target>
+  <Target Name="VisualModule">
+    <MSBuild Projects="VisualModule.dproj" Targets="" />
+  </Target>
+  <Target Name="VisualModule:Clean">
+    <MSBuild Projects="VisualModule.dproj" Targets="Clean" />
+  </Target>
+  <Target Name="VisualModule:Make">
+    <MSBuild Projects="VisualModule.dproj" Targets="Make" />
+  </Target>
+  <Target Name="Build">
+    <CallTarget Targets="Host;VisualModule" />
+  </Target>
+  <Target Name="Clean">
+    <CallTarget Targets="Host:Clean;VisualModule:Clean" />
+  </Target>
+  <Target Name="Make">
+    <CallTarget Targets="Host:Make;VisualModule:Make" />
+  </Target>
+</Project>

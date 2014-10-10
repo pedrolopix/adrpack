@@ -1,0 +1,49 @@
+<html>
+<head>
+<link rel="stylesheet" type="text/css" href="../../styles.css"/>
+</head>
+<body>
+<img src="../../../ro.png" alt="" align="right"/>
+
+<!-------------------------------------------------------------------------->
+
+<p class="h1"><span>Thread Sample</span></p>
+
+<h2>Purpose</h2>
+
+<p>
+  	The sample shows how we can create several threads, each consuming our service. 	
+</p>
+
+
+<h2>Examine the code</h2>
+<ul>
+<li>Open <strong>ThreadServer.rodl</strong> to see the <strong>ThreadServerService</strong>'s
+    <b>DoSomethingLong</b> operation.</li> 
+<li>The <b>DoSomethingLong</b> operation's implementation can be found in <b>ThreadServerService.impl</b>. 
+    <br />
+    Note that it just suspends the current thread for some time</li> 
+<li>See the <b>bStart_Click</b> handler in the client's MainForm class. That is where
+    we initialize and run the desired number of threads. </li>
+<li>See the starting point of each thread (the <b>ThreadRequest</b> function):
+<ul>
+<li>There we create and configure all components manually that are required for consuming the service.</li>
+<li>After that,	 we create an instance of the service and invoke our operation. </li>
+</ul>
+
+</li> 
+
+</ul>
+
+<h2>Getting started</h2>
+<ul>
+<li>Compile the entire solution.</li> 
+<li>Run the server application.</li> 
+<li>Run the client application.</li> 
+<li>Modify the thread count and click on the Start button.</li>
+<li>See that each of our threads consumes the service independently, in asynchronous mode.</li>
+</ul>
+
+<!-------------------------------------------------------------------------->
+</body>
+</html>

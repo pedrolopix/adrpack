@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{A48F6E7D-CBD9-4E71-9469-DDC7F53916A1}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="MultiChannel_Server.exe">MultiChannel_Server.bdsproj</Projects>
+      <Projects Name="MultiChannel_DLLServer.dll">MultiChannel_DLLServer.bdsproj</Projects>
+      <Projects Name="MultiChannel_Client.exe">MultiChannel_Client.bdsproj</Projects>
+      <Projects Name="Targets">MultiChannel_Server.exe MultiChannel_DLLServer.dll MultiChannel_Client.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

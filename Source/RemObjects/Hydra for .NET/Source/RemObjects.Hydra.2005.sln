@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 9.00
+# Visual Studio 2005
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "RemObjects.Hydra", "RemObjects.Hydra\RemObjects.Hydra.oxygene", "{89249400-9DC6-4D9F-B515-0047648D5554}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "RemObjects.Hydra.Host", "RemObjects.Hydra.Host\RemObjects.Hydra.Host.oxygene", "{EF801FAF-9FE9-4152-9758-5E46225A02DA}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "RemObjects.Hydra.WPF", "RemObjects.Hydra.WPF\RemObjects.Hydra.WPF.oxygene", "{4D4CE13F-B671-407E-99C0-40EA86EA6934}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{89249400-9DC6-4D9F-B515-0047648D5554}.Debug|Any CPU.ActiveCfg = Debug
+		{89249400-9DC6-4D9F-B515-0047648D5554}.Debug|Any CPU.Build.0 = Debug
+		{89249400-9DC6-4D9F-B515-0047648D5554}.Release|Any CPU.ActiveCfg = Release
+		{89249400-9DC6-4D9F-B515-0047648D5554}.Release|Any CPU.Build.0 = Release
+		{EF801FAF-9FE9-4152-9758-5E46225A02DA}.Debug|Any CPU.ActiveCfg = Debug
+		{EF801FAF-9FE9-4152-9758-5E46225A02DA}.Debug|Any CPU.Build.0 = Debug
+		{EF801FAF-9FE9-4152-9758-5E46225A02DA}.Release|Any CPU.ActiveCfg = Release
+		{EF801FAF-9FE9-4152-9758-5E46225A02DA}.Release|Any CPU.Build.0 = Release
+		{4D4CE13F-B671-407E-99C0-40EA86EA6934}.Debug|Any CPU.ActiveCfg = Debug
+		{4D4CE13F-B671-407E-99C0-40EA86EA6934}.Release|Any CPU.ActiveCfg = Release
+		{4D4CE13F-B671-407E-99C0-40EA86EA6934}.Release|Any CPU.Build.0 = Release
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

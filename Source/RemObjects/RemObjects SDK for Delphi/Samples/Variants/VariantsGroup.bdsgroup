@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{1C28AAE9-9811-49D0-8E0E-91E78573DF0F}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="VariantsServer.exe">VariantsServer.bdsproj</Projects>
+      <Projects Name="VariantsClient.exe">VariantsClient.bdsproj</Projects>
+      <Projects Name="Targets">VariantsServer.exe VariantsClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

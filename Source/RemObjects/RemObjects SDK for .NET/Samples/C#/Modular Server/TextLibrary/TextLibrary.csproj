@@ -1,0 +1,138 @@
+<VisualStudioProject>
+    <CSHARP
+        ProjectType = "Local"
+        ProductVersion = "7.10.3077"
+        SchemaVersion = "2.0"
+        ProjectGuid = "{E19A23A9-D473-4ADF-BAB6-D44CCEED30D0}"
+    >
+        <Build>
+            <Settings
+                ApplicationIcon = ""
+                AssemblyKeyContainerName = ""
+                AssemblyName = "TextLibrary"
+                AssemblyOriginatorKeyFile = ""
+                DefaultClientScript = "JScript"
+                DefaultHTMLPageLayout = "Grid"
+                DefaultTargetSchema = "IE50"
+                DelaySign = "false"
+                OutputType = "Library"
+                PreBuildEvent = ""
+                PostBuildEvent = ""
+                RootNamespace = "TextLibrary"
+                RunPostBuildEvent = "OnBuildSuccess"
+                StartupObject = ""
+            >
+                <Config
+                    Name = "Debug"
+                    AllowUnsafeBlocks = "false"
+                    BaseAddress = "285212672"
+                    CheckForOverflowUnderflow = "false"
+                    ConfigurationOverrideFile = ""
+                    DefineConstants = "DEBUG;TRACE"
+                    DocumentationFile = ""
+                    DebugSymbols = "true"
+                    FileAlignment = "4096"
+                    IncrementalBuild = "false"
+                    NoStdLib = "false"
+                    NoWarn = ""
+                    Optimize = "false"
+                    OutputPath = "..\Server\bin\Debug\"
+                    RegisterForComInterop = "false"
+                    RemoveIntegerChecks = "false"
+                    TreatWarningsAsErrors = "false"
+                    WarningLevel = "4"
+                />
+                <Config
+                    Name = "Release"
+                    AllowUnsafeBlocks = "false"
+                    BaseAddress = "285212672"
+                    CheckForOverflowUnderflow = "false"
+                    ConfigurationOverrideFile = ""
+                    DefineConstants = "TRACE"
+                    DocumentationFile = ""
+                    DebugSymbols = "false"
+                    FileAlignment = "4096"
+                    IncrementalBuild = "false"
+                    NoStdLib = "false"
+                    NoWarn = ""
+                    Optimize = "true"
+                    OutputPath = "bin\Release\"
+                    RegisterForComInterop = "false"
+                    RemoveIntegerChecks = "false"
+                    TreatWarningsAsErrors = "false"
+                    WarningLevel = "4"
+                />
+            </Settings>
+            <References>
+                <Reference
+                    Name = "System"
+                    AssemblyName = "System"
+                    HintPath = "C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.dll"
+                />
+                <Reference
+                    Name = "System.Data"
+                    AssemblyName = "System.Data"
+                    HintPath = "C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.Data.dll"
+                />
+                <Reference
+                    Name = "System.XML"
+                    AssemblyName = "System.Xml"
+                    HintPath = "C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\System.XML.dll"
+                />
+                <Reference
+                    Name = "RemObjects.InternetPack"
+                    AssemblyName = "RemObjects.InternetPack"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.InternetPack.dll"
+                    AssemblyFolderKey = "hklm\dn\remobjects sdk for .net"
+                />
+                <Reference
+                    Name = "RemObjects.SDK"
+                    AssemblyName = "RemObjects.SDK"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.dll"
+                    AssemblyFolderKey = "hklm\dn\remobjects sdk for .net"
+                />
+                <Reference
+                    Name = "RemObjects.SDK.Server"
+                    AssemblyName = "RemObjects.SDK.Server"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.Server.dll"
+                    AssemblyFolderKey = "hklm\dn\remobjects sdk for .net"
+                />
+                <Reference
+                    Name = "RemObjects.SDK.ZLib"
+                    AssemblyName = "RemObjects.SDK.ZLib"
+                    HintPath = "C:\Program Files\RemObjects Software\RemObjects SDK for .NET\Bin\RemObjects.SDK.ZLib.dll"
+                    AssemblyFolderKey = "hklm\dn\remobjects sdk for .net"
+                />
+            </References>
+        </Build>
+        <Files>
+            <Include>
+                <File
+                    RelPath = "AssemblyInfo.cs"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "BasicTextService_Impl.cs"
+                    SubType = "Component"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "TextLibrary.rodl"
+                    BuildAction = "None"
+                />
+                <File
+                    RelPath = "TextLibrary_Intf.cs"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+                <File
+                    RelPath = "TextLibrary_Invk.cs"
+                    SubType = "Code"
+                    BuildAction = "Compile"
+                />
+            </Include>
+        </Files>
+    </CSHARP>
+</VisualStudioProject>
+

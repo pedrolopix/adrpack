@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 9.00
+# Visual Studio 2005
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygeneHost", "Oxygene\ManagedOxygeneHost\ManagedOxygeneHost.oxygene", "{0CC219F0-941E-43D5-95B9-C6F760DE8669}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygenePluginModule", "Oxygene\ManagedOxygenePluginModule\ManagedOxygenePluginModule.oxygene", "{5581C390-7554-4254-8491-00C570D2FD59}"
+EndProject
+Project("{656346D9-4656-40DA-A068-22D5425D4639}") = "ManagedOxygeneWpfPluginModule", "Oxygene\ManagedOxygeneWpfPluginModule\ManagedOxygeneWpfPluginModule.oxygene", "{03A84002-E84D-445B-85D3-5A4A4B18DEAD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManagedCSharpHost", "C#\ManagedCSharpHost\ManagedCSharpHost.2005.csproj", "{0A3F158E-8AB9-4037-B937-720138D40AE4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManagedCSharpPluginModule", "C#\ManagedCSharpPluginModule\ManagedCSharpPluginModule.2005.csproj", "{5FB7D7B4-94A1-4E32-B48E-4EC211787542}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManagedCSharpWpfPluginModule", "C#\ManagedCSharpWpfPluginModule\ManagedCSharpWpfPluginModule.2005.csproj", "{66A97C52-BE23-466F-A70A-6D14D25B98D4}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Debug|Any CPU.ActiveCfg = Debug
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Debug|Any CPU.Build.0 = Debug
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Release|Any CPU.ActiveCfg = Release
+		{0CC219F0-941E-43D5-95B9-C6F760DE8669}.Release|Any CPU.Build.0 = Release
+		{5581C390-7554-4254-8491-00C570D2FD59}.Debug|Any CPU.ActiveCfg = Debug
+		{5581C390-7554-4254-8491-00C570D2FD59}.Debug|Any CPU.Build.0 = Debug
+		{5581C390-7554-4254-8491-00C570D2FD59}.Release|Any CPU.ActiveCfg = Release
+		{5581C390-7554-4254-8491-00C570D2FD59}.Release|Any CPU.Build.0 = Release
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Debug|Any CPU.ActiveCfg = Debug
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Debug|Any CPU.Build.0 = Debug
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Release|Any CPU.ActiveCfg = Release
+		{03A84002-E84D-445B-85D3-5A4A4B18DEAD}.Release|Any CPU.Build.0 = Release
+		{0A3F158E-8AB9-4037-B937-720138D40AE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0A3F158E-8AB9-4037-B937-720138D40AE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0A3F158E-8AB9-4037-B937-720138D40AE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0A3F158E-8AB9-4037-B937-720138D40AE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5FB7D7B4-94A1-4E32-B48E-4EC211787542}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5FB7D7B4-94A1-4E32-B48E-4EC211787542}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5FB7D7B4-94A1-4E32-B48E-4EC211787542}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5FB7D7B4-94A1-4E32-B48E-4EC211787542}.Release|Any CPU.Build.0 = Release|Any CPU
+		{66A97C52-BE23-466F-A70A-6D14D25B98D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{66A97C52-BE23-466F-A70A-6D14D25B98D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{66A97C52-BE23-466F-A70A-6D14D25B98D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{66A97C52-BE23-466F-A70A-6D14D25B98D4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

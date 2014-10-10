@@ -1,0 +1,311 @@
+
+ Start         Length     Name                   Class
+ 0001:00000000 0000184CH .text                   CODE
+ 0002:00000000 00000050H .data                   DATA
+ 0002:00000050 00000051H .bss                    BSS
+
+
+Detailed map of segments
+
+ 0001:00000000 000000EE C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:000000F0 000001EC C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:000002DC 000000F6 C=CODE     S=.text    G=(none)   M=DesignEditors ACBP=A9
+ 0001:000003D4 0000000E C=CODE     S=.text    G=(none)   M=DesignMenus ACBP=A9
+ 0001:000003E4 0000002E C=CODE     S=.text    G=(none)   M=Classes  ACBP=A9
+ 0001:00000414 0000000E C=CODE     S=.text    G=(none)   M=ActiveX  ACBP=A9
+ 0001:00000424 00000038 C=CODE     S=.text    G=(none)   M=Messages ACBP=A9
+ 0001:0000045C 00000038 C=CODE     S=.text    G=(none)   M=Windows  ACBP=A9
+ 0001:00000494 0000000E C=CODE     S=.text    G=(none)   M=Types    ACBP=A9
+ 0001:000004A4 0000000E C=CODE     S=.text    G=(none)   M=TypInfo  ACBP=A9
+ 0001:000004B4 0000001E C=CODE     S=.text    G=(none)   M=SysUtils ACBP=A9
+ 0001:000004D4 0000000E C=CODE     S=.text    G=(none)   M=SysConst ACBP=A9
+ 0001:000004E4 0000000E C=CODE     S=.text    G=(none)   M=Variants ACBP=A9
+ 0001:000004F4 0000000E C=CODE     S=.text    G=(none)   M=VarUtils ACBP=A9
+ 0001:00000504 0000000E C=CODE     S=.text    G=(none)   M=RTLConsts ACBP=A9
+ 0001:00000514 0000001E C=CODE     S=.text    G=(none)   M=DesignIntf ACBP=A9
+ 0001:00000534 0000000E C=CODE     S=.text    G=(none)   M=Controls ACBP=A9
+ 0001:00000544 0000000E C=CODE     S=.text    G=(none)   M=ActnList ACBP=A9
+ 0001:00000554 0000000E C=CODE     S=.text    G=(none)   M=Contnrs  ACBP=A9
+ 0001:00000564 0000000E C=CODE     S=.text    G=(none)   M=Math     ACBP=A9
+ 0001:00000574 0000000E C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
+ 0001:00000584 00000038 C=CODE     S=.text    G=(none)   M=CommCtrl ACBP=A9
+ 0001:000005BC 0000000E C=CODE     S=.text    G=(none)   M=Graphics ACBP=A9
+ 0001:000005CC 0000000E C=CODE     S=.text    G=(none)   M=Consts   ACBP=A9
+ 0001:000005DC 0000000E C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
+ 0001:000005EC 0000000E C=CODE     S=.text    G=(none)   M=HelpIntfs ACBP=A9
+ 0001:000005FC 0000000E C=CODE     S=.text    G=(none)   M=MultiMon ACBP=A9
+ 0001:0000060C 00000038 C=CODE     S=.text    G=(none)   M=Imm      ACBP=A9
+ 0001:00000644 0000000E C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
+ 0001:00000654 0000000E C=CODE     S=.text    G=(none)   M=WinHelpViewer ACBP=A9
+ 0001:00000664 0000000E C=CODE     S=.text    G=(none)   M=StdActns ACBP=A9
+ 0001:00000674 0000000E C=CODE     S=.text    G=(none)   M=Dialogs  ACBP=A9
+ 0001:00000684 00000038 C=CODE     S=.text    G=(none)   M=ShlObj   ACBP=A9
+ 0001:000006BC 00000038 C=CODE     S=.text    G=(none)   M=UrlMon   ACBP=A9
+ 0001:000006F4 00000038 C=CODE     S=.text    G=(none)   M=WinInet  ACBP=A9
+ 0001:0000072C 00000038 C=CODE     S=.text    G=(none)   M=RegStr   ACBP=A9
+ 0001:00000764 00000038 C=CODE     S=.text    G=(none)   M=ShellAPI ACBP=A9
+ 0001:0000079C 0000000E C=CODE     S=.text    G=(none)   M=Printers ACBP=A9
+ 0001:000007AC 00000038 C=CODE     S=.text    G=(none)   M=WinSpool ACBP=A9
+ 0001:000007E4 0000000E C=CODE     S=.text    G=(none)   M=StdCtrls ACBP=A9
+ 0001:000007F4 00000038 C=CODE     S=.text    G=(none)   M=CommDlg  ACBP=A9
+ 0001:0000082C 00000038 C=CODE     S=.text    G=(none)   M=Dlgs     ACBP=A9
+ 0001:00000864 0000000E C=CODE     S=.text    G=(none)   M=ExtCtrls ACBP=A9
+ 0001:00000874 0000000E C=CODE     S=.text    G=(none)   M=StrUtils ACBP=A9
+ 0001:00000884 0000000E C=CODE     S=.text    G=(none)   M=Clipbrd  ACBP=A9
+ 0001:00000894 0000000E C=CODE     S=.text    G=(none)   M=FlatSB   ACBP=A9
+ 0001:000008A4 0000000E C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:000008B4 0000000E C=CODE     S=.text    G=(none)   M=Proxies  ACBP=A9
+ 0001:000008C4 0000000E C=CODE     S=.text    G=(none)   M=DesignConst ACBP=A9
+ 0001:000008D4 00000046 C=CODE     S=.text    G=(none)   M=cxPC     ACBP=A9
+ 0001:0000091C 0000000E C=CODE     S=.text    G=(none)   M=dxThemeConsts ACBP=A9
+ 0001:0000092C 0000000E C=CODE     S=.text    G=(none)   M=cxClasses ACBP=A9
+ 0001:0000093C 0000000E C=CODE     S=.text    G=(none)   M=cxContainer ACBP=A9
+ 0001:0000094C 0000000E C=CODE     S=.text    G=(none)   M=dxThemeManager ACBP=A9
+ 0001:0000095C 0000000E C=CODE     S=.text    G=(none)   M=dxUxTheme ACBP=A9
+ 0001:0000096C 0000000E C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:0000097C 0000000E C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:0000098C 0000000E C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:0000099C 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:000009D4 0000000E C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:000009E4 0000000E C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:000009F4 0000000E C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:00000A04 0000000E C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:00000A14 0000000E C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:00000A24 0000000E C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:00000A34 0000000E C=CODE     S=.text    G=(none)   M=SyncObjs ACBP=A9
+ 0001:00000A44 0000000E C=CODE     S=.text    G=(none)   M=cxControls ACBP=A9
+ 0001:00000A54 0000000E C=CODE     S=.text    G=(none)   M=cxGraphics ACBP=A9
+ 0001:00000A64 0000000E C=CODE     S=.text    G=(none)   M=cxScrollBar ACBP=A9
+ 0001:00000A74 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeels ACBP=A9
+ 0001:00000A84 0000000E C=CODE     S=.text    G=(none)   M=cxLookAndFeelPainters ACBP=A9
+ 0001:00000A94 0000000E C=CODE     S=.text    G=(none)   M=cxPCGoDialog ACBP=A9
+ 0001:00000AA4 0000000E C=CODE     S=.text    G=(none)   M=cxPCConsts ACBP=A9
+ 0001:00000AB4 0000000E C=CODE     S=.text    G=(none)   M=cxPCPainters ACBP=A9
+ 0001:00000AC4 00000036 C=CODE     S=.text    G=(none)   M=cxPCPaintersFactory ACBP=A9
+ 0001:00000AFC 00000AB8 C=CODE     S=.text    G=(none)   M=cxPCReg  ACBP=A9
+ 0001:000015B4 00000295 C=CODE     S=.text    G=(none)   M=dclcxPageControlVCLD6 ACBP=A9
+ 0002:00000000 00000028 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00000028 00000024 C=DATA     S=.data    G=DGROUP   M=cxPCReg  ACBP=A9
+ 0002:00001000 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0002:00001018 00000004 C=BSS      S=.bss     G=DGROUP   M=Messages ACBP=A9
+ 0002:0000101C 00000004 C=BSS      S=.bss     G=DGROUP   M=Windows  ACBP=A9
+ 0002:00001020 00000004 C=BSS      S=.bss     G=DGROUP   M=CommCtrl ACBP=A9
+ 0002:00001024 00000004 C=BSS      S=.bss     G=DGROUP   M=Imm      ACBP=A9
+ 0002:00001028 00000004 C=BSS      S=.bss     G=DGROUP   M=ShlObj   ACBP=A9
+ 0002:0000102C 00000004 C=BSS      S=.bss     G=DGROUP   M=UrlMon   ACBP=A9
+ 0002:00001030 00000004 C=BSS      S=.bss     G=DGROUP   M=WinInet  ACBP=A9
+ 0002:00001034 00000004 C=BSS      S=.bss     G=DGROUP   M=RegStr   ACBP=A9
+ 0002:00001038 00000004 C=BSS      S=.bss     G=DGROUP   M=ShellAPI ACBP=A9
+ 0002:0000103C 00000004 C=BSS      S=.bss     G=DGROUP   M=WinSpool ACBP=A9
+ 0002:00001040 00000004 C=BSS      S=.bss     G=DGROUP   M=CommDlg  ACBP=A9
+ 0002:00001044 00000004 C=BSS      S=.bss     G=DGROUP   M=Dlgs     ACBP=A9
+ 0002:00001048 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:0000104C 00000004 C=BSS      S=.bss     G=DGROUP   M=cxPCReg  ACBP=A9
+
+
+  Address         Publics by Name
+
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001010       .1
+ 0002:00001038       .1
+ 0002:00001018       .1
+ 0002:0000104C       .1
+ 0002:00001048       .1
+ 0002:00001044       .1
+ 0002:00001020       .1
+ 0002:00001040       .1
+ 0002:0000103C       .3
+ 0002:0000101C       .3
+ 0001:00001824       @GetPackageInfoTable
+ 0001:00000228       @InitPkg
+ 0001:0000182C       @PackageLoad
+ 0001:0000028C       @PackageLoad
+ 0001:00001838       @PackageUnload
+ 0001:00000298       @PackageUnload
+ 0001:00000128       AllocTlsBuffer
+ 0001:000005B4       CommCtrl
+ 0001:00000824       CommDlg
+ 0002:00000030       cxPageControlComponentEditorVerbA
+ 0001:000015AC       cxPCReg
+ 0002:00000028       cxTabControlComponentEditorVerbA
+ 0001:00001844       dclcxPageControlVCLD6
+ 0001:0000085C       Dlgs
+ 0001:000001D4       ExitProcessTLS
+ 0001:000001AC       ExitThreadTLS
+ 0001:000006BC       Finalization
+ 0001:000007F4       Finalization
+ 0001:0000045C       Finalization
+ 0001:000007AC       Finalization
+ 0001:00000764       Finalization
+ 0001:00000584       Finalization
+ 0001:00001550       Finalization
+ 0001:0000060C       Finalization
+ 0001:0000072C       Finalization
+ 0001:00000684       Finalization
+ 0001:000006F4       Finalization
+ 0001:0000099C       Finalization
+ 0001:00000424       Finalization
+ 0001:000002A4       Finalization
+ 0001:0000082C       Finalization
+ 0001:000000F0       FreeLibrary
+ 0001:00000134       GetTlsSize
+ 0002:0000100C       HInstance
+ 0001:0000063C       Imm
+ 0001:000001F8       InitializeModule
+ 0001:00000180       InitProcessTLS
+ 0001:0000013C       InitThreadTLS
+ 0001:000000F8       LocalAlloc
+ 0001:00000100       LocalFree
+ 0001:00000454       Messages
+ 0002:00000000       Module
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0001:00001480       Register
+ 0001:0000075C       RegStr
+ 0001:000009CC       RichEdit
+ 0001:00000794       ShellAPI
+ 0001:000006B4       ShlObj
+ 0001:000002D4       SysInit
+ 0001:000010E8       TcxPageControlActivePageProperty.GetAttributes
+ 0001:000010F4       TcxPageControlActivePageProperty.GetValues
+ 0001:00001170       TcxPageControlComponentEditor.AddPage
+ 0001:000012A4       TcxPageControlComponentEditor.Edit
+ 0001:000012A8       TcxPageControlComponentEditor.ExecuteVerb
+ 0001:0000134C       TcxPageControlComponentEditor.GetPageControl
+ 0001:00001374       TcxPageControlComponentEditor.GetVerb
+ 0001:0000138C       TcxPageControlComponentEditor.GetVerbCount
+ 0001:00001394       TcxPageControlComponentEditor.NextPage
+ 0001:00001420       TcxPageControlComponentEditor.PrepareItem
+ 0001:00000E44       TcxPCStyleProperty.GetAttributes
+ 0001:00000E50       TcxPCStyleProperty.GetValue
+ 0001:00000EAC       TcxPCStyleProperty.GetValues
+ 0001:00000F34       TcxPCStyleProperty.OutError
+ 0001:00000FE4       TcxPCStyleProperty.SetValue
+ 0001:000010C8       TcxTabControlComponentEditor.GetVerb
+ 0001:000010E0       TcxTabControlComponentEditor.GetVerbCount
+ 0001:00000108       TlsAlloc
+ 0002:00001014       tlsBuffer
+ 0001:00000110       TlsFree
+ 0001:00000118       TlsGetValue
+ 0002:00001004       TlsIndex
+ 0002:FFBFD000       TlsLast
+ 0002:00000018       TlsProc
+ 0001:00000120       TlsSetValue
+ 0001:00000204       UninitializeModule
+ 0001:000006EC       UrlMon
+ 0001:0000048C       Windows
+ 0001:00000724       WinInet
+ 0001:000007DC       WinSpool
+
+
+  Address         Publics by Value
+
+ 0002:FFBFD000       TlsLast
+ 0001:000000F0       FreeLibrary
+ 0001:000000F8       LocalAlloc
+ 0001:00000100       LocalFree
+ 0001:00000108       TlsAlloc
+ 0001:00000110       TlsFree
+ 0001:00000118       TlsGetValue
+ 0001:00000120       TlsSetValue
+ 0001:00000128       AllocTlsBuffer
+ 0001:00000134       GetTlsSize
+ 0001:0000013C       InitThreadTLS
+ 0001:00000180       InitProcessTLS
+ 0001:000001AC       ExitThreadTLS
+ 0001:000001D4       ExitProcessTLS
+ 0001:000001F8       InitializeModule
+ 0001:00000204       UninitializeModule
+ 0001:00000228       @InitPkg
+ 0001:0000028C       @PackageLoad
+ 0001:00000298       @PackageUnload
+ 0001:000002A4       Finalization
+ 0001:000002D4       SysInit
+ 0001:00000424       Finalization
+ 0001:00000454       Messages
+ 0001:0000045C       Finalization
+ 0001:0000048C       Windows
+ 0001:00000584       Finalization
+ 0001:000005B4       CommCtrl
+ 0001:0000060C       Finalization
+ 0001:0000063C       Imm
+ 0001:00000684       Finalization
+ 0001:000006B4       ShlObj
+ 0001:000006BC       Finalization
+ 0001:000006EC       UrlMon
+ 0001:000006F4       Finalization
+ 0001:00000724       WinInet
+ 0001:0000072C       Finalization
+ 0001:0000075C       RegStr
+ 0001:00000764       Finalization
+ 0001:00000794       ShellAPI
+ 0001:000007AC       Finalization
+ 0001:000007DC       WinSpool
+ 0001:000007F4       Finalization
+ 0001:00000824       CommDlg
+ 0001:0000082C       Finalization
+ 0001:0000085C       Dlgs
+ 0001:0000099C       Finalization
+ 0001:000009CC       RichEdit
+ 0001:00000E44       TcxPCStyleProperty.GetAttributes
+ 0001:00000E50       TcxPCStyleProperty.GetValue
+ 0001:00000EAC       TcxPCStyleProperty.GetValues
+ 0001:00000F34       TcxPCStyleProperty.OutError
+ 0001:00000FE4       TcxPCStyleProperty.SetValue
+ 0001:000010C8       TcxTabControlComponentEditor.GetVerb
+ 0001:000010E0       TcxTabControlComponentEditor.GetVerbCount
+ 0001:000010E8       TcxPageControlActivePageProperty.GetAttributes
+ 0001:000010F4       TcxPageControlActivePageProperty.GetValues
+ 0001:00001170       TcxPageControlComponentEditor.AddPage
+ 0001:000012A4       TcxPageControlComponentEditor.Edit
+ 0001:000012A8       TcxPageControlComponentEditor.ExecuteVerb
+ 0001:0000134C       TcxPageControlComponentEditor.GetPageControl
+ 0001:00001374       TcxPageControlComponentEditor.GetVerb
+ 0001:0000138C       TcxPageControlComponentEditor.GetVerbCount
+ 0001:00001394       TcxPageControlComponentEditor.NextPage
+ 0001:00001420       TcxPageControlComponentEditor.PrepareItem
+ 0001:00001480       Register
+ 0001:00001550       Finalization
+ 0001:000015AC       cxPCReg
+ 0001:00001824       @GetPackageInfoTable
+ 0001:0000182C       @PackageLoad
+ 0001:00001838       @PackageUnload
+ 0001:00001844       dclcxPageControlVCLD6
+ 0002:00000000       Module
+ 0002:00000018       TlsProc
+ 0002:00000028       cxTabControlComponentEditorVerbA
+ 0002:00000030       cxPageControlComponentEditorVerbA
+ 0002:00001000       ModuleIsLib
+ 0002:00001001       ModuleIsPackage
+ 0002:00001004       TlsIndex
+ 0002:0000100C       HInstance
+ 0002:00001010       .1
+ 0002:00001014       tlsBuffer
+ 0002:00001018       .1
+ 0002:0000101C       .3
+ 0002:00001020       .1
+ 0002:00001024       .1
+ 0002:00001028       .1
+ 0002:0000102C       .1
+ 0002:00001030       .1
+ 0002:00001034       .1
+ 0002:00001038       .1
+ 0002:0000103C       .3
+ 0002:00001040       .1
+ 0002:00001044       .1
+ 0002:00001048       .1
+ 0002:0000104C       .1
+
+
+Bound resource files
+
+dclcxPageControlVCLD6.res
+cxPCReg.dcr
+dclcxPageControlVCLD6.drf
+
+
+Program entry point at 0001:00001844

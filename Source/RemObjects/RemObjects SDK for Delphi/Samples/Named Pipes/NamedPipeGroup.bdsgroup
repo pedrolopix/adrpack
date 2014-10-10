@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+  <PersonalityInfo>
+    <Option>
+      <Option Name="Personality">Default.Personality</Option>
+      <Option Name="ProjectType"></Option>
+      <Option Name="Version">1.0</Option>
+      <Option Name="GUID">{C6608595-D771-4271-B8AC-4D3056ECEDFD}</Option>
+    </Option>
+  </PersonalityInfo>
+  <Default.Personality>
+    
+    <Projects>
+      <Projects Name="NamedPipeServer.exe">NamedPipeServer.bdsproj</Projects>
+      <Projects Name="NamedPipeClient.exe">NamedPipeClient.bdsproj</Projects>
+      <Projects Name="Targets">NamedPipeServer.exe NamedPipeClient.exe</Projects>
+    </Projects>
+    <Dependencies/>
+  </Default.Personality>
+</BorlandProject>

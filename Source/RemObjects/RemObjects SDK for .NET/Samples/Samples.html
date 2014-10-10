@@ -1,0 +1,432 @@
+<html>
+	<head>
+		<link rel="stylesheet" type="text/css" href="styles.css">
+	</head>
+	<body>
+		<img src="..\ro.png" alt="" align="right">
+
+<!-------------------------------------------------------------------------->
+<h2 class="h1">
+  RemObjects SDK Samples for .NET
+</h2>
+
+<p>
+    Please keep the following things in mind when working with the samples:</p>
+        <ul>
+            <li>All samples shipped were created using <strong>Visual Studio 2003,</strong> which
+                also allows them to be used with <strong>Visual Studio 2005</strong>.</li>
+            <li>
+    To help you find the sample you need and also to provide a suggested start order,
+    the samples are listed in one or more categories followed by the actual sample descriptions
+    in alphabetical order. </li>
+            <li>There is an html file provided in the top level folder of each sample. These files
+                contain useful notes and we recommend that you read the appropriate file before
+                running a sample. </li>
+            <li>There may be samples shipped that are not listed below. Samples are
+            not added to the list until they have passed our final quality inspection. This
+            doesn't mean they are faulty, only that they are still pending final inspection. </li>
+        </ul>
+        <h2 class="h1">
+            <span style="font-size: 14pt">
+            Getting Started</span></h2>
+        <p>
+            Most of the samples provide a project group containing server and client projects.
+            The standard procedure for testing these is as follows:
+        </p>
+        <ul>
+            <li>Build the solution. </li>
+            <li>Run the server (<strong>F5 </strong>or via its context menu in the Soluton Explorer:
+                <strong>Debug | Start New Instance</strong>).&nbsp;</li><li>Examine the server window. Some samples require that you activate one or more channels.
+            </li>
+            <li>Run the client (via its context menu in the Soluton Explorer: <strong>Debug | Start
+                New Instance</strong>).&nbsp;</li></ul>
+        <p>
+            Having tested the sample, next examine the services provided. Do this by examining
+            the RODL via the <b>Service Builder</b> tool provided:
+        </p>
+        <ul>
+            <li>Open the <strong>Service Builder </strong>(double-click on the <strong>RODL</strong>
+                file in the <strong>Solution Explorer</strong>). </li>
+        </ul>
+        <!==========================================================================><h2
+            class="h1">
+            <span style="font-size: 14pt">
+            Sample Categories</span></h2>
+        <ul>
+            <li>Some samples are shown below in more than one category. </li>
+        </ul>
+            <table border="1" cellpadding="5" cellspacing="0" style="width: 100%">
+                <tbody>
+                    <tr>
+                        <th style="width: 50%">
+                            <p>
+                                Category
+                            </p>
+                        </th>
+                        <th style="width: 50%">
+                            <p>
+                                Samples
+                            </p>
+                        </th>
+                    </tr>
+                    <tr>
+                        <td>
+                            Introduction</td>
+                        <td>
+                                 Basic<br />
+                                ADO.NET
+                            <br />
+                                ClientEvents
+                            <br />
+                            MegaDemo<br />
+                            Sessions</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td>
+                            Channels</td>
+                        <td>
+                            ClientEvents<br />
+                            LocalChannel<br />
+                            MegaDemo<br />
+                            SuperTcpChannel Chat</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td>
+                            Integration</td>
+                        <td>
+                            ADO.NET<br />
+                            ASP.NET 1.1<br />
+                            ASP.NET 2.0<br />
+                            DataSnap
+                            <br />
+                            MegaDemo</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td>
+                            Intermediate</td>
+                        <td>
+                            Chat
+                            <br />
+                            File Transfer
+                            <br />
+                            LocalChannel<br />
+                            Moduler Server<br />
+                            Rodl</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td>
+                            Architecture</td>
+                        <td>
+                            LocalChannel<br />
+                            Session Types<br />
+                            Rodl</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td>
+                            Advanced</td>
+                        <td>
+                            Session Types<br />
+                            SuperTcpChannel Chat<br />
+                            Threads</td>
+                    </tr>
+                </tbody>
+            </table>
+            <!==========================================================================><h2 class="h1">
+            <span style="font-size: 14pt">
+            Sample Descriptions</span></h2>
+        <ul>
+        <li>
+            Some samples are provided for more than one language. </li>
+            <li>The versions below relate to
+            the folders under the ..\Samples folder.&nbsp; </li>
+        </ul>
+            <table border="2" cellpadding="8" cellspacing="0" style="width: 100%">
+                <tbody>
+                    <tr>
+                        <th style="width: 150px">
+                            Name</th>
+                        <th style="width: 86px">
+                            Versions</th>
+                        <th style="width: 15%">
+                            Category</th>
+                        <th>
+                            Description</th>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px; height: 60px;">
+                            ADO.NET</td>
+                        <td style="width: 86px; height: 60px;">
+                            C#</td>
+                        <td style="height: 60px">
+                            Introduction<br />
+                            Integration</td>
+                        <td style="height: 60px">
+  This sample shows how to build a simple multi-tier database application using the
+  RemObjects SDK as transport and the standard ADO.NET classes to handle the data access.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            ASP.NET 1.1</td>
+                        <td style="width: 86px">
+                            C#, Chrome</td>
+                        <td>
+                            Integration</td>
+                        <td>
+                            The sample shows how to create an ASP.NET 1.1 based RemObjects SDK webservice.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            ASP.NET 2.0</td>
+                        <td style="width: 86px">
+                            C#, Chrome</td>
+                        <td>
+                            Integration</td>
+                        <td>
+                            The sample shows how to create an ASP.NET 2.0 based RemObjects SDK webservice.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            Basic</td>
+                        <td style="width: 86px">
+                            C#, VB</td>
+                        <td>
+                            Introduction</td>
+                        <td>
+                            The sample shows how to create a server that exposes a service with three simple
+                            operations
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px; height: 18px">
+                            Chat</td>
+                        <td style="width: 86px; height: 18px">
+                            C#, Chrome, VB</td>
+                        <td style="height: 18px">
+                            Intermediate</td>
+                        <td style="height: 18px">
+  This sample shows how to use the new Event Sink feature of RemObjects SDK for .NET to implement callback events that wll be sent from the server to the client.<br />
+  The sample includes a client for the standard (desktop) framework and a client application for the Compact Framework (Pocket PC).
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            ClientEvents</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Introduction<br />
+                            Channels</td>
+                        <td>
+                            The sample shows how easy it is to use different channels (<b>HTTP</b>, <b>TCP</b>,
+                            <b>WinInet</b>).<br />
+                            Also, many channel events are shown (<b>OnTransferProgress</b>, <b>OnTransferBegin</b>,
+                            <b>OnTransferEnd</b> etc.). Event calls are logged and a progress bar is displayed
+                            while a stream of data is being transmitted.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            DataSnap
+                        </td>
+                        <td style="width: 86px">
+                            Delphi</td>
+                        <td>
+                            Integration</td>
+                        <td>
+  This sample illustrates how to use the DataSnap Integration Pack to build .NET clients
+  that talk to a Win32 DataSnap server using the RemObjects SDK. The sample runs against
+  the DataSnap Server sample provided with the RemObjects SDK 4.0 for Delphi (or version
+                            3.0).
+<ul>
+  <li>Requires Borland Delphi 2005 or Delphi 2006 for the client application.</li>
+  <li>Requires Borland Delphi 6, 7, 2005 or 2006 and the <i>RemObjects SDK for Delphi</i> to
+  build the server application. (Unfortunately, Borland does not support DataSnap
+  servers to be built in .NET)</li></ul>
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px; height: 18px">
+                            File Transfer</td>
+                        <td style="width: 86px; height: 18px">
+                            C#, Chrome, VB</td>
+                        <td style="height: 18px">
+                            Intermediate</td>
+                        <td style="height: 18px">
+  This sample shows how to do simple file transfers between RemObjects SDK Servers
+  and Clients. It shows how to copy file(s) by using the <b>StreamHelpers</b> class.
+                            The text of a file retrieved by the client is displayed in a message window.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            LocalChannel</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Architecture<br />
+                            Channels<br />
+                            Intermediate</td>
+                        <td>
+                            The Local channel provides RemObjects SDK based communication within a single application.
+                            This enables you to reuse your client and server in a monolithic application, or
+                            to build single tier applications that can later be scaled out easily by changing
+                            channel types.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px; height: 18px">
+                            MegaDemo</td>
+                        <td style="width: 86px; height: 18px">
+                            C#</td>
+                        <td style="height: 18px">
+                            Introduction<br />
+                            Channels<br />
+                            Integration</td>
+                        <td style="height: 18px">
+  This sample shows a variety of different method calls and types that can be used
+  with RemObjects SDK. The sample uses the same service definition as the MegaDemo
+  included with the RemObjects SDK for Delphi and you can run the .NET client against
+  the Delphi server or vice versa.<br />
+  <b>Note:</b> this sample includes a version of the client application for the CF
+  framework, to be run on Pocket PCs (although the same principles would apply for Smart Phones
+  or other platforms supported by the CF). To build this client, use the MegaDemo_CF
+  solution file.
+                            <br />
+  Because of the way that Visual Studio handles Compact Framework projects, you will need to add references 
+  manually to the three RemObjects SDK CF assemblies (which can be found
+  in the install's \Bin\CF folder) to the project when first started.
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px; height: 18px">
+                            Moduler Server</td>
+                        <td style="width: 86px; height: 18px">
+                            C#</td>
+                        <td style="height: 18px">
+                            Intermediate</td>
+                        <td style="height: 18px">
+                            This example shows how we can distribute RO services in different dlls and then
+                            load them manually.</td>
+                    </tr>
+                    <tr>
+                        <td style="width: 150px">
+                            Rodl</td>
+                        <td style="width: 86px">
+                            C#, Chrome, RODL</td>
+                        <td>
+                            Architecture<br />
+                            Intermediate</td>
+                        <td>
+  This sample illustrates how to use the RodlLibrary classes to load and browse RODL
+  files at runtime. It also shows how to use the CodeGen classes to generate code
+  from a loaded RODL in any language for which a CodeDom provider is available.
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            Session Types</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Architecture<br />
+                            Advanced<br />
+                        </td>
+                        <td>
+                            This example shows the use of different types of session manager:<br />
+                            <b></b>
+                            <ul>
+                                <li><b>MemorySessionManager</b></li>
+                                <li><b></b><b>MasterServerSessionManager</b> </li>
+                                <li><b>Writing a custom SessionManager</b> </li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="width: 150px">
+                            Sessions</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Introduction</td>
+                        <td>
+  This sample illustrates the session management capabilities of RemObjects SDK.
+                            <br />
+                            Session variables are uploaded to the server and then retrieved.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            SuperTcpChannel Chat</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Advanced<br />
+                            Channels</td>
+                        <td>
+                            This sample shows how the super channel can be used to create a chat application.
+                            The SuperTCP channel provides a flexible communication channel that uses persistent
+                            connections to enable true asynchronous calls and server callbacks.
+                        </td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <tr>
+                        <td style="width: 150px">
+                            Threads</td>
+                        <td style="width: 86px">
+                            C#</td>
+                        <td>
+                            Advanced</td>
+                        <td>
+  This sample shows concurrent access to a server by spawning multiple threads that will execute
+  simultaneous requests to the server.</td>
+                    </tr>
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                    <!---------------------------------------------->
+                </tbody>
+            </table>
+            <br />
+            <span style="font-size: 14pt"></span>
+        <h2>
+            <span style="font-size: 14pt"><strong>Support</strong></span></h2>
+        <p>
+            If you encounter any problems or have questions regarding the samples, please feel
+            free to ask on our newsgroup at <a href="news://news.remobjects.com/remobjects.public.sdk.net">
+                news://news.remobjects.com/remobjects.public.sdk.net</a>.
+        </p>
+        <p>
+            Thank you very much,<br />
+            Your RemObjects Team<br />
+            <a href="http://www.remobjects.com">http://www.remobjects.com</a>
+        </p>
+        <p>
+            &nbsp;</p>
+
+<p class="h2">
+    &nbsp;</p>
+
+<p>&nbsp;</p>
+</body>
+</html>
