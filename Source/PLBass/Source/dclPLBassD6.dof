@@ -42,13 +42,13 @@ ImageBase=4194304
 ExeDescription=lpspft - Audio bass
 [Directories]
 OutputDir=..\bin\debug
-UnitOutputDir=E:\Develop\PacksPL\LibD6
-PackageDLLOutputDir=E:\Develop\PacksPL\LibD6
-PackageDCPOutputDir=E:\Develop\PacksPL\LibD6
+UnitOutputDir=C:\Develop\PacksPL\LibD6
+PackageDLLOutputDir=C:\Develop\PacksPL\LibD6
+PackageDCPOutputDir=C:\Develop\PacksPL\LibD6
 SearchPath=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;E:\Develop\PacksPL\LibD6;..\Gestao\Utils
 Packages=VCLX30;VCL30;VCLDB30;VCLDBX30;VCLSMP30;PVCOMMON;BtvDirect;BtvDirect_ip;QRPT30;Vcl50;PL_LIB50;Vclx50;mmtools_d5;vcl;vclx;visualclx
 Conditionals=
-DebugSourceDirs=E:\Develop\PacksPL\LibD6
+DebugSourceDirs=C:\Develop\PacksPL\LibD6
 UsePackages=0
 [Parameters]
 RunParams=
@@ -84,12 +84,10 @@ LegalTrademarks=
 OriginalFilename=
 ProductName=
 ProductVersion=4.5.15.82
-[Excluded Packages]
-c:\borland\delphi6\Projects\Bpl\RemObjects_BPDX_D6.bpl=RemObjects SDK - BPDX Library
-e:\Develop\PacksPL\LibD6\RemObjects_DataSnap_D6.bpl=RemObjects SDK - DataSnap Integration Pack
 [HistoryLists\hlDebugSourcePath]
-Count=1
-Item0=E:\Develop\PacksPL\LibD6
+Count=2
+Item0=C:\Develop\PacksPL\LibD6
+Item1=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
@@ -97,11 +95,14 @@ Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 Count=1
 Item0=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;E:\Develop\PacksPL\LibD6;..\Gestao\Utils
 [HistoryLists\hlUnitOutputDirectory]
-Count=1
-Item0=E:\Develop\PacksPL\LibD6
+Count=2
+Item0=C:\Develop\PacksPL\LibD6
+Item1=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlBPLOutput]
-Count=1
-Item0=E:\Develop\PacksPL\LibD6
+Count=2
+Item0=C:\Develop\PacksPL\LibD6
+Item1=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlDCPOutput]
-Count=1
-Item0=E:\Develop\PacksPL\LibD6
+Count=2
+Item0=C:\Develop\PacksPL\LibD6
+Item1=E:\Develop\PacksPL\LibD6

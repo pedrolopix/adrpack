@@ -423,7 +423,7 @@ var
 
 begin
    Result := nil;
-   fh := OpenFile(szFile, ofs, OF_READ);
+   fh := OpenFile(PAnsiChar(szFile), ofs, OF_READ);
 
    if (fh = HFILE_ERROR) then
    begin
@@ -1198,7 +1198,7 @@ begin
       goto ERROR_SAVE;
 
    { write the data chunk }
-   if (mmioWrite(hmio, PChar(pLogPal), iSize) <> iSize) then
+   if (mmioWrite(hmio, PAnsiChar(pLogPal), iSize) <> iSize) then
       goto ERROR_SAVE;
 
    { Ascend from the data chunk which will correct the length }
@@ -1215,3 +1215,4 @@ ERROR_SAVE:
 end;
 
 end.
+

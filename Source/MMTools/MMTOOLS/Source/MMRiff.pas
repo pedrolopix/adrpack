@@ -260,7 +260,7 @@ function RiffCopyChunk(hmmioSrc, hmmioDst: THMMIO; lpck: PMMCKINFO): Boolean;
 Label rscc_Error;
 var
    ck: TMMCKINFO;
-   pBuf: PChar;
+   pBuf: PAnsiChar;
 
 begin
      Result := False;
@@ -296,7 +296,7 @@ Label
    rscl_Error;
 Var
    ck: TMMCKINFO;
-   pBuf: PChar;
+   pBuf: PAnsiChar;
    dwCopySize: Longint;
 
 begin
@@ -374,7 +374,7 @@ begin
         lpInfo^.lpChunk := GlobalAllocPtr(GHND,dwInfoSize);
         if (lpInfo^.lpChunk <> NIL) then
         begin
-           if mmioRead(hmmio, PChar(lpInfo^.lpChunk), dwInfoSize) <> dwInfoSize then
+           if mmioRead(hmmio, PAnsiChar(lpInfo^.lpChunk), dwInfoSize) <> dwInfoSize then
               Result := RIFFERR_FILEERROR
            else
               Result := RiffParseINFO(lpInfo);
@@ -389,7 +389,7 @@ Var
    ck: TMMCKINFO;
    ckInfo: TMMCKINFO;
    pi: PInfoData;
-   lpstr: PChar;
+   lpstr: PAnsiChar;
    fList: Boolean;
 
 begin

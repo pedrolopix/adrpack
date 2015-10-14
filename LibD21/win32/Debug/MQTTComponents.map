@@ -1,0 +1,1988 @@
+
+ Start         Length     Name                   Class
+ 0001:00401000 0000FDF0H .text                   CODE
+ 0002:00411000 00000398H .itext                  ICODE
+ 0003:00412000 000000F4H .data                   DATA
+ 0004:00413000 0000002CH .bss                    BSS
+ 0005:00000000 00000000H .tls                    TLS
+ 0006:00400000 00000000H .pdata                  PDATA
+
+
+Detailed map of segments
+
+ 0001:00000000 000001C0 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:000001C0 000007D0 C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000990 000000A0 C=CODE     S=.text    G=(none)   M=Winapi.Windows ACBP=A9
+ 0001:00000A30 00000008 C=CODE     S=.text    G=(none)   M=System.Internal.ExcUtils ACBP=A9
+ 0001:00000A38 00000058 C=CODE     S=.text    G=(none)   M=System.SysUtils ACBP=A9
+ 0001:00000A90 00000008 C=CODE     S=.text    G=(none)   M=System.VarUtils ACBP=A9
+ 0001:00000A98 00000008 C=CODE     S=.text    G=(none)   M=System.Variants ACBP=A9
+ 0001:00000AA0 00000008 C=CODE     S=.text    G=(none)   M=System.AnsiStrings ACBP=A9
+ 0001:00000AA8 00000008 C=CODE     S=.text    G=(none)   M=System.Math ACBP=A9
+ 0001:00000AB0 00000010 C=CODE     S=.text    G=(none)   M=System.Generics.Defaults ACBP=A9
+ 0001:00000AC0 00000008 C=CODE     S=.text    G=(none)   M=System.Rtti ACBP=A9
+ 0001:00000AC8 00000008 C=CODE     S=.text    G=(none)   M=System.TypInfo ACBP=A9
+ 0001:00000AD0 00000120 C=CODE     S=.text    G=(none)   M=System.Classes ACBP=A9
+ 0001:00000BF0 000045B4 C=CODE     S=.text    G=(none)   M=uMQTT    ACBP=A9
+ 0001:000051A4 00000008 C=CODE     S=.text    G=(none)   M=System.Actions ACBP=A9
+ 0001:000051AC 00000008 C=CODE     S=.text    G=(none)   M=System.TimeSpan ACBP=A9
+ 0001:000051B4 00000010 C=CODE     S=.text    G=(none)   M=System.DateUtils ACBP=A9
+ 0001:000051C4 00000010 C=CODE     S=.text    G=(none)   M=System.IOUtils ACBP=A9
+ 0001:000051D4 00000008 C=CODE     S=.text    G=(none)   M=System.IniFiles ACBP=A9
+ 0001:000051DC 00000008 C=CODE     S=.text    G=(none)   M=System.Win.Registry ACBP=A9
+ 0001:000051E4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Graphics ACBP=A9
+ 0001:000051EC 00000008 C=CODE     S=.text    G=(none)   M=System.SyncObjs ACBP=A9
+ 0001:000051F4 00000008 C=CODE     S=.text    G=(none)   M=Winapi.UxTheme ACBP=A9
+ 0001:000051FC 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ActnList ACBP=A9
+ 0001:00005204 00000008 C=CODE     S=.text    G=(none)   M=Vcl.GraphUtil ACBP=A9
+ 0001:0000520C 00000010 C=CODE     S=.text    G=(none)   M=System.Win.ComObj ACBP=A9
+ 0001:0000521C 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Controls ACBP=A9
+ 0001:00005224 00000090 C=CODE     S=.text    G=(none)   M=Vcl.StdCtrls ACBP=A9
+ 0001:000052B4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Printers ACBP=A9
+ 0001:000052BC 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Clipbrd ACBP=A9
+ 0001:000052C4 000000C8 C=CODE     S=.text    G=(none)   M=Vcl.ComCtrls ACBP=A9
+ 0001:0000538C 00000008 C=CODE     S=.text    G=(none)   M=System.HelpIntfs ACBP=A9
+ 0001:00005394 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Dialogs ACBP=A9
+ 0001:0000539C 00000028 C=CODE     S=.text    G=(none)   M=Vcl.ExtCtrls ACBP=A9
+ 0001:000053C4 00000010 C=CODE     S=.text    G=(none)   M=Vcl.Themes ACBP=A9
+ 0001:000053D4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Menus ACBP=A9
+ 0001:000053DC 00000008 C=CODE     S=.text    G=(none)   M=Winapi.FlatSB ACBP=A9
+ 0001:000053E4 00000020 C=CODE     S=.text    G=(none)   M=Vcl.Forms ACBP=A9
+ 0001:00005404 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsThreadTimer ACBP=A9
+ 0001:0000540C 00000088 C=CODE     S=.text    G=(none)   M=OverbyteIcsWndControl ACBP=A9
+ 0001:00005494 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWinsock ACBP=A9
+ 0001:0000549C 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsSSLEAY ACBP=A9
+ 0001:000054A4 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsLIBEAY ACBP=A9
+ 0001:000054AC 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsLogger ACBP=A9
+ 0001:000054B4 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsCharsetUtils ACBP=A9
+ 0001:000054BC 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsMimeUtils ACBP=A9
+ 0001:000054C4 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsDigestAuth ACBP=A9
+ 0001:000054CC 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSockBuf ACBP=A9
+ 0001:000054D4 00000378 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSocket ACBP=A9
+ 0001:0000584C 00000038 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSocketS ACBP=A9
+ 0001:00005884 00009EA0 C=CODE     S=.text    G=(none)   M=uMQTTComps ACBP=A9
+ 0001:0000F724 000006CC C=CODE     S=.text    G=(none)   M=.MQTTComponents ACBP=A9
+ 0002:00000000 00000008 C=ICODE    S=.itext   G=(none)   M=System   ACBP=A9
+ 0002:00000008 00000008 C=ICODE    S=.itext   G=(none)   M=SysInit  ACBP=A9
+ 0002:00000010 00000018 C=ICODE    S=.itext   G=(none)   M=Winapi.Windows ACBP=A9
+ 0002:00000028 00000008 C=ICODE    S=.itext   G=(none)   M=System.Internal.ExcUtils ACBP=A9
+ 0002:00000030 00000028 C=ICODE    S=.itext   G=(none)   M=System.SysUtils ACBP=A9
+ 0002:00000058 00000008 C=ICODE    S=.itext   G=(none)   M=System.VarUtils ACBP=A9
+ 0002:00000060 00000008 C=ICODE    S=.itext   G=(none)   M=System.Variants ACBP=A9
+ 0002:00000068 00000008 C=ICODE    S=.itext   G=(none)   M=System.AnsiStrings ACBP=A9
+ 0002:00000070 00000008 C=ICODE    S=.itext   G=(none)   M=System.Math ACBP=A9
+ 0002:00000078 00000010 C=ICODE    S=.itext   G=(none)   M=System.Generics.Defaults ACBP=A9
+ 0002:00000088 00000008 C=ICODE    S=.itext   G=(none)   M=System.Rtti ACBP=A9
+ 0002:00000090 00000008 C=ICODE    S=.itext   G=(none)   M=System.TypInfo ACBP=A9
+ 0002:00000098 00000030 C=ICODE    S=.itext   G=(none)   M=System.Classes ACBP=A9
+ 0002:000000C8 00000008 C=ICODE    S=.itext   G=(none)   M=uMQTT    ACBP=A9
+ 0002:000000D0 00000008 C=ICODE    S=.itext   G=(none)   M=System.Actions ACBP=A9
+ 0002:000000D8 00000008 C=ICODE    S=.itext   G=(none)   M=System.TimeSpan ACBP=A9
+ 0002:000000E0 00000010 C=ICODE    S=.itext   G=(none)   M=System.DateUtils ACBP=A9
+ 0002:000000F0 00000010 C=ICODE    S=.itext   G=(none)   M=System.IOUtils ACBP=A9
+ 0002:00000100 00000008 C=ICODE    S=.itext   G=(none)   M=System.Win.Registry ACBP=A9
+ 0002:00000108 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Graphics ACBP=A9
+ 0002:00000110 00000008 C=ICODE    S=.itext   G=(none)   M=System.SyncObjs ACBP=A9
+ 0002:00000118 00000008 C=ICODE    S=.itext   G=(none)   M=Winapi.UxTheme ACBP=A9
+ 0002:00000120 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ActnList ACBP=A9
+ 0002:00000128 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.GraphUtil ACBP=A9
+ 0002:00000130 00000010 C=ICODE    S=.itext   G=(none)   M=System.Win.ComObj ACBP=A9
+ 0002:00000140 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Controls ACBP=A9
+ 0002:00000148 00000090 C=ICODE    S=.itext   G=(none)   M=Vcl.StdCtrls ACBP=A9
+ 0002:000001D8 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Printers ACBP=A9
+ 0002:000001E0 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Clipbrd ACBP=A9
+ 0002:000001E8 000000C8 C=ICODE    S=.itext   G=(none)   M=Vcl.ComCtrls ACBP=A9
+ 0002:000002B0 00000008 C=ICODE    S=.itext   G=(none)   M=System.HelpIntfs ACBP=A9
+ 0002:000002B8 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Dialogs ACBP=A9
+ 0002:000002C0 00000028 C=ICODE    S=.itext   G=(none)   M=Vcl.ExtCtrls ACBP=A9
+ 0002:000002E8 00000010 C=ICODE    S=.itext   G=(none)   M=Vcl.Themes ACBP=A9
+ 0002:000002F8 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Menus ACBP=A9
+ 0002:00000300 00000008 C=ICODE    S=.itext   G=(none)   M=Winapi.FlatSB ACBP=A9
+ 0002:00000308 00000020 C=ICODE    S=.itext   G=(none)   M=Vcl.Forms ACBP=A9
+ 0002:00000328 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsThreadTimer ACBP=A9
+ 0002:00000330 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWndControl ACBP=A9
+ 0002:00000338 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWinsock ACBP=A9
+ 0002:00000340 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsSSLEAY ACBP=A9
+ 0002:00000348 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsLIBEAY ACBP=A9
+ 0002:00000350 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsLogger ACBP=A9
+ 0002:00000358 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsCharsetUtils ACBP=A9
+ 0002:00000360 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsMimeUtils ACBP=A9
+ 0002:00000368 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsDigestAuth ACBP=A9
+ 0002:00000370 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSockBuf ACBP=A9
+ 0002:00000378 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSocket ACBP=A9
+ 0002:00000380 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSocketS ACBP=A9
+ 0002:00000388 00000008 C=ICODE    S=.itext   G=(none)   M=uMQTTComps ACBP=A9
+ 0002:00000390 00000008 C=ICODE    S=.itext   G=(none)   M=.MQTTComponents ACBP=A9
+ 0003:00000000 00000088 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0003:00000088 0000000C C=DATA     S=.data    G=DGROUP   M=Winapi.Windows ACBP=A9
+ 0003:00000094 00000058 C=DATA     S=.data    G=DGROUP   M=uMQTT    ACBP=A9
+ 0004:00000000 0000001C C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0004:0000001C 00000008 C=BSS      S=.bss     G=DGROUP   M=Winapi.Windows ACBP=A9
+ 0004:00000024 00000004 C=BSS      S=.bss     G=DGROUP   M=uMQTT    ACBP=A9
+ 0004:00000028 00000004 C=BSS      S=.bss     G=DGROUP   M=uMQTTComps ACBP=A9
+
+
+  Address             Publics by Name
+
+ 0002:00000390       .MQTTComponents..MQTTComponents
+ 0001:0000FDD0       .MQTTComponents.@GetPackageInfoTable
+ 0001:0000FDD8       .MQTTComponents.@PackageLoad
+ 0001:0000FDE4       .MQTTComponents.@PackageUnload
+ 0001:000054B4       OverbyteIcsCharsetUtils.Finalization
+ 0002:00000358       OverbyteIcsCharsetUtils.OverbyteIcsCharsetUtils
+ 0001:000054C4       OverbyteIcsDigestAuth.Finalization
+ 0002:00000368       OverbyteIcsDigestAuth.OverbyteIcsDigestAuth
+ 0001:000054A4       OverbyteIcsLIBEAY.Finalization
+ 0002:00000348       OverbyteIcsLIBEAY.OverbyteIcsLIBEAY
+ 0001:000054AC       OverbyteIcsLogger.Finalization
+ 0002:00000350       OverbyteIcsLogger.OverbyteIcsLogger
+ 0001:000054BC       OverbyteIcsMimeUtils.Finalization
+ 0002:00000360       OverbyteIcsMimeUtils.OverbyteIcsMimeUtils
+ 0001:0000549C       OverbyteIcsSSLEAY.Finalization
+ 0002:00000340       OverbyteIcsSSLEAY.OverbyteIcsSSLEAY
+ 0001:00005404       OverbyteIcsThreadTimer.Finalization
+ 0002:00000328       OverbyteIcsThreadTimer.OverbyteIcsThreadTimer
+ 0001:00005494       OverbyteIcsWinsock.Finalization
+ 0002:00000338       OverbyteIcsWinsock.OverbyteIcsWinsock
+ 0001:0000548C       OverbyteIcsWndControl.Finalization
+ 0002:00000330       OverbyteIcsWndControl.OverbyteIcsWndControl
+ 0001:0000540C       OverbyteIcsWndControl.TIcsWndControl.AllocateHWnd
+ 0001:00005414       OverbyteIcsWndControl.TIcsWndControl.DeallocateHWnd
+ 0001:0000543C       OverbyteIcsWndControl.TIcsWndControl.Dispose
+ 0001:00005444       OverbyteIcsWndControl.TIcsWndControl.GetTerminated
+ 0001:0000544C       OverbyteIcsWndControl.TIcsWndControl.HandleBackGroundException
+ 0001:0000541C       OverbyteIcsWndControl.TIcsWndControl.MessageLoop
+ 0001:00005434       OverbyteIcsWndControl.TIcsWndControl.MessagePump
+ 0001:00005424       OverbyteIcsWndControl.TIcsWndControl.ProcessMessage
+ 0001:0000542C       OverbyteIcsWndControl.TIcsWndControl.ProcessMessages
+ 0001:0000545C       OverbyteIcsWndControl.TIcsWndControl.Release
+ 0001:00005464       OverbyteIcsWndControl.TIcsWndControl.SetMultiThreaded
+ 0001:0000546C       OverbyteIcsWndControl.TIcsWndControl.SetOnBgException
+ 0001:00005474       OverbyteIcsWndControl.TIcsWndControl.SetOnMessagePump
+ 0001:0000547C       OverbyteIcsWndControl.TIcsWndControl.SetTerminated
+ 0001:00005454       OverbyteIcsWndControl.TIcsWndControl.TriggerBgException
+ 0001:00005484       OverbyteIcsWndControl.TIcsWndControl.WMRelease
+ 0001:000054CC       OverbyteIcsWSockBuf.Finalization
+ 0002:00000370       OverbyteIcsWSockBuf.OverbyteIcsWSockBuf
+ 0001:00005844       OverbyteIcsWSocket.Finalization
+ 0002:00000378       OverbyteIcsWSocket.OverbyteIcsWSocket
+ 0001:0000583C       OverbyteIcsWSocket.TCustomHttpTunnelWSocket.RaiseException
+ 0001:000056C4       OverbyteIcsWSocket.TCustomLineWSocket.Destroy
+ 0001:000056FC       OverbyteIcsWSocket.TCustomLineWSocket.DoRecv
+ 0001:00005704       OverbyteIcsWSocket.TCustomLineWSocket.EditLine
+ 0001:000056F4       OverbyteIcsWSocket.TCustomLineWSocket.GetRcvdCount
+ 0001:0000571C       OverbyteIcsWSocket.TCustomLineWSocket.InternalAbort
+ 0001:000056EC       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056DC       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056E4       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056D4       OverbyteIcsWSocket.TCustomLineWSocket.SetLineMode
+ 0001:00005714       OverbyteIcsWSocket.TCustomLineWSocket.TriggerDataAvailable
+ 0001:0000570C       OverbyteIcsWSocket.TCustomLineWSocket.TriggerLineLimitExceeded
+ 0001:000056CC       OverbyteIcsWSocket.TCustomLineWSocket.WndProc
+ 0001:000056A4       OverbyteIcsWSocket.TCustomSocksWSocket.SetSocksPort
+ 0001:000056AC       OverbyteIcsWSocket.TCustomSocksWSocket.SetSocksServer
+ 0001:000056B4       OverbyteIcsWSocket.TCustomSocksWSocket.TriggerSocksConnected
+ 0001:000056BC       OverbyteIcsWSocket.TCustomSocksWSocket.TriggerSocksError
+ 0001:0000577C       OverbyteIcsWSocket.TCustomSslWSocket.Accept
+ 0001:0000582C       OverbyteIcsWSocket.TCustomSslWSocket.AllocateMsgHandlers
+ 0001:000057DC       OverbyteIcsWSocket.TCustomSslWSocket.AssignDefaultValue
+ 0001:000057AC       OverbyteIcsWSocket.TCustomSslWSocket.Close
+ 0001:00005784       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_ACCEPT
+ 0001:0000578C       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_CLOSE
+ 0001:00005794       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_CONNECT
+ 0001:0000579C       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_READ
+ 0001:000057A4       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_WRITE
+ 0001:00005834       OverbyteIcsWSocket.TCustomSslWSocket.FreeMsgHandlers
+ 0001:000057C4       OverbyteIcsWSocket.TCustomSslWSocket.InternalClose
+ 0001:000057CC       OverbyteIcsWSocket.TCustomSslWSocket.Listen
+ 0001:00005824       OverbyteIcsWSocket.TCustomSslWSocket.MsgHandlersCount
+ 0001:000057FC       OverbyteIcsWSocket.TCustomSslWSocket.Notification
+ 0001:0000581C       OverbyteIcsWSocket.TCustomSslWSocket.PutDataInSendBuffer
+ 0001:000057EC       OverbyteIcsWSocket.TCustomSslWSocket.RaiseLastOpenSslError
+ 0001:000057E4       OverbyteIcsWSocket.TCustomSslWSocket.Resume
+ 0001:000057B4       OverbyteIcsWSocket.TCustomSslWSocket.Shutdown
+ 0001:00005804       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSessionConnected
+ 0001:0000580C       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslCliNewSession
+ 0001:00005814       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslHandshakeDone
+ 0001:000057BC       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslShutDownComplete
+ 0001:000057D4       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslVerifyPeer
+ 0001:000057F4       OverbyteIcsWSocket.TCustomSslWSocket.TryToSend
+ 0001:0000572C       OverbyteIcsWSocket.TCustomSyncWSocket.Synchronize
+ 0001:00005724       OverbyteIcsWSocket.TCustomSyncWSocket.WaitUntilReady
+ 0001:00005744       OverbyteIcsWSocket.TCustomThrottledWSocket.Create
+ 0001:0000575C       OverbyteIcsWSocket.TCustomThrottledWSocket.DupConnected
+ 0001:00005764       OverbyteIcsWSocket.TCustomThrottledWSocket.RealSend
+ 0001:0000576C       OverbyteIcsWSocket.TCustomThrottledWSocket.Receive
+ 0001:0000574C       OverbyteIcsWSocket.TCustomThrottledWSocket.ThreadAttach
+ 0001:00005754       OverbyteIcsWSocket.TCustomThrottledWSocket.ThreadDetach
+ 0001:00005774       OverbyteIcsWSocket.TCustomThrottledWSocket.TriggerSessionConnectedSpecial
+ 0001:00005734       OverbyteIcsWSocket.TCustomTimeoutWSocket.Connect
+ 0001:0000573C       OverbyteIcsWSocket.TCustomTimeoutWSocket.TriggerTimeout
+ 0001:0000561C       OverbyteIcsWSocket.TCustomWSocket.Abort
+ 0001:000054D4       OverbyteIcsWSocket.TCustomWSocket.AbortComponent
+ 0001:000054DC       OverbyteIcsWSocket.TCustomWSocket.AllocateSocketHWnd
+ 0001:000055FC       OverbyteIcsWSocket.TCustomWSocket.BindSocket
+ 0001:000055C4       OverbyteIcsWSocket.TCustomWSocket.CancelDnsLookup
+ 0001:0000567C       OverbyteIcsWSocket.TCustomWSocket.CheckLogOptions
+ 0001:00005624       OverbyteIcsWSocket.TCustomWSocket.CloseDelayed
+ 0001:000054EC       OverbyteIcsWSocket.TCustomWSocket.CreateCounter
+ 0001:000054E4       OverbyteIcsWSocket.TCustomWSocket.DeallocateSocketHWnd
+ 0001:00005684       OverbyteIcsWSocket.TCustomWSocket.DebugLog
+ 0001:000055CC       OverbyteIcsWSocket.TCustomWSocket.DnsLookup
+ 0001:000055D4       OverbyteIcsWSocket.TCustomWSocket.DnsLookup
+ 0001:00005524       OverbyteIcsWSocket.TCustomWSocket.DoRecvFrom
+ 0001:0000557C       OverbyteIcsWSocket.TCustomWSocket.Do_FD_ADDRESS_LIST_CHANGE
+ 0001:00005574       OverbyteIcsWSocket.TCustomWSocket.Do_FD_ROUTING_INTERFACE_CHANGE
+ 0001:0000562C       OverbyteIcsWSocket.TCustomWSocket.Flush
+ 0001:000054FC       OverbyteIcsWSocket.TCustomWSocket.GetBufSize
+ 0001:000055BC       OverbyteIcsWSocket.TCustomWSocket.GetPeerName
+ 0001:000055B4       OverbyteIcsWSocket.TCustomWSocket.GetSockName
+ 0001:000055A4       OverbyteIcsWSocket.TCustomWSocket.GetXAddr
+ 0001:0000559C       OverbyteIcsWSocket.TCustomWSocket.GetXPort
+ 0001:00005614       OverbyteIcsWSocket.TCustomWSocket.Pause
+ 0001:0000552C       OverbyteIcsWSocket.TCustomWSocket.ReceiveFrom
+ 0001:00005534       OverbyteIcsWSocket.TCustomWSocket.ReceiveFrom6
+ 0001:0000551C       OverbyteIcsWSocket.TCustomWSocket.ReceiveStr
+ 0001:00005514       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrA
+ 0001:00005504       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrW
+ 0001:0000550C       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrW
+ 0001:000055E4       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookup
+ 0001:000055DC       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookup
+ 0001:000055EC       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookupSync
+ 0001:000055F4       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookupSync
+ 0001:00005554       OverbyteIcsWSocket.TCustomWSocket.Send
+ 0001:0000554C       OverbyteIcsWSocket.TCustomWSocket.Send
+ 0001:0000555C       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:0000556C       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:00005564       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:0000553C       OverbyteIcsWSocket.TCustomWSocket.SendTo
+ 0001:00005544       OverbyteIcsWSocket.TCustomWSocket.SendTo6
+ 0001:000055AC       OverbyteIcsWSocket.TCustomWSocket.SetAddr
+ 0001:00005604       OverbyteIcsWSocket.TCustomWSocket.SetAddressListChangeNotification
+ 0001:000054F4       OverbyteIcsWSocket.TCustomWSocket.SetBufSize
+ 0001:0000568C       OverbyteIcsWSocket.TCustomWSocket.SetIcsLogger
+ 0001:0000558C       OverbyteIcsWSocket.TCustomWSocket.SetProto
+ 0001:00005594       OverbyteIcsWSocket.TCustomWSocket.SetRemotePort
+ 0001:0000560C       OverbyteIcsWSocket.TCustomWSocket.SetRoutingInterfaceChangeNotification
+ 0001:00005694       OverbyteIcsWSocket.TCustomWSocket.SetSocketRcvBufSize
+ 0001:0000569C       OverbyteIcsWSocket.TCustomWSocket.SetSocketSndBufSize
+ 0001:0000564C       OverbyteIcsWSocket.TCustomWSocket.TimerClear
+ 0001:00005644       OverbyteIcsWSocket.TCustomWSocket.TimerCmp
+ 0001:0000563C       OverbyteIcsWSocket.TCustomWSocket.TimerIsSet
+ 0001:00005674       OverbyteIcsWSocket.TCustomWSocket.TriggerChangeState
+ 0001:0000565C       OverbyteIcsWSocket.TCustomWSocket.TriggerDataSent
+ 0001:0000566C       OverbyteIcsWSocket.TCustomWSocket.TriggerDNSLookupDone
+ 0001:00005664       OverbyteIcsWSocket.TCustomWSocket.TriggerError
+ 0001:00005654       OverbyteIcsWSocket.TCustomWSocket.TriggerSessionAvailable
+ 0001:00005634       OverbyteIcsWSocket.TCustomWSocket.WaitForClose
+ 0001:00005584       OverbyteIcsWSocket.TCustomWSocket.WMASyncSelect
+ 0001:0000587C       OverbyteIcsWSocketS.Finalization
+ 0002:00000380       OverbyteIcsWSocketS.OverbyteIcsWSocketS
+ 0001:0000584C       OverbyteIcsWSocketS.TCustomMultiListenWSocketServer.Create
+ 0001:00005874       OverbyteIcsWSocketS.TWSocketClient.Dup
+ 0001:00005864       OverbyteIcsWSocketS.TWSocketClient.GetPeerAddr
+ 0001:0000586C       OverbyteIcsWSocketS.TWSocketClient.GetPeerPort
+ 0001:00005854       OverbyteIcsWSocketS.TWSocketClient.StartConnection
+ 0001:0000585C       OverbyteIcsWSocketS.TWSocketClient.TriggerSessionClosed
+ 0001:00000868       SysInit...
+ 0001:000008A8       SysInit...
+ 0001:00000970       SysInit...
+ 0001:00000960       SysInit...
+ 0001:000008B8       SysInit...
+ 0001:0000093C       SysInit...
+ 0001:00000914       SysInit...
+ 0001:000008CC       SysInit...
+ 0001:000008FC       SysInit...
+ 0001:00000898       SysInit...
+ 0001:00000888       SysInit...
+ 0003:00000034       SysInit...
+ 0001:00000878       SysInit...
+ 0004:00000014       SysInit..1
+ 0001:0000033C       SysInit.@InitPkg
+ 0001:000003A0       SysInit.@PackageLoad
+ 0001:000003AC       SysInit.@PackageUnload
+ 0001:000003B8       SysInit.@_delayLoadHelper2
+ 0001:00000698       SysInit.@_FUnloadDelayLoadedDLL2
+ 0001:000007A8       SysInit.@_HrLoadAllImportsForDll
+ 0004:00000010       SysInit.@_pfnDliFailureHook2
+ 0004:0000000C       SysInit.@_pfnDliNotifyHook2
+ 0001:0000022C       SysInit.AllocTlsBuffer
+ 0001:000002E8       SysInit.ExitProcessTLS
+ 0001:000002B0       SysInit.ExitThreadTLS
+ 0001:00000980       SysInit.Finalization
+ 0001:000001D4       SysInit.FreeLibrary
+ 0001:0000020C       SysInit.GetLastError
+ 0001:00000224       SysInit.GetProcAddress
+ 0001:00000238       SysInit.GetTlsSize
+ 0004:00000004       SysInit.HInstance
+ 0001:0000030C       SysInit.InitializeModule
+ 0001:00000284       SysInit.InitProcessTLS
+ 0001:00000240       SysInit.InitThreadTLS
+ 0001:000001C0       SysInit.InterlockedExchange
+ 0001:00000214       SysInit.LoadLibraryA
+ 0001:000001DC       SysInit.LocalAlloc
+ 0001:000001E4       SysInit.LocalFree
+ 0003:00000008       SysInit.Module
+ 0004:00000000       SysInit.ModuleIsLib
+ 0004:00000001       SysInit.ModuleIsPackage
+ 0003:00000004       SysInit.PtrToNil
+ 0001:0000021C       SysInit.RaiseException
+ 0001:00000860       SysInit.ShutdownDelayHelp2
+ 0002:00000008       SysInit.SysInit
+ 0001:000001EC       SysInit.TlsAlloc
+ 0004:00000018       SysInit.tlsBuffer
+ 0001:000001F4       SysInit.TlsFree
+ 0001:000001FC       SysInit.TlsGetValue
+ 0003:00000000       SysInit.TlsIndex
+ 0005:00000000       SysInit.TlsLast
+ 0003:00000024       SysInit.TlsProc
+ 0001:00000204       SysInit.TlsSetValue
+ 0001:00000318       SysInit.UninitializeModule
+ 0004:FFFED000       SysInit.__ImageBase
+ 0001:00000080       System.@AfterConstruction
+ 0001:00000088       System.@BeforeDestruction
+ 0001:00000070       System.@ClassCreate
+ 0001:00000078       System.@ClassDestroy
+ 0001:000000A0       System.@DoneExcept
+ 0001:000001A0       System.@DynArrayClear
+ 0001:00000190       System.@DynArrayHigh
+ 0001:00000188       System.@DynArrayLength
+ 0001:00000198       System.@DynArraySetLength
+ 0001:00000090       System.@HandleAnyException
+ 0001:00000098       System.@HandleFinally
+ 0001:00000038       System.@IsClass
+ 0001:000000E8       System.@LStrAddRef
+ 0001:000000D8       System.@LStrArrayClr
+ 0001:000000F8       System.@LStrAsg
+ 0001:00000120       System.@LStrCat3
+ 0001:000000C8       System.@LStrClr
+ 0001:00000128       System.@LStrEqual
+ 0001:00000138       System.@LStrFromUStr
+ 0001:00000100       System.@LStrLAsg
+ 0001:00000110       System.@LStrLen
+ 0001:00000130       System.@LStrSetLength
+ 0001:000000A8       System.@PackageLoad
+ 0001:000000B0       System.@PackageUnload
+ 0001:000000B8       System.@RunError
+ 0001:00000118       System.@UniqueStringA
+ 0001:000000E0       System.@UStrAddRef
+ 0001:000000D0       System.@UStrArrayClr
+ 0001:000000F0       System.@UStrAsg
+ 0001:00000160       System.@UStrCat
+ 0001:00000168       System.@UStrCat3
+ 0001:00000170       System.@UStrCatN
+ 0001:000000C0       System.@UStrClr
+ 0001:00000180       System.@UStrCopy
+ 0001:00000178       System.@UStrEqual
+ 0001:00000150       System.@UStrFromLStr
+ 0001:00000148       System.@UStrFromWChar
+ 0001:00000108       System.@UStrLen
+ 0001:00000158       System.@UStrSetLength
+ 0001:00000140       System.@UStrToPWChar
+ 0001:000001B8       System.Finalization
+ 0001:000001A8       System.RegisterModule
+ 0002:00000000       System.System
+ 0001:00000058       System.TObject.AfterConstruction
+ 0001:00000060       System.TObject.BeforeDestruction
+ 0001:00000010       System.TObject.Create
+ 0001:00000050       System.TObject.DefaultHandler
+ 0001:00000018       System.TObject.Destroy
+ 0001:00000068       System.TObject.Dispatch
+ 0001:00000028       System.TObject.Equals
+ 0001:00000020       System.TObject.Free
+ 0001:00000008       System.TObject.FreeInstance
+ 0001:00000030       System.TObject.GetHashCode
+ 0001:00000000       System.TObject.NewInstance
+ 0001:00000040       System.TObject.SafeCallException
+ 0001:00000048       System.TObject.ToString
+ 0001:000001B0       System.UnregisterModule
+ 0001:000051A4       System.Actions.Finalization
+ 0002:000000D0       System.Actions.System.Actions
+ 0001:00000AA0       System.AnsiStrings.Finalization
+ 0002:00000068       System.AnsiStrings.System.AnsiStrings
+ 0001:00000BC0       System.Classes.AllocateHWnd
+ 0001:00000BC8       System.Classes.DeallocateHWnd
+ 0001:00000BE8       System.Classes.Finalization
+ 0001:00000AD8       System.Classes.RegisterComponents
+ 0002:000000C0       System.Classes.System.Classes
+ 0002:000000A0       System.Classes.TBinaryWriter.Create@
+ 0001:00000BD0       System.Classes.TBinaryWriter.Destroy@
+ 0001:00000B48       System.Classes.TComponent.BeforeDestruction
+ 0001:00000B98       System.Classes.TComponent.CanObserve
+ 0001:00000B38       System.Classes.TComponent.Create
+ 0002:000000B0       System.Classes.TComponent.Create@
+ 0001:00000B58       System.Classes.TComponent.DefineProperties
+ 0001:00000B40       System.Classes.TComponent.Destroy
+ 0001:00000AD0       System.Classes.TComponent.Destroy@
+ 0001:00000B88       System.Classes.TComponent.GetObservers
+ 0001:00000B60       System.Classes.TComponent.Loaded
+ 0001:00000B50       System.Classes.TComponent.Notification
+ 0001:00000BA0       System.Classes.TComponent.ObserverAdded
+ 0001:00000BB8       System.Classes.TComponent.QueryInterface
+ 0001:00000B68       System.Classes.TComponent.ReadState
+ 0001:00000BA8       System.Classes.TComponent.SafeCallException
+ 0001:00000B80       System.Classes.TComponent.SetName
+ 0001:00000B90       System.Classes.TComponent.UpdateAction
+ 0001:00000BB0       System.Classes.TComponent.UpdateRegistry
+ 0001:00000B78       System.Classes.TComponent.ValidateRename
+ 0001:00000B70       System.Classes.TComponent.WriteState
+ 0001:00000AE0       System.Classes.TList.Add
+ 0001:00000AE8       System.Classes.TList.Get
+ 0001:00000AF0       System.Classes.TList.Put
+ 0001:00000AF8       System.Classes.TList.Remove
+ 0002:000000B8       System.Classes.TLoginCredentialService.Create@
+ 0001:00000BD8       System.Classes.TLoginCredentialService.Destroy@
+ 0001:00000B28       System.Classes.TMemoryStream.Clear
+ 0002:00000098       System.Classes.TObserverMapping.Create@
+ 0001:00000BE0       System.Classes.TObserverMapping.Destroy@
+ 0001:00000B00       System.Classes.TPersistent.Assign
+ 0001:00000B08       System.Classes.TPersistent.AssignTo
+ 0001:00000B20       System.Classes.TStream.CopyFrom
+ 0001:00000B18       System.Classes.TStream.GetPosition
+ 0001:00000B10       System.Classes.TStringList.Create
+ 0002:000000A8       System.Classes.TThread.Create@
+ 0001:00000B30       System.Classes.TThread.Destroy@
+ 0001:000051BC       System.DateUtils.Finalization
+ 0002:000000E8       System.DateUtils.System.DateUtils
+ 0002:000000E0       System.DateUtils.TTimeZone.Create@
+ 0001:000051B4       System.DateUtils.TTimeZone.Destroy@
+ 0002:00000080       System.Generics.Defaults.TIStringComparer.Create@
+ 0001:00000AB8       System.Generics.Defaults.TIStringComparer.Destroy@
+ 0002:00000078       System.Generics.Defaults.TStringComparer.Create@
+ 0001:00000AB0       System.Generics.Defaults.TStringComparer.Destroy@
+ 0001:0000538C       System.HelpIntfs.Finalization
+ 0002:000002B0       System.HelpIntfs.System.HelpIntfs
+ 0001:000051D4       System.IniFiles.TCustomIniFile.Create
+ 0001:00000A30       System.Internal.ExcUtils.Finalization
+ 0002:00000028       System.Internal.ExcUtils.System.Internal.ExcUtils
+ 0001:000051CC       System.IOUtils.Finalization
+ 0002:000000F8       System.IOUtils.System.IOUtils
+ 0002:000000F0       System.IOUtils.TPath.Create@
+ 0001:000051C4       System.IOUtils.TPath.Destroy@
+ 0001:00000AA8       System.Math.Finalization
+ 0002:00000070       System.Math.System.Math
+ 0001:00000AC0       System.Rtti.Finalization
+ 0002:00000088       System.Rtti.System.Rtti
+ 0001:000051EC       System.SyncObjs.Finalization
+ 0002:00000110       System.SyncObjs.System.SyncObjs
+ 0002:00000040       System.SysUtils.Exception.Create@
+ 0001:00000A68       System.SysUtils.Exception.Destroy@
+ 0001:00000A50       System.SysUtils.ExtractFileExt
+ 0001:00000A48       System.SysUtils.ExtractFileName
+ 0001:00000A88       System.SysUtils.Finalization
+ 0001:00000A58       System.SysUtils.Format
+ 0001:00000A40       System.SysUtils.IntToStr
+ 0001:00000A60       System.SysUtils.Now
+ 0001:00000A70       System.SysUtils.Sleep
+ 0002:00000050       System.SysUtils.System.SysUtils
+ 0002:00000038       System.SysUtils.TEncoding.Create@
+ 0001:00000A80       System.SysUtils.TEncoding.Destroy@
+ 0002:00000030       System.SysUtils.TLanguages.Create@
+ 0001:00000A78       System.SysUtils.TLanguages.Destroy@
+ 0002:00000048       System.SysUtils.TOSVersion.Create@
+ 0001:00000A38       System.SysUtils.TOSVersion.Destroy@
+ 0002:000000D8       System.TimeSpan.TTimeSpan.Create@
+ 0001:000051AC       System.TimeSpan.TTimeSpan.Destroy@
+ 0001:00000AC8       System.TypInfo.Finalization
+ 0002:00000090       System.TypInfo.System.TypInfo
+ 0001:00000A98       System.Variants.Finalization
+ 0002:00000060       System.Variants.System.Variants
+ 0001:00000A90       System.VarUtils.Finalization
+ 0002:00000058       System.VarUtils.System.VarUtils
+ 0001:00005214       System.Win.ComObj.Finalization
+ 0002:00000138       System.Win.ComObj.System.Win.ComObj
+ 0002:00000130       System.Win.ComObj.TComServerObject.Create@
+ 0001:0000520C       System.Win.ComObj.TComServerObject.Destroy@
+ 0002:00000100       System.Win.Registry.TRegistry.Create@
+ 0001:000051DC       System.Win.Registry.TRegistry.Destroy@
+ 0004:00000024       uMQTT..5
+ 0001:00001BD4       uMQTT..TMQTTParser
+ 0001:000031F4       uMQTT.AddByte
+ 0001:00003218       uMQTT.AddHdr
+ 0001:00003250       uMQTT.AddLength
+ 0001:000032A4       uMQTT.AddStr
+ 0001:00002E8C       uMQTT.CodeNames
+ 0001:000031A8       uMQTT.DebugStr
+ 0001:00002E04       uMQTT.ExtractFileNameOnly
+ 0001:00003094       uMQTT.FailureNames
+ 0001:0000519C       uMQTT.Finalization
+ 0003:0000009C       uMQTT.MsgNames
+ 0003:00000094       uMQTT.ny
+ 0003:000000DC       uMQTT.QOSNames
+ 0001:00003344       uMQTT.ReadByte
+ 0001:0000338C       uMQTT.ReadHdr
+ 0001:000033E8       uMQTT.ReadStr
+ 0001:00003478       uMQTT.TMQTTParser.CheckKeepAlive
+ 0001:000034A8       uMQTT.TMQTTParser.Create
+ 0001:000035D8       uMQTT.TMQTTParser.Destroy
+ 0001:00003620       uMQTT.TMQTTParser.Mon
+ 0001:000036B8       uMQTT.TMQTTParser.Parse
+ 0001:000037CC       uMQTT.TMQTTParser.Parse
+ 0001:00003748       uMQTT.TMQTTParser.Reset
+ 0001:000043D8       uMQTT.TMQTTParser.SendBrokerConnect
+ 0001:00004608       uMQTT.TMQTTParser.SendConnAck
+ 0001:000041A8       uMQTT.TMQTTParser.SendConnect
+ 0001:00005064       uMQTT.TMQTTParser.SendDisconnect
+ 0001:00004FB4       uMQTT.TMQTTParser.SendPing
+ 0001:0000500C       uMQTT.TMQTTParser.SendPingResp
+ 0001:000047A8       uMQTT.TMQTTParser.SendPubAck
+ 0001:00004950       uMQTT.TMQTTParser.SendPubComp
+ 0001:00004684       uMQTT.TMQTTParser.SendPublish
+ 0001:00004834       uMQTT.TMQTTParser.SendPubRec
+ 0001:000048C0       uMQTT.TMQTTParser.SendPubRel
+ 0001:00004D74       uMQTT.TMQTTParser.SendSubAck
+ 0001:00004AC4       uMQTT.TMQTTParser.SendSubscribe
+ 0001:000049DC       uMQTT.TMQTTParser.SendSubscribe
+ 0001:00004F28       uMQTT.TMQTTParser.SendUnsubAck
+ 0001:00004E50       uMQTT.TMQTTParser.SendUnsubscribe
+ 0001:00004C28       uMQTT.TMQTTParser.SendUnsubscribe
+ 0001:000050BC       uMQTT.TMQTTParser.SetKeepAlive
+ 0001:000050E8       uMQTT.TMQTTParser.SetWill
+ 0002:000000C8       uMQTT.uMQTT
+ 0004:00000028       uMQTTComps..01
+ 0001:000068C4       uMQTTComps..TClient
+ 0001:00006E20       uMQTTComps..TMQTTClient
+ 0001:00005A2C       uMQTTComps..TMQTTMessage
+ 0001:00006514       uMQTTComps..TMQTTMessageStore
+ 0001:00005884       uMQTTComps..TMQTTPacket
+ 0001:00006194       uMQTTComps..TMQTTPacketStore
+ 0001:000077D0       uMQTTComps..TMQTTServer
+ 0001:00005C24       uMQTTComps..TMQTTSession
+ 0001:00005D88       uMQTTComps..TMQTTSessionStore
+ 0001:0000F71C       uMQTTComps.Finalization
+ 0001:000082CC       uMQTTComps.IsSubscribed
+ 0001:00008190       uMQTTComps.Register
+ 0001:000084C8       uMQTTComps.SetDup
+ 0001:000081D4       uMQTTComps.SubTopics
+ 0001:00008534       uMQTTComps.TClient.Create
+ 0001:000086C0       uMQTTComps.TClient.Destroy
+ 0001:00008748       uMQTTComps.TClient.DoData
+ 0001:000087B4       uMQTTComps.TClient.DoSend
+ 0001:00008940       uMQTTComps.TClient.DoSetWill
+ 0001:000089E8       uMQTTComps.TClient.Mon
+ 0001:00008A50       uMQTTComps.TClient.RxPubAck
+ 0001:00008B50       uMQTTComps.TClient.RxPubComp
+ 0001:00008C54       uMQTTComps.TClient.RxPubRec
+ 0001:00008EDC       uMQTTComps.TClient.RxPubRel
+ 0001:00009220       uMQTTComps.TClient.RxSubscribe
+ 0001:00009550       uMQTTComps.TClient.RxUnsubscribe
+ 0001:0000C2CC       uMQTTComps.TMQTTClient.Activate
+ 0001:0000C3B0       uMQTTComps.TMQTTClient.Create
+ 0001:0000C624       uMQTTComps.TMQTTClient.Destroy
+ 0001:0000D668       uMQTTComps.TMQTTClient.DoSend
+ 0001:0000D81C       uMQTTComps.TMQTTClient.Enabled
+ 0001:0000D838       uMQTTComps.TMQTTClient.GetClean
+ 0001:0000D85C       uMQTTComps.TMQTTClient.GetClientID
+ 0001:0000D884       uMQTTComps.TMQTTClient.GetKeepAlive
+ 0001:0000D8A8       uMQTTComps.TMQTTClient.GetMaxRetries
+ 0001:0000D8CC       uMQTTComps.TMQTTClient.GetPassword
+ 0001:0000D8F4       uMQTTComps.TMQTTClient.GetRetryTime
+ 0001:0000D918       uMQTTComps.TMQTTClient.GetUsername
+ 0001:0000E728       uMQTTComps.TMQTTClient.LinkClosed
+ 0001:0000DBC4       uMQTTComps.TMQTTClient.LinkConnected
+ 0001:0000DD90       uMQTTComps.TMQTTClient.LinkData
+ 0001:0000DE04       uMQTTComps.TMQTTClient.Mon
+ 0001:0000DE64       uMQTTComps.TMQTTClient.NextMessageID
+ 0001:0000DEF8       uMQTTComps.TMQTTClient.Online
+ 0001:0000DF14       uMQTTComps.TMQTTClient.Ping
+ 0001:0000DF2C       uMQTTComps.TMQTTClient.Publish
+ 0001:0000C720       uMQTTComps.TMQTTClient.RxConnAck
+ 0001:0000CB7C       uMQTTComps.TMQTTClient.RxPubAck
+ 0001:0000CC60       uMQTTComps.TMQTTClient.RxPubComp
+ 0001:0000C8C4       uMQTTComps.TMQTTClient.RxPublish
+ 0001:0000CD44       uMQTTComps.TMQTTClient.RxPubRec
+ 0001:0000CF7C       uMQTTComps.TMQTTClient.RxPubRel
+ 0001:0000D940       uMQTTComps.TMQTTClient.RxSubAck
+ 0001:0000DAE8       uMQTTComps.TMQTTClient.RxUnsubAck
+ 0001:0000D238       uMQTTComps.TMQTTClient.SetClean
+ 0001:0000D25C       uMQTTComps.TMQTTClient.SetClientID
+ 0001:0000D284       uMQTTComps.TMQTTClient.SetKeepAlive
+ 0001:0000D2A8       uMQTTComps.TMQTTClient.SetMaxRetries
+ 0001:0000D2CC       uMQTTComps.TMQTTClient.SetPassword
+ 0001:0000D2F4       uMQTTComps.TMQTTClient.SetRetryTime
+ 0001:0000D318       uMQTTComps.TMQTTClient.SetUsername
+ 0001:0000D340       uMQTTComps.TMQTTClient.SetWill
+ 0001:0000D3B4       uMQTTComps.TMQTTClient.Subscribe
+ 0001:0000D530       uMQTTComps.TMQTTClient.Subscribe
+ 0001:0000E084       uMQTTComps.TMQTTClient.TimerProc
+ 0001:0000E558       uMQTTComps.TMQTTClient.Unsubscribe
+ 0001:0000E64C       uMQTTComps.TMQTTClient.Unsubscribe
+ 0001:0000EC28       uMQTTComps.TMQTTMessage.Assign
+ 0001:0000ECBC       uMQTTComps.TMQTTMessage.Create
+ 0001:0000ED50       uMQTTComps.TMQTTMessage.Destroy
+ 0001:0000ED84       uMQTTComps.TMQTTMessageStore.AddMsg
+ 0001:0000EE48       uMQTTComps.TMQTTMessageStore.Assign
+ 0001:0000EEB8       uMQTTComps.TMQTTMessageStore.Clear
+ 0001:0000EF04       uMQTTComps.TMQTTMessageStore.Count
+ 0001:0000EF20       uMQTTComps.TMQTTMessageStore.Create
+ 0001:0000EF78       uMQTTComps.TMQTTMessageStore.DelMsg
+ 0001:0000EFDC       uMQTTComps.TMQTTMessageStore.Destroy
+ 0001:0000F020       uMQTTComps.TMQTTMessageStore.GetItem
+ 0001:0000F060       uMQTTComps.TMQTTMessageStore.GetMsg
+ 0001:0000F0B8       uMQTTComps.TMQTTMessageStore.Remove
+ 0001:0000F0D8       uMQTTComps.TMQTTMessageStore.SetItem
+ 0001:0000EAE4       uMQTTComps.TMQTTPacket.Assign
+ 0001:0000EB74       uMQTTComps.TMQTTPacket.Create
+ 0001:0000EBEC       uMQTTComps.TMQTTPacket.Destroy
+ 0001:0000E7A4       uMQTTComps.TMQTTPacketStore.AddPacket
+ 0001:0000E81C       uMQTTComps.TMQTTPacketStore.Assign
+ 0001:0000E88C       uMQTTComps.TMQTTPacketStore.Clear
+ 0001:0000E8D8       uMQTTComps.TMQTTPacketStore.Count
+ 0001:0000E8F4       uMQTTComps.TMQTTPacketStore.Create
+ 0001:0000E94C       uMQTTComps.TMQTTPacketStore.DelPacket
+ 0001:0000E9B0       uMQTTComps.TMQTTPacketStore.Destroy
+ 0001:0000E9F4       uMQTTComps.TMQTTPacketStore.GetItem
+ 0001:0000EA34       uMQTTComps.TMQTTPacketStore.GetPacket
+ 0001:0000EA8C       uMQTTComps.TMQTTPacketStore.Remove
+ 0001:0000EAAC       uMQTTComps.TMQTTPacketStore.SetItem
+ 0001:00009674       uMQTTComps.TMQTTServer.Activate
+ 0001:000098C8       uMQTTComps.TMQTTServer.AddBroker
+ 0001:000099A8       uMQTTComps.TMQTTServer.BkrEnableChanged
+ 0001:00009A40       uMQTTComps.TMQTTServer.BkrMsg
+ 0001:000099D0       uMQTTComps.TMQTTServer.BkrOffline
+ 0001:00009A0C       uMQTTComps.TMQTTServer.BkrOnline
+ 0001:00009CF4       uMQTTComps.TMQTTServer.BkrSubscriptionChange
+ 0001:00009D90       uMQTTComps.TMQTTServer.Create
+ 0001:00009ED8       uMQTTComps.TMQTTServer.Destroy
+ 0001:0000B91C       uMQTTComps.TMQTTServer.DoClientConnect
+ 0001:0000B980       uMQTTComps.TMQTTServer.DoClientCreate
+ 0001:0000BAA0       uMQTTComps.TMQTTServer.DoClientDisconnect
+ 0001:0000BCA8       uMQTTComps.TMQTTServer.DoMon
+ 0001:0000BCFC       uMQTTComps.TMQTTServer.Enabled
+ 0001:0000BDBC       uMQTTComps.TMQTTServer.GetClient
+ 0001:0000BD18       uMQTTComps.TMQTTServer.GetClient
+ 0001:0000A37C       uMQTTComps.TMQTTServer.LoadBrokers
+ 0001:0000ADC8       uMQTTComps.TMQTTServer.Mon
+ 0001:0000AE28       uMQTTComps.TMQTTServer.NextMessageID
+ 0001:0000AF18       uMQTTComps.TMQTTServer.PublishToAll
+ 0001:0000BE24       uMQTTComps.TMQTTServer.RxBrokerConnect
+ 0001:0000BEE8       uMQTTComps.TMQTTServer.RxConnect
+ 0001:0000C244       uMQTTComps.TMQTTServer.RxDisconnect
+ 0001:0000C284       uMQTTComps.TMQTTServer.RxHeader
+ 0001:00009F90       uMQTTComps.TMQTTServer.RxPing
+ 0001:00009FBC       uMQTTComps.TMQTTServer.RxPublish
+ 0001:0000A5D4       uMQTTComps.TMQTTServer.SetMaxRetries
+ 0001:0000A684       uMQTTComps.TMQTTServer.SetRetryTime
+ 0001:0000A730       uMQTTComps.TMQTTServer.StoreBrokers
+ 0001:0000AA08       uMQTTComps.TMQTTServer.SyncBrokerSubscriptions
+ 0001:0000B4F0       uMQTTComps.TMQTTServer.TimerProc
+ 0001:0000F110       uMQTTComps.TMQTTSession.Create
+ 0001:0000F184       uMQTTComps.TMQTTSession.Destroy
+ 0001:0000F1E4       uMQTTComps.TMQTTSessionStore.Clear
+ 0001:0000F230       uMQTTComps.TMQTTSessionStore.Count
+ 0001:0000F24C       uMQTTComps.TMQTTSessionStore.Create
+ 0001:0000F2A4       uMQTTComps.TMQTTSessionStore.DeleteSession
+ 0001:0000F314       uMQTTComps.TMQTTSessionStore.Destroy
+ 0001:0000F358       uMQTTComps.TMQTTSessionStore.GetItem
+ 0001:0000F398       uMQTTComps.TMQTTSessionStore.GetSession
+ 0001:0000F4C8       uMQTTComps.TMQTTSessionStore.RestoreSession
+ 0001:0000F428       uMQTTComps.TMQTTSessionStore.RestoreSession
+ 0001:0000F6E4       uMQTTComps.TMQTTSessionStore.SetItem
+ 0001:0000F618       uMQTTComps.TMQTTSessionStore.StoreSession
+ 0001:0000F568       uMQTTComps.TMQTTSessionStore.StoreSession
+ 0002:00000388       uMQTTComps.uMQTTComps
+ 0001:000051FC       Vcl.ActnList.Finalization
+ 0002:00000120       Vcl.ActnList.Vcl.ActnList
+ 0001:000052BC       Vcl.Clipbrd.Finalization
+ 0002:000001E0       Vcl.Clipbrd.Vcl.Clipbrd
+ 0001:00005384       Vcl.ComCtrls.Finalization
+ 0002:00000290       Vcl.ComCtrls.TComboBoxEx.Create@
+ 0001:0000536C       Vcl.ComCtrls.TComboBoxEx.Destroy@
+ 0002:00000270       Vcl.ComCtrls.TCoolBar.Create@
+ 0001:0000534C       Vcl.ComCtrls.TCoolBar.Destroy@
+ 0002:00000288       Vcl.ComCtrls.TCustomComboBoxEx.Create@
+ 0001:00005364       Vcl.ComCtrls.TCustomComboBoxEx.Destroy@
+ 0002:00000200       Vcl.ComCtrls.TCustomHeaderControl.Create@
+ 0001:000052DC       Vcl.ComCtrls.TCustomHeaderControl.Destroy@
+ 0002:00000248       Vcl.ComCtrls.TCustomHotKey.Create@
+ 0001:00005324       Vcl.ComCtrls.TCustomHotKey.Destroy@
+ 0002:00000258       Vcl.ComCtrls.TCustomListView.Create@
+ 0001:00005334       Vcl.ComCtrls.TCustomListView.Destroy@
+ 0002:00000228       Vcl.ComCtrls.TCustomRichEdit.Create@
+ 0001:00005304       Vcl.ComCtrls.TCustomRichEdit.Destroy@
+ 0002:000001F8       Vcl.ComCtrls.TCustomStatusBar.Create@
+ 0001:000052D4       Vcl.ComCtrls.TCustomStatusBar.Destroy@
+ 0002:000001E8       Vcl.ComCtrls.TCustomTabControl.Create@
+ 0001:000052C4       Vcl.ComCtrls.TCustomTabControl.Destroy@
+ 0002:00000208       Vcl.ComCtrls.TCustomTreeView.Create@
+ 0001:000052E4       Vcl.ComCtrls.TCustomTreeView.Destroy@
+ 0002:00000238       Vcl.ComCtrls.TCustomUpDown.Create@
+ 0001:00005314       Vcl.ComCtrls.TCustomUpDown.Destroy@
+ 0002:00000278       Vcl.ComCtrls.TDateTimePicker.Create@
+ 0001:00005354       Vcl.ComCtrls.TDateTimePicker.Destroy@
+ 0002:000002A0       Vcl.ComCtrls.THeaderControl.Create@
+ 0001:0000537C       Vcl.ComCtrls.THeaderControl.Destroy@
+ 0002:00000250       Vcl.ComCtrls.THotKey.Create@
+ 0001:0000532C       Vcl.ComCtrls.THotKey.Destroy@
+ 0002:00000260       Vcl.ComCtrls.TListView.Create@
+ 0001:0000533C       Vcl.ComCtrls.TListView.Destroy@
+ 0002:00000280       Vcl.ComCtrls.TPageScroller.Create@
+ 0001:0000535C       Vcl.ComCtrls.TPageScroller.Destroy@
+ 0002:00000220       Vcl.ComCtrls.TProgressBar.Create@
+ 0001:000052FC       Vcl.ComCtrls.TProgressBar.Destroy@
+ 0002:00000230       Vcl.ComCtrls.TRichEdit.Create@
+ 0001:0000530C       Vcl.ComCtrls.TRichEdit.Destroy@
+ 0002:00000298       Vcl.ComCtrls.TStatusBar.Create@
+ 0001:00005374       Vcl.ComCtrls.TStatusBar.Destroy@
+ 0002:000001F0       Vcl.ComCtrls.TTabControl.Create@
+ 0001:000052CC       Vcl.ComCtrls.TTabControl.Destroy@
+ 0002:00000268       Vcl.ComCtrls.TToolBar.Create@
+ 0001:00005344       Vcl.ComCtrls.TToolBar.Destroy@
+ 0002:00000218       Vcl.ComCtrls.TTrackBar.Create@
+ 0001:000052F4       Vcl.ComCtrls.TTrackBar.Destroy@
+ 0002:00000210       Vcl.ComCtrls.TTreeView.Create@
+ 0001:000052EC       Vcl.ComCtrls.TTreeView.Destroy@
+ 0002:00000240       Vcl.ComCtrls.TUpDown.Create@
+ 0001:0000531C       Vcl.ComCtrls.TUpDown.Destroy@
+ 0002:000002A8       Vcl.ComCtrls.Vcl.ComCtrls
+ 0001:0000521C       Vcl.Controls.Finalization
+ 0002:00000140       Vcl.Controls.Vcl.Controls
+ 0001:00005394       Vcl.Dialogs.Finalization
+ 0002:000002B8       Vcl.Dialogs.Vcl.Dialogs
+ 0001:000053BC       Vcl.ExtCtrls.Finalization
+ 0002:000002C8       Vcl.ExtCtrls.TCategoryPanelGroup.Create@
+ 0001:000053A4       Vcl.ExtCtrls.TCategoryPanelGroup.Destroy@
+ 0002:000002C0       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Create@
+ 0001:0000539C       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Destroy@
+ 0002:000002D0       Vcl.ExtCtrls.TCustomLinkLabel.Create@
+ 0001:000053AC       Vcl.ExtCtrls.TCustomLinkLabel.Destroy@
+ 0002:000002D8       Vcl.ExtCtrls.TLinkLabel.Create@
+ 0001:000053B4       Vcl.ExtCtrls.TLinkLabel.Destroy@
+ 0002:000002E0       Vcl.ExtCtrls.Vcl.ExtCtrls
+ 0001:000053FC       Vcl.Forms.Finalization
+ 0002:00000310       Vcl.Forms.TCustomForm.Create@
+ 0001:000053EC       Vcl.Forms.TCustomForm.Destroy@
+ 0002:00000318       Vcl.Forms.TForm.Create@
+ 0001:000053F4       Vcl.Forms.TForm.Destroy@
+ 0002:00000308       Vcl.Forms.TScrollBox.Create@
+ 0001:000053E4       Vcl.Forms.TScrollBox.Destroy@
+ 0002:00000320       Vcl.Forms.Vcl.Forms
+ 0001:000051E4       Vcl.Graphics.Finalization
+ 0002:00000108       Vcl.Graphics.Vcl.Graphics
+ 0001:00005204       Vcl.GraphUtil.Finalization
+ 0002:00000128       Vcl.GraphUtil.Vcl.GraphUtil
+ 0001:000053D4       Vcl.Menus.Finalization
+ 0002:000002F8       Vcl.Menus.Vcl.Menus
+ 0001:000052B4       Vcl.Printers.Finalization
+ 0002:000001D8       Vcl.Printers.Vcl.Printers
+ 0002:000001B8       Vcl.StdCtrls.TButton.Create@
+ 0001:00005294       Vcl.StdCtrls.TButton.Destroy@
+ 0002:000001C0       Vcl.StdCtrls.TCheckBox.Create@
+ 0001:0000529C       Vcl.StdCtrls.TCheckBox.Destroy@
+ 0002:000001B0       Vcl.StdCtrls.TComboBox.Create@
+ 0001:0000528C       Vcl.StdCtrls.TComboBox.Destroy@
+ 0002:00000168       Vcl.StdCtrls.TCustomButton.Create@
+ 0001:00005244       Vcl.StdCtrls.TCustomButton.Destroy@
+ 0002:00000170       Vcl.StdCtrls.TCustomCheckBox.Create@
+ 0001:0000524C       Vcl.StdCtrls.TCustomCheckBox.Destroy@
+ 0002:00000160       Vcl.StdCtrls.TCustomComboBox.Create@
+ 0001:0000523C       Vcl.StdCtrls.TCustomComboBox.Destroy@
+ 0002:00000150       Vcl.StdCtrls.TCustomEdit.Create@
+ 0001:0000522C       Vcl.StdCtrls.TCustomEdit.Destroy@
+ 0002:00000148       Vcl.StdCtrls.TCustomGroupBox.Create@
+ 0001:00005224       Vcl.StdCtrls.TCustomGroupBox.Destroy@
+ 0002:00000180       Vcl.StdCtrls.TCustomListBox.Create@
+ 0001:0000525C       Vcl.StdCtrls.TCustomListBox.Destroy@
+ 0002:00000158       Vcl.StdCtrls.TCustomMemo.Create@
+ 0001:00005234       Vcl.StdCtrls.TCustomMemo.Destroy@
+ 0002:00000190       Vcl.StdCtrls.TCustomStaticText.Create@
+ 0001:0000526C       Vcl.StdCtrls.TCustomStaticText.Destroy@
+ 0002:000001A0       Vcl.StdCtrls.TEdit.Create@
+ 0001:0000527C       Vcl.StdCtrls.TEdit.Destroy@
+ 0002:00000198       Vcl.StdCtrls.TGroupBox.Create@
+ 0001:00005274       Vcl.StdCtrls.TGroupBox.Destroy@
+ 0002:000001C8       Vcl.StdCtrls.TListBox.Create@
+ 0001:000052A4       Vcl.StdCtrls.TListBox.Destroy@
+ 0002:000001A8       Vcl.StdCtrls.TMemo.Create@
+ 0001:00005284       Vcl.StdCtrls.TMemo.Destroy@
+ 0002:00000178       Vcl.StdCtrls.TRadioButton.Create@
+ 0001:00005254       Vcl.StdCtrls.TRadioButton.Destroy@
+ 0002:00000188       Vcl.StdCtrls.TScrollBar.Create@
+ 0001:00005264       Vcl.StdCtrls.TScrollBar.Destroy@
+ 0002:000001D0       Vcl.StdCtrls.TStaticText.Create@
+ 0001:000052AC       Vcl.StdCtrls.TStaticText.Destroy@
+ 0002:000002F0       Vcl.Themes.TCustomStyleEngine.Create@
+ 0001:000053CC       Vcl.Themes.TCustomStyleEngine.Destroy@
+ 0002:000002E8       Vcl.Themes.TStyleManager.Create@
+ 0001:000053C4       Vcl.Themes.TStyleManager.Destroy@
+ 0001:000053DC       Winapi.FlatSB.Finalization
+ 0002:00000300       Winapi.FlatSB.Winapi.FlatSB
+ 0001:000051F4       Winapi.UxTheme.Finalization
+ 0002:00000118       Winapi.UxTheme.Winapi.UxTheme
+ 0004:0000001C       Winapi.Windows..2
+ 0001:00000A10       Winapi.Windows.Finalization
+ 0001:000009A8       Winapi.Windows.FreeLibrary
+ 0001:000009B0       Winapi.Windows.GetVersionEx
+ 0001:000009D0       Winapi.Windows.HiWord
+ 0004:00000020       Winapi.Windows.HtmlHelpModule
+ 0001:000009D4       Winapi.Windows.InitVersionInfo
+ 0001:000009C0       Winapi.Windows.KillTimer
+ 0001:000009B8       Winapi.Windows.OutputDebugString
+ 0001:000009C8       Winapi.Windows.SetTimer
+ 0003:00000088       Winapi.Windows.Win32MajorVersion
+ 0003:0000008C       Winapi.Windows.Win32MinorVersion
+ 0003:00000090       Winapi.Windows.Win32Platform
+ 0002:00000010       Winapi.Windows.Winapi.Windows
+
+
+  Address             Publics by Value
+
+ 0001:00000000       System.TObject.NewInstance
+ 0001:00000008       System.TObject.FreeInstance
+ 0001:00000010       System.TObject.Create
+ 0001:00000018       System.TObject.Destroy
+ 0001:00000020       System.TObject.Free
+ 0001:00000028       System.TObject.Equals
+ 0001:00000030       System.TObject.GetHashCode
+ 0001:00000038       System.@IsClass
+ 0001:00000040       System.TObject.SafeCallException
+ 0001:00000048       System.TObject.ToString
+ 0001:00000050       System.TObject.DefaultHandler
+ 0001:00000058       System.TObject.AfterConstruction
+ 0001:00000060       System.TObject.BeforeDestruction
+ 0001:00000068       System.TObject.Dispatch
+ 0001:00000070       System.@ClassCreate
+ 0001:00000078       System.@ClassDestroy
+ 0001:00000080       System.@AfterConstruction
+ 0001:00000088       System.@BeforeDestruction
+ 0001:00000090       System.@HandleAnyException
+ 0001:00000098       System.@HandleFinally
+ 0001:000000A0       System.@DoneExcept
+ 0001:000000A8       System.@PackageLoad
+ 0001:000000B0       System.@PackageUnload
+ 0001:000000B8       System.@RunError
+ 0001:000000C0       System.@UStrClr
+ 0001:000000C8       System.@LStrClr
+ 0001:000000D0       System.@UStrArrayClr
+ 0001:000000D8       System.@LStrArrayClr
+ 0001:000000E0       System.@UStrAddRef
+ 0001:000000E8       System.@LStrAddRef
+ 0001:000000F0       System.@UStrAsg
+ 0001:000000F8       System.@LStrAsg
+ 0001:00000100       System.@LStrLAsg
+ 0001:00000108       System.@UStrLen
+ 0001:00000110       System.@LStrLen
+ 0001:00000118       System.@UniqueStringA
+ 0001:00000120       System.@LStrCat3
+ 0001:00000128       System.@LStrEqual
+ 0001:00000130       System.@LStrSetLength
+ 0001:00000138       System.@LStrFromUStr
+ 0001:00000140       System.@UStrToPWChar
+ 0001:00000148       System.@UStrFromWChar
+ 0001:00000150       System.@UStrFromLStr
+ 0001:00000158       System.@UStrSetLength
+ 0001:00000160       System.@UStrCat
+ 0001:00000168       System.@UStrCat3
+ 0001:00000170       System.@UStrCatN
+ 0001:00000178       System.@UStrEqual
+ 0001:00000180       System.@UStrCopy
+ 0001:00000188       System.@DynArrayLength
+ 0001:00000190       System.@DynArrayHigh
+ 0001:00000198       System.@DynArraySetLength
+ 0001:000001A0       System.@DynArrayClear
+ 0001:000001A8       System.RegisterModule
+ 0001:000001B0       System.UnregisterModule
+ 0001:000001B8       System.Finalization
+ 0001:000001C0       SysInit.InterlockedExchange
+ 0001:000001D4       SysInit.FreeLibrary
+ 0001:000001DC       SysInit.LocalAlloc
+ 0001:000001E4       SysInit.LocalFree
+ 0001:000001EC       SysInit.TlsAlloc
+ 0001:000001F4       SysInit.TlsFree
+ 0001:000001FC       SysInit.TlsGetValue
+ 0001:00000204       SysInit.TlsSetValue
+ 0001:0000020C       SysInit.GetLastError
+ 0001:00000214       SysInit.LoadLibraryA
+ 0001:0000021C       SysInit.RaiseException
+ 0001:00000224       SysInit.GetProcAddress
+ 0001:0000022C       SysInit.AllocTlsBuffer
+ 0001:00000238       SysInit.GetTlsSize
+ 0001:00000240       SysInit.InitThreadTLS
+ 0001:00000284       SysInit.InitProcessTLS
+ 0001:000002B0       SysInit.ExitThreadTLS
+ 0001:000002E8       SysInit.ExitProcessTLS
+ 0001:0000030C       SysInit.InitializeModule
+ 0001:00000318       SysInit.UninitializeModule
+ 0001:0000033C       SysInit.@InitPkg
+ 0001:000003A0       SysInit.@PackageLoad
+ 0001:000003AC       SysInit.@PackageUnload
+ 0001:000003B8       SysInit.@_delayLoadHelper2
+ 0001:00000698       SysInit.@_FUnloadDelayLoadedDLL2
+ 0001:000007A8       SysInit.@_HrLoadAllImportsForDll
+ 0001:00000860       SysInit.ShutdownDelayHelp2
+ 0001:00000868       SysInit...
+ 0001:00000878       SysInit...
+ 0001:00000888       SysInit...
+ 0001:00000898       SysInit...
+ 0001:000008A8       SysInit...
+ 0001:000008B8       SysInit...
+ 0001:000008CC       SysInit...
+ 0001:000008FC       SysInit...
+ 0001:00000914       SysInit...
+ 0001:0000093C       SysInit...
+ 0001:00000960       SysInit...
+ 0001:00000970       SysInit...
+ 0001:00000980       SysInit.Finalization
+ 0001:000009A8       Winapi.Windows.FreeLibrary
+ 0001:000009B0       Winapi.Windows.GetVersionEx
+ 0001:000009B8       Winapi.Windows.OutputDebugString
+ 0001:000009C0       Winapi.Windows.KillTimer
+ 0001:000009C8       Winapi.Windows.SetTimer
+ 0001:000009D0       Winapi.Windows.HiWord
+ 0001:000009D4       Winapi.Windows.InitVersionInfo
+ 0001:00000A10       Winapi.Windows.Finalization
+ 0001:00000A30       System.Internal.ExcUtils.Finalization
+ 0001:00000A38       System.SysUtils.TOSVersion.Destroy@
+ 0001:00000A40       System.SysUtils.IntToStr
+ 0001:00000A48       System.SysUtils.ExtractFileName
+ 0001:00000A50       System.SysUtils.ExtractFileExt
+ 0001:00000A58       System.SysUtils.Format
+ 0001:00000A60       System.SysUtils.Now
+ 0001:00000A68       System.SysUtils.Exception.Destroy@
+ 0001:00000A70       System.SysUtils.Sleep
+ 0001:00000A78       System.SysUtils.TLanguages.Destroy@
+ 0001:00000A80       System.SysUtils.TEncoding.Destroy@
+ 0001:00000A88       System.SysUtils.Finalization
+ 0001:00000A90       System.VarUtils.Finalization
+ 0001:00000A98       System.Variants.Finalization
+ 0001:00000AA0       System.AnsiStrings.Finalization
+ 0001:00000AA8       System.Math.Finalization
+ 0001:00000AB0       System.Generics.Defaults.TStringComparer.Destroy@
+ 0001:00000AB8       System.Generics.Defaults.TIStringComparer.Destroy@
+ 0001:00000AC0       System.Rtti.Finalization
+ 0001:00000AC8       System.TypInfo.Finalization
+ 0001:00000AD0       System.Classes.TComponent.Destroy@
+ 0001:00000AD8       System.Classes.RegisterComponents
+ 0001:00000AE0       System.Classes.TList.Add
+ 0001:00000AE8       System.Classes.TList.Get
+ 0001:00000AF0       System.Classes.TList.Put
+ 0001:00000AF8       System.Classes.TList.Remove
+ 0001:00000B00       System.Classes.TPersistent.Assign
+ 0001:00000B08       System.Classes.TPersistent.AssignTo
+ 0001:00000B10       System.Classes.TStringList.Create
+ 0001:00000B18       System.Classes.TStream.GetPosition
+ 0001:00000B20       System.Classes.TStream.CopyFrom
+ 0001:00000B28       System.Classes.TMemoryStream.Clear
+ 0001:00000B30       System.Classes.TThread.Destroy@
+ 0001:00000B38       System.Classes.TComponent.Create
+ 0001:00000B40       System.Classes.TComponent.Destroy
+ 0001:00000B48       System.Classes.TComponent.BeforeDestruction
+ 0001:00000B50       System.Classes.TComponent.Notification
+ 0001:00000B58       System.Classes.TComponent.DefineProperties
+ 0001:00000B60       System.Classes.TComponent.Loaded
+ 0001:00000B68       System.Classes.TComponent.ReadState
+ 0001:00000B70       System.Classes.TComponent.WriteState
+ 0001:00000B78       System.Classes.TComponent.ValidateRename
+ 0001:00000B80       System.Classes.TComponent.SetName
+ 0001:00000B88       System.Classes.TComponent.GetObservers
+ 0001:00000B90       System.Classes.TComponent.UpdateAction
+ 0001:00000B98       System.Classes.TComponent.CanObserve
+ 0001:00000BA0       System.Classes.TComponent.ObserverAdded
+ 0001:00000BA8       System.Classes.TComponent.SafeCallException
+ 0001:00000BB0       System.Classes.TComponent.UpdateRegistry
+ 0001:00000BB8       System.Classes.TComponent.QueryInterface
+ 0001:00000BC0       System.Classes.AllocateHWnd
+ 0001:00000BC8       System.Classes.DeallocateHWnd
+ 0001:00000BD0       System.Classes.TBinaryWriter.Destroy@
+ 0001:00000BD8       System.Classes.TLoginCredentialService.Destroy@
+ 0001:00000BE0       System.Classes.TObserverMapping.Destroy@
+ 0001:00000BE8       System.Classes.Finalization
+ 0001:00001BD4       uMQTT..TMQTTParser
+ 0001:00002E04       uMQTT.ExtractFileNameOnly
+ 0001:00002E8C       uMQTT.CodeNames
+ 0001:00003094       uMQTT.FailureNames
+ 0001:000031A8       uMQTT.DebugStr
+ 0001:000031F4       uMQTT.AddByte
+ 0001:00003218       uMQTT.AddHdr
+ 0001:00003250       uMQTT.AddLength
+ 0001:000032A4       uMQTT.AddStr
+ 0001:00003344       uMQTT.ReadByte
+ 0001:0000338C       uMQTT.ReadHdr
+ 0001:000033E8       uMQTT.ReadStr
+ 0001:00003478       uMQTT.TMQTTParser.CheckKeepAlive
+ 0001:000034A8       uMQTT.TMQTTParser.Create
+ 0001:000035D8       uMQTT.TMQTTParser.Destroy
+ 0001:00003620       uMQTT.TMQTTParser.Mon
+ 0001:000036B8       uMQTT.TMQTTParser.Parse
+ 0001:00003748       uMQTT.TMQTTParser.Reset
+ 0001:000037CC       uMQTT.TMQTTParser.Parse
+ 0001:000041A8       uMQTT.TMQTTParser.SendConnect
+ 0001:000043D8       uMQTT.TMQTTParser.SendBrokerConnect
+ 0001:00004608       uMQTT.TMQTTParser.SendConnAck
+ 0001:00004684       uMQTT.TMQTTParser.SendPublish
+ 0001:000047A8       uMQTT.TMQTTParser.SendPubAck
+ 0001:00004834       uMQTT.TMQTTParser.SendPubRec
+ 0001:000048C0       uMQTT.TMQTTParser.SendPubRel
+ 0001:00004950       uMQTT.TMQTTParser.SendPubComp
+ 0001:000049DC       uMQTT.TMQTTParser.SendSubscribe
+ 0001:00004AC4       uMQTT.TMQTTParser.SendSubscribe
+ 0001:00004C28       uMQTT.TMQTTParser.SendUnsubscribe
+ 0001:00004D74       uMQTT.TMQTTParser.SendSubAck
+ 0001:00004E50       uMQTT.TMQTTParser.SendUnsubscribe
+ 0001:00004F28       uMQTT.TMQTTParser.SendUnsubAck
+ 0001:00004FB4       uMQTT.TMQTTParser.SendPing
+ 0001:0000500C       uMQTT.TMQTTParser.SendPingResp
+ 0001:00005064       uMQTT.TMQTTParser.SendDisconnect
+ 0001:000050BC       uMQTT.TMQTTParser.SetKeepAlive
+ 0001:000050E8       uMQTT.TMQTTParser.SetWill
+ 0001:0000519C       uMQTT.Finalization
+ 0001:000051A4       System.Actions.Finalization
+ 0001:000051AC       System.TimeSpan.TTimeSpan.Destroy@
+ 0001:000051B4       System.DateUtils.TTimeZone.Destroy@
+ 0001:000051BC       System.DateUtils.Finalization
+ 0001:000051C4       System.IOUtils.TPath.Destroy@
+ 0001:000051CC       System.IOUtils.Finalization
+ 0001:000051D4       System.IniFiles.TCustomIniFile.Create
+ 0001:000051DC       System.Win.Registry.TRegistry.Destroy@
+ 0001:000051E4       Vcl.Graphics.Finalization
+ 0001:000051EC       System.SyncObjs.Finalization
+ 0001:000051F4       Winapi.UxTheme.Finalization
+ 0001:000051FC       Vcl.ActnList.Finalization
+ 0001:00005204       Vcl.GraphUtil.Finalization
+ 0001:0000520C       System.Win.ComObj.TComServerObject.Destroy@
+ 0001:00005214       System.Win.ComObj.Finalization
+ 0001:0000521C       Vcl.Controls.Finalization
+ 0001:00005224       Vcl.StdCtrls.TCustomGroupBox.Destroy@
+ 0001:0000522C       Vcl.StdCtrls.TCustomEdit.Destroy@
+ 0001:00005234       Vcl.StdCtrls.TCustomMemo.Destroy@
+ 0001:0000523C       Vcl.StdCtrls.TCustomComboBox.Destroy@
+ 0001:00005244       Vcl.StdCtrls.TCustomButton.Destroy@
+ 0001:0000524C       Vcl.StdCtrls.TCustomCheckBox.Destroy@
+ 0001:00005254       Vcl.StdCtrls.TRadioButton.Destroy@
+ 0001:0000525C       Vcl.StdCtrls.TCustomListBox.Destroy@
+ 0001:00005264       Vcl.StdCtrls.TScrollBar.Destroy@
+ 0001:0000526C       Vcl.StdCtrls.TCustomStaticText.Destroy@
+ 0001:00005274       Vcl.StdCtrls.TGroupBox.Destroy@
+ 0001:0000527C       Vcl.StdCtrls.TEdit.Destroy@
+ 0001:00005284       Vcl.StdCtrls.TMemo.Destroy@
+ 0001:0000528C       Vcl.StdCtrls.TComboBox.Destroy@
+ 0001:00005294       Vcl.StdCtrls.TButton.Destroy@
+ 0001:0000529C       Vcl.StdCtrls.TCheckBox.Destroy@
+ 0001:000052A4       Vcl.StdCtrls.TListBox.Destroy@
+ 0001:000052AC       Vcl.StdCtrls.TStaticText.Destroy@
+ 0001:000052B4       Vcl.Printers.Finalization
+ 0001:000052BC       Vcl.Clipbrd.Finalization
+ 0001:000052C4       Vcl.ComCtrls.TCustomTabControl.Destroy@
+ 0001:000052CC       Vcl.ComCtrls.TTabControl.Destroy@
+ 0001:000052D4       Vcl.ComCtrls.TCustomStatusBar.Destroy@
+ 0001:000052DC       Vcl.ComCtrls.TCustomHeaderControl.Destroy@
+ 0001:000052E4       Vcl.ComCtrls.TCustomTreeView.Destroy@
+ 0001:000052EC       Vcl.ComCtrls.TTreeView.Destroy@
+ 0001:000052F4       Vcl.ComCtrls.TTrackBar.Destroy@
+ 0001:000052FC       Vcl.ComCtrls.TProgressBar.Destroy@
+ 0001:00005304       Vcl.ComCtrls.TCustomRichEdit.Destroy@
+ 0001:0000530C       Vcl.ComCtrls.TRichEdit.Destroy@
+ 0001:00005314       Vcl.ComCtrls.TCustomUpDown.Destroy@
+ 0001:0000531C       Vcl.ComCtrls.TUpDown.Destroy@
+ 0001:00005324       Vcl.ComCtrls.TCustomHotKey.Destroy@
+ 0001:0000532C       Vcl.ComCtrls.THotKey.Destroy@
+ 0001:00005334       Vcl.ComCtrls.TCustomListView.Destroy@
+ 0001:0000533C       Vcl.ComCtrls.TListView.Destroy@
+ 0001:00005344       Vcl.ComCtrls.TToolBar.Destroy@
+ 0001:0000534C       Vcl.ComCtrls.TCoolBar.Destroy@
+ 0001:00005354       Vcl.ComCtrls.TDateTimePicker.Destroy@
+ 0001:0000535C       Vcl.ComCtrls.TPageScroller.Destroy@
+ 0001:00005364       Vcl.ComCtrls.TCustomComboBoxEx.Destroy@
+ 0001:0000536C       Vcl.ComCtrls.TComboBoxEx.Destroy@
+ 0001:00005374       Vcl.ComCtrls.TStatusBar.Destroy@
+ 0001:0000537C       Vcl.ComCtrls.THeaderControl.Destroy@
+ 0001:00005384       Vcl.ComCtrls.Finalization
+ 0001:0000538C       System.HelpIntfs.Finalization
+ 0001:00005394       Vcl.Dialogs.Finalization
+ 0001:0000539C       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Destroy@
+ 0001:000053A4       Vcl.ExtCtrls.TCategoryPanelGroup.Destroy@
+ 0001:000053AC       Vcl.ExtCtrls.TCustomLinkLabel.Destroy@
+ 0001:000053B4       Vcl.ExtCtrls.TLinkLabel.Destroy@
+ 0001:000053BC       Vcl.ExtCtrls.Finalization
+ 0001:000053C4       Vcl.Themes.TStyleManager.Destroy@
+ 0001:000053CC       Vcl.Themes.TCustomStyleEngine.Destroy@
+ 0001:000053D4       Vcl.Menus.Finalization
+ 0001:000053DC       Winapi.FlatSB.Finalization
+ 0001:000053E4       Vcl.Forms.TScrollBox.Destroy@
+ 0001:000053EC       Vcl.Forms.TCustomForm.Destroy@
+ 0001:000053F4       Vcl.Forms.TForm.Destroy@
+ 0001:000053FC       Vcl.Forms.Finalization
+ 0001:00005404       OverbyteIcsThreadTimer.Finalization
+ 0001:0000540C       OverbyteIcsWndControl.TIcsWndControl.AllocateHWnd
+ 0001:00005414       OverbyteIcsWndControl.TIcsWndControl.DeallocateHWnd
+ 0001:0000541C       OverbyteIcsWndControl.TIcsWndControl.MessageLoop
+ 0001:00005424       OverbyteIcsWndControl.TIcsWndControl.ProcessMessage
+ 0001:0000542C       OverbyteIcsWndControl.TIcsWndControl.ProcessMessages
+ 0001:00005434       OverbyteIcsWndControl.TIcsWndControl.MessagePump
+ 0001:0000543C       OverbyteIcsWndControl.TIcsWndControl.Dispose
+ 0001:00005444       OverbyteIcsWndControl.TIcsWndControl.GetTerminated
+ 0001:0000544C       OverbyteIcsWndControl.TIcsWndControl.HandleBackGroundException
+ 0001:00005454       OverbyteIcsWndControl.TIcsWndControl.TriggerBgException
+ 0001:0000545C       OverbyteIcsWndControl.TIcsWndControl.Release
+ 0001:00005464       OverbyteIcsWndControl.TIcsWndControl.SetMultiThreaded
+ 0001:0000546C       OverbyteIcsWndControl.TIcsWndControl.SetOnBgException
+ 0001:00005474       OverbyteIcsWndControl.TIcsWndControl.SetOnMessagePump
+ 0001:0000547C       OverbyteIcsWndControl.TIcsWndControl.SetTerminated
+ 0001:00005484       OverbyteIcsWndControl.TIcsWndControl.WMRelease
+ 0001:0000548C       OverbyteIcsWndControl.Finalization
+ 0001:00005494       OverbyteIcsWinsock.Finalization
+ 0001:0000549C       OverbyteIcsSSLEAY.Finalization
+ 0001:000054A4       OverbyteIcsLIBEAY.Finalization
+ 0001:000054AC       OverbyteIcsLogger.Finalization
+ 0001:000054B4       OverbyteIcsCharsetUtils.Finalization
+ 0001:000054BC       OverbyteIcsMimeUtils.Finalization
+ 0001:000054C4       OverbyteIcsDigestAuth.Finalization
+ 0001:000054CC       OverbyteIcsWSockBuf.Finalization
+ 0001:000054D4       OverbyteIcsWSocket.TCustomWSocket.AbortComponent
+ 0001:000054DC       OverbyteIcsWSocket.TCustomWSocket.AllocateSocketHWnd
+ 0001:000054E4       OverbyteIcsWSocket.TCustomWSocket.DeallocateSocketHWnd
+ 0001:000054EC       OverbyteIcsWSocket.TCustomWSocket.CreateCounter
+ 0001:000054F4       OverbyteIcsWSocket.TCustomWSocket.SetBufSize
+ 0001:000054FC       OverbyteIcsWSocket.TCustomWSocket.GetBufSize
+ 0001:00005504       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrW
+ 0001:0000550C       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrW
+ 0001:00005514       OverbyteIcsWSocket.TCustomWSocket.ReceiveStrA
+ 0001:0000551C       OverbyteIcsWSocket.TCustomWSocket.ReceiveStr
+ 0001:00005524       OverbyteIcsWSocket.TCustomWSocket.DoRecvFrom
+ 0001:0000552C       OverbyteIcsWSocket.TCustomWSocket.ReceiveFrom
+ 0001:00005534       OverbyteIcsWSocket.TCustomWSocket.ReceiveFrom6
+ 0001:0000553C       OverbyteIcsWSocket.TCustomWSocket.SendTo
+ 0001:00005544       OverbyteIcsWSocket.TCustomWSocket.SendTo6
+ 0001:0000554C       OverbyteIcsWSocket.TCustomWSocket.Send
+ 0001:00005554       OverbyteIcsWSocket.TCustomWSocket.Send
+ 0001:0000555C       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:00005564       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:0000556C       OverbyteIcsWSocket.TCustomWSocket.SendStr
+ 0001:00005574       OverbyteIcsWSocket.TCustomWSocket.Do_FD_ROUTING_INTERFACE_CHANGE
+ 0001:0000557C       OverbyteIcsWSocket.TCustomWSocket.Do_FD_ADDRESS_LIST_CHANGE
+ 0001:00005584       OverbyteIcsWSocket.TCustomWSocket.WMASyncSelect
+ 0001:0000558C       OverbyteIcsWSocket.TCustomWSocket.SetProto
+ 0001:00005594       OverbyteIcsWSocket.TCustomWSocket.SetRemotePort
+ 0001:0000559C       OverbyteIcsWSocket.TCustomWSocket.GetXPort
+ 0001:000055A4       OverbyteIcsWSocket.TCustomWSocket.GetXAddr
+ 0001:000055AC       OverbyteIcsWSocket.TCustomWSocket.SetAddr
+ 0001:000055B4       OverbyteIcsWSocket.TCustomWSocket.GetSockName
+ 0001:000055BC       OverbyteIcsWSocket.TCustomWSocket.GetPeerName
+ 0001:000055C4       OverbyteIcsWSocket.TCustomWSocket.CancelDnsLookup
+ 0001:000055CC       OverbyteIcsWSocket.TCustomWSocket.DnsLookup
+ 0001:000055D4       OverbyteIcsWSocket.TCustomWSocket.DnsLookup
+ 0001:000055DC       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookup
+ 0001:000055E4       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookup
+ 0001:000055EC       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookupSync
+ 0001:000055F4       OverbyteIcsWSocket.TCustomWSocket.ReverseDnsLookupSync
+ 0001:000055FC       OverbyteIcsWSocket.TCustomWSocket.BindSocket
+ 0001:00005604       OverbyteIcsWSocket.TCustomWSocket.SetAddressListChangeNotification
+ 0001:0000560C       OverbyteIcsWSocket.TCustomWSocket.SetRoutingInterfaceChangeNotification
+ 0001:00005614       OverbyteIcsWSocket.TCustomWSocket.Pause
+ 0001:0000561C       OverbyteIcsWSocket.TCustomWSocket.Abort
+ 0001:00005624       OverbyteIcsWSocket.TCustomWSocket.CloseDelayed
+ 0001:0000562C       OverbyteIcsWSocket.TCustomWSocket.Flush
+ 0001:00005634       OverbyteIcsWSocket.TCustomWSocket.WaitForClose
+ 0001:0000563C       OverbyteIcsWSocket.TCustomWSocket.TimerIsSet
+ 0001:00005644       OverbyteIcsWSocket.TCustomWSocket.TimerCmp
+ 0001:0000564C       OverbyteIcsWSocket.TCustomWSocket.TimerClear
+ 0001:00005654       OverbyteIcsWSocket.TCustomWSocket.TriggerSessionAvailable
+ 0001:0000565C       OverbyteIcsWSocket.TCustomWSocket.TriggerDataSent
+ 0001:00005664       OverbyteIcsWSocket.TCustomWSocket.TriggerError
+ 0001:0000566C       OverbyteIcsWSocket.TCustomWSocket.TriggerDNSLookupDone
+ 0001:00005674       OverbyteIcsWSocket.TCustomWSocket.TriggerChangeState
+ 0001:0000567C       OverbyteIcsWSocket.TCustomWSocket.CheckLogOptions
+ 0001:00005684       OverbyteIcsWSocket.TCustomWSocket.DebugLog
+ 0001:0000568C       OverbyteIcsWSocket.TCustomWSocket.SetIcsLogger
+ 0001:00005694       OverbyteIcsWSocket.TCustomWSocket.SetSocketRcvBufSize
+ 0001:0000569C       OverbyteIcsWSocket.TCustomWSocket.SetSocketSndBufSize
+ 0001:000056A4       OverbyteIcsWSocket.TCustomSocksWSocket.SetSocksPort
+ 0001:000056AC       OverbyteIcsWSocket.TCustomSocksWSocket.SetSocksServer
+ 0001:000056B4       OverbyteIcsWSocket.TCustomSocksWSocket.TriggerSocksConnected
+ 0001:000056BC       OverbyteIcsWSocket.TCustomSocksWSocket.TriggerSocksError
+ 0001:000056C4       OverbyteIcsWSocket.TCustomLineWSocket.Destroy
+ 0001:000056CC       OverbyteIcsWSocket.TCustomLineWSocket.WndProc
+ 0001:000056D4       OverbyteIcsWSocket.TCustomLineWSocket.SetLineMode
+ 0001:000056DC       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056E4       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056EC       OverbyteIcsWSocket.TCustomLineWSocket.SendLine
+ 0001:000056F4       OverbyteIcsWSocket.TCustomLineWSocket.GetRcvdCount
+ 0001:000056FC       OverbyteIcsWSocket.TCustomLineWSocket.DoRecv
+ 0001:00005704       OverbyteIcsWSocket.TCustomLineWSocket.EditLine
+ 0001:0000570C       OverbyteIcsWSocket.TCustomLineWSocket.TriggerLineLimitExceeded
+ 0001:00005714       OverbyteIcsWSocket.TCustomLineWSocket.TriggerDataAvailable
+ 0001:0000571C       OverbyteIcsWSocket.TCustomLineWSocket.InternalAbort
+ 0001:00005724       OverbyteIcsWSocket.TCustomSyncWSocket.WaitUntilReady
+ 0001:0000572C       OverbyteIcsWSocket.TCustomSyncWSocket.Synchronize
+ 0001:00005734       OverbyteIcsWSocket.TCustomTimeoutWSocket.Connect
+ 0001:0000573C       OverbyteIcsWSocket.TCustomTimeoutWSocket.TriggerTimeout
+ 0001:00005744       OverbyteIcsWSocket.TCustomThrottledWSocket.Create
+ 0001:0000574C       OverbyteIcsWSocket.TCustomThrottledWSocket.ThreadAttach
+ 0001:00005754       OverbyteIcsWSocket.TCustomThrottledWSocket.ThreadDetach
+ 0001:0000575C       OverbyteIcsWSocket.TCustomThrottledWSocket.DupConnected
+ 0001:00005764       OverbyteIcsWSocket.TCustomThrottledWSocket.RealSend
+ 0001:0000576C       OverbyteIcsWSocket.TCustomThrottledWSocket.Receive
+ 0001:00005774       OverbyteIcsWSocket.TCustomThrottledWSocket.TriggerSessionConnectedSpecial
+ 0001:0000577C       OverbyteIcsWSocket.TCustomSslWSocket.Accept
+ 0001:00005784       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_ACCEPT
+ 0001:0000578C       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_CLOSE
+ 0001:00005794       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_CONNECT
+ 0001:0000579C       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_READ
+ 0001:000057A4       OverbyteIcsWSocket.TCustomSslWSocket.Do_FD_WRITE
+ 0001:000057AC       OverbyteIcsWSocket.TCustomSslWSocket.Close
+ 0001:000057B4       OverbyteIcsWSocket.TCustomSslWSocket.Shutdown
+ 0001:000057BC       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslShutDownComplete
+ 0001:000057C4       OverbyteIcsWSocket.TCustomSslWSocket.InternalClose
+ 0001:000057CC       OverbyteIcsWSocket.TCustomSslWSocket.Listen
+ 0001:000057D4       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslVerifyPeer
+ 0001:000057DC       OverbyteIcsWSocket.TCustomSslWSocket.AssignDefaultValue
+ 0001:000057E4       OverbyteIcsWSocket.TCustomSslWSocket.Resume
+ 0001:000057EC       OverbyteIcsWSocket.TCustomSslWSocket.RaiseLastOpenSslError
+ 0001:000057F4       OverbyteIcsWSocket.TCustomSslWSocket.TryToSend
+ 0001:000057FC       OverbyteIcsWSocket.TCustomSslWSocket.Notification
+ 0001:00005804       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSessionConnected
+ 0001:0000580C       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslCliNewSession
+ 0001:00005814       OverbyteIcsWSocket.TCustomSslWSocket.TriggerSslHandshakeDone
+ 0001:0000581C       OverbyteIcsWSocket.TCustomSslWSocket.PutDataInSendBuffer
+ 0001:00005824       OverbyteIcsWSocket.TCustomSslWSocket.MsgHandlersCount
+ 0001:0000582C       OverbyteIcsWSocket.TCustomSslWSocket.AllocateMsgHandlers
+ 0001:00005834       OverbyteIcsWSocket.TCustomSslWSocket.FreeMsgHandlers
+ 0001:0000583C       OverbyteIcsWSocket.TCustomHttpTunnelWSocket.RaiseException
+ 0001:00005844       OverbyteIcsWSocket.Finalization
+ 0001:0000584C       OverbyteIcsWSocketS.TCustomMultiListenWSocketServer.Create
+ 0001:00005854       OverbyteIcsWSocketS.TWSocketClient.StartConnection
+ 0001:0000585C       OverbyteIcsWSocketS.TWSocketClient.TriggerSessionClosed
+ 0001:00005864       OverbyteIcsWSocketS.TWSocketClient.GetPeerAddr
+ 0001:0000586C       OverbyteIcsWSocketS.TWSocketClient.GetPeerPort
+ 0001:00005874       OverbyteIcsWSocketS.TWSocketClient.Dup
+ 0001:0000587C       OverbyteIcsWSocketS.Finalization
+ 0001:00005884       uMQTTComps..TMQTTPacket
+ 0001:00005A2C       uMQTTComps..TMQTTMessage
+ 0001:00005C24       uMQTTComps..TMQTTSession
+ 0001:00005D88       uMQTTComps..TMQTTSessionStore
+ 0001:00006194       uMQTTComps..TMQTTPacketStore
+ 0001:00006514       uMQTTComps..TMQTTMessageStore
+ 0001:000068C4       uMQTTComps..TClient
+ 0001:00006E20       uMQTTComps..TMQTTClient
+ 0001:000077D0       uMQTTComps..TMQTTServer
+ 0001:00008190       uMQTTComps.Register
+ 0001:000081D4       uMQTTComps.SubTopics
+ 0001:000082CC       uMQTTComps.IsSubscribed
+ 0001:000084C8       uMQTTComps.SetDup
+ 0001:00008534       uMQTTComps.TClient.Create
+ 0001:000086C0       uMQTTComps.TClient.Destroy
+ 0001:00008748       uMQTTComps.TClient.DoData
+ 0001:000087B4       uMQTTComps.TClient.DoSend
+ 0001:00008940       uMQTTComps.TClient.DoSetWill
+ 0001:000089E8       uMQTTComps.TClient.Mon
+ 0001:00008A50       uMQTTComps.TClient.RxPubAck
+ 0001:00008B50       uMQTTComps.TClient.RxPubComp
+ 0001:00008C54       uMQTTComps.TClient.RxPubRec
+ 0001:00008EDC       uMQTTComps.TClient.RxPubRel
+ 0001:00009220       uMQTTComps.TClient.RxSubscribe
+ 0001:00009550       uMQTTComps.TClient.RxUnsubscribe
+ 0001:00009674       uMQTTComps.TMQTTServer.Activate
+ 0001:000098C8       uMQTTComps.TMQTTServer.AddBroker
+ 0001:000099A8       uMQTTComps.TMQTTServer.BkrEnableChanged
+ 0001:000099D0       uMQTTComps.TMQTTServer.BkrOffline
+ 0001:00009A0C       uMQTTComps.TMQTTServer.BkrOnline
+ 0001:00009A40       uMQTTComps.TMQTTServer.BkrMsg
+ 0001:00009CF4       uMQTTComps.TMQTTServer.BkrSubscriptionChange
+ 0001:00009D90       uMQTTComps.TMQTTServer.Create
+ 0001:00009ED8       uMQTTComps.TMQTTServer.Destroy
+ 0001:00009F90       uMQTTComps.TMQTTServer.RxPing
+ 0001:00009FBC       uMQTTComps.TMQTTServer.RxPublish
+ 0001:0000A37C       uMQTTComps.TMQTTServer.LoadBrokers
+ 0001:0000A5D4       uMQTTComps.TMQTTServer.SetMaxRetries
+ 0001:0000A684       uMQTTComps.TMQTTServer.SetRetryTime
+ 0001:0000A730       uMQTTComps.TMQTTServer.StoreBrokers
+ 0001:0000AA08       uMQTTComps.TMQTTServer.SyncBrokerSubscriptions
+ 0001:0000ADC8       uMQTTComps.TMQTTServer.Mon
+ 0001:0000AE28       uMQTTComps.TMQTTServer.NextMessageID
+ 0001:0000AF18       uMQTTComps.TMQTTServer.PublishToAll
+ 0001:0000B4F0       uMQTTComps.TMQTTServer.TimerProc
+ 0001:0000B91C       uMQTTComps.TMQTTServer.DoClientConnect
+ 0001:0000B980       uMQTTComps.TMQTTServer.DoClientCreate
+ 0001:0000BAA0       uMQTTComps.TMQTTServer.DoClientDisconnect
+ 0001:0000BCA8       uMQTTComps.TMQTTServer.DoMon
+ 0001:0000BCFC       uMQTTComps.TMQTTServer.Enabled
+ 0001:0000BD18       uMQTTComps.TMQTTServer.GetClient
+ 0001:0000BDBC       uMQTTComps.TMQTTServer.GetClient
+ 0001:0000BE24       uMQTTComps.TMQTTServer.RxBrokerConnect
+ 0001:0000BEE8       uMQTTComps.TMQTTServer.RxConnect
+ 0001:0000C244       uMQTTComps.TMQTTServer.RxDisconnect
+ 0001:0000C284       uMQTTComps.TMQTTServer.RxHeader
+ 0001:0000C2CC       uMQTTComps.TMQTTClient.Activate
+ 0001:0000C3B0       uMQTTComps.TMQTTClient.Create
+ 0001:0000C624       uMQTTComps.TMQTTClient.Destroy
+ 0001:0000C720       uMQTTComps.TMQTTClient.RxConnAck
+ 0001:0000C8C4       uMQTTComps.TMQTTClient.RxPublish
+ 0001:0000CB7C       uMQTTComps.TMQTTClient.RxPubAck
+ 0001:0000CC60       uMQTTComps.TMQTTClient.RxPubComp
+ 0001:0000CD44       uMQTTComps.TMQTTClient.RxPubRec
+ 0001:0000CF7C       uMQTTComps.TMQTTClient.RxPubRel
+ 0001:0000D238       uMQTTComps.TMQTTClient.SetClean
+ 0001:0000D25C       uMQTTComps.TMQTTClient.SetClientID
+ 0001:0000D284       uMQTTComps.TMQTTClient.SetKeepAlive
+ 0001:0000D2A8       uMQTTComps.TMQTTClient.SetMaxRetries
+ 0001:0000D2CC       uMQTTComps.TMQTTClient.SetPassword
+ 0001:0000D2F4       uMQTTComps.TMQTTClient.SetRetryTime
+ 0001:0000D318       uMQTTComps.TMQTTClient.SetUsername
+ 0001:0000D340       uMQTTComps.TMQTTClient.SetWill
+ 0001:0000D3B4       uMQTTComps.TMQTTClient.Subscribe
+ 0001:0000D530       uMQTTComps.TMQTTClient.Subscribe
+ 0001:0000D668       uMQTTComps.TMQTTClient.DoSend
+ 0001:0000D81C       uMQTTComps.TMQTTClient.Enabled
+ 0001:0000D838       uMQTTComps.TMQTTClient.GetClean
+ 0001:0000D85C       uMQTTComps.TMQTTClient.GetClientID
+ 0001:0000D884       uMQTTComps.TMQTTClient.GetKeepAlive
+ 0001:0000D8A8       uMQTTComps.TMQTTClient.GetMaxRetries
+ 0001:0000D8CC       uMQTTComps.TMQTTClient.GetPassword
+ 0001:0000D8F4       uMQTTComps.TMQTTClient.GetRetryTime
+ 0001:0000D918       uMQTTComps.TMQTTClient.GetUsername
+ 0001:0000D940       uMQTTComps.TMQTTClient.RxSubAck
+ 0001:0000DAE8       uMQTTComps.TMQTTClient.RxUnsubAck
+ 0001:0000DBC4       uMQTTComps.TMQTTClient.LinkConnected
+ 0001:0000DD90       uMQTTComps.TMQTTClient.LinkData
+ 0001:0000DE04       uMQTTComps.TMQTTClient.Mon
+ 0001:0000DE64       uMQTTComps.TMQTTClient.NextMessageID
+ 0001:0000DEF8       uMQTTComps.TMQTTClient.Online
+ 0001:0000DF14       uMQTTComps.TMQTTClient.Ping
+ 0001:0000DF2C       uMQTTComps.TMQTTClient.Publish
+ 0001:0000E084       uMQTTComps.TMQTTClient.TimerProc
+ 0001:0000E558       uMQTTComps.TMQTTClient.Unsubscribe
+ 0001:0000E64C       uMQTTComps.TMQTTClient.Unsubscribe
+ 0001:0000E728       uMQTTComps.TMQTTClient.LinkClosed
+ 0001:0000E7A4       uMQTTComps.TMQTTPacketStore.AddPacket
+ 0001:0000E81C       uMQTTComps.TMQTTPacketStore.Assign
+ 0001:0000E88C       uMQTTComps.TMQTTPacketStore.Clear
+ 0001:0000E8D8       uMQTTComps.TMQTTPacketStore.Count
+ 0001:0000E8F4       uMQTTComps.TMQTTPacketStore.Create
+ 0001:0000E94C       uMQTTComps.TMQTTPacketStore.DelPacket
+ 0001:0000E9B0       uMQTTComps.TMQTTPacketStore.Destroy
+ 0001:0000E9F4       uMQTTComps.TMQTTPacketStore.GetItem
+ 0001:0000EA34       uMQTTComps.TMQTTPacketStore.GetPacket
+ 0001:0000EA8C       uMQTTComps.TMQTTPacketStore.Remove
+ 0001:0000EAAC       uMQTTComps.TMQTTPacketStore.SetItem
+ 0001:0000EAE4       uMQTTComps.TMQTTPacket.Assign
+ 0001:0000EB74       uMQTTComps.TMQTTPacket.Create
+ 0001:0000EBEC       uMQTTComps.TMQTTPacket.Destroy
+ 0001:0000EC28       uMQTTComps.TMQTTMessage.Assign
+ 0001:0000ECBC       uMQTTComps.TMQTTMessage.Create
+ 0001:0000ED50       uMQTTComps.TMQTTMessage.Destroy
+ 0001:0000ED84       uMQTTComps.TMQTTMessageStore.AddMsg
+ 0001:0000EE48       uMQTTComps.TMQTTMessageStore.Assign
+ 0001:0000EEB8       uMQTTComps.TMQTTMessageStore.Clear
+ 0001:0000EF04       uMQTTComps.TMQTTMessageStore.Count
+ 0001:0000EF20       uMQTTComps.TMQTTMessageStore.Create
+ 0001:0000EF78       uMQTTComps.TMQTTMessageStore.DelMsg
+ 0001:0000EFDC       uMQTTComps.TMQTTMessageStore.Destroy
+ 0001:0000F020       uMQTTComps.TMQTTMessageStore.GetItem
+ 0001:0000F060       uMQTTComps.TMQTTMessageStore.GetMsg
+ 0001:0000F0B8       uMQTTComps.TMQTTMessageStore.Remove
+ 0001:0000F0D8       uMQTTComps.TMQTTMessageStore.SetItem
+ 0001:0000F110       uMQTTComps.TMQTTSession.Create
+ 0001:0000F184       uMQTTComps.TMQTTSession.Destroy
+ 0001:0000F1E4       uMQTTComps.TMQTTSessionStore.Clear
+ 0001:0000F230       uMQTTComps.TMQTTSessionStore.Count
+ 0001:0000F24C       uMQTTComps.TMQTTSessionStore.Create
+ 0001:0000F2A4       uMQTTComps.TMQTTSessionStore.DeleteSession
+ 0001:0000F314       uMQTTComps.TMQTTSessionStore.Destroy
+ 0001:0000F358       uMQTTComps.TMQTTSessionStore.GetItem
+ 0001:0000F398       uMQTTComps.TMQTTSessionStore.GetSession
+ 0001:0000F428       uMQTTComps.TMQTTSessionStore.RestoreSession
+ 0001:0000F4C8       uMQTTComps.TMQTTSessionStore.RestoreSession
+ 0001:0000F568       uMQTTComps.TMQTTSessionStore.StoreSession
+ 0001:0000F618       uMQTTComps.TMQTTSessionStore.StoreSession
+ 0001:0000F6E4       uMQTTComps.TMQTTSessionStore.SetItem
+ 0001:0000F71C       uMQTTComps.Finalization
+ 0001:0000FDD0       .MQTTComponents.@GetPackageInfoTable
+ 0001:0000FDD8       .MQTTComponents.@PackageLoad
+ 0001:0000FDE4       .MQTTComponents.@PackageUnload
+ 0002:00000000       System.System
+ 0002:00000008       SysInit.SysInit
+ 0002:00000010       Winapi.Windows.Winapi.Windows
+ 0002:00000028       System.Internal.ExcUtils.System.Internal.ExcUtils
+ 0002:00000030       System.SysUtils.TLanguages.Create@
+ 0002:00000038       System.SysUtils.TEncoding.Create@
+ 0002:00000040       System.SysUtils.Exception.Create@
+ 0002:00000048       System.SysUtils.TOSVersion.Create@
+ 0002:00000050       System.SysUtils.System.SysUtils
+ 0002:00000058       System.VarUtils.System.VarUtils
+ 0002:00000060       System.Variants.System.Variants
+ 0002:00000068       System.AnsiStrings.System.AnsiStrings
+ 0002:00000070       System.Math.System.Math
+ 0002:00000078       System.Generics.Defaults.TStringComparer.Create@
+ 0002:00000080       System.Generics.Defaults.TIStringComparer.Create@
+ 0002:00000088       System.Rtti.System.Rtti
+ 0002:00000090       System.TypInfo.System.TypInfo
+ 0002:00000098       System.Classes.TObserverMapping.Create@
+ 0002:000000A0       System.Classes.TBinaryWriter.Create@
+ 0002:000000A8       System.Classes.TThread.Create@
+ 0002:000000B0       System.Classes.TComponent.Create@
+ 0002:000000B8       System.Classes.TLoginCredentialService.Create@
+ 0002:000000C0       System.Classes.System.Classes
+ 0002:000000C8       uMQTT.uMQTT
+ 0002:000000D0       System.Actions.System.Actions
+ 0002:000000D8       System.TimeSpan.TTimeSpan.Create@
+ 0002:000000E0       System.DateUtils.TTimeZone.Create@
+ 0002:000000E8       System.DateUtils.System.DateUtils
+ 0002:000000F0       System.IOUtils.TPath.Create@
+ 0002:000000F8       System.IOUtils.System.IOUtils
+ 0002:00000100       System.Win.Registry.TRegistry.Create@
+ 0002:00000108       Vcl.Graphics.Vcl.Graphics
+ 0002:00000110       System.SyncObjs.System.SyncObjs
+ 0002:00000118       Winapi.UxTheme.Winapi.UxTheme
+ 0002:00000120       Vcl.ActnList.Vcl.ActnList
+ 0002:00000128       Vcl.GraphUtil.Vcl.GraphUtil
+ 0002:00000130       System.Win.ComObj.TComServerObject.Create@
+ 0002:00000138       System.Win.ComObj.System.Win.ComObj
+ 0002:00000140       Vcl.Controls.Vcl.Controls
+ 0002:00000148       Vcl.StdCtrls.TCustomGroupBox.Create@
+ 0002:00000150       Vcl.StdCtrls.TCustomEdit.Create@
+ 0002:00000158       Vcl.StdCtrls.TCustomMemo.Create@
+ 0002:00000160       Vcl.StdCtrls.TCustomComboBox.Create@
+ 0002:00000168       Vcl.StdCtrls.TCustomButton.Create@
+ 0002:00000170       Vcl.StdCtrls.TCustomCheckBox.Create@
+ 0002:00000178       Vcl.StdCtrls.TRadioButton.Create@
+ 0002:00000180       Vcl.StdCtrls.TCustomListBox.Create@
+ 0002:00000188       Vcl.StdCtrls.TScrollBar.Create@
+ 0002:00000190       Vcl.StdCtrls.TCustomStaticText.Create@
+ 0002:00000198       Vcl.StdCtrls.TGroupBox.Create@
+ 0002:000001A0       Vcl.StdCtrls.TEdit.Create@
+ 0002:000001A8       Vcl.StdCtrls.TMemo.Create@
+ 0002:000001B0       Vcl.StdCtrls.TComboBox.Create@
+ 0002:000001B8       Vcl.StdCtrls.TButton.Create@
+ 0002:000001C0       Vcl.StdCtrls.TCheckBox.Create@
+ 0002:000001C8       Vcl.StdCtrls.TListBox.Create@
+ 0002:000001D0       Vcl.StdCtrls.TStaticText.Create@
+ 0002:000001D8       Vcl.Printers.Vcl.Printers
+ 0002:000001E0       Vcl.Clipbrd.Vcl.Clipbrd
+ 0002:000001E8       Vcl.ComCtrls.TCustomTabControl.Create@
+ 0002:000001F0       Vcl.ComCtrls.TTabControl.Create@
+ 0002:000001F8       Vcl.ComCtrls.TCustomStatusBar.Create@
+ 0002:00000200       Vcl.ComCtrls.TCustomHeaderControl.Create@
+ 0002:00000208       Vcl.ComCtrls.TCustomTreeView.Create@
+ 0002:00000210       Vcl.ComCtrls.TTreeView.Create@
+ 0002:00000218       Vcl.ComCtrls.TTrackBar.Create@
+ 0002:00000220       Vcl.ComCtrls.TProgressBar.Create@
+ 0002:00000228       Vcl.ComCtrls.TCustomRichEdit.Create@
+ 0002:00000230       Vcl.ComCtrls.TRichEdit.Create@
+ 0002:00000238       Vcl.ComCtrls.TCustomUpDown.Create@
+ 0002:00000240       Vcl.ComCtrls.TUpDown.Create@
+ 0002:00000248       Vcl.ComCtrls.TCustomHotKey.Create@
+ 0002:00000250       Vcl.ComCtrls.THotKey.Create@
+ 0002:00000258       Vcl.ComCtrls.TCustomListView.Create@
+ 0002:00000260       Vcl.ComCtrls.TListView.Create@
+ 0002:00000268       Vcl.ComCtrls.TToolBar.Create@
+ 0002:00000270       Vcl.ComCtrls.TCoolBar.Create@
+ 0002:00000278       Vcl.ComCtrls.TDateTimePicker.Create@
+ 0002:00000280       Vcl.ComCtrls.TPageScroller.Create@
+ 0002:00000288       Vcl.ComCtrls.TCustomComboBoxEx.Create@
+ 0002:00000290       Vcl.ComCtrls.TComboBoxEx.Create@
+ 0002:00000298       Vcl.ComCtrls.TStatusBar.Create@
+ 0002:000002A0       Vcl.ComCtrls.THeaderControl.Create@
+ 0002:000002A8       Vcl.ComCtrls.Vcl.ComCtrls
+ 0002:000002B0       System.HelpIntfs.System.HelpIntfs
+ 0002:000002B8       Vcl.Dialogs.Vcl.Dialogs
+ 0002:000002C0       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Create@
+ 0002:000002C8       Vcl.ExtCtrls.TCategoryPanelGroup.Create@
+ 0002:000002D0       Vcl.ExtCtrls.TCustomLinkLabel.Create@
+ 0002:000002D8       Vcl.ExtCtrls.TLinkLabel.Create@
+ 0002:000002E0       Vcl.ExtCtrls.Vcl.ExtCtrls
+ 0002:000002E8       Vcl.Themes.TStyleManager.Create@
+ 0002:000002F0       Vcl.Themes.TCustomStyleEngine.Create@
+ 0002:000002F8       Vcl.Menus.Vcl.Menus
+ 0002:00000300       Winapi.FlatSB.Winapi.FlatSB
+ 0002:00000308       Vcl.Forms.TScrollBox.Create@
+ 0002:00000310       Vcl.Forms.TCustomForm.Create@
+ 0002:00000318       Vcl.Forms.TForm.Create@
+ 0002:00000320       Vcl.Forms.Vcl.Forms
+ 0002:00000328       OverbyteIcsThreadTimer.OverbyteIcsThreadTimer
+ 0002:00000330       OverbyteIcsWndControl.OverbyteIcsWndControl
+ 0002:00000338       OverbyteIcsWinsock.OverbyteIcsWinsock
+ 0002:00000340       OverbyteIcsSSLEAY.OverbyteIcsSSLEAY
+ 0002:00000348       OverbyteIcsLIBEAY.OverbyteIcsLIBEAY
+ 0002:00000350       OverbyteIcsLogger.OverbyteIcsLogger
+ 0002:00000358       OverbyteIcsCharsetUtils.OverbyteIcsCharsetUtils
+ 0002:00000360       OverbyteIcsMimeUtils.OverbyteIcsMimeUtils
+ 0002:00000368       OverbyteIcsDigestAuth.OverbyteIcsDigestAuth
+ 0002:00000370       OverbyteIcsWSockBuf.OverbyteIcsWSockBuf
+ 0002:00000378       OverbyteIcsWSocket.OverbyteIcsWSocket
+ 0002:00000380       OverbyteIcsWSocketS.OverbyteIcsWSocketS
+ 0002:00000388       uMQTTComps.uMQTTComps
+ 0002:00000390       .MQTTComponents..MQTTComponents
+ 0003:00000000       SysInit.TlsIndex
+ 0003:00000004       SysInit.PtrToNil
+ 0003:00000008       SysInit.Module
+ 0003:00000024       SysInit.TlsProc
+ 0003:00000034       SysInit...
+ 0003:00000088       Winapi.Windows.Win32MajorVersion
+ 0003:0000008C       Winapi.Windows.Win32MinorVersion
+ 0003:00000090       Winapi.Windows.Win32Platform
+ 0003:00000094       uMQTT.ny
+ 0003:0000009C       uMQTT.MsgNames
+ 0003:000000DC       uMQTT.QOSNames
+ 0004:FFFED000       SysInit.__ImageBase
+ 0004:00000000       SysInit.ModuleIsLib
+ 0004:00000001       SysInit.ModuleIsPackage
+ 0004:00000004       SysInit.HInstance
+ 0004:0000000C       SysInit.@_pfnDliNotifyHook2
+ 0004:00000010       SysInit.@_pfnDliFailureHook2
+ 0004:00000014       SysInit..1
+ 0004:00000018       SysInit.tlsBuffer
+ 0004:0000001C       Winapi.Windows..2
+ 0004:00000020       Winapi.Windows.HtmlHelpModule
+ 0004:00000024       uMQTT..5
+ 0004:00000028       uMQTTComps..01
+ 0005:00000000       SysInit.TlsLast
+
+
+Line numbers for uMQTT(uMQTT.pas) segment .text
+
+   250 0001:00002E04   251 0001:00002E2B   252 0001:00002E36   253 0001:00002E61
+   256 0001:00002E8C   257 0001:00002EAB   258 0001:00002ED4   259 0001:00002EE3
+   260 0001:00002EF2   261 0001:00002F01   262 0001:00002F10   263 0001:00002F1F
+   264 0001:00002F2E   266 0001:00002F4B   269 0001:00003094   270 0001:000030B3
+   271 0001:000030BE   272 0001:000030CD   273 0001:000030DC   275 0001:000030F9
+   278 0001:000031A8   279 0001:000031C5   280 0001:000031D3   283 0001:000031F4
+   284 0001:00003201   285 0001:00003211   289 0001:00003218   293 0001:00003227
+   294 0001:00003249   300 0001:00003250   301 0001:0000325C   303 0001:00003262
+   304 0001:00003274   305 0001:00003284   306 0001:0000328A   307 0001:0000328E
+   308 0001:00003299   309 0001:0000329F   314 0001:000032A4   315 0001:000032C7
+   316 0001:000032D2   317 0001:000032EA   318 0001:00003305   319 0001:00003321
+   322 0001:00003344   323 0001:0000334E   324 0001:0000336C   326 0001:00003372
+   327 0001:00003382   331 0001:0000338C   332 0001:0000339B   336 0001:000033A6
+   337 0001:000033B8   338 0001:000033C2   339 0001:000033D3   340 0001:000033DD
+   358 0001:000033E8   359 0001:000033F5   360 0001:00003419   362 0001:0000344D
+   363 0001:0000345D   365 0001:00003472   370 0001:00003478   371 0001:00003481
+   372 0001:00003485   374 0001:0000348E   375 0001:00003494   377 0001:0000349F
+   380 0001:000034A8   381 0001:000034C0   382 0001:000034CC   383 0001:000034D4
+   384 0001:000034E0   385 0001:000034EC   386 0001:000034F7   387 0001:00003504
+   388 0001:00003511   389 0001:0000351E   390 0001:00003525   391 0001:0000352F
+   392 0001:00003539   393 0001:00003546   394 0001:00003553   395 0001:0000355B
+   396 0001:00003563   397 0001:0000356B   398 0001:00003575   399 0001:0000357F
+   400 0001:00003589   401 0001:00003593   402 0001:000035A5   403 0001:000035B7
+   406 0001:000035D8   407 0001:000035E9   408 0001:000035F4   409 0001:000035FF
+   410 0001:0000360D   413 0001:00003620   414 0001:00003648   415 0001:00003655
+   416 0001:0000367A   421 0001:000036B8   422 0001:000036DB   423 0001:000036EA
+   424 0001:00003706   425 0001:00003712   426 0001:0000371D   427 0001:00003725
+   430 0001:00003748   431 0001:0000374F   432 0001:00003757   433 0001:00003762
+   434 0001:0000376D   435 0001:00003777   436 0001:00003781   437 0001:0000378B
+   438 0001:00003795   450 0001:000037CC   453 0001:000037F6   456 0001:00003813
+   457 0001:0000383F   458 0001:00003849   459 0001:00003853   460 0001:0000385B
+   461 0001:0000386C   465 0001:000038AA   466 0001:000038B5   467 0001:000038CB
+   468 0001:000038D7   470 0001:000038E1   471 0001:000038F3   472 0001:000038FE
+   474 0001:00003907   476 0001:0000391E   478 0001:00003936   480 0001:0000394E
+   482 0001:00003964   486 0001:00003971   492 0001:00003980   493 0001:0000398B
+   494 0001:0000399E   495 0001:000039A4   497 0001:000039B1   498 0001:000039C0
+   502 0001:00003A0A   503 0001:00003A18   504 0001:00003A26   505 0001:00003A34
+   506 0001:00003A60   507 0001:00003A6E   508 0001:00003A76   509 0001:00003A7E
+   510 0001:00003A8E   511 0001:00003A96   512 0001:00003A9E   513 0001:00003AA6
+   514 0001:00003AAE   515 0001:00003AB6   517 0001:00003ABC   518 0001:00003ACA
+   519 0001:00003AD8   520 0001:00003AE5   522 0001:00003B06   523 0001:00003B0E
+   524 0001:00003B16   525 0001:00003B2A   526 0001:00003B3E   528 0001:00003B4A
+   529 0001:00003B58   531 0001:00003B85   533 0001:00003B95   534 0001:00003BA6
+   538 0001:00003BD9   540 0001:00003BF9   541 0001:00003C07   542 0001:00003C0D
+   543 0001:00003C39   544 0001:00003C45   545 0001:00003C64   546 0001:00003C72
+   552 0001:00003C8F   554 0001:00003CAB   555 0001:00003CD7   556 0001:00003CF9
+   557 0001:00003D25   558 0001:00003D51   559 0001:00003D7D   563 0001:00003DA9
+   565 0001:00003DC5   566 0001:00003DD0   567 0001:00003DE4   568 0001:00003DF2
+   571 0001:00003E06   573 0001:00003E26   574 0001:00003E34   577 0001:00003E62
+   578 0001:00003E82   575 0001:00003EA2   580 0001:00003ECC   583 0001:00003EFC
+   585 0001:00003F18   586 0001:00003F23   587 0001:00003F37   588 0001:00003F45
+   591 0001:00003F5A   593 0001:00003F7A   594 0001:00003FA6   597 0001:00003FB7
+   598 0001:00003FC5   595 0001:00003FDB   600 0001:0000400B   601 0001:00004029
+   604 0001:00004036   606 0001:00004056   607 0001:00004082   610 0001:00004093
+   611 0001:000040A1   612 0001:000040B1   608 0001:000040CC   614 0001:000040FC
+   615 0001:0000411A   618 0001:00004122   619 0001:00004134   451 0001:0000413C
+   624 0001:0000415E   630 0001:000041A8   631 0001:000041DE   633 0001:000041EA
+   634 0001:000041F5   635 0001:00004208   637 0001:00004217   638 0001:00004222
+   640 0001:0000422B   641 0001:0000423C   643 0001:0000424D   644 0001:00004259
+   645 0001:00004264   646 0001:00004270   648 0001:0000427B   650 0001:00004292
+   651 0001:000042A2   652 0001:000042AF   653 0001:000042B3   654 0001:000042BF
+   655 0001:000042C3   656 0001:000042CF   657 0001:000042D3   659 0001:000042DC
+   660 0001:000042E0   661 0001:000042EC   662 0001:000042F0   664 0001:000042FF
+   665 0001:0000430B   666 0001:0000430F   667 0001:0000431D   668 0001:0000432F
+   670 0001:00004344   671 0001:00004350   672 0001:00004367   673 0001:0000436F
+   674 0001:00004390   681 0001:000043D8   682 0001:0000440E   683 0001:0000441A
+   684 0001:00004425   685 0001:00004438   687 0001:00004447   688 0001:00004452
+   690 0001:0000445B   691 0001:0000446C   693 0001:0000447D   694 0001:00004489
+   695 0001:00004494   696 0001:000044A0   698 0001:000044AB   700 0001:000044C2
+   701 0001:000044D2   702 0001:000044DF   703 0001:000044E3   704 0001:000044EF
+   705 0001:000044F3   706 0001:000044FF   707 0001:00004503   709 0001:0000450C
+   710 0001:00004510   711 0001:0000451C   712 0001:00004520   714 0001:0000452F
+   715 0001:0000453B   716 0001:0000453F   717 0001:0000454D   718 0001:0000455F
+   720 0001:00004574   721 0001:00004580   722 0001:00004597   723 0001:0000459F
+   724 0001:000045C0   727 0001:00004608   728 0001:00004615   729 0001:00004620
+   730 0001:00004633   731 0001:00004643   732 0001:00004650   733 0001:0000465E
+   734 0001:0000467F   739 0001:00004684   740 0001:000046B3   741 0001:000046BE
+   742 0001:000046D6   743 0001:000046E5   747 0001:000046F0   748 0001:000046FC
+   750 0001:00004718   751 0001:00004724   752 0001:00004738   753 0001:0000474F
+   754 0001:00004757   755 0001:0000477A   758 0001:000047A8   759 0001:000047B6
+   760 0001:000047C1   761 0001:000047D4   762 0001:000047E4   763 0001:000047F6
+   764 0001:0000480B   765 0001:0000482E   768 0001:00004834   769 0001:00004842
+   770 0001:0000484D   771 0001:00004860   772 0001:00004870   773 0001:00004882
+   774 0001:00004897   775 0001:000048BA   778 0001:000048C0   779 0001:000048D1
+   780 0001:000048DC   781 0001:000048F0   782 0001:00004900   783 0001:00004912
+   784 0001:00004927   785 0001:0000494A   788 0001:00004950   789 0001:0000495E
+   790 0001:00004969   791 0001:0000497C   792 0001:0000498C   793 0001:0000499E
+   794 0001:000049B3   795 0001:000049D6   798 0001:000049DC   799 0001:00004A03
+   800 0001:00004A0E   801 0001:00004A21   802 0001:00004A39   803 0001:00004A4B
+   804 0001:00004A60   805 0001:00004A6E   806 0001:00004A7C   807 0001:00004A9F
+   813 0001:00004AC4   814 0001:00004AEB   815 0001:00004AF6   816 0001:00004B09
+   817 0001:00004B18   818 0001:00004B27   819 0001:00004B39   821 0001:00004B51
+   822 0001:00004B7A   823 0001:00004B92   819 0001:00004B95   825 0001:00004B9A
+   826 0001:00004BA6   827 0001:00004BBA   828 0001:00004BD1   829 0001:00004BD9
+   830 0001:00004BFC   836 0001:00004C28   837 0001:00004C4F   838 0001:00004C5A
+   839 0001:00004C6D   840 0001:00004C7C   841 0001:00004C8B   842 0001:00004C9D
+   843 0001:00004CB5   842 0001:00004CE1   845 0001:00004CE6   846 0001:00004CF2
+   847 0001:00004D06   848 0001:00004D1D   849 0001:00004D25   850 0001:00004D48
+   856 0001:00004D74   857 0001:00004D99   858 0001:00004DA4   859 0001:00004DB7
+   860 0001:00004DC9   861 0001:00004DDB   862 0001:00004DF0   863 0001:00004E02
+   862 0001:00004E19   864 0001:00004E1E   865 0001:00004E41   868 0001:00004E50
+   869 0001:00004E77   870 0001:00004E82   871 0001:00004E95   872 0001:00004EAD
+   873 0001:00004EBF   874 0001:00004ED4   875 0001:00004EE2   876 0001:00004F05
+   879 0001:00004F28   880 0001:00004F36   881 0001:00004F41   882 0001:00004F54
+   883 0001:00004F64   884 0001:00004F76   885 0001:00004F8B   886 0001:00004FAE
+   889 0001:00004FB4   890 0001:00004FBC   891 0001:00004FC7   892 0001:00004FDA
+   893 0001:00004FE7   894 0001:00005008   897 0001:0000500C   898 0001:00005014
+   899 0001:0000501F   900 0001:00005032   901 0001:0000503F   902 0001:00005060
+   905 0001:00005064   906 0001:0000506C   907 0001:00005077   908 0001:0000508A
+   909 0001:00005097   910 0001:000050B8   913 0001:000050BC   914 0001:000050C9
+   915 0001:000050D4   916 0001:000050E3   919 0001:000050E8   920 0001:00005115
+   921 0001:00005125   922 0001:00005135   923 0001:00005141   924 0001:0000514D
+   925 0001:00005171
+
+Line numbers for uMQTT(uMQTT.pas) segment .itext
+
+   927 0002:000000C8
+
+Line numbers for OverbyteIcsWinnls(OverbyteIcsWinnls.pas) segment .text
+
+    99 0001:00000000
+
+Line numbers for OverbyteIcsMLang(OverbyteIcsMLang.pas) segment .text
+
+   218 0001:00000000
+
+Line numbers for uMQTTComps(uMQTTComps.pas) segment .text
+
+   357 0001:00008190   358 0001:00008196   359 0001:000081B8   380 0001:000081D4
+   381 0001:000081FC   382 0001:0000820B   383 0001:00008215   385 0001:0000822B
+   386 0001:00008238   388 0001:00008244   389 0001:00008292   383 0001:00008295
+   390 0001:0000829A   397 0001:000082CC   398 0001:00008308   399 0001:00008313
+   400 0001:0000831E   401 0001:00008345   402 0001:0000834B   404 0001:00008365
+   405 0001:0000837E   407 0001:00008388   409 0001:000083A4   410 0001:000083BC
+   411 0001:000083E7   413 0001:00008404   414 0001:0000843E   415 0001:00008444
+   407 0001:00008447   417 0001:00008450   418 0001:00008458   419 0001:00008460
+   424 0001:000084C8   425 0001:000084D5   426 0001:000084E6   427 0001:000084F2
+   428 0001:00008502   429 0001:00008512   430 0001:0000851E   431 0001:0000852E
+   436 0001:00008534   437 0001:0000854F   438 0001:0000855C   439 0001:00008566
+   440 0001:0000857B   441 0001:00008591   442 0001:000085AD   443 0001:000085C3
+   444 0001:000085D9   445 0001:000085F5   446 0001:00008611   447 0001:0000862D
+   448 0001:00008649   449 0001:0000865E   450 0001:00008673   451 0001:00008688
+   452 0001:0000869E   455 0001:000086C0   456 0001:000086D1   457 0001:000086DF
+   458 0001:000086ED   459 0001:000086FB   460 0001:00008709   461 0001:00008717
+   462 0001:00008725   463 0001:00008733   466 0001:00008748   467 0001:0000876C
+   468 0001:00008792   473 0001:000087B4   474 0001:000087DE   476 0001:000087EE
+   477 0001:000087FA   478 0001:0000880A   482 0001:0000883F   483 0001:00008869
+   485 0001:000088B4   486 0001:000088CE   488 0001:000088D5   492 0001:00008940
+   493 0001:0000896D   494 0001:00008983   495 0001:00008999   496 0001:000089AB
+   497 0001:000089BD   500 0001:000089E8   501 0001:00008A0B   502 0001:00008A2D
+   505 0001:00008A50   506 0001:00008A7A   507 0001:00008A8C   508 0001:00008AD7
+   511 0001:00008B50   512 0001:00008B7A   513 0001:00008B8C   514 0001:00008BD7
+   519 0001:00008C54   520 0001:00008C80   521 0001:00008C95   523 0001:00008C9F
+   524 0001:00008CB5   526 0001:00008CBE   527 0001:00008CC5   530 0001:00008D15
+   533 0001:00008D62   534 0001:00008DAD   535 0001:00008DC1   540 0001:00008EDC
+   541 0001:00008F08   542 0001:00008F1D   544 0001:00008F43   545 0001:00008F9E
+   546 0001:00008FC5   547 0001:00008FD6   548 0001:00008FDE   551 0001:0000902B
+   552 0001:00009076   553 0001:00009088   565 0001:00009220   566 0001:00009259
+   567 0001:00009278   568 0001:0000927D   569 0001:00009292   570 0001:000092AA
+   571 0001:000092B6   572 0001:000092C0   574 0001:000092DC   575 0001:000092E0
+   576 0001:000092F1   577 0001:000092F7   578 0001:00009304   579 0001:0000933B
+   580 0001:00009359   582 0001:0000938A   583 0001:0000938E   584 0001:000093A4
+   585 0001:000093A6   579 0001:000093A9   586 0001:000093AE   588 0001:000093B4
+   590 0001:000093D8   591 0001:000093E4   593 0001:00009406   594 0001:0000941A
+   596 0001:0000944A   597 0001:00009453   598 0001:00009461   599 0001:0000946D
+   601 0001:0000949A   591 0001:0000949D   602 0001:000094A6   572 0001:000094A9
+   603 0001:000094B2   604 0001:000094E2   605 0001:00009501   611 0001:00009550
+   612 0001:00009577   613 0001:0000957B   615 0001:00009593   617 0001:000095AA
+   619 0001:000095DB   620 0001:000095EC   622 0001:000095F0   615 0001:000095F3
+   623 0001:000095F9   613 0001:000095FC   624 0001:00009601   625 0001:00009614
+   626 0001:00009626   627 0001:0000964A   634 0001:00009674   635 0001:00009696
+   636 0001:000096A5   638 0001:000096AF   639 0001:000096C2   640 0001:000096D5
+   641 0001:000096F7   642 0001:0000970D   643 0001:00009722   644 0001:00009730
+   645 0001:00009741   647 0001:00009757   649 0001:00009763   653 0001:00009787
+   654 0001:0000978E   655 0001:000097AF   656 0001:000097BD   658 0001:000097E8
+   654 0001:000097F0   659 0001:000097F5   660 0001:00009803   662 0001:00009823
+   663 0001:00009828   664 0001:00009836   665 0001:00009844   667 0001:00009852
+   668 0001:0000985F   669 0001:00009871   672 0001:000098C8   673 0001:000098ED
+   674 0001:000098FF   675 0001:0000990D   676 0001:00009916   677 0001:00009920
+   678 0001:0000992A   679 0001:0000993A   680 0001:0000994A   681 0001:0000995A
+   682 0001:00009970   683 0001:00009981   686 0001:000099A8   687 0001:000099B5
+   688 0001:000099BF   689 0001:000099CB   692 0001:000099D0   693 0001:000099E0
+   694 0001:000099EE   695 0001:000099F8   696 0001:00009A07   699 0001:00009A0C
+   700 0001:00009A19   701 0001:00009A24   702 0001:00009A2E   703 0001:00009A3A
+   710 0001:00009A40   711 0001:00009A79   712 0001:00009A7F   713 0001:00009AA5
+   715 0001:00009AAF   716 0001:00009AED   718 0001:00009B04   719 0001:00009B18
+   721 0001:00009B28   722 0001:00009B39   723 0001:00009B41   725 0001:00009B43
+   716 0001:00009B46   726 0001:00009B4C   729 0001:00009B6F   730 0001:00009B7C
+   731 0001:00009BA2   736 0001:00009CF4   737 0001:00009D00   738 0001:00009D0D
+   739 0001:00009D29   738 0001:00009D47   740 0001:00009D4C   743 0001:00009D90
+   744 0001:00009DAB   745 0001:00009DB8   746 0001:00009DCC   747 0001:00009DD8
+   748 0001:00009DE9   749 0001:00009DF3   750 0001:00009E00   751 0001:00009E0D
+   752 0001:00009E22   753 0001:00009E37   754 0001:00009E4C   755 0001:00009E64
+   756 0001:00009E80   757 0001:00009E9C   758 0001:00009EB8   763 0001:00009ED8
+   764 0001:00009EE9   765 0001:00009EF4   766 0001:00009F10   765 0001:00009F29
+   767 0001:00009F2E   768 0001:00009F3C   769 0001:00009F4A   770 0001:00009F58
+   771 0001:00009F62   772 0001:00009F70   773 0001:00009F7E   776 0001:00009F90
+   777 0001:00009F9C   778 0001:00009FAE   779 0001:00009FB6   789 0001:00009FBC
+   790 0001:00009FF8   791 0001:0000A00E   792 0001:0000A014   793 0001:0000A022
+   794 0001:0000A02C   796 0001:0000A03C   797 0001:0000A07F   799 0001:0000A096
+   800 0001:0000A0AA   802 0001:0000A0BA   803 0001:0000A0CB   804 0001:0000A0D3
+   806 0001:0000A0D5   797 0001:0000A0D8   807 0001:0000A0DE   809 0001:0000A105
+   811 0001:0000A11D   814 0001:0000A148   815 0001:0000A154   819 0001:0000A17F
+   820 0001:0000A194   822 0001:0000A19A   823 0001:0000A1C3   826 0001:0000A210
+   827 0001:0000A25B   830 0001:0000A267   838 0001:0000A37C   839 0001:0000A3B3
+   840 0001:0000A3CF   839 0001:0000A3E8   841 0001:0000A3ED   842 0001:0000A3FB
+   843 0001:0000A40A   845 0001:0000A41C   846 0001:0000A427   848 0001:0000A443
+   850 0001:0000A47A   851 0001:0000A489   852 0001:0000A4BB   853 0001:0000A4E4
+   854 0001:0000A507   856 0001:0000A517   846 0001:0000A51A   857 0001:0000A523
+   859 0001:0000A52B   860 0001:0000A533   865 0001:0000A5D4   866 0001:0000A5E0
+   867 0001:0000A5EC   868 0001:0000A60D   867 0001:0000A635   869 0001:0000A63A
+   870 0001:0000A656   869 0001:0000A67B   871 0001:0000A680   876 0001:0000A684
+   877 0001:0000A690   878 0001:0000A69C   879 0001:0000A6BD   878 0001:0000A6E3
+   880 0001:0000A6E8   881 0001:0000A704   880 0001:0000A727   882 0001:0000A72C
+   889 0001:0000A730   890 0001:0000A767   891 0001:0000A776   893 0001:0000A788
+   894 0001:0000A793   895 0001:0000A7AB   896 0001:0000A7DE   894 0001:0000A7FA
+   897 0001:0000A7FF   899 0001:0000A81F   900 0001:0000A833   901 0001:0000A867
+   902 0001:0000A89B   903 0001:0000A8D1   897 0001:0000A8D4   904 0001:0000A8DD
+   906 0001:0000A8E5   907 0001:0000A8ED   916 0001:0000AA08   917 0001:0000AA2D
+   918 0001:0000AA3C   919 0001:0000AA4B   921 0001:0000AA70   922 0001:0000AA87
+   924 0001:0000AAA9   925 0001:0000AAAD   927 0001:0000AAC5   929 0001:0000AAF6
+   930 0001:0000AAFA   932 0001:0000AAFC   925 0001:0000AAFF   933 0001:0000AB04
+   934 0001:0000AB3E   922 0001:0000AB41   935 0001:0000AB4A   919 0001:0000AB4D
+   937 0001:0000AB56   939 0001:0000AB71   940 0001:0000AB75   942 0001:0000AB91
+   944 0001:0000ABC2   945 0001:0000ABD9   946 0001:0000ABEC   947 0001:0000ABFA
+   948 0001:0000ABFE   950 0001:0000AC00   940 0001:0000AC03   951 0001:0000AC08
+   952 0001:0000AC0E   953 0001:0000AC42   937 0001:0000AC45   955 0001:0000AC4F
+   957 0001:0000AC6D   959 0001:0000AC7E   960 0001:0000ACAF   961 0001:0000ACBA
+   957 0001:0000ACBD   962 0001:0000ACC3   955 0001:0000ACC6   963 0001:0000ACCB
+   964 0001:0000ACE3   963 0001:0000AD21   965 0001:0000AD26   966 0001:0000AD3E
+   965 0001:0000AD6A   967 0001:0000AD6F   968 0001:0000AD77   969 0001:0000AD7F
+   972 0001:0000ADC8   973 0001:0000ADEB   974 0001:0000AE04   982 0001:0000AE28
+   984 0001:0000AE31   985 0001:0000AE35   986 0001:0000AE3F   987 0001:0000AE58
+   989 0001:0000AE7D   990 0001:0000AE94   992 0001:0000AEB2   993 0001:0000AEC6
+   995 0001:0000AED9   996 0001:0000AEDD   998 0001:0000AEDF   990 0001:0000AEE2
+   999 0001:0000AEE7  1000 0001:0000AEED   987 0001:0000AEF0  1001 0001:0000AEF5
+  1002 0001:0000AEFF  1003 0001:0000AF0D  1012 0001:0000AF18  1013 0001:0000AF54
+  1014 0001:0000AF7A  1016 0001:0000AF9F  1017 0001:0000AFB6  1019 0001:0000AFCE
+  1020 0001:0000AFD2  1022 0001:0000AFF4  1024 0001:0000B02B  1025 0001:0000B041
+  1026 0001:0000B04D  1029 0001:0000B0C2  1030 0001:0000B111  1031 0001:0000B11F
+  1032 0001:0000B15D  1033 0001:0000B161  1035 0001:0000B163  1020 0001:0000B166
+  1036 0001:0000B16F  1038 0001:0000B187  1039 0001:0000B194  1041 0001:0000B1B9
+  1014 0001:0000B1BC  1042 0001:0000B1C5  1044 0001:0000B1E5  1045 0001:0000B1F9
+  1046 0001:0000B205  1048 0001:0000B215  1049 0001:0000B284  1050 0001:0000B29A
+  1042 0001:0000B29D  1051 0001:0000B2A6  1059 0001:0000B4F0  1060 0001:0000B515
+  1062 0001:0000B524  1064 0001:0000B537  1066 0001:0000B546  1068 0001:0000B564
+  1069 0001:0000B57B  1071 0001:0000B58D  1072 0001:0000B591  1073 0001:0000B5B6
+  1077 0001:0000B5D0  1079 0001:0000B5EB  1080 0001:0000B5FF  1082 0001:0000B60C
+  1083 0001:0000B612  1085 0001:0000B61F  1086 0001:0000B625  1088 0001:0000B641
+  1090 0001:0000B64E  1091 0001:0000B662  1092 0001:0000B696  1093 0001:0000B6DB
+  1094 0001:0000B6E8  1095 0001:0000B70E  1099 0001:0000B71B  1100 0001:0000B760
+  1101 0001:0000B777  1106 0001:0000B78F  1107 0001:0000B793  1108 0001:0000B7BB
+  1112 0001:0000B7CC  1077 0001:0000B7CF  1114 0001:0000B7D9  1066 0001:0000B7DC
+  1115 0001:0000B7E6  1119 0001:0000B7F8  1123 0001:0000B91C  1124 0001:0000B92B
+  1125 0001:0000B939  1126 0001:0000B946  1129 0001:0000B980  1132 0001:0000B98F
+  1133 0001:0000B9A5  1134 0001:0000B9BB  1135 0001:0000B9D1  1136 0001:0000B9ED
+  1137 0001:0000BA03  1138 0001:0000BA1F  1139 0001:0000BA3B  1140 0001:0000BA55
+  1141 0001:0000BA6F  1142 0001:0000BA85  1144 0001:0000BA9B  1151 0001:0000BAA0
+  1154 0001:0000BAC9  1155 0001:0000BAF4  1157 0001:0000BB18  1158 0001:0000BB25
+  1160 0001:0000BB48  1162 0001:0000BB68  1164 0001:0000BB78  1165 0001:0000BB8F
+  1166 0001:0000BBA6  1167 0001:0000BBB8  1168 0001:0000BBC5  1169 0001:0000BBE2
+  1172 0001:0000BBF9  1173 0001:0000BC03  1174 0001:0000BC29  1177 0001:0000BCA8
+  1178 0001:0000BCCD  1179 0001:0000BCD8  1182 0001:0000BCFC  1183 0001:0000BD05
+  1184 0001:0000BD0E  1189 0001:0000BD18  1190 0001:0000BD3A  1192 0001:0000BD5B
+  1193 0001:0000BD72  1194 0001:0000BD8B  1190 0001:0000BD8E  1200 0001:0000BD93
+  1201 0001:0000BD98  1206 0001:0000BDBC  1207 0001:0000BDC8  1209 0001:0000BDE9
+  1210 0001:0000BE00  1211 0001:0000BE0E  1207 0001:0000BE11  1217 0001:0000BE16
+  1218 0001:0000BE1B  1226 0001:0000BE24  1227 0001:0000BE61  1228 0001:0000BE73
+  1229 0001:0000BE81  1230 0001:0000BE87  1231 0001:0000BE91  1232 0001:0000BEB8
+  1241 0001:0000BEE8  1242 0001:0000BF2E  1243 0001:0000BF32  1244 0001:0000BF48
+  1245 0001:0000BF56  1246 0001:0000BF60  1247 0001:0000BF69  1248 0001:0000BF73
+  1249 0001:0000BF7D  1250 0001:0000BF94  1252 0001:0000BF9E  1254 0001:0000BFA4
+  1255 0001:0000BFB4  1257 0001:0000BFC4  1259 0001:0000BFDC  1260 0001:0000BFEC
+  1262 0001:0000BFFC  1264 0001:0000C00B  1265 0001:0000C01B  1270 0001:0000C02B
+  1271 0001:0000C041  1272 0001:0000C057  1273 0001:0000C06D  1274 0001:0000C07F
+  1275 0001:0000C091  1276 0001:0000C0B7  1278 0001:0000C0BD  1279 0001:0000C0CA
+  1281 0001:0000C0E1  1283 0001:0000C0F5  1284 0001:0000C102  1286 0001:0000C119
+  1287 0001:0000C12A  1288 0001:0000C13A  1289 0001:0000C144  1290 0001:0000C16F
+  1291 0001:0000C179  1296 0001:0000C194  1297 0001:0000C1A4  1299 0001:0000C1AF
+  1304 0001:0000C244  1305 0001:0000C250  1306 0001:0000C262  1307 0001:0000C270
+  1308 0001:0000C276  1309 0001:0000C280  1313 0001:0000C284  1314 0001:0000C294
+  1315 0001:0000C2C2  1320 0001:0000C2CC  1321 0001:0000C2DB  1322 0001:0000C2EA
+  1323 0001:0000C2F3  1324 0001:0000C301  1326 0001:0000C313  1327 0001:0000C321
+  1329 0001:0000C328  1331 0001:0000C348  1332 0001:0000C34D  1333 0001:0000C353
+  1336 0001:0000C367  1337 0001:0000C375  1338 0001:0000C383  1340 0001:0000C391
+  1341 0001:0000C3A7  1344 0001:0000C3B0  1345 0001:0000C3CB  1346 0001:0000C3D8
+  1347 0001:0000C3E3  1348 0001:0000C3EE  1349 0001:0000C3F9  1350 0001:0000C403
+  1351 0001:0000C40A  1352 0001:0000C411  1353 0001:0000C418  1354 0001:0000C422
+  1355 0001:0000C42C  1356 0001:0000C436  1357 0001:0000C43F  1358 0001:0000C454
+  1359 0001:0000C469  1360 0001:0000C47E  1361 0001:0000C494  1362 0001:0000C4AA
+  1363 0001:0000C4C0  1364 0001:0000C4D6  1365 0001:0000C4EC  1366 0001:0000C508
+  1367 0001:0000C524  1368 0001:0000C540  1369 0001:0000C55C  1370 0001:0000C56E
+  1371 0001:0000C582  1372 0001:0000C597  1373 0001:0000C5AF  1374 0001:0000C5CB
+  1375 0001:0000C5E7  1376 0001:0000C603  1379 0001:0000C624  1380 0001:0000C635
+  1381 0001:0000C643  1382 0001:0000C651  1383 0001:0000C65F  1384 0001:0000C66D
+  1385 0001:0000C67B  1386 0001:0000C689  1387 0001:0000C697  1388 0001:0000C6A5
+  1389 0001:0000C6B0  1390 0001:0000C6BE  1392 0001:0000C6DC  1394 0001:0000C6F2
+  1395 0001:0000C700  1396 0001:0000C70E  1402 0001:0000C720  1403 0001:0000C74C
+  1404 0001:0000C772  1406 0001:0000C77C  1407 0001:0000C783  1408 0001:0000C78A
+  1409 0001:0000C79C  1410 0001:0000C7B2  1412 0001:0000C7D8  1414 0001:0000C7F6
+  1415 0001:0000C80D  1416 0001:0000C852  1412 0001:0000C855  1420 0001:0000C85C
+  1421 0001:0000C866  1427 0001:0000C8C4  1428 0001:0000C901  1430 0001:0000C923
+  1433 0001:0000C972  1434 0001:0000C984  1438 0001:0000C9D3  1439 0001:0000C9E5
+  1440 0001:0000C9FA  1442 0001:0000CA00  1443 0001:0000CA3D  1446 0001:0000CA70
+  1449 0001:0000CAA1  1452 0001:0000CB7C  1453 0001:0000CBA3  1454 0001:0000CBB5
+  1455 0001:0000CBE6  1458 0001:0000CC60  1459 0001:0000CC87  1460 0001:0000CC99
+  1461 0001:0000CCCA  1466 0001:0000CD44  1467 0001:0000CD71  1468 0001:0000CD86
+  1470 0001:0000CD90  1471 0001:0000CDA6  1473 0001:0000CDAF  1474 0001:0000CDB6
+  1477 0001:0000CDE9  1480 0001:0000CE1C  1481 0001:0000CE4D  1482 0001:0000CE61
+  1487 0001:0000CF7C  1488 0001:0000CFA9  1489 0001:0000CFBE  1491 0001:0000CFC8
+  1492 0001:0000D009  1493 0001:0000D043  1494 0001:0000D054  1495 0001:0000D05C
+  1498 0001:0000D08F  1499 0001:0000D0C0  1500 0001:0000D0D2  1503 0001:0000D238
+  1504 0001:0000D244  1505 0001:0000D256  1508 0001:0000D25C  1509 0001:0000D268
+  1510 0001:0000D27E  1513 0001:0000D284  1514 0001:0000D291  1515 0001:0000D2A3
+  1518 0001:0000D2A8  1519 0001:0000D2B4  1520 0001:0000D2C8  1523 0001:0000D2CC
+  1524 0001:0000D2D8  1525 0001:0000D2EE  1528 0001:0000D2F4  1529 0001:0000D300
+  1530 0001:0000D314  1533 0001:0000D318  1534 0001:0000D324  1535 0001:0000D33A
+  1539 0001:0000D340  1540 0001:0000D36D  1541 0001:0000D389  1549 0001:0000D3B4
+  1550 0001:0000D3DA  1551 0001:0000D3E4  1552 0001:0000D3F0  1554 0001:0000D40C
+  1556 0001:0000D410  1557 0001:0000D419  1559 0001:0000D42C  1560 0001:0000D44E
+  1561 0001:0000D46C  1563 0001:0000D49D  1564 0001:0000D4A1  1565 0001:0000D4B5
+  1566 0001:0000D4B7  1560 0001:0000D4BA  1567 0001:0000D4BF  1568 0001:0000D4C5
+  1569 0001:0000D4E7  1552 0001:0000D4EA  1570 0001:0000D4F3  1571 0001:0000D508
+  1579 0001:0000D530  1580 0001:0000D561  1581 0001:0000D56B  1582 0001:0000D56F
+  1583 0001:0000D57B  1584 0001:0000D58C  1585 0001:0000D5AA  1587 0001:0000D5D8
+  1588 0001:0000D5DC  1589 0001:0000D5F0  1590 0001:0000D5F2  1584 0001:0000D5F5
+  1591 0001:0000D5FA  1592 0001:0000D600  1593 0001:0000D61F  1594 0001:0000D638
+  1599 0001:0000D668  1600 0001:0000D68F  1602 0001:0000D6A5  1603 0001:0000D6B3
+  1604 0001:0000D6E2  1605 0001:0000D6EE  1606 0001:0000D6FE  1610 0001:0000D72F
+  1611 0001:0000D759  1613 0001:0000D78A  1614 0001:0000D7AA  1616 0001:0000D7B1
+  1619 0001:0000D81C  1620 0001:0000D825  1621 0001:0000D82E  1624 0001:0000D838
+  1625 0001:0000D841  1626 0001:0000D853  1629 0001:0000D85C  1630 0001:0000D868
+  1631 0001:0000D87F  1634 0001:0000D884  1635 0001:0000D88D  1636 0001:0000D89E
+  1639 0001:0000D8A8  1640 0001:0000D8B1  1641 0001:0000D8C4  1644 0001:0000D8CC
+  1645 0001:0000D8D8  1646 0001:0000D8EF  1649 0001:0000D8F4  1650 0001:0000D8FD
+  1651 0001:0000D910  1654 0001:0000D918  1655 0001:0000D924  1656 0001:0000D93B
+  1662 0001:0000D940  1663 0001:0000D980  1664 0001:0000D992  1665 0001:0000D9C3
+  1667 0001:0000D9D9  1668 0001:0000D9E6  1670 0001:0000DA04  1671 0001:0000DA18
+  1672 0001:0000DA36  1673 0001:0000DA58  1668 0001:0000DA5B  1674 0001:0000DA60
+  1665 0001:0000DA63  1675 0001:0000DA6C  1678 0001:0000DAE8  1679 0001:0000DB0F
+  1680 0001:0000DB21  1681 0001:0000DB52  1693 0001:0000DBC4  1694 0001:0000DBEE
+  1696 0001:0000DBF9  1697 0001:0000DC00  1700 0001:0000DC0E  1701 0001:0000DC19
+  1702 0001:0000DC1F  1703 0001:0000DC53  1704 0001:0000DC60  1705 0001:0000DC75
+  1706 0001:0000DC80  1708 0001:0000DC92  1709 0001:0000DCA0  1711 0001:0000DCAE
+  1712 0001:0000DCBA  1714 0001:0000DD05  1716 0001:0000DD4E  1719 0001:0000DD90
+  1720 0001:0000DDB4  1721 0001:0000DDE0  1724 0001:0000DE04  1725 0001:0000DE27
+  1726 0001:0000DE40  1733 0001:0000DE64  1735 0001:0000DE6D  1736 0001:0000DE71
+  1737 0001:0000DE78  1738 0001:0000DE8B  1740 0001:0000DEA9  1741 0001:0000DEC0
+  1743 0001:0000DED0  1744 0001:0000DED4  1746 0001:0000DED6  1738 0001:0000DED9
+  1747 0001:0000DEDE  1748 0001:0000DEE4  1749 0001:0000DEEF  1752 0001:0000DEF8
+  1753 0001:0000DF01  1754 0001:0000DF0A  1757 0001:0000DF14  1758 0001:0000DF1B
+  1759 0001:0000DF29  1765 0001:0000DF2C  1766 0001:0000DF62  1768 0001:0000DF83
+  1769 0001:0000DF87  1770 0001:0000DFA5  1772 0001:0000DFD8  1773 0001:0000DFDC
+  1774 0001:0000DFDE  1769 0001:0000DFE1  1775 0001:0000DFE6  1777 0001:0000DFEC
+  1778 0001:0000DFFE  1781 0001:0000E01D  1782 0001:0000E046  1789 0001:0000E084
+  1790 0001:0000E0AA  1792 0001:0000E0B9  1793 0001:0000E0CC  1795 0001:0000E0E8
+  1796 0001:0000E121  1797 0001:0000E135  1798 0001:0000E157  1799 0001:0000E16D
+  1800 0001:0000E17B  1802 0001:0000E19E  1804 0001:0000E1A8  1806 0001:0000E1B5
+  1808 0001:0000E1D0  1809 0001:0000E1E7  1811 0001:0000E1F4  1812 0001:0000E1FA
+  1814 0001:0000E207  1815 0001:0000E20D  1817 0001:0000E221  1819 0001:0000E22E
+  1820 0001:0000E242  1821 0001:0000E276  1822 0001:0000E2BB  1823 0001:0000E2C8
+  1824 0001:0000E2EE  1828 0001:0000E2FB  1829 0001:0000E340  1830 0001:0000E357
+  1835 0001:0000E36F  1836 0001:0000E373  1837 0001:0000E39B  1841 0001:0000E3B2
+  1806 0001:0000E3B5  1842 0001:0000E3BF  1846 0001:0000E3D1  1851 0001:0000E558
+  1852 0001:0000E57B  1853 0001:0000E585  1855 0001:0000E59D  1856 0001:0000E5B4
+  1858 0001:0000E5E5  1859 0001:0000E5F6  1860 0001:0000E5F8  1855 0001:0000E5FB
+  1861 0001:0000E601  1853 0001:0000E604  1862 0001:0000E609  1863 0001:0000E624
+  1868 0001:0000E64C  1869 0001:0000E677  1870 0001:0000E67D  1871 0001:0000E694
+  1873 0001:0000E6C2  1874 0001:0000E6D3  1875 0001:0000E6D5  1870 0001:0000E6D8
+  1876 0001:0000E6DE  1877 0001:0000E6F9  1880 0001:0000E728  1882 0001:0000E739
+  1883 0001:0000E747  1884 0001:0000E755  1885 0001:0000E768  1886 0001:0000E77A
+  1887 0001:0000E781  1888 0001:0000E79F  1893 0001:0000E7A4  1894 0001:0000E7B5
+  1895 0001:0000E7C4  1896 0001:0000E7CF  1897 0001:0000E7D8  1898 0001:0000E7E1
+  1899 0001:0000E7ED  1900 0001:0000E804  1901 0001:0000E812  1907 0001:0000E81C
+  1908 0001:0000E828  1909 0001:0000E830  1911 0001:0000E848  1912 0001:0000E856
+  1913 0001:0000E865  1914 0001:0000E870  1915 0001:0000E87E  1909 0001:0000E881
+  1916 0001:0000E886  1921 0001:0000E88C  1922 0001:0000E895  1923 0001:0000E8AE
+  1922 0001:0000E8C4  1924 0001:0000E8C9  1925 0001:0000E8D4  1928 0001:0000E8D8
+  1929 0001:0000E8E1  1930 0001:0000E8ED  1933 0001:0000E8F4  1934 0001:0000E90C
+  1935 0001:0000E918  1936 0001:0000E92A  1942 0001:0000E94C  1943 0001:0000E959
+  1945 0001:0000E96B  1946 0001:0000E97C  1948 0001:0000E989  1949 0001:0000E997
+  1950 0001:0000E99F  1952 0001:0000E9A1  1943 0001:0000E9A4  1953 0001:0000E9AA
+  1956 0001:0000E9B0  1957 0001:0000E9C1  1958 0001:0000E9C9  1959 0001:0000E9D4
+  1960 0001:0000E9E2  1963 0001:0000E9F4  1964 0001:0000EA00  1965 0001:0000EA13
+  1967 0001:0000EA26  1968 0001:0000EA2B  1973 0001:0000EA34  1974 0001:0000EA41
+  1976 0001:0000EA5A  1977 0001:0000EA6B  1978 0001:0000EA78  1974 0001:0000EA7B
+  1979 0001:0000EA80  1980 0001:0000EA85  1983 0001:0000EA8C  1984 0001:0000EA98
+  1985 0001:0000EAA6  1988 0001:0000EAAC  1989 0001:0000EABB  1990 0001:0000EACE
+  1991 0001:0000EADF  1996 0001:0000EAE4  1997 0001:0000EAF1  1998 0001:0000EAFF
+  1999 0001:0000EB11  2000 0001:0000EB1D  2001 0001:0000EB29  2002 0001:0000EB34
+  2003 0001:0000EB43  2004 0001:0000EB60  2005 0001:0000EB6C  2008 0001:0000EB74
+  2009 0001:0000EB8C  2010 0001:0000EB95  2011 0001:0000EBA1  2012 0001:0000EBA8
+  2013 0001:0000EBB0  2014 0001:0000EBB8  2015 0001:0000EBCA  2018 0001:0000EBEC
+  2019 0001:0000EBFD  2020 0001:0000EC08  2021 0001:0000EC16  2026 0001:0000EC28
+  2027 0001:0000EC34  2028 0001:0000EC42  2029 0001:0000EC54  2030 0001:0000EC66
+  2031 0001:0000EC72  2032 0001:0000EC7E  2033 0001:0000EC8A  2034 0001:0000EC9B
+  2035 0001:0000ECAC  2036 0001:0000ECB8  2039 0001:0000ECBC  2040 0001:0000ECD4
+  2041 0001:0000ECDD  2042 0001:0000ECE9  2043 0001:0000ECFB  2044 0001:0000ED02
+  2045 0001:0000ED0A  2046 0001:0000ED12  2047 0001:0000ED19  2048 0001:0000ED24
+  2049 0001:0000ED2F  2052 0001:0000ED50  2053 0001:0000ED61  2054 0001:0000ED6F
+  2060 0001:0000ED84  2061 0001:0000EDB2  2062 0001:0000EDC1  2063 0001:0000EDCC
+  2064 0001:0000EDDA  2065 0001:0000EDE8  2066 0001:0000EDF1  2067 0001:0000EDFA
+  2068 0001:0000EE03  2069 0001:0000EE0C  2070 0001:0000EE1A  2076 0001:0000EE48
+  2077 0001:0000EE54  2078 0001:0000EE5C  2080 0001:0000EE74  2081 0001:0000EE82
+  2082 0001:0000EE91  2083 0001:0000EE9C  2084 0001:0000EEAA  2078 0001:0000EEAD
+  2085 0001:0000EEB2  2090 0001:0000EEB8  2091 0001:0000EEC1  2092 0001:0000EEDA
+  2091 0001:0000EEF0  2093 0001:0000EEF5  2094 0001:0000EF00  2097 0001:0000EF04
+  2098 0001:0000EF0D  2099 0001:0000EF19  2102 0001:0000EF20  2103 0001:0000EF38
+  2104 0001:0000EF44  2105 0001:0000EF56  2111 0001:0000EF78  2112 0001:0000EF85
+  2114 0001:0000EF97  2115 0001:0000EFA8  2117 0001:0000EFB5  2118 0001:0000EFC3
+  2119 0001:0000EFCB  2121 0001:0000EFCD  2112 0001:0000EFD0  2122 0001:0000EFD6
+  2125 0001:0000EFDC  2126 0001:0000EFED  2127 0001:0000EFF5  2128 0001:0000F000
+  2129 0001:0000F00E  2132 0001:0000F020  2133 0001:0000F02C  2134 0001:0000F03F
+  2136 0001:0000F052  2137 0001:0000F057  2142 0001:0000F060  2143 0001:0000F06D
+  2145 0001:0000F086  2146 0001:0000F097  2147 0001:0000F0A4  2143 0001:0000F0A7
+  2148 0001:0000F0AC  2149 0001:0000F0B1  2152 0001:0000F0B8  2153 0001:0000F0C4
+  2154 0001:0000F0D2  2157 0001:0000F0D8  2158 0001:0000F0E7  2159 0001:0000F0FA
+  2160 0001:0000F10B  2165 0001:0000F110  2166 0001:0000F128  2167 0001:0000F133
+  2168 0001:0000F13F  2169 0001:0000F151  2170 0001:0000F163  2173 0001:0000F184
+  2174 0001:0000F195  2175 0001:0000F1A0  2176 0001:0000F1AB  2177 0001:0000F1B6
+  2178 0001:0000F1C1  2179 0001:0000F1CF  2186 0001:0000F1E4  2187 0001:0000F1ED
+  2188 0001:0000F206  2187 0001:0000F21C  2189 0001:0000F221  2190 0001:0000F22C
+  2193 0001:0000F230  2194 0001:0000F239  2195 0001:0000F245  2198 0001:0000F24C
+  2199 0001:0000F264  2200 0001:0000F270  2201 0001:0000F282  2206 0001:0000F2A4
+  2207 0001:0000F2C6  2208 0001:0000F2D4  2210 0001:0000F2DA  2211 0001:0000F2E8
+  2213 0001:0000F2F0  2216 0001:0000F314  2217 0001:0000F325  2218 0001:0000F32D
+  2219 0001:0000F338  2220 0001:0000F346  2223 0001:0000F358  2224 0001:0000F364
+  2225 0001:0000F377  2227 0001:0000F38A  2228 0001:0000F38F  2233 0001:0000F398
+  2234 0001:0000F3BA  2236 0001:0000F3D3  2237 0001:0000F3E4  2238 0001:0000F3F4
+  2234 0001:0000F3F7  2239 0001:0000F3FC  2240 0001:0000F401  2246 0001:0000F428
+  2247 0001:0000F44D  2248 0001:0000F45B  2249 0001:0000F469  2250 0001:0000F477
+  2252 0001:0000F47D  2253 0001:0000F491  2255 0001:0000F4A5  2261 0001:0000F4C8
+  2262 0001:0000F4ED  2263 0001:0000F4FB  2264 0001:0000F509  2265 0001:0000F517
+  2267 0001:0000F51D  2268 0001:0000F531  2270 0001:0000F545  2276 0001:0000F568
+  2277 0001:0000F58D  2278 0001:0000F59B  2280 0001:0000F5A1  2281 0001:0000F5B0
+  2282 0001:0000F5BE  2285 0001:0000F5CC  2286 0001:0000F5E0  2287 0001:0000F5F4
+  2293 0001:0000F618  2294 0001:0000F63D  2295 0001:0000F64B  2296 0001:0000F659
+  2297 0001:0000F667  2299 0001:0000F66D  2300 0001:0000F67C  2301 0001:0000F68A
+  2303 0001:0000F698  2304 0001:0000F6AC  2305 0001:0000F6C0  2308 0001:0000F6E4
+  2309 0001:0000F6F3  2310 0001:0000F706  2311 0001:0000F717
+
+Line numbers for uMQTTComps(uMQTTComps.pas) segment .itext
+
+  2313 0002:00000388
+
+Line numbers for .MQTTComponents(MQTTComponents.dpk) segment .itext
+
+    40 0002:00000390
+
+Bound resource files
+
+MQTTComponents.res
+MQTTComponents.drf
+
+
+Program entry point at 0002:00000390

@@ -83,7 +83,7 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label5: TLabel
     Left = 88
     Top = 156
-    Width = 158
+    Width = 156
     Height = 20
     Caption = 'D I S C L A I M E R'
     Font.Charset = DEFAULT_CHARSET

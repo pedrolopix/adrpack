@@ -115,6 +115,21 @@
           {$DEFINE CBUILDER6}
         {$ENDIF}
     {$ENDIF}
+    {$IFDEF VER260}
+        {$DEFINE DELPHI3}       { Delphi 10.0          }
+        {$DEFINE DELPHI4}
+        {$DEFINE DELPHI5}
+        {$DEFINE DELPHI6}
+        {$DEFINE DELPHI7}
+        {$DEFINE DELPHI9}
+        {$DEFINE DELPHI10}
+        {$IFDEF BCB}
+          {$DEFINE CBUILDER3}
+          {$DEFINE CBUILDER4}
+          {$DEFINE CBUILDER5}
+          {$DEFINE CBUILDER6}
+        {$ENDIF}
+    {$ENDIF}
 {$ENDIF}
 
 

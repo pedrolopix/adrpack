@@ -32,6 +32,6 @@ requires
 
 contains
   PLBass in 'PLBass.pas',
-  Bass2481 in 'bass2481.pas';
+  BASS in 'bass.pas';
 
 end.

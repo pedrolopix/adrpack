@@ -1,0 +1,2 @@
+object RODataSnapSimpleAppServer: TRODataSnapSimpleAppServer
+end

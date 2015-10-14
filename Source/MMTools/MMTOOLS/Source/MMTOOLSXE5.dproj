@@ -1,0 +1,320 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{0D84CA95-5D88-40B6-9966-2C7154F86973}</ProjectGuid>
+        <MainSource>MMTOOLSXE5.dpk</MainSource>
+        <Base>True</Base>
+        <Config Condition="'$(Config)'==''">Debug</Config>
+        <TargetedPlatforms>17</TargetedPlatforms>
+        <AppType>Package</AppType>
+        <FrameworkType>VCL</FrameworkType>
+        <ProjectVersion>15.1</ProjectVersion>
+        <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
+        <Base_Win32>true</Base_Win32>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Base)'=='true') or '$(Base_Win64)'!=''">
+        <Base_Win64>true</Base_Win64>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_2)'!=''">
+        <Cfg_2>true</Cfg_2>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win32)'!=''">
+        <Cfg_2_Win32>true</Cfg_2_Win32>
+        <CfgParent>Cfg_2</CfgParent>
+        <Cfg_2>true</Cfg_2>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_DebugInformation>true</DCC_DebugInformation>
+        <DebugSourcePath>C:\develop\Prog\Comps\MMTOOLS\BIN\D10;$(DebugSourcePath)</DebugSourcePath>
+        <DCC_WriteableConstants>true</DCC_WriteableConstants>
+        <DCC_UnitSearchPath>C:\develop\Prog\Comps\MMTOOLS\BIN\D10;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_S>false</DCC_S>
+        <DCC_F>false</DCC_F>
+        <DCC_E>false</DCC_E>
+        <DCC_N>true</DCC_N>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <GenDll>true</GenDll>
+        <GenPackage>true</GenPackage>
+        <VerInfo_Locale>2070</VerInfo_Locale>
+        <DCC_DcuOutput>C:\develop\Prog\Comps\MMTOOLS\BIN\D10</DCC_DcuOutput>
+        <DCC_DcpOutput>C:\develop\Prog\Comps\MMTOOLS\BIN\D10</DCC_DcpOutput>
+        <DCC_BplOutput>C:\develop\Prog\Comps\MMTOOLS\BIN\D10</DCC_BplOutput>
+        <DCC_K>false</DCC_K>
+        <VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+        <DCC_OutputNeverBuildDcps>true</DCC_OutputNeverBuildDcps>
+        <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;System.Win;$(DCC_Namespace)</DCC_Namespace>
+        <DCC_ImageBase>00400000</DCC_ImageBase>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win32)'!=''">
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <Icon_MainIcon>MMTOOLSD10_Icon.ico</Icon_MainIcon>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+        <DCC_Namespace>Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win64)'!=''">
+        <Icon_MainIcon>MMTOOLSD10_Icon.ico</Icon_MainIcon>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
+        <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
+        <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+        <DCC_DebugInformation>0</DCC_DebugInformation>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2)'!=''">
+        <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
+        <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
+        <DCC_Optimize>false</DCC_Optimize>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+        <DCC_MapFile>3</DCC_MapFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <DelphiCompile Include="$(MainSource)">
+            <MainSource>MainSource</MainSource>
+        </DelphiCompile>
+        <DCCReference Include="rtl.dcp"/>
+        <DCCReference Include="vclx.dcp"/>
+        <DCCReference Include="vcl.dcp"/>
+        <DCCReference Include="dbrtl.dcp"/>
+        <DCCReference Include="dclstd.dcp"/>
+        <DCCReference Include="designide.dcp"/>
+        <DCCReference Include="xmlrtl.dcp"/>
+        <DCCReference Include="vclactnband.dcp"/>
+        <DCCReference Include="vcldb.dcp"/>
+        <DCCReference Include="bdertl.dcp"/>
+        <DCCReference Include="MMWRec.pas"/>
+        <DCCReference Include="MMACMCvt.pas"/>
+        <DCCReference Include="MMACMDlg.pas"/>
+        <DCCReference Include="MMACMSup.pas"/>
+        <DCCReference Include="MMADCvt.pas"/>
+        <DCCReference Include="MMADPCM.pas"/>
+        <DCCReference Include="MMAlloc.pas"/>
+        <DCCReference Include="MMAntex.pas"/>
+        <DCCReference Include="MMBCache.pas"/>
+        <DCCReference Include="MMBigIni.pas"/>
+        <DCCReference Include="MMBmpBtn.pas"/>
+        <DCCReference Include="MMBmpDlg.pas"/>
+        <DCCReference Include="MMBmpLED.pas"/>
+        <DCCReference Include="MMBmpLst.pas"/>
+        <DCCReference Include="MMBPMPrp.pas"/>
+        <DCCReference Include="MMButton.pas"/>
+        <DCCReference Include="MMCCon.pas"/>
+        <DCCReference Include="MMCDInfo.pas"/>
+        <DCCReference Include="MMCheck.pas"/>
+        <DCCReference Include="MMClrBtn.pas"/>
+        <DCCReference Include="Mmcmpman.pas"/>
+        <DCCReference Include="MMConect.pas"/>
+        <DCCReference Include="MMCstDlg.pas"/>
+        <DCCReference Include="MMCtrl.pas"/>
+        <DCCReference Include="MMCutLst.pas"/>
+        <DCCReference Include="MMD3DTyp.pas"/>
+        <DCCReference Include="MMDDraw.pas"/>
+        <DCCReference Include="Mmdebug.pas"/>
+        <DCCReference Include="MMDelay.pas"/>
+        <DCCReference Include="mmdesign.pas"/>
+        <DCCReference Include="MMDesReg.pas"/>
+        <DCCReference Include="MMDevice.pas"/>
+        <DCCReference Include="MMDIB.pas"/>
+        <DCCReference Include="MMDIBCv.pas"/>
+        <DCCReference Include="MMDMusic.pas"/>
+        <DCCReference Include="MMDsCapt.pas"/>
+        <DCCReference Include="MMDSCon.pas"/>
+        <DCCReference Include="MMDSCptr.pas"/>
+        <DCCReference Include="MMDSEdtr.pas"/>
+        <DCCReference Include="MMDSETYP.PAS"/>
+        <DCCReference Include="MMDSMidi.pas"/>
+        <DCCReference Include="MMDSMix.pas"/>
+        <DCCReference Include="MMDSound.pas"/>
+        <DCCReference Include="MMDSPMtr.pas"/>
+        <DCCReference Include="MMDSPObj.pas"/>
+        <DCCReference Include="MMDSPProps.pas"/>
+        <DCCReference Include="MMDSProps.pas"/>
+        <DCCReference Include="MMDSReg.pas"/>
+        <DCCReference Include="MMDSWOut.pas"/>
+        <DCCReference Include="MMDsWvIn.pas"/>
+        <DCCReference Include="MMDSystm.pas"/>
+        <DCCReference Include="MMEdit.pas"/>
+        <DCCReference Include="MMEGauge.pas"/>
+        <DCCReference Include="mmenvdlg.pas"/>
+        <DCCReference Include="MMEnvelp.pas"/>
+        <DCCReference Include="MMENVPRP.PAS"/>
+        <DCCReference Include="MMEQ.pas"/>
+        <DCCReference Include="MMEQDlg.pas"/>
+        <DCCReference Include="MMFade.pas"/>
+        <DCCReference Include="MMFFEdit.pas"/>
+        <DCCReference Include="MMFFile.pas"/>
+        <DCCReference Include="Mmffprp.pas"/>
+        <DCCReference Include="MMFFT.pas"/>
+        <DCCReference Include="MMFFTFlt.pas"/>
+        <DCCReference Include="MMFill.pas"/>
+        <DCCReference Include="MMFIR.pas"/>
+        <DCCReference Include="MMFirDlg.pas"/>
+        <DCCReference Include="MMFIRFlt.pas"/>
+        <DCCReference Include="MMFlange.pas"/>
+        <DCCReference Include="MMFltPrp.pas"/>
+        <DCCReference Include="MMFltReg.pas"/>
+        <DCCReference Include="MMForm.pas"/>
+        <DCCReference Include="MMFX.pas"/>
+        <DCCReference Include="MMFXGen.pas"/>
+        <DCCReference Include="MMFxProp.pas"/>
+        <DCCReference Include="MMFXReg.pas"/>
+        <DCCReference Include="MMGauge.pas"/>
+        <DCCReference Include="mmhook.pas"/>
+        <DCCReference Include="MMHTimer.pas"/>
+        <DCCReference Include="MMIde.pas"/>
+        <DCCReference Include="MMIdxPrp.pas"/>
+        <DCCReference Include="MMInst.pas"/>
+        <DCCReference Include="MMInt64.pas"/>
+        <DCCReference Include="MMLabel.pas"/>
+        <DCCReference Include="MMLEDLbl.pas"/>
+        <DCCReference Include="MMLEDS.pas"/>
+        <DCCReference Include="MMLevel.pas"/>
+        <DCCReference Include="MMLight.pas"/>
+        <DCCReference Include="MMLLst.pas"/>
+        <DCCReference Include="MMLTimer.pas"/>
+        <DCCReference Include="MMMath.pas"/>
+        <DCCReference Include="Mmmemmap.pas"/>
+        <DCCReference Include="MMMeter.pas"/>
+        <DCCReference Include="MMMixBlk.pas"/>
+        <DCCReference Include="MMMixCtl.pas"/>
+        <DCCReference Include="MMMixer.pas"/>
+        <DCCReference Include="MMMixReg.pas"/>
+        <DCCReference Include="MMMrkLst.pas"/>
+        <DCCReference Include="MMMulDiv.pas"/>
+        <DCCReference Include="MMObj.pas"/>
+        <DCCReference Include="MMObjLst.pas"/>
+        <DCCReference Include="MMObsrv.pas"/>
+        <DCCReference Include="mmole2.pas"/>
+        <DCCReference Include="MMOscope.pas"/>
+        <DCCReference Include="MMOutline.pas"/>
+        <DCCReference Include="MMPanel.pas"/>
+        <DCCReference Include="MMPCMSup.pas"/>
+        <DCCReference Include="MMPeak.pas"/>
+        <DCCReference Include="MMPhase.pas"/>
+        <DCCReference Include="MMPhaseS.pas"/>
+        <DCCReference Include="MMPitch.pas"/>
+        <DCCReference Include="Mmplgdsp.pas"/>
+        <DCCReference Include="MMPlgVis.pas"/>
+        <DCCReference Include="MMPLoad.pas"/>
+        <DCCReference Include="MMPlugIn.pas"/>
+        <DCCReference Include="MMProgr.pas"/>
+        <DCCReference Include="MMPropEd.pas"/>
+        <DCCReference Include="MMProps.pas"/>
+        <DCCReference Include="Mmptlist.pas"/>
+        <DCCReference Include="MMRegs.pas"/>
+        <DCCReference Include="MMReverb.pas"/>
+        <DCCReference Include="MMRiff.pas"/>
+        <DCCReference Include="MMRingBf.pas"/>
+        <DCCReference Include="MMRVBPRP.PAS"/>
+        <DCCReference Include="Mmscale.pas"/>
+        <DCCReference Include="MMScrlr.pas"/>
+        <DCCReference Include="MMScroll.pas"/>
+        <DCCReference Include="MMScrsv.pas"/>
+        <DCCReference Include="MMSEARCH.PAS"/>
+        <DCCReference Include="MMSlider.pas"/>
+        <DCCReference Include="MMSlow.pas"/>
+        <DCCReference Include="MMSpectr.pas"/>
+        <DCCReference Include="MMSpGram.pas"/>
+        <DCCReference Include="MMSpin.pas"/>
+        <DCCReference Include="MMSplit.pas"/>
+        <DCCReference Include="MMSplitt.pas"/>
+        <DCCReference Include="MMStretch.pas"/>
+        <DCCReference Include="MMString.pas"/>
+        <DCCReference Include="MMSwitch.pas"/>
+        <DCCReference Include="MMThread.pas"/>
+        <DCCReference Include="MMTimer.pas"/>
+        <DCCReference Include="MMTools.pas"/>
+        <DCCReference Include="MMTrigg.pas"/>
+        <DCCReference Include="MMTrnPrp.pas"/>
+        <DCCReference Include="MMUtils.pas"/>
+        <DCCReference Include="MMVisReg.pas"/>
+        <DCCReference Include="MMVolume.pas"/>
+        <DCCReference Include="MMWave.pas"/>
+        <DCCReference Include="MMWaveIO.pas"/>
+        <DCCReference Include="MMWavIn.pas"/>
+        <DCCReference Include="MMWavOut.pas"/>
+        <DCCReference Include="MMWavPrp.pas"/>
+        <DCCReference Include="MMWavReg.pas"/>
+        <DCCReference Include="MMWBlob.pas"/>
+        <DCCReference Include="MMWheel.pas"/>
+        <DCCReference Include="mmwinfo.pas"/>
+        <DCCReference Include="MMWING.PAS"/>
+        <DCCReference Include="MMWMixer.pas"/>
+        <DCCReference Include="MMWPlay.pas"/>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_2</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Release">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Delphi.Personality.12</Borland.Personality>
+        <Borland.ProjectType>Package</Borland.ProjectType>
+        <BorlandProject>
+            <Delphi.Personality>
+                <Source>
+                    <Source Name="MainSource">MMTOOLSXE5.dpk</Source>
+                </Source>
+                <VersionInfo>
+                    <VersionInfo Name="IncludeVerInfo">True</VersionInfo>
+                    <VersionInfo Name="AutoIncBuild">False</VersionInfo>
+                    <VersionInfo Name="MajorVer">1</VersionInfo>
+                    <VersionInfo Name="MinorVer">0</VersionInfo>
+                    <VersionInfo Name="Release">0</VersionInfo>
+                    <VersionInfo Name="Build">0</VersionInfo>
+                    <VersionInfo Name="Debug">False</VersionInfo>
+                    <VersionInfo Name="PreRelease">False</VersionInfo>
+                    <VersionInfo Name="Special">False</VersionInfo>
+                    <VersionInfo Name="Private">False</VersionInfo>
+                    <VersionInfo Name="DLL">False</VersionInfo>
+                    <VersionInfo Name="Locale">2070</VersionInfo>
+                    <VersionInfo Name="CodePage">1252</VersionInfo>
+                </VersionInfo>
+                <VersionInfoKeys>
+                    <VersionInfoKeys Name="CompanyName"/>
+                    <VersionInfoKeys Name="FileDescription"/>
+                    <VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
+                    <VersionInfoKeys Name="InternalName"/>
+                    <VersionInfoKeys Name="LegalCopyright"/>
+                    <VersionInfoKeys Name="LegalTrademarks"/>
+                    <VersionInfoKeys Name="OriginalFilename"/>
+                    <VersionInfoKeys Name="ProductName"/>
+                    <VersionInfoKeys Name="ProductVersion">1.0.0.0</VersionInfoKeys>
+                    <VersionInfoKeys Name="Comments"/>
+                </VersionInfoKeys>
+            </Delphi.Personality>
+            <Platforms>
+                <Platform value="Android">True</Platform>
+                <Platform value="iOSDevice">False</Platform>
+                <Platform value="iOSSimulator">False</Platform>
+                <Platform value="Win32">True</Platform>
+                <Platform value="Win64">False</Platform>
+            </Platforms>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Project="$(BDS)\Bin\CodeGear.Delphi.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')"/>
+    <Import Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj" Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')"/>
+</Project>

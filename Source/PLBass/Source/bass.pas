@@ -720,7 +720,7 @@ type
 // Functions
 const
 {$IFDEF MSWINDOWS}
-  bassdll = 'bass.dll';
+  bassdll = 'bass2481.dll';
 {$ENDIF}
 {$IFDEF LINUX}
   bassdll = 'libbass.so';

@@ -3,7 +3,7 @@ unit PLBass;
 interface
 
 uses
-  Classes, bass2481, sysutils, controls, Windows,
+  Classes, bass, sysutils, controls, Windows,
   Messages, ExtCtrls ;
 
 const
@@ -44,15 +44,16 @@ type
 
   TPLCustomBass=class(TComponent)
   private
-    FIsInitializated: Boolean;
-    FHandle: THandle;
+    function GetIsInitializated: Boolean;
+    procedure SetIsInitializated(const Value: Boolean);
+
   protected
   public
     procedure InitProxy(proxy: string);
     procedure Init;
     function GetErrorCode: Integer;
     procedure CheckInit;
-    property IsInitializated: Boolean read FIsInitializated write FIsInitializated;
+    property IsInitializated: Boolean read GetIsInitializated write SetIsInitializated;
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
   end;
@@ -154,7 +155,9 @@ type
   end;
 
 implementation
-
+var
+    FIsInitializated: Boolean;
+    FHandle: THandle;
 { TCustomBass }
 
 procedure SlideEndSync(SyncHandle : HSYNC; Channel, data : DWORD; user : pointer); stdcall;
@@ -191,6 +194,11 @@ end;
 function TPLCustomBass.GetErrorCode: Integer;
 begin
   Result:=BASS_ErrorGetCode();
+end;
+
+function TPLCustomBass.GetIsInitializated: Boolean;
+begin
+  result:= FIsInitializated;
 end;
 
 procedure TPLCustomBass.Init;
@@ -664,6 +672,11 @@ begin
     right:=HIWORD(level); // the right level
     FOnLevel(self, left, right);
   end;
+end;
+
+procedure TPLCustomBass.SetIsInitializated(const Value: Boolean);
+begin
+   FIsInitializated:= Value;
 end;
 
 end.

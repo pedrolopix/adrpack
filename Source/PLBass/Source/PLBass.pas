@@ -44,15 +44,16 @@ type
 
   TPLCustomBass=class(TComponent)
   private
-    FIsInitializated: Boolean;
-    FHandle: THandle;
+    function GetIsInitializated: Boolean;
+    procedure SetIsInitializated(const Value: Boolean);
+
   protected
   public
     procedure InitProxy(proxy: string);
     procedure Init;
     function GetErrorCode: Integer;
     procedure CheckInit;
-    property IsInitializated: Boolean read FIsInitializated write FIsInitializated;
+    property IsInitializated: Boolean read GetIsInitializated write SetIsInitializated;
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
   end;
@@ -154,7 +155,9 @@ type
   end;
 
 implementation
-
+var
+    FIsInitializated: Boolean;
+    FHandle: THandle;
 { TCustomBass }
 
 procedure SlideEndSync(SyncHandle : HSYNC; Channel, data : DWORD; user : pointer); stdcall;
@@ -193,6 +196,11 @@ begin
   Result:=BASS_ErrorGetCode();
 end;
 
+function TPLCustomBass.GetIsInitializated: Boolean;
+begin
+  result:= FIsInitializated;
+end;
+
 procedure TPLCustomBass.Init;
 begin
   if FIsInitializated then exit;
@@ -202,7 +210,7 @@ begin
   end;
   if (not BASS_Init(-1, 44100, 0, FHandle, nil)) then
   begin
-    raise EBass.Create('impossível iniciar placa de som');
+    //raise EBass.Create('impossível iniciar placa de som');
   end;
   BASS_SetConfig(BASS_CONFIG_NET_PLAYLIST, 1); // enable playlist processing
   BASS_SetConfig(BASS_CONFIG_NET_PREBUF, 0); // minimize automatic pre-buffering, so we can do it (and display it) instead
@@ -664,6 +672,11 @@ begin
     right:=HIWORD(level); // the right level
     FOnLevel(self, left, right);
   end;
+end;
+
+procedure TPLCustomBass.SetIsInitializated(const Value: Boolean);
+begin
+   FIsInitializated:= Value;
 end;
 
 end.

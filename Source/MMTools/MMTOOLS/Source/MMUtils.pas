@@ -1792,8 +1792,8 @@ begin
    for i := 1 to Length(Result) do
    begin
       if (Result[i] in ['.',',',';']) and
-         (Result[i] <> DecimalSeparator) then
-          Result[i] := DecimalSeparator;
+         (Result[i] <> formatsettings.DecimalSeparator) then
+          Result[i] := formatsettings.DecimalSeparator;
    end;
 end;
 
@@ -2036,8 +2036,8 @@ function BytesToString(Bytes: Comp): string;
 var
    OldSep: Char;
 begin
-   OldSep := DecimalSeparator;
-   DecimalSeparator := '.';
+   OldSep := formatsettings.DecimalSeparator;
+   formatsettings.DecimalSeparator := '.';
 
    if (Bytes >= 1024*1024*1024) then
        Result := Format('%.1f Gb',[Bytes/(1024*1024*1024)])
@@ -2045,7 +2045,7 @@ begin
        Result := Format('%.1f Mb',[Bytes/(1024*1024)])
    else
        Result := Format('%.1f Kb',[Bytes/1024]);
-   DecimalSeparator := OldSep;
+   formatsettings.DecimalSeparator := OldSep;
 end;
 
 {=========================================================================}

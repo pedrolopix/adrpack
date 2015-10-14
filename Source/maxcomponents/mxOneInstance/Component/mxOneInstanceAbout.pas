@@ -94,6 +94,7 @@ Begin
 {$IFDEF VER170} 'Delphi 2005'{$ENDIF}
 {$IFDEF VER180} 'Delphi 2006'{$ENDIF}
 {$IFDEF VER200} 'Delphi 2009'{$ENDIF}
+{$IFDEF VER280} 'Delphi xe7'{$ENDIF}
 {$IFDEF VER93} 'C++Builder 1.0'{$ENDIF}
 {$IFDEF VER110} 'C++Builder 3.0'{$ENDIF}
 {$IFDEF VER125} 'C++Builder 4.0'{$ENDIF};

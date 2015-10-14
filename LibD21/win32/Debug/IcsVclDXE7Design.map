@@ -1,0 +1,1345 @@
+
+ Start         Length     Name                   Class
+ 0001:00401000 000039F4H .text                   CODE
+ 0002:00405000 0000054CH .itext                  ICODE
+ 0003:00406000 000000B4H .data                   DATA
+ 0004:00407000 00000030H .bss                    BSS
+ 0005:00000000 00000000H .tls                    TLS
+ 0006:00400000 00000000H .pdata                  PDATA
+
+
+Detailed map of segments
+
+ 0001:00000000 00000170 C=CODE     S=.text    G=(none)   M=System   ACBP=A9
+ 0001:00000170 000007D0 C=CODE     S=.text    G=(none)   M=SysInit  ACBP=A9
+ 0001:00000940 00000074 C=CODE     S=.text    G=(none)   M=Winapi.Windows ACBP=A9
+ 0001:000009B4 00000008 C=CODE     S=.text    G=(none)   M=System.Internal.ExcUtils ACBP=A9
+ 0001:000009BC 00000068 C=CODE     S=.text    G=(none)   M=System.SysUtils ACBP=A9
+ 0001:00000A24 00000008 C=CODE     S=.text    G=(none)   M=System.VarUtils ACBP=A9
+ 0001:00000A2C 00000018 C=CODE     S=.text    G=(none)   M=System.Variants ACBP=A9
+ 0001:00000A44 00000010 C=CODE     S=.text    G=(none)   M=System.AnsiStrings ACBP=A9
+ 0001:00000A54 00000008 C=CODE     S=.text    G=(none)   M=System.Math ACBP=A9
+ 0001:00000A5C 00000010 C=CODE     S=.text    G=(none)   M=System.Generics.Defaults ACBP=A9
+ 0001:00000A6C 00000008 C=CODE     S=.text    G=(none)   M=System.Rtti ACBP=A9
+ 0001:00000A74 00000008 C=CODE     S=.text    G=(none)   M=System.TypInfo ACBP=A9
+ 0001:00000A7C 00000060 C=CODE     S=.text    G=(none)   M=System.Classes ACBP=A9
+ 0001:00000ADC 00000008 C=CODE     S=.text    G=(none)   M=System.TimeSpan ACBP=A9
+ 0001:00000AE4 00000008 C=CODE     S=.text    G=(none)   M=System.SyncObjs ACBP=A9
+ 0001:00000AEC 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsUtils ACBP=A9
+ 0001:00000AF4 00000010 C=CODE     S=.text    G=(none)   M=System.DateUtils ACBP=A9
+ 0001:00000B04 00000010 C=CODE     S=.text    G=(none)   M=System.IOUtils ACBP=A9
+ 0001:00000B14 00000010 C=CODE     S=.text    G=(none)   M=System.IniFiles ACBP=A9
+ 0001:00000B24 00000008 C=CODE     S=.text    G=(none)   M=System.Win.Registry ACBP=A9
+ 0001:00000B2C 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Graphics ACBP=A9
+ 0001:00000B34 00000008 C=CODE     S=.text    G=(none)   M=System.Actions ACBP=A9
+ 0001:00000B3C 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ActnList ACBP=A9
+ 0001:00000B44 00000008 C=CODE     S=.text    G=(none)   M=System.HelpIntfs ACBP=A9
+ 0001:00000B4C 00000008 C=CODE     S=.text    G=(none)   M=Winapi.UxTheme ACBP=A9
+ 0001:00000B54 00000008 C=CODE     S=.text    G=(none)   M=Vcl.GraphUtil ACBP=A9
+ 0001:00000B5C 00000090 C=CODE     S=.text    G=(none)   M=Vcl.StdCtrls ACBP=A9
+ 0001:00000BEC 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Printers ACBP=A9
+ 0001:00000BF4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Clipbrd ACBP=A9
+ 0001:00000BFC 000000C8 C=CODE     S=.text    G=(none)   M=Vcl.ComCtrls ACBP=A9
+ 0001:00000CC4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Dialogs ACBP=A9
+ 0001:00000CCC 00000028 C=CODE     S=.text    G=(none)   M=Vcl.ExtCtrls ACBP=A9
+ 0001:00000CF4 00000010 C=CODE     S=.text    G=(none)   M=Vcl.Themes ACBP=A9
+ 0001:00000D04 00000010 C=CODE     S=.text    G=(none)   M=System.Win.ComObj ACBP=A9
+ 0001:00000D14 00000008 C=CODE     S=.text    G=(none)   M=Winapi.FlatSB ACBP=A9
+ 0001:00000D1C 00000028 C=CODE     S=.text    G=(none)   M=Vcl.Forms ACBP=A9
+ 0001:00000D44 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Menus ACBP=A9
+ 0001:00000D4C 00000008 C=CODE     S=.text    G=(none)   M=Vcl.Controls ACBP=A9
+ 0001:00000D54 00000008 C=CODE     S=.text    G=(none)   M=DesignIntf ACBP=A9
+ 0001:00000D5C 00000008 C=CODE     S=.text    G=(none)   M=IDEMessages ACBP=A9
+ 0001:00000D64 00000008 C=CODE     S=.text    G=(none)   M=Vcl.CaptionedDockTree ACBP=A9
+ 0001:00000D6C 00000008 C=CODE     S=.text    G=(none)   M=Vcl.DockTabSet ACBP=A9
+ 0001:00000D74 00000008 C=CODE     S=.text    G=(none)   M=PercentageDockTree ACBP=A9
+ 0001:00000D7C 00000008 C=CODE     S=.text    G=(none)   M=BrandingAPI ACBP=A9
+ 0001:00000D84 00000010 C=CODE     S=.text    G=(none)   M=Vcl.Buttons ACBP=A9
+ 0001:00000D94 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ExtDlgs ACBP=A9
+ 0001:00000D9C 00000008 C=CODE     S=.text    G=(none)   M=Winapi.Mapi ACBP=A9
+ 0001:00000DA4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ExtActns ACBP=A9
+ 0001:00000DAC 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ActnMenus ACBP=A9
+ 0001:00000DB4 00000008 C=CODE     S=.text    G=(none)   M=Vcl.ActnMan ACBP=A9
+ 0001:00000DBC 00000008 C=CODE     S=.text    G=(none)   M=Vcl.PlatformDefaultStyleActnCtrls ACBP=A9
+ 0001:00000DC4 00000008 C=CODE     S=.text    G=(none)   M=BaseDock ACBP=A9
+ 0001:00000DCC 00000008 C=CODE     S=.text    G=(none)   M=DeskUtil ACBP=A9
+ 0001:00000DD4 00000008 C=CODE     S=.text    G=(none)   M=DeskForm ACBP=A9
+ 0001:00000DDC 00000008 C=CODE     S=.text    G=(none)   M=DockForm ACBP=A9
+ 0001:00000DE4 00000010 C=CODE     S=.text    G=(none)   M=Xml.Win.msxmldom ACBP=A9
+ 0001:00000DF4 00000008 C=CODE     S=.text    G=(none)   M=Xml.xmldom ACBP=A9
+ 0001:00000DFC 00000028 C=CODE     S=.text    G=(none)   M=ToolsAPI ACBP=A9
+ 0001:00000E24 00000008 C=CODE     S=.text    G=(none)   M=Proxies  ACBP=A9
+ 0001:00000E2C 000000A0 C=CODE     S=.text    G=(none)   M=DesignEditors ACBP=A9
+ 0001:00000ECC 00000594 C=CODE     S=.text    G=(none)   M=OverByteIcsWSocketE ACBP=A9
+ 0001:00001460 00001490 C=CODE     S=.text    G=(none)   M=OverbyteIcsDprUpdFix ACBP=A9
+ 0001:000028F0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsThreadTimer ACBP=A9
+ 0001:000028F8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWndControl ACBP=A9
+ 0001:00002900 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWinsock ACBP=A9
+ 0001:00002908 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsSSLEAY ACBP=A9
+ 0001:00002910 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsLIBEAY ACBP=A9
+ 0001:00002918 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsLogger ACBP=A9
+ 0001:00002920 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsCharsetUtils ACBP=A9
+ 0001:00002928 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsMimeUtils ACBP=A9
+ 0001:00002930 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsDigestAuth ACBP=A9
+ 0001:00002938 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSockBuf ACBP=A9
+ 0001:00002940 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSocket ACBP=A9
+ 0001:00002948 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsDnsQuery ACBP=A9
+ 0001:00002950 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsZLibObj ACBP=A9
+ 0001:00002958 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsFtpSrvT ACBP=A9
+ 0001:00002960 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsFtpCli ACBP=A9
+ 0001:00002968 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSocketS ACBP=A9
+ 0001:00002970 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsFtpSrv ACBP=A9
+ 0001:00002978 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsUrl ACBP=A9
+ 0001:00002980 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsHttpContCod ACBP=A9
+ 0001:00002988 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsHttpProt ACBP=A9
+ 0001:00002990 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsNtlmSsp ACBP=A9
+ 0001:00002998 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsHttpSrv ACBP=A9
+ 0001:000029A0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsMultipartHttpDownloader ACBP=A9
+ 0001:000029A8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWebSession ACBP=A9
+ 0001:000029B0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsPop3Prot ACBP=A9
+ 0001:000029B8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsSmtpProt ACBP=A9
+ 0001:000029C0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsNntpCli ACBP=A9
+ 0001:000029C8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsFingCli ACBP=A9
+ 0001:000029D0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsIcmp ACBP=A9
+ 0001:000029D8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsPing ACBP=A9
+ 0001:000029E0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsSslThrdLock ACBP=A9
+ 0001:000029E8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsMimeDec ACBP=A9
+ 0001:000029F0 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsSmtpSrv ACBP=A9
+ 0001:000029F8 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsMultiProgressBar ACBP=A9
+ 0001:00002A00 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsEmulVT ACBP=A9
+ 0001:00002A08 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsTnCnx ACBP=A9
+ 0001:00002A10 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsTnOptFrm ACBP=A9
+ 0001:00002A18 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsTnEmulVT ACBP=A9
+ 0001:00002A20 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsTnScript ACBP=A9
+ 0001:00002A28 00000008 C=CODE     S=.text    G=(none)   M=OverbyteIcsWSocketTS ACBP=A9
+ 0001:00002A30 00000640 C=CODE     S=.text    G=(none)   M=Ics.Vcl.OverbyteIcsReg ACBP=A9
+ 0001:00003070 00000984 C=CODE     S=.text    G=(none)   M=.IcsVclDXE7Design ACBP=A9
+ 0002:00000000 00000008 C=ICODE    S=.itext   G=(none)   M=System   ACBP=A9
+ 0002:00000008 00000008 C=ICODE    S=.itext   G=(none)   M=SysInit  ACBP=A9
+ 0002:00000010 00000018 C=ICODE    S=.itext   G=(none)   M=Winapi.Windows ACBP=A9
+ 0002:00000028 00000008 C=ICODE    S=.itext   G=(none)   M=System.Internal.ExcUtils ACBP=A9
+ 0002:00000030 00000028 C=ICODE    S=.itext   G=(none)   M=System.SysUtils ACBP=A9
+ 0002:00000058 00000008 C=ICODE    S=.itext   G=(none)   M=System.VarUtils ACBP=A9
+ 0002:00000060 00000008 C=ICODE    S=.itext   G=(none)   M=System.Variants ACBP=A9
+ 0002:00000068 00000008 C=ICODE    S=.itext   G=(none)   M=System.AnsiStrings ACBP=A9
+ 0002:00000070 00000008 C=ICODE    S=.itext   G=(none)   M=System.Math ACBP=A9
+ 0002:00000078 00000010 C=ICODE    S=.itext   G=(none)   M=System.Generics.Defaults ACBP=A9
+ 0002:00000088 00000008 C=ICODE    S=.itext   G=(none)   M=System.Rtti ACBP=A9
+ 0002:00000090 00000008 C=ICODE    S=.itext   G=(none)   M=System.TypInfo ACBP=A9
+ 0002:00000098 00000030 C=ICODE    S=.itext   G=(none)   M=System.Classes ACBP=A9
+ 0002:000000C8 00000008 C=ICODE    S=.itext   G=(none)   M=System.TimeSpan ACBP=A9
+ 0002:000000D0 00000008 C=ICODE    S=.itext   G=(none)   M=System.SyncObjs ACBP=A9
+ 0002:000000D8 00000010 C=ICODE    S=.itext   G=(none)   M=System.DateUtils ACBP=A9
+ 0002:000000E8 00000010 C=ICODE    S=.itext   G=(none)   M=System.IOUtils ACBP=A9
+ 0002:000000F8 00000008 C=ICODE    S=.itext   G=(none)   M=System.Win.Registry ACBP=A9
+ 0002:00000100 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Graphics ACBP=A9
+ 0002:00000108 00000008 C=ICODE    S=.itext   G=(none)   M=System.Actions ACBP=A9
+ 0002:00000110 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ActnList ACBP=A9
+ 0002:00000118 00000008 C=ICODE    S=.itext   G=(none)   M=System.HelpIntfs ACBP=A9
+ 0002:00000120 00000008 C=ICODE    S=.itext   G=(none)   M=Winapi.UxTheme ACBP=A9
+ 0002:00000128 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.GraphUtil ACBP=A9
+ 0002:00000130 00000090 C=ICODE    S=.itext   G=(none)   M=Vcl.StdCtrls ACBP=A9
+ 0002:000001C0 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Printers ACBP=A9
+ 0002:000001C8 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Clipbrd ACBP=A9
+ 0002:000001D0 000000C8 C=ICODE    S=.itext   G=(none)   M=Vcl.ComCtrls ACBP=A9
+ 0002:00000298 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Dialogs ACBP=A9
+ 0002:000002A0 00000028 C=ICODE    S=.itext   G=(none)   M=Vcl.ExtCtrls ACBP=A9
+ 0002:000002C8 00000010 C=ICODE    S=.itext   G=(none)   M=Vcl.Themes ACBP=A9
+ 0002:000002D8 00000010 C=ICODE    S=.itext   G=(none)   M=System.Win.ComObj ACBP=A9
+ 0002:000002E8 00000008 C=ICODE    S=.itext   G=(none)   M=Winapi.FlatSB ACBP=A9
+ 0002:000002F0 00000020 C=ICODE    S=.itext   G=(none)   M=Vcl.Forms ACBP=A9
+ 0002:00000310 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Menus ACBP=A9
+ 0002:00000318 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.Controls ACBP=A9
+ 0002:00000320 00000008 C=ICODE    S=.itext   G=(none)   M=IDEMessages ACBP=A9
+ 0002:00000328 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.CaptionedDockTree ACBP=A9
+ 0002:00000330 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.DockTabSet ACBP=A9
+ 0002:00000338 00000008 C=ICODE    S=.itext   G=(none)   M=PercentageDockTree ACBP=A9
+ 0002:00000340 00000008 C=ICODE    S=.itext   G=(none)   M=BrandingAPI ACBP=A9
+ 0002:00000348 00000010 C=ICODE    S=.itext   G=(none)   M=Vcl.Buttons ACBP=A9
+ 0002:00000358 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ExtDlgs ACBP=A9
+ 0002:00000360 00000008 C=ICODE    S=.itext   G=(none)   M=Winapi.Mapi ACBP=A9
+ 0002:00000368 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ExtActns ACBP=A9
+ 0002:00000370 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ActnMenus ACBP=A9
+ 0002:00000378 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.ActnMan ACBP=A9
+ 0002:00000380 00000008 C=ICODE    S=.itext   G=(none)   M=Vcl.PlatformDefaultStyleActnCtrls ACBP=A9
+ 0002:00000388 00000008 C=ICODE    S=.itext   G=(none)   M=BaseDock ACBP=A9
+ 0002:00000390 00000008 C=ICODE    S=.itext   G=(none)   M=DeskUtil ACBP=A9
+ 0002:00000398 00000008 C=ICODE    S=.itext   G=(none)   M=DeskForm ACBP=A9
+ 0002:000003A0 00000008 C=ICODE    S=.itext   G=(none)   M=DockForm ACBP=A9
+ 0002:000003A8 00000010 C=ICODE    S=.itext   G=(none)   M=Xml.Win.msxmldom ACBP=A9
+ 0002:000003B8 00000008 C=ICODE    S=.itext   G=(none)   M=Xml.xmldom ACBP=A9
+ 0002:000003C0 00000008 C=ICODE    S=.itext   G=(none)   M=ToolsAPI ACBP=A9
+ 0002:000003C8 00000008 C=ICODE    S=.itext   G=(none)   M=Proxies  ACBP=A9
+ 0002:000003D0 00000008 C=ICODE    S=.itext   G=(none)   M=DesignEditors ACBP=A9
+ 0002:000003D8 00000008 C=ICODE    S=.itext   G=(none)   M=OverByteIcsWSocketE ACBP=A9
+ 0002:000003E0 0000000C C=ICODE    S=.itext   G=(none)   M=OverbyteIcsDprUpdFix ACBP=A9
+ 0002:000003EC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsThreadTimer ACBP=A9
+ 0002:000003F4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWndControl ACBP=A9
+ 0002:000003FC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWinsock ACBP=A9
+ 0002:00000404 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsSSLEAY ACBP=A9
+ 0002:0000040C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsLIBEAY ACBP=A9
+ 0002:00000414 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsLogger ACBP=A9
+ 0002:0000041C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsCharsetUtils ACBP=A9
+ 0002:00000424 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsMimeUtils ACBP=A9
+ 0002:0000042C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsDigestAuth ACBP=A9
+ 0002:00000434 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSockBuf ACBP=A9
+ 0002:0000043C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSocket ACBP=A9
+ 0002:00000444 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsDnsQuery ACBP=A9
+ 0002:0000044C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsZLibObj ACBP=A9
+ 0002:00000454 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsFtpSrvT ACBP=A9
+ 0002:0000045C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsFtpCli ACBP=A9
+ 0002:00000464 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSocketS ACBP=A9
+ 0002:0000046C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsFtpSrv ACBP=A9
+ 0002:00000474 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsUrl ACBP=A9
+ 0002:0000047C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsHttpContCod ACBP=A9
+ 0002:00000484 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsHttpProt ACBP=A9
+ 0002:0000048C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsNtlmSsp ACBP=A9
+ 0002:00000494 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsHttpSrv ACBP=A9
+ 0002:0000049C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsMultipartHttpDownloader ACBP=A9
+ 0002:000004A4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWebSession ACBP=A9
+ 0002:000004AC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsPop3Prot ACBP=A9
+ 0002:000004B4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsSmtpProt ACBP=A9
+ 0002:000004BC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsNntpCli ACBP=A9
+ 0002:000004C4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsFingCli ACBP=A9
+ 0002:000004CC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsIcmp ACBP=A9
+ 0002:000004D4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsPing ACBP=A9
+ 0002:000004DC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsSslThrdLock ACBP=A9
+ 0002:000004E4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsMimeDec ACBP=A9
+ 0002:000004EC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsSmtpSrv ACBP=A9
+ 0002:000004F4 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsMultiProgressBar ACBP=A9
+ 0002:000004FC 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsEmulVT ACBP=A9
+ 0002:00000504 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsTnCnx ACBP=A9
+ 0002:0000050C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsTnOptFrm ACBP=A9
+ 0002:00000514 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsTnEmulVT ACBP=A9
+ 0002:0000051C 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsTnScript ACBP=A9
+ 0002:00000524 00000008 C=ICODE    S=.itext   G=(none)   M=OverbyteIcsWSocketTS ACBP=A9
+ 0002:0000052C 00000018 C=ICODE    S=.itext   G=(none)   M=Ics.Vcl.OverbyteIcsReg ACBP=A9
+ 0002:00000544 00000008 C=ICODE    S=.itext   G=(none)   M=.IcsVclDXE7Design ACBP=A9
+ 0003:00000000 00000088 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
+ 0003:00000088 0000000C C=DATA     S=.data    G=DGROUP   M=Winapi.Windows ACBP=A9
+ 0003:00000094 00000004 C=DATA     S=.data    G=DGROUP   M=OverByteIcsWSocketE ACBP=A9
+ 0003:00000098 00000008 C=DATA     S=.data    G=DGROUP   M=OverbyteIcsDprUpdFix ACBP=A9
+ 0003:000000A0 00000008 C=DATA     S=.data    G=DGROUP   M=Ics.Vcl.OverbyteIcsReg ACBP=A9
+ 0004:00000000 0000001C C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
+ 0004:0000001C 00000008 C=BSS      S=.bss     G=DGROUP   M=Winapi.Windows ACBP=A9
+ 0004:00000024 00000004 C=BSS      S=.bss     G=DGROUP   M=OverByteIcsWSocketE ACBP=A9
+ 0004:00000028 00000004 C=BSS      S=.bss     G=DGROUP   M=OverbyteIcsDprUpdFix ACBP=A9
+ 0004:0000002C 00000004 C=BSS      S=.bss     G=DGROUP   M=Ics.Vcl.OverbyteIcsReg ACBP=A9
+
+
+  Address             Publics by Name
+
+ 0002:00000544       .IcsVclDXE7Design..IcsVclDXE7Design
+ 0001:000039D4       .IcsVclDXE7Design.@GetPackageInfoTable
+ 0001:000039DC       .IcsVclDXE7Design.@PackageLoad
+ 0001:000039E8       .IcsVclDXE7Design.@PackageUnload
+ 0002:00000388       BaseDock.BaseDock
+ 0001:00000DC4       BaseDock.Finalization
+ 0002:00000340       BrandingAPI.BrandingAPI
+ 0001:00000D7C       BrandingAPI.Finalization
+ 0002:000003D0       DesignEditors.DesignEditors
+ 0001:00000EC4       DesignEditors.Finalization
+ 0001:00000E3C       DesignEditors.TPropertyEditor.Activate
+ 0001:00000E4C       DesignEditors.TPropertyEditor.AutoFill
+ 0001:00000E2C       DesignEditors.TPropertyEditor.Create
+ 0001:00000E34       DesignEditors.TPropertyEditor.Destroy
+ 0001:00000E44       DesignEditors.TPropertyEditor.Edit
+ 0001:00000E54       DesignEditors.TPropertyEditor.GetAttributes
+ 0001:00000E9C       DesignEditors.TPropertyEditor.GetIsDefault
+ 0001:00000E5C       DesignEditors.TPropertyEditor.GetName
+ 0001:00000E64       DesignEditors.TPropertyEditor.GetProperties
+ 0001:00000E6C       DesignEditors.TPropertyEditor.GetPropInfo
+ 0001:00000E7C       DesignEditors.TPropertyEditor.GetValues
+ 0001:00000E74       DesignEditors.TPropertyEditor.GetValueW
+ 0001:00000E84       DesignEditors.TPropertyEditor.Initialize
+ 0001:00000E8C       DesignEditors.TPropertyEditor.SetPropEntry
+ 0001:00000E94       DesignEditors.TPropertyEditor.SetValue
+ 0001:00000EA4       DesignEditors.TStringProperty.AllEqual
+ 0001:00000EAC       DesignEditors.TStringProperty.GetEditLimit
+ 0001:00000EB4       DesignEditors.TStringProperty.GetValue
+ 0001:00000EBC       DesignEditors.TStringProperty.SetValue
+ 0001:00000D54       DesignIntf.RegisterPropertyEditor
+ 0002:00000398       DeskForm.DeskForm
+ 0001:00000DD4       DeskForm.Finalization
+ 0002:00000390       DeskUtil.DeskUtil
+ 0001:00000DCC       DeskUtil.Finalization
+ 0002:000003A0       DockForm.DockForm
+ 0001:00000DDC       DockForm.Finalization
+ 0004:0000002C       Ics.Vcl.OverbyteIcsReg..1
+ 0003:000000A4       Ics.Vcl.OverbyteIcsReg.AboutBoxIndex
+ 0003:000000A0       Ics.Vcl.OverbyteIcsReg.AboutBoxServices
+ 0001:00003030       Ics.Vcl.OverbyteIcsReg.Finalization
+ 0002:0000052C       Ics.Vcl.OverbyteIcsReg.Ics.Vcl.OverbyteIcsReg
+ 0001:00002D20       Ics.Vcl.OverbyteIcsReg.PutIcsIconOnSplashScreen
+ 0001:00002A30       Ics.Vcl.OverbyteIcsReg.Register
+ 0001:00002DF4       Ics.Vcl.OverbyteIcsReg.RegisterAboutBox
+ 0001:00002FFC       Ics.Vcl.OverbyteIcsReg.UnregisterAboutBox
+ 0001:00000D5C       IDEMessages.Finalization
+ 0002:00000320       IDEMessages.IDEMessages
+ 0001:00002920       OverbyteIcsCharsetUtils.Finalization
+ 0002:0000041C       OverbyteIcsCharsetUtils.OverbyteIcsCharsetUtils
+ 0001:00002930       OverbyteIcsDigestAuth.Finalization
+ 0002:0000042C       OverbyteIcsDigestAuth.OverbyteIcsDigestAuth
+ 0001:00002948       OverbyteIcsDnsQuery.Finalization
+ 0002:00000444       OverbyteIcsDnsQuery.OverbyteIcsDnsQuery
+ 0004:00000028       OverbyteIcsDprUpdFix..2
+ 0001:00001504       OverbyteIcsDprUpdFix..TIdeNotifier
+ 0001:000015DC       OverbyteIcsDprUpdFix.DebugLog
+ 0001:000028B0       OverbyteIcsDprUpdFix.Finalization
+ 0003:0000009C       OverbyteIcsDprUpdFix.GMessageService
+ 0003:00000098       OverbyteIcsDprUpdFix.IDENotifierIndex
+ 0001:000016A0       OverbyteIcsDprUpdFix.IsProjectFile
+ 0002:000003E0       OverbyteIcsDprUpdFix.OverbyteIcsDprUpdFix
+ 0001:000015F4       OverbyteIcsDprUpdFix.Register
+ 0001:00002830       OverbyteIcsDprUpdFix.RemoveIDENotifier
+ 0001:00001790       OverbyteIcsDprUpdFix.TIdeNotifier.AfterCompile
+ 0001:000017A0       OverbyteIcsDprUpdFix.TIdeNotifier.BeforeCompile
+ 0001:000017F8       OverbyteIcsDprUpdFix.TIdeNotifier.FileNotification
+ 0001:00002A00       OverbyteIcsEmulVT.Finalization
+ 0002:000004FC       OverbyteIcsEmulVT.OverbyteIcsEmulVT
+ 0001:000029C8       OverbyteIcsFingCli.Finalization
+ 0002:000004C4       OverbyteIcsFingCli.OverbyteIcsFingCli
+ 0001:00002960       OverbyteIcsFtpCli.Finalization
+ 0002:0000045C       OverbyteIcsFtpCli.OverbyteIcsFtpCli
+ 0001:00002970       OverbyteIcsFtpSrv.Finalization
+ 0002:0000046C       OverbyteIcsFtpSrv.OverbyteIcsFtpSrv
+ 0001:00002958       OverbyteIcsFtpSrvT.Finalization
+ 0002:00000454       OverbyteIcsFtpSrvT.OverbyteIcsFtpSrvT
+ 0001:00002980       OverbyteIcsHttpContCod.Finalization
+ 0002:0000047C       OverbyteIcsHttpContCod.OverbyteIcsHttpContCod
+ 0001:00002988       OverbyteIcsHttpProt.Finalization
+ 0002:00000484       OverbyteIcsHttpProt.OverbyteIcsHttpProt
+ 0001:00002998       OverbyteIcsHttpSrv.Finalization
+ 0002:00000494       OverbyteIcsHttpSrv.OverbyteIcsHttpSrv
+ 0001:000029D0       OverbyteIcsIcmp.Finalization
+ 0002:000004CC       OverbyteIcsIcmp.OverbyteIcsIcmp
+ 0001:00002910       OverbyteIcsLIBEAY.Finalization
+ 0002:0000040C       OverbyteIcsLIBEAY.OverbyteIcsLIBEAY
+ 0001:00002918       OverbyteIcsLogger.Finalization
+ 0002:00000414       OverbyteIcsLogger.OverbyteIcsLogger
+ 0001:000029E8       OverbyteIcsMimeDec.Finalization
+ 0002:000004E4       OverbyteIcsMimeDec.OverbyteIcsMimeDec
+ 0001:00002928       OverbyteIcsMimeUtils.Finalization
+ 0002:00000424       OverbyteIcsMimeUtils.OverbyteIcsMimeUtils
+ 0001:000029A0       OverbyteIcsMultipartHttpDownloader.Finalization
+ 0002:0000049C       OverbyteIcsMultipartHttpDownloader.OverbyteIcsMultipartHttpDownloader
+ 0001:000029F8       OverbyteIcsMultiProgressBar.Finalization
+ 0002:000004F4       OverbyteIcsMultiProgressBar.OverbyteIcsMultiProgressBar
+ 0001:000029C0       OverbyteIcsNntpCli.Finalization
+ 0002:000004BC       OverbyteIcsNntpCli.OverbyteIcsNntpCli
+ 0001:00002990       OverbyteIcsNtlmSsp.Finalization
+ 0002:0000048C       OverbyteIcsNtlmSsp.OverbyteIcsNtlmSsp
+ 0001:000029D8       OverbyteIcsPing.Finalization
+ 0002:000004D4       OverbyteIcsPing.OverbyteIcsPing
+ 0001:000029B0       OverbyteIcsPop3Prot.Finalization
+ 0002:000004AC       OverbyteIcsPop3Prot.OverbyteIcsPop3Prot
+ 0001:000029B8       OverbyteIcsSmtpProt.Finalization
+ 0002:000004B4       OverbyteIcsSmtpProt.OverbyteIcsSmtpProt
+ 0001:000029F0       OverbyteIcsSmtpSrv.Finalization
+ 0002:000004EC       OverbyteIcsSmtpSrv.OverbyteIcsSmtpSrv
+ 0001:00002908       OverbyteIcsSSLEAY.Finalization
+ 0002:00000404       OverbyteIcsSSLEAY.OverbyteIcsSSLEAY
+ 0001:000029E0       OverbyteIcsSslThrdLock.Finalization
+ 0002:000004DC       OverbyteIcsSslThrdLock.OverbyteIcsSslThrdLock
+ 0001:000028F0       OverbyteIcsThreadTimer.Finalization
+ 0002:000003EC       OverbyteIcsThreadTimer.OverbyteIcsThreadTimer
+ 0001:00002A08       OverbyteIcsTnCnx.Finalization
+ 0002:00000504       OverbyteIcsTnCnx.OverbyteIcsTnCnx
+ 0001:00002A18       OverbyteIcsTnEmulVT.Finalization
+ 0002:00000514       OverbyteIcsTnEmulVT.OverbyteIcsTnEmulVT
+ 0001:00002A10       OverbyteIcsTnOptFrm.Finalization
+ 0002:0000050C       OverbyteIcsTnOptFrm.OverbyteIcsTnOptFrm
+ 0001:00002A20       OverbyteIcsTnScript.Finalization
+ 0002:0000051C       OverbyteIcsTnScript.OverbyteIcsTnScript
+ 0001:00002978       OverbyteIcsUrl.Finalization
+ 0002:00000474       OverbyteIcsUrl.OverbyteIcsUrl
+ 0001:00000AEC       OverbyteIcsUtils.IcsIntToStrA
+ 0001:000029A8       OverbyteIcsWebSession.Finalization
+ 0002:000004A4       OverbyteIcsWebSession.OverbyteIcsWebSession
+ 0001:00002900       OverbyteIcsWinsock.Finalization
+ 0002:000003FC       OverbyteIcsWinsock.OverbyteIcsWinsock
+ 0001:000028F8       OverbyteIcsWndControl.Finalization
+ 0002:000003F4       OverbyteIcsWndControl.OverbyteIcsWndControl
+ 0001:00002938       OverbyteIcsWSockBuf.Finalization
+ 0002:00000434       OverbyteIcsWSockBuf.OverbyteIcsWSockBuf
+ 0001:00002940       OverbyteIcsWSocket.Finalization
+ 0002:0000043C       OverbyteIcsWSocket.OverbyteIcsWSocket
+ 0004:00000024       OverByteIcsWSocketE..2
+ 0001:00000F2C       OverByteIcsWSocketE..TWSocketLineEndProperty
+ 0003:00000094       OverByteIcsWSocketE.CopyRight
+ 0001:00001424       OverByteIcsWSocketE.Finalization
+ 0002:000003D8       OverByteIcsWSocketE.OverByteIcsWSocketE
+ 0001:0000127C       OverByteIcsWSocketE.TWSocketLineEndProperty.GetLineEnd
+ 0001:00001324       OverByteIcsWSocketE.TWSocketLineEndProperty.GetValue
+ 0001:00001140       OverByteIcsWSocketE.TWSocketLineEndProperty.SetLineEnd
+ 0001:000013A4       OverByteIcsWSocketE.TWSocketLineEndProperty.SetValue
+ 0001:00002968       OverbyteIcsWSocketS.Finalization
+ 0002:00000464       OverbyteIcsWSocketS.OverbyteIcsWSocketS
+ 0001:00002A28       OverbyteIcsWSocketTS.Finalization
+ 0002:00000524       OverbyteIcsWSocketTS.OverbyteIcsWSocketTS
+ 0001:00002950       OverbyteIcsZLibObj.Finalization
+ 0002:0000044C       OverbyteIcsZLibObj.OverbyteIcsZLibObj
+ 0001:00000D74       PercentageDockTree.Finalization
+ 0002:00000338       PercentageDockTree.PercentageDockTree
+ 0001:00000E24       Proxies.Finalization
+ 0002:000003C8       Proxies.Proxies
+ 0001:00000818       SysInit...
+ 0001:00000858       SysInit...
+ 0001:00000920       SysInit...
+ 0001:00000910       SysInit...
+ 0001:00000868       SysInit...
+ 0001:000008EC       SysInit...
+ 0001:000008C4       SysInit...
+ 0001:0000087C       SysInit...
+ 0001:000008AC       SysInit...
+ 0001:00000848       SysInit...
+ 0001:00000838       SysInit...
+ 0003:00000034       SysInit...
+ 0001:00000828       SysInit...
+ 0004:00000014       SysInit..1
+ 0001:000002EC       SysInit.@InitPkg
+ 0001:00000350       SysInit.@PackageLoad
+ 0001:0000035C       SysInit.@PackageUnload
+ 0001:00000368       SysInit.@_delayLoadHelper2
+ 0001:00000648       SysInit.@_FUnloadDelayLoadedDLL2
+ 0001:00000758       SysInit.@_HrLoadAllImportsForDll
+ 0004:00000010       SysInit.@_pfnDliFailureHook2
+ 0004:0000000C       SysInit.@_pfnDliNotifyHook2
+ 0001:000001DC       SysInit.AllocTlsBuffer
+ 0001:00000298       SysInit.ExitProcessTLS
+ 0001:00000260       SysInit.ExitThreadTLS
+ 0001:00000930       SysInit.Finalization
+ 0001:00000184       SysInit.FreeLibrary
+ 0001:000001BC       SysInit.GetLastError
+ 0001:000001D4       SysInit.GetProcAddress
+ 0001:000001E8       SysInit.GetTlsSize
+ 0004:00000004       SysInit.HInstance
+ 0001:000002BC       SysInit.InitializeModule
+ 0001:00000234       SysInit.InitProcessTLS
+ 0001:000001F0       SysInit.InitThreadTLS
+ 0001:00000170       SysInit.InterlockedExchange
+ 0001:000001C4       SysInit.LoadLibraryA
+ 0001:0000018C       SysInit.LocalAlloc
+ 0001:00000194       SysInit.LocalFree
+ 0003:00000008       SysInit.Module
+ 0004:00000000       SysInit.ModuleIsLib
+ 0004:00000001       SysInit.ModuleIsPackage
+ 0003:00000004       SysInit.PtrToNil
+ 0001:000001CC       SysInit.RaiseException
+ 0001:00000810       SysInit.ShutdownDelayHelp2
+ 0002:00000008       SysInit.SysInit
+ 0001:0000019C       SysInit.TlsAlloc
+ 0004:00000018       SysInit.tlsBuffer
+ 0001:000001A4       SysInit.TlsFree
+ 0001:000001AC       SysInit.TlsGetValue
+ 0003:00000000       SysInit.TlsIndex
+ 0005:00000000       SysInit.TlsLast
+ 0003:00000024       SysInit.TlsProc
+ 0001:000001B4       SysInit.TlsSetValue
+ 0001:000002C8       SysInit.UninitializeModule
+ 0004:FFFF9000       SysInit.__ImageBase
+ 0001:00000068       System.@DoneExcept
+ 0001:00000108       System.@DynArrayClear
+ 0001:000000F8       System.@DynArrayHigh
+ 0001:00000100       System.@DynArraySetLength
+ 0001:000000F0       System.@FinalizeArray
+ 0001:00000050       System.@HandleAnyException
+ 0001:00000058       System.@HandleFinally
+ 0001:00000130       System.@IntfCast
+ 0001:00000128       System.@IntfClear
+ 0001:000000A8       System.@LStrArrayClr
+ 0001:000000C8       System.@LStrCat
+ 0001:000000D0       System.@LStrCatN
+ 0001:00000098       System.@LStrClr
+ 0001:000000C0       System.@LStrFromChar
+ 0001:000000D8       System.@LStrFromUStr
+ 0001:000000B8       System.@LStrLen
+ 0001:00000078       System.@PackageLoad
+ 0001:00000080       System.@PackageUnload
+ 0001:00000060       System.@RaiseExcept
+ 0001:00000088       System.@RunError
+ 0001:00000070       System.@TryFinallyExit
+ 0001:000000A0       System.@UStrArrayClr
+ 0001:000000B0       System.@UStrAsg
+ 0001:00000090       System.@UStrClr
+ 0001:000000E8       System.@UStrEqual
+ 0001:000000E0       System.@UStrFromLStr
+ 0001:00000168       System.Finalization
+ 0001:00000110       System.FindResourceHInstance
+ 0001:00000118       System.RegisterModule
+ 0002:00000000       System.System
+ 0001:00000138       System.TInterfacedObject.AfterConstruction
+ 0001:00000140       System.TInterfacedObject.BeforeDestruction
+ 0001:00000148       System.TInterfacedObject.NewInstance
+ 0001:00000150       System.TInterfacedObject.QueryInterface
+ 0001:00000158       System.TInterfacedObject._AddRef
+ 0001:00000160       System.TInterfacedObject._Release
+ 0001:00000008       System.TObject.Create
+ 0001:00000040       System.TObject.DefaultHandler
+ 0001:00000010       System.TObject.Destroy
+ 0001:00000048       System.TObject.Dispatch
+ 0001:00000020       System.TObject.Equals
+ 0001:00000018       System.TObject.Free
+ 0001:00000000       System.TObject.FreeInstance
+ 0001:00000028       System.TObject.GetHashCode
+ 0001:00000030       System.TObject.SafeCallException
+ 0001:00000038       System.TObject.ToString
+ 0001:00000120       System.UnregisterModule
+ 0001:00000B34       System.Actions.Finalization
+ 0002:00000108       System.Actions.System.Actions
+ 0001:00000A44       System.AnsiStrings.AnsiPos
+ 0001:00000A4C       System.AnsiStrings.Finalization
+ 0002:00000068       System.AnsiStrings.System.AnsiStrings
+ 0001:00000AD4       System.Classes.Finalization
+ 0001:00000A84       System.Classes.GroupDescendentsWith
+ 0001:00000A8C       System.Classes.RegisterComponents
+ 0002:000000C0       System.Classes.System.Classes
+ 0002:000000A0       System.Classes.TBinaryWriter.Create@
+ 0001:00000ABC       System.Classes.TBinaryWriter.Destroy@
+ 0002:000000B0       System.Classes.TComponent.Create@
+ 0001:00000A7C       System.Classes.TComponent.Destroy@
+ 0002:000000B8       System.Classes.TLoginCredentialService.Create@
+ 0001:00000AC4       System.Classes.TLoginCredentialService.Destroy@
+ 0002:00000098       System.Classes.TObserverMapping.Create@
+ 0001:00000ACC       System.Classes.TObserverMapping.Destroy@
+ 0001:00000AAC       System.Classes.TStringList.Create
+ 0001:00000A94       System.Classes.TStrings.SetDelimitedText
+ 0001:00000A9C       System.Classes.TStrings.SetDelimiter
+ 0001:00000AA4       System.Classes.TStrings.SetStrictDelimiter
+ 0002:000000A8       System.Classes.TThread.Create@
+ 0001:00000AB4       System.Classes.TThread.Destroy@
+ 0001:00000AFC       System.DateUtils.Finalization
+ 0002:000000E0       System.DateUtils.System.DateUtils
+ 0002:000000D8       System.DateUtils.TTimeZone.Create@
+ 0001:00000AF4       System.DateUtils.TTimeZone.Destroy@
+ 0002:00000080       System.Generics.Defaults.TIStringComparer.Create@
+ 0001:00000A64       System.Generics.Defaults.TIStringComparer.Destroy@
+ 0002:00000078       System.Generics.Defaults.TStringComparer.Create@
+ 0001:00000A5C       System.Generics.Defaults.TStringComparer.Destroy@
+ 0001:00000B44       System.HelpIntfs.Finalization
+ 0002:00000118       System.HelpIntfs.System.HelpIntfs
+ 0001:00000B14       System.IniFiles.TCustomIniFile.Create
+ 0001:00000B1C       System.IniFiles.TCustomIniFile.SectionExists
+ 0001:000009B4       System.Internal.ExcUtils.Finalization
+ 0002:00000028       System.Internal.ExcUtils.System.Internal.ExcUtils
+ 0001:00000B0C       System.IOUtils.Finalization
+ 0002:000000F0       System.IOUtils.System.IOUtils
+ 0002:000000E8       System.IOUtils.TPath.Create@
+ 0001:00000B04       System.IOUtils.TPath.Destroy@
+ 0001:00000A54       System.Math.Finalization
+ 0002:00000070       System.Math.System.Math
+ 0001:00000A6C       System.Rtti.Finalization
+ 0002:00000088       System.Rtti.System.Rtti
+ 0001:00000AE4       System.SyncObjs.Finalization
+ 0002:000000D0       System.SyncObjs.System.SyncObjs
+ 0001:000009E4       System.SysUtils.ChangeFileExt
+ 0001:000009F4       System.SysUtils.Exception.Create
+ 0002:00000040       System.SysUtils.Exception.Create@
+ 0001:000009FC       System.SysUtils.Exception.Destroy@
+ 0001:000009EC       System.SysUtils.ExtractFileExt
+ 0001:000009DC       System.SysUtils.FileExists
+ 0001:00000A1C       System.SysUtils.Finalization
+ 0001:000009CC       System.SysUtils.LowerCase
+ 0001:00000A04       System.SysUtils.Supports
+ 0002:00000050       System.SysUtils.System.SysUtils
+ 0002:00000038       System.SysUtils.TEncoding.Create@
+ 0001:00000A14       System.SysUtils.TEncoding.Destroy@
+ 0002:00000030       System.SysUtils.TLanguages.Create@
+ 0001:00000A0C       System.SysUtils.TLanguages.Destroy@
+ 0002:00000048       System.SysUtils.TOSVersion.Create@
+ 0001:000009BC       System.SysUtils.TOSVersion.Destroy@
+ 0001:000009D4       System.SysUtils.Trim
+ 0001:000009C4       System.SysUtils.UpperCase
+ 0002:000000C8       System.TimeSpan.TTimeSpan.Create@
+ 0001:00000ADC       System.TimeSpan.TTimeSpan.Destroy@
+ 0001:00000A74       System.TypInfo.Finalization
+ 0002:00000090       System.TypInfo.System.TypInfo
+ 0001:00000A2C       System.Variants.@VarClr
+ 0001:00000A34       System.Variants.@VarFromUStr
+ 0001:00000A3C       System.Variants.Finalization
+ 0002:00000060       System.Variants.System.Variants
+ 0001:00000A24       System.VarUtils.Finalization
+ 0002:00000058       System.VarUtils.System.VarUtils
+ 0001:00000D0C       System.Win.ComObj.Finalization
+ 0002:000002E0       System.Win.ComObj.System.Win.ComObj
+ 0002:000002D8       System.Win.ComObj.TComServerObject.Create@
+ 0001:00000D04       System.Win.ComObj.TComServerObject.Destroy@
+ 0002:000000F8       System.Win.Registry.TRegistry.Create@
+ 0001:00000B24       System.Win.Registry.TRegistry.Destroy@
+ 0001:00000E1C       ToolsAPI.Finalization
+ 0001:00000DFC       ToolsAPI.TNotifierObject.AfterSave
+ 0001:00000E04       ToolsAPI.TNotifierObject.BeforeSave
+ 0001:00000E0C       ToolsAPI.TNotifierObject.Destroyed
+ 0001:00000E14       ToolsAPI.TNotifierObject.Modified
+ 0002:000003C0       ToolsAPI.ToolsAPI
+ 0001:00000B3C       Vcl.ActnList.Finalization
+ 0002:00000110       Vcl.ActnList.Vcl.ActnList
+ 0001:00000DB4       Vcl.ActnMan.Finalization
+ 0002:00000378       Vcl.ActnMan.Vcl.ActnMan
+ 0001:00000DAC       Vcl.ActnMenus.Finalization
+ 0002:00000370       Vcl.ActnMenus.Vcl.ActnMenus
+ 0001:00000D8C       Vcl.Buttons.Finalization
+ 0002:00000348       Vcl.Buttons.TBitBtn.Create@
+ 0001:00000D84       Vcl.Buttons.TBitBtn.Destroy@
+ 0002:00000350       Vcl.Buttons.Vcl.Buttons
+ 0001:00000D64       Vcl.CaptionedDockTree.Finalization
+ 0002:00000328       Vcl.CaptionedDockTree.Vcl.CaptionedDockTree
+ 0001:00000BF4       Vcl.Clipbrd.Finalization
+ 0002:000001C8       Vcl.Clipbrd.Vcl.Clipbrd
+ 0001:00000CBC       Vcl.ComCtrls.Finalization
+ 0002:00000278       Vcl.ComCtrls.TComboBoxEx.Create@
+ 0001:00000CA4       Vcl.ComCtrls.TComboBoxEx.Destroy@
+ 0002:00000258       Vcl.ComCtrls.TCoolBar.Create@
+ 0001:00000C84       Vcl.ComCtrls.TCoolBar.Destroy@
+ 0002:00000270       Vcl.ComCtrls.TCustomComboBoxEx.Create@
+ 0001:00000C9C       Vcl.ComCtrls.TCustomComboBoxEx.Destroy@
+ 0002:000001E8       Vcl.ComCtrls.TCustomHeaderControl.Create@
+ 0001:00000C14       Vcl.ComCtrls.TCustomHeaderControl.Destroy@
+ 0002:00000230       Vcl.ComCtrls.TCustomHotKey.Create@
+ 0001:00000C5C       Vcl.ComCtrls.TCustomHotKey.Destroy@
+ 0002:00000240       Vcl.ComCtrls.TCustomListView.Create@
+ 0001:00000C6C       Vcl.ComCtrls.TCustomListView.Destroy@
+ 0002:00000210       Vcl.ComCtrls.TCustomRichEdit.Create@
+ 0001:00000C3C       Vcl.ComCtrls.TCustomRichEdit.Destroy@
+ 0002:000001E0       Vcl.ComCtrls.TCustomStatusBar.Create@
+ 0001:00000C0C       Vcl.ComCtrls.TCustomStatusBar.Destroy@
+ 0002:000001D0       Vcl.ComCtrls.TCustomTabControl.Create@
+ 0001:00000BFC       Vcl.ComCtrls.TCustomTabControl.Destroy@
+ 0002:000001F0       Vcl.ComCtrls.TCustomTreeView.Create@
+ 0001:00000C1C       Vcl.ComCtrls.TCustomTreeView.Destroy@
+ 0002:00000220       Vcl.ComCtrls.TCustomUpDown.Create@
+ 0001:00000C4C       Vcl.ComCtrls.TCustomUpDown.Destroy@
+ 0002:00000260       Vcl.ComCtrls.TDateTimePicker.Create@
+ 0001:00000C8C       Vcl.ComCtrls.TDateTimePicker.Destroy@
+ 0002:00000288       Vcl.ComCtrls.THeaderControl.Create@
+ 0001:00000CB4       Vcl.ComCtrls.THeaderControl.Destroy@
+ 0002:00000238       Vcl.ComCtrls.THotKey.Create@
+ 0001:00000C64       Vcl.ComCtrls.THotKey.Destroy@
+ 0002:00000248       Vcl.ComCtrls.TListView.Create@
+ 0001:00000C74       Vcl.ComCtrls.TListView.Destroy@
+ 0002:00000268       Vcl.ComCtrls.TPageScroller.Create@
+ 0001:00000C94       Vcl.ComCtrls.TPageScroller.Destroy@
+ 0002:00000208       Vcl.ComCtrls.TProgressBar.Create@
+ 0001:00000C34       Vcl.ComCtrls.TProgressBar.Destroy@
+ 0002:00000218       Vcl.ComCtrls.TRichEdit.Create@
+ 0001:00000C44       Vcl.ComCtrls.TRichEdit.Destroy@
+ 0002:00000280       Vcl.ComCtrls.TStatusBar.Create@
+ 0001:00000CAC       Vcl.ComCtrls.TStatusBar.Destroy@
+ 0002:000001D8       Vcl.ComCtrls.TTabControl.Create@
+ 0001:00000C04       Vcl.ComCtrls.TTabControl.Destroy@
+ 0002:00000250       Vcl.ComCtrls.TToolBar.Create@
+ 0001:00000C7C       Vcl.ComCtrls.TToolBar.Destroy@
+ 0002:00000200       Vcl.ComCtrls.TTrackBar.Create@
+ 0001:00000C2C       Vcl.ComCtrls.TTrackBar.Destroy@
+ 0002:000001F8       Vcl.ComCtrls.TTreeView.Create@
+ 0001:00000C24       Vcl.ComCtrls.TTreeView.Destroy@
+ 0002:00000228       Vcl.ComCtrls.TUpDown.Create@
+ 0001:00000C54       Vcl.ComCtrls.TUpDown.Destroy@
+ 0002:00000290       Vcl.ComCtrls.Vcl.ComCtrls
+ 0001:00000D4C       Vcl.Controls.Finalization
+ 0002:00000318       Vcl.Controls.Vcl.Controls
+ 0001:00000CC4       Vcl.Dialogs.Finalization
+ 0002:00000298       Vcl.Dialogs.Vcl.Dialogs
+ 0001:00000D6C       Vcl.DockTabSet.Finalization
+ 0002:00000330       Vcl.DockTabSet.Vcl.DockTabSet
+ 0001:00000DA4       Vcl.ExtActns.Finalization
+ 0002:00000368       Vcl.ExtActns.Vcl.ExtActns
+ 0001:00000CEC       Vcl.ExtCtrls.Finalization
+ 0002:000002A8       Vcl.ExtCtrls.TCategoryPanelGroup.Create@
+ 0001:00000CD4       Vcl.ExtCtrls.TCategoryPanelGroup.Destroy@
+ 0002:000002A0       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Create@
+ 0001:00000CCC       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Destroy@
+ 0002:000002B0       Vcl.ExtCtrls.TCustomLinkLabel.Create@
+ 0001:00000CDC       Vcl.ExtCtrls.TCustomLinkLabel.Destroy@
+ 0002:000002B8       Vcl.ExtCtrls.TLinkLabel.Create@
+ 0001:00000CE4       Vcl.ExtCtrls.TLinkLabel.Destroy@
+ 0002:000002C0       Vcl.ExtCtrls.Vcl.ExtCtrls
+ 0001:00000D94       Vcl.ExtDlgs.Finalization
+ 0002:00000358       Vcl.ExtDlgs.Vcl.ExtDlgs
+ 0001:00000D3C       Vcl.Forms.Finalization
+ 0001:00000D34       Vcl.Forms.TApplication.HandleException
+ 0002:000002F8       Vcl.Forms.TCustomForm.Create@
+ 0001:00000D24       Vcl.Forms.TCustomForm.Destroy@
+ 0002:00000300       Vcl.Forms.TForm.Create@
+ 0001:00000D2C       Vcl.Forms.TForm.Destroy@
+ 0002:000002F0       Vcl.Forms.TScrollBox.Create@
+ 0001:00000D1C       Vcl.Forms.TScrollBox.Destroy@
+ 0002:00000308       Vcl.Forms.Vcl.Forms
+ 0001:00000B2C       Vcl.Graphics.Finalization
+ 0002:00000100       Vcl.Graphics.Vcl.Graphics
+ 0001:00000B54       Vcl.GraphUtil.Finalization
+ 0002:00000128       Vcl.GraphUtil.Vcl.GraphUtil
+ 0001:00000D44       Vcl.Menus.Finalization
+ 0002:00000310       Vcl.Menus.Vcl.Menus
+ 0001:00000DBC       Vcl.PlatformDefaultStyleActnCtrls.Finalization
+ 0002:00000380       Vcl.PlatformDefaultStyleActnCtrls.Vcl.PlatformDefaultStyleActnCtrls
+ 0001:00000BEC       Vcl.Printers.Finalization
+ 0002:000001C0       Vcl.Printers.Vcl.Printers
+ 0002:000001A0       Vcl.StdCtrls.TButton.Create@
+ 0001:00000BCC       Vcl.StdCtrls.TButton.Destroy@
+ 0002:000001A8       Vcl.StdCtrls.TCheckBox.Create@
+ 0001:00000BD4       Vcl.StdCtrls.TCheckBox.Destroy@
+ 0002:00000198       Vcl.StdCtrls.TComboBox.Create@
+ 0001:00000BC4       Vcl.StdCtrls.TComboBox.Destroy@
+ 0002:00000150       Vcl.StdCtrls.TCustomButton.Create@
+ 0001:00000B7C       Vcl.StdCtrls.TCustomButton.Destroy@
+ 0002:00000158       Vcl.StdCtrls.TCustomCheckBox.Create@
+ 0001:00000B84       Vcl.StdCtrls.TCustomCheckBox.Destroy@
+ 0002:00000148       Vcl.StdCtrls.TCustomComboBox.Create@
+ 0001:00000B74       Vcl.StdCtrls.TCustomComboBox.Destroy@
+ 0002:00000138       Vcl.StdCtrls.TCustomEdit.Create@
+ 0001:00000B64       Vcl.StdCtrls.TCustomEdit.Destroy@
+ 0002:00000130       Vcl.StdCtrls.TCustomGroupBox.Create@
+ 0001:00000B5C       Vcl.StdCtrls.TCustomGroupBox.Destroy@
+ 0002:00000168       Vcl.StdCtrls.TCustomListBox.Create@
+ 0001:00000B94       Vcl.StdCtrls.TCustomListBox.Destroy@
+ 0002:00000140       Vcl.StdCtrls.TCustomMemo.Create@
+ 0001:00000B6C       Vcl.StdCtrls.TCustomMemo.Destroy@
+ 0002:00000178       Vcl.StdCtrls.TCustomStaticText.Create@
+ 0001:00000BA4       Vcl.StdCtrls.TCustomStaticText.Destroy@
+ 0002:00000188       Vcl.StdCtrls.TEdit.Create@
+ 0001:00000BB4       Vcl.StdCtrls.TEdit.Destroy@
+ 0002:00000180       Vcl.StdCtrls.TGroupBox.Create@
+ 0001:00000BAC       Vcl.StdCtrls.TGroupBox.Destroy@
+ 0002:000001B0       Vcl.StdCtrls.TListBox.Create@
+ 0001:00000BDC       Vcl.StdCtrls.TListBox.Destroy@
+ 0002:00000190       Vcl.StdCtrls.TMemo.Create@
+ 0001:00000BBC       Vcl.StdCtrls.TMemo.Destroy@
+ 0002:00000160       Vcl.StdCtrls.TRadioButton.Create@
+ 0001:00000B8C       Vcl.StdCtrls.TRadioButton.Destroy@
+ 0002:00000170       Vcl.StdCtrls.TScrollBar.Create@
+ 0001:00000B9C       Vcl.StdCtrls.TScrollBar.Destroy@
+ 0002:000001B8       Vcl.StdCtrls.TStaticText.Create@
+ 0001:00000BE4       Vcl.StdCtrls.TStaticText.Destroy@
+ 0002:000002D0       Vcl.Themes.TCustomStyleEngine.Create@
+ 0001:00000CFC       Vcl.Themes.TCustomStyleEngine.Destroy@
+ 0002:000002C8       Vcl.Themes.TStyleManager.Create@
+ 0001:00000CF4       Vcl.Themes.TStyleManager.Destroy@
+ 0001:00000D14       Winapi.FlatSB.Finalization
+ 0002:000002E8       Winapi.FlatSB.Winapi.FlatSB
+ 0001:00000D9C       Winapi.Mapi.Finalization
+ 0002:00000360       Winapi.Mapi.Winapi.Mapi
+ 0001:00000B4C       Winapi.UxTheme.Finalization
+ 0002:00000120       Winapi.UxTheme.Winapi.UxTheme
+ 0004:0000001C       Winapi.Windows..2
+ 0001:00000994       Winapi.Windows.Finalization
+ 0001:00000940       Winapi.Windows.FreeLibrary
+ 0001:00000948       Winapi.Windows.GetVersionEx
+ 0004:00000020       Winapi.Windows.HtmlHelpModule
+ 0001:00000958       Winapi.Windows.InitVersionInfo
+ 0001:00000950       Winapi.Windows.LoadBitmap
+ 0003:00000088       Winapi.Windows.Win32MajorVersion
+ 0003:0000008C       Winapi.Windows.Win32MinorVersion
+ 0003:00000090       Winapi.Windows.Win32Platform
+ 0002:00000010       Winapi.Windows.Winapi.Windows
+ 0001:00000DEC       Xml.Win.msxmldom.Finalization
+ 0002:000003A8       Xml.Win.msxmldom.TMSXMLDOMDocumentFactory.Create@
+ 0001:00000DE4       Xml.Win.msxmldom.TMSXMLDOMDocumentFactory.Destroy@
+ 0002:000003B0       Xml.Win.msxmldom.Xml.Win.msxmldom
+ 0001:00000DF4       Xml.xmldom.Finalization
+ 0002:000003B8       Xml.xmldom.Xml.xmldom
+
+
+  Address             Publics by Value
+
+ 0001:00000000       System.TObject.FreeInstance
+ 0001:00000008       System.TObject.Create
+ 0001:00000010       System.TObject.Destroy
+ 0001:00000018       System.TObject.Free
+ 0001:00000020       System.TObject.Equals
+ 0001:00000028       System.TObject.GetHashCode
+ 0001:00000030       System.TObject.SafeCallException
+ 0001:00000038       System.TObject.ToString
+ 0001:00000040       System.TObject.DefaultHandler
+ 0001:00000048       System.TObject.Dispatch
+ 0001:00000050       System.@HandleAnyException
+ 0001:00000058       System.@HandleFinally
+ 0001:00000060       System.@RaiseExcept
+ 0001:00000068       System.@DoneExcept
+ 0001:00000070       System.@TryFinallyExit
+ 0001:00000078       System.@PackageLoad
+ 0001:00000080       System.@PackageUnload
+ 0001:00000088       System.@RunError
+ 0001:00000090       System.@UStrClr
+ 0001:00000098       System.@LStrClr
+ 0001:000000A0       System.@UStrArrayClr
+ 0001:000000A8       System.@LStrArrayClr
+ 0001:000000B0       System.@UStrAsg
+ 0001:000000B8       System.@LStrLen
+ 0001:000000C0       System.@LStrFromChar
+ 0001:000000C8       System.@LStrCat
+ 0001:000000D0       System.@LStrCatN
+ 0001:000000D8       System.@LStrFromUStr
+ 0001:000000E0       System.@UStrFromLStr
+ 0001:000000E8       System.@UStrEqual
+ 0001:000000F0       System.@FinalizeArray
+ 0001:000000F8       System.@DynArrayHigh
+ 0001:00000100       System.@DynArraySetLength
+ 0001:00000108       System.@DynArrayClear
+ 0001:00000110       System.FindResourceHInstance
+ 0001:00000118       System.RegisterModule
+ 0001:00000120       System.UnregisterModule
+ 0001:00000128       System.@IntfClear
+ 0001:00000130       System.@IntfCast
+ 0001:00000138       System.TInterfacedObject.AfterConstruction
+ 0001:00000140       System.TInterfacedObject.BeforeDestruction
+ 0001:00000148       System.TInterfacedObject.NewInstance
+ 0001:00000150       System.TInterfacedObject.QueryInterface
+ 0001:00000158       System.TInterfacedObject._AddRef
+ 0001:00000160       System.TInterfacedObject._Release
+ 0001:00000168       System.Finalization
+ 0001:00000170       SysInit.InterlockedExchange
+ 0001:00000184       SysInit.FreeLibrary
+ 0001:0000018C       SysInit.LocalAlloc
+ 0001:00000194       SysInit.LocalFree
+ 0001:0000019C       SysInit.TlsAlloc
+ 0001:000001A4       SysInit.TlsFree
+ 0001:000001AC       SysInit.TlsGetValue
+ 0001:000001B4       SysInit.TlsSetValue
+ 0001:000001BC       SysInit.GetLastError
+ 0001:000001C4       SysInit.LoadLibraryA
+ 0001:000001CC       SysInit.RaiseException
+ 0001:000001D4       SysInit.GetProcAddress
+ 0001:000001DC       SysInit.AllocTlsBuffer
+ 0001:000001E8       SysInit.GetTlsSize
+ 0001:000001F0       SysInit.InitThreadTLS
+ 0001:00000234       SysInit.InitProcessTLS
+ 0001:00000260       SysInit.ExitThreadTLS
+ 0001:00000298       SysInit.ExitProcessTLS
+ 0001:000002BC       SysInit.InitializeModule
+ 0001:000002C8       SysInit.UninitializeModule
+ 0001:000002EC       SysInit.@InitPkg
+ 0001:00000350       SysInit.@PackageLoad
+ 0001:0000035C       SysInit.@PackageUnload
+ 0001:00000368       SysInit.@_delayLoadHelper2
+ 0001:00000648       SysInit.@_FUnloadDelayLoadedDLL2
+ 0001:00000758       SysInit.@_HrLoadAllImportsForDll
+ 0001:00000810       SysInit.ShutdownDelayHelp2
+ 0001:00000818       SysInit...
+ 0001:00000828       SysInit...
+ 0001:00000838       SysInit...
+ 0001:00000848       SysInit...
+ 0001:00000858       SysInit...
+ 0001:00000868       SysInit...
+ 0001:0000087C       SysInit...
+ 0001:000008AC       SysInit...
+ 0001:000008C4       SysInit...
+ 0001:000008EC       SysInit...
+ 0001:00000910       SysInit...
+ 0001:00000920       SysInit...
+ 0001:00000930       SysInit.Finalization
+ 0001:00000940       Winapi.Windows.FreeLibrary
+ 0001:00000948       Winapi.Windows.GetVersionEx
+ 0001:00000950       Winapi.Windows.LoadBitmap
+ 0001:00000958       Winapi.Windows.InitVersionInfo
+ 0001:00000994       Winapi.Windows.Finalization
+ 0001:000009B4       System.Internal.ExcUtils.Finalization
+ 0001:000009BC       System.SysUtils.TOSVersion.Destroy@
+ 0001:000009C4       System.SysUtils.UpperCase
+ 0001:000009CC       System.SysUtils.LowerCase
+ 0001:000009D4       System.SysUtils.Trim
+ 0001:000009DC       System.SysUtils.FileExists
+ 0001:000009E4       System.SysUtils.ChangeFileExt
+ 0001:000009EC       System.SysUtils.ExtractFileExt
+ 0001:000009F4       System.SysUtils.Exception.Create
+ 0001:000009FC       System.SysUtils.Exception.Destroy@
+ 0001:00000A04       System.SysUtils.Supports
+ 0001:00000A0C       System.SysUtils.TLanguages.Destroy@
+ 0001:00000A14       System.SysUtils.TEncoding.Destroy@
+ 0001:00000A1C       System.SysUtils.Finalization
+ 0001:00000A24       System.VarUtils.Finalization
+ 0001:00000A2C       System.Variants.@VarClr
+ 0001:00000A34       System.Variants.@VarFromUStr
+ 0001:00000A3C       System.Variants.Finalization
+ 0001:00000A44       System.AnsiStrings.AnsiPos
+ 0001:00000A4C       System.AnsiStrings.Finalization
+ 0001:00000A54       System.Math.Finalization
+ 0001:00000A5C       System.Generics.Defaults.TStringComparer.Destroy@
+ 0001:00000A64       System.Generics.Defaults.TIStringComparer.Destroy@
+ 0001:00000A6C       System.Rtti.Finalization
+ 0001:00000A74       System.TypInfo.Finalization
+ 0001:00000A7C       System.Classes.TComponent.Destroy@
+ 0001:00000A84       System.Classes.GroupDescendentsWith
+ 0001:00000A8C       System.Classes.RegisterComponents
+ 0001:00000A94       System.Classes.TStrings.SetDelimitedText
+ 0001:00000A9C       System.Classes.TStrings.SetDelimiter
+ 0001:00000AA4       System.Classes.TStrings.SetStrictDelimiter
+ 0001:00000AAC       System.Classes.TStringList.Create
+ 0001:00000AB4       System.Classes.TThread.Destroy@
+ 0001:00000ABC       System.Classes.TBinaryWriter.Destroy@
+ 0001:00000AC4       System.Classes.TLoginCredentialService.Destroy@
+ 0001:00000ACC       System.Classes.TObserverMapping.Destroy@
+ 0001:00000AD4       System.Classes.Finalization
+ 0001:00000ADC       System.TimeSpan.TTimeSpan.Destroy@
+ 0001:00000AE4       System.SyncObjs.Finalization
+ 0001:00000AEC       OverbyteIcsUtils.IcsIntToStrA
+ 0001:00000AF4       System.DateUtils.TTimeZone.Destroy@
+ 0001:00000AFC       System.DateUtils.Finalization
+ 0001:00000B04       System.IOUtils.TPath.Destroy@
+ 0001:00000B0C       System.IOUtils.Finalization
+ 0001:00000B14       System.IniFiles.TCustomIniFile.Create
+ 0001:00000B1C       System.IniFiles.TCustomIniFile.SectionExists
+ 0001:00000B24       System.Win.Registry.TRegistry.Destroy@
+ 0001:00000B2C       Vcl.Graphics.Finalization
+ 0001:00000B34       System.Actions.Finalization
+ 0001:00000B3C       Vcl.ActnList.Finalization
+ 0001:00000B44       System.HelpIntfs.Finalization
+ 0001:00000B4C       Winapi.UxTheme.Finalization
+ 0001:00000B54       Vcl.GraphUtil.Finalization
+ 0001:00000B5C       Vcl.StdCtrls.TCustomGroupBox.Destroy@
+ 0001:00000B64       Vcl.StdCtrls.TCustomEdit.Destroy@
+ 0001:00000B6C       Vcl.StdCtrls.TCustomMemo.Destroy@
+ 0001:00000B74       Vcl.StdCtrls.TCustomComboBox.Destroy@
+ 0001:00000B7C       Vcl.StdCtrls.TCustomButton.Destroy@
+ 0001:00000B84       Vcl.StdCtrls.TCustomCheckBox.Destroy@
+ 0001:00000B8C       Vcl.StdCtrls.TRadioButton.Destroy@
+ 0001:00000B94       Vcl.StdCtrls.TCustomListBox.Destroy@
+ 0001:00000B9C       Vcl.StdCtrls.TScrollBar.Destroy@
+ 0001:00000BA4       Vcl.StdCtrls.TCustomStaticText.Destroy@
+ 0001:00000BAC       Vcl.StdCtrls.TGroupBox.Destroy@
+ 0001:00000BB4       Vcl.StdCtrls.TEdit.Destroy@
+ 0001:00000BBC       Vcl.StdCtrls.TMemo.Destroy@
+ 0001:00000BC4       Vcl.StdCtrls.TComboBox.Destroy@
+ 0001:00000BCC       Vcl.StdCtrls.TButton.Destroy@
+ 0001:00000BD4       Vcl.StdCtrls.TCheckBox.Destroy@
+ 0001:00000BDC       Vcl.StdCtrls.TListBox.Destroy@
+ 0001:00000BE4       Vcl.StdCtrls.TStaticText.Destroy@
+ 0001:00000BEC       Vcl.Printers.Finalization
+ 0001:00000BF4       Vcl.Clipbrd.Finalization
+ 0001:00000BFC       Vcl.ComCtrls.TCustomTabControl.Destroy@
+ 0001:00000C04       Vcl.ComCtrls.TTabControl.Destroy@
+ 0001:00000C0C       Vcl.ComCtrls.TCustomStatusBar.Destroy@
+ 0001:00000C14       Vcl.ComCtrls.TCustomHeaderControl.Destroy@
+ 0001:00000C1C       Vcl.ComCtrls.TCustomTreeView.Destroy@
+ 0001:00000C24       Vcl.ComCtrls.TTreeView.Destroy@
+ 0001:00000C2C       Vcl.ComCtrls.TTrackBar.Destroy@
+ 0001:00000C34       Vcl.ComCtrls.TProgressBar.Destroy@
+ 0001:00000C3C       Vcl.ComCtrls.TCustomRichEdit.Destroy@
+ 0001:00000C44       Vcl.ComCtrls.TRichEdit.Destroy@
+ 0001:00000C4C       Vcl.ComCtrls.TCustomUpDown.Destroy@
+ 0001:00000C54       Vcl.ComCtrls.TUpDown.Destroy@
+ 0001:00000C5C       Vcl.ComCtrls.TCustomHotKey.Destroy@
+ 0001:00000C64       Vcl.ComCtrls.THotKey.Destroy@
+ 0001:00000C6C       Vcl.ComCtrls.TCustomListView.Destroy@
+ 0001:00000C74       Vcl.ComCtrls.TListView.Destroy@
+ 0001:00000C7C       Vcl.ComCtrls.TToolBar.Destroy@
+ 0001:00000C84       Vcl.ComCtrls.TCoolBar.Destroy@
+ 0001:00000C8C       Vcl.ComCtrls.TDateTimePicker.Destroy@
+ 0001:00000C94       Vcl.ComCtrls.TPageScroller.Destroy@
+ 0001:00000C9C       Vcl.ComCtrls.TCustomComboBoxEx.Destroy@
+ 0001:00000CA4       Vcl.ComCtrls.TComboBoxEx.Destroy@
+ 0001:00000CAC       Vcl.ComCtrls.TStatusBar.Destroy@
+ 0001:00000CB4       Vcl.ComCtrls.THeaderControl.Destroy@
+ 0001:00000CBC       Vcl.ComCtrls.Finalization
+ 0001:00000CC4       Vcl.Dialogs.Finalization
+ 0001:00000CCC       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Destroy@
+ 0001:00000CD4       Vcl.ExtCtrls.TCategoryPanelGroup.Destroy@
+ 0001:00000CDC       Vcl.ExtCtrls.TCustomLinkLabel.Destroy@
+ 0001:00000CE4       Vcl.ExtCtrls.TLinkLabel.Destroy@
+ 0001:00000CEC       Vcl.ExtCtrls.Finalization
+ 0001:00000CF4       Vcl.Themes.TStyleManager.Destroy@
+ 0001:00000CFC       Vcl.Themes.TCustomStyleEngine.Destroy@
+ 0001:00000D04       System.Win.ComObj.TComServerObject.Destroy@
+ 0001:00000D0C       System.Win.ComObj.Finalization
+ 0001:00000D14       Winapi.FlatSB.Finalization
+ 0001:00000D1C       Vcl.Forms.TScrollBox.Destroy@
+ 0001:00000D24       Vcl.Forms.TCustomForm.Destroy@
+ 0001:00000D2C       Vcl.Forms.TForm.Destroy@
+ 0001:00000D34       Vcl.Forms.TApplication.HandleException
+ 0001:00000D3C       Vcl.Forms.Finalization
+ 0001:00000D44       Vcl.Menus.Finalization
+ 0001:00000D4C       Vcl.Controls.Finalization
+ 0001:00000D54       DesignIntf.RegisterPropertyEditor
+ 0001:00000D5C       IDEMessages.Finalization
+ 0001:00000D64       Vcl.CaptionedDockTree.Finalization
+ 0001:00000D6C       Vcl.DockTabSet.Finalization
+ 0001:00000D74       PercentageDockTree.Finalization
+ 0001:00000D7C       BrandingAPI.Finalization
+ 0001:00000D84       Vcl.Buttons.TBitBtn.Destroy@
+ 0001:00000D8C       Vcl.Buttons.Finalization
+ 0001:00000D94       Vcl.ExtDlgs.Finalization
+ 0001:00000D9C       Winapi.Mapi.Finalization
+ 0001:00000DA4       Vcl.ExtActns.Finalization
+ 0001:00000DAC       Vcl.ActnMenus.Finalization
+ 0001:00000DB4       Vcl.ActnMan.Finalization
+ 0001:00000DBC       Vcl.PlatformDefaultStyleActnCtrls.Finalization
+ 0001:00000DC4       BaseDock.Finalization
+ 0001:00000DCC       DeskUtil.Finalization
+ 0001:00000DD4       DeskForm.Finalization
+ 0001:00000DDC       DockForm.Finalization
+ 0001:00000DE4       Xml.Win.msxmldom.TMSXMLDOMDocumentFactory.Destroy@
+ 0001:00000DEC       Xml.Win.msxmldom.Finalization
+ 0001:00000DF4       Xml.xmldom.Finalization
+ 0001:00000DFC       ToolsAPI.TNotifierObject.AfterSave
+ 0001:00000E04       ToolsAPI.TNotifierObject.BeforeSave
+ 0001:00000E0C       ToolsAPI.TNotifierObject.Destroyed
+ 0001:00000E14       ToolsAPI.TNotifierObject.Modified
+ 0001:00000E1C       ToolsAPI.Finalization
+ 0001:00000E24       Proxies.Finalization
+ 0001:00000E2C       DesignEditors.TPropertyEditor.Create
+ 0001:00000E34       DesignEditors.TPropertyEditor.Destroy
+ 0001:00000E3C       DesignEditors.TPropertyEditor.Activate
+ 0001:00000E44       DesignEditors.TPropertyEditor.Edit
+ 0001:00000E4C       DesignEditors.TPropertyEditor.AutoFill
+ 0001:00000E54       DesignEditors.TPropertyEditor.GetAttributes
+ 0001:00000E5C       DesignEditors.TPropertyEditor.GetName
+ 0001:00000E64       DesignEditors.TPropertyEditor.GetProperties
+ 0001:00000E6C       DesignEditors.TPropertyEditor.GetPropInfo
+ 0001:00000E74       DesignEditors.TPropertyEditor.GetValueW
+ 0001:00000E7C       DesignEditors.TPropertyEditor.GetValues
+ 0001:00000E84       DesignEditors.TPropertyEditor.Initialize
+ 0001:00000E8C       DesignEditors.TPropertyEditor.SetPropEntry
+ 0001:00000E94       DesignEditors.TPropertyEditor.SetValue
+ 0001:00000E9C       DesignEditors.TPropertyEditor.GetIsDefault
+ 0001:00000EA4       DesignEditors.TStringProperty.AllEqual
+ 0001:00000EAC       DesignEditors.TStringProperty.GetEditLimit
+ 0001:00000EB4       DesignEditors.TStringProperty.GetValue
+ 0001:00000EBC       DesignEditors.TStringProperty.SetValue
+ 0001:00000EC4       DesignEditors.Finalization
+ 0001:00000F2C       OverByteIcsWSocketE..TWSocketLineEndProperty
+ 0001:00001140       OverByteIcsWSocketE.TWSocketLineEndProperty.SetLineEnd
+ 0001:0000127C       OverByteIcsWSocketE.TWSocketLineEndProperty.GetLineEnd
+ 0001:00001324       OverByteIcsWSocketE.TWSocketLineEndProperty.GetValue
+ 0001:000013A4       OverByteIcsWSocketE.TWSocketLineEndProperty.SetValue
+ 0001:00001424       OverByteIcsWSocketE.Finalization
+ 0001:00001504       OverbyteIcsDprUpdFix..TIdeNotifier
+ 0001:000015DC       OverbyteIcsDprUpdFix.DebugLog
+ 0001:000015F4       OverbyteIcsDprUpdFix.Register
+ 0001:000016A0       OverbyteIcsDprUpdFix.IsProjectFile
+ 0001:00001790       OverbyteIcsDprUpdFix.TIdeNotifier.AfterCompile
+ 0001:000017A0       OverbyteIcsDprUpdFix.TIdeNotifier.BeforeCompile
+ 0001:000017F8       OverbyteIcsDprUpdFix.TIdeNotifier.FileNotification
+ 0001:00002830       OverbyteIcsDprUpdFix.RemoveIDENotifier
+ 0001:000028B0       OverbyteIcsDprUpdFix.Finalization
+ 0001:000028F0       OverbyteIcsThreadTimer.Finalization
+ 0001:000028F8       OverbyteIcsWndControl.Finalization
+ 0001:00002900       OverbyteIcsWinsock.Finalization
+ 0001:00002908       OverbyteIcsSSLEAY.Finalization
+ 0001:00002910       OverbyteIcsLIBEAY.Finalization
+ 0001:00002918       OverbyteIcsLogger.Finalization
+ 0001:00002920       OverbyteIcsCharsetUtils.Finalization
+ 0001:00002928       OverbyteIcsMimeUtils.Finalization
+ 0001:00002930       OverbyteIcsDigestAuth.Finalization
+ 0001:00002938       OverbyteIcsWSockBuf.Finalization
+ 0001:00002940       OverbyteIcsWSocket.Finalization
+ 0001:00002948       OverbyteIcsDnsQuery.Finalization
+ 0001:00002950       OverbyteIcsZLibObj.Finalization
+ 0001:00002958       OverbyteIcsFtpSrvT.Finalization
+ 0001:00002960       OverbyteIcsFtpCli.Finalization
+ 0001:00002968       OverbyteIcsWSocketS.Finalization
+ 0001:00002970       OverbyteIcsFtpSrv.Finalization
+ 0001:00002978       OverbyteIcsUrl.Finalization
+ 0001:00002980       OverbyteIcsHttpContCod.Finalization
+ 0001:00002988       OverbyteIcsHttpProt.Finalization
+ 0001:00002990       OverbyteIcsNtlmSsp.Finalization
+ 0001:00002998       OverbyteIcsHttpSrv.Finalization
+ 0001:000029A0       OverbyteIcsMultipartHttpDownloader.Finalization
+ 0001:000029A8       OverbyteIcsWebSession.Finalization
+ 0001:000029B0       OverbyteIcsPop3Prot.Finalization
+ 0001:000029B8       OverbyteIcsSmtpProt.Finalization
+ 0001:000029C0       OverbyteIcsNntpCli.Finalization
+ 0001:000029C8       OverbyteIcsFingCli.Finalization
+ 0001:000029D0       OverbyteIcsIcmp.Finalization
+ 0001:000029D8       OverbyteIcsPing.Finalization
+ 0001:000029E0       OverbyteIcsSslThrdLock.Finalization
+ 0001:000029E8       OverbyteIcsMimeDec.Finalization
+ 0001:000029F0       OverbyteIcsSmtpSrv.Finalization
+ 0001:000029F8       OverbyteIcsMultiProgressBar.Finalization
+ 0001:00002A00       OverbyteIcsEmulVT.Finalization
+ 0001:00002A08       OverbyteIcsTnCnx.Finalization
+ 0001:00002A10       OverbyteIcsTnOptFrm.Finalization
+ 0001:00002A18       OverbyteIcsTnEmulVT.Finalization
+ 0001:00002A20       OverbyteIcsTnScript.Finalization
+ 0001:00002A28       OverbyteIcsWSocketTS.Finalization
+ 0001:00002A30       Ics.Vcl.OverbyteIcsReg.Register
+ 0001:00002D20       Ics.Vcl.OverbyteIcsReg.PutIcsIconOnSplashScreen
+ 0001:00002DF4       Ics.Vcl.OverbyteIcsReg.RegisterAboutBox
+ 0001:00002FFC       Ics.Vcl.OverbyteIcsReg.UnregisterAboutBox
+ 0001:00003030       Ics.Vcl.OverbyteIcsReg.Finalization
+ 0001:000039D4       .IcsVclDXE7Design.@GetPackageInfoTable
+ 0001:000039DC       .IcsVclDXE7Design.@PackageLoad
+ 0001:000039E8       .IcsVclDXE7Design.@PackageUnload
+ 0002:00000000       System.System
+ 0002:00000008       SysInit.SysInit
+ 0002:00000010       Winapi.Windows.Winapi.Windows
+ 0002:00000028       System.Internal.ExcUtils.System.Internal.ExcUtils
+ 0002:00000030       System.SysUtils.TLanguages.Create@
+ 0002:00000038       System.SysUtils.TEncoding.Create@
+ 0002:00000040       System.SysUtils.Exception.Create@
+ 0002:00000048       System.SysUtils.TOSVersion.Create@
+ 0002:00000050       System.SysUtils.System.SysUtils
+ 0002:00000058       System.VarUtils.System.VarUtils
+ 0002:00000060       System.Variants.System.Variants
+ 0002:00000068       System.AnsiStrings.System.AnsiStrings
+ 0002:00000070       System.Math.System.Math
+ 0002:00000078       System.Generics.Defaults.TStringComparer.Create@
+ 0002:00000080       System.Generics.Defaults.TIStringComparer.Create@
+ 0002:00000088       System.Rtti.System.Rtti
+ 0002:00000090       System.TypInfo.System.TypInfo
+ 0002:00000098       System.Classes.TObserverMapping.Create@
+ 0002:000000A0       System.Classes.TBinaryWriter.Create@
+ 0002:000000A8       System.Classes.TThread.Create@
+ 0002:000000B0       System.Classes.TComponent.Create@
+ 0002:000000B8       System.Classes.TLoginCredentialService.Create@
+ 0002:000000C0       System.Classes.System.Classes
+ 0002:000000C8       System.TimeSpan.TTimeSpan.Create@
+ 0002:000000D0       System.SyncObjs.System.SyncObjs
+ 0002:000000D8       System.DateUtils.TTimeZone.Create@
+ 0002:000000E0       System.DateUtils.System.DateUtils
+ 0002:000000E8       System.IOUtils.TPath.Create@
+ 0002:000000F0       System.IOUtils.System.IOUtils
+ 0002:000000F8       System.Win.Registry.TRegistry.Create@
+ 0002:00000100       Vcl.Graphics.Vcl.Graphics
+ 0002:00000108       System.Actions.System.Actions
+ 0002:00000110       Vcl.ActnList.Vcl.ActnList
+ 0002:00000118       System.HelpIntfs.System.HelpIntfs
+ 0002:00000120       Winapi.UxTheme.Winapi.UxTheme
+ 0002:00000128       Vcl.GraphUtil.Vcl.GraphUtil
+ 0002:00000130       Vcl.StdCtrls.TCustomGroupBox.Create@
+ 0002:00000138       Vcl.StdCtrls.TCustomEdit.Create@
+ 0002:00000140       Vcl.StdCtrls.TCustomMemo.Create@
+ 0002:00000148       Vcl.StdCtrls.TCustomComboBox.Create@
+ 0002:00000150       Vcl.StdCtrls.TCustomButton.Create@
+ 0002:00000158       Vcl.StdCtrls.TCustomCheckBox.Create@
+ 0002:00000160       Vcl.StdCtrls.TRadioButton.Create@
+ 0002:00000168       Vcl.StdCtrls.TCustomListBox.Create@
+ 0002:00000170       Vcl.StdCtrls.TScrollBar.Create@
+ 0002:00000178       Vcl.StdCtrls.TCustomStaticText.Create@
+ 0002:00000180       Vcl.StdCtrls.TGroupBox.Create@
+ 0002:00000188       Vcl.StdCtrls.TEdit.Create@
+ 0002:00000190       Vcl.StdCtrls.TMemo.Create@
+ 0002:00000198       Vcl.StdCtrls.TComboBox.Create@
+ 0002:000001A0       Vcl.StdCtrls.TButton.Create@
+ 0002:000001A8       Vcl.StdCtrls.TCheckBox.Create@
+ 0002:000001B0       Vcl.StdCtrls.TListBox.Create@
+ 0002:000001B8       Vcl.StdCtrls.TStaticText.Create@
+ 0002:000001C0       Vcl.Printers.Vcl.Printers
+ 0002:000001C8       Vcl.Clipbrd.Vcl.Clipbrd
+ 0002:000001D0       Vcl.ComCtrls.TCustomTabControl.Create@
+ 0002:000001D8       Vcl.ComCtrls.TTabControl.Create@
+ 0002:000001E0       Vcl.ComCtrls.TCustomStatusBar.Create@
+ 0002:000001E8       Vcl.ComCtrls.TCustomHeaderControl.Create@
+ 0002:000001F0       Vcl.ComCtrls.TCustomTreeView.Create@
+ 0002:000001F8       Vcl.ComCtrls.TTreeView.Create@
+ 0002:00000200       Vcl.ComCtrls.TTrackBar.Create@
+ 0002:00000208       Vcl.ComCtrls.TProgressBar.Create@
+ 0002:00000210       Vcl.ComCtrls.TCustomRichEdit.Create@
+ 0002:00000218       Vcl.ComCtrls.TRichEdit.Create@
+ 0002:00000220       Vcl.ComCtrls.TCustomUpDown.Create@
+ 0002:00000228       Vcl.ComCtrls.TUpDown.Create@
+ 0002:00000230       Vcl.ComCtrls.TCustomHotKey.Create@
+ 0002:00000238       Vcl.ComCtrls.THotKey.Create@
+ 0002:00000240       Vcl.ComCtrls.TCustomListView.Create@
+ 0002:00000248       Vcl.ComCtrls.TListView.Create@
+ 0002:00000250       Vcl.ComCtrls.TToolBar.Create@
+ 0002:00000258       Vcl.ComCtrls.TCoolBar.Create@
+ 0002:00000260       Vcl.ComCtrls.TDateTimePicker.Create@
+ 0002:00000268       Vcl.ComCtrls.TPageScroller.Create@
+ 0002:00000270       Vcl.ComCtrls.TCustomComboBoxEx.Create@
+ 0002:00000278       Vcl.ComCtrls.TComboBoxEx.Create@
+ 0002:00000280       Vcl.ComCtrls.TStatusBar.Create@
+ 0002:00000288       Vcl.ComCtrls.THeaderControl.Create@
+ 0002:00000290       Vcl.ComCtrls.Vcl.ComCtrls
+ 0002:00000298       Vcl.Dialogs.Vcl.Dialogs
+ 0002:000002A0       Vcl.ExtCtrls.TCustomCategoryPanelGroup.Create@
+ 0002:000002A8       Vcl.ExtCtrls.TCategoryPanelGroup.Create@
+ 0002:000002B0       Vcl.ExtCtrls.TCustomLinkLabel.Create@
+ 0002:000002B8       Vcl.ExtCtrls.TLinkLabel.Create@
+ 0002:000002C0       Vcl.ExtCtrls.Vcl.ExtCtrls
+ 0002:000002C8       Vcl.Themes.TStyleManager.Create@
+ 0002:000002D0       Vcl.Themes.TCustomStyleEngine.Create@
+ 0002:000002D8       System.Win.ComObj.TComServerObject.Create@
+ 0002:000002E0       System.Win.ComObj.System.Win.ComObj
+ 0002:000002E8       Winapi.FlatSB.Winapi.FlatSB
+ 0002:000002F0       Vcl.Forms.TScrollBox.Create@
+ 0002:000002F8       Vcl.Forms.TCustomForm.Create@
+ 0002:00000300       Vcl.Forms.TForm.Create@
+ 0002:00000308       Vcl.Forms.Vcl.Forms
+ 0002:00000310       Vcl.Menus.Vcl.Menus
+ 0002:00000318       Vcl.Controls.Vcl.Controls
+ 0002:00000320       IDEMessages.IDEMessages
+ 0002:00000328       Vcl.CaptionedDockTree.Vcl.CaptionedDockTree
+ 0002:00000330       Vcl.DockTabSet.Vcl.DockTabSet
+ 0002:00000338       PercentageDockTree.PercentageDockTree
+ 0002:00000340       BrandingAPI.BrandingAPI
+ 0002:00000348       Vcl.Buttons.TBitBtn.Create@
+ 0002:00000350       Vcl.Buttons.Vcl.Buttons
+ 0002:00000358       Vcl.ExtDlgs.Vcl.ExtDlgs
+ 0002:00000360       Winapi.Mapi.Winapi.Mapi
+ 0002:00000368       Vcl.ExtActns.Vcl.ExtActns
+ 0002:00000370       Vcl.ActnMenus.Vcl.ActnMenus
+ 0002:00000378       Vcl.ActnMan.Vcl.ActnMan
+ 0002:00000380       Vcl.PlatformDefaultStyleActnCtrls.Vcl.PlatformDefaultStyleActnCtrls
+ 0002:00000388       BaseDock.BaseDock
+ 0002:00000390       DeskUtil.DeskUtil
+ 0002:00000398       DeskForm.DeskForm
+ 0002:000003A0       DockForm.DockForm
+ 0002:000003A8       Xml.Win.msxmldom.TMSXMLDOMDocumentFactory.Create@
+ 0002:000003B0       Xml.Win.msxmldom.Xml.Win.msxmldom
+ 0002:000003B8       Xml.xmldom.Xml.xmldom
+ 0002:000003C0       ToolsAPI.ToolsAPI
+ 0002:000003C8       Proxies.Proxies
+ 0002:000003D0       DesignEditors.DesignEditors
+ 0002:000003D8       OverByteIcsWSocketE.OverByteIcsWSocketE
+ 0002:000003E0       OverbyteIcsDprUpdFix.OverbyteIcsDprUpdFix
+ 0002:000003EC       OverbyteIcsThreadTimer.OverbyteIcsThreadTimer
+ 0002:000003F4       OverbyteIcsWndControl.OverbyteIcsWndControl
+ 0002:000003FC       OverbyteIcsWinsock.OverbyteIcsWinsock
+ 0002:00000404       OverbyteIcsSSLEAY.OverbyteIcsSSLEAY
+ 0002:0000040C       OverbyteIcsLIBEAY.OverbyteIcsLIBEAY
+ 0002:00000414       OverbyteIcsLogger.OverbyteIcsLogger
+ 0002:0000041C       OverbyteIcsCharsetUtils.OverbyteIcsCharsetUtils
+ 0002:00000424       OverbyteIcsMimeUtils.OverbyteIcsMimeUtils
+ 0002:0000042C       OverbyteIcsDigestAuth.OverbyteIcsDigestAuth
+ 0002:00000434       OverbyteIcsWSockBuf.OverbyteIcsWSockBuf
+ 0002:0000043C       OverbyteIcsWSocket.OverbyteIcsWSocket
+ 0002:00000444       OverbyteIcsDnsQuery.OverbyteIcsDnsQuery
+ 0002:0000044C       OverbyteIcsZLibObj.OverbyteIcsZLibObj
+ 0002:00000454       OverbyteIcsFtpSrvT.OverbyteIcsFtpSrvT
+ 0002:0000045C       OverbyteIcsFtpCli.OverbyteIcsFtpCli
+ 0002:00000464       OverbyteIcsWSocketS.OverbyteIcsWSocketS
+ 0002:0000046C       OverbyteIcsFtpSrv.OverbyteIcsFtpSrv
+ 0002:00000474       OverbyteIcsUrl.OverbyteIcsUrl
+ 0002:0000047C       OverbyteIcsHttpContCod.OverbyteIcsHttpContCod
+ 0002:00000484       OverbyteIcsHttpProt.OverbyteIcsHttpProt
+ 0002:0000048C       OverbyteIcsNtlmSsp.OverbyteIcsNtlmSsp
+ 0002:00000494       OverbyteIcsHttpSrv.OverbyteIcsHttpSrv
+ 0002:0000049C       OverbyteIcsMultipartHttpDownloader.OverbyteIcsMultipartHttpDownloader
+ 0002:000004A4       OverbyteIcsWebSession.OverbyteIcsWebSession
+ 0002:000004AC       OverbyteIcsPop3Prot.OverbyteIcsPop3Prot
+ 0002:000004B4       OverbyteIcsSmtpProt.OverbyteIcsSmtpProt
+ 0002:000004BC       OverbyteIcsNntpCli.OverbyteIcsNntpCli
+ 0002:000004C4       OverbyteIcsFingCli.OverbyteIcsFingCli
+ 0002:000004CC       OverbyteIcsIcmp.OverbyteIcsIcmp
+ 0002:000004D4       OverbyteIcsPing.OverbyteIcsPing
+ 0002:000004DC       OverbyteIcsSslThrdLock.OverbyteIcsSslThrdLock
+ 0002:000004E4       OverbyteIcsMimeDec.OverbyteIcsMimeDec
+ 0002:000004EC       OverbyteIcsSmtpSrv.OverbyteIcsSmtpSrv
+ 0002:000004F4       OverbyteIcsMultiProgressBar.OverbyteIcsMultiProgressBar
+ 0002:000004FC       OverbyteIcsEmulVT.OverbyteIcsEmulVT
+ 0002:00000504       OverbyteIcsTnCnx.OverbyteIcsTnCnx
+ 0002:0000050C       OverbyteIcsTnOptFrm.OverbyteIcsTnOptFrm
+ 0002:00000514       OverbyteIcsTnEmulVT.OverbyteIcsTnEmulVT
+ 0002:0000051C       OverbyteIcsTnScript.OverbyteIcsTnScript
+ 0002:00000524       OverbyteIcsWSocketTS.OverbyteIcsWSocketTS
+ 0002:0000052C       Ics.Vcl.OverbyteIcsReg.Ics.Vcl.OverbyteIcsReg
+ 0002:00000544       .IcsVclDXE7Design..IcsVclDXE7Design
+ 0003:00000000       SysInit.TlsIndex
+ 0003:00000004       SysInit.PtrToNil
+ 0003:00000008       SysInit.Module
+ 0003:00000024       SysInit.TlsProc
+ 0003:00000034       SysInit...
+ 0003:00000088       Winapi.Windows.Win32MajorVersion
+ 0003:0000008C       Winapi.Windows.Win32MinorVersion
+ 0003:00000090       Winapi.Windows.Win32Platform
+ 0003:00000094       OverByteIcsWSocketE.CopyRight
+ 0003:00000098       OverbyteIcsDprUpdFix.IDENotifierIndex
+ 0003:0000009C       OverbyteIcsDprUpdFix.GMessageService
+ 0003:000000A0       Ics.Vcl.OverbyteIcsReg.AboutBoxServices
+ 0003:000000A4       Ics.Vcl.OverbyteIcsReg.AboutBoxIndex
+ 0004:FFFF9000       SysInit.__ImageBase
+ 0004:00000000       SysInit.ModuleIsLib
+ 0004:00000001       SysInit.ModuleIsPackage
+ 0004:00000004       SysInit.HInstance
+ 0004:0000000C       SysInit.@_pfnDliNotifyHook2
+ 0004:00000010       SysInit.@_pfnDliFailureHook2
+ 0004:00000014       SysInit..1
+ 0004:00000018       SysInit.tlsBuffer
+ 0004:0000001C       Winapi.Windows..2
+ 0004:00000020       Winapi.Windows.HtmlHelpModule
+ 0004:00000024       OverByteIcsWSocketE..2
+ 0004:00000028       OverbyteIcsDprUpdFix..2
+ 0004:0000002C       Ics.Vcl.OverbyteIcsReg..1
+ 0005:00000000       SysInit.TlsLast
+
+
+Line numbers for OverbyteIcsWinnls(OverbyteIcsWinnls.pas) segment .text
+
+    99 0001:00000000
+
+Line numbers for OverByteIcsWSocketE(OverByteIcsWSocketE.pas) segment .text
+
+   111 0001:00001140   113 0001:00001163   117 0001:00001174   119 0001:0000118A
+   120 0001:00001191   122 0001:00001199   125 0001:000011A6   126 0001:000011A9
+   129 0001:000011AF   130 0001:000011C6   127 0001:000011C9   133 0001:000011F0
+   134 0001:0000120E   135 0001:0000121F   142 0001:0000127C   143 0001:0000129F
+   144 0001:000012A7   145 0001:000012BD   144 0001:000012ED   146 0001:000012F2
+   151 0001:00001324   152 0001:00001342   153 0001:00001376   158 0001:000013A4
+   159 0001:000013C2   160 0001:000013F6
+
+Line numbers for OverByteIcsWSocketE(OverByteIcsWSocketE.pas) segment .itext
+
+   165 0002:000003D8
+
+Line numbers for OverbyteIcsDprUpdFix(OverbyteIcsDprUpdFix.pas) segment .text
+
+    98 0001:000015DC    99 0001:000015E3   100 0001:000015F0   107 0001:000015F4
+   109 0001:00001607   110 0001:0000161C   111 0001:00001633   112 0001:0000163C
+   118 0001:0000165E   127 0001:000016A0   128 0001:000016C6   129 0001:000016E9
+   131 0001:00001728   136 0001:00001790   140 0001:0000179C   146 0001:000017A0
+   150 0001:000017AF   177 0001:000017F8   178 0001:00001825   183 0001:00001833
+   185 0001:00001841   187 0001:0000185F   188 0001:0000187D   189 0001:00001892
+   193 0001:000018A2   195 0001:000018B6   196 0001:000018C1   197 0001:000018D1
+   198 0001:000018D5   199 0001:000018DA   200 0001:000018DF   201 0001:000018E4
+   205 0001:00001935   206 0001:00001943   207 0001:0000194E   208 0001:00001954
+   292 0001:00001966   293 0001:0000196C   295 0001:0000197E   298 0001:000019B2
+   301 0001:00001A0C   302 0001:00001A36   304 0001:00001A3A   305 0001:00001A51
+   307 0001:00001A63   308 0001:00001A73   310 0001:00001A77   311 0001:00001A8E
+   313 0001:00001AA0   314 0001:00001AB7   315 0001:00001AC6   316 0001:00001AD6
+   318 0001:00001ADA   319 0001:00001AF1   321 0001:00001B03   322 0001:00001B13
+   324 0001:00001B17   325 0001:00001B2E   327 0001:00001B44   328 0001:00001B5B
+   329 0001:00001B6A   330 0001:00001B7A   333 0001:00001B84   335 0001:00001B9C
+   337 0001:00001BC4   339 0001:00001BE5   340 0001:00001BEB   341 0001:00001BFD
+   343 0001:00001BFF   333 0001:00001C02   345 0001:00001C07   347 0001:00001C0B
+   348 0001:00001C22   350 0001:00001C34   351 0001:00001C44   353 0001:00001C48
+   354 0001:00001C5F   356 0001:00001C71   357 0001:00001C88   358 0001:00001C97
+   359 0001:00001CA7   361 0001:00001CAB   362 0001:00001CB1   366 0001:00001CBB
+   368 0001:00001CD7   370 0001:00001CFE   372 0001:00001D04   374 0001:00001D3A
+   375 0001:00001D4C   378 0001:00001D50   366 0001:00001D53   381 0001:00001D5C
+   382 0001:00001D6F   384 0001:00001D75   386 0001:00001DAB   387 0001:00001DBD
+   393 0001:00001DC1   394 0001:00001DC7   395 0001:00001DD6   396 0001:00001DE2
+   397 0001:00001DEC   398 0001:00001DF2   401 0001:00001E01   402 0001:00001E0E
+   405 0001:00001E20   406 0001:00001E31   407 0001:00001E49   408 0001:00001E56
+   411 0001:00001E6F   413 0001:00001E80   414 0001:00001EA3   415 0001:00001EAE
+   411 0001:00001EB1   417 0001:00001EB7   419 0001:00001EC7   420 0001:00001EE6
+   421 0001:00001EFE   420 0001:00001F26   422 0001:00001F2B   423 0001:00001F46
+   427 0001:00001F4A   428 0001:00001F50   430 0001:00001F69   431 0001:00001F71
+   432 0001:00001F79   438 0001:00001F98   439 0001:00001FA3   441 0001:00001FB7
+   448 0001:00002830   449 0001:00002843   451 0001:0000284C   452 0001:00002861
+   453 0001:00002867   454 0001:00002875   456 0001:0000287F   463 0001:000028B0
+   465 0001:000028CE
+
+Line numbers for OverbyteIcsDprUpdFix(OverbyteIcsDprUpdFix.pas) segment .itext
+
+   460 0002:000003E0   462 0002:000003EA
+
+Line numbers for OverbyteIcsMLang(OverbyteIcsMLang.pas) segment .text
+
+   218 0001:00000000
+
+Line numbers for Ics.Vcl.OverbyteIcsReg(OverbyteIcsReg.pas) segment .text
+
+   144 0001:00002A30   150 0001:00002A39   152 0001:00002A41   153 0001:00002A4E
+   154 0001:00002A5B   159 0001:00002A68   171 0001:00002B1A   198 0001:00002B7C
+   199 0001:00002B89   204 0001:00002B96   231 0001:00002C63   243 0001:00002C7E
+   281 0001:00002D20   282 0001:00002D25   283 0001:00002D2F   284 0001:00002D47
+   287 0001:00002D64   292 0001:00002DF4   293 0001:00002DF8   294 0001:00002E19
+   297 0001:00002E3F   302 0001:00002FFC   303 0001:00002FFF   304 0001:00003011
+   305 0001:00003021   307 0001:0000302B   317 0001:00003030   320 0001:0000304E
+
+Line numbers for Ics.Vcl.OverbyteIcsReg(OverbyteIcsReg.pas) segment .itext
+
+   312 0002:0000052C   313 0002:00000538   314 0002:0000053D   316 0002:00000542
+
+Line numbers for .IcsVclDXE7Design(IcsVclDXE7Design.dpk) segment .itext
+
+    44 0002:00000544
+
+Bound resource files
+
+OverbyteIcsProductIcon.res
+IcsVclDXE7Design.res
+IcsVclDXE7Design.drf
+
+
+Program entry point at 0002:00000544

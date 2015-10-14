@@ -1,0 +1,59 @@
+object IWCGJQMPageFrame: TIWCGJQMPageFrame
+  Left = 0
+  Top = 0
+  Width = 315
+  Height = 466
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  ParentFont = False
+  TabOrder = 0
+  object IWFrameRegion: TIWCGJQMRegion
+    Left = 0
+    Top = 0
+    Width = 315
+    Height = 466
+    TabOrder = 0
+    Version = '1.0'
+    Align = alClient
+    ZIndex = 1000
+    RegionType = jqmrtPage
+    object JQMContent: TIWCGJQMRegion
+      Left = 0
+      Top = 43
+      Width = 315
+      Height = 380
+      TabOrder = 1
+      Version = '1.0'
+      Align = alClient
+      ZIndex = 1000
+      RegionType = jqmrtContent
+    end
+    object JQMFooter: TIWCGJQMPageFooter
+      Left = 0
+      Top = 423
+      Width = 315
+      Height = 43
+      TabOrder = 2
+      Version = '1.0'
+      ZIndex = 1000
+      JQMPageFooterOptions.Role = 'footer'
+      JQMToolBarButtons = <>
+    end
+    object JQMHeader: TIWCGJQMPageHeader
+      Left = 0
+      Top = 0
+      Width = 315
+      Height = 43
+      TabOrder = 0
+      Version = '1.0'
+      ZIndex = 1000
+      JQMPageHeaderOptions.Position = jqmdpInline
+      JQMPageHeaderOptions.LeftButton.ID = 'JQMHEADER_LeftButton'
+      JQMPageHeaderOptions.RightButton.ID = 'JQMHEADER_RightButton'
+      JQMPageHeaderOptions.Role = 'header'
+    end
+  end
+end
