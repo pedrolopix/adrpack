@@ -1,6 +1,6 @@
 object Form1: TForm1
-  Left = 76
-  Top = 160
+  Left = 382
+  Top = 162
   Width = 570
   Height = 352
   Caption = 'PLBass'
@@ -42,13 +42,20 @@ object Form1: TForm1
     Height = 13
     Caption = 'lblInfo'
   end
+  object Label1: TLabel
+    Left = 352
+    Top = 64
+    Width = 35
+    Height = 13
+    Caption = 'lblQuiet'
+  end
   object edUrl: TEdit
     Left = 40
     Top = 32
     Width = 265
     Height = 21
     TabOrder = 0
-    Text = 'http://radios.dotsi.pt:8006/stream.ogg'
+    Text = 'http://radios.dotsi.pt:2199/tunein/tomas_testes.pls'
   end
   object btPlay: TButton
     Left = 120
@@ -179,8 +186,13 @@ object Form1: TForm1
     PLBass = plbass
     Volume = 10000
     VolumeAmp = 50
+    OnStop = plbstrmStop
     OnLevel = plbstrmLevel
-    Left = 444
-    Top = 128
+    onTimer = plbstrmTimer
+    RetryOnFail = True
+    RetryAfterMs = 1000
+    RetryQuitMs = 300000
+    Left = 440
+    Top = 120
   end
 end

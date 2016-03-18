@@ -27,6 +27,7 @@ type
     plbstrm: TPLBassStream;
     pb1: TProgressBar;
     pb2: TProgressBar;
+    Label1: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure btValidoClick(Sender: TObject);
     procedure btOpenClick(Sender: TObject);
@@ -39,6 +40,8 @@ type
     procedure sldrVolume1Change(Sender: TObject);
     procedure sldrVolumeAmpChange(Sender: TObject);
     procedure plbstrmLevel(sender: TObject; Left, Right: Word);
+    procedure plbstrmTimer(Sender: TObject);
+    procedure plbstrmStop(Sender: TObject);
   private
     { Private declarations }
   public
@@ -129,6 +132,23 @@ procedure TForm1.plbstrmLevel(sender: TObject; Left, Right: Word);
 begin
   pb1.Position:= Left;
   pb2.Position:= Right;
+end;
+
+procedure TForm1.plbstrmTimer(Sender: TObject);
+begin
+  case plbstrm.Status of
+    sStartPlay : Label1.Caption := 'StartPlay';
+    sPlaying: Label1.Caption := 'Playing';
+    sStopping: Label1.Caption := 'Stopping';
+    sStopped       : Label1.Caption := 'Stopped';
+  else
+     Label1.Caption := '';
+  end;
+end;
+
+procedure TForm1.plbstrmStop(Sender: TObject);
+begin
+  ShowMessage('stopped');
 end;
 
 end.

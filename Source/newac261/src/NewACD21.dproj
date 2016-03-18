@@ -60,7 +60,7 @@
         <DCC_K>false</DCC_K>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
-        <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+        <DCC_Namespace>Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
         <Icon_MainIcon>NewACD15_Icon.ico</Icon_MainIcon>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <DCC_UsePackage>vcl;rtl;$(DCC_UsePackage)</DCC_UsePackage>
@@ -249,21 +249,12 @@
                     <VersionInfoKeys Name="ProductVersion">2.3.1.0</VersionInfoKeys>
                 </VersionInfoKeys>
                 <Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\SMExportD21.bpl">SMExport suite: data export from dataset. Written by Mike Shkolnik/Scalabium, 1998-2110.</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\SMImportD21.bpl">SMImport suite: data importing into dataset. Scalabium/Mike Shkolnik, 2100-2102.</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\JclDeveloperTools210.bpl">JEDI Code Library Developer Tools package</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\JclContainers210.bpl">JEDI Code Library Containers package</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\JclVcl210.bpl">JEDI Code Library VCL package</Excluded_Packages>
+                    <Excluded_Packages Name="$(BDSBIN)\dclentitydac210.bpl">Devart EntityDAC</Excluded_Packages>
                     <Excluded_Packages Name="$(BDSBIN)\dcloffice2k210.bpl">Microsoft Office 2000 Sample Automation Server Wrapper Components</Excluded_Packages>
                     <Excluded_Packages Name="$(BDSBIN)\dclofficexp210.bpl">Microsoft Office XP Sample Automation Server Wrapper Components</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\RemObjects_Server_IDE_D21.bpl">RemObjects SDK - Server IDE Integration for Win32</Excluded_Packages>
-                    <Excluded_Packages Name="C:\Develop\PacksPL\LibD21\win32\Debug\RemObjects_Server_VCL_D21.bpl">RemObjects SDK - Server VCL Library</Excluded_Packages>
                 </Excluded_Packages>
             </Delphi.Personality>
             <Platforms>
-                <Platform value="Android">False</Platform>
-                <Platform value="iOSDevice">False</Platform>
-                <Platform value="iOSSimulator">False</Platform>
                 <Platform value="Win32">True</Platform>
             </Platforms>
             <Deployment>

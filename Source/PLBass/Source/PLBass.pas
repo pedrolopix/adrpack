@@ -13,7 +13,7 @@ const
   WM_SlideEnded  = WM_USER + 123;
 
 type
-  TStatus=(sPlaying,sStopped);
+  TStatus=(sStartPlay, sPlaying, sStopping, sStopped);
   TQuietEvent=procedure(sender: TObject; quiet:Boolean) of object;
   TLevelEvent=procedure(sender: TObject; Left,Right:word) of object;
 
@@ -81,25 +81,29 @@ type
     FOnQuiet: TQuietEvent;
     FVolumeAmp: Cardinal;
     FOnLevel: TLevelEvent;
+    FPlayStop: TDateTime;
+    FonTimer: TNotifyEvent;
     procedure SetBass(const Value: TPLBass);
     function GetBass: TPLBass;
     procedure SetVolume(const Value: Cardinal);
     procedure TimerExecute(Sender:TObject);
     procedure ProcMessage(var Msg: TMessage);
     procedure SetVolumeAmp(const Value: Cardinal);
+    procedure SetonTimer(const Value: TNotifyEvent);
   protected
     procedure Init;
-    procedure InternalStop; virtual;
+    procedure InternalStop(ANotify: boolean); virtual;
     procedure Notification(AComponent: TComponent; Operation: TOperation);  override;
     procedure Timer; virtual;
     procedure CheckQuiet;
+    procedure DoQuited; virtual;
     procedure DoOnLevel;
     procedure Error(msg:string);
   public
     constructor Create(AOwner: TComponent); override;
     procedure Restart;
-    procedure Stop(FadeInOutMS: DWORD); overload;
-    procedure Stop(); overload; 
+    procedure Stop(FadeInOutMS: DWORD; ANotify: boolean); overload;
+    procedure Stop(ANotify: boolean=true); overload; 
     procedure Play; virtual;
     procedure MuteState(AMuteState: boolean; FadeInOutMS: DWORD); overload;
     procedure MuteState(AMuteState: boolean); overload;
@@ -119,6 +123,7 @@ type
     property OnPlay: TNotifyEvent read FOnPlay write FOnPlay;
     property OnQuiet: TQuietEvent read FOnQuiet write FOnQuiet;
     property OnLevel: TLevelEvent read FOnLevel write FOnLevel;
+    property onTimer: TNotifyEvent read FonTimer write SetonTimer;
   end;
 
   TPLBassStream=class(TPLCustomBassPlayer)
@@ -130,13 +135,22 @@ type
     FWakeOnBuffer: Boolean;
     FOnLoad: TNotifyEvent;
     FOnLoading: TNotifyEvent;
+    FRetryOnFail: boolean;
+    FRetryAfterMs: Integer;
+    FPlayRetry: TDateTime;
+    FPlayBegin: TDateTime;
+    FRetryQuitMs: Integer;
     procedure SetProxy(const Value: string);
     function OpenURL(URL: string): boolean;
     procedure SetUrl(const Value: string);
     procedure GetMetaData(var StreamInfo: TStreamInfo);
+    procedure SetRetryAfterMs(const Value: Integer);
+    procedure SetRetryOnFail(const Value: boolean);
+    procedure SetRetryQuitMs(const Value: Integer);
   protected
-    procedure InternalStop; Override;
+    procedure InternalStop(ANotify: boolean); Override;
     procedure Timer; override;
+    procedure DoQuited; override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure Play; override;
@@ -152,12 +166,33 @@ type
     property Proxy: string read FProxy write SetProxy;
     property OnLoad:TNotifyEvent read FOnLoad write FOnLoad;
     property OnLoading:TNotifyEvent read FOnLoading write FOnLoading;
+    property RetryOnFail: boolean read FRetryOnFail write SetRetryOnFail;
+    property RetryAfterMs: Integer read FRetryAfterMs write SetRetryAfterMs;
+    property RetryQuitMs: Integer read FRetryQuitMs write SetRetryQuitMs;
   end;
 
+  function DateTimeToMs(ADateTime: TDateTime): comp;
+  function SpanMiliseconds(ANow, AThen: TDateTime): comp;
+
 implementation
+
 var
     FIsInitializated: Boolean;
     FHandle: THandle;
+
+function DateTimeToMs(ADateTime: TDateTime): comp;
+var
+  ts: TTimeStamp;
+begin
+  TS := DateTimeToTimeStamp(ADateTime);
+  result := TimeStampToMSecs(TS);
+end;
+
+function SpanMiliseconds(ANow, AThen: TDateTime): comp;
+begin
+  result:= Abs(DateTimeToMs(ANow)-DateTimeToMs(AThen));
+end;
+
 { TCustomBass }
 
 procedure SlideEndSync(SyncHandle : HSYNC; Channel, data : DWORD; user : pointer); stdcall;
@@ -167,6 +202,7 @@ begin
    PSlideSyncParam := user;
    PostMessage(PSlideSyncParam^.MsgHandle, WM_SlideEnded, PSlideSyncParam^.NextAction, 0);
 end;
+
 
 
 procedure TPLCustomBass.CheckInit;
@@ -306,7 +342,7 @@ end;
 procedure TPLBassStream.Load;
 begin
   isLoaded:= False;
-  if Status<>sStopped then Stop(0);
+  if (Status<>sStopped) and (Status<>sStartPlay) then Stop(0, false);
   isLoaded:= OpenURL(FUrl);
   if isLoaded then
   begin
@@ -381,26 +417,31 @@ begin
   end;
 end;
 
-procedure TPLCustomBassPlayer.Stop(FadeInOutMS: DWORD);
+procedure TPLCustomBassPlayer.Stop(FadeInOutMS: DWORD; ANotify: boolean);
 begin
-  FStatus:= sStopped;
-  if (FChannel <> 0) and (FadeInOutMS >= 50) then
+  if (FStatus=sStopped) then exit;
+  if (FChannel <> 0) and (FadeInOutMS >= 50) and (FStatus<> sStopping) then
   begin
+     FStatus:= sStopping;
+     FPlayStop:= now;
      FAttribSliding := true;
      BASS_ChannelSlideAttribute(FChannel, BASS_ATTRIB_VOL, 0, FadeInOutMS);
      FSlideSyncParam.NextAction := 2;  // 2 : Stop
      FHSlideSync := BASS_ChannelSetSync(FChannel, BASS_SYNC_SLIDE, 0, @SlideEndSync, @FSlideSyncParam);
   end else
   begin
-    InternalStop;
+    InternalStop(ANotify);
   end;
 
 end;
 
-procedure TPLCustomBassPlayer.InternalStop;
+procedure TPLCustomBassPlayer.InternalStop(ANotify: boolean);
 begin
+  if Status=sStopped then exit;
+  FStatus:= sStopped;
   BASS_ChannelStop(FChannel);
-  if Assigned(FOnStop) then FOnStop(self);
+  if ANotify then
+    if Assigned(FOnStop) then FOnStop(self);
 end;
 
 constructor TPLBassStream.Create(AOwner: TComponent);
@@ -408,6 +449,9 @@ begin
   inherited;
   FWakeOnSound:= False;
   FWakeOnBuffer:= False;
+  FRetryOnFail:= True;
+  FRetryAfterMs:= 1000;
+  FRetryQuitMs := 1000*60*3; // 3 minutos
 end;
 
 function TPLCustomBassPlayer.GetBass: TPLBass;
@@ -438,9 +482,19 @@ end;
 
 procedure TPLBassStream.Play;
 begin
+  if (Status=sStopping) or (Status=sPlaying) then stop(0, false);
+  if Status<>sStartPlay then
+  begin
+    FPlayBegin:= Now;
+  end;
   if not IsLoaded then Load;
+  FPlayRetry:= Now;
+  Status:=sStartPlay;
   if not IsLoaded then
+  begin
     Error(Format('problemas com o abrir url %s',[url]));
+    exit;
+  end;
   inherited Play;
 end;
 
@@ -448,7 +502,7 @@ procedure TPLBassStream.SetUrl(const Value: string);
 begin
   if not SameText(FUrl,Value) then
   begin
-    Stop(0);
+    Stop(0, false);
     FUrl := Value;
   end;
 end;
@@ -465,7 +519,7 @@ begin
              end else
              if Msg.WParam = 2 then    // Stop
              begin
-                InternalStop;
+                InternalStop(true);
              end;
              FAttribSliding := false;
              if FHSlideSync <> 0 then
@@ -550,10 +604,11 @@ begin
   inherited;
 end;
 
-procedure TPLBassStream.InternalStop;
+procedure TPLBassStream.InternalStop(ANotify: boolean);
 begin
   IsLoaded:= False;
   BASS_StreamFree(FChannel);
+  inherited InternalStop(ANotify);
 end;
 
 procedure TPLCustomBassPlayer.CheckQuiet;
@@ -563,7 +618,9 @@ begin
   if (Channel=0) then
   begin
     if not FIsQuiet then
-      if Assigned(OnQuiet) then OnQuiet(Self,true); 
+    begin
+      if Assigned(OnQuiet) then OnQuiet(Self, true);
+    end;
     FIsQuiet  := True;
     FQuietCount := 0; // not quiet
     exit;
@@ -575,9 +632,12 @@ begin
     inc(FQuietCount);
     if (FQuietCount > 40) and (FQuietCount and 16 > 0) then
     begin // it's been quiet for over a second
+     DoQuited;
      if not FIsQuiet then
+     begin
        if Assigned(OnQuiet) then OnQuiet(Self,true);
-      FIsQuiet:=True;
+     end;
+     FIsQuiet:=True;
     end;
   end
   else
@@ -606,6 +666,14 @@ procedure TPLCustomBassPlayer.Timer;
 begin
   CheckQuiet;
   DoOnLevel;
+
+  if (status=sStopping) and (SpanMiliseconds(now, FPlayStop)>FFadeInOutMS) then
+  begin
+    InternalStop(true);
+  end;
+
+  if Assigned(FOnTimer) then FOnTimer(self);
+
 end;
 
 procedure TPLBassStream.Timer;
@@ -621,6 +689,15 @@ begin
   begin
     FWakeOnSound:= False;
     MuteState(False,FFadeInOutMS);
+  end;
+
+  if (Status=sStartPlay) and (SpanMiliseconds(now, FPlayRetry)>FRetryAfterMs) then
+  begin
+    Play;
+    if (SpanMiliseconds(now, FPlayBegin)>FRetryQuitMs) then
+    begin
+      stop(true);
+    end;
   end;
 
   if IsLoaded and (Status=sStopped) then
@@ -640,9 +717,9 @@ begin
  MuteState(AMuteState,FFadeInOutMS);
 end;
 
-procedure TPLCustomBassPlayer.Stop;
+procedure TPLCustomBassPlayer.Stop(ANotify: boolean);
 begin
-  Stop(FadeInOutMS);
+  Stop(FadeInOutMS, ANotify);
 end;
 
 procedure TPLCustomBassPlayer.Init;
@@ -677,6 +754,41 @@ end;
 procedure TPLCustomBass.SetIsInitializated(const Value: Boolean);
 begin
    FIsInitializated:= Value;
+end;
+
+
+procedure TPLBassStream.SetRetryAfterMs(const Value: Integer);
+begin
+  FRetryAfterMs := Value;
+end;
+
+procedure TPLBassStream.SetRetryOnFail(const Value: boolean);
+begin
+  FRetryOnFail := Value;
+end;
+
+procedure TPLBassStream.SetRetryQuitMs(const Value: Integer);
+begin
+  FRetryQuitMs := Value;
+end;
+
+procedure TPLCustomBassPlayer.SetonTimer(const Value: TNotifyEvent);
+begin
+  FonTimer := Value;
+end;
+
+procedure TPLCustomBassPlayer.DoQuited;
+begin
+  
+end;
+
+procedure TPLBassStream.DoQuited;
+begin
+  inherited;
+  if RetryOnFail and (status=sPlaying) then
+  begin
+    play;
+  end;
 end;
 
 end.
