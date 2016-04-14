@@ -28,6 +28,8 @@ type
     pb1: TProgressBar;
     pb2: TProgressBar;
     Label1: TLabel;
+    lblLevel: TLabel;
+    lblretry: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure btValidoClick(Sender: TObject);
     procedure btOpenClick(Sender: TObject);
@@ -132,23 +134,29 @@ procedure TForm1.plbstrmLevel(sender: TObject; Left, Right: Word);
 begin
   pb1.Position:= Left;
   pb2.Position:= Right;
+  lblLevel.Caption:= format('%d - %d',[Left, Right]);
+
 end;
 
 procedure TForm1.plbstrmTimer(Sender: TObject);
 begin
-  case plbstrm.Status of
+  case plbstrm.State of
     sStartPlay : Label1.Caption := 'StartPlay';
     sPlaying: Label1.Caption := 'Playing';
     sStopping: Label1.Caption := 'Stopping';
     sStopped       : Label1.Caption := 'Stopped';
+    sRetryPlay     : Label1.Caption := 'RetryPlay';
   else
-     Label1.Caption := '';
+     Label1.Caption := '????';
   end;
+
+  lblretry.caption:= format('Miliseconds to retry: %d, to stop: %d',[plbstrm.MilisecondsToRetry, plbstrm.MilisecondsToStop]);
+
 end;
 
 procedure TForm1.plbstrmStop(Sender: TObject);
 begin
-  ShowMessage('stoped');
+  ShowMessage('stopped');
 end;
 
 end.

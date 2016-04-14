@@ -44,10 +44,24 @@ object Form1: TForm1
   end
   object Label1: TLabel
     Left = 352
-    Top = 64
-    Width = 35
+    Top = 60
+    Width = 32
     Height = 13
-    Caption = 'lblQuiet'
+    Caption = 'estado'
+  end
+  object lblLevel: TLabel
+    Left = 184
+    Top = 272
+    Width = 36
+    Height = 13
+    Caption = 'lblLevel'
+  end
+  object lblretry: TLabel
+    Left = 352
+    Top = 76
+    Width = 44
+    Height = 13
+    Caption = 'timesretry'
   end
   object edUrl: TEdit
     Left = 40
@@ -179,8 +193,8 @@ object Form1: TForm1
     Top = 112
   end
   object plbass: TPLBass
-    Left = 440
-    Top = 64
+    Left = 480
+    Top = 160
   end
   object plbstrm: TPLBassStream
     PLBass = plbass
@@ -190,9 +204,9 @@ object Form1: TForm1
     OnLevel = plbstrmLevel
     onTimer = plbstrmTimer
     RetryOnFail = True
-    RetryAfterMs = 1000
-    RetryQuitMs = 300000
-    Left = 440
-    Top = 120
+    RetryAfterMs = 2000
+    RetryQuitMs = 10000
+    Left = 480
+    Top = 216
   end
 end

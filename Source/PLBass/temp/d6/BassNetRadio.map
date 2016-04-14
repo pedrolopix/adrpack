@@ -1,6 +1,6 @@
 
  Start         Length     Name                   Class
- 0001:00000000 0006CB5CH .text                   CODE
+ 0001:00000000 0006CD98H .text                   CODE
  0002:00000000 000011CCH .data                   DATA
  0002:000011CC 00000CD5H .bss                    BSS
 
@@ -50,22 +50,22 @@ Detailed map of segments
  0001:0004ECE4 00001A0C C=CODE     S=.text    G=(none)   M=ImgList  ACBP=A9
  0001:000506F0 0000788D C=CODE     S=.text    G=(none)   M=Menus    ACBP=A9
  0001:00057F80 0000F21C C=CODE     S=.text    G=(none)   M=Forms    ACBP=A9
- 0001:0006719C 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
- 0001:000671D4 00000038 C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
- 0001:0006720C 00000038 C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
- 0001:00067244 00000101 C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
- 0001:00067348 00000038 C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
- 0001:00067380 00000068 C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
- 0001:000673E8 00000068 C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
- 0001:00067450 0000006C C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
- 0001:000674BC 0000005C C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
- 0001:00067518 00000038 C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
- 0001:00067550 00000E04 C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
- 0001:00068354 000024E8 C=CODE     S=.text    G=(none)   M=slider   ACBP=A9
- 0001:0006A83C 000000C0 C=CODE     S=.text    G=(none)   M=BASS     ACBP=A9
- 0001:0006A8FC 00001688 C=CODE     S=.text    G=(none)   M=PLBass   ACBP=A9
- 0001:0006BF84 00000988 C=CODE     S=.text    G=(none)   M=BassNetRadioMainForm ACBP=A9
- 0001:0006C90C 0000024D C=CODE     S=.text    G=(none)   M=BassNetRadio ACBP=A9
+ 0001:0006719C 000000C0 C=CODE     S=.text    G=(none)   M=BASS     ACBP=A9
+ 0001:0006725C 00001718 C=CODE     S=.text    G=(none)   M=PLBass   ACBP=A9
+ 0001:00068974 000024E8 C=CODE     S=.text    G=(none)   M=slider   ACBP=A9
+ 0001:0006AE5C 00000038 C=CODE     S=.text    G=(none)   M=RichEdit ACBP=A9
+ 0001:0006AE94 00000038 C=CODE     S=.text    G=(none)   M=ToolWin  ACBP=A9
+ 0001:0006AECC 00000038 C=CODE     S=.text    G=(none)   M=ComStrs  ACBP=A9
+ 0001:0006AF04 00000101 C=CODE     S=.text    G=(none)   M=Buttons  ACBP=A9
+ 0001:0006B008 00000038 C=CODE     S=.text    G=(none)   M=ExtDlgs  ACBP=A9
+ 0001:0006B040 00000068 C=CODE     S=.text    G=(none)   M=IniFiles ACBP=A9
+ 0001:0006B0A8 00000068 C=CODE     S=.text    G=(none)   M=Registry ACBP=A9
+ 0001:0006B110 0000006C C=CODE     S=.text    G=(none)   M=Mapi     ACBP=A9
+ 0001:0006B17C 0000005C C=CODE     S=.text    G=(none)   M=ExtActns ACBP=A9
+ 0001:0006B1D8 00000038 C=CODE     S=.text    G=(none)   M=ListActns ACBP=A9
+ 0001:0006B210 00000E04 C=CODE     S=.text    G=(none)   M=ComCtrls ACBP=A9
+ 0001:0006C014 00000B34 C=CODE     S=.text    G=(none)   M=BassNetRadioMainForm ACBP=A9
+ 0001:0006CB48 0000024D C=CODE     S=.text    G=(none)   M=BassNetRadio ACBP=A9
  0002:00000000 0000008C C=DATA     S=.data    G=DGROUP   M=System   ACBP=A9
  0002:0000008C 00000018 C=DATA     S=.data    G=DGROUP   M=SysInit  ACBP=A9
  0002:000000A4 00000270 C=DATA     S=.data    G=DGROUP   M=SysUtils ACBP=A9
@@ -81,12 +81,12 @@ Detailed map of segments
  0002:00000B44 00000020 C=DATA     S=.data    G=DGROUP   M=ImgList  ACBP=A9
  0002:00000B64 000000EC C=DATA     S=.data    G=DGROUP   M=Menus    ACBP=A9
  0002:00000C50 00000124 C=DATA     S=.data    G=DGROUP   M=Forms    ACBP=A9
- 0002:00000D74 0000002C C=DATA     S=.data    G=DGROUP   M=Buttons  ACBP=A9
- 0002:00000DA0 00000008 C=DATA     S=.data    G=DGROUP   M=IniFiles ACBP=A9
- 0002:00000DA8 00000008 C=DATA     S=.data    G=DGROUP   M=Registry ACBP=A9
- 0002:00000DB0 00000008 C=DATA     S=.data    G=DGROUP   M=Mapi     ACBP=A9
- 0002:00000DB8 00000018 C=DATA     S=.data    G=DGROUP   M=ComCtrls ACBP=A9
- 0002:00000DD0 00000010 C=DATA     S=.data    G=DGROUP   M=slider   ACBP=A9
+ 0002:00000D74 00000010 C=DATA     S=.data    G=DGROUP   M=slider   ACBP=A9
+ 0002:00000D84 0000002C C=DATA     S=.data    G=DGROUP   M=Buttons  ACBP=A9
+ 0002:00000DB0 00000008 C=DATA     S=.data    G=DGROUP   M=IniFiles ACBP=A9
+ 0002:00000DB8 00000008 C=DATA     S=.data    G=DGROUP   M=Registry ACBP=A9
+ 0002:00000DC0 00000008 C=DATA     S=.data    G=DGROUP   M=Mapi     ACBP=A9
+ 0002:00000DC8 00000018 C=DATA     S=.data    G=DGROUP   M=ComCtrls ACBP=A9
  0002:00002000 00000708 C=BSS      S=.bss     G=DGROUP   M=System   ACBP=A9
  0002:00002708 00000018 C=BSS      S=.bss     G=DGROUP   M=SysInit  ACBP=A9
  0002:00002720 00000004 C=BSS      S=.bss     G=DGROUP   M=Types    ACBP=A9
@@ -130,81 +130,81 @@ Detailed map of segments
  0002:00002C1C 00000004 C=BSS      S=.bss     G=DGROUP   M=ImgList  ACBP=A9
  0002:00002C20 00000010 C=BSS      S=.bss     G=DGROUP   M=Menus    ACBP=A9
  0002:00002C30 00000020 C=BSS      S=.bss     G=DGROUP   M=Forms    ACBP=A9
- 0002:00002C50 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
- 0002:00002C54 00000004 C=BSS      S=.bss     G=DGROUP   M=ToolWin  ACBP=A9
- 0002:00002C58 00000004 C=BSS      S=.bss     G=DGROUP   M=ComStrs  ACBP=A9
- 0002:00002C5C 00000030 C=BSS      S=.bss     G=DGROUP   M=Buttons  ACBP=A9
- 0002:00002C8C 00000004 C=BSS      S=.bss     G=DGROUP   M=ExtDlgs  ACBP=A9
- 0002:00002C90 00000004 C=BSS      S=.bss     G=DGROUP   M=IniFiles ACBP=A9
- 0002:00002C94 00000004 C=BSS      S=.bss     G=DGROUP   M=Registry ACBP=A9
- 0002:00002C98 00000004 C=BSS      S=.bss     G=DGROUP   M=Mapi     ACBP=A9
- 0002:00002C9C 00000009 C=BSS      S=.bss     G=DGROUP   M=ExtActns ACBP=A9
- 0002:00002CA8 00000004 C=BSS      S=.bss     G=DGROUP   M=ListActns ACBP=A9
- 0002:00002CAC 0000000C C=BSS      S=.bss     G=DGROUP   M=ComCtrls ACBP=A9
- 0002:00002CB8 00000004 C=BSS      S=.bss     G=DGROUP   M=slider   ACBP=A9
- 0002:00002CBC 00000004 C=BSS      S=.bss     G=DGROUP   M=BASS     ACBP=A9
- 0002:00002CC0 0000000C C=BSS      S=.bss     G=DGROUP   M=PLBass   ACBP=A9
+ 0002:00002C50 00000004 C=BSS      S=.bss     G=DGROUP   M=BASS     ACBP=A9
+ 0002:00002C54 0000000C C=BSS      S=.bss     G=DGROUP   M=PLBass   ACBP=A9
+ 0002:00002C60 00000004 C=BSS      S=.bss     G=DGROUP   M=slider   ACBP=A9
+ 0002:00002C64 00000004 C=BSS      S=.bss     G=DGROUP   M=RichEdit ACBP=A9
+ 0002:00002C68 00000004 C=BSS      S=.bss     G=DGROUP   M=ToolWin  ACBP=A9
+ 0002:00002C6C 00000004 C=BSS      S=.bss     G=DGROUP   M=ComStrs  ACBP=A9
+ 0002:00002C70 00000030 C=BSS      S=.bss     G=DGROUP   M=Buttons  ACBP=A9
+ 0002:00002CA0 00000004 C=BSS      S=.bss     G=DGROUP   M=ExtDlgs  ACBP=A9
+ 0002:00002CA4 00000004 C=BSS      S=.bss     G=DGROUP   M=IniFiles ACBP=A9
+ 0002:00002CA8 00000004 C=BSS      S=.bss     G=DGROUP   M=Registry ACBP=A9
+ 0002:00002CAC 00000004 C=BSS      S=.bss     G=DGROUP   M=Mapi     ACBP=A9
+ 0002:00002CB0 00000009 C=BSS      S=.bss     G=DGROUP   M=ExtActns ACBP=A9
+ 0002:00002CBC 00000004 C=BSS      S=.bss     G=DGROUP   M=ListActns ACBP=A9
+ 0002:00002CC0 0000000C C=BSS      S=.bss     G=DGROUP   M=ComCtrls ACBP=A9
  0002:00002CCC 00000008 C=BSS      S=.bss     G=DGROUP   M=BassNetRadioMainForm ACBP=A9
 
 
   Address         Publics by Name
 
  0002:00002B3C       .01
- 0002:00002728       .1
- 0002:00002C50       .1
- 0002:0000272C       .1
- 0002:00002C58       .1
- 0002:00002B30       .1
- 0002:00002B2C       .1
- 0002:00002B28       .1
- 0002:00002B24       .1
- 0002:00002C98       .1
- 0002:00002B90       .1
- 0002:00002720       .1
- 0002:00002B20       .1
  0002:00002B1C       .1
- 0002:00002850       .1
- 0002:00002718       .1
- 0002:00002B04       .1
+ 0002:00002ABC       .1
+ 0002:00002B90       .1
+ 0002:00002B20       .1
+ 0002:000029D8       .1
+ 0002:00002A24       .1
+ 0002:00002CAC       .1
  0002:00002B80       .1
  0002:00002A90       .1
- 0002:00002A24       .1
- 0002:000029D8       .1
- 0002:00002AD0       .1
- 0002:00002ABC       .1
  0002:00002B38       .1
+ 0002:0000272C       .1
+ 0002:00002B24       .1
+ 0002:00002728       .1
+ 0002:00002B30       .1
+ 0002:00002720       .1
+ 0002:00002B2C       .1
+ 0002:00002B28       .1
+ 0002:00002B04       .1
+ 0002:00002850       .1
+ 0002:00002C6C       .1
+ 0002:00002718       .1
+ 0002:00002C64       .1
+ 0002:00002AD0       .1
  0002:00002A2C       .12
  0002:00002B34       .12
  0002:00002A88       .2
- 0002:00002CBC       .2
+ 0002:00002B78       .2
+ 0002:00002C50       .2
  0002:00002AD4       .2
  0002:00002CD0       .2
- 0002:00002B78       .2
  0002:00002A8C       .21
- 0002:00002ADC       .3
- 0002:00002C8C       .3
- 0002:00002724       .3
- 0002:00002C1C       .3
- 0002:00002AE0       .3
- 0002:00002CB8       .3
  0002:000029E0       .3
+ 0002:00002C60       .3
+ 0002:00002724       .3
+ 0002:00002CA0       .3
+ 0002:00002C1C       .3
+ 0002:00002ADC       .3
+ 0002:00002AE0       .3
  0002:000029EC       .35
- 0002:00002CAC       .36
- 0002:00002C5C       .4
- 0002:00002C54       .4
+ 0002:00002CC0       .36
+ 0002:00002C70       .4
+ 0002:00002C68       .4
  0002:00002C38       .41
  0002:00002B18       .42
- 0002:00002C94       .5
+ 0002:00002C54       .5
  0002:000025B8       .5
- 0002:00002CC0       .5
+ 0002:00002CA8       .5
  0002:000029DC       .6
  0002:00002874       .61
  0002:00002B84       .63
- 0002:00002C9C       .72
+ 0002:00002CB0       .72
  0002:00002BA0       .72
- 0002:00002C90       .8
- 0002:00002CA8       .8
+ 0002:00002CBC       .8
  0002:00002C18       .8
+ 0002:00002CA4       .8
  0002:00002C28       .9
  0002:00002840       .94
  0001:000019B4       @AbstractError
@@ -372,17 +372,17 @@ Detailed map of segments
  0001:000073B0       AddExitProc
  0001:0001E14C       AddFinished
  0001:000525C8       AddIn
- 0001:00004E90       AddModuleUnloadProc
  0001:00004EA0       AddModuleUnloadProc
+ 0001:00004E90       AddModuleUnloadProc
  0001:0001E188       AddNotFinished
  0001:000293C4       AdjustColor
  0001:0005AFF8       Adjustment
  0001:00005C28       AdjustWindowRectEx
- 0002:00000910       Alignments
  0002:00000C38       Alignments
  0002:00000C28       Alignments
- 0001:0004286C       AlignWork
+ 0002:00000910       Alignments
  0001:00063B3C       AlignWork
+ 0001:0004286C       AlignWork
  0001:00024CF4       AllocateHWnd
  0001:00007344       AllocMem
  0002:000025B0       AllocMemCount
@@ -422,34 +422,34 @@ Detailed map of segments
  0001:00007DA0       BackfillGetDiskFreeSpaceEx
  0001:0003F1A4       BackgroundClipped
  0002:00000438       BaseTypeMap
- 0001:0006A8F4       BASS
- 0001:0006CB14       BassNetRadio
- 0001:0006C904       BassNetRadioMainForm
- 0001:0006A8AC       BASS_ChannelGetLevel
- 0001:0006A884       BASS_ChannelGetTags
- 0001:0006A88C       BASS_ChannelPlay
- 0001:0006A8BC       BASS_ChannelRemoveSync
- 0001:0006A89C       BASS_ChannelSetAttribute
- 0001:0006A8B4       BASS_ChannelSetSync
- 0001:0006A8A4       BASS_ChannelSlideAttribute
- 0001:0006A894       BASS_ChannelStop
- 0001:0006A854       BASS_ErrorGetCode
- 0001:0006A864       BASS_Free
- 0001:0006A84C       BASS_GetVersion
- 0001:0006A85C       BASS_Init
- 0001:0006A83C       BASS_SetConfig
- 0001:0006A844       BASS_SetConfigPtr
- 0001:0006A86C       BASS_StreamCreateURL
- 0001:0006A874       BASS_StreamFree
- 0001:0006A87C       BASS_StreamGetFilePosition
+ 0001:00067254       BASS
+ 0001:0006CD50       BassNetRadio
+ 0001:0006CB40       BassNetRadioMainForm
+ 0001:0006720C       BASS_ChannelGetLevel
+ 0001:000671E4       BASS_ChannelGetTags
+ 0001:000671EC       BASS_ChannelPlay
+ 0001:0006721C       BASS_ChannelRemoveSync
+ 0001:000671FC       BASS_ChannelSetAttribute
+ 0001:00067214       BASS_ChannelSetSync
+ 0001:00067204       BASS_ChannelSlideAttribute
+ 0001:000671F4       BASS_ChannelStop
+ 0001:000671B4       BASS_ErrorGetCode
+ 0001:000671C4       BASS_Free
+ 0001:000671AC       BASS_GetVersion
+ 0001:000671BC       BASS_Init
+ 0001:0006719C       BASS_SetConfig
+ 0001:000671A4       BASS_SetConfigPtr
+ 0001:000671CC       BASS_StreamCreateURL
+ 0001:000671D4       BASS_StreamFree
+ 0001:000671DC       BASS_StreamGetFilePosition
  0001:0000ACE8       Beep
  0001:0001A07C       BeginGlobalLoading
  0001:00005C38       BeginPaint
  0001:000293EC       BetterSize
  0001:000534D0       BiDiDraw
  0001:00005A00       BitBlt
- 0002:00000D74       BitBtnCaptions
- 0002:00002C60       BitBtnGlyphs
+ 0002:00000D84       BitBtnCaptions
+ 0002:00002C74       BitBtnGlyphs
  0002:000008B8       BitmapCanvasList
  0002:00002A44       BitmapImageLock
  0002:000005D4       BlockCode
@@ -458,8 +458,8 @@ Detailed map of segments
  0002:00000590       BooleanIdents
  0001:00007A5C       BoolToStr
  0001:00010E6C       BoolToWStrViaOS
- 0002:00000CB4       BorderStyles
  0002:00000908       BorderStyles
+ 0002:00000CB4       BorderStyles
  0001:00005798       Bounds
  0001:00018C50       Bounds
  0002:00000BD0       Breaks
@@ -467,8 +467,8 @@ Detailed map of segments
  0001:000565B4       BuildImage
  0002:000009B0       ButtonCaptions
  0002:00000984       ButtonNames
- 0001:00067320       Buttons
  0002:00000C4C       Buttons
+ 0001:0006AFE0       Buttons
  0002:0000094C       ButtonStyles
  0002:00002B48       ButtonWidths
  0001:00028A60       BytesPerScanline
@@ -533,7 +533,7 @@ Detailed map of segments
  0001:00026B20       ColorToIdent
  0001:00026AF0       ColorToRGB
  0002:00002A94       ComCtl32DLL
- 0001:00068348       ComCtrls
+ 0001:0006C008       ComCtrls
  0002:00002C2C       CommandPool
  0001:0002FDB4       CommCtrl
  0001:000354EC       CommDlg
@@ -546,7 +546,7 @@ Detailed map of segments
  0001:00007528       CompareText
  0001:0001ED48       ComponentCreated
  0001:000297E4       ComputeAldusChecksum
- 0001:0006723C       ComStrs
+ 0001:0006AEFC       ComStrs
  0001:000251C0       Consts
  0001:0002FBF4       Contnrs
  0002:00002BA6       ControlAtom
@@ -589,8 +589,8 @@ Detailed map of segments
  0001:00005848       CreateThread
  0001:00006258       CreateWindow
  0001:00005C98       CreateWindowEx
- 0002:00000954       CreationControl
  0002:00000A0C       CreationControl
+ 0002:00000954       CreationControl
  0002:0000057C       CRelationshipToBoolean
  0002:00000140       cSimpleBoolStrs
  0002:00000528       CText
@@ -612,7 +612,7 @@ Detailed map of segments
  0001:00013574       DateCompare
  0001:00012AA8       DateOp
  0002:00002739       DateSeparator
- 0001:0006AF64       DateTimeToMs
+ 0001:000678CC       DateTimeToMs
  0001:00008F68       DateTimeToTimeStamp
  0001:00010E38       DateToWStrViaOS
  0002:0000017C       DCon10
@@ -651,7 +651,7 @@ Detailed map of segments
  0001:0002BE3C       DeselectBitmap
  0001:00005CC0       DestroyCursor
  0001:00005CC8       DestroyIcon
- 0001:00067244       DestroyLocals
+ 0001:0006AF04       DestroyLocals
  0001:00005CD0       DestroyMenu
  0001:00005CD8       DestroyWindow
  0001:00038850       DialogEnumerationTester
@@ -663,8 +663,8 @@ Detailed map of segments
  0001:00061FD0       DispatchShortCut
  0002:00002000       DispCallByIDProc
  0001:0003663C       Dlgs
- 0001:000426D0       DoAlign
  0001:000639C0       DoAlign
+ 0001:000426D0       DoAlign
  0001:0004798C       DoCalcConstraints
  0002:00002BDC       DockSiteList
  0001:00056228       DoClick
@@ -687,11 +687,11 @@ Detailed map of segments
  0001:0004BA68       DoSaveZone
  0001:0004BCA4       DoSetNewBounds
  0002:00000598       DotSep
- 0001:00069E78       DoWrite
- 0001:0004FFB4       DoWrite
- 0001:0001BA24       DoWrite
  0001:00029D90       DoWrite
+ 0001:0001BA24       DoWrite
+ 0001:0004FFB4       DoWrite
  0001:0002ABF0       DoWrite
+ 0001:0006A498       DoWrite
  0001:000436DC       DoWriteDesignSize
  0001:00040794       DoWriteIsControl
  0001:00005A68       DPtoLP
@@ -712,8 +712,8 @@ Detailed map of segments
  0002:00002BD0       DragThreshold
  0001:0003C0EC       DragTo
  0001:000649B0       DrawAppIcon
- 0001:000692C4       DrawBitmapRectTransparent
- 0001:000692F8       DrawBitmapTransparent
+ 0001:000698E4       DrawBitmapRectTransparent
+ 0001:00069918       DrawBitmapTransparent
  0001:0004AE8C       DrawCloseButton
  0001:00005CE8       DrawEdge
  0001:00005CF0       DrawFocusRect
@@ -725,7 +725,7 @@ Detailed map of segments
  0001:00005D10       DrawMenuBar
  0001:00057B14       DrawMenuItem
  0001:00005D18       DrawText
- 0001:00068D40       DrawTransparentBitmapRect
+ 0001:00069360       DrawTransparentBitmapRect
  0001:000288B8       DupBits
  0001:00015318       DynArrayBounds
  0001:0000469C       DynArrayClear
@@ -755,8 +755,8 @@ Detailed map of segments
  0001:00009090       EncodeTime
  0001:0001A12C       EndGlobalLoading
  0001:00005D40       EndPaint
- 0001:000003C4       EnterCriticalSection
  0001:00005858       EnterCriticalSection
+ 0001:000003C4       EnterCriticalSection
  0001:00005860       EnumCalendarInfoA
  0002:00002AB8       EnumDisplayMonitors
  0001:00009C7C       EnumEraNames
@@ -769,10 +769,10 @@ Detailed map of segments
  0001:000095D0       EraToYear
  0002:0000281C       EraYearOffsets
  0002:00000074       errCaption
- 0001:00019454       Error
- 0001:0001DBA8       Error
- 0001:00051634       Error
  0001:00001878       Error
+ 0001:00019454       Error
+ 0001:00051634       Error
+ 0001:0001DBA8       Error
  0002:00000004       ErrorAddr
  0001:0000182C       ErrorAt
  0001:0000A5F0       ErrorHandler
@@ -799,15 +799,15 @@ Detailed map of segments
  0001:00000290       ExitProcess
  0002:00002024       ExitProcessProc
  0002:0000013C       ExitProcList
- 0001:0006750C       ExtActns
+ 0001:0006B1CC       ExtActns
  0001:000365E8       ExtCtrls
- 0001:00067378       ExtDlgs
+ 0001:0006B038       ExtDlgs
  0001:00007D40       ExtractFileExt
  0001:00007CFC       ExtractFileName
  0002:0000283C       FalseBoolStrs
  0002:00002B7C       FClipboard
  0002:00000170       FCon1E18
- 0002:00002CC8       FHandle
+ 0002:00002C5C       FHandle
  0001:00007C2C       FileClose
  0001:00007B60       FileCreate
  0001:00007B2C       FileCreate
@@ -824,65 +824,65 @@ Detailed map of segments
  0001:00000D8C       FillerSizeAfterGap
  0001:00000D1C       FillerSizeBeforeGap
  0001:00005D60       FillRect
- 0001:000063BC       Finalization
- 0001:0006A8C4       Finalization
- 0001:0006BF4C       Finalization
- 0001:000063F4       Finalization
- 0001:0000672C       Finalization
- 0001:00038AF4       Finalization
- 0001:00037D4C       Finalization
- 0001:00037BD0       Finalization
- 0001:00037B38       Finalization
- 0001:00037AAC       Finalization
- 0001:0003660C       Finalization
- 0001:000365B8       Finalization
- 0001:000354BC       Finalization
- 0001:00035484       Finalization
- 0001:0003544C       Finalization
- 0001:00035414       Finalization
- 0001:000353DC       Finalization
- 0001:000353A4       Finalization
  0001:0003536C       Finalization
- 0001:00031CD0       Finalization
- 0001:00031964       Finalization
- 0001:0003192C       Finalization
- 0001:000057D8       Finalization
- 0001:000318E0       Finalization
- 0001:00017504       Finalization
- 0001:000174AC       Finalization
- 0001:00005704       Finalization
- 0001:000682D0       Finalization
- 0001:000164F0       Finalization
- 0001:00016154       Finalization
- 0001:00067518       Finalization
- 0001:000674BC       Finalization
- 0001:00067464       Finalization
- 0001:00067400       Finalization
- 0001:00057E88       Finalization
- 0001:0000C61C       Finalization
- 0001:00067398       Finalization
- 0001:00067348       Finalization
- 0001:0006A7D4       Finalization
- 0001:000672E8       Finalization
+ 0001:0006893C       Finalization
  0001:0003063C       Finalization
- 0001:000305F8       Finalization
- 0001:0006720C       Finalization
- 0001:0002FD84       Finalization
- 0001:0002FBC4       Finalization
- 0001:0006C8D4       Finalization
- 0001:0002F84C       Finalization
- 0001:000671D4       Finalization
- 0001:0006C90C       Finalization
- 0001:0006719C       Finalization
- 0001:0002F624       Finalization
- 0001:0000C988       Finalization
+ 0001:000318E0       Finalization
+ 0001:0006B008       Finalization
+ 0001:0006ADF4       Finalization
+ 0001:0006AFA8       Finalization
+ 0001:0006AE5C       Finalization
+ 0001:00031CD0       Finalization
+ 0001:00005704       Finalization
+ 0001:000506B8       Finalization
+ 0001:0006AECC       Finalization
+ 0001:0006CB10       Finalization
+ 0001:000057D8       Finalization
+ 0001:0006B124       Finalization
+ 0001:0006BF90       Finalization
+ 0001:0003192C       Finalization
+ 0001:00017504       Finalization
+ 0001:00057E88       Finalization
+ 0001:0006CB48       Finalization
+ 0001:0006B17C       Finalization
  0001:00024DE8       Finalization
  0001:00025190       Finalization
- 0001:000670FC       Finalization
- 0001:0004D2F8       Finalization
+ 0001:0006B1D8       Finalization
+ 0001:000174AC       Finalization
+ 0001:00031964       Finalization
+ 0001:0000672C       Finalization
  0001:0004EC84       Finalization
+ 0001:00016154       Finalization
+ 0001:000164F0       Finalization
+ 0001:000063F4       Finalization
+ 0001:0006AE94       Finalization
+ 0001:000063BC       Finalization
+ 0001:0004D2F8       Finalization
+ 0001:000353A4       Finalization
+ 0001:0002FBC4       Finalization
+ 0001:0002F84C       Finalization
+ 0001:000305F8       Finalization
+ 0001:0002F624       Finalization
+ 0001:0000C61C       Finalization
+ 0001:00067224       Finalization
+ 0001:000353DC       Finalization
+ 0001:00035414       Finalization
+ 0001:0006B0C0       Finalization
+ 0001:0003544C       Finalization
+ 0001:00035484       Finalization
  0001:00005520       Finalization
- 0001:000506B8       Finalization
+ 0001:000354BC       Finalization
+ 0001:000365B8       Finalization
+ 0001:0003660C       Finalization
+ 0001:0000C988       Finalization
+ 0001:000670FC       Finalization
+ 0001:00038AF4       Finalization
+ 0001:0002FD84       Finalization
+ 0001:00037AAC       Finalization
+ 0001:0006B058       Finalization
+ 0001:00037B38       Finalization
+ 0001:00037BD0       Finalization
+ 0001:00037D4C       Finalization
  0001:00004694       FinalizeArray
  0001:00002F60       FinalizeUnits
  0001:00055F08       Find
@@ -917,7 +917,7 @@ Detailed map of segments
  0001:0003CB3C       FindVCLWindow
  0001:00005D68       FindWindow
  0001:000388B4       FindWinHelp
- 0002:00002CC4       FIsInitializated
+ 0002:00002C58       FIsInitializated
  0001:0002C32C       FixupBitFields
  0002:00000C40       Flags
  0002:0000284C       FLanguages
@@ -969,7 +969,7 @@ Detailed map of segments
  0001:00005880       FreeResource
  0001:0000065C       FreeSpace
  0001:0000BA48       FreeTerminateProcs
- 0002:00002CB4       FRichEditModule
+ 0002:00002CC8       FRichEditModule
  0001:00028894       GDICheck
  0001:000287E8       GDIError
  0001:00005888       GetACP
@@ -998,8 +998,8 @@ Detailed map of segments
  0001:00005890       GetCPInfo
  0001:00005AA8       GetCurrentPositionEx
  0001:00005898       GetCurrentProcessId
- 0001:00000370       GetCurrentThreadId
  0001:000058A0       GetCurrentThreadId
+ 0001:00000370       GetCurrentThreadId
  0001:0000617C       GetCurrentTime
  0001:00005DA8       GetCursor
  0001:0006683C       GetCursorHeightMargin
@@ -1059,11 +1059,11 @@ Detailed map of segments
  0001:00005DF0       GetKeyState
  0001:00005E10       GetLastActivePopup
  0001:00049C20       GetLastChildZone
- 0001:000002C0       GetLastError
  0001:000058B0       GetLastError
+ 0001:000002C0       GetLastError
  0001:00009AC8       GetLocaleChar
- 0001:000058C0       GetLocaleInfo
  0001:000002C8       GetLocaleInfo
+ 0001:000058C0       GetLocaleInfo
  0001:00009A6C       GetLocaleStr
  0001:000058B8       GetLocalTime
  0001:0003AF10       GetLongHint
@@ -1080,9 +1080,9 @@ Detailed map of segments
  0001:00017298       GetMethodProp
  0001:000058C8       GetModuleFileName
  0001:000002D0       GetModuleFileName
- 0001:000058D0       GetModuleHandle
  0001:000002D8       GetModuleHandle
  0001:000055FC       GetModuleHandle
+ 0001:000058D0       GetModuleHandle
  0002:00002AAC       GetMonitorInfo
  0002:00002AB0       GetMonitorInfoA
  0002:00002AB4       GetMonitorInfoW
@@ -1111,8 +1111,8 @@ Detailed map of segments
  0001:000005E4       GetSpaceAt
  0001:000516AC       GetSpecialName
  0001:000002E8       GetStartupInfo
- 0001:00000248       GetStdHandle
  0001:000058E0       GetStdHandle
+ 0001:00000248       GetStdHandle
  0001:00005B08       GetStockObject
  0001:000058E8       GetStringTypeEx
  0001:00016B90       GetStrProp
@@ -1120,14 +1120,14 @@ Detailed map of segments
  0001:00005E80       GetSysColor
  0001:000058F0       GetSystemInfo
  0001:00005E88       GetSystemMenu
- 0002:00002A9C       GetSystemMetrics
  0001:00005E90       GetSystemMetrics
+ 0002:00002A9C       GetSystemMetrics
  0001:00005B10       GetSystemPaletteEntries
  0001:00005B20       GetTextExtentPoint
  0001:00005B18       GetTextExtentPoint32
  0001:00005B28       GetTextMetrics
- 0001:000002F0       GetThreadLocale
  0001:000058F8       GetThreadLocale
+ 0001:000002F0       GetThreadLocale
  0001:00005900       GetTickCount
  0001:00005628       GetTlsSize
  0001:00064620       GetTopMostWindows
@@ -1176,7 +1176,7 @@ Detailed map of segments
  0002:00000010       HeapAllocFlags
  0002:000025C0       heapErrorCode
  0002:000025C4       heapLock
- 0001:00068D14       HeightOf
+ 0001:00069334       HeightOf
  0001:00031920       HelpIntfs
  0002:00002AD8       HelpManager
  0002:00002B40       HelpMsg
@@ -1230,23 +1230,23 @@ Detailed map of segments
  0001:0002FD7C       ImageList_SetIconSize
  0001:0002FD6C       ImageList_Write
  0002:00000B54       Images
- 0002:00000DD0       ImagesResNames
+ 0002:00000D74       ImagesResNames
  0001:000506E8       ImgList
  0001:0003066C       Imm
  0002:00000B38       IMM32DLL
  0001:0004D074       Imm32IsIME
  0002:00000188       IMSecsPerDay
- 0001:0000D9E0       InBounds
  0001:0000D574       InBounds
- 0001:0000D5C0       Increment
+ 0001:0000D9E0       InBounds
  0001:0000DA2C       Increment
+ 0001:0000D5C0       Increment
  0001:00005EE0       InflateRect
- 0001:000673E0       IniFiles
+ 0001:0006B0A0       IniFiles
  0001:00000A68       InitAllocator
  0001:0002FDBC       InitAnApi
  0002:00002AC4       InitApis
  0001:0002FC04       InitComCtl
- 0001:00067C14       InitCommonControl
+ 0001:0006B8D4       InitCommonControl
  0001:0002FBFC       InitCommonControls
  0001:0002FC68       InitCommonControlsEx
  0001:0001A198       InitComponent
@@ -1278,8 +1278,8 @@ Detailed map of segments
  0001:0003AB34       InitWndProc
  0002:00000AD8       InnerStyles
  0002:0000204C       Input
- 0001:00063728       InsertBefore
  0001:000421B8       InsertBefore
+ 0001:00063728       InsertBefore
  0001:00000E74       InsertFree
  0001:000553B4       InsertHotkeyFarEastFormat
  0001:00005EE8       InsertMenu
@@ -1294,11 +1294,11 @@ Detailed map of segments
  0001:00000368       InterlockedDecrement
  0001:0000BAF8       InterlockedExchange
  0001:0000BB00       InterlockedExchangeAdd
- 0001:00000360       InterlockedIncrement
  0001:0000BAE0       InterlockedIncrement
+ 0001:00000360       InterlockedIncrement
  0001:00001AB0       InternalClose
  0001:00026148       InternalDeletePalette
- 0001:000690C8       InternalDrawTransBmpRect
+ 0001:000696E8       InternalDrawTransBmpRect
  0001:00001C8C       InternalFlush
  0001:00000CD0       InternalFreeMem
  0001:000299F4       InternalGetDIB
@@ -1330,14 +1330,14 @@ Detailed map of segments
  0001:0003B9E0       IsBeforeTargetWindow
  0001:00005F08       IsChild
  0002:00002048       IsConsole
- 0001:0002214C       IsDefault
  0001:00022448       IsDefault
- 0001:00021EB8       IsDefaultValue
+ 0001:0002214C       IsDefault
  0001:00021FFC       IsDefaultValue
  0001:000226E8       IsDefaultValue
+ 0001:000220A8       IsDefaultValue
  0001:000228E0       IsDefaultValue
  0001:00022A20       IsDefaultValue
- 0001:000220A8       IsDefaultValue
+ 0001:00021EB8       IsDefaultValue
  0001:0003BEC0       IsDelphiHandle
  0001:00005F10       IsDialogMessage
  0001:0001527C       IsDynArrayRectangular
@@ -1369,11 +1369,11 @@ Detailed map of segments
  0001:00007C8C       LastDelimiter
  0001:0000B17C       LCIDToCodePage
  0002:00000114       LeadBytes
- 0001:00005968       LeaveCriticalSection
  0001:000003CC       LeaveCriticalSection
+ 0001:00005968       LeaveCriticalSection
  0002:00000024       LibModuleList
  0001:00005B48       LineTo
- 0001:00067548       ListActns
+ 0001:0006B208       ListActns
  0001:0003CBE8       ListAdd
  0001:0003CC20       ListRemove
  0002:000027FE       ListSeparator
@@ -1386,8 +1386,8 @@ Detailed map of segments
  0001:00005978       LoadResource
  0001:00004C20       LoadResourceModule
  0001:000054C8       LoadResString
- 0001:00000300       LoadString
  0001:00005F70       LoadString
+ 0001:00000300       LoadString
  0001:0000039C       LocalAlloc
  0001:00005604       LocalAlloc
  0001:000003A4       LocalFree
@@ -1411,17 +1411,17 @@ Detailed map of segments
  0001:00024BE0       MakeObjectInstance
  0001:000061E8       MakeROP4
  0001:0000A77C       MapException
- 0001:000674B4       Mapi
- 0002:00000DB0       MAPIDLL
- 0002:00000DB4       MAPIModule
+ 0001:0006B174       Mapi
+ 0002:00000DC0       MAPIDLL
+ 0002:00000DC4       MAPIModule
  0001:00002DD8       MapToRunError
  0001:00005F78       MapVirtualKey
  0001:00005F80       MapWindowPoints
  0002:00000B5C       Mask
  0001:00005B50       MaskBlt
  0001:0002F87C       Math
- 0001:00068D30       Max
  0001:0002F820       Max
+ 0001:00069350       Max
  0002:000000CC       MaxCurrency
  0002:0000010C       MaxDateTime
  0001:0005DE1C       MaximizedChildren
@@ -1431,14 +1431,14 @@ Detailed map of segments
  0001:0000047C       MergeBlockAfter
  0001:00000F48       MergeCommit
  0001:00005F88       MessageBeep
- 0001:00000298       MessageBox
  0001:00005F90       MessageBox
+ 0001:00000298       MessageBox
  0001:0003781C       MessageDlgPos
  0001:00037858       MessageDlgPosHelp
  0001:00006424       Messages
- 0001:0002F7F4       Min
- 0001:00068D38       Min
  0001:0001ACE0       Min
+ 0001:0002F7F4       Min
+ 0001:00069358       Min
  0002:000000C4       MinCurrency
  0002:00000104       MinDateTime
  0001:00041910       MinVar
@@ -1531,7 +1531,7 @@ Detailed map of segments
  0002:00000890       PenModes
  0002:00000870       PenStyles
  0001:00005B68       PlayEnhMetaFile
- 0001:0006BF7C       PLBass
+ 0001:0006896C       PLBass
  0001:00018BD8       Point
  0001:00005774       Point
  0001:0001910C       PointerInModule
@@ -1546,7 +1546,7 @@ Detailed map of segments
  0001:00061EA0       ProcessUpdate
  0001:0005AE2C       ProcessVert
  0002:00002A00       ProcPosted
- 0001:00067C50       ProgressLimitError
+ 0001:0006B910       ProgressLimitError
  0001:0001E544       PropertyNotFound
  0001:0001F7C8       PropPathError
  0002:00000C80       Props
@@ -1576,8 +1576,8 @@ Detailed map of segments
  0001:00005B78       RectVisible
  0001:00005FD0       RedrawWindow
  0002:00002870       RefAnyProc
- 0001:00005810       RegCloseKey
  0001:00000320       RegCloseKey
+ 0001:00005810       RegCloseKey
  0002:000029F4       RegGroups
  0001:00019A50       RegisterClass
  0001:00005FD8       RegisterClass
@@ -1588,7 +1588,7 @@ Detailed map of segments
  0001:00004F7C       RegisterModule
  0001:00030A38       RegisterViewer
  0001:00005FE8       RegisterWindowMessage
- 0001:00067448       Registry
+ 0001:0006B108       Registry
  0001:00005818       RegOpenKeyEx
  0001:00000328       RegOpenKeyEx
  0001:00005820       RegQueryValueEx
@@ -1616,11 +1616,11 @@ Detailed map of segments
  0001:00051628       ReturnAddr
  0001:00028DE0       RGBQuadToTriple
  0001:00028D6C       RGBTripleToQuad
- 0001:000671CC       RichEdit
+ 0001:0006AE8C       RichEdit
  0002:00002BB0       RM_GetObjectInstance
  0002:00002C3C       RM_TaskbarCreated
  0002:00002610       rover
- 0002:00000DB8       RTFConversionFormat
+ 0002:00000DC8       RTFConversionFormat
  0001:00016520       RTLConsts
  0001:00000260       RtlUnwind
  0002:00002018       RTLUnwindProc
@@ -1667,14 +1667,14 @@ Detailed map of segments
  0001:0001EEF0       SetCompName
  0001:00006048       SetCursor
  0001:00005BC0       SetDIBColorTable
- 0001:000059A0       SetEndOfFile
  0001:00000268       SetEndOfFile
+ 0001:000059A0       SetEndOfFile
  0001:00005BC8       SetEnhMetaFileBits
  0001:000059A8       SetErrorMode
  0001:000059B0       SetEvent
  0001:00002F18       SetExceptionHandler
- 0001:00000270       SetFilePointer
  0001:000059B8       SetFilePointer
+ 0001:00000270       SetFilePointer
  0001:00016FAC       SetFloatProp
  0001:00006050       SetFocus
  0001:00006058       SetForegroundWindow
@@ -1722,7 +1722,7 @@ Detailed map of segments
  0001:00005C00       SetWinMetaFileBits
  0002:00000154       ShareMode
  0001:000353D4       ShellAPI
- 0002:00002CB0       ShellModule
+ 0002:00002CC4       ShellModule
  0001:000354B4       ShlObj
  0001:0005165C       ShortCut
  0002:00002C24       ShortCutItems
@@ -1731,9 +1731,9 @@ Detailed map of segments
  0002:000027B8       ShortDayNames
  0002:00002758       ShortMonthNames
  0002:00002750       ShortTimeFormat
- 0002:00000CBC       ShowCommands
  0002:00000CD4       ShowCommands
  0002:00000CC8       ShowCommands
+ 0002:00000CBC       ShowCommands
  0001:000060C8       ShowCursor
  0001:0000A284       ShowException
  0002:00000AD0       ShowFlags
@@ -1752,15 +1752,15 @@ Detailed map of segments
  0001:000205F8       SkipBinary
  0001:0002062C       SkipCollection
  0001:000205CC       SkipList
- 0001:000059D0       Sleep
  0001:0000B934       Sleep
- 0001:0006AFC4       SlideEndSync
- 0001:0006A804       slider
+ 0001:000059D0       Sleep
+ 0001:0006792C       SlideEndSync
+ 0001:0006AE24       slider
  0001:00018BFC       SmallPoint
  0001:0000620C       SmallPointToPoint
  0002:0000261C       smallTab
  0002:000025E4       spaceRoot
- 0001:0006AF90       SpanMiliseconds
+ 0001:000678F8       SpanMiliseconds
  0001:00019B18       StartClassGroup
  0001:00037D7C       StdActns
  0001:0003539C       StdCtrls
@@ -2384,8 +2384,8 @@ Detailed map of segments
  0001:0005B784       TControlScrollBar.SetThumbSize
  0001:0005B848       TControlScrollBar.SetVisible
  0001:0005B9B8       TControlScrollBar.Update
- 0001:00068278       TConversion.ConvertReadStream
- 0001:000682A4       TConversion.ConvertWriteStream
+ 0001:0006BF38       TConversion.ConvertReadStream
+ 0001:0006BF64       TConversion.ConvertWriteStream
  0001:0004E3F4       TCustomAction.AssignTo
  0001:0004E31C       TCustomAction.Create
  0001:0004E38C       TCustomAction.Destroy
@@ -2794,7 +2794,7 @@ Detailed map of segments
  0002:00000310       TerminateProcList
  0002:0000204A       Test8086
  0001:00001AC0       TextClose
- 0002:00000DC4       TextConversionFormat
+ 0002:00000DD4       TextConversionFormat
  0001:00001A34       TextIn
  0001:00001AE0       TextOpen
  0001:00001A74       TextOut
@@ -2807,8 +2807,8 @@ Detailed map of segments
  0001:0001DD1C       TFiler.Create
  0001:0001DD78       TFiler.Destroy
  0001:0001DDB8       TFiler.SetRoot
- 0001:0001D66C       TFileStream.Create
  0001:0001D6BC       TFileStream.Create
+ 0001:0001D66C       TFileStream.Create
  0001:0001D794       TFileStream.Destroy
  0001:00026F80       TFont.Assign
  0001:00026F58       TFont.Changed
@@ -2831,20 +2831,20 @@ Detailed map of segments
  0001:00027478       TFont.SetPitch
  0001:000273E4       TFont.SetSize
  0001:00027430       TFont.SetStyle
- 0001:0006C6D4       TForm1.btMuteClick
- 0001:0006C4AC       TForm1.btOpenClick
- 0001:0006C664       TForm1.btPlayClick
- 0001:0006C74C       TForm1.btPlayOnBufferClick
- 0001:0006C6EC       TForm1.btPlayWakeOnSoundClick
- 0001:0006C6C4       TForm1.btStopClick
- 0001:0006C400       TForm1.btValidoClick
- 0001:0006C370       TForm1.FormCreate
- 0001:0006C7DC       TForm1.plbstrmLevel
- 0001:0006C8B8       TForm1.plbstrmStop
- 0001:0006C804       TForm1.plbstrmTimer
- 0001:0006C7AC       TForm1.sldrVolume1Change
- 0001:0006C7C4       TForm1.sldrVolumeAmpChange
- 0001:0006C50C       TForm1.tmr1Timer
+ 0001:0006C784       TForm1.btMuteClick
+ 0001:0006C55C       TForm1.btOpenClick
+ 0001:0006C714       TForm1.btPlayClick
+ 0001:0006C7FC       TForm1.btPlayOnBufferClick
+ 0001:0006C79C       TForm1.btPlayWakeOnSoundClick
+ 0001:0006C774       TForm1.btStopClick
+ 0001:0006C4B0       TForm1.btValidoClick
+ 0001:0006C420       TForm1.FormCreate
+ 0001:0006C88C       TForm1.plbstrmLevel
+ 0001:0006CAF4       TForm1.plbstrmStop
+ 0001:0006C93C       TForm1.plbstrmTimer
+ 0001:0006C85C       TForm1.sldrVolume1Change
+ 0001:0006C874       TForm1.sldrVolumeAmpChange
+ 0001:0006C5BC       TForm1.tmr1Timer
  0001:00029D60       TGraphic.Changed
  0001:00029D1C       TGraphic.Create
  0001:00029DF4       TGraphic.DefineProperties
@@ -2958,8 +2958,8 @@ Detailed map of segments
  0001:0001A538       TList.Clear
  0001:0001A558       TList.Delete
  0001:0001A4B4       TList.Destroy
- 0001:0001A5F4       TList.Error
  0001:0001A634       TList.Error
+ 0001:0001A5F4       TList.Error
  0001:0001A694       TList.Expand
  0001:0001A6C0       TList.First
  0001:0001A6E0       TList.Get
@@ -3211,7 +3211,7 @@ Detailed map of segments
  0001:0002FA20       TObjectList.Insert
  0001:0002FA44       TObjectList.Notify
  0001:00004A68       ToLongPath
- 0001:00067204       ToolWin
+ 0001:0006AEC4       ToolWin
  0001:0002FABC       TOrderedList.Create
  0001:0002FB10       TOrderedList.Destroy
  0001:0002FB4C       TOrderedList.PeekItem
@@ -3262,55 +3262,58 @@ Detailed map of segments
  0001:0002A944       TPicture.SaveToStream
  0001:0002A860       TPicture.SetGraphic
  0001:0002AB80       TPicture.WriteData
- 0001:0006B808       TPLBassStream.Create
- 0001:0006BF28       TPLBassStream.DoQuited
- 0001:0006B51C       TPLBassStream.GetBufferProgress
- 0001:0006B1C8       TPLBassStream.GetMetaData
- 0001:0006BBAC       TPLBassStream.InternalStop
- 0001:0006B4CC       TPLBassStream.IsValidURL
- 0001:0006B574       TPLBassStream.Load
- 0001:0006B3C4       TPLBassStream.OpenURL
- 0001:0006B8C4       TPLBassStream.Play
- 0001:0006BE1C       TPLBassStream.PlayOnBuffer
- 0001:0006BC88       TPLBassStream.PlayOnSound
- 0001:0006B5D4       TPLBassStream.SetProxy
- 0001:0006BEF0       TPLBassStream.SetRetryAfterMs
- 0001:0006BEF8       TPLBassStream.SetRetryOnFail
- 0001:0006BF00       TPLBassStream.SetRetryQuitMs
- 0001:0006B9B0       TPLBassStream.SetUrl
- 0001:0006BD1C       TPLBassStream.Timer
- 0001:0006AFE4       TPLCustomBass.CheckInit
- 0001:0006B020       TPLCustomBass.Create
- 0001:0006B084       TPLCustomBass.Destroy
- 0001:0006B0B0       TPLCustomBass.GetErrorCode
- 0001:0006B0B8       TPLCustomBass.GetIsInitializated
- 0001:0006B0C0       TPLCustomBass.Init
- 0001:0006B170       TPLCustomBass.InitProxy
- 0001:0006BEE8       TPLCustomBass.SetIsInitializated
- 0001:0006B614       TPLCustomBassPlayer.CheckBass
- 0001:0006BBD0       TPLCustomBassPlayer.CheckQuiet
- 0001:0006B664       TPLCustomBassPlayer.Create
- 0001:0006BB78       TPLCustomBassPlayer.Destroy
- 0001:0006BEAC       TPLCustomBassPlayer.DoOnLevel
- 0001:0006BF24       TPLCustomBassPlayer.DoQuited
- 0001:0006BE50       TPLCustomBassPlayer.Error
- 0001:0006B868       TPLCustomBassPlayer.GetBass
- 0001:0006BE44       TPLCustomBassPlayer.Init
- 0001:0006B7D0       TPLCustomBassPlayer.InternalStop
- 0001:0006BA38       TPLCustomBassPlayer.MuteState
- 0001:0006BE2C       TPLCustomBassPlayer.MuteState
- 0001:0006B738       TPLCustomBassPlayer.Notification
- 0001:0006B86C       TPLCustomBassPlayer.Play
- 0001:0006B9E4       TPLCustomBassPlayer.ProcMessage
- 0001:0006B8B0       TPLCustomBassPlayer.Restart
- 0001:0006B72C       TPLCustomBassPlayer.SetBass
- 0001:0006BF08       TPLCustomBassPlayer.SetonTimer
- 0001:0006BB3C       TPLCustomBassPlayer.SetVolume
- 0001:0006BE78       TPLCustomBassPlayer.SetVolumeAmp
- 0001:0006B760       TPLCustomBassPlayer.Stop
- 0001:0006BE38       TPLCustomBassPlayer.Stop
- 0001:0006BCA8       TPLCustomBassPlayer.Timer
- 0001:0006BC80       TPLCustomBassPlayer.TimerExecute
+ 0001:000681E4       TPLBassStream.Create
+ 0001:00068850       TPLBassStream.DoQuited
+ 0001:00067E84       TPLBassStream.GetBufferProgress
+ 0001:00067B30       TPLBassStream.GetMetaData
+ 0001:000684E0       TPLBassStream.InternalStop
+ 0001:00067E34       TPLBassStream.IsValidURL
+ 0001:00067EDC       TPLBassStream.Load
+ 0001:000688C4       TPLBassStream.MilisecondsToRetry
+ 0001:00068900       TPLBassStream.MilisecondsToStop
+ 0001:00067D2C       TPLBassStream.OpenURL
+ 0001:000682A8       TPLBassStream.Play
+ 0001:00068728       TPLBassStream.PlayOnBuffer
+ 0001:000685CC       TPLBassStream.PlayOnSound
+ 0001:00068880       TPLBassStream.RetryPlay
+ 0001:00067FB0       TPLBassStream.SetProxy
+ 0001:00068818       TPLBassStream.SetRetryAfterMs
+ 0001:00068820       TPLBassStream.SetRetryOnFail
+ 0001:00068828       TPLBassStream.SetRetryQuitMs
+ 0001:000682E4       TPLBassStream.SetUrl
+ 0001:00068660       TPLBassStream.Timer
+ 0001:0006794C       TPLCustomBass.CheckInit
+ 0001:00067988       TPLCustomBass.Create
+ 0001:000679EC       TPLCustomBass.Destroy
+ 0001:00067A18       TPLCustomBass.GetErrorCode
+ 0001:00067A20       TPLCustomBass.GetIsInitializated
+ 0001:00067A28       TPLCustomBass.Init
+ 0001:00067AD8       TPLCustomBass.InitProxy
+ 0001:00068810       TPLCustomBass.SetIsInitializated
+ 0001:00067FF0       TPLCustomBassPlayer.CheckBass
+ 0001:00068510       TPLCustomBassPlayer.CheckQuiet
+ 0001:00068040       TPLCustomBassPlayer.Create
+ 0001:000684AC       TPLCustomBassPlayer.Destroy
+ 0001:000687B8       TPLCustomBassPlayer.DoOnLevel
+ 0001:0006884C       TPLCustomBassPlayer.DoQuited
+ 0001:0006875C       TPLCustomBassPlayer.Error
+ 0001:00068248       TPLCustomBassPlayer.GetBass
+ 0001:00068750       TPLCustomBassPlayer.Init
+ 0001:000681AC       TPLCustomBassPlayer.InternalStop
+ 0001:00068738       TPLCustomBassPlayer.MuteState
+ 0001:0006836C       TPLCustomBassPlayer.MuteState
+ 0001:00068114       TPLCustomBassPlayer.Notification
+ 0001:0006824C       TPLCustomBassPlayer.Play
+ 0001:00068318       TPLCustomBassPlayer.ProcMessage
+ 0001:00068294       TPLCustomBassPlayer.Restart
+ 0001:00068108       TPLCustomBassPlayer.SetBass
+ 0001:00068830       TPLCustomBassPlayer.SetonTimer
+ 0001:00068470       TPLCustomBassPlayer.SetVolume
+ 0001:00068784       TPLCustomBassPlayer.SetVolumeAmp
+ 0001:00068744       TPLCustomBassPlayer.Stop
+ 0001:0006813C       TPLCustomBassPlayer.Stop
+ 0001:000685EC       TPLCustomBassPlayer.Timer
+ 0001:000685C4       TPLCustomBassPlayer.TimerExecute
  0001:00057768       TPopupList.Add
  0001:00057120       TPopupList.MainWndProc
  0001:000577A0       TPopupList.Remove
@@ -3323,20 +3326,20 @@ Detailed map of segments
  0001:0005790C       TPopupMenu.SetBiDiModeFromPopupControl
  0001:000578F0       TPopupMenu.SetHelpContext
  0001:00057974       TPopupMenu.UseRightToLeftAlignment
- 0001:00067C8C       TProgressBar.Create
- 0001:00067D34       TProgressBar.CreateParams
- 0001:00067DAC       TProgressBar.CreateWnd
- 0001:00067E54       TProgressBar.DestroyWnd
- 0001:00067EC8       TProgressBar.GetMax
- 0001:00067E78       TProgressBar.GetMin
- 0001:00067F18       TProgressBar.GetPosition
- 0001:00068130       TProgressBar.SetMax
- 0001:0006810C       TProgressBar.SetMin
- 0001:00068210       TProgressBar.SetOrientation
- 0001:00067F84       TProgressBar.SetParams
- 0001:00068154       TProgressBar.SetPosition
- 0001:00068244       TProgressBar.SetSmooth
- 0001:000681B8       TProgressBar.SetStep
+ 0001:0006B94C       TProgressBar.Create
+ 0001:0006B9F4       TProgressBar.CreateParams
+ 0001:0006BA6C       TProgressBar.CreateWnd
+ 0001:0006BB14       TProgressBar.DestroyWnd
+ 0001:0006BB88       TProgressBar.GetMax
+ 0001:0006BB38       TProgressBar.GetMin
+ 0001:0006BBD8       TProgressBar.GetPosition
+ 0001:0006BDF0       TProgressBar.SetMax
+ 0001:0006BDCC       TProgressBar.SetMin
+ 0001:0006BED0       TProgressBar.SetOrientation
+ 0001:0006BC44       TProgressBar.SetParams
+ 0001:0006BE14       TProgressBar.SetPosition
+ 0001:0006BF04       TProgressBar.SetSmooth
+ 0001:0006BE78       TProgressBar.SetStep
  0001:0001DEAC       TPropFixup.Create
  0001:0001DF20       TPropFixup.MakeGlobalReference
  0001:0001DF8C       TPropFixup.ResolveReference
@@ -3346,8 +3349,8 @@ Detailed map of segments
  0001:000060F8       TranslateMDISysAccel
  0001:00006100       TranslateMessage
  0001:00028A9C       TransparentStretchBlt
- 0001:00061DAC       TraverseClients
  0001:00061BFC       TraverseClients
+ 0001:00061DAC       TraverseClients
  0001:00061EDC       TraverseClients
  0001:00045C48       TraverseControls
  0001:0001E5C8       TReader.CheckValue
@@ -3446,8 +3449,8 @@ Detailed map of segments
  0001:00001F40       TryOpenForOutput
  0001:00008F40       TryStrToCurr
  0001:000099C4       TryStrToDate
- 0001:00008EE0       TryStrToFloat
  0001:00008F08       TryStrToFloat
+ 0001:00008EE0       TryStrToFloat
  0001:00007940       TryStrToInt
  0001:00062EF4       TScreen.AddDataModule
  0001:00062E4C       TScreen.AddForm
@@ -3526,65 +3529,65 @@ Detailed map of segments
  0001:0003D16C       TSizeConstraints.Change
  0001:0003CF94       TSizeConstraints.Create
  0001:0003D04C       TSizeConstraints.SetConstraints
- 0001:00069AF4       TSlider.AdjustElements
- 0001:00069860       TSlider.BuildRuler
- 0001:00069E58       TSlider.Change
- 0001:0006A46C       TSlider.CMFocusChanged
- 0001:000694EC       TSlider.Create
- 0001:000697BC       TSlider.CreateElements
- 0001:000696B0       TSlider.DefaultDrawPoints
- 0001:00069EC0       TSlider.DefineProperties
- 0001:000695B4       TSlider.Destroy
- 0001:00069F68       TSlider.GetImage
- 0001:0006A078       TSlider.GetNumThumbStates
- 0001:0006A200       TSlider.GetOffsetByValue
- 0001:0006A300       TSlider.GetRulerLength
- 0001:0006A184       TSlider.GetValueByOffset
- 0001:00069E0C       TSlider.ImageChanged
- 0001:0006A410       TSlider.JumpTo
- 0001:0006A664       TSlider.KeyDown
- 0001:00069E20       TSlider.Loaded
- 0001:0006A558       TSlider.MouseDown
- 0001:0006A5E4       TSlider.MouseMove
- 0001:0006A634       TSlider.MouseUp
- 0001:000695FC       TSlider.Paint
- 0001:00069F2C       TSlider.ReadUserImages
- 0001:0006A030       TSlider.SetEdgeSize
- 0001:00069F70       TSlider.SetImage
- 0001:0006A158       TSlider.SetIncrement
- 0001:0006A128       TSlider.SetMaxValue
- 0001:0006A0F8       TSlider.SetMinValue
- 0001:0006A088       TSlider.SetNumThumbStates
- 0001:0006A0D0       TSlider.SetOptions
- 0001:0006A094       TSlider.SetOrientation
- 0001:0006A264       TSlider.SetThumbOffset
- 0001:0006A338       TSlider.SetValue
- 0001:0006A4C8       TSlider.StopTracking
- 0001:00069F54       TSlider.StoreImage
- 0001:0006A398       TSlider.ThumbJump
- 0001:0006A6E4       TSlider.ThumbMouseDown
- 0001:0006A734       TSlider.ThumbMouseMove
- 0001:0006A79C       TSlider.ThumbMouseUp
- 0001:0006A508       TSlider.TimerTrack
- 0001:0006A4A4       TSlider.WMGetDlgCode
- 0001:0006A4AC       TSlider.WMSize
- 0001:0006A464       TSlider.WMTimer
- 0001:00069F40       TSlider.WriteUserImages
- 0001:00069468       TSliderThumb.AdjustBounds
- 0001:0006933C       TSliderThumb.Create
- 0001:000693A8       TSliderThumb.Destroy
- 0001:000693D8       TSliderThumb.Paint
- 0001:000694AC       TSliderThumb.SetBitmap
- 0001:000694C4       TSliderThumb.SetDown
- 0001:000694D8       TSliderThumb.SetNumStates
+ 0001:0006A114       TSlider.AdjustElements
+ 0001:00069E80       TSlider.BuildRuler
+ 0001:0006A478       TSlider.Change
+ 0001:0006AA8C       TSlider.CMFocusChanged
+ 0001:00069B0C       TSlider.Create
+ 0001:00069DDC       TSlider.CreateElements
+ 0001:00069CD0       TSlider.DefaultDrawPoints
+ 0001:0006A4E0       TSlider.DefineProperties
+ 0001:00069BD4       TSlider.Destroy
+ 0001:0006A588       TSlider.GetImage
+ 0001:0006A698       TSlider.GetNumThumbStates
+ 0001:0006A820       TSlider.GetOffsetByValue
+ 0001:0006A920       TSlider.GetRulerLength
+ 0001:0006A7A4       TSlider.GetValueByOffset
+ 0001:0006A42C       TSlider.ImageChanged
+ 0001:0006AA30       TSlider.JumpTo
+ 0001:0006AC84       TSlider.KeyDown
+ 0001:0006A440       TSlider.Loaded
+ 0001:0006AB78       TSlider.MouseDown
+ 0001:0006AC04       TSlider.MouseMove
+ 0001:0006AC54       TSlider.MouseUp
+ 0001:00069C1C       TSlider.Paint
+ 0001:0006A54C       TSlider.ReadUserImages
+ 0001:0006A650       TSlider.SetEdgeSize
+ 0001:0006A590       TSlider.SetImage
+ 0001:0006A778       TSlider.SetIncrement
+ 0001:0006A748       TSlider.SetMaxValue
+ 0001:0006A718       TSlider.SetMinValue
+ 0001:0006A6A8       TSlider.SetNumThumbStates
+ 0001:0006A6F0       TSlider.SetOptions
+ 0001:0006A6B4       TSlider.SetOrientation
+ 0001:0006A884       TSlider.SetThumbOffset
+ 0001:0006A958       TSlider.SetValue
+ 0001:0006AAE8       TSlider.StopTracking
+ 0001:0006A574       TSlider.StoreImage
+ 0001:0006A9B8       TSlider.ThumbJump
+ 0001:0006AD04       TSlider.ThumbMouseDown
+ 0001:0006AD54       TSlider.ThumbMouseMove
+ 0001:0006ADBC       TSlider.ThumbMouseUp
+ 0001:0006AB28       TSlider.TimerTrack
+ 0001:0006AAC4       TSlider.WMGetDlgCode
+ 0001:0006AACC       TSlider.WMSize
+ 0001:0006AA84       TSlider.WMTimer
+ 0001:0006A560       TSlider.WriteUserImages
+ 0001:00069A88       TSliderThumb.AdjustBounds
+ 0001:0006995C       TSliderThumb.Create
+ 0001:000699C8       TSliderThumb.Destroy
+ 0001:000699F8       TSliderThumb.Paint
+ 0001:00069ACC       TSliderThumb.SetBitmap
+ 0001:00069AE4       TSliderThumb.SetDown
+ 0001:00069AF8       TSliderThumb.SetNumStates
  0001:0002FBA4       TStack.PushItem
  0001:0001D364       TStream.CopyFrom
  0001:0001D078       TStream.GetPosition
  0001:0001D0BC       TStream.GetSize
  0001:0001D2D4       TStream.ReadBuffer
  0001:0001D460       TStream.ReadComponent
- 0001:0001D264       TStream.Seek
  0001:0001D1D8       TStream.Seek
+ 0001:0001D264       TStream.Seek
  0001:0001D0A0       TStream.SetPosition
  0001:0001D134       TStream.SetSize
  0001:0001D108       TStream.SetSize
@@ -3642,8 +3645,8 @@ Detailed map of segments
  0001:0001B808       TStrings.Destroy
  0001:0001BAD0       TStrings.EndUpdate
  0001:0001BAF4       TStrings.Equals
- 0001:0001BBF0       TStrings.Error
  0001:0001BBB0       TStrings.Error
+ 0001:0001BBF0       TStrings.Error
  0001:0001BC50       TStrings.Exchange
  0001:0001BD3C       TStrings.GetCapacity
  0001:0001BD58       TStrings.GetObject
@@ -3976,8 +3979,8 @@ Detailed map of segments
  0001:00006118       UpdateWindow
  0001:00007400       UpperCase
  0001:0003547C       UrlMon
- 0002:00002CA0       UrlMonHandle
- 0002:00002CA4       UrlMonInitialized
+ 0002:00002CB4       UrlMonHandle
+ 0002:00002CB8       UrlMonInitialized
  0002:00002AC0       User32Dll
  0001:000053D4       UTF8Decode
  0001:00005328       UTF8Encode
@@ -3988,8 +3991,8 @@ Detailed map of segments
  0001:0003BA74       ValidDockTarget
  0002:00000B64       ValidMenuHotkeys
  0001:0005AB9C       ValidParentForm
- 0002:00000DA8       Values
- 0002:00000DA0       Values
+ 0002:00000DB8       Values
+ 0002:00000DB0       Values
  0001:0000D644       VarArrayClear
  0001:0000DAB0       VarArrayCopyForEach
  0001:00014C7C       VarArrayCreate
@@ -4011,8 +4014,8 @@ Detailed map of segments
  0001:0000E70C       VarCastAsOleStr
  0001:0000E5C8       VarCastAsOrd
  0001:0000E764       VarCastAsString
- 0001:0000CFEC       VarCastError
  0001:0000CF98       VarCastError
+ 0001:0000CFEC       VarCastError
  0001:0000E914       VarCastRare
  0001:0000E86C       VarCastViaOS
  0001:0000D800       VarClearDeep
@@ -4107,7 +4110,7 @@ Detailed map of segments
  0001:000033F0       WCharFromChar
  0002:0000030C       WesternGroups
  0001:00000338       WideCharToMultiByte
- 0001:00068CF8       WidthOf
+ 0001:00069318       WidthOf
  0002:000000B8       Win32BuildNumber
  0001:0000B9E8       Win32Check
  0002:000000BC       Win32CSDVersion
@@ -7678,200 +7681,203 @@ Detailed map of segments
  0001:000670D4       TApplication.UnhookSynchronizeWakeup
  0001:000670FC       Finalization
  0001:00067158       Forms
- 0001:0006719C       Finalization
- 0001:000671CC       RichEdit
- 0001:000671D4       Finalization
- 0001:00067204       ToolWin
- 0001:0006720C       Finalization
- 0001:0006723C       ComStrs
- 0001:00067244       DestroyLocals
- 0001:000672E8       Finalization
- 0001:00067320       Buttons
- 0001:00067348       Finalization
- 0001:00067378       ExtDlgs
- 0001:00067398       Finalization
- 0001:000673E0       IniFiles
- 0001:00067400       Finalization
- 0001:00067448       Registry
- 0001:00067464       Finalization
- 0001:000674B4       Mapi
- 0001:000674BC       Finalization
- 0001:0006750C       ExtActns
- 0001:00067518       Finalization
- 0001:00067548       ListActns
- 0001:00067C14       InitCommonControl
- 0001:00067C50       ProgressLimitError
- 0001:00067C8C       TProgressBar.Create
- 0001:00067D34       TProgressBar.CreateParams
- 0001:00067DAC       TProgressBar.CreateWnd
- 0001:00067E54       TProgressBar.DestroyWnd
- 0001:00067E78       TProgressBar.GetMin
- 0001:00067EC8       TProgressBar.GetMax
- 0001:00067F18       TProgressBar.GetPosition
- 0001:00067F84       TProgressBar.SetParams
- 0001:0006810C       TProgressBar.SetMin
- 0001:00068130       TProgressBar.SetMax
- 0001:00068154       TProgressBar.SetPosition
- 0001:000681B8       TProgressBar.SetStep
- 0001:00068210       TProgressBar.SetOrientation
- 0001:00068244       TProgressBar.SetSmooth
- 0001:00068278       TConversion.ConvertReadStream
- 0001:000682A4       TConversion.ConvertWriteStream
- 0001:000682D0       Finalization
- 0001:00068348       ComCtrls
- 0001:00068CF8       WidthOf
- 0001:00068D14       HeightOf
- 0001:00068D30       Max
- 0001:00068D38       Min
- 0001:00068D40       DrawTransparentBitmapRect
- 0001:000690C8       InternalDrawTransBmpRect
- 0001:000692C4       DrawBitmapRectTransparent
- 0001:000692F8       DrawBitmapTransparent
- 0001:0006933C       TSliderThumb.Create
- 0001:000693A8       TSliderThumb.Destroy
- 0001:000693D8       TSliderThumb.Paint
- 0001:00069468       TSliderThumb.AdjustBounds
- 0001:000694AC       TSliderThumb.SetBitmap
- 0001:000694C4       TSliderThumb.SetDown
- 0001:000694D8       TSliderThumb.SetNumStates
- 0001:000694EC       TSlider.Create
- 0001:000695B4       TSlider.Destroy
- 0001:000695FC       TSlider.Paint
- 0001:000696B0       TSlider.DefaultDrawPoints
- 0001:000697BC       TSlider.CreateElements
- 0001:00069860       TSlider.BuildRuler
- 0001:00069AF4       TSlider.AdjustElements
- 0001:00069E0C       TSlider.ImageChanged
- 0001:00069E20       TSlider.Loaded
- 0001:00069E58       TSlider.Change
- 0001:00069E78       DoWrite
- 0001:00069EC0       TSlider.DefineProperties
- 0001:00069F2C       TSlider.ReadUserImages
- 0001:00069F40       TSlider.WriteUserImages
- 0001:00069F54       TSlider.StoreImage
- 0001:00069F68       TSlider.GetImage
- 0001:00069F70       TSlider.SetImage
- 0001:0006A030       TSlider.SetEdgeSize
- 0001:0006A078       TSlider.GetNumThumbStates
- 0001:0006A088       TSlider.SetNumThumbStates
- 0001:0006A094       TSlider.SetOrientation
- 0001:0006A0D0       TSlider.SetOptions
- 0001:0006A0F8       TSlider.SetMinValue
- 0001:0006A128       TSlider.SetMaxValue
- 0001:0006A158       TSlider.SetIncrement
- 0001:0006A184       TSlider.GetValueByOffset
- 0001:0006A200       TSlider.GetOffsetByValue
- 0001:0006A264       TSlider.SetThumbOffset
- 0001:0006A300       TSlider.GetRulerLength
- 0001:0006A338       TSlider.SetValue
- 0001:0006A398       TSlider.ThumbJump
- 0001:0006A410       TSlider.JumpTo
- 0001:0006A464       TSlider.WMTimer
- 0001:0006A46C       TSlider.CMFocusChanged
- 0001:0006A4A4       TSlider.WMGetDlgCode
- 0001:0006A4AC       TSlider.WMSize
- 0001:0006A4C8       TSlider.StopTracking
- 0001:0006A508       TSlider.TimerTrack
- 0001:0006A558       TSlider.MouseDown
- 0001:0006A5E4       TSlider.MouseMove
- 0001:0006A634       TSlider.MouseUp
- 0001:0006A664       TSlider.KeyDown
- 0001:0006A6E4       TSlider.ThumbMouseDown
- 0001:0006A734       TSlider.ThumbMouseMove
- 0001:0006A79C       TSlider.ThumbMouseUp
- 0001:0006A7D4       Finalization
- 0001:0006A804       slider
- 0001:0006A83C       BASS_SetConfig
- 0001:0006A844       BASS_SetConfigPtr
- 0001:0006A84C       BASS_GetVersion
- 0001:0006A854       BASS_ErrorGetCode
- 0001:0006A85C       BASS_Init
- 0001:0006A864       BASS_Free
- 0001:0006A86C       BASS_StreamCreateURL
- 0001:0006A874       BASS_StreamFree
- 0001:0006A87C       BASS_StreamGetFilePosition
- 0001:0006A884       BASS_ChannelGetTags
- 0001:0006A88C       BASS_ChannelPlay
- 0001:0006A894       BASS_ChannelStop
- 0001:0006A89C       BASS_ChannelSetAttribute
- 0001:0006A8A4       BASS_ChannelSlideAttribute
- 0001:0006A8AC       BASS_ChannelGetLevel
- 0001:0006A8B4       BASS_ChannelSetSync
- 0001:0006A8BC       BASS_ChannelRemoveSync
- 0001:0006A8C4       Finalization
- 0001:0006A8F4       BASS
- 0001:0006AF64       DateTimeToMs
- 0001:0006AF90       SpanMiliseconds
- 0001:0006AFC4       SlideEndSync
- 0001:0006AFE4       TPLCustomBass.CheckInit
- 0001:0006B020       TPLCustomBass.Create
- 0001:0006B084       TPLCustomBass.Destroy
- 0001:0006B0B0       TPLCustomBass.GetErrorCode
- 0001:0006B0B8       TPLCustomBass.GetIsInitializated
- 0001:0006B0C0       TPLCustomBass.Init
- 0001:0006B170       TPLCustomBass.InitProxy
- 0001:0006B1C8       TPLBassStream.GetMetaData
- 0001:0006B3C4       TPLBassStream.OpenURL
- 0001:0006B4CC       TPLBassStream.IsValidURL
- 0001:0006B51C       TPLBassStream.GetBufferProgress
- 0001:0006B574       TPLBassStream.Load
- 0001:0006B5D4       TPLBassStream.SetProxy
- 0001:0006B614       TPLCustomBassPlayer.CheckBass
- 0001:0006B664       TPLCustomBassPlayer.Create
- 0001:0006B72C       TPLCustomBassPlayer.SetBass
- 0001:0006B738       TPLCustomBassPlayer.Notification
- 0001:0006B760       TPLCustomBassPlayer.Stop
- 0001:0006B7D0       TPLCustomBassPlayer.InternalStop
- 0001:0006B808       TPLBassStream.Create
- 0001:0006B868       TPLCustomBassPlayer.GetBass
- 0001:0006B86C       TPLCustomBassPlayer.Play
- 0001:0006B8B0       TPLCustomBassPlayer.Restart
- 0001:0006B8C4       TPLBassStream.Play
- 0001:0006B9B0       TPLBassStream.SetUrl
- 0001:0006B9E4       TPLCustomBassPlayer.ProcMessage
- 0001:0006BA38       TPLCustomBassPlayer.MuteState
- 0001:0006BB3C       TPLCustomBassPlayer.SetVolume
- 0001:0006BB78       TPLCustomBassPlayer.Destroy
- 0001:0006BBAC       TPLBassStream.InternalStop
- 0001:0006BBD0       TPLCustomBassPlayer.CheckQuiet
- 0001:0006BC80       TPLCustomBassPlayer.TimerExecute
- 0001:0006BC88       TPLBassStream.PlayOnSound
- 0001:0006BCA8       TPLCustomBassPlayer.Timer
- 0001:0006BD1C       TPLBassStream.Timer
- 0001:0006BE1C       TPLBassStream.PlayOnBuffer
- 0001:0006BE2C       TPLCustomBassPlayer.MuteState
- 0001:0006BE38       TPLCustomBassPlayer.Stop
- 0001:0006BE44       TPLCustomBassPlayer.Init
- 0001:0006BE50       TPLCustomBassPlayer.Error
- 0001:0006BE78       TPLCustomBassPlayer.SetVolumeAmp
- 0001:0006BEAC       TPLCustomBassPlayer.DoOnLevel
- 0001:0006BEE8       TPLCustomBass.SetIsInitializated
- 0001:0006BEF0       TPLBassStream.SetRetryAfterMs
- 0001:0006BEF8       TPLBassStream.SetRetryOnFail
- 0001:0006BF00       TPLBassStream.SetRetryQuitMs
- 0001:0006BF08       TPLCustomBassPlayer.SetonTimer
- 0001:0006BF24       TPLCustomBassPlayer.DoQuited
- 0001:0006BF28       TPLBassStream.DoQuited
- 0001:0006BF4C       Finalization
- 0001:0006BF7C       PLBass
- 0001:0006C370       TForm1.FormCreate
- 0001:0006C400       TForm1.btValidoClick
- 0001:0006C4AC       TForm1.btOpenClick
- 0001:0006C50C       TForm1.tmr1Timer
- 0001:0006C664       TForm1.btPlayClick
- 0001:0006C6C4       TForm1.btStopClick
- 0001:0006C6D4       TForm1.btMuteClick
- 0001:0006C6EC       TForm1.btPlayWakeOnSoundClick
- 0001:0006C74C       TForm1.btPlayOnBufferClick
- 0001:0006C7AC       TForm1.sldrVolume1Change
- 0001:0006C7C4       TForm1.sldrVolumeAmpChange
- 0001:0006C7DC       TForm1.plbstrmLevel
- 0001:0006C804       TForm1.plbstrmTimer
- 0001:0006C8B8       TForm1.plbstrmStop
- 0001:0006C8D4       Finalization
- 0001:0006C904       BassNetRadioMainForm
- 0001:0006C90C       Finalization
- 0001:0006CB14       BassNetRadio
+ 0001:0006719C       BASS_SetConfig
+ 0001:000671A4       BASS_SetConfigPtr
+ 0001:000671AC       BASS_GetVersion
+ 0001:000671B4       BASS_ErrorGetCode
+ 0001:000671BC       BASS_Init
+ 0001:000671C4       BASS_Free
+ 0001:000671CC       BASS_StreamCreateURL
+ 0001:000671D4       BASS_StreamFree
+ 0001:000671DC       BASS_StreamGetFilePosition
+ 0001:000671E4       BASS_ChannelGetTags
+ 0001:000671EC       BASS_ChannelPlay
+ 0001:000671F4       BASS_ChannelStop
+ 0001:000671FC       BASS_ChannelSetAttribute
+ 0001:00067204       BASS_ChannelSlideAttribute
+ 0001:0006720C       BASS_ChannelGetLevel
+ 0001:00067214       BASS_ChannelSetSync
+ 0001:0006721C       BASS_ChannelRemoveSync
+ 0001:00067224       Finalization
+ 0001:00067254       BASS
+ 0001:000678CC       DateTimeToMs
+ 0001:000678F8       SpanMiliseconds
+ 0001:0006792C       SlideEndSync
+ 0001:0006794C       TPLCustomBass.CheckInit
+ 0001:00067988       TPLCustomBass.Create
+ 0001:000679EC       TPLCustomBass.Destroy
+ 0001:00067A18       TPLCustomBass.GetErrorCode
+ 0001:00067A20       TPLCustomBass.GetIsInitializated
+ 0001:00067A28       TPLCustomBass.Init
+ 0001:00067AD8       TPLCustomBass.InitProxy
+ 0001:00067B30       TPLBassStream.GetMetaData
+ 0001:00067D2C       TPLBassStream.OpenURL
+ 0001:00067E34       TPLBassStream.IsValidURL
+ 0001:00067E84       TPLBassStream.GetBufferProgress
+ 0001:00067EDC       TPLBassStream.Load
+ 0001:00067FB0       TPLBassStream.SetProxy
+ 0001:00067FF0       TPLCustomBassPlayer.CheckBass
+ 0001:00068040       TPLCustomBassPlayer.Create
+ 0001:00068108       TPLCustomBassPlayer.SetBass
+ 0001:00068114       TPLCustomBassPlayer.Notification
+ 0001:0006813C       TPLCustomBassPlayer.Stop
+ 0001:000681AC       TPLCustomBassPlayer.InternalStop
+ 0001:000681E4       TPLBassStream.Create
+ 0001:00068248       TPLCustomBassPlayer.GetBass
+ 0001:0006824C       TPLCustomBassPlayer.Play
+ 0001:00068294       TPLCustomBassPlayer.Restart
+ 0001:000682A8       TPLBassStream.Play
+ 0001:000682E4       TPLBassStream.SetUrl
+ 0001:00068318       TPLCustomBassPlayer.ProcMessage
+ 0001:0006836C       TPLCustomBassPlayer.MuteState
+ 0001:00068470       TPLCustomBassPlayer.SetVolume
+ 0001:000684AC       TPLCustomBassPlayer.Destroy
+ 0001:000684E0       TPLBassStream.InternalStop
+ 0001:00068510       TPLCustomBassPlayer.CheckQuiet
+ 0001:000685C4       TPLCustomBassPlayer.TimerExecute
+ 0001:000685CC       TPLBassStream.PlayOnSound
+ 0001:000685EC       TPLCustomBassPlayer.Timer
+ 0001:00068660       TPLBassStream.Timer
+ 0001:00068728       TPLBassStream.PlayOnBuffer
+ 0001:00068738       TPLCustomBassPlayer.MuteState
+ 0001:00068744       TPLCustomBassPlayer.Stop
+ 0001:00068750       TPLCustomBassPlayer.Init
+ 0001:0006875C       TPLCustomBassPlayer.Error
+ 0001:00068784       TPLCustomBassPlayer.SetVolumeAmp
+ 0001:000687B8       TPLCustomBassPlayer.DoOnLevel
+ 0001:00068810       TPLCustomBass.SetIsInitializated
+ 0001:00068818       TPLBassStream.SetRetryAfterMs
+ 0001:00068820       TPLBassStream.SetRetryOnFail
+ 0001:00068828       TPLBassStream.SetRetryQuitMs
+ 0001:00068830       TPLCustomBassPlayer.SetonTimer
+ 0001:0006884C       TPLCustomBassPlayer.DoQuited
+ 0001:00068850       TPLBassStream.DoQuited
+ 0001:00068880       TPLBassStream.RetryPlay
+ 0001:000688C4       TPLBassStream.MilisecondsToRetry
+ 0001:00068900       TPLBassStream.MilisecondsToStop
+ 0001:0006893C       Finalization
+ 0001:0006896C       PLBass
+ 0001:00069318       WidthOf
+ 0001:00069334       HeightOf
+ 0001:00069350       Max
+ 0001:00069358       Min
+ 0001:00069360       DrawTransparentBitmapRect
+ 0001:000696E8       InternalDrawTransBmpRect
+ 0001:000698E4       DrawBitmapRectTransparent
+ 0001:00069918       DrawBitmapTransparent
+ 0001:0006995C       TSliderThumb.Create
+ 0001:000699C8       TSliderThumb.Destroy
+ 0001:000699F8       TSliderThumb.Paint
+ 0001:00069A88       TSliderThumb.AdjustBounds
+ 0001:00069ACC       TSliderThumb.SetBitmap
+ 0001:00069AE4       TSliderThumb.SetDown
+ 0001:00069AF8       TSliderThumb.SetNumStates
+ 0001:00069B0C       TSlider.Create
+ 0001:00069BD4       TSlider.Destroy
+ 0001:00069C1C       TSlider.Paint
+ 0001:00069CD0       TSlider.DefaultDrawPoints
+ 0001:00069DDC       TSlider.CreateElements
+ 0001:00069E80       TSlider.BuildRuler
+ 0001:0006A114       TSlider.AdjustElements
+ 0001:0006A42C       TSlider.ImageChanged
+ 0001:0006A440       TSlider.Loaded
+ 0001:0006A478       TSlider.Change
+ 0001:0006A498       DoWrite
+ 0001:0006A4E0       TSlider.DefineProperties
+ 0001:0006A54C       TSlider.ReadUserImages
+ 0001:0006A560       TSlider.WriteUserImages
+ 0001:0006A574       TSlider.StoreImage
+ 0001:0006A588       TSlider.GetImage
+ 0001:0006A590       TSlider.SetImage
+ 0001:0006A650       TSlider.SetEdgeSize
+ 0001:0006A698       TSlider.GetNumThumbStates
+ 0001:0006A6A8       TSlider.SetNumThumbStates
+ 0001:0006A6B4       TSlider.SetOrientation
+ 0001:0006A6F0       TSlider.SetOptions
+ 0001:0006A718       TSlider.SetMinValue
+ 0001:0006A748       TSlider.SetMaxValue
+ 0001:0006A778       TSlider.SetIncrement
+ 0001:0006A7A4       TSlider.GetValueByOffset
+ 0001:0006A820       TSlider.GetOffsetByValue
+ 0001:0006A884       TSlider.SetThumbOffset
+ 0001:0006A920       TSlider.GetRulerLength
+ 0001:0006A958       TSlider.SetValue
+ 0001:0006A9B8       TSlider.ThumbJump
+ 0001:0006AA30       TSlider.JumpTo
+ 0001:0006AA84       TSlider.WMTimer
+ 0001:0006AA8C       TSlider.CMFocusChanged
+ 0001:0006AAC4       TSlider.WMGetDlgCode
+ 0001:0006AACC       TSlider.WMSize
+ 0001:0006AAE8       TSlider.StopTracking
+ 0001:0006AB28       TSlider.TimerTrack
+ 0001:0006AB78       TSlider.MouseDown
+ 0001:0006AC04       TSlider.MouseMove
+ 0001:0006AC54       TSlider.MouseUp
+ 0001:0006AC84       TSlider.KeyDown
+ 0001:0006AD04       TSlider.ThumbMouseDown
+ 0001:0006AD54       TSlider.ThumbMouseMove
+ 0001:0006ADBC       TSlider.ThumbMouseUp
+ 0001:0006ADF4       Finalization
+ 0001:0006AE24       slider
+ 0001:0006AE5C       Finalization
+ 0001:0006AE8C       RichEdit
+ 0001:0006AE94       Finalization
+ 0001:0006AEC4       ToolWin
+ 0001:0006AECC       Finalization
+ 0001:0006AEFC       ComStrs
+ 0001:0006AF04       DestroyLocals
+ 0001:0006AFA8       Finalization
+ 0001:0006AFE0       Buttons
+ 0001:0006B008       Finalization
+ 0001:0006B038       ExtDlgs
+ 0001:0006B058       Finalization
+ 0001:0006B0A0       IniFiles
+ 0001:0006B0C0       Finalization
+ 0001:0006B108       Registry
+ 0001:0006B124       Finalization
+ 0001:0006B174       Mapi
+ 0001:0006B17C       Finalization
+ 0001:0006B1CC       ExtActns
+ 0001:0006B1D8       Finalization
+ 0001:0006B208       ListActns
+ 0001:0006B8D4       InitCommonControl
+ 0001:0006B910       ProgressLimitError
+ 0001:0006B94C       TProgressBar.Create
+ 0001:0006B9F4       TProgressBar.CreateParams
+ 0001:0006BA6C       TProgressBar.CreateWnd
+ 0001:0006BB14       TProgressBar.DestroyWnd
+ 0001:0006BB38       TProgressBar.GetMin
+ 0001:0006BB88       TProgressBar.GetMax
+ 0001:0006BBD8       TProgressBar.GetPosition
+ 0001:0006BC44       TProgressBar.SetParams
+ 0001:0006BDCC       TProgressBar.SetMin
+ 0001:0006BDF0       TProgressBar.SetMax
+ 0001:0006BE14       TProgressBar.SetPosition
+ 0001:0006BE78       TProgressBar.SetStep
+ 0001:0006BED0       TProgressBar.SetOrientation
+ 0001:0006BF04       TProgressBar.SetSmooth
+ 0001:0006BF38       TConversion.ConvertReadStream
+ 0001:0006BF64       TConversion.ConvertWriteStream
+ 0001:0006BF90       Finalization
+ 0001:0006C008       ComCtrls
+ 0001:0006C420       TForm1.FormCreate
+ 0001:0006C4B0       TForm1.btValidoClick
+ 0001:0006C55C       TForm1.btOpenClick
+ 0001:0006C5BC       TForm1.tmr1Timer
+ 0001:0006C714       TForm1.btPlayClick
+ 0001:0006C774       TForm1.btStopClick
+ 0001:0006C784       TForm1.btMuteClick
+ 0001:0006C79C       TForm1.btPlayWakeOnSoundClick
+ 0001:0006C7FC       TForm1.btPlayOnBufferClick
+ 0001:0006C85C       TForm1.sldrVolume1Change
+ 0001:0006C874       TForm1.sldrVolumeAmpChange
+ 0001:0006C88C       TForm1.plbstrmLevel
+ 0001:0006C93C       TForm1.plbstrmTimer
+ 0001:0006CAF4       TForm1.plbstrmStop
+ 0001:0006CB10       Finalization
+ 0001:0006CB40       BassNetRadioMainForm
+ 0001:0006CB48       Finalization
+ 0001:0006CD50       BassNetRadio
  0002:00000000       ExitCode
  0002:00000004       ErrorAddr
  0002:00000008       FileMode
@@ -8044,14 +8050,14 @@ Detailed map of segments
  0002:00000D44       WindowClass
  0002:00000D6C       AppVisible
  0002:00000D70       ShowFlags
- 0002:00000D74       BitBtnCaptions
- 0002:00000DA0       Values
- 0002:00000DA8       Values
- 0002:00000DB0       MAPIDLL
- 0002:00000DB4       MAPIModule
- 0002:00000DB8       RTFConversionFormat
- 0002:00000DC4       TextConversionFormat
- 0002:00000DD0       ImagesResNames
+ 0002:00000D74       ImagesResNames
+ 0002:00000D84       BitBtnCaptions
+ 0002:00000DB0       Values
+ 0002:00000DB8       Values
+ 0002:00000DC0       MAPIDLL
+ 0002:00000DC4       MAPIModule
+ 0002:00000DC8       RTFConversionFormat
+ 0002:00000DD4       TextConversionFormat
  0002:00002000       DispCallByIDProc
  0002:00002004       ExceptProc
  0002:00002008       ErrorProc
@@ -8276,27 +8282,27 @@ Detailed map of segments
  0002:00002C44       HintDoneEvent
  0002:00002C48       HintHook
  0002:00002C4C       HintThread
- 0002:00002C50       .1
- 0002:00002C54       .4
- 0002:00002C58       .1
- 0002:00002C5C       .4
- 0002:00002C60       BitBtnGlyphs
- 0002:00002C8C       .3
- 0002:00002C90       .8
- 0002:00002C94       .5
- 0002:00002C98       .1
- 0002:00002C9C       .72
- 0002:00002CA0       UrlMonHandle
- 0002:00002CA4       UrlMonInitialized
- 0002:00002CA8       .8
- 0002:00002CAC       .36
- 0002:00002CB0       ShellModule
- 0002:00002CB4       FRichEditModule
- 0002:00002CB8       .3
- 0002:00002CBC       .2
- 0002:00002CC0       .5
- 0002:00002CC4       FIsInitializated
- 0002:00002CC8       FHandle
+ 0002:00002C50       .2
+ 0002:00002C54       .5
+ 0002:00002C58       FIsInitializated
+ 0002:00002C5C       FHandle
+ 0002:00002C60       .3
+ 0002:00002C64       .1
+ 0002:00002C68       .4
+ 0002:00002C6C       .1
+ 0002:00002C70       .4
+ 0002:00002C74       BitBtnGlyphs
+ 0002:00002CA0       .3
+ 0002:00002CA4       .8
+ 0002:00002CA8       .5
+ 0002:00002CAC       .1
+ 0002:00002CB0       .72
+ 0002:00002CB4       UrlMonHandle
+ 0002:00002CB8       UrlMonInitialized
+ 0002:00002CBC       .8
+ 0002:00002CC0       .36
+ 0002:00002CC4       ShellModule
+ 0002:00002CC8       FRichEditModule
  0002:00002CCC       Form1
  0002:00002CD0       .2
 
@@ -15648,330 +15654,336 @@ Line numbers for Forms(Forms.pas) segment .text
   7457 0001:00067158  7458 0001:0006716B  7459 0001:00067170  7460 0001:0006717F
   7462 0001:00067189
 
-Line numbers for RichEdit(RichEdit.pas) segment .text
-
-  1206 0001:000671CC  1206 0001:000671D3
-
-Line numbers for ToolWin(ToolWin.pas) segment .text
-
-   399 0001:00067204   399 0001:0006720B
-
-Line numbers for ComStrs(ComStrs.pas) segment .text
-
-    61 0001:0006723C    61 0001:00067243
-
-Line numbers for Buttons(Buttons.pas) segment .text
-
-  1657 0001:00067244  1658 0001:00067248  1659 0001:0006724C  1658 0001:00067260
-  1660 0001:00067266  1665 0001:000672E8  1666 0001:0006731B  1662 0001:00067320
-  1663 0001:00067333  1664 0001:00067344
-
-Line numbers for ExtDlgs(ExtDlgs.pas) segment .text
-
-   282 0001:00067378   282 0001:0006737F
-
-Line numbers for IniFiles(IniFiles.pas) segment .text
-
-   906 0001:000673E0   906 0001:000673E7
-
-Line numbers for Registry(Registry.pas) segment .text
-
-  1475 0001:00067448  1475 0001:0006744F
-
-Line numbers for Mapi(Mapi.pas) segment .text
-
-   595 0001:00067464   596 0001:000674B0   593 0001:000674B4   594 0001:000674BB
-
-Line numbers for ExtActns(ExtActns.pas) segment .text
-
-  1281 0001:000674BC  1282 0001:000674E7  1283 0001:00067507  1279 0001:0006750C
-  1280 0001:00067516
-
-Line numbers for ListActns(ListActns.pas) segment .text
-
-   698 0001:00067548   698 0001:0006754F
-
-Line numbers for ComCtrls(ComCtrls.pas) segment .text
-
-  4000 0001:00067C14  4001 0001:00067C1D  4002 0001:00067C24  4003 0001:00067C2A
-  4004 0001:00067C3B  4005 0001:00067C49 10165 0001:00067C50 10166 0001:00067C56
- 10167 0001:00067C87 10170 0001:00067C8C 10171 0001:00067CA7 10172 0001:00067CBA
- 10173 0001:00067CC7 10174 0001:00067CD4 10175 0001:00067CE5 10176 0001:00067CF0
- 10177 0001:00067CFD 10178 0001:00067D0A 10179 0001:00067D2F 10182 0001:00067D34
- 10183 0001:00067D40 10184 0001:00067D51 10185 0001:00067D5C 10188 0001:00067D6C
- 10189 0001:00067D7F 10191 0001:00067D92 10194 0001:00067DAC 10195 0001:00067DB3
- 10196 0001:00067DBB 10197 0001:00067DF0 10198 0001:00067E1F 10199 0001:00067E3E
- 10200 0001:00067E4F 10203 0001:00067E54 10204 0001:00067E5B 10205 0001:00067E6C
- 10206 0001:00067E74 10209 0001:00067E78 10210 0001:00067E81 10211 0001:00067E99
- 10213 0001:00067EB5 10214 0001:00067EC4 10217 0001:00067EC8 10218 0001:00067ED1
- 10219 0001:00067EE9 10221 0001:00067F05 10222 0001:00067F14 10225 0001:00067F18
- 10226 0001:00067F21 10228 0001:00067F2D 10229 0001:00067F55 10231 0001:00067F71
- 10232 0001:00067F80 10235 0001:00067F84 10236 0001:00067FAD 10237 0001:00067FB5
- 10238 0001:00067FFF 10239 0001:00068029 10240 0001:0006802E 10242 0001:0006804E
- 10244 0001:0006805A 10245 0001:00068083 10246 0001:000680A6 10247 0001:000680B4
- 10249 0001:000680CD 10250 0001:000680D9 10252 0001:00068105 10255 0001:0006810C
- 10256 0001:00068118 10257 0001:0006812C 10260 0001:00068130 10261 0001:0006813C
- 10262 0001:00068150 10265 0001:00068154 10266 0001:00068160 10267 0001:0006817B
- 10268 0001:00068180 10269 0001:000681A7 10270 0001:000681B3 10273 0001:000681B8
- 10274 0001:000681C4 10276 0001:000681D2 10277 0001:000681DE 10278 0001:000681EA
- 10280 0001:00068209 10295 0001:00068210 10296 0001:0006821C 10298 0001:0006822A
- 10299 0001:00068236 10301 0001:0006823E 10304 0001:00068244 10305 0001:00068250
- 10307 0001:0006825E 10308 0001:0006826A 10310 0001:00068272 10807 0001:00068278
- 10808 0001:00068288 10809 0001:0006829C 10812 0001:000682A4 10813 0001:000682B4
- 10814 0001:000682C8 22436 0001:000682D0 22437 0001:000682FD 22438 0001:00068346
- 22433 0001:00068348 22435 0001:00068352
-
-Line numbers for slider(slider.pas) segment .text
-
-   229 0001:00068CF8   230 0001:00068D06   231 0001:00068D0D   234 0001:00068D14
-   235 0001:00068D22   236 0001:00068D2A   240 0001:00068D30   241 0001:00068D34
-   242 0001:00068D36   246 0001:00068D38   247 0001:00068D3C   248 0001:00068D3E
-   263 0001:00068D40   264 0001:00068D5A   265 0001:00068D62   266 0001:00068D69
-   267 0001:00068D75   268 0001:00068D8A   269 0001:00068D9F   270 0001:00068DAB
-   271 0001:00068DB1   272 0001:00068DB7   274 0001:00068DC3   275 0001:00068DC9
-   276 0001:00068DCF   277 0001:00068DDB   278 0001:00068DE7   279 0001:00068DF3
-   281 0001:00068E01   282 0001:00068E0D   283 0001:00068E19   284 0001:00068E1F
-   288 0001:00068E25   289 0001:00068E2E   290 0001:00068E37   291 0001:00068E3F
-   295 0001:00068E48   296 0001:00068E5E   297 0001:00068E74   298 0001:00068E95
-   300 0001:00068EA6   301 0001:00068EB6   302 0001:00068EC6   303 0001:00068ED3
-   305 0001:00068EE3   308 0001:00068EF0   311 0001:00068F0F   314 0001:00068F1C
-   318 0001:00068F3F   320 0001:00068F49   323 0001:00068F6B   326 0001:00068F8B
-   330 0001:00068FB2   333 0001:00068FD5   338 0001:00068FFD   341 0001:0006902D
-   344 0001:0006904C   345 0001:0006905F   346 0001:00069072   347 0001:00069082
-   349 0001:00069095   350 0001:0006909B   351 0001:000690A4   352 0001:000690AD
-   353 0001:000690B6   354 0001:000690BC   361 0001:000690C8   362 0001:000690ED
-   363 0001:000690FC   364 0001:0006910A   365 0001:00069128   366 0001:00069134
-   367 0001:00069158   368 0001:0006916A   369 0001:0006917C   371 0001:000691BB
-   372 0001:000691DC   375 0001:00069204   376 0001:00069216   377 0001:00069228
-   379 0001:00069245   380 0001:0006924D   382 0001:00069269   388 0001:000692AA
-   390 0001:000692BA   394 0001:000692C4   395 0001:000692D8   397 0001:000692EF
-   401 0001:000692F8   402 0001:00069307   404 0001:00069333   407 0001:0006933C
-   408 0001:0006934E   409 0001:00069357   410 0001:0006935F   411 0001:00069371
-   412 0001:0006937B   413 0001:00069382   414 0001:000693A0   417 0001:000693A8
-   418 0001:000693B3   419 0001:000693BE   420 0001:000693D5   425 0001:000693D8
-   426 0001:000693DE   427 0001:00069405   428 0001:0006940E   429 0001:00069417
-   431 0001:0006942E   433 0001:00069444   434 0001:00069462   437 0001:00069468
-   438 0001:0006946C   439 0001:00069476   440 0001:000694A7   443 0001:000694AC
-   444 0001:000694AF   445 0001:000694BA   446 0001:000694C1   458 0001:000694C4
-   459 0001:000694CC   460 0001:000694D2   462 0001:000694D7   466 0001:000694D8
-   467 0001:000694E0   468 0001:000694E6   470 0001:000694EB   475 0001:000694EC
-   476 0001:000694FE   477 0001:00069507   478 0001:0006950F   479 0001:0006951E
-   480 0001:0006952A   481 0001:00069536   482 0001:0006953D   483 0001:00069548
-   484 0001:00069552   485 0001:0006955A   486 0001:00069564   487 0001:0006956E
-   488 0001:00069577   489 0001:0006957E   490 0001:000695A5   495 0001:000695B4
-   496 0001:000695C0   497 0001:000695CB   498 0001:000695DF   499 0001:000695F6
-   504 0001:000695FC   505 0001:00069602   506 0001:00069611   507 0001:00069634
-   508 0001:0006964C   509 0001:00069655   510 0001:00069663   512 0001:00069670
-   513 0001:00069679   514 0001:00069693   516 0001:000696AA   527 0001:000696B0
-   528 0001:000696C1   529 0001:000696CA   531 0001:000696CC   532 0001:000696CD
-   533 0001:000696E7   534 0001:000696EC   535 0001:000696F6   536 0001:000696F8
-   537 0001:00069701   539 0001:0006970C   540 0001:00069712   541 0001:00069728
-   542 0001:00069733   543 0001:0006973C   544 0001:0006974E   545 0001:00069754
-   546 0001:0006975A   549 0001:00069764   550 0001:0006976A   551 0001:0006977C
-   552 0001:00069784   554 0001:0006978A   555 0001:000697A0   538 0001:000697A7
-   557 0001:000697B3   562 0001:000697BC   563 0001:000697C0   564 0001:000697D2
-   566 0001:000697E8   567 0001:000697F1   568 0001:000697FC   569 0001:00069805
-   570 0001:00069819   571 0001:0006982D   573 0001:00069841   574 0001:00069854
-   575 0001:0006985B   583 0001:00069860   584 0001:0006986B   585 0001:0006987A
-   586 0001:00069888   587 0001:0006989B   588 0001:000698A2   589 0001:000698A6
-   590 0001:000698AC   591 0001:000698B2   592 0001:000698BC   593 0001:000698D5
-   594 0001:000698E9   595 0001:00069905   598 0001:00069919   599 0001:00069932
-   600 0001:00069940   601 0001:00069954   602 0001:00069970   604 0001:00069982
-   605 0001:0006998C   606 0001:00069995   607 0001:000699A7   608 0001:000699AB
-   609 0001:000699AD   612 0001:000699BB   613 0001:000699CB   614 0001:000699DB
-   616 0001:000699E1   617 0001:000699EA   618 0001:00069A07   619 0001:00069A24
-   621 0001:00069A2C   622 0001:00069A42   623 0001:00069A48   624 0001:00069A51
-   626 0001:00069A71   627 0001:00069A91   628 0001:00069AB6   606 0001:00069AB7
-   629 0001:00069AC0   631 0001:00069ADB   633 0001:00069AEB   638 0001:00069AF4
-   639 0001:00069AFD   640 0001:00069B03   641 0001:00069B0A   642 0001:00069B17
-   643 0001:00069B31   644 0001:00069B51   645 0001:00069B90   648 0001:00069BDA
-   650 0001:00069C1A   651 0001:00069C3E   655 0001:00069C8C   656 0001:00069CA6
-   657 0001:00069CC6   658 0001:00069D07   661 0001:00069D4F   663 0001:00069D8F
-   664 0001:00069DB3   667 0001:00069DF8   668 0001:00069E01   671 0001:00069E0C
-   672 0001:00069E0F   673 0001:00069E16   674 0001:00069E1D   679 0001:00069E20
-   680 0001:00069E24   681 0001:00069E2B   682 0001:00069E2D   681 0001:00069E50
-   683 0001:00069E55   686 0001:00069E58   687 0001:00069E59   688 0001:00069E73
-   694 0001:00069E78   695 0001:00069E7C   696 0001:00069E89   697 0001:00069EA4
-   698 0001:00069EB9   701 0001:00069EC0   702 0001:00069ECD   703 0001:00069EEA
-   705 0001:00069F12   709 0001:00069F2C   710 0001:00069F3C   714 0001:00069F40
-   715 0001:00069F50   719 0001:00069F54   720 0001:00069F66   724 0001:00069F68
-   725 0001:00069F6F   728 0001:00069F70   729 0001:00069F76   730 0001:00069F7A
-   731 0001:00069F97   732 0001:00069FB8   735 0001:00069FCA   736 0001:00069FD8
-   738 0001:00069FE8   739 0001:00069FF1   742 0001:0006A009   744 0001:0006A020
-   745 0001:0006A02D   750 0001:0006A030   751 0001:0006A036   752 0001:0006A03F
-   753 0001:0006A04C   754 0001:0006A057   755 0001:0006A05F   756 0001:0006A067
-   757 0001:0006A06D   759 0001:0006A074   763 0001:0006A078   764 0001:0006A084
-   768 0001:0006A088   769 0001:0006A093   774 0001:0006A094   775 0001:0006A097
-   776 0001:0006A09F   777 0001:0006A0A5   778 0001:0006A0AD   779 0001:0006A0B2
-   780 0001:0006A0C4   782 0001:0006A0CB   785 0001:0006A0D0   786 0001:0006A0D7
-   787 0001:0006A0E2   788 0001:0006A0EB   790 0001:0006A0F2   794 0001:0006A0F8
-   795 0001:0006A100   796 0001:0006A110   797 0001:0006A116   800 0001:0006A124
-   804 0001:0006A128   805 0001:0006A130   806 0001:0006A140   807 0001:0006A146
-   810 0001:0006A154   813 0001:0006A158   814 0001:0006A15B   815 0001:0006A167
-   816 0001:0006A16D   817 0001:0006A17A   819 0001:0006A181   822 0001:0006A184
-   823 0001:0006A18D   824 0001:0006A1AA   825 0001:0006A1DA   826 0001:0006A1E3
-   827 0001:0006A1F2   828 0001:0006A1FA   831 0001:0006A200   832 0001:0006A209
-   834 0001:0006A23E   835 0001:0006A25D   847 0001:0006A264   848 0001:0006A26C
-   849 0001:0006A272   850 0001:0006A279   851 0001:0006A285   852 0001:0006A28C
-   853 0001:0006A28E   854 0001:0006A297   855 0001:0006A2AB   856 0001:0006A2C3
-   857 0001:0006A2D0   858 0001:0006A2D9   859 0001:0006A2EA   861 0001:0006A2F9
-   864 0001:0006A300   865 0001:0006A303   866 0001:0006A30C   867 0001:0006A317
-   870 0001:0006A322   871 0001:0006A32D   873 0001:0006A336   878 0001:0006A338
-   879 0001:0006A33F   880 0001:0006A34B   881 0001:0006A357   882 0001:0006A360
-   883 0001:0006A366   884 0001:0006A378   885 0001:0006A394   888 0001:0006A398
-   889 0001:0006A39B   890 0001:0006A39F   891 0001:0006A3B1   892 0001:0006A3C0
-   893 0001:0006A3DF   894 0001:0006A3FE   897 0001:0006A40B   900 0001:0006A410
-   901 0001:0006A415   902 0001:0006A417   903 0001:0006A421   904 0001:0006A432
-   906 0001:0006A43D   907 0001:0006A442   908 0001:0006A453   910 0001:0006A45E
-   914 0001:0006A464   915 0001:0006A469   920 0001:0006A46C   921 0001:0006A472
-   922 0001:0006A478   923 0001:0006A480   924 0001:0006A486   926 0001:0006A496
-   927 0001:0006A49F   931 0001:0006A4A4   932 0001:0006A4AB   935 0001:0006A4AC
-   936 0001:0006A4AF   937 0001:0006A4B6   938 0001:0006A4C3   941 0001:0006A4C8
-   942 0001:0006A4CB   943 0001:0006A4D4   944 0001:0006A4DD   945 0001:0006A4EC
-   947 0001:0006A4F3   948 0001:0006A4FA   950 0001:0006A503   955 0001:0006A508
-   956 0001:0006A50B   957 0001:0006A51E   958 0001:0006A526   959 0001:0006A52F
-   960 0001:0006A538   961 0001:0006A54E   964 0001:0006A555   968 0001:0006A558
-   969 0001:0006A56F   970 0001:0006A57E   971 0001:0006A58A   972 0001:0006A594
-   973 0001:0006A59D   974 0001:0006A5A4   975 0001:0006A5C2   976 0001:0006A5D3
-   978 0001:0006A5DA   981 0001:0006A5E4   982 0001:0006A5F7   983 0001:0006A61E
-   984 0001:0006A62B   988 0001:0006A634   989 0001:0006A641   990 0001:0006A648
-   991 0001:0006A65C   996 0001:0006A664   997 0001:0006A66F   998 0001:0006A671
-   999 0001:0006A67B  1000 0001:0006A685  1001 0001:0006A68D  1002 0001:0006A696
-  1003 0001:0006A6A0  1006 0001:0006A6AA  1007 0001:0006A6B4  1010 0001:0006A6BC
-  1011 0001:0006A6C0  1012 0001:0006A6C5  1014 0001:0006A6CE  1015 0001:0006A6DA
-  1018 0001:0006A6E4  1019 0001:0006A6ED  1020 0001:0006A6F7  1021 0001:0006A6FB
-  1022 0001:0006A70F  1023 0001:0006A718  1024 0001:0006A71F  1026 0001:0006A72C
-  1032 0001:0006A734  1033 0001:0006A73D  1034 0001:0006A769  1035 0001:0006A775
-  1036 0001:0006A783  1037 0001:0006A786  1038 0001:0006A78C  1040 0001:0006A795
-  1043 0001:0006A79C  1044 0001:0006A7A2  1045 0001:0006A7A9  1046 0001:0006A7B6
-  1047 0001:0006A7CE  1050 0001:0006A804  1051 0001:0006A80D  1052 0001:0006A830
-
 Line numbers for BASS(bass.pas) segment .text
 
-   732 0001:0006A83C   734 0001:0006A844   736 0001:0006A84C   737 0001:0006A854
-   740 0001:0006A85C   746 0001:0006A864   789 0001:0006A86C   791 0001:0006A874
-   792 0001:0006A87C   813 0001:0006A884   817 0001:0006A88C   818 0001:0006A894
-   820 0001:0006A89C   822 0001:0006A8A4   831 0001:0006A8AC   833 0001:0006A8B4
-   834 0001:0006A8BC   928 0001:0006A8F4   928 0001:0006A8FB
+   732 0001:0006719C   734 0001:000671A4   736 0001:000671AC   737 0001:000671B4
+   740 0001:000671BC   746 0001:000671C4   789 0001:000671CC   791 0001:000671D4
+   792 0001:000671DC   813 0001:000671E4   817 0001:000671EC   818 0001:000671F4
+   820 0001:000671FC   822 0001:00067204   831 0001:0006720C   833 0001:00067214
+   834 0001:0006721C   928 0001:00067254   928 0001:0006725B
 
 Line numbers for PLBass(..\Source\PLBass.pas) segment .text
 
-   186 0001:0006AF64   187 0001:0006AF6A   188 0001:0006AF78   189 0001:0006AF87
-   192 0001:0006AF90   193 0001:0006AF96   194 0001:0006AFBE   201 0001:0006AFC4
-   202 0001:0006AFC7   203 0001:0006AFCA   204 0001:0006AFDD   210 0001:0006AFE4
-   212 0001:0006AFED   214 0001:0006B003   217 0001:0006B020   218 0001:0006B035
-   219 0001:0006B03E   220 0001:0006B049   221 0001:0006B060   222 0001:0006B07E
-   225 0001:0006B084   226 0001:0006B08F   227 0001:0006B094   228 0001:0006B0AB
-   232 0001:0006B0B0   233 0001:0006B0B5   237 0001:0006B0B8   238 0001:0006B0BD
-   242 0001:0006B0C0   243 0001:0006B0C9   245 0001:0006B0D9   247 0001:0006B0EF
-   251 0001:0006B107   252 0001:0006B110   254 0001:0006B119   255 0001:0006B120
-   258 0001:0006B170   259 0001:0006B190   260 0001:0006B197   261 0001:0006B1C4
-   267 0001:0006B1C8   269 0001:0006B1EC   270 0001:0006B1F9   271 0001:0006B1FD
-   272 0001:0006B20A   275 0001:0006B217   276 0001:0006B246   277 0001:0006B268
-   278 0001:0006B297   279 0001:0006B2C2   273 0001:0006B2D7   283 0001:0006B2E0
-   284 0001:0006B2ED   286 0001:0006B2F1   287 0001:0006B30A   289 0001:0006B30E
-   290 0001:0006B311   292 0001:0006B372   298 0001:0006B3C4   299 0001:0006B3EE
-   301 0001:0006B3FF   302 0001:0006B401   304 0001:0006B406   306 0001:0006B40D
-   307 0001:0006B423   308 0001:0006B431   312 0001:0006B433   314 0001:0006B450
-   316 0001:0006B454   317 0001:0006B484   318 0001:0006B486   320 0001:0006B488
-   321 0001:0006B4AE   324 0001:0006B4CC   325 0001:0006B4EC   326 0001:0006B517
-   331 0001:0006B51C   332 0001:0006B521   334 0001:0006B523   335 0001:0006B530
-   338 0001:0006B535   340 0001:0006B56E   343 0001:0006B574   344 0001:0006B578
-   345 0001:0006B57F   346 0001:0006B595   347 0001:0006B5AA   349 0001:0006B5AE
-   350 0001:0006B5B8   352 0001:0006B5D0   355 0001:0006B5D4   356 0001:0006B5DA
-   358 0001:0006B5EB   359 0001:0006B5F2   360 0001:0006B604   362 0001:0006B611
-   368 0001:0006B614   370 0001:0006B61A   372 0001:0006B630   373 0001:0006B638
-   376 0001:0006B664   377 0001:0006B67B   378 0001:0006B684   379 0001:0006B688
-   380 0001:0006B68C   381 0001:0006B691   382 0001:0006B698   383 0001:0006B69D
-   384 0001:0006B6A1   385 0001:0006B6A5   386 0001:0006B6AA   387 0001:0006B6B1
-   390 0001:0006B6BB   392 0001:0006B6C1   395 0001:0006B6D1   397 0001:0006B6D4
-   398 0001:0006B6E7   399 0001:0006B6F3   400 0001:0006B701   402 0001:0006B724
-   406 0001:0006B72C   407 0001:0006B72F   408 0001:0006B734   412 0001:0006B738
-   413 0001:0006B741   414 0001:0006B74C   416 0001:0006B751   418 0001:0006B75B
-   421 0001:0006B760   422 0001:0006B766   423 0001:0006B76C   425 0001:0006B77D
-   426 0001:0006B781   427 0001:0006B78D   428 0001:0006B791   429 0001:0006B79F
-   430 0001:0006B7A6   433 0001:0006B7C4   436 0001:0006B7CD   439 0001:0006B7D0
-   440 0001:0006B7D6   441 0001:0006B7DC   442 0001:0006B7E0   443 0001:0006B7E9
-   444 0001:0006B7ED   445 0001:0006B805   448 0001:0006B808   449 0001:0006B81A
-   450 0001:0006B823   451 0001:0006B82A   452 0001:0006B831   453 0001:0006B838
-   454 0001:0006B842   455 0001:0006B863   460 0001:0006B868   461 0001:0006B86B
-   464 0001:0006B86C   465 0001:0006B86F   466 0001:0006B876   468 0001:0006B87C
-   469 0001:0006B883   471 0001:0006B885   472 0001:0006B890   473 0001:0006B894
-   474 0001:0006B8AC   477 0001:0006B8B0   478 0001:0006B8B3   479 0001:0006B8BE
-   480 0001:0006B8C2   484 0001:0006B8C4   485 0001:0006B8E0   486 0001:0006B8F6
-   488 0001:0006B8FC   490 0001:0006B908   491 0001:0006B918   492 0001:0006B924
-   493 0001:0006B928   495 0001:0006B931   496 0001:0006B95B   498 0001:0006B95D
-   499 0001:0006B981   502 0001:0006B9B0   503 0001:0006B9B6   505 0001:0006B9C7
-   506 0001:0006B9D2   508 0001:0006B9DF   511 0001:0006B9E4   512 0001:0006B9E7
-   515 0001:0006B9F0   517 0001:0006B9F7   518 0001:0006BA00   520 0001:0006BA0B
-   522 0001:0006BA10   524 0001:0006BA19   525 0001:0006BA1D   527 0001:0006BA24
-   528 0001:0006BA2E   536 0001:0006BA35   542 0001:0006BA38   543 0001:0006BA3E
-   546 0001:0006BA48   548 0001:0006BA51   549 0001:0006BA56   551 0001:0006BA5A
-   553 0001:0006BA65   554 0001:0006BA69   555 0001:0006BA77   556 0001:0006BA7C
-   559 0001:0006BA9D   560 0001:0006BAA6   561 0001:0006BAAF   565 0001:0006BABE
-   566 0001:0006BACA   567 0001:0006BAD6   569 0001:0006BAE2   570 0001:0006BAE6
-   571 0001:0006BAF3   572 0001:0006BB04   573 0001:0006BB0B   575 0001:0006BB29
-   578 0001:0006BB36   581 0001:0006BB3C   583 0001:0006BB42   584 0001:0006BB4A
-   586 0001:0006BB53   588 0001:0006BB56   590 0001:0006BB5C   591 0001:0006BB67
-   594 0001:0006BB72   595 0001:0006BB75   598 0001:0006BB78   599 0001:0006BB83
-   601 0001:0006BB8A   604 0001:0006BB8F   605 0001:0006BBA6   608 0001:0006BBAC
-   609 0001:0006BBB2   610 0001:0006BBB9   611 0001:0006BBC2   612 0001:0006BBCB
-   617 0001:0006BBD0   618 0001:0006BBD3   620 0001:0006BBD9   622 0001:0006BBDF
-   624 0001:0006BBF9   625 0001:0006BBFD   626 0001:0006BC02   628 0001:0006BC04
-   630 0001:0006BC0D   632 0001:0006BC13   633 0001:0006BC16   635 0001:0006BC26
-   636 0001:0006BC2D   638 0001:0006BC33   640 0001:0006BC4D   645 0001:0006BC53
-   646 0001:0006BC59   648 0001:0006BC73   649 0001:0006BC77   651 0001:0006BC7C
-   655 0001:0006BC80   656 0001:0006BC85   659 0001:0006BC88   660 0001:0006BC8B
-   661 0001:0006BC96   662 0001:0006BC9D   663 0001:0006BCA4   666 0001:0006BCA8
-   667 0001:0006BCAE   668 0001:0006BCB5   670 0001:0006BCBC   672 0001:0006BCF5
-   675 0001:0006BCFE   677 0001:0006BD16   680 0001:0006BD1C   681 0001:0006BD1F
-   682 0001:0006BD26   684 0001:0006BD4A   685 0001:0006BD51   688 0001:0006BD58
-   690 0001:0006BD73   691 0001:0006BD7A   694 0001:0006BD86   696 0001:0006BDB6
-   697 0001:0006BDBD   699 0001:0006BDE7   703 0001:0006BDF0   704 0001:0006BDFF
-   707 0001:0006BE17   711 0001:0006BE1C   712 0001:0006BE23   713 0001:0006BE28
-   717 0001:0006BE2C   718 0001:0006BE34   722 0001:0006BE38   723 0001:0006BE42
-   727 0001:0006BE44   728 0001:0006BE4C   731 0001:0006BE50   733 0001:0006BE76
-   736 0001:0006BE78   737 0001:0006BE7C   738 0001:0006BE84   739 0001:0006BEA5
-   744 0001:0006BEAC   745 0001:0006BEB1   747 0001:0006BEBB   748 0001:0006BEC6
-   749 0001:0006BEC9   750 0001:0006BED3   752 0001:0006BEE4   756 0001:0006BEE8
-   757 0001:0006BEEE   762 0001:0006BEF0   763 0001:0006BEF6   767 0001:0006BEF8
-   768 0001:0006BEFE   772 0001:0006BF00   773 0001:0006BF06   776 0001:0006BF08
-   777 0001:0006BF0B   778 0001:0006BF1D   783 0001:0006BF24   786 0001:0006BF28
-   787 0001:0006BF2B   788 0001:0006BF32   790 0001:0006BF41   792 0001:0006BF48
-   794 0001:0006BF7C   794 0001:0006BF83
+   190 0001:000678CC   191 0001:000678D2   192 0001:000678E0   193 0001:000678EF
+   196 0001:000678F8   197 0001:000678FE   198 0001:00067926   205 0001:0006792C
+   206 0001:0006792F   207 0001:00067932   208 0001:00067945   214 0001:0006794C
+   216 0001:00067955   218 0001:0006796B   221 0001:00067988   222 0001:0006799D
+   223 0001:000679A6   224 0001:000679B1   225 0001:000679C8   226 0001:000679E6
+   229 0001:000679EC   230 0001:000679F7   231 0001:000679FC   232 0001:00067A13
+   236 0001:00067A18   237 0001:00067A1D   241 0001:00067A20   242 0001:00067A25
+   246 0001:00067A28   247 0001:00067A31   249 0001:00067A41   251 0001:00067A57
+   255 0001:00067A6F   256 0001:00067A78   258 0001:00067A81   259 0001:00067A88
+   262 0001:00067AD8   263 0001:00067AF8   264 0001:00067AFF   265 0001:00067B2C
+   271 0001:00067B30   273 0001:00067B54   274 0001:00067B61   275 0001:00067B65
+   276 0001:00067B72   279 0001:00067B7F   280 0001:00067BAE   281 0001:00067BD0
+   282 0001:00067BFF   283 0001:00067C2A   277 0001:00067C3F   287 0001:00067C48
+   288 0001:00067C55   290 0001:00067C59   291 0001:00067C72   293 0001:00067C76
+   294 0001:00067C79   296 0001:00067CDA   302 0001:00067D2C   303 0001:00067D56
+   305 0001:00067D67   306 0001:00067D69   308 0001:00067D6E   310 0001:00067D75
+   311 0001:00067D8B   312 0001:00067D99   316 0001:00067D9B   318 0001:00067DB8
+   320 0001:00067DBC   321 0001:00067DEC   322 0001:00067DEE   324 0001:00067DF0
+   325 0001:00067E16   328 0001:00067E34   329 0001:00067E54   330 0001:00067E7F
+   335 0001:00067E84   336 0001:00067E89   338 0001:00067E8B   339 0001:00067E98
+   342 0001:00067E9D   344 0001:00067ED6   347 0001:00067EDC   348 0001:00067EF9
+   349 0001:00067F02   350 0001:00067F17   352 0001:00067F1B   353 0001:00067F25
+   356 0001:00067F3F   358 0001:00067F86   361 0001:00067FB0   362 0001:00067FB6
+   364 0001:00067FC7   365 0001:00067FCE   366 0001:00067FE0   368 0001:00067FED
+   374 0001:00067FF0   376 0001:00067FF6   378 0001:0006800C   379 0001:00068014
+   382 0001:00068040   383 0001:00068057   384 0001:00068060   385 0001:00068064
+   386 0001:00068068   387 0001:0006806D   388 0001:00068074   389 0001:00068079
+   390 0001:0006807D   391 0001:00068081   392 0001:00068086   393 0001:0006808D
+   396 0001:00068097   398 0001:0006809D   401 0001:000680AD   403 0001:000680B0
+   404 0001:000680C3   405 0001:000680CF   406 0001:000680DD   408 0001:00068100
+   412 0001:00068108   413 0001:0006810B   414 0001:00068110   418 0001:00068114
+   419 0001:0006811D   420 0001:00068128   422 0001:0006812D   424 0001:00068137
+   427 0001:0006813C   428 0001:00068142   429 0001:00068148   431 0001:00068159
+   432 0001:0006815D   433 0001:00068169   434 0001:0006816D   435 0001:0006817B
+   436 0001:00068182   439 0001:000681A0   442 0001:000681A9   445 0001:000681AC
+   446 0001:000681B2   447 0001:000681B8   448 0001:000681BC   449 0001:000681C5
+   450 0001:000681C9   451 0001:000681E1   454 0001:000681E4   455 0001:000681F6
+   456 0001:000681FF   457 0001:00068206   458 0001:0006820D   459 0001:00068214
+   460 0001:0006821E   461 0001:00068228   462 0001:00068243   467 0001:00068248
+   468 0001:0006824B   471 0001:0006824C   472 0001:0006824F   473 0001:00068256
+   475 0001:0006825C   476 0001:00068263   478 0001:00068265   480 0001:00068274
+   481 0001:00068278   483 0001:00068290   486 0001:00068294   487 0001:00068297
+   488 0001:000682A2   489 0001:000682A6   493 0001:000682A8   494 0001:000682AB
+   495 0001:000682B4   496 0001:000682B8   497 0001:000682BF   499 0001:000682C8
+   500 0001:000682CF   502 0001:000682D1   503 0001:000682D8   504 0001:000682DF
+   507 0001:000682E4   508 0001:000682EA   510 0001:000682FB   511 0001:00068306
+   513 0001:00068313   516 0001:00068318   517 0001:0006831B   520 0001:00068324
+   522 0001:0006832B   523 0001:00068334   525 0001:0006833F   527 0001:00068344
+   529 0001:0006834D   530 0001:00068351   532 0001:00068358   533 0001:00068362
+   541 0001:00068369   547 0001:0006836C   548 0001:00068372   551 0001:0006837C
+   553 0001:00068385   554 0001:0006838A   556 0001:0006838E   558 0001:00068399
+   559 0001:0006839D   560 0001:000683AB   561 0001:000683B0   564 0001:000683D1
+   565 0001:000683DA   566 0001:000683E3   570 0001:000683F2   571 0001:000683FE
+   572 0001:0006840A   574 0001:00068416   575 0001:0006841A   576 0001:00068427
+   577 0001:00068438   578 0001:0006843F   580 0001:0006845D   583 0001:0006846A
+   586 0001:00068470   588 0001:00068476   589 0001:0006847E   591 0001:00068487
+   593 0001:0006848A   595 0001:00068490   596 0001:0006849B   599 0001:000684A6
+   600 0001:000684A9   603 0001:000684AC   604 0001:000684B7   606 0001:000684BE
+   609 0001:000684C3   610 0001:000684DA   613 0001:000684E0   614 0001:000684E6
+   615 0001:000684F1   616 0001:000684F8   617 0001:00068501   618 0001:0006850A
+   623 0001:00068510   624 0001:00068513   626 0001:00068519   628 0001:0006851F
+   630 0001:00068539   631 0001:0006853D   632 0001:00068542   634 0001:00068544
+   636 0001:0006854D   638 0001:00068559   639 0001:0006855C   641 0001:0006856C
+   642 0001:00068573   644 0001:00068579   646 0001:00068593   651 0001:00068599
+   652 0001:0006859F   654 0001:000685B9   655 0001:000685BD   657 0001:000685C2
+   661 0001:000685C4   662 0001:000685C9   665 0001:000685CC   666 0001:000685CF
+   667 0001:000685DA   668 0001:000685E1   669 0001:000685E8   672 0001:000685EC
+   673 0001:000685F2   674 0001:000685F9   676 0001:00068600   678 0001:00068639
+   681 0001:00068642   683 0001:0006865A   686 0001:00068660   687 0001:00068663
+   688 0001:0006866A   690 0001:0006868E   691 0001:00068695   694 0001:0006869C
+   696 0001:000686B7   697 0001:000686BE   704 0001:000686CA   706 0001:000686DB
+   708 0001:000686E6   710 0001:000686F7   713 0001:000686FE   714 0001:0006870D
+   715 0001:00068725   719 0001:00068728   720 0001:0006872F   721 0001:00068734
+   725 0001:00068738   726 0001:00068740   730 0001:00068744   731 0001:0006874E
+   735 0001:00068750   736 0001:00068758   739 0001:0006875C   741 0001:00068782
+   744 0001:00068784   745 0001:00068788   746 0001:00068790   747 0001:000687B1
+   752 0001:000687B8   753 0001:000687BD   755 0001:000687C7   757 0001:000687CD
+   758 0001:000687D8   759 0001:000687DB   760 0001:000687E5   763 0001:000687F8
+   766 0001:0006880A   770 0001:00068810   771 0001:00068816   776 0001:00068818
+   777 0001:0006881E   781 0001:00068820   782 0001:00068826   786 0001:00068828
+   787 0001:0006882E   790 0001:00068830   791 0001:00068833   792 0001:00068845
+   797 0001:0006884C   800 0001:00068850   801 0001:00068853   802 0001:0006885A
+   803 0001:00068861   804 0001:0006887C   807 0001:00068880   808 0001:00068883
+   809 0001:0006888C   810 0001:00068895   812 0001:0006889E   813 0001:000688AA
+   815 0001:000688B1   816 0001:000688BD   817 0001:000688C1   820 0001:000688C4
+   821 0001:000688C7   823 0001:000688CD   825 0001:000688FB   826 0001:000688FE
+   830 0001:00068900   831 0001:00068903   833 0001:00068909   835 0001:00068937
+   836 0001:0006893A   838 0001:0006896C   838 0001:00068973
+
+Line numbers for slider(slider.pas) segment .text
+
+   229 0001:00069318   230 0001:00069326   231 0001:0006932D   234 0001:00069334
+   235 0001:00069342   236 0001:0006934A   240 0001:00069350   241 0001:00069354
+   242 0001:00069356   246 0001:00069358   247 0001:0006935C   248 0001:0006935E
+   263 0001:00069360   264 0001:0006937A   265 0001:00069382   266 0001:00069389
+   267 0001:00069395   268 0001:000693AA   269 0001:000693BF   270 0001:000693CB
+   271 0001:000693D1   272 0001:000693D7   274 0001:000693E3   275 0001:000693E9
+   276 0001:000693EF   277 0001:000693FB   278 0001:00069407   279 0001:00069413
+   281 0001:00069421   282 0001:0006942D   283 0001:00069439   284 0001:0006943F
+   288 0001:00069445   289 0001:0006944E   290 0001:00069457   291 0001:0006945F
+   295 0001:00069468   296 0001:0006947E   297 0001:00069494   298 0001:000694B5
+   300 0001:000694C6   301 0001:000694D6   302 0001:000694E6   303 0001:000694F3
+   305 0001:00069503   308 0001:00069510   311 0001:0006952F   314 0001:0006953C
+   318 0001:0006955F   320 0001:00069569   323 0001:0006958B   326 0001:000695AB
+   330 0001:000695D2   333 0001:000695F5   338 0001:0006961D   341 0001:0006964D
+   344 0001:0006966C   345 0001:0006967F   346 0001:00069692   347 0001:000696A2
+   349 0001:000696B5   350 0001:000696BB   351 0001:000696C4   352 0001:000696CD
+   353 0001:000696D6   354 0001:000696DC   361 0001:000696E8   362 0001:0006970D
+   363 0001:0006971C   364 0001:0006972A   365 0001:00069748   366 0001:00069754
+   367 0001:00069778   368 0001:0006978A   369 0001:0006979C   371 0001:000697DB
+   372 0001:000697FC   375 0001:00069824   376 0001:00069836   377 0001:00069848
+   379 0001:00069865   380 0001:0006986D   382 0001:00069889   388 0001:000698CA
+   390 0001:000698DA   394 0001:000698E4   395 0001:000698F8   397 0001:0006990F
+   401 0001:00069918   402 0001:00069927   404 0001:00069953   407 0001:0006995C
+   408 0001:0006996E   409 0001:00069977   410 0001:0006997F   411 0001:00069991
+   412 0001:0006999B   413 0001:000699A2   414 0001:000699C0   417 0001:000699C8
+   418 0001:000699D3   419 0001:000699DE   420 0001:000699F5   425 0001:000699F8
+   426 0001:000699FE   427 0001:00069A25   428 0001:00069A2E   429 0001:00069A37
+   431 0001:00069A4E   433 0001:00069A64   434 0001:00069A82   437 0001:00069A88
+   438 0001:00069A8C   439 0001:00069A96   440 0001:00069AC7   443 0001:00069ACC
+   444 0001:00069ACF   445 0001:00069ADA   446 0001:00069AE1   458 0001:00069AE4
+   459 0001:00069AEC   460 0001:00069AF2   462 0001:00069AF7   466 0001:00069AF8
+   467 0001:00069B00   468 0001:00069B06   470 0001:00069B0B   475 0001:00069B0C
+   476 0001:00069B1E   477 0001:00069B27   478 0001:00069B2F   479 0001:00069B3E
+   480 0001:00069B4A   481 0001:00069B56   482 0001:00069B5D   483 0001:00069B68
+   484 0001:00069B72   485 0001:00069B7A   486 0001:00069B84   487 0001:00069B8E
+   488 0001:00069B97   489 0001:00069B9E   490 0001:00069BC5   495 0001:00069BD4
+   496 0001:00069BE0   497 0001:00069BEB   498 0001:00069BFF   499 0001:00069C16
+   504 0001:00069C1C   505 0001:00069C22   506 0001:00069C31   507 0001:00069C54
+   508 0001:00069C6C   509 0001:00069C75   510 0001:00069C83   512 0001:00069C90
+   513 0001:00069C99   514 0001:00069CB3   516 0001:00069CCA   527 0001:00069CD0
+   528 0001:00069CE1   529 0001:00069CEA   531 0001:00069CEC   532 0001:00069CED
+   533 0001:00069D07   534 0001:00069D0C   535 0001:00069D16   536 0001:00069D18
+   537 0001:00069D21   539 0001:00069D2C   540 0001:00069D32   541 0001:00069D48
+   542 0001:00069D53   543 0001:00069D5C   544 0001:00069D6E   545 0001:00069D74
+   546 0001:00069D7A   549 0001:00069D84   550 0001:00069D8A   551 0001:00069D9C
+   552 0001:00069DA4   554 0001:00069DAA   555 0001:00069DC0   538 0001:00069DC7
+   557 0001:00069DD3   562 0001:00069DDC   563 0001:00069DE0   564 0001:00069DF2
+   566 0001:00069E08   567 0001:00069E11   568 0001:00069E1C   569 0001:00069E25
+   570 0001:00069E39   571 0001:00069E4D   573 0001:00069E61   574 0001:00069E74
+   575 0001:00069E7B   583 0001:00069E80   584 0001:00069E8B   585 0001:00069E9A
+   586 0001:00069EA8   587 0001:00069EBB   588 0001:00069EC2   589 0001:00069EC6
+   590 0001:00069ECC   591 0001:00069ED2   592 0001:00069EDC   593 0001:00069EF5
+   594 0001:00069F09   595 0001:00069F25   598 0001:00069F39   599 0001:00069F52
+   600 0001:00069F60   601 0001:00069F74   602 0001:00069F90   604 0001:00069FA2
+   605 0001:00069FAC   606 0001:00069FB5   607 0001:00069FC7   608 0001:00069FCB
+   609 0001:00069FCD   612 0001:00069FDB   613 0001:00069FEB   614 0001:00069FFB
+   616 0001:0006A001   617 0001:0006A00A   618 0001:0006A027   619 0001:0006A044
+   621 0001:0006A04C   622 0001:0006A062   623 0001:0006A068   624 0001:0006A071
+   626 0001:0006A091   627 0001:0006A0B1   628 0001:0006A0D6   606 0001:0006A0D7
+   629 0001:0006A0E0   631 0001:0006A0FB   633 0001:0006A10B   638 0001:0006A114
+   639 0001:0006A11D   640 0001:0006A123   641 0001:0006A12A   642 0001:0006A137
+   643 0001:0006A151   644 0001:0006A171   645 0001:0006A1B0   648 0001:0006A1FA
+   650 0001:0006A23A   651 0001:0006A25E   655 0001:0006A2AC   656 0001:0006A2C6
+   657 0001:0006A2E6   658 0001:0006A327   661 0001:0006A36F   663 0001:0006A3AF
+   664 0001:0006A3D3   667 0001:0006A418   668 0001:0006A421   671 0001:0006A42C
+   672 0001:0006A42F   673 0001:0006A436   674 0001:0006A43D   679 0001:0006A440
+   680 0001:0006A444   681 0001:0006A44B   682 0001:0006A44D   681 0001:0006A470
+   683 0001:0006A475   686 0001:0006A478   687 0001:0006A479   688 0001:0006A493
+   694 0001:0006A498   695 0001:0006A49C   696 0001:0006A4A9   697 0001:0006A4C4
+   698 0001:0006A4D9   701 0001:0006A4E0   702 0001:0006A4ED   703 0001:0006A50A
+   705 0001:0006A532   709 0001:0006A54C   710 0001:0006A55C   714 0001:0006A560
+   715 0001:0006A570   719 0001:0006A574   720 0001:0006A586   724 0001:0006A588
+   725 0001:0006A58F   728 0001:0006A590   729 0001:0006A596   730 0001:0006A59A
+   731 0001:0006A5B7   732 0001:0006A5D8   735 0001:0006A5EA   736 0001:0006A5F8
+   738 0001:0006A608   739 0001:0006A611   742 0001:0006A629   744 0001:0006A640
+   745 0001:0006A64D   750 0001:0006A650   751 0001:0006A656   752 0001:0006A65F
+   753 0001:0006A66C   754 0001:0006A677   755 0001:0006A67F   756 0001:0006A687
+   757 0001:0006A68D   759 0001:0006A694   763 0001:0006A698   764 0001:0006A6A4
+   768 0001:0006A6A8   769 0001:0006A6B3   774 0001:0006A6B4   775 0001:0006A6B7
+   776 0001:0006A6BF   777 0001:0006A6C5   778 0001:0006A6CD   779 0001:0006A6D2
+   780 0001:0006A6E4   782 0001:0006A6EB   785 0001:0006A6F0   786 0001:0006A6F7
+   787 0001:0006A702   788 0001:0006A70B   790 0001:0006A712   794 0001:0006A718
+   795 0001:0006A720   796 0001:0006A730   797 0001:0006A736   800 0001:0006A744
+   804 0001:0006A748   805 0001:0006A750   806 0001:0006A760   807 0001:0006A766
+   810 0001:0006A774   813 0001:0006A778   814 0001:0006A77B   815 0001:0006A787
+   816 0001:0006A78D   817 0001:0006A79A   819 0001:0006A7A1   822 0001:0006A7A4
+   823 0001:0006A7AD   824 0001:0006A7CA   825 0001:0006A7FA   826 0001:0006A803
+   827 0001:0006A812   828 0001:0006A81A   831 0001:0006A820   832 0001:0006A829
+   834 0001:0006A85E   835 0001:0006A87D   847 0001:0006A884   848 0001:0006A88C
+   849 0001:0006A892   850 0001:0006A899   851 0001:0006A8A5   852 0001:0006A8AC
+   853 0001:0006A8AE   854 0001:0006A8B7   855 0001:0006A8CB   856 0001:0006A8E3
+   857 0001:0006A8F0   858 0001:0006A8F9   859 0001:0006A90A   861 0001:0006A919
+   864 0001:0006A920   865 0001:0006A923   866 0001:0006A92C   867 0001:0006A937
+   870 0001:0006A942   871 0001:0006A94D   873 0001:0006A956   878 0001:0006A958
+   879 0001:0006A95F   880 0001:0006A96B   881 0001:0006A977   882 0001:0006A980
+   883 0001:0006A986   884 0001:0006A998   885 0001:0006A9B4   888 0001:0006A9B8
+   889 0001:0006A9BB   890 0001:0006A9BF   891 0001:0006A9D1   892 0001:0006A9E0
+   893 0001:0006A9FF   894 0001:0006AA1E   897 0001:0006AA2B   900 0001:0006AA30
+   901 0001:0006AA35   902 0001:0006AA37   903 0001:0006AA41   904 0001:0006AA52
+   906 0001:0006AA5D   907 0001:0006AA62   908 0001:0006AA73   910 0001:0006AA7E
+   914 0001:0006AA84   915 0001:0006AA89   920 0001:0006AA8C   921 0001:0006AA92
+   922 0001:0006AA98   923 0001:0006AAA0   924 0001:0006AAA6   926 0001:0006AAB6
+   927 0001:0006AABF   931 0001:0006AAC4   932 0001:0006AACB   935 0001:0006AACC
+   936 0001:0006AACF   937 0001:0006AAD6   938 0001:0006AAE3   941 0001:0006AAE8
+   942 0001:0006AAEB   943 0001:0006AAF4   944 0001:0006AAFD   945 0001:0006AB0C
+   947 0001:0006AB13   948 0001:0006AB1A   950 0001:0006AB23   955 0001:0006AB28
+   956 0001:0006AB2B   957 0001:0006AB3E   958 0001:0006AB46   959 0001:0006AB4F
+   960 0001:0006AB58   961 0001:0006AB6E   964 0001:0006AB75   968 0001:0006AB78
+   969 0001:0006AB8F   970 0001:0006AB9E   971 0001:0006ABAA   972 0001:0006ABB4
+   973 0001:0006ABBD   974 0001:0006ABC4   975 0001:0006ABE2   976 0001:0006ABF3
+   978 0001:0006ABFA   981 0001:0006AC04   982 0001:0006AC17   983 0001:0006AC3E
+   984 0001:0006AC4B   988 0001:0006AC54   989 0001:0006AC61   990 0001:0006AC68
+   991 0001:0006AC7C   996 0001:0006AC84   997 0001:0006AC8F   998 0001:0006AC91
+   999 0001:0006AC9B  1000 0001:0006ACA5  1001 0001:0006ACAD  1002 0001:0006ACB6
+  1003 0001:0006ACC0  1006 0001:0006ACCA  1007 0001:0006ACD4  1010 0001:0006ACDC
+  1011 0001:0006ACE0  1012 0001:0006ACE5  1014 0001:0006ACEE  1015 0001:0006ACFA
+  1018 0001:0006AD04  1019 0001:0006AD0D  1020 0001:0006AD17  1021 0001:0006AD1B
+  1022 0001:0006AD2F  1023 0001:0006AD38  1024 0001:0006AD3F  1026 0001:0006AD4C
+  1032 0001:0006AD54  1033 0001:0006AD5D  1034 0001:0006AD89  1035 0001:0006AD95
+  1036 0001:0006ADA3  1037 0001:0006ADA6  1038 0001:0006ADAC  1040 0001:0006ADB5
+  1043 0001:0006ADBC  1044 0001:0006ADC2  1045 0001:0006ADC9  1046 0001:0006ADD6
+  1047 0001:0006ADEE  1050 0001:0006AE24  1051 0001:0006AE2D  1052 0001:0006AE50
+
+Line numbers for RichEdit(RichEdit.pas) segment .text
+
+  1206 0001:0006AE8C  1206 0001:0006AE93
+
+Line numbers for ToolWin(ToolWin.pas) segment .text
+
+   399 0001:0006AEC4   399 0001:0006AECB
+
+Line numbers for ComStrs(ComStrs.pas) segment .text
+
+    61 0001:0006AEFC    61 0001:0006AF03
+
+Line numbers for Buttons(Buttons.pas) segment .text
+
+  1657 0001:0006AF04  1658 0001:0006AF08  1659 0001:0006AF0C  1658 0001:0006AF20
+  1660 0001:0006AF26  1665 0001:0006AFA8  1666 0001:0006AFDB  1662 0001:0006AFE0
+  1663 0001:0006AFF3  1664 0001:0006B004
+
+Line numbers for ExtDlgs(ExtDlgs.pas) segment .text
+
+   282 0001:0006B038   282 0001:0006B03F
+
+Line numbers for IniFiles(IniFiles.pas) segment .text
+
+   906 0001:0006B0A0   906 0001:0006B0A7
+
+Line numbers for Registry(Registry.pas) segment .text
+
+  1475 0001:0006B108  1475 0001:0006B10F
+
+Line numbers for Mapi(Mapi.pas) segment .text
+
+   595 0001:0006B124   596 0001:0006B170   593 0001:0006B174   594 0001:0006B17B
+
+Line numbers for ExtActns(ExtActns.pas) segment .text
+
+  1281 0001:0006B17C  1282 0001:0006B1A7  1283 0001:0006B1C7  1279 0001:0006B1CC
+  1280 0001:0006B1D6
+
+Line numbers for ListActns(ListActns.pas) segment .text
+
+   698 0001:0006B208   698 0001:0006B20F
+
+Line numbers for ComCtrls(ComCtrls.pas) segment .text
+
+  4000 0001:0006B8D4  4001 0001:0006B8DD  4002 0001:0006B8E4  4003 0001:0006B8EA
+  4004 0001:0006B8FB  4005 0001:0006B909 10165 0001:0006B910 10166 0001:0006B916
+ 10167 0001:0006B947 10170 0001:0006B94C 10171 0001:0006B967 10172 0001:0006B97A
+ 10173 0001:0006B987 10174 0001:0006B994 10175 0001:0006B9A5 10176 0001:0006B9B0
+ 10177 0001:0006B9BD 10178 0001:0006B9CA 10179 0001:0006B9EF 10182 0001:0006B9F4
+ 10183 0001:0006BA00 10184 0001:0006BA11 10185 0001:0006BA1C 10188 0001:0006BA2C
+ 10189 0001:0006BA3F 10191 0001:0006BA52 10194 0001:0006BA6C 10195 0001:0006BA73
+ 10196 0001:0006BA7B 10197 0001:0006BAB0 10198 0001:0006BADF 10199 0001:0006BAFE
+ 10200 0001:0006BB0F 10203 0001:0006BB14 10204 0001:0006BB1B 10205 0001:0006BB2C
+ 10206 0001:0006BB34 10209 0001:0006BB38 10210 0001:0006BB41 10211 0001:0006BB59
+ 10213 0001:0006BB75 10214 0001:0006BB84 10217 0001:0006BB88 10218 0001:0006BB91
+ 10219 0001:0006BBA9 10221 0001:0006BBC5 10222 0001:0006BBD4 10225 0001:0006BBD8
+ 10226 0001:0006BBE1 10228 0001:0006BBED 10229 0001:0006BC15 10231 0001:0006BC31
+ 10232 0001:0006BC40 10235 0001:0006BC44 10236 0001:0006BC6D 10237 0001:0006BC75
+ 10238 0001:0006BCBF 10239 0001:0006BCE9 10240 0001:0006BCEE 10242 0001:0006BD0E
+ 10244 0001:0006BD1A 10245 0001:0006BD43 10246 0001:0006BD66 10247 0001:0006BD74
+ 10249 0001:0006BD8D 10250 0001:0006BD99 10252 0001:0006BDC5 10255 0001:0006BDCC
+ 10256 0001:0006BDD8 10257 0001:0006BDEC 10260 0001:0006BDF0 10261 0001:0006BDFC
+ 10262 0001:0006BE10 10265 0001:0006BE14 10266 0001:0006BE20 10267 0001:0006BE3B
+ 10268 0001:0006BE40 10269 0001:0006BE67 10270 0001:0006BE73 10273 0001:0006BE78
+ 10274 0001:0006BE84 10276 0001:0006BE92 10277 0001:0006BE9E 10278 0001:0006BEAA
+ 10280 0001:0006BEC9 10295 0001:0006BED0 10296 0001:0006BEDC 10298 0001:0006BEEA
+ 10299 0001:0006BEF6 10301 0001:0006BEFE 10304 0001:0006BF04 10305 0001:0006BF10
+ 10307 0001:0006BF1E 10308 0001:0006BF2A 10310 0001:0006BF32 10807 0001:0006BF38
+ 10808 0001:0006BF48 10809 0001:0006BF5C 10812 0001:0006BF64 10813 0001:0006BF74
+ 10814 0001:0006BF88 22436 0001:0006BF90 22437 0001:0006BFBD 22438 0001:0006C006
+ 22433 0001:0006C008 22435 0001:0006C012
 
 Line numbers for BassNetRadioMainForm(BassNetRadioMainForm.pas) segment .text
 
-    58 0001:0006C370    59 0001:0006C373    61 0001:0006C382    64 0001:0006C39A
-    65 0001:0006C3AA    66 0001:0006C3BE    67 0001:0006C3CE    68 0001:0006C3E5
-    71 0001:0006C400    72 0001:0006C416    73 0001:0006C436    75 0001:0006C450
-    77 0001:0006C485    80 0001:0006C4AC    81 0001:0006C4C2    82 0001:0006C4DE
-    83 0001:0006C506    86 0001:0006C50C    87 0001:0006C52A    88 0001:0006C55D
-    89 0001:0006C58E    90 0001:0006C5BF    91 0001:0006C610    94 0001:0006C664
-    95 0001:0006C67A    96 0001:0006C696    97 0001:0006C6BE   101 0001:0006C6C4
-   102 0001:0006C6D1   106 0001:0006C6D4   107 0001:0006C6E9   110 0001:0006C6EC
-   111 0001:0006C702   112 0001:0006C71E   113 0001:0006C746   116 0001:0006C74C
-   117 0001:0006C762   118 0001:0006C77E   119 0001:0006C7A6   123 0001:0006C7AC
-   124 0001:0006C7C3   128 0001:0006C7C4   129 0001:0006C7DB   132 0001:0006C7DC
-   133 0001:0006C7E2   134 0001:0006C7F0   135 0001:0006C7FF   139 0001:0006C804
-   140 0001:0006C81E   141 0001:0006C82F   142 0001:0006C840   143 0001:0006C851
-   145 0001:0006C862   147 0001:0006C86F   151 0001:0006C8B8   152 0001:0006C8C2
-   154 0001:0006C904   154 0001:0006C90B
+    60 0001:0006C420    61 0001:0006C423    63 0001:0006C432    66 0001:0006C44A
+    67 0001:0006C45A    68 0001:0006C46E    69 0001:0006C47E    70 0001:0006C495
+    73 0001:0006C4B0    74 0001:0006C4C6    75 0001:0006C4E6    77 0001:0006C500
+    79 0001:0006C535    82 0001:0006C55C    83 0001:0006C572    84 0001:0006C58E
+    85 0001:0006C5B6    88 0001:0006C5BC    89 0001:0006C5DA    90 0001:0006C60D
+    91 0001:0006C63E    92 0001:0006C66F    93 0001:0006C6C0    96 0001:0006C714
+    97 0001:0006C72A    98 0001:0006C746    99 0001:0006C76E   103 0001:0006C774
+   104 0001:0006C781   108 0001:0006C784   109 0001:0006C799   112 0001:0006C79C
+   113 0001:0006C7B2   114 0001:0006C7CE   115 0001:0006C7F6   118 0001:0006C7FC
+   119 0001:0006C812   120 0001:0006C82E   121 0001:0006C856   125 0001:0006C85C
+   126 0001:0006C873   130 0001:0006C874   131 0001:0006C88B   134 0001:0006C88C
+   135 0001:0006C8AF   136 0001:0006C8BD   137 0001:0006C8CB   139 0001:0006C920
+   142 0001:0006C93C   143 0001:0006C958   144 0001:0006C982   145 0001:0006C994
+   146 0001:0006C9A6   147 0001:0006C9B8   148 0001:0006C9CA   150 0001:0006C9DC
+   153 0001:0006C9EC   155 0001:0006CA51   159 0001:0006CAF4   160 0001:0006CAFE
+   162 0001:0006CB40   162 0001:0006CB47
 
 Line numbers for BassNetRadio(C:\Develop\PacksPL\Source\PLBass\Demo\BassNetRadio.dpr) segment .text
 
-    10 0001:0006CB14    11 0001:0006CB24    12 0001:0006CB30    13 0001:0006CB48
-    14 0001:0006CB54
+    10 0001:0006CD50    11 0001:0006CD60    12 0001:0006CD6C    13 0001:0006CD84
+    14 0001:0006CD90
 
 Bound resource files
 
 c:\program files (x86)\borland\delphi6\lib\CONTROLS.RES
+c:\develop\packspl\libd6\slider.res
 c:\program files (x86)\borland\delphi6\lib\BUTTONS.RES
 c:\program files (x86)\borland\delphi6\lib\EXTDLGS.RES
-c:\develop\packspl\libd6\slider.res
 BassNetRadioMainForm.dfm
 BassNetRadio.res
 BassNetRadio.drf
 
 
-Program entry point at 0001:0006CB14
+Program entry point at 0001:0006CD50
