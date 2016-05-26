@@ -29,7 +29,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   MMDesign, MMMixer, MMObj, MMDevice, StdCtrls, MMMixCtl, MMWheel, MMMeter,
-  MMConect, MMDSPObj, MMWavIn, MMHook;
+  MMConect, MMDSPObj, MMWavIn, MMHook, animation;
 
 type
   TForm1 = class(TForm)
@@ -47,7 +47,12 @@ type
     MMConnector1: TMMConnector;
     procedure Button1Click(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure FormCreate(Sender: TObject);
   private
+    FAnimation: TAnimation;
+    Fade: TAnimationFloat;
+    FFadein: Boolean;
+    procedure onFade(Sender: TObject; AValue: Single);
   public
   end;
 
@@ -60,12 +65,40 @@ implementation
 
 procedure TForm1.Button1Click(Sender: TObject);
 begin
-    MMWaveIn1.Start;
+//    MMWaveIn1.Start;
+  //Fade.Stop;
+  FFadein := not FFadein;
+  Fade.Value:= MMMixerWheel1.Value;
+  Fade.Inverse := not Fade.Inverse;
+//  if FFadein then
+//  begin
+//    Fade.StartValue:= MMMixerWheel1.Value;
+//    Fade.StopValue:= 75000;
+//    Fade.Inverse := false;
+//  end else
+//  begin
+//    Fade.StartValue:= MMMixerWheel1.Value;
+//    Fade.StopValue:=0;
+//    Fade.Inverse := true;
+//  end;
+  Fade.Start;
 end;
 
 procedure TForm1.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
     MMWaveIn1.Close;
+end;
+
+procedure TForm1.FormCreate(Sender: TObject);
+begin
+  FAnimation:= TAnimation.Create(self);
+  Fade:= FAnimation.AnimateFloat(0, 6928, 3); //, 0, atIn, Exponential);
+  Fade.OnFloat := OnFade;
+end;
+
+procedure TForm1.onFade(Sender: TObject; AValue: Single);
+begin
+  MMMixerWheel1.Value := Trunc(AValue);
 end;
 
 end.

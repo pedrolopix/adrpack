@@ -26,7 +26,8 @@ program MMdemo32;
 
 uses
   Forms,
-  fmMain in 'fmMain.pas' {Form1};
+  fmMain in 'fmMain.pas' {Form1},
+  animation in 'animation.pas';
 
 {$R *.RES}
 

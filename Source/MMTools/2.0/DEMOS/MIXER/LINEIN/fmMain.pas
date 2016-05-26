@@ -30,7 +30,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, MMMixer, MMObj, MMDesign, MPlayer, StdCtrls, MMSpin, ExtCtrls,
   MMPanel, MMMeter, MMSlider, MMMixCtl, MMDIBCv, MMLevel, Buttons, MMDevice,
-  MMHook, MMCCon, MMUtils;
+  MMHook, MMCCon, MMUtils, Animation;
 
 type
   TForm1 = class(TForm)
@@ -46,10 +46,19 @@ type
     MMMixerLabelConnector4: TMMMixerLabelConnector;
     Button1: TButton;
     Button2: TButton;
+    MMDeviceComboBox1: TMMDeviceComboBox;
+    Timer1: TTimer;
+    TrackBar1: TTrackBar;
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
   private
-    { Private declarations }
+    FAnimate: TAnimation;
+    FFadein: TAnimationFloat;
+    FTrackBar: TAnimationFloat;
+    procedure OnFadeIn(Sender: TObject; value: single);
+    procedure OnTrackBar(Sender: TObject; value: single);
+    function FadeIn: TAnimationFloat;
   public
     { Public declarations }
   end;
@@ -63,20 +72,61 @@ implementation
 
 procedure TForm1.Button1Click(Sender: TObject);
 begin
+  Fadein.Value:= LineVolCtl.ControlInfo.Steps;
+  Fadein.Inverse := True;
+  Fadein.Start;
+//   if WriteOk(LineVolCtl,NoItem) then
+//   with LineVolCtl do
+//   begin
+//      SetChannelSigned(chBoth,NoItem,ControlInfo.MinValue);
+//   end;
+end;
+
+procedure TForm1.OnFadeIn(Sender: TObject; value: single);
+begin
    if WriteOk(LineVolCtl,NoItem) then
-   with LineVolCtl do
    begin
-      SetChannelSigned(chBoth,NoItem,ControlInfo.MinValue);
+      with LineVolCtl do
+      begin
+         SetChannelSigned(chBoth,NoItem,trunc(value));
+      end;
    end;
 end;
 
 procedure TForm1.Button2Click(Sender: TObject);
 begin
-   if WriteOk(LineVolCtl,NoItem) then
-   with LineVolCtl do
-   begin
-      SetChannelSigned(chBoth,NoItem,ControlInfo.MaxValue);
-   end;
+  Fadein.Value:= LineVolCtl.ControlInfo.Steps;
+  Fadein.Inverse := false;
+  Fadein.Start;
+//   if WriteOk(LineVolCtl,NoItem) then
+//   with LineVolCtl do
+//   begin
+//      SetChannelSigned(chBoth,NoItem,ControlInfo.MaxValue);
+//   end;
+end;
+
+procedure TForm1.OnTrackBar(Sender: TObject; value: single);
+begin
+  trackbar1.Position := trunc(Value);
+end;
+
+procedure TForm1.FormCreate(Sender: TObject);
+begin
+  FAnimate:= TAnimation.Create(self);
+  FTrackBar:= FAnimate.AnimateFloat(1, 100, 1, 3);
+  FTrackBar.Loop:= false;
+  FTrackBar.AutoReverse:= false;
+  FTrackBar.OnFloat := OnTrackBar;
+  //FTrackBar.start;
+end;
+
+function TForm1.FadeIn: TAnimationFloat;
+begin
+  if FFadein=nil then
+  begin
+    FFadein:= FAnimate.AnimateFloat(LineVolCtl.ControlInfo.Steps, LineVolCtl.ControlInfo.MaxValue);
+    FFadein.OnFloat := OnFadeIn;
+  end;
 end;
 
 end.

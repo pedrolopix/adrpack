@@ -1,0 +1,8 @@
+*.identcache
+*.drc
+*.exe
+*.local
+*.map
+*.~*
+
+
