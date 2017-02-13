@@ -13,7 +13,7 @@ implementation
 
 procedure Register;
 begin
-  RegisterComponents('lpsoft',[TPLBass, TPLBassStream]);
+  RegisterComponents('lpsoft',[TPLBass, TPLBassStream, TPLBassMixerRecord]);
 end;
 
 end.

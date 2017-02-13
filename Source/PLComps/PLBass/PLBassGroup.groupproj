@@ -1,0 +1,60 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{61546BB0-C579-404B-A2AA-D18AA5667E73}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="Demo\mixer\bassMixer.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Source\dclPLBassD21.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Source\PLBassD21.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="bassMixer">
+        <MSBuild Projects="Demo\mixer\bassMixer.dproj"/>
+    </Target>
+    <Target Name="bassMixer:Clean">
+        <MSBuild Projects="Demo\mixer\bassMixer.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="bassMixer:Make">
+        <MSBuild Projects="Demo\mixer\bassMixer.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="dclPLBassD21">
+        <MSBuild Projects="Source\dclPLBassD21.dproj"/>
+    </Target>
+    <Target Name="dclPLBassD21:Clean">
+        <MSBuild Projects="Source\dclPLBassD21.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="dclPLBassD21:Make">
+        <MSBuild Projects="Source\dclPLBassD21.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="PLBassD21">
+        <MSBuild Projects="Source\PLBassD21.dproj"/>
+    </Target>
+    <Target Name="PLBassD21:Clean">
+        <MSBuild Projects="Source\PLBassD21.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="PLBassD21:Make">
+        <MSBuild Projects="Source\PLBassD21.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="bassMixer;dclPLBassD21;PLBassD21"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="bassMixer:Clean;dclPLBassD21:Clean;PLBassD21:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="bassMixer:Make;dclPLBassD21:Make;PLBassD21:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

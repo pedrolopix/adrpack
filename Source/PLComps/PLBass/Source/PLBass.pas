@@ -4,7 +4,7 @@ interface
 
 uses
   Classes, bass, sysutils, controls, Windows,
-  Messages, ExtCtrls ;
+  Messages, ExtCtrls, Contnrs;
 
 const
   MaxVolume = 10000;
@@ -43,27 +43,138 @@ type
      Comment : string;
   end;
 
+  TBassDevice=class(TPersistent)
+  private
+    FDriver: String;
+    FName: String;
+    FDefault: Boolean;
+    FEnabled: Boolean;
+    Finitialized: boolean;
+    FDisplayPort: Boolean;
+    FHeadPhones: Boolean;
+    FLine: Boolean;
+    FHandSet: Boolean;
+    FMicrophone: Boolean;
+    FNetwork: Boolean;
+    FSpeakers: Boolean;
+    FHeadSet: Boolean;
+    FSpdif: Boolean;
+    FDigital: Boolean;
+    Fhdmi: Boolean;
+  public
+    constructor Create(AInfo: BASS_DEVICEINFO);
+    procedure Fill(AInfo: BASS_DEVICEINFO);
+    property Name: String read FName;
+    property Driver: String read FDriver;
+    property Enabled: Boolean read FEnabled;
+    property Default: Boolean read FDefault;
+    property Initialized: boolean read Finitialized;
+    property Digital: Boolean read FDigital;
+    property DisplayPort: Boolean read FDisplayPort;
+    property HandSet: Boolean read FHandSet;
+    property Hdmi: Boolean read Fhdmi;
+    property HeadPhones: Boolean read FHeadPhones;
+    property HeadSet: Boolean read FHeadSet;
+    property Line: Boolean read FLine;
+    property Microphone: Boolean read FMicrophone;
+    property Network: Boolean read FNetwork;
+    property Spdif: Boolean read FSpdif;
+    property Speakers: Boolean read FSpeakers;
+  end; 
+
+  TBassDevices=class(TObjectList)
+  private
+    function GetItem(Index: Integer): TBassDevice;
+    procedure SetItem(Index: Integer; const Value: TBassDevice);
+  public
+    property Items[Index: Integer]: TBassDevice read GetItem write SetItem; default;
+  end;
+
   TPLCustomBass=class(TComponent)
   private
+    FDevicesOut: TBassDevices;
+    FDevicesIn: TBassDevices;
+    FActiveDevice: Cardinal;
     function GetIsInitializated: Boolean;
     procedure SetIsInitializated(const Value: Boolean);
-
-  protected
-  public
-    procedure InitProxy(proxy: string);
+    procedure FillDevices;
     procedure Init;
-    function GetErrorCode: Integer;
-    procedure CheckInit;
-    property IsInitializated: Boolean read GetIsInitializated write SetIsInitializated;
+  public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure InitProxy(proxy: string);
+    procedure SelectRecordDevice(ADevice: Cardinal);
+    function GetErrorCode: Integer;
+    procedure CheckError; overload;
+    procedure CheckError(AResult: BOOL); overload;
+    procedure CheckInit;
+    property IsInitializated: Boolean read GetIsInitializated write SetIsInitializated;
+    function GetDeviceInCount: Integer;
+    function GetDeviceOutCount: Integer;
+    procedure GetDevicesIn(AList: TStrings);
+    procedure GetDevicesOut(AList: TStrings);
+    procedure GetInputs(ADevice: Cardinal; AList: TStrings);
   end;
-  
+
   TPLBass=class(TPLCustomBass);
 
-  TPLCustomBassPlayer=class(TComponent)
+  TPLCustomBassComponent=class(TComponent)
   private
     FPLBass: TPLBass;
+    procedure SetBass(const Value: TPLBass);
+    function GetBass: TPLBass;
+  protected
+    procedure CheckError(AResult: BOOL);
+    procedure Init; virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  published
+    property PLBass:TPLBass read GetBass write SetBass;
+  end;
+
+  TPLCustomDeviceComponent=class(TPLCustomBassComponent)
+  private
+    FDevice: integer;
+    procedure SetDevice(const Value: integer);
+  protected
+    procedure DeviceSelect; virtual;
+    procedure DeviceChanged; virtual;
+  published
+    property Device: integer read FDevice write SetDevice;
+  end;
+
+  TPLBassMixer=class(TPLCustomDeviceComponent)
+  private
+    FLine: integer;
+    FLineName: string;
+    FVolume: Integer;
+    FEnabled: boolean;
+    FMaxVolume: Integer;
+    procedure SetLine(const Value: integer);
+    procedure SetVolume(const Value: Integer);
+    procedure SetEnabled(const Value: boolean);
+    procedure ValueChanged;
+    procedure SetMaxVolume(const Value: Integer);
+    property Enabled: boolean read FEnabled write SetEnabled; // not implemented
+  protected
+    procedure LineChanged;
+    procedure DeviceChanged; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure FadeTo(AVolume, Duration: Integer);
+  published
+    property Line: integer read FLine write SetLine;
+    property LineName: string read FLineName;
+    property Volume: Integer read FVolume write SetVolume;
+    property MaxVolume: Integer read FMaxVolume write SetMaxVolume;
+  end;
+
+  TPLBassMixerRecord=class(TPLBassMixer)
+  protected
+    procedure DeviceSelect; override;
+  end;
+
+  TPLCustomBassPlayer=class(TPLCustomBassComponent)
+  private
     FChannel: Cardinal;
     FState: TState;
     FIsMute: Boolean;
@@ -84,17 +195,14 @@ type
     FOnLevel: TLevelEvent;
     FPlayStop: TDateTime;
     FonTimer: TNotifyEvent;
-    procedure SetBass(const Value: TPLBass);
-    function GetBass: TPLBass;
     procedure SetVolume(const Value: Cardinal);
     procedure TimerExecute(Sender:TObject);
     procedure ProcMessage(var Msg: TMessage);
     procedure SetVolumeAmp(const Value: Cardinal);
     procedure SetonTimer(const Value: TNotifyEvent);
   protected
-    procedure Init;
+    procedure Init; override;
     procedure InternalStop(ANotify: boolean); virtual;
-    procedure Notification(AComponent: TComponent; Operation: TOperation);  override;
     procedure Timer; virtual;
     procedure CheckQuiet;
     procedure DoQuited; virtual;
@@ -113,7 +221,6 @@ type
     property Channel: Cardinal read FChannel write FChannel;
     property State: TState read FState write FState;
   published
-    property PLBass:TPLBass read GetBass write SetBass;
     property IsMute: Boolean read FIsMute;
     property Volume: Cardinal read FVolume write SetVolume;
     property VolumeAmp: Cardinal read FVolumeAmp write SetVolumeAmp;
@@ -209,6 +316,21 @@ end;
 
 
 
+procedure TPLCustomBass.CheckError;
+var
+  error: Integer;
+begin
+  error:= GetErrorCode;
+  case error of
+    BASS_OK :; // no errros
+    BASS_ERROR_INIT : raise exception.CreateFmt('Not initializated',[]);
+    BASS_ERROR_ALREADY : raise exception.CreateFmt('already initializated',[]);
+  else
+    raise exception.CreateFmt('bass error %d',[error]);
+  end;
+
+end;
+
 procedure TPLCustomBass.CheckInit;
 begin
   if not FIsInitializated then
@@ -221,12 +343,17 @@ constructor TPLCustomBass.Create(AOwner: TComponent);
 begin
   IsInitializated:= False;
   inherited;
+  FDevicesOut:= TBassDevices.Create(true);
+  FDevicesIn:= TBassDevices.Create(true);
   FHandle:= (AOwner as TWinControl).Handle;
   Init;
+  FillDevices;
 end;
 
 destructor TPLCustomBass.Destroy;
 begin
+  FDevicesOut.Free;
+  FDevicesIn.Free;
   BASS_Free;
   inherited;
 end;
@@ -311,7 +438,7 @@ begin
   FUrl:=Url;
   OpenFlag:= 0;
   {$IFDEF UNICODE}
-    Channel := BASS_StreamCreateURL(ToPMultiByte(pWideChar(FUrl)), 0, OpenFlag, nil, nil);
+    Channel := BASS_StreamCreateURL((pWideChar(FUrl)), 0, OpenFlag, nil, nil);
   {$ELSE}
     Channel := BASS_StreamCreateURL(PChar(FUrl), 0, OpenFlag, nil, nil);
   {$ENDIF}
@@ -407,22 +534,6 @@ begin
   end;
 end;
 
-procedure TPLCustomBassPlayer.SetBass(const Value: TPLBass);
-begin
-  FPLBass := Value;
-  Init;
-end;
-
-procedure TPLCustomBassPlayer.Notification(AComponent: TComponent;
-  Operation: TOperation);
-begin
-  inherited;
-  if Operation=opRemove then
-  begin
-    if AComponent=FPLBass then FPLBass:=nil;
-  end;
-end;
-
 procedure TPLCustomBassPlayer.Stop(FadeInOutMS: DWORD; ANotify: boolean);
 begin
   if (FState=sStopped) then exit;
@@ -459,12 +570,6 @@ begin
   FRetryAfterMs:= 1000;
   FRetryQuitMs := 1000*60*3; // 3 minutos
   FState := sStopped;
-end;
-
-function TPLCustomBassPlayer.GetBass: TPLBass;
-begin
-//  CheckBass;
-  Result:= FPLBass;
 end;
 
 procedure TPLCustomBassPlayer.Play;
@@ -584,7 +689,6 @@ end;
 
 procedure TPLCustomBassPlayer.SetVolume(const Value: Cardinal);
 begin
-
   if Value > MaxVolume then
      FVolume := MaxVolume
   else
@@ -735,6 +839,7 @@ end;
 
 procedure TPLCustomBassPlayer.Init;
 begin
+  inherited;
   Volume:=  FVolume;
 end;
 
@@ -766,6 +871,18 @@ begin
       FOnLevel(self, 0, 0);
     end;
   end;
+end;
+
+procedure TPLCustomBass.SelectRecordDevice(ADevice: Cardinal);
+begin
+  if FActiveDevice=ADevice then exit;
+  if not FDevicesIn[ADevice].Initialized then
+  begin
+    CheckError(BASS_RecordInit(ADevice));
+    FDevicesIn[ADevice].FInitialized:= true;
+  end;
+  CheckError(BASS_RecordSetDevice(ADevice));
+  FActiveDevice:=ADevice;
 end;
 
 procedure TPLCustomBass.SetIsInitializated(const Value: Boolean);
@@ -836,6 +953,264 @@ begin
     result:=  FRetryQuitMs- trunc(SpanMiliseconds(now, FPlayBegin));
   end else
     result:=-1;
+end;
+
+procedure TPLCustomBassComponent.SetBass(const Value: TPLBass);
+begin
+  FPLBass := Value;
+  init;
+end;
+
+procedure TPLCustomBassComponent.Notification(AComponent: TComponent;
+  Operation: TOperation);
+begin
+  inherited;
+  if Operation=opRemove then
+  begin
+    if AComponent=FPLBass then FPLBass:=nil;
+  end;
+end;
+
+function TPLCustomBassComponent.GetBass: TPLBass;
+begin
+//  CheckBass;
+  Result:= FPLBass;
+end;
+
+
+procedure TPLCustomBassComponent.Init;
+begin
+
+end;
+
+function TPLCustomBass.GetDeviceInCount: Integer;
+begin
+  result:= FDevicesIn.Count;
+end;
+
+function TPLCustomBass.GetDeviceOutCount: Integer;
+begin
+  result:= FDevicesOut.Count;
+end;
+
+procedure TPLCustomBass.GetDevicesIn(AList: TStrings);
+var
+  i: Integer;
+begin
+  AList.Clear;
+  for i:=0 to FDevicesIn.count-1 do
+  begin
+    AList.AddObject(FDevicesIn[i].Name, FDevicesIn[i]);
+  end;
+end;
+
+procedure TPLCustomBass.GetDevicesOut(AList: TStrings);
+var
+  i: Integer;
+begin
+  AList.Clear;
+  for i:=0 to FDevicesOut.count-1 do
+  begin
+    AList.AddObject(FDevicesOut[i].Name, FDevicesOut[i]);
+  end;
+end;
+
+procedure TPLCustomBass.GetInputs(ADevice: Cardinal; AList: TStrings);
+var
+  i: Integer;
+  name: String;
+begin
+  AList.Clear;
+  SelectRecordDevice(ADevice);
+  i:= -1;
+  name:= BASS_RecordGetInputName(i);
+  while name<>'' do
+  begin
+    AList.add(name);
+    inc(i);
+    name:= BASS_RecordGetInputName(i); 
+  end;
+end;
+
+procedure TPLCustomBass.FillDevices;
+var
+  ret: BOOL;
+  info: BASS_DEVICEINFO;
+  i: cardinal;
+begin
+  inherited;
+  FDevicesIn.Clear;
+  FDevicesOut.Clear;
+  i:= 0;
+  ret:= BASS_GetDeviceInfo(i, info);
+  while ret do
+  begin
+    FDevicesOut.Add(TBassDevice.Create(info));
+    i:= i +1;
+    ret:= BASS_GetDeviceInfo(i, info);
+  end;
+  i:=0;
+  ret:= BASS_RecordGetDeviceInfo(i, info);
+  while ret do
+  begin
+    FDevicesIn.Add(TBassDevice.Create(info));
+    i:= i +1;
+    ret:= BASS_RecordGetDeviceInfo(i, info);
+  end;
+end;
+
+procedure TPLCustomBass.CheckError(AResult: BOOL);
+begin
+  if not AResult then
+  begin
+    CheckError;
+  end;
+end;
+
+{ TBassDevice }
+
+constructor TBassDevice.Create(AInfo: BASS_DEVICEINFO);
+begin
+  fill(Ainfo);
+end;
+
+procedure TBassDevice.Fill(AInfo: BASS_DEVICEINFO);
+begin
+  FName:= AInfo.name;
+  FDriver := AInfo.driver;
+  FDefault:= (Ainfo.flags and BASS_DEVICE_DEFAULT) = BASS_DEVICE_DEFAULT;
+  FEnabled:= (Ainfo.flags and BASS_DEVICE_ENABLED) = BASS_DEVICE_ENABLED;
+
+  //Finitialized:= (Ainfo.flags and BASS_DEVICE_INIT) = BASS_DEVICE_INIT;
+  FDisplayPort:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_DISPLAYPORT ;
+  FHeadPhones:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_HEADPHONES;
+  FLine:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK ) = BASS_DEVICE_TYPE_LINE;
+  FHandSet:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_HANDSET;
+  FMicrophone:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_MICROPHONE;
+  FNetwork:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_NETWORK;
+  FSpeakers:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_SPEAKERS;
+  FHeadSet:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_HEADSET;
+  FSpdif:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_SPDIF;
+  FDigital:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK ) = BASS_DEVICE_TYPE_DIGITAL;
+  Fhdmi:= (Ainfo.flags and BASS_DEVICE_TYPE_MASK) = BASS_DEVICE_TYPE_HDMI;
+end;
+
+{ TPLCustomDeviceComponent }
+
+procedure TPLCustomDeviceComponent.DeviceChanged;
+begin
+
+end;
+
+procedure TPLCustomDeviceComponent.DeviceSelect;
+begin
+
+end;
+
+procedure TPLCustomDeviceComponent.SetDevice(const Value: integer);
+begin
+  if FDevice<>Value then
+  begin
+    FDevice := Value;
+    DeviceSelect;
+    DeviceChanged;
+  end;
+end;
+
+{ TPLBassMixerRecord }
+
+procedure TPLBassMixerRecord.DeviceSelect;
+begin
+  inherited;
+  if csReading in ComponentState then exit;
+  PLBass.SelectRecordDevice(Device);
+end;
+
+procedure TPLCustomBassComponent.CheckError(AResult: BOOL);
+begin
+  PLBass.CheckError(AResult);
+end;
+
+{ TBassDevices }
+
+function TBassDevices.GetItem(Index: Integer): TBassDevice;
+begin
+  result:= TBassDevice(inherited GetItem(index));
+end;
+
+procedure TBassDevices.SetItem(Index: Integer; const Value: TBassDevice);
+begin
+  inherited SetItem(Index, value);
+end;
+
+{ TPLBassMixer }
+
+constructor TPLBassMixer.Create(AOwner: TComponent);
+begin
+  inherited;
+  FMaxVolume:= 1000;
+end;
+
+procedure TPLBassMixer.DeviceChanged;
+begin
+  inherited;
+  LineChanged;
+end;
+
+procedure TPLBassMixer.FadeTo(AVolume, Duration: Integer);
+begin
+
+end;
+
+procedure TPLBassMixer.LineChanged;
+var
+  flag: DWORD;
+  v: Single;
+begin
+  if csReading in ComponentState then exit;
+  DeviceSelect;
+  FLineName  := BASS_RecordGetInputName(FLine);
+  if FLineName<>'' then
+  begin
+    flag:= BASS_RecordGetInput(FLine, v);
+    FVolume := trunc(v * FMaxVolume);
+  end;
+end;
+
+procedure TPLBassMixer.SetEnabled(const Value: boolean);
+begin
+  FEnabled := Value;
+  ValueChanged;
+end;
+
+procedure TPLBassMixer.SetLine(const Value: integer);
+begin
+  if FLine<>Value then
+  begin
+    FLine:= Value;
+    LineChanged;
+  end;
+end;
+
+procedure TPLBassMixer.SetMaxVolume(const Value: Integer);
+begin
+  if Value=0 then exit;
+  FMaxVolume := Value;
+end;
+
+procedure TPLBassMixer.ValueChanged;
+var
+  v: Single;
+begin
+  DeviceSelect;
+  v:= FVolume / FMaxVolume;
+  BASS_RecordSetInput(FLine, 0, v);
+end;
+
+procedure TPLBassMixer.SetVolume(const Value: Integer);
+begin
+  FVolume := Value;
+  ValueChanged;
 end;
 
 end.
