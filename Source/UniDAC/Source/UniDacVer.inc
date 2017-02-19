@@ -1,0 +1,12 @@
+{$I DacVer.inc}
+
+//////////////////////////////////////////////////
+//  Universal Data Access Components
+//  Copyright © 1998-2016 Devart. All right reserved.
+//////////////////////////////////////////////////
+
+const
+  UniDACVersion = '6.4.15';
+
+
+

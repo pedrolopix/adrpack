@@ -1,0 +1,139 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+	<PropertyGroup>
+		<ProjectGuid>{85190b75-f165-4846-96d6-7b54ecbb2661}</ProjectGuid>
+		<MainSource>oraprovider220.dpk</MainSource>
+		<Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+		<Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+		<DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
+		<DCC_DependencyCheckOutputName>oraprovider220.bpl</DCC_DependencyCheckOutputName>
+		<ProjectVersion>17.2</ProjectVersion>
+		<Config Condition="'$(Config)'==''">Debug</Config>
+		<Base>True</Base>
+		<Platform>Win32</Platform>
+		<AppType>Package</AppType>
+		<FrameworkType>None</FrameworkType>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+		<Base>true</Base>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_Release)'!=''">
+		<Cfg_Release>true</Cfg_Release>
+		<CfgParent>Base</CfgParent>
+		<Base>true</Base>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_Debug)'!=''">
+		<Cfg_Debug>true</Cfg_Debug>
+		<CfgParent>Base</CfgParent>
+		<Base>true</Base>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Base)'!=''">
+		<DCC_DcuOutput>.</DCC_DcuOutput>
+		<DCC_ObjOutput>.</DCC_ObjOutput>
+		<DCC_HppOutput>.</DCC_HppOutput>
+		<DCC_UnitSearchPath>..\;..\..\;..\..\..\..\..\ODac\Source;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+		<DCC_ResourcePath>..\;..\..\;..\..\..\..\..\ODac\Source;$(DCC_ResourcePath)</DCC_ResourcePath>
+		<DCC_ObjPath>..\;..\..\;..\..\..\..\..\ODac\Source;$(DCC_ObjPath)</DCC_ObjPath>
+		<DCC_IncludePath>..\;..\..\;..\..\..\..\..\ODac\Source;$(DCC_IncludePath)</DCC_IncludePath>
+		<DCC_UnitAlias>WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;$(DCC_UnitAlias)</DCC_UnitAlias>
+		<DCC_DependencyCheckOutputName>oraprovider220.bpl</DCC_DependencyCheckOutputName>
+		<DCC_Define>UNIDACPRO;$(DCC_Define)</DCC_Define>
+		<DCC_Namespace>System;Winapi;Data;System.Win;$(DCC_Namespace)</DCC_Namespace>
+		<DCC_OutputNeverBuildDcps>true</DCC_OutputNeverBuildDcps>
+		<GenDll>true</GenDll>
+		<GenPackage>true</GenPackage>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Cfg_Release)'!=''">
+		<Version>7.0</Version>
+		<DCC_DebugInformation>0</DCC_DebugInformation>
+		<DCC_WriteableConstants>True</DCC_WriteableConstants>
+		<DCC_LocalDebugSymbols>False</DCC_LocalDebugSymbols>
+		<DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
+		<DCC_Define>UNIDACPRO;RELEASE</DCC_Define>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Cfg_Debug)'!=''">
+		<DCC_DependencyCheckOutputName>oraprovider220.bpl</DCC_DependencyCheckOutputName>
+		<Version>7.0</Version>
+		<DCC_Define>UNIDACPRO;DEBUG</DCC_Define>
+	</PropertyGroup>
+	<ItemGroup>
+		<DelphiCompile Include="$(MainSource)">
+			<MainSource>MainSource</MainSource>
+		</DelphiCompile>
+		<DCCReference Include="rtl.dcp"/>
+		<DCCReference Include="dac220.dcp"/>
+		<DCCReference Include="unidac220.dcp"/>
+		<DCCReference Include="..\..\Uni\OraCallUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraParserUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraNumberUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraDateTimeUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraIntervalUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraNetUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraClassesUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraDataTypeMapUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraConnectionPoolUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraConnectionStringUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraObjectsUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraConstsUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraPropsUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraErrorUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraServicesUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraServerEnumeratorUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraScriptProcessorUni.pas"/>
+		<DCCReference Include="..\..\Uni\OraSQLGeneratorUni.pas"/>
+		<DCCReference Include="..\..\OracleUniProvider.pas"/>
+		<BuildConfiguration Include="Release">
+			<Key>Cfg_Release</Key>
+			<CfgParent>Base</CfgParent>
+		</BuildConfiguration>
+		<BuildConfiguration Include="Base">
+			<Key>Base</Key>
+		</BuildConfiguration>
+		<BuildConfiguration Include="Debug">
+			<Key>Cfg_Debug</Key>
+			<CfgParent>Base</CfgParent>
+		</BuildConfiguration>
+	</ItemGroup>
+	<Import Condition="Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')" Project="$(BDS)\Bin\CodeGear.Delphi.Targets"/>
+	<Import Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')" Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj"/>
+	<ProjectExtensions>
+		<Borland.Personality>Delphi.Personality.12</Borland.Personality>
+		<Borland.ProjectType>Package</Borland.ProjectType>
+		<BorlandProject>
+			<Delphi.Personality>
+				<Parameters/>
+				<VersionInfo>
+					<VersionInfo Name="IncludeVerInfo">True</VersionInfo>
+					<VersionInfo Name="AutoIncBuild">False</VersionInfo>
+					<VersionInfo Name="MajorVer">6</VersionInfo>
+					<VersionInfo Name="MinorVer">4</VersionInfo>
+					<VersionInfo Name="Release">15</VersionInfo>
+					<VersionInfo Name="Build">0</VersionInfo>
+					<VersionInfo Name="Debug">False</VersionInfo>
+					<VersionInfo Name="PreRelease">False</VersionInfo>
+					<VersionInfo Name="Special">False</VersionInfo>
+					<VersionInfo Name="Private">False</VersionInfo>
+					<VersionInfo Name="DLL">False</VersionInfo>
+				</VersionInfo>
+				<VersionInfoKeys>
+					<VersionInfoKeys Name="CompanyName">Devart</VersionInfoKeys>
+					<VersionInfoKeys Name="FileDescription"/>
+					<VersionInfoKeys Name="FileVersion">6.4.15.0</VersionInfoKeys>
+					<VersionInfoKeys Name="InternalName"/>
+					<VersionInfoKeys Name="LegalCopyright"/>
+					<VersionInfoKeys Name="LegalTrademarks"/>
+					<VersionInfoKeys Name="OriginalFilename"/>
+					<VersionInfoKeys Name="ProductName">UniDac</VersionInfoKeys>
+					<VersionInfoKeys Name="ProductVersion">6.4.15.0</VersionInfoKeys>
+					<VersionInfoKeys Name="Comments"/>
+				</VersionInfoKeys>
+				<Source>
+					<Source Name="MainSource">oraprovider220.dpk</Source>
+				</Source>
+			</Delphi.Personality>
+			<Platforms>
+				<Platform value="Win32">True</Platform>
+			</Platforms>
+		</BorlandProject>
+		<ProjectFileVersion>12</ProjectFileVersion>
+	</ProjectExtensions>
+</Project>

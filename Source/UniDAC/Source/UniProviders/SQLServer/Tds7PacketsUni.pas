@@ -1,0 +1,69 @@
+//////////////////////////////////////////////////
+//  SQL Server Data Access Components
+//  Copyright © 1998-2016 Devart. All right reserved.
+//  Access in Direct mode
+//////////////////////////////////////////////////
+{$I Sdac.inc}
+unit Tds7PacketsUni;
+interface
+type
+OQOQQQQ0Q0=packed record
+OCOQQQQ0Q0:Word;
+O0QQQQQ0Q0:Word;
+end;
+OOQQQQQ0Q0=^OQQQQQQ0Q0;
+OQQQQQQ0Q0=packed record
+end;
+OCQQQQQ0Q0=packed record
+O0CQQQQ0Q0:Cardinal;
+OOCQQQQ0Q0:Word;
+end;
+OQCQQQQ0Q0=packed record
+OCCQQQQ0Q0:array[0..15]of Byte;
+O00CQQQ0Q0:array[0..19]of Byte;
+end;
+OO0CQQQ0Q0=packed record
+OQ0CQQQ0Q0:Word;
+OC0CQQQ0Q0:Word;
+end;
+O0OCQQQ0Q0=packed record
+OOOCQQQ0Q0:Byte;
+OQOCQQQ0Q0:Cardinal;
+end;
+OCOCQQQ0Q0=O0OCQQQ0Q0;
+O0QCQQQ0Q0=^OOQCQQQ0Q0;
+OOQCQQQ0Q0=packed record
+OQQCQQQ0Q0:Cardinal;
+OCQCQQQ0Q0:Cardinal;
+O0CCQQQ0Q0:Cardinal;
+OOCCQQQ0Q0:Cardinal;
+OQCCQQQ0Q0:Cardinal;
+OCCCQQQ0Q0:Cardinal;
+O000QQQ0Q0:Byte;
+OO00QQQ0Q0:Byte;
+OQ00QQQ0Q0:Byte;
+OC00QQQ0Q0:Byte;
+O0O0QQQ0Q0:integer;
+OOO0QQQ0Q0:Cardinal;
+OQO0QQQ0Q0:OO0CQQQ0Q0;
+OCO0QQQ0Q0:OO0CQQQ0Q0;
+O0Q0QQQ0Q0:OO0CQQQ0Q0;
+OOQ0QQQ0Q0:OO0CQQQ0Q0;
+OQQ0QQQ0Q0:OO0CQQQ0Q0;
+OCQ0QQQ0Q0:OO0CQQQ0Q0;
+O0C0QQQ0Q0:OO0CQQQ0Q0;
+OOC0QQQ0Q0:OO0CQQQ0Q0;
+OQC0QQQ0Q0:OO0CQQQ0Q0;
+OCC0QQQ0Q0:array[0..5]of Byte;
+O00OQQQ0Q0:OO0CQQQ0Q0;
+OO0OQQQ0Q0:OO0CQQQ0Q0;
+OQ0OQQQ0Q0:OO0CQQQ0Q0;
+OC0OQQQ0Q0:Cardinal;
+end;
+O0OOQQQ0Q0=^OOOOQQQ0Q0;
+OOOOQQQ0Q0=packed record
+OQOOQQQ0Q0:Word;
+OCOOQQQ0Q0:Word;
+end;
+implementation
+end.

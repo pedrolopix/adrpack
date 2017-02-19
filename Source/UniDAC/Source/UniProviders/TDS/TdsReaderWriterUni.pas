@@ -1,0 +1,554 @@
+{$I Tds.inc}
+unit TdsReaderWriterUni;
+interface
+uses
+SysUtils,
+CLRClasses,CRTypes,CRBigInteger;
+type
+OQC0CQQOQ0=type byte;
+OCC0CQQOQ0=class
+public
+procedure O00OCQQOQ0(OO0OCQQOQ0:TBigInteger);virtual;abstract;
+end;
+OQ0OCQQOQ0=class
+private
+function OC0OCQQOQ0:Integer;
+protected
+O0OOCQQOQ0:TBytes;
+OOOOCQQOQ0:Integer;
+OQOOCQQOQ0:Integer;
+public
+constructor Create(const O0QOCQQOQ0:TBytes);overload;virtual;
+constructor Create(const O0QOCQQOQ0:TBytes;OOQOCQQOQ0:Integer);overload;
+function OQQOCQQOQ0:Word;
+function OCQOCQQOQ0:Integer;
+function O0COCQQOQ0:cardinal;
+function OOCOCQQOQ0:Int64;
+function OQCOCQQOQ0:Byte;
+function OCCOCQQOQ0:Byte;
+function O00QQQQOQ0:Boolean;
+function OO0QQQQOQ0:TBigInteger;virtual;
+function OQ0QQQQOQ0:TBytes;overload;
+function OQ0QQQQOQ0(const O0OQQQQOQ0:TBytes;const OOOQQQQOQ0,OQOQQQQOQ0:Integer):Integer;overload;
+function OCOQQQQOQ0(O0QQQQQOQ0:Integer):TBytes;
+function OOQQQQQOQ0:TBytes;
+procedure OQQQQQQOQ0;virtual;
+property OCQQQQQOQ0:TBytes read O0OOCQQOQ0;
+property O0CQQQQOQ0:Integer read OOOOCQQOQ0;
+property OOCQQQQOQ0:Integer read OC0OCQQOQ0;
+end;
+OQCQQQQOQ0=class(OCC0CQQOQ0)
+protected
+OCCQQQQOQ0:TBytes;
+O00CQQQOQ0:Integer;
+OO0CQQQOQ0:Integer;
+procedure OQ0CQQQOQ0(OC0CQQQOQ0:Integer);
+public
+constructor Create;overload;
+constructor Create(OQOCQQQOQ0:Integer);overload;
+procedure OCOCQQQOQ0;
+function O0QCQQQOQ0:TBytes;
+procedure O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);override;
+procedure OQQCQQQOQ0(const OCQCQQQOQ0:TBytes);overload;
+procedure OQQCQQQOQ0(const OCQCQQQOQ0:TValueArr;OOCCQQQOQ0,OQCCQQQOQ0:Integer);overload;
+procedure OCCCQQQOQ0(O000QQQOQ0:Boolean);
+procedure OO00QQQOQ0(OQ00QQQOQ0:Byte);
+procedure OC00QQQOQ0(O0O0QQQOQ0:Word);
+procedure OOO0QQQOQ0(OQO0QQQOQ0:Integer);
+procedure OCO0QQQOQ0(const O0Q0QQQOQ0:Int64);
+procedure OOQ0QQQOQ0(const OQQ0QQQOQ0:string);
+procedure OCQ0QQQOQ0(const O0C0QQQOQ0:WideString);
+procedure OQC0QQQOQ0(const OCC0QQQOQ0:TBytes);overload;
+procedure OQC0QQQOQ0(const OCC0QQQOQ0:TValueArr;O00OQQQOQ0,OO0OQQQOQ0:Integer);overload;
+property OQ0OQQQOQ0:TBytes read OCCQQQQOQ0;
+property OC0OQQQOQ0:Integer read O00CQQQOQ0;
+end;
+O0OOQQQOQ0=class(OCC0CQQOQ0)
+private
+function OOOOQQQOQ0:Integer;
+protected
+OQOOQQQOQ0:MemoryStream;
+public
+constructor Create;
+destructor Destroy;override;
+function OOQOQQQOQ0:TBytes;
+procedure O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);overload;override;
+procedure O00OCQQOQ0(const OOQCQQQOQ0:TBytes);reintroduce;overload;
+procedure O00OCQQOQ0(const OOQCQQQOQ0:TValueArr;OQQOQQQOQ0,OCQOQQQOQ0:Integer);reintroduce;overload;
+procedure O0COQQQOQ0(O000QQQOQ0:Boolean);
+procedure OOCOQQQOQ0(OQ00QQQOQ0:Byte);
+procedure OQCOQQQOQ0(OQO0QQQOQ0:Integer);
+procedure OCCOQQQOQ0(const OQQ0QQQOQ0:string);
+procedure O00QOOQOQ0(const OCC0QQQOQ0:TBytes);overload;
+procedure O00QOOQOQ0(const OCC0QQQOQ0:TValueArr;O00OQQQOQ0,OO0QOOQOQ0:Integer);overload;
+property OQ0QOOQOQ0:Integer read OOOOQQQOQ0;
+end;
+OC0QOOQOQ0=class(OQ0OCQQOQ0)
+public
+function OO0QQQQOQ0:TBigInteger;override;
+end;
+OOOQOOQOQ0=class(OQCQQQQOQ0)
+public
+procedure O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);override;
+end;
+OOQQOOQOQ0=class(O0OOQQQOQ0)
+public
+procedure O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);override;
+end;
+OQQQOOQOQ0=class(OQ0OCQQOQ0)
+public
+function OCQQOOQOQ0:TBigInteger;
+function OOCQOOQOQ0:TBytes;
+function OO0QQQQOQ0:TBigInteger;override;
+function OCCQOOQOQ0:OQC0CQQOQ0;
+end;
+O00COOQOQ0=class(OQCQQQQOQ0)
+public
+procedure O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);override;
+procedure OQ0COOQOQ0(OC0COOQOQ0:TBigInteger);
+procedure O0OCOOQOQ0(OOOCOOQOQ0:OQC0CQQOQ0);
+procedure OQOCOOQOQ0(const OCOCOOQOQ0:TBytes);overload;
+procedure OQOCOOQOQ0(const OCOCOOQOQ0:TBytes;OOQCOOQOQ0,OQQCOOQOQ0:Integer);overload;
+end;
+implementation
+uses
+Math,
+{$IFNDEF UNIDACPRO}
+TdsUtils,TdsSSLConsts;
+{$ELSE}
+TdsUtilsUni,TdsSSLConstsUni;
+{$ENDIF}
+const
+OCQCOOQOQ0=256;
+O0CCOOQOQ0=1024;
+constructor OQ0OCQQOQ0.Create(const O0QOCQQOQ0:TBytes);
+begin
+inherited Create;
+O0OOCQQOQ0:=O0QOCQQOQ0;
+OQOOCQQOQ0:=Length(O0OOCQQOQ0);
+OOOOCQQOQ0:=0;
+end;
+constructor OQ0OCQQOQ0.Create(const O0QOCQQOQ0:TBytes;OOQOCQQOQ0:Integer);
+begin
+inherited Create;
+O0OOCQQOQ0:=O0QOCQQOQ0;
+OQOOCQQOQ0:=OOQOCQQOQ0;
+OOOOCQQOQ0:=0;
+end;
+procedure OQ0OCQQOQ0.OQQQQQQOQ0;
+begin
+OOOOCQQOQ0:=0;
+end;
+function OQ0OCQQOQ0.OQQOCQQOQ0:Word;
+begin
+if(OOOOCQQOQ0+1)>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=(Word(O0OOCQQOQ0[OOOOCQQOQ0])shl 8)+
+O0OOCQQOQ0[OOOOCQQOQ0+1];
+OOOOCQQOQ0:=OOOOCQQOQ0+2;
+end;
+function OQ0OCQQOQ0.OCQOCQQOQ0:Integer;
+begin
+if(OOOOCQQOQ0+3)>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=(integer(O0OOCQQOQ0[OOOOCQQOQ0])shl 24)+
+(integer(O0OOCQQOQ0[OOOOCQQOQ0+1])shl 16)+
+(integer(O0OOCQQOQ0[OOOOCQQOQ0+2])shl 8)+
+integer(O0OOCQQOQ0[OOOOCQQOQ0+3]);
+OOOOCQQOQ0:=OOOOCQQOQ0+4;
+end;
+function OQ0OCQQOQ0.O0COCQQOQ0:cardinal;
+begin
+if(OOOOCQQOQ0+3)>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=(cardinal(O0OOCQQOQ0[OOOOCQQOQ0])shl 24)+
+(cardinal(O0OOCQQOQ0[OOOOCQQOQ0+1])shl 16)+
+(cardinal(O0OOCQQOQ0[OOOOCQQOQ0+2])shl 8)+
+cardinal(O0OOCQQOQ0[OOOOCQQOQ0+3]);
+OOOOCQQOQ0:=OOOOCQQOQ0+4;
+end;
+function OQ0OCQQOQ0.OOCOCQQOQ0:Int64;
+begin
+if(OOOOCQQOQ0+7)>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=(Int64(O0OOCQQOQ0[OOOOCQQOQ0])shl 56)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+1])shl 48)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+2])shl 40)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+3])shl 32)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+4])shl 24)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+5])shl 16)+
+(Int64(O0OOCQQOQ0[OOOOCQQOQ0+6])shl 8)+
+O0OOCQQOQ0[OOOOCQQOQ0+7];
+OOOOCQQOQ0:=OOOOCQQOQ0+8;
+end;
+function OQ0OCQQOQ0.OCCOCQQOQ0:Byte;
+begin
+if OOOOCQQOQ0>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=O0OOCQQOQ0[OOOOCQQOQ0];
+end;
+function OQ0OCQQOQ0.OQCOCQQOQ0:Byte;
+begin
+if OOOOCQQOQ0>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=O0OOCQQOQ0[OOOOCQQOQ0];
+Inc(OOOOCQQOQ0);
+end;
+function OQ0OCQQOQ0.O00QQQQOQ0:Boolean;
+begin
+if OOOOCQQOQ0>=OQOOCQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+if O0OOCQQOQ0[OOOOCQQOQ0]=0 then
+Result:=False
+else
+Result:=True;
+Inc(OOOOCQQOQ0);
+end;
+function OQ0OCQQOQ0.OQ0QQQQOQ0:TBytes;
+var
+OC0QQQQOQ0:Integer;
+begin
+OC0QQQQOQ0:=OCQOCQQOQ0;
+Result:=OCOQQQQOQ0(OC0QQQQOQ0);
+end;
+function OQ0OCQQOQ0.OQ0QQQQOQ0(const O0OQQQQOQ0:TBytes;const OOOQQQQOQ0,OQOQQQQOQ0:Integer):Integer;
+begin
+Result:=OCQOCQQOQ0;
+if Result>OQOQQQQOQ0 then
+raise EScError.Create(seUnexpectedEOP);
+if((OOOOCQQOQ0+Result-1)>=OQOOCQQOQ0)or(Result<0)then
+raise EScError.Create(seUnexpectedEOP);
+if Result>0 then
+Buffer.BlockCopy(O0OOCQQOQ0,OOOOCQQOQ0,O0OQQQQOQ0,OOOQQQQOQ0,Result);
+OOOOCQQOQ0:=OOOOCQQOQ0+Result;
+end;
+function OQ0OCQQOQ0.OCOQQQQOQ0(O0QQQQQOQ0:Integer):TBytes;
+begin
+if((OOOOCQQOQ0+O0QQQQQOQ0-1)>=OQOOCQQOQ0)or(O0QQQQQOQ0<0)then
+raise EScError.Create(seUnexpectedEOP);
+SetLength(Result,O0QQQQQOQ0);
+if O0QQQQQOQ0>0 then
+Buffer.BlockCopy(O0OOCQQOQ0,OOOOCQQOQ0,Result,0,O0QQQQQOQ0);
+OOOOCQQOQ0:=OOOOCQQOQ0+O0QQQQQOQ0;
+end;
+function OQ0OCQQOQ0.OOQQQQQOQ0:TBytes;
+begin
+SetLength(Result,OQOOCQQOQ0-OOOOCQQOQ0);
+if Length(Result)>0 then
+Buffer.BlockCopy(O0OOCQQOQ0,OOOOCQQOQ0,Result,0,Length(Result));
+OOOOCQQOQ0:=OQOOCQQOQ0;
+end;
+function OQ0OCQQOQ0.OO0QQQQOQ0:TBigInteger;
+begin
+Result:=TBigInteger.Create(OQ0QQQQOQ0);
+end;
+function OQ0OCQQOQ0.OC0OCQQOQ0:Integer;
+begin
+Result:=OQOOCQQOQ0-OOOOCQQOQ0;
+end;
+constructor OQCQQQQOQ0.Create;
+begin
+inherited;
+SetLength(OCCQQQQOQ0,OCQCOOQOQ0);
+OO0CQQQOQ0:=OCQCOOQOQ0;
+O00CQQQOQ0:=0;
+end;
+constructor OQCQQQQOQ0.Create(OQOCQQQOQ0:Integer);
+begin
+inherited Create;
+SetLength(OCCQQQQOQ0,OQOCQQQOQ0);
+OO0CQQQOQ0:=OQOCQQQOQ0;
+O00CQQQOQ0:=0;
+end;
+procedure OQCQQQQOQ0.OQ0CQQQOQ0(OC0CQQQOQ0:Integer);
+var
+O0OCQQQOQ0:Integer;
+begin
+if(O00CQQQOQ0+OC0CQQQOQ0)>OO0CQQQOQ0 then begin
+O0OCQQQOQ0:=Max(Min(OO0CQQQOQ0,O0CCOOQOQ0),O00CQQQOQ0+OC0CQQQOQ0-OO0CQQQOQ0);
+SetLength(OCCQQQQOQ0,OO0CQQQOQ0+O0OCQQQOQ0);
+OO0CQQQOQ0:=OO0CQQQOQ0+O0OCQQQOQ0;
+end;
+end;
+procedure OQCQQQQOQ0.OCOCQQQOQ0;
+begin
+O00CQQQOQ0:=0;
+end;
+function OQCQQQQOQ0.O0QCQQQOQ0:TBytes;
+begin
+SetLength(Result,O00CQQQOQ0);
+Buffer.BlockCopy(OCCQQQQOQ0,0,Result,0,O00CQQQOQ0);
+end;
+procedure OQCQQQQOQ0.O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);
+begin
+end;
+procedure OQCQQQQOQ0.OQQCQQQOQ0(const OCQCQQQOQ0:TBytes);
+var
+O0CCQQQOQ0:Integer;
+begin
+O0CCQQQOQ0:=Length(OCQCQQQOQ0);
+OQ0CQQQOQ0(O0CCQQQOQ0);
+Buffer.BlockCopy(OCQCQQQOQ0,0,OCCQQQQOQ0,O00CQQQOQ0,O0CCQQQOQ0);
+O00CQQQOQ0:=O00CQQQOQ0+O0CCQQQOQ0;
+end;
+procedure OQCQQQQOQ0.OQQCQQQOQ0(const OCQCQQQOQ0:TValueArr;OOCCQQQOQ0,OQCCQQQOQ0:Integer);
+begin
+OQ0CQQQOQ0(OQCCQQQOQ0);
+Buffer.BlockCopy(TBytes(OCQCQQQOQ0),OOCCQQQOQ0,OCCQQQQOQ0,O00CQQQOQ0,OQCCQQQOQ0);
+O00CQQQOQ0:=O00CQQQOQ0+OQCCQQQOQ0;
+end;
+procedure OQCQQQQOQ0.OCCCQQQOQ0(O000QQQOQ0:Boolean);
+begin
+OQ0CQQQOQ0(1);
+if O000QQQOQ0 then
+OCCQQQQOQ0[O00CQQQOQ0]:=1
+else
+OCCQQQQOQ0[O00CQQQOQ0]:=0;
+Inc(O00CQQQOQ0);
+end;
+procedure OQCQQQQOQ0.OO00QQQOQ0(OQ00QQQOQ0:Byte);
+begin
+OQ0CQQQOQ0(1);
+OCCQQQQOQ0[O00CQQQOQ0]:=OQ00QQQOQ0;
+Inc(O00CQQQOQ0);
+end;
+procedure OQCQQQQOQ0.OC00QQQOQ0(O0O0QQQOQ0:Word);
+begin
+OQ0CQQQOQ0(2);
+OCCQQQQOQ0[O00CQQQOQ0]:=byte(O0O0QQQOQ0 shr 8);
+OCCQQQQOQ0[O00CQQQOQ0+1]:=byte(O0O0QQQOQ0);
+Inc(O00CQQQOQ0,2);
+end;
+procedure OQCQQQQOQ0.OOO0QQQOQ0(OQO0QQQOQ0:Integer);
+begin
+OQ0CQQQOQ0(4);
+OCCQQQQOQ0[O00CQQQOQ0]:=byte(cardinal(OQO0QQQOQ0)shr 24);
+OCCQQQQOQ0[O00CQQQOQ0+1]:=byte(cardinal(OQO0QQQOQ0)shr 16);
+OCCQQQQOQ0[O00CQQQOQ0+2]:=byte(cardinal(OQO0QQQOQ0)shr 8);
+OCCQQQQOQ0[O00CQQQOQ0+3]:=byte(OQO0QQQOQ0);
+Inc(O00CQQQOQ0,4);
+end;
+procedure OQCQQQQOQ0.OCO0QQQOQ0(const O0Q0QQQOQ0:Int64);
+begin
+OQ0CQQQOQ0(8);
+OCCQQQQOQ0[O00CQQQOQ0]:=byte(O0Q0QQQOQ0 shr 56);
+OCCQQQQOQ0[O00CQQQOQ0+1]:=byte(O0Q0QQQOQ0 shr 48);
+OCCQQQQOQ0[O00CQQQOQ0+2]:=byte(O0Q0QQQOQ0 shr 40);
+OCCQQQQOQ0[O00CQQQOQ0+3]:=byte(O0Q0QQQOQ0 shr 32);
+OCCQQQQOQ0[O00CQQQOQ0+4]:=byte(O0Q0QQQOQ0 shr 24);
+OCCQQQQOQ0[O00CQQQOQ0+5]:=byte(O0Q0QQQOQ0 shr 16);
+OCCQQQQOQ0[O00CQQQOQ0+6]:=byte(O0Q0QQQOQ0 shr 8);
+OCCQQQQOQ0[O00CQQQOQ0+7]:=byte(O0Q0QQQOQ0);
+Inc(O00CQQQOQ0,8);
+end;
+procedure OQCQQQQOQ0.OOQ0QQQOQ0(const OQQ0QQQOQ0:string);
+begin
+OOO0QQQOQ0(Length(OQQ0QQQOQ0));
+if Length(OQQ0QQQOQ0)>0 then
+OQQCQQQOQ0(Encoding.ASCII.GetBytes(OQQ0QQQOQ0));
+end;
+procedure OQCQQQQOQ0.OCQ0QQQOQ0(const O0C0QQQOQ0:WideString);
+var
+OOC0QQQOQ0:TBytes;
+begin
+if Length(O0C0QQQOQ0)>0 then begin
+SetLength(OOC0QQQOQ0,0);
+OOC0QQQOQ0:=Encoding.UTF8.{$IFNDEF VER5}GetBytes{$ELSE}GetBytesWide{$ENDIF}(O0C0QQQOQ0);
+OOO0QQQOQ0(Length(OOC0QQQOQ0));
+if Length(OOC0QQQOQ0)>0 then
+OQQCQQQOQ0(OOC0QQQOQ0);
+end
+else
+OOO0QQQOQ0(0);
+end;
+procedure OQCQQQQOQ0.OQC0QQQOQ0(const OCC0QQQOQ0:TBytes);
+begin
+OOO0QQQOQ0(Length(OCC0QQQOQ0));
+if Length(OCC0QQQOQ0)>0 then
+OQQCQQQOQ0(OCC0QQQOQ0);
+end;
+procedure OQCQQQQOQ0.OQC0QQQOQ0(const OCC0QQQOQ0:TValueArr;O00OQQQOQ0,OO0OQQQOQ0:Integer);
+begin
+OOO0QQQOQ0(OO0OQQQOQ0);
+if OO0OQQQOQ0>0 then
+OQQCQQQOQ0(OCC0QQQOQ0,O00OQQQOQ0,OO0OQQQOQ0);
+end;
+constructor O0OOQQQOQ0.Create;
+begin
+inherited;
+OQOOQQQOQ0:=MemoryStream.Create(512);
+end;
+destructor O0OOQQQOQ0.Destroy;
+begin
+OQOOQQQOQ0.Free;
+inherited;
+end;
+function O0OOQQQOQ0.OOQOQQQOQ0:TBytes;
+begin
+Result:=OQOOQQQOQ0.ToArray;
+end;
+function O0OOQQQOQ0.OOOOQQQOQ0:Integer;
+begin
+Result:=OQOOQQQOQ0.Length;
+end;
+procedure O0OOQQQOQ0.O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);
+begin
+end;
+procedure O0OOQQQOQ0.O00OCQQOQ0(const OOQCQQQOQ0:TBytes);
+begin
+OQOOQQQOQ0.Write(OOQCQQQOQ0,0,Length(OOQCQQQOQ0));
+end;
+procedure O0OOQQQOQ0.O00OCQQOQ0(const OOQCQQQOQ0:TValueArr;OQQOQQQOQ0,OCQOQQQOQ0:Integer);
+begin
+OQOOQQQOQ0.Write(OOQCQQQOQ0,OQQOQQQOQ0,OCQOQQQOQ0);
+end;
+procedure O0OOQQQOQ0.O0COQQQOQ0(O000QQQOQ0:Boolean);
+begin
+if O000QQQOQ0 then
+OQOOQQQOQ0.WriteByte(1)
+else
+OQOOQQQOQ0.WriteByte(0);
+end;
+procedure O0OOQQQOQ0.OOCOQQQOQ0(OQ00QQQOQ0:Byte);
+begin
+OQOOQQQOQ0.WriteByte(OQ00QQQOQ0);
+end;
+procedure O0OOQQQOQ0.OQCOQQQOQ0(OQO0QQQOQ0:Integer);
+begin
+OQOOQQQOQ0.WriteByte(byte(cardinal(OQO0QQQOQ0)shr 24));
+OQOOQQQOQ0.WriteByte(byte(cardinal(OQO0QQQOQ0)shr 16));
+OQOOQQQOQ0.WriteByte(byte(cardinal(OQO0QQQOQ0)shr 8));
+OQOOQQQOQ0.WriteByte(byte(OQO0QQQOQ0));
+end;
+procedure O0OOQQQOQ0.OCCOQQQOQ0(const OQQ0QQQOQ0:string);
+begin
+OQCOQQQOQ0(Length(OQQ0QQQOQ0));
+if Length(OQQ0QQQOQ0)>0 then
+O00OCQQOQ0(Encoding.ASCII.GetBytes(OQQ0QQQOQ0));
+end;
+procedure O0OOQQQOQ0.O00QOOQOQ0(const OCC0QQQOQ0:TBytes);
+begin
+OQCOQQQOQ0(Length(OCC0QQQOQ0));
+if Length(OCC0QQQOQ0)>0 then
+O00OCQQOQ0(OCC0QQQOQ0);
+end;
+procedure O0OOQQQOQ0.O00QOOQOQ0(const OCC0QQQOQ0:TValueArr;O00OQQQOQ0,OO0QOOQOQ0:Integer);
+begin
+OQCOQQQOQ0(OO0QOOQOQ0);
+if OO0QOOQOQ0>0 then
+O00OCQQOQ0(OCC0QQQOQ0,O00OQQQOQ0,OO0QOOQOQ0);
+end;
+function OC0QOOQOQ0.OO0QQQQOQ0:TBigInteger;
+var
+O0OQOOQOQ0:Integer;
+begin
+O0OQOOQOQ0:=(integer(O0OOCQQOQ0[OOOOCQQOQ0])shl 8)+O0OOCQQOQ0[OOOOCQQOQ0+1];
+OOOOCQQOQ0:=OOOOCQQOQ0+2;
+Result:=TBigInteger.Create(OCOQQQQOQ0((O0OQOOQOQ0+7)div 8));
+end;
+procedure OOOQOOQOQ0.O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);
+var
+OQOQOOQOQ0:TBytes;
+OCOQOOQOQ0,O0QQOOQOQ0:Integer;
+begin
+OQOQOOQOQ0:=OOQCQQQOQ0.GetBytes;
+if OQOQOOQOQ0[0]=0 then
+OCOQOOQOQ0:=1
+else
+OCOQOOQOQ0:=0;
+O0QQOOQOQ0:=(Length(OQOQOOQOQ0)-OCOQOOQOQ0)*8;
+OO00QQQOQ0(byte(O0QQOOQOQ0 shr 8));
+OO00QQQOQ0(byte(O0QQOOQOQ0));
+OQQCQQQOQ0(TValueArr(OQOQOOQOQ0),OCOQOOQOQ0,Length(OQOQOOQOQ0)-OCOQOOQOQ0);
+end;
+procedure OOQQOOQOQ0.O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);
+var
+OQOQOOQOQ0:TBytes;
+OCOQOOQOQ0,O0QQOOQOQ0:Integer;
+begin
+OQOQOOQOQ0:=OOQCQQQOQ0.GetBytes;
+if OQOQOOQOQ0[0]=0 then
+OCOQOOQOQ0:=1
+else
+OCOQOOQOQ0:=0;
+O0QQOOQOQ0:=(Length(OQOQOOQOQ0)-OCOQOOQOQ0)*8;
+OQOOQQQOQ0.WriteByte(byte(O0QQOOQOQ0 shr 8));
+OQOOQQQOQ0.WriteByte(byte(O0QQOOQOQ0));
+OQOOQQQOQ0.Write(OQOQOOQOQ0,OCOQOOQOQ0,Length(OQOQOOQOQ0)-OCOQOOQOQ0);
+end;
+function OQQQOOQOQ0.OOCQOOQOQ0:TBytes;
+var
+OQCQOOQOQ0:Integer;
+begin
+OQCQOOQOQ0:=OCQOCQQOQ0;
+if OCCOCQQOQ0=0 then begin
+OQCOCQQOQ0;
+Dec(OQCQOOQOQ0);
+end;
+Result:=OCOQQQQOQ0(OQCQOOQOQ0);
+end;
+function OQQQOOQOQ0.OCQQOOQOQ0:TBigInteger;
+var
+O0CQOOQOQ0:Integer;
+begin
+O0CQOOQOQ0:=OCQOCQQOQ0;
+if O0CQOOQOQ0<0 then
+raise EScError.Create(seUnexpectedEOP);
+Result:=TBigInteger.Create(OCOQQQQOQ0((O0CQOOQOQ0+7)shr 3));
+end;
+function OQQQOOQOQ0.OO0QQQQOQ0:TBigInteger;
+begin
+Result:=TBigInteger.Create(OQ0QQQQOQ0);
+end;
+function OQQQOOQOQ0.OCCQOOQOQ0:OQC0CQQOQ0;
+begin
+Result:=OQC0CQQOQ0(OQCOCQQOQ0);
+end;
+procedure O00COOQOQ0.O00OCQQOQ0(OOQCQQQOQ0:TBigInteger);
+var
+OO0COOQOQ0:TBytes;
+begin
+OO0COOQOQ0:=OOQCQQQOQ0.GetBytes;
+OQOCOOQOQ0(OO0COOQOQ0);
+end;
+procedure O00COOQOQ0.OQ0COOQOQ0(OC0COOQOQ0:TBigInteger);
+begin
+OOO0QQQOQ0(OC0COOQOQ0.BitCount);
+OQQCQQQOQ0(OC0COOQOQ0.GetBytes);
+end;
+procedure O00COOQOQ0.O0OCOOQOQ0(OOOCOOQOQ0:OQC0CQQOQ0);
+begin
+OO00QQQOQ0(OOOCOOQOQ0);
+end;
+procedure O00COOQOQ0.OQOCOOQOQ0(const OCOCOOQOQ0:TBytes);
+var
+O0QCOOQOQ0:Integer;
+begin
+O0QCOOQOQ0:=Length(OCOCOOQOQ0);
+if O0QCOOQOQ0>0 then begin
+if OCOCOOQOQ0[0]>=$80 then begin
+OOO0QQQOQ0(O0QCOOQOQ0+1);
+OO00QQQOQ0(0);
+end
+else
+OOO0QQQOQ0(O0QCOOQOQ0);
+OQQCQQQOQ0(OCOCOOQOQ0);
+end
+else
+OOO0QQQOQ0(0);
+end;
+procedure O00COOQOQ0.OQOCOOQOQ0(const OCOCOOQOQ0:TBytes;OOQCOOQOQ0,OQQCOOQOQ0:Integer);
+var
+O0QCOOQOQ0:Integer;
+begin
+O0QCOOQOQ0:=OQQCOOQOQ0;
+if(OQQCOOQOQ0>0)and(OCOCOOQOQ0[OOQCOOQOQ0]>=$80)then begin
+OOO0QQQOQ0(O0QCOOQOQ0+1);
+OO00QQQOQ0(0);
+end
+else
+OOO0QQQOQ0(O0QCOOQOQ0);
+if OQQCOOQOQ0>0 then
+OQQCQQQOQ0(TValueArr(OCOCOOQOQ0),OOQCOOQOQ0,OQQCOOQOQ0);
+end;
+end.

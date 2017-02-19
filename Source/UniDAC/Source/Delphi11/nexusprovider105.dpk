@@ -1,0 +1,60 @@
+package nexusprovider105;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DESCRIPTION 'UniDAC NexusDB Provider'}
+{$IMPLICITBUILD OFF}
+{.$DEFINE NEXUS_EMBEDDED}
+{$DEFINE UNIDACPRO}
+
+requires
+  rtl,
+  NexusDB410db110,
+  NexusDB410sd110,
+  NexusDB410ll110,
+  NexusDB410sr110,
+  NexusDB410sq110,
+  NexusDB410se110,
+{$IFNDEF NEXUS_EMBEDDED}
+  NexusDB410pt110,
+  NexusDB410tw110,
+  NexusDB410st110,
+  NexusDB410re110,
+{$ENDIF}  
+  dac105,
+  unidac105;
+
+contains
+  NexusDBUniProvider in '..\UniProviders\NexusDB\NexusDBUniProvider.pas',
+  NexusClassesUni in '..\UniProviders\NexusDB\NexusClassesUni.pas',
+  NexusPropsUni in '..\UniProviders\NexusDB\NexusPropsUni.pas',
+  NexusConnectionPoolUni in '..\UniProviders\NexusDB\NexusConnectionPoolUni.pas',
+  NexusConstsUni in '..\UniProviders\NexusDB\NexusConstsUni.pas',
+  NexusErrorUni in '..\UniProviders\NexusDB\NexusErrorUni.pas',
+  NexusParserUni in '..\UniProviders\NexusDB\NexusParserUni.pas',
+  NexusDataTypeMapUni in '..\UniProviders\NexusDB\NexusDataTypeMapUni.pas',
+  NexusServicesUni in '..\UniProviders\NexusDB\NexusServicesUni.pas',
+  NexusConnectionStringUni in '..\UniProviders\NexusDB\NexusConnectionStringUni.pas';
+
+end.
+

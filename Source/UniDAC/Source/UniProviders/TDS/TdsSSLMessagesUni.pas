@@ -1,0 +1,96 @@
+{$I Tds.inc}
+unit TdsSSLMessagesUni;
+interface
+uses
+SysUtils,
+CLRClasses,CRTypes,
+{$IFNDEF UNIDACPRO}
+TdsSSLTypes;
+{$ELSE}
+TdsSSLTypesUni;
+{$ENDIF}
+const
+O0OC0O0OQ0=5;
+OOOC0O0OQ0=65*1024;
+type
+OQOC0O0OQ0=class
+public
+OCOC0O0OQ0:O00O0Q0OQ0;
+O0QC0O0OQ0:TBytes;
+constructor Create(const OQQC0O0OQ0:O00O0Q0OQ0;OCQC0O0OQ0:integer);
+function O0CC0O0OQ0:TBytes;
+end;
+OQCC0O0OQ0=class
+private
+public
+OCCC0O0OQ0:OQC00Q0OQ0;
+O0000O0OQ0:OCC0CQ0OQ0;
+OO000O0OQ0:TBytes;
+OQ000O0OQ0:integer;
+OC000O0OQ0:integer;
+O0O00O0OQ0:integer;
+OOO00O0OQ0:integer;
+constructor Create;
+procedure OCO00O0OQ0(O0Q00O0OQ0:integer);
+procedure OOQ00O0OQ0;
+procedure OCQ00O0OQ0(O0C00O0OQ0:integer);
+end;
+implementation
+resourcestring
+SInvalidMessage='Protocol error: message is invalid';
+constructor OQOC0O0OQ0.Create(const OQQC0O0OQ0:O00O0Q0OQ0;OCQC0O0OQ0:integer);
+begin
+inherited Create;
+Self.OCOC0O0OQ0:=OQQC0O0OQ0;
+SetLength(O0QC0O0OQ0,OCQC0O0OQ0);
+end;
+function OQOC0O0OQ0.O0CC0O0OQ0:TBytes;
+var
+OOCC0O0OQ0:Integer;
+begin
+OOCC0O0OQ0:=Length(O0QC0O0OQ0);
+SetLength(Result,OOCC0O0OQ0+4);
+Result[0]:=OCOC0O0OQ0;
+Result[1]:=Byte(OOCC0O0OQ0 shr 16);
+Result[2]:=Byte(OOCC0O0OQ0 shr 8);
+Result[3]:=Byte(OOCC0O0OQ0);
+Buffer.BlockCopy(O0QC0O0OQ0,0,Result,4,OOCC0O0OQ0);
+end;
+constructor OQCC0O0OQ0.Create;
+begin
+inherited;
+System.SetLength(OO000O0OQ0,OOOC0O0OQ0);
+OQ000O0OQ0:=0;
+OC000O0OQ0:=0;
+end;
+procedure OQCC0O0OQ0.OCO00O0OQ0(O0Q00O0OQ0:integer);
+begin
+if O0Q00O0OQ0>System.Length(OO000O0OQ0)-OC000O0OQ0 then
+System.SetLength(OO000O0OQ0,OC000O0OQ0+O0Q00O0OQ0);
+end;
+procedure OQCC0O0OQ0.OOQ00O0OQ0;
+var
+OQQ00O0OQ0:integer;
+begin
+if OQ000O0OQ0=OC000O0OQ0 then begin
+OQ000O0OQ0:=0;
+OC000O0OQ0:=0;
+end
+else begin
+OQQ00O0OQ0:=OC000O0OQ0-OQ000O0OQ0;
+if OQQ00O0OQ0<0 then
+raise Exception.Create(SInvalidMessage);
+Buffer.BlockCopy(OO000O0OQ0,OQ000O0OQ0,OO000O0OQ0,0,OQQ00O0OQ0);
+OQ000O0OQ0:=0;
+OC000O0OQ0:=0+OQQ00O0OQ0;
+end;
+end;
+procedure OQCC0O0OQ0.OCQ00O0OQ0(O0C00O0OQ0:integer);
+begin
+OO000O0OQ0[OQ000O0OQ0]:=OCCC0O0OQ0;
+OO000O0OQ0[OQ000O0OQ0+1]:=O0000O0OQ0.O00OCQ0OQ0;
+OO000O0OQ0[OQ000O0OQ0+2]:=O0000O0OQ0.OO0OCQ0OQ0;
+OO000O0OQ0[OQ000O0OQ0+3]:=Byte(O0C00O0OQ0 shr 8);
+OO000O0OQ0[OQ000O0OQ0+4]:=Byte(O0C00O0OQ0);
+end;
+end.

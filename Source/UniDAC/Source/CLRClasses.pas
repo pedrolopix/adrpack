@@ -1,0 +1,1704 @@
+
+//////////////////////////////////////////////////
+//  Devart Components
+//  Copyright © 1998-2016 Devart. All right reserved.
+//  CLRClasses
+//////////////////////////////////////////////////
+
+{$I Dac.inc}
+unit CLRClasses;
+
+interface
+
+uses
+  Classes, SysUtils,
+  CRTypes, CRFunctions;
+
+type
+  TAnsiCharArray = array of AnsiChar;
+
+  BitConverter = class
+  public
+    class function GetBytes(value: Word): TBytes; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function GetBytes(value: Cardinal): TBytes; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function GetBytes(value: Int64): TBytes; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function GetBytes(value: Double): TBytes; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function GetBytes(value: Single): TBytes; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function Int64BitsToDouble(value: Int64): double; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function DoubleToInt64Bits(value: double): Int64; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToDouble(const value: TBytes; startIndex: Integer): Double; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToDouble(const value: PAnsiChar; startIndex: Integer): Double; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToSingle(const value: TBytes; startIndex: Integer): Single; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToInt16(const value: TBytes; startIndex: Integer): Int16; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToUInt16(const value: TBytes; startIndex: Integer): UInt16; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToUInt16(const value: PAnsiChar; startIndex: Integer): UInt16; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToInt32(const value: TBytes; startIndex: Integer): Int32; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToInt32(const value: PAnsiChar; startIndex: Integer): Int32; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToUInt32(const value: TBytes; startIndex: Integer): UInt32; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToInt64(const value: TBytes; startIndex: Integer): Int64; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ToInt64(const value: PAnsiChar; startIndex: Integer): Int64; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function IsLittleEndian: Boolean;
+  end;
+
+  Marshal = class
+  public
+    class function AllocHGlobal(cb: NativeInt): Pointer;
+    class function ReallocHGlobal(pv: Pointer; cb: NativeInt): Pointer;
+    class procedure FreeHGlobal(hglobal: Pointer);
+    class procedure FreeCoTaskMem(ptr: Pointer);
+
+    class function ReadByte(ptr: Pointer; ofs: Integer = 0): Byte; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteByte(ptr: Pointer; val: Byte); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteByte(ptr: Pointer; ofs: Integer; val: Byte); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class function ReadInt16(ptr: Pointer; ofs: Integer = 0): Int16; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt16(ptr: Pointer; val: Int16); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt16(ptr: Pointer; ofs: Integer; val: Int16); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class function ReadInt32(ptr: Pointer; ofs: Integer = 0): Int32; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt32(ptr: Pointer; val: Int32); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt32(ptr: Pointer; ofs: Integer; val: Int32); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class function ReadInt64(ptr: Pointer; ofs: Integer = 0): Int64; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt64(ptr: Pointer; val: Int64); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt64(ptr: Pointer; val: Double); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteInt64(ptr: Pointer; ofs: Integer; val: Int64); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class function ReadNativeInt(ptr: Pointer; ofs: Integer = 0): NativeInt; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteNativeInt(ptr: Pointer; val: NativeInt); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteNativeInt(ptr: Pointer; ofs: Integer; val: NativeInt); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class function ReadIntPtr(ptr: Pointer; ofs: Integer = 0): Pointer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteIntPtr(ptr: Pointer; val: Pointer); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure WriteIntPtr(ptr: Pointer; ofs: Integer; val: Pointer); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+  {$IFDEF NEXTGEN}
+    class function PtrToStringAnsi(ptr: Pointer; len: Integer): AnsiString; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function PtrToStringAnsi(ptr: Pointer): AnsiString; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  {$ELSE}
+    class function PtrToStringAnsi(ptr: Pointer; len: Integer = -1): AnsiString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  {$ENDIF}
+    class function PtrToStringUni(ptr: Pointer; len: Integer = -1): WideString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function StringToHGlobalAnsi(const s: AnsiString): Pointer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function StringToHGlobalUni(const s: WideString): Pointer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    class procedure Copy(const source: TBytes; startIndex: Integer; destination: Pointer; length: Integer); overload;
+    class procedure Copy(source: Pointer; const destination: TBytes; startIndex: Integer; length: Integer); overload;
+
+    class function GetIUnknownForObject(o: TInterfacedObject): Pointer;
+    class function AddRef(pUnk: Pointer): Integer;
+    class function Release(pUnk: Pointer): Integer;
+  end;
+
+{$IFDEF NEXTGEN}
+  Encoding = class(TEncoding)
+  private
+    class function GetDefault: Encoding; static; inline;
+    class function GetASCII: Encoding; static; inline;
+    class function GetANSI: Encoding; static; inline;
+    class function GetUnicode: Encoding; static; inline;
+    class function GetBigEndianUnicode: Encoding; static; inline;
+    class function GetUTF8: Encoding; static; inline;
+  public
+    class property Default: Encoding read GetDefault;
+    class property ASCII: Encoding read GetASCII;
+    class property ANSI: Encoding read GetAnsi;
+    class property Unicode: Encoding read GetUnicode;
+    class property BigEndianUnicode: Encoding read GetBigEndianUnicode;
+    class property UTF8: Encoding read GetUTF8;
+  end;
+{$ELSE}
+  Encoding = class
+  public
+    class function Default: Encoding;
+    class function ASCII: Encoding;
+    class function Unicode: Encoding;
+    class function BigEndianUnicode: Encoding;
+    class function UTF8: Encoding;
+    class function GetEncoding(codepage: Cardinal): Encoding;
+    class function Convert(srcEncoding, dstEncoding: Encoding; const bytes: TBytes): TBytes; overload;
+    class function Convert(srcEncoding, dstEncoding: Encoding; const bytes: TBytes; index, count: Integer): TBytes; overload;
+
+    function GetBytes(const chars: AnsiString): TBytes; overload; virtual;
+    function GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; virtual;
+    function GetBytes(const chars: WideString): TBytes; overload; virtual;
+    function GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; virtual;
+
+    function GetString(const bytes: TBytes): string; overload;
+    function GetString(const bytes: TBytes; index: Integer; count: Integer): string; overload;
+    function GetAnsiString(const bytes: TBytes): AnsiString; overload; virtual;
+    function GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString; overload; virtual;
+    function GetWideString(const bytes: TBytes): WideString; overload; virtual;
+    function GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString; overload; virtual;
+
+    function GetMaxByteCount(charCount: Integer): Integer; virtual;
+    function GetMaxCharCount(byteCount: Integer): Integer; virtual;
+  end;
+
+  UnicodeEncoding = class(Encoding)
+  public
+    function GetBytes(const chars: AnsiString): TBytes; overload; override;
+    function GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+    function GetBytes(const chars: WideString): TBytes; overload; override;
+    function GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+
+    function GetAnsiString(const bytes: TBytes): AnsiString; overload; override;
+    function GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString; overload; override;
+    function GetWideString(const bytes: TBytes): WideString; overload; override;
+    function GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString; overload; override;
+
+    function GetMaxByteCount(charCount: Integer): Integer; override;
+    function GetMaxCharCount(byteCount: Integer): Integer; override;
+  end;
+
+  BigEndianUnicodeEncoding = class (UnicodeEncoding)
+  public
+    function GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+    function GetWideString(const bytes: TBytes; index: integer; count: integer): WideString; overload; override;
+  end;
+
+  UTF8Encoding = class(Encoding)
+  public
+    function GetBytes(const chars: AnsiString): TBytes; overload; override;
+    function GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+    function GetBytes(const chars: WideString): TBytes; overload; override;
+    function GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+
+    function GetAnsiString(const bytes: TBytes): AnsiString; overload; override;
+    function GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString; overload; override;
+    function GetWideString(const bytes: TBytes): WideString; overload; override;
+    function GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString; overload; override;
+
+    function GetMaxByteCount(charCount: Integer): Integer; override;
+  end;
+
+{$IFDEF WIN32_64}
+  CodePageEncoding = class(Encoding)
+  private
+    FCodePage: Cardinal;
+
+  public
+    constructor Create(CodePage: Cardinal);
+
+    function GetBytes(const chars: AnsiString): TBytes; override;
+    function GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+    function GetBytes(const chars: WideString): TBytes; overload; override;
+    function GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer; overload; override;
+
+    function GetAnsiString(const bytes: TBytes): AnsiString; overload; override;
+    function GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString; overload; override;
+    function GetWideString(const bytes: TBytes): WideString; overload; override;
+    function GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString; overload; override;
+  end;
+{$ENDIF}
+{$ENDIF}
+
+  AnsiStringBuilder = class
+  protected
+    FString: TAnsiCharArray;
+    FActualLength: Integer;
+
+    procedure SetActualLength(Value: Integer);
+  public
+    constructor Create(capacity: Integer); overload;
+    constructor Create(const value: AnsiString; capacity: Integer); overload;
+    procedure Append(const value: AnsiString); overload;
+    procedure Append(const value: AnsiString; const startIndex: Integer; const count: Integer); overload;
+    procedure Append(value: AnsiChar); overload;
+    procedure Append(value: AnsiChar; repeatCount: Integer); overload;
+    procedure Append(value: AnsiStringBuilder); overload;
+    procedure Insert(index: Integer; const value: AnsiString); overload;
+    procedure Replace(const OldValue: AnsiString; const NewValue: AnsiString);
+    function ToString: AnsiString; reintroduce;
+
+    property Length: Integer read FActualLength write SetActualLength;
+  end;
+
+  TWideCharArray = array of WideChar;
+
+{$IFDEF VER12P}
+  WString = string;
+{$ELSE}
+  WString = WideString;
+{$ENDIF}
+
+  WideStringBuilder = class
+  private
+    function GetChars(Index: integer): WideChar;
+  protected
+    FString: TWideCharArray;
+    FActualLength: Integer;
+
+    procedure SetActualLength(Value: Integer);
+  public
+    constructor Create(capacity: Integer); overload;
+    constructor Create(const value: WString; capacity: Integer); overload;
+    procedure Append(const value: WString); overload;
+    procedure Append(const value: WString; const startIndex: Integer; const count: Integer); overload;
+    procedure Append(value: WideChar); overload;
+    procedure Append(value: WideChar; repeatCount: Integer); overload;
+    procedure Append(value: WideStringBuilder); overload;
+    procedure Insert(index: Integer; const value: WString); overload;
+    procedure Replace(const OldValue: WString; const NewValue: WString);
+    function ToString: WString; {$IFDEF VER12P} override;{$ENDIF} {$IFDEF FPC}reintroduce;{$ENDIF}
+
+    property Length: Integer read FActualLength write SetActualLength;
+    property Chars[Index: integer]: WideChar read GetChars; default;
+  end;
+
+{$IFDEF VER12P}
+  StringBuilder = WideStringBuilder;
+{$ELSE}
+  StringBuilder = AnsiStringBuilder;
+{$ENDIF}
+
+  Buffer = class
+  public
+    class procedure BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: array of Cardinal; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: TCardinalArray; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: TCardinalArray; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: TBytes; srcOffset: Integer; const dst: array of Cardinal; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: TBytes; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer); overload;
+    class procedure BlockCopy(const src: TBytes; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer); overload;
+    class function GetByte(const src: Pointer; Index: Integer): Byte;
+    class procedure SetByte(const src: Pointer; Index: Integer; Value: Byte);
+  end;
+
+{ MemoryStream }
+
+  MemoryStream = class
+  private
+    FData: TBytes;
+    FPosition: Integer;
+    FLength: Integer;
+
+  protected
+    procedure SetPosition(const Pos: Integer);
+
+  public
+    constructor Create(Capacity: Integer);
+    function Seek(Offset: Integer; Origin: Word): Integer;
+    function Read(var Buffer: TBytes; Offset: Integer; Count: Integer): Integer; overload;
+    function Read(Buffer: PAnsiChar; Offset: Integer; Count: Integer): Integer; overload;
+    procedure Write(const Buffer: TBytes; Offset: Integer; Count: Integer); overload;
+    procedure Write(Buffer: PAnsiChar; Offset: Integer; Count: Integer); overload;
+    procedure WriteByte(Value: Byte);
+    function ReadByte: Byte;
+    function GetBuffer: TValueArr;
+    function ToArray: TBytes;
+
+    procedure Close;
+    procedure SetLength(Value: Integer);
+
+    property Length: Integer read FLength write SetLength;
+    property Position: Integer read FPosition write SetPosition;
+  end;
+
+  ArgumentException = class(Exception)
+  public
+    constructor Create; overload;
+    constructor Create(const Msg: string); overload;
+  end;
+
+  NotSupportedException = class(Exception)
+  public
+    constructor Create; overload;
+    constructor Create(const Msg: string); overload;
+  end;
+
+implementation
+
+{$IFDEF WIN32_64}
+uses
+  Windows;
+{$ENDIF}
+
+{ BitConverter }
+
+class function BitConverter.GetBytes(value: Word): TBytes;
+begin
+  SetLength(Result, SizeOf(Word));
+  Word(Pointer(Result)^) := value;
+end;
+
+class function BitConverter.GetBytes(value: Cardinal): TBytes;
+begin
+  SetLength(Result, SizeOf(Cardinal));
+  Cardinal(Pointer(Result)^) := value;
+end;
+
+class function BitConverter.GetBytes(value: Int64): TBytes;
+begin
+  SetLength(Result, SizeOf(Int64));
+  Int64(Pointer(Result)^) := value;
+end;
+
+class function BitConverter.GetBytes(value: Double): TBytes;
+begin
+  SetLength(Result, SizeOf(Double));
+  Double(Pointer(Result)^) := value;
+end;
+
+class function BitConverter.GetBytes(value: Single): TBytes;
+begin
+  SetLength(Result, SizeOf(Single));
+  Single(Pointer(Result)^) := value;
+end;
+
+class function BitConverter.Int64BitsToDouble(value: Int64): double;
+begin
+  Result := Double(Pointer(@value)^);
+end;
+
+class function BitConverter.DoubleToInt64Bits(value: double): Int64;
+begin
+  Result := PInt64(@value)^;
+end;
+
+class function BitConverter.ToDouble(const value: TBytes; startIndex: Integer): Double;
+begin
+  Result := Double(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToDouble(const value: PAnsiChar; startIndex: Integer): Double;
+begin
+  Result := Double(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToSingle(const value: TBytes; startIndex: Integer): Single;
+begin
+  Result := Single(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToInt16(const value: TBytes; startIndex: Integer): Int16;
+begin
+  Result := Int16(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToUInt16(const value: TBytes; startIndex: Integer): UInt16;
+begin
+  Result := UInt16(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToUInt16(const value: PAnsiChar; startIndex: Integer): UInt16;
+begin
+  Result := UInt16(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToInt32(const value: TBytes; startIndex: Integer): Int32;
+begin
+  Result := Int32(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToInt32(const value: PAnsiChar; startIndex: Integer): Int32;
+begin
+  Result := Int32(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToUInt32(const value: TBytes; startIndex: Integer): UInt32;
+begin
+  Result := UInt32(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToInt64(const value: TBytes; startIndex: Integer): Int64;
+begin
+  Result := Int64(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.ToInt64(const value: PAnsiChar; startIndex: Integer): Int64;
+begin
+  Result := Int64(PtrOffset(Pointer(value), startIndex)^);
+end;
+
+class function BitConverter.IsLittleEndian: Boolean;
+begin
+  Result := True;
+end;
+
+{ Marshal }
+
+class function Marshal.AllocHGlobal(cb: NativeInt): Pointer;
+begin
+  GetMem(Result, cb);
+end;
+
+class function Marshal.ReallocHGlobal(pv: Pointer; cb: NativeInt): Pointer;
+begin
+  Result := pv;
+  ReallocMem(Result, cb);
+end;
+
+class procedure Marshal.FreeHGlobal(hglobal: Pointer);
+begin
+  FreeMem(hglobal);
+end;
+
+class procedure Marshal.FreeCoTaskMem(ptr: Pointer);
+begin
+end;
+
+class function Marshal.ReadByte(ptr: Pointer; ofs: Integer): Byte;
+begin
+  Result := Byte(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteByte(ptr: Pointer; val: Byte);
+begin
+  Byte(ptr^) := val;
+end;
+
+class procedure Marshal.WriteByte(ptr: Pointer; ofs: Integer; val: Byte);
+begin
+  Byte(PtrOffset(ptr, ofs)^) := val;
+end;
+
+class function Marshal.ReadInt16(ptr: Pointer; ofs: Integer): Int16;
+begin
+  Result := Int16(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteInt16(ptr: Pointer; val: Int16);
+begin
+  Int16(ptr^) := val;
+end;
+
+class procedure Marshal.WriteInt16(ptr: Pointer; ofs: Integer; val: Int16);
+begin
+  Int16(PtrOffset(ptr, ofs)^) := val;
+end;
+
+class function Marshal.ReadInt32(ptr: Pointer; ofs: Integer): Int32;
+begin
+  Result := Int32(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteInt32(ptr: Pointer; val: Int32);
+begin
+  Int32(ptr^) := val;
+end;
+
+class procedure Marshal.WriteInt32(ptr: Pointer; ofs: Integer; val: Int32);
+begin
+  Int32(PtrOffset(ptr, ofs)^) := val;
+end;
+
+class function Marshal.ReadInt64(ptr: Pointer; ofs: Integer): Int64;
+begin
+  Result := Int64(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteInt64(ptr: Pointer; val: Int64);
+begin
+  Int64(ptr^) := val;
+end;
+
+class procedure Marshal.WriteInt64(ptr: Pointer; val: Double);
+begin
+  Double(ptr^) := val;
+end;
+
+class procedure Marshal.WriteInt64(ptr: Pointer; ofs: Integer; val: Int64);
+begin
+  Int64(PtrOffset(ptr, ofs)^) := val;
+end;
+
+class function Marshal.ReadNativeInt(ptr: Pointer; ofs: Integer): NativeInt;
+begin
+  Result := NativeInt(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteNativeInt(ptr: Pointer; val: NativeInt);
+begin
+  NativeInt(ptr^) := val;
+end;
+
+class procedure Marshal.WriteNativeInt(ptr: Pointer; ofs: Integer; val: NativeInt);
+begin
+  NativeInt(PtrOffset(ptr, ofs)^) := val;
+end;
+
+class function Marshal.ReadIntPtr(ptr: Pointer; ofs: Integer): Pointer;
+begin
+  Result := Pointer(PtrOffset(ptr, ofs)^);
+end;
+
+class procedure Marshal.WriteIntPtr(ptr, val: Pointer);
+begin
+  Pointer(ptr^) := val;
+end;
+
+class procedure Marshal.WriteIntPtr(ptr: Pointer; ofs: Integer; val: Pointer);
+begin
+  Pointer(PtrOffset(ptr, ofs)^) := val;
+end;
+
+{$IFDEF NEXTGEN}
+class function Marshal.PtrToStringAnsi(ptr: Pointer; len: Integer): AnsiString;
+begin
+  SetLengthA(Result, len);
+  Move(ptr^, PAnsiChar(Result)^, len);
+end;
+
+class function Marshal.PtrToStringAnsi(ptr: Pointer): AnsiString;
+begin
+  Result.Ptr := PAnsiChar(ptr);
+end;
+
+{$ELSE}
+
+class function Marshal.PtrToStringAnsi(ptr: Pointer; len: Integer = -1): AnsiString;
+{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}
+var
+  Source: PAnsiChar;
+  i: integer;
+{$ENDIF}
+begin
+  if len >= 0 then begin
+  {$IFNDEF ONLY_NULL_TERMINATED_STRINGS}
+    if ptr <> nil then begin
+      Source := ptr;
+      for i := 0 to len - 1 do begin
+        if Source^ = #0 then begin
+          len := i;
+          break;
+        end;
+        Inc(Source);
+      end;
+    end;
+  {$ENDIF}
+
+    SetLength(Result, len);
+    Move(ptr^, PAnsiChar(Result)^, len);
+  end
+  else
+    Result := AnsiString(PAnsiChar(ptr));
+end;
+{$ENDIF}
+
+class function Marshal.PtrToStringUni(ptr: Pointer; len: Integer = -1): WideString;
+{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}
+var
+  Source: PWideChar;
+  i: integer;
+{$ENDIF}
+begin
+  if len >= 0 then begin
+  {$IFNDEF ONLY_NULL_TERMINATED_STRINGS}
+    if ptr <> nil then begin
+      Source := ptr;
+      for i := 0 to len - 1 do begin
+        if Source^ = #0 then begin
+          len := i;
+          break;
+        end;
+        Inc(Source);
+      end;
+    end;
+  {$ENDIF}
+
+    SetLength(Result, len);
+    Move(ptr^, PWideChar(Result)^, len shl 1);
+  end
+  else
+    Result := PWideChar(ptr);
+end;
+
+class function Marshal.StringToHGlobalAnsi(const s: AnsiString): Pointer;
+begin
+  Result := PAnsiChar(s);
+end;
+
+class function Marshal.StringToHGlobalUni(const s: WideString): Pointer;
+begin
+  Result := PWideChar(s);
+end;
+
+class procedure Marshal.Copy(const source: TBytes; startIndex: Integer;
+  destination: Pointer; length: Integer);
+begin
+  if length = 0 then
+    Exit;
+  Move(source[StartIndex], destination^, length);
+end;
+
+class procedure Marshal.Copy(source: Pointer; const destination: TBytes;
+  startIndex, length: Integer);
+begin
+  if length = 0 then
+    Exit;
+  Move(source^, destination[startIndex], length);
+end;
+
+class function Marshal.GetIUnknownForObject(o: TInterfacedObject): Pointer;
+var
+  iu: IUnknown;
+begin
+  iu := IUnknown(o);
+  iu._AddRef; 
+  Result := Pointer(iu);
+end;
+
+class function Marshal.AddRef(pUnk: Pointer): Integer;
+begin
+  Result := IUnknown(pUnk)._AddRef;
+end;
+
+class function Marshal.Release(pUnk: Pointer): Integer;
+begin
+  Result := IUnknown(pUnk)._Release;
+end;
+
+{ Encoding }
+
+{$IFDEF NEXTGEN}
+class function Encoding.GetDefault: Encoding;
+begin
+  Result := Encoding(TEncoding.ANSI);
+end;
+
+class function Encoding.GetASCII: Encoding;
+begin
+  Result := Encoding(TEncoding.ASCII);
+end;
+
+class function Encoding.GetANSI: Encoding;
+begin
+  Result := Encoding(TEncoding.ANSI);
+end;
+
+class function Encoding.GetUnicode: Encoding;
+begin
+  Result := Encoding(TEncoding.Unicode);
+end;
+
+class function Encoding.GetBigEndianUnicode: Encoding;
+begin
+  Result := Encoding(TEncoding.BigEndianUnicode);
+end;
+
+class function Encoding.GetUTF8: Encoding;
+begin
+  Result := Encoding(TEncoding.UTF8);
+end;
+
+{$ENDIF}
+
+{$IFNDEF NEXTGEN}
+var
+  theDefaultEncoding, theUnicodeEncoding, theBigEndianUnicode, theUTF8Encoding: Encoding;
+{$IFDEF WIN32_64}
+  codepageEncodings: array of CodePageEncoding;
+{$ENDIF}
+
+class function Encoding.Default: Encoding;
+begin
+  Result := theDefaultEncoding;
+end;
+
+class function Encoding.ASCII: Encoding;
+begin
+  Result := theDefaultEncoding;
+end;
+
+class function Encoding.Unicode: Encoding;
+begin
+  Result := theUnicodeEncoding;
+end;
+
+class function Encoding.BigEndianUnicode: Encoding;
+begin
+  Result := theBigEndianUnicode;
+end;
+
+class function Encoding.UTF8: Encoding;
+begin
+  Result := theUTF8Encoding;
+end;
+
+class function Encoding.GetEncoding(codepage: Cardinal): Encoding;
+{$IFDEF WIN32_64}
+var
+  i: Integer;
+{$ENDIF}
+begin
+  case codepage of
+    65001: // CP_UTF8
+      Result := theUTF8Encoding;
+    1200: // UTF-16 LE
+      Result := theUnicodeEncoding;
+    1201: // UTF-16 BE
+      Result := theBigEndianUnicode;
+  else
+  {$IFDEF WIN32_64}
+    if codepage = GetACP then
+  {$ENDIF}
+      Result := theDefaultEncoding
+  {$IFDEF WIN32_64}
+    else begin
+      for i := 0 to Length(codepageEncodings) - 1 do
+        if codepageEncodings[i].FCodePage = codepage then begin
+          Result := codepageEncodings[i];
+          exit;
+        end;
+
+      Result := CodePageEncoding.Create(codepage);
+      SetLength(codepageEncodings, Length(codepageEncodings) + 1);
+      codepageEncodings[Length(codepageEncodings) - 1] := CodePageEncoding(Result);
+    end;
+  {$ENDIF}
+  end;
+end;
+
+class function Encoding.Convert(srcEncoding, dstEncoding: Encoding; const bytes: TBytes): TBytes;
+begin
+  Result := Convert(srcEncoding, dstEncoding, bytes, 0, Length(bytes));
+end;
+
+class function Encoding.Convert(srcEncoding, dstEncoding: Encoding; const bytes: TBytes; index, count: Integer): TBytes;
+var
+  ws: WideString;
+begin
+  if srcEncoding = dstEncoding then
+    Result := Copy(bytes, index, count)
+  else begin
+    ws := srcEncoding.GetWideString(bytes, index, count);
+    Result := dstEncoding.GetBytes(ws);
+  end;
+end;
+
+function Encoding.GetBytes(const chars: AnsiString): TBytes;
+begin
+  SetLength(Result, Length(chars));
+  Move(PAnsiChar(chars)^, Pointer(Result)^, Length(chars));
+end;
+
+function Encoding.GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  if charCount > 0 then
+    Move((PAnsiChar(chars) + charIndex)^, bytes[byteIndex], charCount);
+  Result := charCount;
+end;
+
+function Encoding.GetBytes(const chars: WideString): TBytes;
+begin
+  Result := GetBytes(AnsiString(chars));
+end;
+
+function Encoding.GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  Result := GetBytes(AnsiString(chars), charIndex, charCount, bytes, byteIndex);
+end;
+
+function Encoding.GetString(const bytes: TBytes): string;
+begin
+{$IFDEF VER12P}
+  Result := GetWideString(bytes);
+{$ELSE}
+  Result := GetAnsiString(bytes);
+{$ENDIF}
+end;
+
+function Encoding.GetString(const bytes: TBytes; index: Integer; count: Integer): string;
+begin
+{$IFDEF VER12P}
+  Result := GetWideString(bytes, index, count);
+{$ELSE}
+  Result := GetAnsiString(bytes, index, count);
+{$ENDIF}
+end;
+
+function Encoding.GetAnsiString(const bytes: TBytes): AnsiString;
+begin
+  Result := GetAnsiString(bytes, 0, Length(bytes));
+end;
+
+function Encoding.GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString;
+begin
+  if count = 0 then begin
+    Result := '';
+    Exit;
+  end;
+  SetLength(Result, count);
+  Move(bytes[index], PAnsiChar(Result)^, Length(Result));
+end;
+
+function Encoding.GetWideString(const bytes: TBytes): WideString;
+begin
+  Result := WideString(GetAnsiString(bytes));
+end;
+
+function Encoding.GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString;
+begin
+  Result := WideString(GetAnsiString(bytes, index, count));
+end;
+
+function Encoding.GetMaxByteCount(charCount: Integer): Integer;
+begin
+  Result := charCount;
+end;
+
+function Encoding.GetMaxCharCount(byteCount: Integer): Integer;
+begin
+  Result := byteCount;
+end;
+
+procedure InitEncodings;
+begin
+  theDefaultEncoding := Encoding.Create;
+  theUnicodeEncoding := UnicodeEncoding.Create;
+  theBigEndianUnicode := BigEndianUnicodeEncoding.Create;
+  theUTF8Encoding := UTF8Encoding.Create;
+{$IFDEF WIN32_64}
+  codepageEncodings := nil;
+{$ENDIF}
+end;
+
+procedure FreeEncodings;
+{$IFDEF WIN32_64}
+var
+  i: Integer;
+{$ENDIF}
+begin
+  theDefaultEncoding.Free;
+  theUnicodeEncoding.Free;
+  theBigEndianUnicode.Free;
+  theUTF8Encoding.Free;
+
+{$IFDEF WIN32_64}
+  for i := 0 to Length(codepageEncodings) - 1 do
+    codepageEncodings[i].Free;
+
+  codepageEncodings := nil;
+{$ENDIF}
+end;
+
+{ UnicodeEncoding }
+
+function UnicodeEncoding.GetBytes(const chars: AnsiString): TBytes;
+begin
+  Result := GetBytes(WideString(chars));
+end;
+
+function UnicodeEncoding.GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  Result := GetBytes(WideString(chars), charIndex, charCount, bytes, byteIndex);
+end;
+
+function UnicodeEncoding.GetBytes(const chars: WideString): TBytes;
+begin
+  SetLength(Result, Length(chars) shl 1);
+  GetBytes(chars, 0, Length(chars), Result, 0);
+end;
+
+function UnicodeEncoding.GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  Move((PWideChar(chars) + charIndex)^, bytes[byteIndex], charCount shl 1);
+  Result := charCount shl 1;
+end;
+
+function UnicodeEncoding.GetAnsiString(const bytes: TBytes): AnsiString;
+begin
+  Result := AnsiString(GetWideString(bytes));
+end;
+
+function UnicodeEncoding.GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString;
+begin
+  Result := AnsiString(GetWideString(bytes, index, count));
+end;
+
+function UnicodeEncoding.GetWideString(const bytes: TBytes): WideString;
+begin
+  Result := GetWideString(bytes, 0, Length(bytes));
+end;
+
+function UnicodeEncoding.GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString;
+begin
+  if count = 0 then begin
+    Result := '';
+    Exit;
+  end;
+  SetLength(Result, count shr 1);
+  Move(bytes[index], PWideChar(Result)^, count);
+end;
+
+function UnicodeEncoding.GetMaxByteCount(charCount: Integer): Integer;
+begin
+  Result := charCount * 2;
+end;
+
+function UnicodeEncoding.GetMaxCharCount(byteCount: Integer): Integer;
+begin
+  Result := byteCount div 2;
+end;
+
+{ BigEndianUnicodeEncoding }
+
+function BigEndianUnicodeEncoding.GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+var
+  i: integer;
+  processed: integer;
+  b: byte;
+begin
+  Result := inherited GetBytes(chars, charIndex, charCount, bytes, byteIndex);
+
+  i := byteIndex;
+  processed := 0;
+  while (i < Length(bytes) - 1) and (processed < charCount) do begin
+    b := bytes[i];
+    bytes[i] := bytes[i + 1];
+    bytes[i + 1] := b;
+    Inc(i, 2);
+    Inc(processed);
+  end;
+end;
+
+function BigEndianUnicodeEncoding.GetWideString(const bytes: TBytes; index, count: integer): WideString;
+var
+  i, j: integer;
+  processed: integer;
+  BigEndianBytes: TBytes;
+begin
+  SetLength(BigEndianBytes, count);
+  i := Index;
+  j := 0;
+  processed := 0;
+  while (i < Length(bytes) - 1) and (processed < count - 1) do begin
+    BigEndianBytes[j] := Bytes[i + 1];
+    BigEndianBytes[j + 1] := Bytes[i];
+    if (Bytes[i] = 0) and (Bytes[i + 1] = 0) then
+      break;
+    Inc(i, 2);
+    Inc(j, 2);
+    Inc(processed, 2);
+  end;
+
+  Result := inherited GetWideString(BigEndianBytes, 0, count);
+end;
+
+{ UTF8Encoding }
+
+function UTF8Encoding.GetBytes(const chars: AnsiString): TBytes;
+var
+  UTF8: AnsiString;
+begin
+  UTF8 := CRFunctions.AnsiToUtf8(chars);
+  SetLength(Result, Length(UTF8));
+  Move(PAnsiChar(UTF8)^, Pointer(Result)^, Length(UTF8));
+end;
+
+function UTF8Encoding.GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  Assert(False, 'not implemented');
+  Result := 0;
+end;
+
+function UTF8Encoding.GetBytes(const chars: WideString): TBytes;
+var
+  UTF8: UTF8String;
+begin
+  UTF8 := CRFunctions.UTF8Encode(chars);
+  SetLength(Result, Length(UTF8));
+  Move(PAnsiChar(UTF8)^, Pointer(Result)^, Length(UTF8));
+end;
+
+function UTF8Encoding.GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+var
+  SubChars: WideString;
+  UTF8: UTF8String;
+begin
+  SubChars := Copy(chars, charIndex, charCount);
+  UTF8 := CRFunctions.UTF8Encode(SubChars);
+  Result := Length(UTF8);
+  if byteIndex + Result > Length(bytes) then
+    raise Exception.Create('Invalid buffer length');
+
+  Move(PAnsiChar(UTF8)^, bytes[byteIndex], Result);
+end;
+
+function UTF8Encoding.GetAnsiString(const bytes: TBytes): AnsiString;
+begin
+  Result := GetAnsiString(bytes, 0, Length(bytes));
+end;
+
+function UTF8Encoding.GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString;
+var
+  UTF8: UTF8String;
+begin
+  if count = 0 then begin
+    Result := '';
+    Exit;
+  end;
+  SetLength(UTF8, count);
+
+  Move(bytes[index], PAnsiChar(UTF8)^, Length(UTF8));
+  Result := AnsiString(CRFunctions.Utf8ToAnsi(UTF8));
+end;
+
+function UTF8Encoding.GetWideString(const bytes: TBytes): WideString;
+begin
+  Result := GetWideString(bytes, 0, Length(bytes));
+end;
+
+function UTF8Encoding.GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString;
+var
+  UTF8: UTF8String;
+begin
+  if count = 0 then begin
+    Result := '';
+    Exit;
+  end;
+  SetLength(UTF8, count);
+
+  Move(bytes[index], PAnsiChar(UTF8)^, Length(UTF8));
+  Result := CRFunctions.UTF8Decode(UTF8);
+end;
+
+function UTF8Encoding.GetMaxByteCount(charCount: Integer): Integer;
+begin
+  Result := charCount * 3;
+end;
+
+{$IFDEF WIN32_64}
+constructor CodePageEncoding.Create(CodePage: Cardinal);
+begin
+  inherited Create;
+
+  FCodePage := CodePage;
+end;
+
+function CodePageEncoding.GetBytes(const chars: AnsiString): TBytes;
+begin
+  Result := GetBytes(WideString(chars));
+end;
+
+function CodePageEncoding.GetBytes(const chars: AnsiString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  Result := GetBytes(WideString(chars), charIndex, charCount, bytes, byteIndex);
+end;
+
+function CodePageEncoding.GetBytes(const chars: WideString): TBytes;
+var
+  byteCount: Integer;
+begin
+  if chars = '' then
+    Result := nil
+  else begin
+    byteCount := WideCharToMultiByte(FCodePage, 0, PWideChar(chars), Length(chars),
+      nil, 0, nil, nil);
+    Win32Check(LongBool(byteCount));
+    SetLength(Result, byteCount);
+    GetBytes(chars, 0, Length(chars), Result, 0);
+  end;
+end;
+
+function CodePageEncoding.GetBytes(const chars: WideString; charIndex, charCount: Integer; var bytes: TBytes; byteIndex: Integer): Integer;
+begin
+  if charCount <= 0 then
+    Result := 0
+  else begin
+    Result := WideCharToMultiByte(FCodePage, 0, PWideChar(chars) + charIndex, charCount,
+      PAnsiChar(bytes) + byteIndex, Length(bytes) - byteIndex, nil, nil);
+    Win32Check(LongBool(Result));
+  end;
+end;
+
+function CodePageEncoding.GetAnsiString(const bytes: TBytes): AnsiString;
+begin
+  Result := AnsiString(GetWideString(bytes));
+end;
+
+function CodePageEncoding.GetAnsiString(const bytes: TBytes; index: Integer; count: Integer): AnsiString;
+begin
+  Result := AnsiString(GetWideString(bytes, index, count));
+end;
+
+function CodePageEncoding.GetWideString(const bytes: TBytes): WideString;
+begin
+  Result := GetWideString(bytes, 0, Length(bytes));
+end;
+
+function CodePageEncoding.GetWideString(const bytes: TBytes; index: Integer; count: Integer): WideString;
+var
+  charCount: Integer;
+begin
+  if count <= 0 then
+    Result := ''
+  else begin
+    charCount := MultiByteToWideChar(FCodePage, 0, PAnsiChar(bytes) + index, count, nil, 0);
+    Win32Check(LongBool(charCount));
+    SetLength(Result, charCount);
+    charCount := MultiByteToWideChar(FCodePage, 0, PAnsiChar(bytes) + index, count,
+      PWideChar(Result), charCount);
+    Win32Check(LongBool(charCount));
+  end;
+end;
+{$ENDIF}
+{$ENDIF}
+
+{ AnsiStringBuilder }
+
+constructor AnsiStringBuilder.Create(capacity: Integer);
+begin
+  inherited Create;
+
+  FActualLength := 0;
+  SetLength(FString, capacity);
+end;
+
+constructor AnsiStringBuilder.Create(const value: AnsiString; capacity: Integer);
+begin
+  Create(capacity);
+  Append(value);
+end;
+
+procedure AnsiStringBuilder.SetActualLength(Value: Integer);
+var
+  l: Integer;
+begin
+  l := System.Length(FString);
+  if l - FActualLength < Value then
+    SetLength(FString, FActualLength + Value + l shr 1);
+  FActualLength := Value;
+end;
+
+procedure AnsiStringBuilder.Append(const value: AnsiString);
+var
+  l, ls: Integer;
+
+begin
+  ls := LengthA(value);
+  if ls = 0 then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < ls then
+    SetLength(FString, FActualLength + ls + l shr 1);
+  Move(Pointer(value)^, FString[FActualLength], ls);
+  Inc(FActualLength, ls);
+end;
+
+procedure AnsiStringBuilder.Append(const value: AnsiString; const startIndex: Integer; const count: Integer);
+var
+  l: Integer;
+
+begin
+  if count = 0 then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < count then
+    SetLength(FString, FActualLength + count + l shr 1);
+  Move(value[startIndex + 1]{$IFDEF NEXTGEN}^{$ENDIF}, FString[FActualLength], count);
+  Inc(FActualLength, count);
+end;
+
+procedure AnsiStringBuilder.Append(value: AnsiChar);
+var
+  l: Integer;
+
+begin
+  l := System.Length(FString);
+  if l - FActualLength < 1 then
+    SetLength(FString, FActualLength + 1 + l shr 1);
+  FString[FActualLength] := value;
+  Inc(FActualLength);
+end;
+
+procedure AnsiStringBuilder.Append(value: AnsiChar; repeatCount: Integer);
+var
+  s: AnsiString;
+begin
+  SetLengthA(s, repeatCount);
+  FillChar(s[1]{$IFDEF NEXTGEN}^{$ENDIF}, repeatCount, value);
+  Append(s);
+end;
+
+procedure AnsiStringBuilder.Append(value: AnsiStringBuilder);
+var
+  l: Integer;
+
+begin
+  if (value = nil) or (value.Length = 0) then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < value.Length then
+    SetLength(FString, FActualLength + value.Length + l shr 1);
+  Move(Pointer(value.FString)^, FString[FActualLength], value.Length);
+  Inc(FActualLength, value.Length);
+end;
+
+procedure AnsiStringBuilder.Insert(index: Integer; const value: AnsiString);
+var
+  l, ls: Integer;
+
+begin
+  l := System.Length(FString);
+  ls := LengthA(value);
+  if l - FActualLength < ls then
+    SetLength(FString, FActualLength + ls + l shr 1);
+
+  Move(FString[Index], FString[Index + ls], FActualLength - Index);
+  Move(Pointer(value)^, FString[Index], ls);
+
+  Inc(FActualLength, ls);
+end;
+
+procedure AnsiStringBuilder.Replace(const OldValue: AnsiString; const NewValue: AnsiString);
+
+  function PosEx(const SubStr: AnsiString; const S: TAnsiCharArray; StartPos, EndPos: Integer): Integer;
+  var
+    I,X: Integer;
+    LenSubStr: Integer;
+  begin
+    I := StartPos;
+    LenSubStr := LengthA(SubStr);
+    EndPos := EndPos - LenSubStr + 1;
+    while I <= EndPos do begin
+      if S[I] = AnsiChar(SubStr[1]) then begin
+        X := 1;
+        while (X < LenSubStr) and (S[I + X] = AnsiChar(SubStr[X + 1])) do
+          Inc(X);
+        if (X = LenSubStr) then
+        begin
+          Result := I;
+          exit;
+        end;
+      end;
+      Inc(I);
+    end;
+    Result := -1;
+  end;
+
+  procedure InsertS(index: Integer; const value: AnsiString; offset: Integer);
+  var
+    l, ls: Integer;
+  begin
+    l := System.Length(FString);
+    ls := LengthA(value) - offset + 1;
+    if l - FActualLength < ls then
+      SetLength(FString, FActualLength + ls + l shr 1);
+
+    if FActualLength > Index then
+      Move(FString[Index], FString[Index + ls], FActualLength - Index);
+    Move(value[offset]{$IFDEF NEXTGEN}^{$ENDIF}, FString[Index], ls);
+  end;
+
+var
+  lOld, lNew: Integer;
+  Index: Integer;
+
+begin
+  lOld := LengthA(OldValue);
+  lNew := LengthA(NewValue);
+  Index := PosEx(OldValue, FString, 0, FActualLength - 1);
+
+  while Index >= 0 do begin
+    if lOld > lNew then begin
+      Move(Pointer(NewValue)^, FString[Index], lNew);
+      Move(FString[Index + lOld], FString[Index + lNew],
+        FActualLength - Index - lOld + 1);
+    end
+    else
+    if lOld < lNew then begin
+      Move(Pointer(NewValue)^, FString[Index], lOld);
+      InsertS(Index + lOld, NewValue, lOld + 1);
+    end
+    else
+      Move(Pointer(NewValue)^, FString[Index], lNew);
+
+    Inc(FActualLength, lNew - lOld);
+    Index := PosEx(OldValue, FString, Index + lNew, FActualLength - 1);
+  end;
+end;
+
+function AnsiStringBuilder.ToString: AnsiString;
+begin
+  SetLengthA(Result, FActualLength);
+  if FActualLength > 0 then
+    Move(FString[0], Result[1]{$IFDEF NEXTGEN}^{$ENDIF}, FActualLength);
+end;
+
+{ WideStringBuilder }
+
+constructor WideStringBuilder.Create(capacity: Integer);
+begin
+  inherited Create;
+
+  FActualLength := 0;
+  SetLength(FString, capacity);
+end;
+
+constructor WideStringBuilder.Create(const value: WString; capacity: Integer);
+begin
+  Create(capacity);
+  Append(value);
+end;
+
+function WideStringBuilder.GetChars(Index: integer): WideChar;
+begin
+  Result := #0;
+
+  if (Index >= 0) and (Index < System.Length(FString)) then
+    Result := FString[Index];
+end;
+
+procedure WideStringBuilder.SetActualLength(Value: Integer);
+var
+  l: Integer;
+begin
+  l := System.Length(FString);
+  if l - FActualLength < Value then
+    SetLength(FString, FActualLength + Value + l shr 1);
+  FActualLength := Value;
+end;
+
+procedure WideStringBuilder.Append(const value: WString);
+var
+  l, ls: Integer;
+begin
+  ls := System.Length(value);
+  if ls = 0 then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < ls then
+    SetLength(FString, FActualLength + ls + l shr 1);
+  Move(Pointer(value)^, FString[FActualLength], ls * SizeOf(WideChar));
+  Inc(FActualLength, ls);
+end;
+
+procedure WideStringBuilder.Append(const value: WString; const startIndex: Integer; const count: integer);
+var
+  l: Integer;
+begin
+  if count = 0 then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < count then
+    SetLength(FString, FActualLength + count + l shr 1);
+  Move(value[startIndex + 1], FString[FActualLength], count * SizeOf(WideChar));
+  Inc(FActualLength, count);
+end;
+
+procedure WideStringBuilder.Append(value: WideChar);
+var
+  l: Integer;
+begin
+  l := System.Length(FString);
+  if l - FActualLength < 1 then
+    SetLength(FString, FActualLength + 1 + l shr 1);
+  FString[FActualLength] := value;
+  Inc(FActualLength);
+end;
+
+procedure WideStringBuilder.Append(value: WideChar; repeatCount: Integer);
+var
+  s: WString;
+begin
+  s := StringOfChar(value, repeatCount);
+  Append(s);
+end;
+
+procedure WideStringBuilder.Append(value: WideStringBuilder);
+var
+  l: Integer;
+begin
+  if (value = nil) or (value.Length = 0) then
+    Exit;
+
+  l := System.Length(FString);
+  if l - FActualLength < value.Length then
+    SetLength(FString, FActualLength + value.Length + l shr 1);
+  Move(Pointer(value.FString)^, FString[FActualLength], value.Length * SizeOf(WideChar));
+  Inc(FActualLength, value.Length);
+end;
+
+procedure WideStringBuilder.Insert(index: Integer; const value: WString);
+var
+  l, ls: Integer;
+begin
+  l := System.Length(FString);
+  ls := System.Length(value);
+  if l - FActualLength < ls then
+    SetLength(FString, FActualLength + ls + l shr 1);
+
+  Move(FString[Index], FString[Index + ls], (FActualLength - Index) * SizeOf(WideChar));
+  Move(Pointer(value)^, FString[Index], ls * SizeOf(WideChar));
+
+  Inc(FActualLength, ls);
+end;
+
+procedure WideStringBuilder.Replace(const OldValue: WString; const NewValue: WString);
+
+  function PosEx(const SubStr: WideString; const S: TWideCharArray; StartPos, EndPos: Integer): Integer;
+  var
+    I,X: Integer;
+    LenSubStr: Integer;
+  begin
+    I := StartPos;
+    LenSubStr := System.Length(SubStr);
+    EndPos := EndPos - LenSubStr + 1;
+    while I <= EndPos do begin
+      if S[I] = SubStr[1] then begin
+        X := 1;
+        while (X < LenSubStr) and (S[I + X] = SubStr[X + 1]) do
+          Inc(X);
+        if (X = LenSubStr) then
+        begin
+          Result := I;
+          exit;
+        end;
+      end;
+      Inc(I);
+    end;
+    Result := -1;
+  end;
+
+  procedure InsertS(index: Integer; const value: WideString; offset: Integer);
+  var
+    l, ls: Integer;
+  begin
+    l := System.Length(FString);
+    ls := System.Length(value) - offset + 1;
+    if l - FActualLength < ls then
+      SetLength(FString, FActualLength + ls + l shr 1);
+
+    if FActualLength > Index then
+      Move(FString[Index], FString[Index + ls],
+        (FActualLength - Index) * SizeOf(WideChar));
+    Move(value[offset], FString[Index], ls * SizeOf(WideChar));
+  end;
+
+var
+  lOld, lNew: Integer;
+  Index: Integer;
+begin
+  lOld := System.Length(OldValue);
+  lNew := System.Length(NewValue);
+  Index := PosEx(OldValue, FString, 0, FActualLength - 1);
+
+  while Index >= 0 do begin
+    if lOld > lNew then begin
+      Move(Pointer(NewValue)^, FString[Index], lNew * SizeOf(WideChar));
+      Move(FString[Index + lOld], FString[Index + lNew],
+        (FActualLength - Index - lOld + 1) * SizeOf(WideChar));
+    end else
+    if lOld < lNew then begin
+      Move(Pointer(NewValue)^, FString[Index], lOld * SizeOf(WideChar));
+      InsertS(Index + lOld, NewValue, lOld + 1);
+    end else
+      Move(Pointer(NewValue)^, FString[Index], lNew * SizeOf(WideChar));
+
+    Inc(FActualLength, lNew - lOld);
+    Index := PosEx(OldValue, FString, Index + lNew, FActualLength - 1);
+  end;
+end;
+
+function WideStringBuilder.ToString: WString;
+begin
+  SetLength(Result, FActualLength);
+  if FActualLength > 0 then
+    Move(FString[0], Result[1], FActualLength * SizeOf(WideChar));
+end;
+
+{ Buffer }
+
+class procedure Buffer.BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: array of Cardinal; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(@src[0], srcOffset)^, PtrOffset(@dst[0], dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(@src[0], srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: array of Cardinal; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(@src[0], srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: TCardinalArray; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(src, srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: TCardinalArray; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(src, srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: TBytes; srcOffset: Integer; const dst: array of Cardinal; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(src, srcOffset)^, PtrOffset(@dst[0], dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: TBytes; srcOffset: Integer; const dst: TCardinalArray; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(src, srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class procedure Buffer.BlockCopy(const src: TBytes; srcOffset: Integer; const dst: TBytes; dstOffset: Integer; count: Integer);
+begin
+  Move(PtrOffset(src, srcOffset)^, PtrOffset(dst, dstOffset)^, count);
+end;
+
+class function Buffer.GetByte(const src: Pointer; Index: Integer): Byte;
+begin
+  Result := Byte(PtrOffset(src, Index)^);
+end;
+
+class procedure Buffer.SetByte(const src: Pointer; Index: Integer; Value: Byte);
+begin
+  Byte(PtrOffset(src, Index)^) := Value;
+end;
+
+{ MemoryStream }
+
+constructor MemoryStream.Create(Capacity: Integer);
+begin
+  inherited Create;
+  System.SetLength(FData, Capacity);
+end;
+
+procedure MemoryStream.Close;
+begin
+  System.SetLength(FData, 0);
+end;
+
+procedure MemoryStream.SetLength(Value: Integer);
+var
+  l: Integer;
+begin
+  l := System.Length(FData); // Performance opt
+  if Value > l then begin
+    l := l + l div 2;
+    if Value > l then
+      System.SetLength(FData, Value)
+    else
+      System.SetLength(FData, l);
+  end;
+  FLength := Value;
+end;
+
+procedure MemoryStream.SetPosition(const Pos: Integer);
+begin
+  if Pos > Length then
+    Length := Pos;
+  FPosition := Pos;
+end;
+
+function MemoryStream.Read(var Buffer: TBytes; Offset: Integer; Count: Integer): Integer;
+begin
+  Result := Read(PAnsiChar(@Buffer[0]), Offset, Count);
+end;
+
+function MemoryStream.Read(Buffer: PAnsiChar; Offset: Integer; Count: Integer): Integer;
+begin
+  if (FPosition >= 0) and (Count > 0) then begin
+    Result := System.Length(FData) - FPosition;
+    if Result > Count then
+      Result := Count;
+    Move(FData[FPosition], PtrOffset(Buffer, Offset)^, Result);
+    Inc(FPosition, Result);
+  end
+  else
+    Result := 0;
+end;
+
+function MemoryStream.ReadByte: Byte;
+begin
+  Result := FData[FPosition];
+  Inc(FPosition);
+end;
+
+function MemoryStream.GetBuffer: TValueArr;
+begin
+  Result := @FData[0];
+end;
+
+function MemoryStream.ToArray: TBytes;
+begin
+  System.SetLength(Result, FPosition);
+  if FPosition > 0 then
+    Move(FData[0], Result[0], FPosition);
+end;
+
+procedure MemoryStream.Write(const Buffer: TBytes; Offset: Integer; Count: Integer);
+begin
+  if Count > 0 then
+    Write(PAnsiChar(@Buffer[0]), Offset, Count);
+end;
+
+procedure MemoryStream.Write(Buffer: PAnsiChar; Offset: Integer; Count: Integer);
+var
+  l: Integer;
+begin
+  if (FPosition >= 0) and (Count > 0) then begin
+    l := FPosition + Count;
+    if l > Length then
+      Length := l;
+    Move(PtrOffset(Buffer, Offset)^, FData[FPosition], Count);
+    Inc(FPosition, Count);
+  end;
+end;
+
+procedure MemoryStream.WriteByte(Value: Byte);
+var
+  l: Integer;
+begin
+  l := FPosition + 1;
+  if l > Length then
+    Length := l;
+  FData[FPosition] := Value;
+  Inc(FPosition);
+end;
+
+function MemoryStream.Seek(Offset: Integer; Origin: Word): Integer;
+begin
+  case Origin of
+    soFromBeginning: FPosition := Offset;
+    soFromCurrent: FPosition := FPosition + Offset;
+    soFromEnd: FPosition := System.Length(FData) - Offset;
+  end;
+  if FPosition > System.Length(FData) then
+    FPosition := System.Length(FData)
+  else if FPosition < 0 then FPosition := 0;
+  Result := FPosition;
+end;
+
+{ ArgumentException }
+
+constructor ArgumentException.Create;
+begin
+  inherited Create('');
+end;
+
+constructor ArgumentException.Create(const Msg: string);
+begin
+  inherited Create(Msg);
+end;
+
+constructor NotSupportedException.Create;
+begin
+  inherited Create('');
+end;
+
+constructor NotSupportedException.Create(const Msg: string);
+begin
+  inherited Create(Msg);
+end;
+
+{$IFNDEF NEXTGEN}
+initialization
+  InitEncodings;
+
+finalization
+  FreeEncodings;
+{$ENDIF}
+
+end.

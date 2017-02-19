@@ -1,0 +1,270 @@
+// CodeGear C++Builder
+// Copyright (c) 1995, 2009 by Embarcadero Technologies, Inc.
+// All rights reserved
+
+// (DO NOT EDIT: machine generated header) 'Litestaticvirtual.pas' rev: 21.00
+
+#ifndef LitestaticvirtualHPP
+#define LitestaticvirtualHPP
+
+#pragma delphiheader begin
+#pragma option push
+#pragma option -w-      // All warnings off
+#pragma option -Vx      // Zero-length empty class member functions
+#pragma pack(push,8)
+#include <System.hpp>	// Pascal unit
+#include <Sysinit.hpp>	// Pascal unit
+#include <Windows.hpp>	// Pascal unit
+#include <Sysutils.hpp>	// Pascal unit
+#include <Clrclasses.hpp>	// Pascal unit
+#include <Crtypes.hpp>	// Pascal unit
+#include <Crfunctions.hpp>	// Pascal unit
+#include <Crencryption.hpp>	// Pascal unit
+#include <Memdata.hpp>	// Pascal unit
+#include <Memutils.hpp>	// Pascal unit
+#include <Syncobjs.hpp>	// Pascal unit
+#include <Dateutils.hpp>	// Pascal unit
+#include <Liteconstsvirtual.hpp>	// Pascal unit
+#include <Litecallvirtual.hpp>	// Pascal unit
+
+//-- user supplied -----------------------------------------------------------
+
+namespace Litestaticvirtual
+{
+//-- type declarations -------------------------------------------------------
+typedef unsigned size_t;
+
+typedef int errno_t;
+
+typedef void * pSQLite3Pager;
+
+typedef void * pSQLite3BTree;
+
+struct tm;
+typedef tm *ptm;
+
+#pragma pack(push,1)
+struct tm
+{
+	
+public:
+	int tm_sec;
+	int tm_min;
+	int tm_hour;
+	int tm_mday;
+	int tm_mon;
+	int tm_year;
+	int tm_wday;
+	int tm_yday;
+	int tm_isdst;
+};
+#pragma pack(pop)
+
+
+struct TSQLite3Backend;
+typedef TSQLite3Backend *pSQLite3Backend;
+
+struct TSQLite3Backend
+{
+	
+public:
+	char *zName;
+	void *pBt;
+	System::Byte inTrans;
+	System::Byte safety_level;
+	void *pSchema;
+};
+
+
+typedef DynamicArray<pSQLite3Backend> TSQLite3BackendArray;
+
+typedef TSQLite3BackendArray *pSQLite3BackendArray;
+
+class DELPHICLASS TSQLiteCodec;
+typedef TSQLiteCodec* *pSQLiteCodec;
+
+class PASCALIMPLEMENTATION TSQLiteCodec : public System::TObject
+{
+	typedef System::TObject inherited;
+	
+private:
+	int FBufferSize;
+	void *FDecodeBuffer;
+	void *FEncodeBuffer;
+	Crencryption::TCREncryptor* FReadCipher;
+	Crencryption::TCREncryptor* FWriteCipher;
+	System::AnsiString FReadEncryptionKey;
+	System::AnsiString FWriteEncryptionKey;
+	Crencryption::TCREncryptionAlgorithm FEncryptionAlgorithm;
+	void __fastcall SetBufferSize(int Value);
+	void __fastcall SetReadEncryptionKey(System::AnsiString Value);
+	void __fastcall SetWriteEncryptionKey(System::AnsiString Value);
+	
+public:
+	__fastcall TSQLiteCodec(System::AnsiString ReadKey, System::AnsiString WriteKey, Crencryption::TCREncryptionAlgorithm Algorithm);
+	__fastcall virtual ~TSQLiteCodec(void);
+	__property Crencryption::TCREncryptionAlgorithm EncryptionAlgorithm = {read=FEncryptionAlgorithm, nodefault};
+	__property System::AnsiString ReadEncryptionKey = {read=FReadEncryptionKey, write=SetReadEncryptionKey};
+	__property System::AnsiString WriteEncryptionKey = {read=FWriteEncryptionKey, write=SetWriteEncryptionKey};
+	__property Crencryption::TCREncryptor* ReadCipher = {read=FReadCipher};
+	__property Crencryption::TCREncryptor* WriteCipher = {read=FWriteCipher};
+	__property void * DecodeBuffer = {read=FDecodeBuffer};
+	__property void * EncodeBuffer = {read=FEncodeBuffer};
+	__property int BufferSize = {read=FBufferSize, write=SetBufferSize, nodefault};
+};
+
+
+typedef int __cdecl (*qsort_callback)(void * p1, void * p2);
+
+//-- var, const, procedure ---------------------------------------------------
+extern PACKAGE int _fltused;
+static const ShortInt EINVAL = 0x16;
+static const ShortInt SQLITE_FILE_HEADER_SIZE_OLD = 0x10;
+static const ShortInt SQLITE_FILE_HEADER_SIZE = 0x64;
+extern PACKAGE System::Word __turbofloat;
+extern PACKAGE Syncobjs::TCriticalSection* SQLiteCodecSection;
+extern PACKAGE int __fastcall NoStaticEncryption(void);
+extern PACKAGE void __fastcall DoInitStaticFunction(const Litecallvirtual::TSQLite3API* API);
+extern PACKAGE int __cdecl sqlite3_key(void * pSQLite, char * key, int size);
+extern PACKAGE int __cdecl sqlite3_key_v2(void * pSQLite, char * dbName, char * key, int size);
+extern PACKAGE int __cdecl sqlite3_rekey(void * pSQLite, char * newkey, int size);
+extern PACKAGE int __cdecl sqlite3_rekey_v2(void * pSQLite, char * dbName, char * newkey, int size);
+extern PACKAGE void __cdecl sqlite3_activate_see(char * zPassPhrase);
+extern PACKAGE int __cdecl sqlite3CustomPragma(void * pSQLite, int nDb, char * Left, char * Right);
+extern PACKAGE int __cdecl sqlite3CodecAttach(void * pSQLite, int nDb, char * key, int size, Liteconstsvirtual::TLiteEncryptionAlgorithm Algorithm = (Liteconstsvirtual::TLiteEncryptionAlgorithm)(0x7));
+extern PACKAGE void __cdecl sqlite3CodecGetKey(void * pSQLite, int nDb, void * &key, PINT &size);
+extern PACKAGE void __fastcall Sqlite3CodecSetKey(void * pSQLite, int nDb, char * key, bool is_read, Liteconstsvirtual::TLiteEncryptionAlgorithm Algorithm = (Liteconstsvirtual::TLiteEncryptionAlgorithm)(0x7));
+extern PACKAGE __int64 __cdecl _ftol(void);
+extern PACKAGE unsigned __int64 __cdecl _ftoul(void);
+extern PACKAGE void * __cdecl malloc(unsigned size);
+extern PACKAGE void * __cdecl realloc(void * pmem, unsigned size);
+extern PACKAGE void __cdecl memcpy(void * dest, const void * source, unsigned size);
+extern PACKAGE void __cdecl free(void * pmem);
+extern PACKAGE void * __cdecl memset(void * pmem, int value, unsigned size);
+extern PACKAGE void __cdecl memmove(void * dest, const void * source, unsigned size);
+extern PACKAGE int __cdecl memcmp(void * p1, void * p2, unsigned size);
+extern PACKAGE int __cdecl strlen(void * pstr);
+extern PACKAGE void __fastcall _lldiv(void);
+extern PACKAGE void __fastcall _lludiv(void);
+extern PACKAGE void __fastcall _llmod(void);
+extern PACKAGE void __fastcall _llmul(void);
+extern PACKAGE void __fastcall _llumod(void);
+extern PACKAGE void __fastcall _llshl(void);
+extern PACKAGE void __fastcall _llshr(void);
+extern PACKAGE void __fastcall _llushr(void);
+extern PACKAGE int __cdecl strncmp(System::PByte p1, System::PByte p2, unsigned size);
+extern PACKAGE int __cdecl strcmp(System::PByte p1, System::PByte p2);
+extern PACKAGE ptm __cdecl localtime(void * timer);
+extern PACKAGE void __cdecl qsort(System::PByte base, unsigned num, unsigned width, qsort_callback compare);
+extern PACKAGE unsigned __cdecl _beginthreadex(void * lpThreadAttributes, unsigned dwStackSize, void * lpStartAddress, void * lpParameter, unsigned dwCreationFlags, unsigned &lpThreadId);
+extern PACKAGE void __cdecl _endthreadex(int ExitCode);
+extern PACKAGE void * __cdecl sqlite3_malloc(int n);
+extern PACKAGE int __cdecl sqlite3_enable_shared_cache(int Value);
+extern PACKAGE void * __cdecl sqlite3_backup_init(void * pDest, char * zDestName, void * pSource, char * zSourceName);
+extern PACKAGE int __cdecl sqlite3_backup_step(void * p, int nPage);
+extern PACKAGE int __cdecl sqlite3_backup_finish(void * p);
+extern PACKAGE int __cdecl sqlite3_backup_remaining(void * p);
+extern PACKAGE int __cdecl sqlite3_backup_pagecount(void * p);
+extern PACKAGE int __cdecl sqlite3_finalize(void * pStmt);
+extern PACKAGE int __cdecl sqlite3_reset(void * pStmt);
+extern PACKAGE void * __cdecl sqlite3_value_blob(void * pValue);
+extern PACKAGE int __cdecl sqlite3_value_bytes(void * pValue);
+extern PACKAGE int __cdecl sqlite3_value_bytes16(void * pValue);
+extern PACKAGE double __cdecl sqlite3_value_double(void * pValue);
+extern PACKAGE int __cdecl sqlite3_value_int(void * pValue);
+extern PACKAGE __int64 __cdecl sqlite3_value_int64(void * pValue);
+extern PACKAGE void * __cdecl sqlite3_value_text(void * pValue);
+extern PACKAGE void * __cdecl sqlite3_value_text16(void * pValue);
+extern PACKAGE int __cdecl sqlite3_value_type(void * pValue);
+extern PACKAGE void __cdecl sqlite3_result_blob(void * pContext, void * pBlob, int Size, void * pDestrType);
+extern PACKAGE void __cdecl sqlite3_result_double(void * pContext, double Value);
+extern PACKAGE void __cdecl sqlite3_result_error(void * pContext, void * pMsg, int Size);
+extern PACKAGE void __cdecl sqlite3_result_error16(void * pContext, void * pMsg, int Size);
+extern PACKAGE void __cdecl sqlite3_result_int(void * pContext, int Value);
+extern PACKAGE void __cdecl sqlite3_result_int64(void * pContext, __int64 Value);
+extern PACKAGE void __cdecl sqlite3_result_null(void * pContext);
+extern PACKAGE void __cdecl sqlite3_result_text(void * pContext, void * pStr, int Size, void * pDestrType);
+extern PACKAGE void __cdecl sqlite3_result_text16(void * pContext, void * pStr, int Size, void * pDestrType);
+extern PACKAGE void __cdecl sqlite3_result_text16be(void * pContext, void * pStr, int Size, void * pDestrType);
+extern PACKAGE void __cdecl sqlite3_result_text16le(void * pContext, void * pStr, int Size, void * pDestrType);
+extern PACKAGE void __cdecl sqlite3_result_value(void * pContext, void * Value);
+extern PACKAGE void __cdecl sqlite3_result_zeroblob(void * pContext, int Size);
+extern PACKAGE void __cdecl sqlite3_result_error_code(void * pContext, int ErrorCode);
+extern PACKAGE void __cdecl sqlite3_result_error_toobig(void * pContext);
+extern PACKAGE void __cdecl sqlite3_result_error_nomem(void * pContext);
+extern PACKAGE int __cdecl sqlite3_step(void * pStmt);
+extern PACKAGE void * __cdecl sqlite3_user_data(void * pContext);
+extern PACKAGE int __cdecl sqlite3_column_count(void * pStmt);
+extern PACKAGE void * __cdecl sqlite3_column_blob(void * pStmt, int iCol);
+extern PACKAGE int __cdecl sqlite3_column_bytes(void * pStmt, int iCol);
+extern PACKAGE double __cdecl sqlite3_column_double(void * pStmt, int iCol);
+extern PACKAGE int __cdecl sqlite3_column_int(void * pStmt, int iCol);
+extern PACKAGE __int64 __cdecl sqlite3_column_int64(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_text(void * pStmt, int iCol);
+extern PACKAGE int __cdecl sqlite3_column_type(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_name(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_decltype(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_database_name(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_table_name(void * pStmt, int iCol);
+extern PACKAGE char * __cdecl sqlite3_column_origin_name(void * pStmt, int iCol);
+extern PACKAGE int __cdecl sqlite3_bind_blob(void * pStmt, int index, void * value, int size, void * destr);
+extern PACKAGE int __cdecl sqlite3_bind_double(void * pStmt, int index, double value);
+extern PACKAGE int __cdecl sqlite3_bind_int(void * pStmt, int index, int value);
+extern PACKAGE int __cdecl sqlite3_bind_int64(void * pStmt, int index, __int64 value);
+extern PACKAGE int __cdecl sqlite3_bind_null(void * pStmt, int index);
+extern PACKAGE int __cdecl sqlite3_bind_text(void * pStmt, int index, char * value, int size, void * destr);
+extern PACKAGE int __cdecl sqlite3_bind_zeroblob(void * pStmt, int index, int size);
+extern PACKAGE int __cdecl sqlite3_bind_parameter_count(void * pStmt);
+extern PACKAGE char * __cdecl sqlite3_bind_parameter_name(void * pStmt, int Index);
+extern PACKAGE int __cdecl sqlite3_enable_load_extension(void * pSQLite, int OnOff);
+extern PACKAGE int __cdecl sqlite3_prepare_v2(void * db, char * zSql, int nByte, /* out */ void * &ppStmt, /* out */ void * &pzTail);
+extern PACKAGE int __cdecl sqlite3_create_module(void * pSQLite, void * zName, void * p, void * pClientData);
+extern PACKAGE int __cdecl sqlite3_create_module_v2(void * pSQLite, void * zName, void * p, void * pClientData, void * xDestroy);
+extern PACKAGE int __cdecl sqlite3_declare_vtab(void * pSQLite, const void * zCreateTable);
+extern PACKAGE int __cdecl sqlite3_vtab_config(void * pSQLite, int op, int flag);
+extern PACKAGE char * __cdecl sqlite3_libversion(void);
+extern PACKAGE int __cdecl sqlite3_libversion_number(void);
+extern PACKAGE int __cdecl sqlite3_db_release_memory(void * pDb);
+extern PACKAGE __int64 __cdecl sqlite3_last_insert_rowid(void * pDb);
+extern PACKAGE int __cdecl sqlite3_changes(void * pDb);
+extern PACKAGE int __cdecl sqlite3_close(void * pDb);
+extern PACKAGE int __cdecl sqlite3_busy_handler(void * pSQLite, void * func, void * userData);
+extern PACKAGE int __cdecl sqlite3_busy_timeout(void * pSQLite, int MilliSeconds);
+extern PACKAGE int __cdecl sqlite3_create_function(void * pSQLite, char * zFunctionName, int nArg, int eTextRep, void * pApp, void * xFunc, void * xStep, void * xFinal);
+extern PACKAGE int __cdecl sqlite3_create_function16(void * pSQLite, System::WideChar * zFunctionName, int nArg, int eTextRep, void * pApp, void * xFunc, void * xStep, void * xFinal);
+extern PACKAGE int __cdecl sqlite3_overload_function(void * pSQLite, char * zFunctionName, int nArg);
+extern PACKAGE char * __cdecl sqlite3_errmsg(void * pDb);
+extern PACKAGE int __cdecl sqlite3_errcode(void * pDb);
+extern PACKAGE int __cdecl sqlite3_extended_errcode(void * pDb);
+extern PACKAGE int __cdecl sqlite3_limit(void * pDb, int id, int newVal);
+extern PACKAGE int __cdecl sqlite3_open(char * filename, /* out */ void * &ppDb);
+extern PACKAGE int __cdecl sqlite3_open_v2(char * filename, /* out */ void * &ppDb, int flags, char * zVfs);
+extern PACKAGE int __cdecl sqlite3_open16(System::WideChar * filename, /* out */ void * &ppDb);
+extern PACKAGE int __cdecl sqlite3_create_collation(void * pSQLite, char * zName, int eTextRep, void * userData, void * func);
+extern PACKAGE int __cdecl sqlite3_create_collation16(void * pSQLite, System::WideChar * zName, int eTextRep, void * userData, void * func);
+extern PACKAGE int __cdecl sqlite3_table_column_metadata(void * pDb, void * zDbName, void * zTableName, void * zColumnName, /* out */ void * &pzDataType, /* out */ void * &pzCollSeq, /* out */ int &pNotNull, /* out */ int &pPrimaryKey, /* out */ int &pAutoinc);
+extern PACKAGE int __cdecl sqlite3_extended_result_codes(void * pDb, int onoff);
+extern PACKAGE char * __cdecl sqlite3_uri_parameter(char * zFilename, char * zParam);
+extern PACKAGE int __cdecl sqlite3_db_readonly(void * pDb, char * zDbName);
+extern PACKAGE pSQLite3Backend __cdecl lite_sqlite3GetBackend(void * pSQLite, int nDb);
+extern PACKAGE void * __cdecl lite_sqlite3GetBtreePager(void * pBTree);
+extern PACKAGE int __cdecl lite_sqlite3BtreeGetPageSize(void * pBTree);
+extern PACKAGE int __cdecl lite_sqlite3BtreeBeginTrans(void * pBTree, int wrflag);
+extern PACKAGE void * __cdecl lite_sqlite3PagerGetCodec(void * pPager);
+extern PACKAGE void __cdecl lite_sqlite3PagerSetCodec(void * pPager, void * xCodec, void * xCodecSizeChng, void * xCodecFree, void * pCodec);
+extern PACKAGE void __cdecl lite_sqlite3PagerPagecount(void * pPager, System::PInteger pnPage);
+extern PACKAGE int __cdecl lite_sqlite3PagerIsMjPgno(void * pPager, unsigned pgno);
+extern PACKAGE int __cdecl lite_sqlite3PagerGet(void * pPager, unsigned pgno, void * ppPage);
+extern PACKAGE int __cdecl lite_sqlite3PagerWrite(void * pDbPage);
+extern PACKAGE void __cdecl lite_sqlite3PagerUnref(void * pPg);
+extern PACKAGE int __cdecl lite_sqlite3BtreeCommit(void * pBTree);
+extern PACKAGE int __cdecl lite_sqlite3BtreeRollback(void * pBTree, int tripCode);
+
+}	/* namespace Litestaticvirtual */
+using namespace Litestaticvirtual;
+#pragma pack(pop)
+#pragma option pop
+
+#pragma delphiheader end.
+//-- end unit ----------------------------------------------------------------
+#endif	// LitestaticvirtualHPP

@@ -1,0 +1,2691 @@
+<!doctype html public "-//w3c//dtd html 4.0 Transitional//en">
+<html>
+<head>
+  <title>Devart Universal Data Access Components Source Code</title>
+<meta http-equiv="Content-Type" content="text/html">
+<style>
+body {
+  overflow: hidden; 
+  margin: 0px 0px 0px 0px;
+  padding: 0px 0px 0px 0px;
+  background: #ffffff; 
+  color: #000000;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 80%;
+  width: 100%;
+  }
+p
+    {
+    margin: .5em 0em .5em 0em;
+    }
+ol, ul
+    {
+    margin-top: .5em; 
+    }
+li
+    {
+    margin-bottom: .5em;
+    }
+ul p, ol p, dl p
+    {
+    margin-left: 0em;
+    }
+h1, h2, h3, h4
+    {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    margin-bottom: .4em; 
+    margin-top: 1em;
+    font-weight: bold;
+    }
+h1
+    {
+    font-size: 120%;
+    margin-top: 0em;
+    }
+h2
+    {
+    font-size: 130%;
+    }
+h3
+    {
+    font-size: 115%;
+    }
+h4
+    {
+    font-size: 100%;
+    }
+A
+  {
+  color: #0000FF;
+  }
+A:link
+  {
+  color: #0000FF;
+  }
+A:active
+  {
+  color: #000080;
+  }
+A:visited
+  {
+  color: #800080;
+  }
+A:hover
+  {
+  color: #FF0000;
+  }
+pre
+  {
+  font-family: Courier New;
+  font-size: 9pt;
+  color: #000060;
+  margin-top: 0px;
+  }
+div#pagetop {
+  margin: 0px 0px 0px 0px;
+  padding: 0px;
+  background-color: #99ccff;   
+  height: 42;
+  width: 100%;
+  border-bottom: 1px solid #999999;
+  }
+div#pagebody {
+  margin: 0px 0px 0px 0px;
+  padding: 5px 10px 0px 22px;
+  height: 90%;
+  width: 100%;
+  overflow: auto;
+  background-color: #FFFFFF;
+  vertical-align: top;
+  }
+table#BannerTable
+  {
+  width: 100%;
+  height: 100%;
+  border-collapse:collapse;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  }
+table#BannerTable td
+  {
+  padding-left: 8px;
+  padding-right: 8px;
+  }
+tr#BannerTopRow
+  {
+  font-style: italic;
+  font-size: 70%;
+  }
+tr#BannerTopRow td
+  {
+  padding-top: 4px;
+  }
+tr#Banner2ndRow
+  {
+  font-weight: bold;
+  font-size: 80%;
+  }
+tr#Banner2ndRow td
+  {
+  padding-bottom: 4px;
+  }
+td#BannerCol
+  {
+  font-style: italic;
+  font-size: 70%;
+  padding-bottom: 4px;
+  }
+td#Banner2ndCol
+  {
+  font-weight: bold;
+  font-size: 80%;
+  padding-bottom: 4px;
+  }
+table.desctable {
+    width: 95%;
+    margin-top: .6em;
+    margin-bottom: .3em;
+    border-width: 1px 1px 0px 0px;
+    border-style: solid;
+    border-color: #999999;
+    background-color: #999999;
+    font-size: 100%;
+}
+table.desctable th, table.desctable td {
+    border-style: solid;
+    border-width: 0px 0px 1px 1px;
+    border-style: solid;
+    border-color: #999999;
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: top;
+}
+table.desctable th {
+    background: #cccccc;
+    vertical-align: bottom;
+}
+table.desctable td {
+    background: #ffffff;
+    vertical-align: top;
+    }
+
+</style>
+
+<script>
+
+var Engine;
+var enOpera = 'Opera';
+var enIE = 'IE';
+var enGecko = 'Gecko';
+
+function TestEngine()
+{
+  if (document.all) {
+    if (window.opera) {
+      Engine = enOpera;
+    }
+    else {
+      Engine = enIE;
+    }
+  }
+  else {
+    Engine = enGecko;
+  }
+}
+
+
+function AdjustContentSize()
+{
+  var cDiv = document.getElementById("pagebody");
+  if ((Engine == enGecko)||(Engine == enOpera))//amend padding
+    {
+      var w = document.body.clientWidth;
+      cDiv.style.width = w - 32;
+    }
+  var h = document.body.clientHeight;
+  var diff = 44;
+  if ((Engine == enGecko)||(Engine == enOpera)) diff = diff + 6;
+  cDiv.style.height = h - diff;
+}
+
+
+function Startup()
+{
+  //add startup code here
+}
+</script>
+
+</head>
+
+
+<body onresize="AdjustContentSize()" onload="Startup()">
+
+<div id="pagetop">
+  <table id="BannerTable">
+    <tr id="BannerTopRow">
+      <td>Devart Universal Data Access Components Source Code</td>
+    </tr>
+    <tr>
+      <td id="Banner2ndCol">Instructions of installing</td>
+    </tr>
+  </table>
+</div>
+
+<div id="pagebody">
+
+<!-- begin content -->
+
+<a name="home"></a>
+<p>
+There are two ways to compile and install UniDAC manually: using IDE
+and using make-files. Below are detailed instructions which describe
+installing UniDAC using both ways.
+</p>
+ 
+<br>
+
+<table class="desctable" cellspacing="0" style="width: 700">
+<tr>
+  <th width="50%">Using IDE</th>
+  <th width="50%">Using make-files</th>
+</tr>
+<tr>
+  <td><a href="#rad_studio_10_1_berlin_using_ide">Embarcadero RAD Studio 10.1 Berlin</a></td>
+  <td><a href="#rad_studio_10_1_berlin_using_make_files">Embarcadero RAD Studio 10.1 Berlin</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_10_seattle_using_ide">Embarcadero RAD Studio 10 Seattle</a></td>
+  <td><a href="#rad_studio_10_seattle_using_make_files">Embarcadero RAD Studio 10 Seattle</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe8_using_ide">Embarcadero RAD Studio XE8</a></td>
+  <td><a href="#rad_studio_xe8_using_make_files">Embarcadero RAD Studio XE8</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe7_using_ide">Embarcadero RAD Studio XE7</a></td>
+  <td><a href="#rad_studio_xe7_using_make_files">Embarcadero RAD Studio XE7</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe6_using_ide">Embarcadero RAD Studio XE6</a></td>
+  <td><a href="#rad_studio_xe6_using_make_files">Embarcadero RAD Studio XE6</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe5_using_ide">Embarcadero RAD Studio XE5</a></td>
+  <td><a href="#rad_studio_xe5_using_make_files">Embarcadero RAD Studio XE5</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe4_using_ide">Embarcadero RAD Studio XE4</a></td>
+  <td><a href="#rad_studio_xe4_using_make_files">Embarcadero RAD Studio XE4</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe3_using_ide">Embarcadero RAD Studio XE3</a></td>
+  <td><a href="#rad_studio_xe3_using_make_files">Embarcadero RAD Studio XE3</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe2_using_ide">Embarcadero RAD Studio XE2</a></td>
+  <td><a href="#rad_studio_xe2_using_make_files">Embarcadero RAD Studio XE2</a></td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_xe_using_ide">Embarcadero RAD Studio XE</td>
+  <td><a href="#rad_studio_xe_using_make_files">Embarcadero RAD Studio XE</td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_2010_using_ide">Embarcadero RAD Studio 2010</td>
+  <td><a href="#rad_studio_2010_using_make_files">Embarcadero RAD Studio 2010</td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_2009_using_ide">CodeGear RAD Studio 2009</td>
+  <td><a href="#rad_studio_2009_using_make_files">CodeGear RAD Studio 2009</td>
+</tr>
+<tr>
+  <td><a href="#rad_studio_2007_using_ide">CodeGear RAD Studio 2007</td>
+  <td><a href="#rad_studio_2007_using_make_files">CodeGear RAD Studio 2007</td>
+</tr>
+<tr>
+  <td><a href="#developer_studio_2006_using_ide">Borland Developer Studio 2006</td>
+  <td><a href="#developer_studio_2006_using_make_files">Borland Developer Studio 2006</td>
+</tr>
+<tr>
+  <td><a href="#delphi_7_using_ide">Borland Delphi 7</td>
+  <td><a href="#delphi_7_using_make_files">Borland Delphi 7</td>
+</tr>
+<tr>
+  <td><a href="#delphi_6_using_ide">Borland Delphi 6</td>
+  <td><a href="#delphi_6_using_make_files">Borland Delphi 6</td>
+</tr>
+<tr>
+  <td><a href="#cbuilder_6_using_ide">Borland C++Builder 6</td>
+  <td><a href="#cbuilder_6_using_make_files">Borland C++Builder 6</td>
+</tr>
+<tr>
+  <td><a href="#lazarus_using_ide">Lazarus</td>
+  <td><a href="#lazarus_using_make_files">Lazarus</td>
+</tr>
+</table>
+
+<br>
+
+<h4><a name="rad_studio_10_1_berlin_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio 10.1 Berlin using IDE</h4>
+<p>
+If you are using C++Builder 10.1 Berlin, you should use the <a href="#rad_studio_xe8_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi 10.1 Berlin and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac240.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl240.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx240.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac240.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac240.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl240.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx240.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac240.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx240.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider240.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider240.dpk</b>, <b>msprovider240.dpk</b>;
+<br>
+    MySQL - <b>myprovider240.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider240.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider240.dpk</b>;
+<br>
+    SQLite - <b>liteprovider240.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider240.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider240.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider240.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider240.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider240.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider240.dpk</b>, <b>aseprovider240.dpk</b>;
+<br>
+    DB2 - <b>db2provider240.dpk</b>;
+<br>
+    DBF - <b>dbfprovider240.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery240.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery240.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio 10.1 Berlin.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 10.1 Berlin applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_10_1_berlin_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio 10.1 Berlin using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi24</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\Studio\18.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi24\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi24\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi24\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi24\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi24\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi24\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi24\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 32-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi24\iOSDevice32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 64-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi24\iOSDevice64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi24\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi24\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi24\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi24\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi24\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit iOS device will be copied to the <i>UniDAC\Include\Delphi24\iOSDevice32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit iOS device will be copied to the <i>UniDAC\Include\Delphi24\iOSDevice64</i> directory.
+<br>
+      <b>*.hpp</b> files for Android will be copied to the <i>UniDAC\Include\Delphi24\Android</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi24\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi24\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi24\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio 10.1 Berlin.</li>
+  <li>Install the <b>dclunidac240.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10.1 Berlin main menu and add
+      the <i>System32\dclunidac240.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac240.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx240.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10.1 Berlin main menu and add
+      the <i>System32\dclunidacfmx240.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx240.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery240.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10.1 Berlin main menu and add
+      the <i>System32\dclvquery240.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery240.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 10.1 Berlin applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi24\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi24\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi24\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi24\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi24\iOSDevice32</i> directory to "Library Path" for
+the 32-bit iOS device, the <i>UniDAC\Lib\Delphi24\iOSDevice64</i> directory to "Library Path" for
+the 64-bit iOS device and the <i>UniDAC\Lib\Delphi24\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder 10.1 Berlin applications, add the <i>UniDAC\Include\Delphi24\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi24\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi24\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi24\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi24\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi24\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi24\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi24\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, the
+<i>UniDAC\Include\Delphi24\iOSDevice32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi24\iOSDevice32</i>
+directory to "Library Path" for the 32-bit iOS Device and the
+<i>UniDAC\Include\Delphi24\iOSDevice64</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi24\iOSDevice64</i>
+directory to "Library Path" for the 64-bit iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_10_seattle_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio 10 Seattle using IDE</h4>
+<p>
+If you are using C++Builder 10 Seattle, you should use the <a href="#rad_studio_xe8_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi 10 Seattle and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac230.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl230.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx230.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac230.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac230.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl230.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx230.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac230.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx230.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider230.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider230.dpk</b>, <b>msprovider230.dpk</b>;
+<br>
+    MySQL - <b>myprovider230.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider230.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider230.dpk</b>;
+<br>
+    SQLite - <b>liteprovider230.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider230.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider230.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider230.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider230.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider230.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider230.dpk</b>, <b>aseprovider230.dpk</b>;
+<br>
+    DB2 - <b>db2provider230.dpk</b>;
+<br>
+    DBF - <b>dbfprovider230.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery230.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery230.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio 10 Seattle.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 10 Seattle applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_10_seattle_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio 10 Seattle using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi23</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\Studio\17.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi23\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi23\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi23\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi23\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi23\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi23\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi23\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 32-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi23\iOSDevice32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 64-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi23\iOSDevice64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi23\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi23\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi23\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi23\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi23\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit iOS device will be copied to the <i>UniDAC\Include\Delphi23\iOSDevice32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit iOS device will be copied to the <i>UniDAC\Include\Delphi23\iOSDevice64</i> directory.
+<br>
+      <b>*.hpp</b> files for Android will be copied to the <i>UniDAC\Include\Delphi23\Android</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi23\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi23\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi23\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio 10 Seattle.</li>
+  <li>Install the <b>dclunidac230.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10 Seattle main menu and add
+      the <i>System32\dclunidac230.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac230.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx230.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10 Seattle main menu and add
+      the <i>System32\dclunidacfmx230.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx230.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery230.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 10 Seattle main menu and add
+      the <i>System32\dclvquery230.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery230.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 10 Seattle applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi23\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi23\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi23\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi23\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi23\iOSDevice32</i> directory to "Library Path" for
+the 32-bit iOS device, the <i>UniDAC\Lib\Delphi23\iOSDevice64</i> directory to "Library Path" for
+the 64-bit iOS device and the <i>UniDAC\Lib\Delphi23\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder 10 Seattle applications, add the <i>UniDAC\Include\Delphi23\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi23\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi23\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi23\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi23\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi23\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi23\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi23\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, the
+<i>UniDAC\Include\Delphi23\iOSDevice32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi23\iOSDevice32</i>
+directory to "Library Path" for the 32-bit iOS Device and the
+<i>UniDAC\Include\Delphi23\iOSDevice64</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi23\iOSDevice64</i>
+directory to "Library Path" for the 64-bit iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe8_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE8 using IDE</h4>
+<p>
+If you are using C++Builder XE8, you should use the <a href="#rad_studio_xe8_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE8 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac220.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl220.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx220.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac220.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac220.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl220.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx220.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac220.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx220.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider220.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider220.dpk</b>, <b>msprovider220.dpk</b>;
+<br>
+    MySQL - <b>myprovider220.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider220.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider220.dpk</b>;
+<br>
+    SQLite - <b>liteprovider220.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider220.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider220.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider220.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider220.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider220.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider220.dpk</b>, <b>aseprovider220.dpk</b>;
+<br>
+    DB2 - <b>db2provider220.dpk</b>;
+<br>
+    DBF - <b>dbfprovider220.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery220.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery220.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE8.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE8 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe8_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE8 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi22</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\Studio\16.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi22\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi22\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi22\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi22\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi22\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi22\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi22\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 32-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi22\iOSDevice32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the 64-bit iOS device will be copied to the <i>UniDAC\Lib\Delphi22\iOSDevice64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi22\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi22\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi22\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi22\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi22\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit iOS device will be copied to the <i>UniDAC\Include\Delphi22\iOSDevice32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit iOS device will be copied to the <i>UniDAC\Include\Delphi22\iOSDevice64</i> directory.
+<br>
+      <b>*.hpp</b> files for Android will be copied to the <i>UniDAC\Include\Delphi22\Android</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi22\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi22\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi22\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE8.</li>
+  <li>Install the <b>dclunidac220.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE8 main menu and add
+      the <i>System32\dclunidac220.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac220.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx220.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE8 main menu and add
+      the <i>System32\dclunidacfmx220.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx220.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery220.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE8 main menu and add
+      the <i>System32\dclvquery220.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery220.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE8 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi22\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi22\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi22\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi22\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi22\iOSDevice32</i> directory to "Library Path" for
+the 32-bit iOS device, the <i>UniDAC\Lib\Delphi22\iOSDevice64</i> directory to "Library Path" for
+the 64-bit iOS device and the <i>UniDAC\Lib\Delphi22\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder XE8 applications, add the <i>UniDAC\Include\Delphi22\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi22\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi22\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi22\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi22\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi22\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi22\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi22\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, the
+<i>UniDAC\Include\Delphi22\iOSDevice32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi22\iOSDevice32</i>
+directory to "Library Path" for the 32-bit iOS Device and the
+<i>UniDAC\Include\Delphi22\iOSDevice64</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi22\iOSDevice64</i>
+directory to "Library Path" for the 64-bit iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe7_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE7 using IDE</h4>
+<p>
+If you are using C++Builder XE7, you should use the <a href="#rad_studio_xe7_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE7 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac210.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl210.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx210.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac210.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac210.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl210.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx210.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac210.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx210.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider210.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider210.dpk</b>, <b>msprovider210.dpk</b>;
+<br>
+    MySQL - <b>myprovider210.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider210.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider210.dpk</b>;
+<br>
+    SQLite - <b>liteprovider210.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider210.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider210.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider210.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider210.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider210.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider210.dpk</b>, <b>aseprovider210.dpk</b>;
+<br>
+    DB2 - <b>db2provider210.dpk</b>;
+<br>
+    DBF - <b>dbfprovider210.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery210.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery210.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE7.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE7 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe7_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE7 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi21</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\Studio\15.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi21\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi21\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi21\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi21\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi21\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi21\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi21\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the iOS device will be copied to the <i>UniDAC\Lib\Delphi21\iOSDevice</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi21\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi21\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi21\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi21\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi21\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS device will be copied to the <i>UniDAC\Include\Delphi21\iOSDevice</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi21\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi21\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi21\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE7.</li>
+  <li>Install the <b>dclunidac210.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE7 main menu and add
+      the <i>System32\dclunidac210.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac210.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx210.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE7 main menu and add
+      the <i>System32\dclunidacfmx210.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx210.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery210.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE7 main menu and add
+      the <i>System32\dclvquery210.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery210.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE7 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi21\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi21\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi21\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi21\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi21\iOSDevice</i> directory to "Library Path" for
+the iOS device, and the <i>UniDAC\Lib\Delphi21\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder XE7 applications, add the <i>UniDAC\Include\Delphi21\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi21\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi21\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi21\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi21\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi21\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi21\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi21\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, and the
+<i>UniDAC\Include\Delphi21\iOSDevice</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi21\iOSDevice</i>
+directory to "Library Path" for the iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe6_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE6 using IDE</h4>
+<p>
+If you are using C++Builder XE6, you should use the <a href="#rad_studio_xe6_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE6 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac200.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl200.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx200.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac200.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac200.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl200.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx200.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac200.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx200.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider200.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider200.dpk</b>, <b>msprovider200.dpk</b>;
+<br>
+    MySQL - <b>myprovider200.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider200.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider200.dpk</b>;
+<br>
+    SQLite - <b>liteprovider200.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider200.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider200.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider200.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider200.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider200.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider200.dpk</b>, <b>aseprovider200.dpk</b>;
+<br>
+    DB2 - <b>db2provider200.dpk</b>;
+<br>
+    DBF - <b>dbfprovider200.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery200.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery200.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE6.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE6 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe6_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE6 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi20</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\Studio\14.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi20\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi20\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi20\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi20\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi20\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi20\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi20\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the iOS device will be copied to the <i>UniDAC\Lib\Delphi20\iOSDevice</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi20\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi20\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi20\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi20\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi20\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS device will be copied to the <i>UniDAC\Include\Delphi20\iOSDevice</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi20\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi20\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi20\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE6.</li>
+  <li>Install the <b>dclunidac200.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE6 main menu and add
+      the <i>System32\dclunidac200.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac200.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx200.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE6 main menu and add
+      the <i>System32\dclunidacfmx200.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx200.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery200.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE6 main menu and add
+      the <i>System32\dclvquery200.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery200.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE6 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi20\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi20\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi20\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi20\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi20\iOSDevice</i> directory to "Library Path" for
+the iOS device, and the <i>UniDAC\Lib\Delphi20\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder XE6 applications, add the <i>UniDAC\Include\Delphi20\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi20\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi20\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi20\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi20\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi20\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi20\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi20\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, and the
+<i>UniDAC\Include\Delphi20\iOSDevice</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi20\iOSDevice</i>
+directory to "Library Path" for the iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe5_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE5 using IDE</h4>
+<p>
+If you are using C++Builder XE5, you should use the <a href="#rad_studio_xe5_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE5 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac190.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl190.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx190.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac190.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac190.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl190.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx190.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac190.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx190.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider190.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider190.dpk</b>, <b>msprovider190.dpk</b>;
+<br>
+    MySQL - <b>myprovider190.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider190.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider190.dpk</b>;
+<br>
+    SQLite - <b>liteprovider190.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider190.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider190.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider190.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider190.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider190.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider190.dpk</b>, <b>aseprovider190.dpk</b>;
+<br>
+    DB2 - <b>db2provider190.dpk</b>;
+<br>
+    DBF - <b>dbfprovider190.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery190.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator, iOS device and Android,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery190.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE5.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE5 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe5_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE5 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi19</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\12.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi19\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi19\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi19\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi19\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi19\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi19\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi19\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the iOS device will be copied to the <i>UniDAC\Lib\Delphi19\iOSDevice</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for Android will be copied to the <i>UniDAC\Lib\Delphi19\Android</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi19\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi19\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi19\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS simulator will be copied to the <i>UniDAC\Include\Delphi19\iOSSimulator</i> directory.
+<br>
+      <b>*.hpp</b> files for iOS device will be copied to the <i>UniDAC\Include\Delphi19\iOSDevice</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi19\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi19\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi19\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE5.</li>
+  <li>Install the <b>dclunidac190.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE5 main menu and add
+      the <i>System32\dclunidac190.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac190.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx190.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE5 main menu and add
+      the <i>System32\dclunidacfmx190.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx190.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery190.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE5 main menu and add
+      the <i>System32\dclvquery190.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery190.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE5 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device, Android). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi19\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi19\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi19\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi19\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, the <i>UniDAC\Lib\Delphi19\iOSDevice</i> directory to "Library Path" for
+the iOS device, and the <i>UniDAC\Lib\Delphi19\Android</i> directory to "Library Path" for
+Android.
+<br>
+To compile UniDAC based C++Builder XE5 applications, add the <i>UniDAC\Include\Delphi19\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi19\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the 
+<i>UniDAC\Include\Delphi19\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi19\Win64</i> directory to "Library Path" for the 64-bit Windows platform, the
+<i>UniDAC\Include\Delphi19\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi19\OSX32</i>
+directory to "Library Path" for the Mac OS platform, the
+<i>UniDAC\Include\Delphi19\iOSSimulator</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi19\iOSSimulator</i>
+directory to "Library Path" for the iOS simulator, and the
+<i>UniDAC\Include\Delphi19\iOSDevice</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi19\iOSDevice</i>
+directory to "Library Path" for the iOS Device.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe4_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE4 using IDE</h4>
+<p>
+If you are using C++Builder XE4, you should use the <a href="#rad_studio_xe4_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE4 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac180.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator and iOS device,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl180.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx180.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator and iOS device,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac180.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac180.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator and iOS device,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl180.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx180.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64, Mac OS, iOS simulator and iOS device,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac180.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx180.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider180.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider180.dpk</b>, <b>msprovider180.dpk</b>;
+<br>
+    MySQL - <b>myprovider180.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider180.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider180.dpk</b>;
+<br>
+    SQLite - <b>liteprovider180.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider180.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider180.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider180.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider180.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider180.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider180.dpk</b>, <b>aseprovider180.dpk</b>;
+<br>
+    DB2 - <b>db2provider180.dpk</b>;
+<br>
+    DBF - <b>dbfprovider180.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery180.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, Mac OS, iOS simulator an iOS device,
+	  this step must be repeated for each of these platforms (can be selected
+	  in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery180.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE4.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE4 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe4_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE4 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi18</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\11.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi18\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi18\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi18\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi18\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi18\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi18\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, and *.res</b> files for the iOS simulator will be copied to the <i>UniDAC\Lib\Delphi18\iOSSimulator</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.a, *.o, and *.res</b> files for the iOS device will be copied to the <i>UniDAC\Lib\Delphi18\iOSDevice</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi18\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 64-bit Windows will be copied to the <i>UniDAC\Include\Delphi18\Win64</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi18\OSX32</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi18\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi18\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi18\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE4.</li>
+  <li>Install the <b>dclunidac180.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE4 main menu and add
+      the <i>System32\dclunidac180.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac180.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx180.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE4 main menu and add
+      the <i>System32\dclunidacfmx180.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx180.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery180.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE4 main menu and add
+      the <i>System32\dclvquery180.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery180.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE4 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS, iOS simulator, iOS device). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi18\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi18\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, the <i>UniDAC\Lib\Delphi18\OSX32</i> directory to "Library Path" for
+the Mac OS platform, the <i>UniDAC\Lib\Delphi18\iOSSimulator</i> directory to "Library Path" for
+the iOS sumulator, and the <i>UniDAC\Lib\Delphi18\iOSDevice</i> directory to "Library Path" for
+the iOS device.
+<br>
+To compile UniDAC based C++Builder XE4 applications, add the <i>UniDAC\Include\Delphi18\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi18\Win32</i> directory to "Library Path" for the 32-bit Windows platform, the <i>UniDAC\Include\Delphi18\Win64</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi18\Win64</i> directory to "Library Path" for the 64-bit Windows platform, and the
+<i>UniDAC\Include\Delphi18\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi18\OSX32</i>
+directory to "Library Path" for the Mac OS platform.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe3_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE3 using IDE</h4>
+<p>
+If you are using C++Builder XE3, you should use the <a href="#rad_studio_xe3_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE3 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac170.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl170.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx170.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac170.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac170.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl170.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx170.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac170.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx170.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider170.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider170.dpk</b>, <b>msprovider170.dpk</b>;
+<br>
+    MySQL - <b>myprovider170.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider170.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider170.dpk</b>;
+<br>
+    SQLite - <b>liteprovider170.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider170.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider170.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider170.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider170.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider170.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider170.dpk</b>, <b>aseprovider170.dpk</b>;
+<br>
+    DB2 - <b>db2provider170.dpk</b>;
+<br>
+    DBF - <b>dbfprovider170.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery170.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these platforms (can 
+	  be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery170.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE3.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE3 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe3_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE3 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi17</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\10.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi17\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi17\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi17\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi17\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi17\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi17\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi17\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi17\OSX32</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi17\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi17\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi17\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE3.</li>
+  <li>Install the <b>dclunidac170.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE3 main menu and add
+      the <i>System32\dclunidac170.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac170.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx170.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE3 main menu and add
+      the <i>System32\dclunidacfmx170.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx170.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery170.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE3 main menu and add
+      the <i>System32\dclvquery170.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery170.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE3 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi17\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi17\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, and the <i>UniDAC\Lib\Delphi17\OSX32</i> directory to "Library Path" for
+the Mac OS platform.
+<br>
+To compile UniDAC based C++Builder XE3 applications, add the <i>UniDAC\Include\Delphi17\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi17\Win32</i> directory to "Library Path" for the 32-bit Windows platform, and the
+<i>UniDAC\Include\Delphi17\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi17\OSX32</i>
+directory to "Library Path" for the Mac OS platform.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe2_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE2 using IDE</h4>
+<p>
+If you are using C++Builder XE2, you should use the <a href="#rad_studio_xe2_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE2 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac160.dpk</b> DAC run-time package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacvcl160.dpk</b> DAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dacfmx160.dpk</b> DAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>dcldac160.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac160.dpk</b> UniDAC run-time package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacvcl160.dpk</b> UniDAC GUI VCL related package. To make UniDAC
+      work under Windows x64, this step must be repeated for this platform (can
+      be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build and compile the <b>unidacfmx160.dpk</b> UniDAC GUI FireMonkey related package. To make UniDAC
+      work under Windows x64 and Mac OS, this step must be repeated for each of these
+      platforms (can be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclunidac160.dpk</b> UniDAC design-time package.</li>
+  <li>Build, compile, and install the <b>dclunidacfmx160.dpk</b> UniDAC FireMonkey design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider160.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider160.dpk</b>, <b>msprovider160.dpk</b>;
+<br>
+    MySQL - <b>myprovider160.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider160.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider160.dpk</b>;
+<br>
+    SQLite - <b>liteprovider160.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider160.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider160.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider160.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider160.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider160.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider160.dpk</b>, <b>aseprovider160.dpk</b>;
+<br>
+    DB2 - <b>db2provider160.dpk</b>;
+<br>
+    DBF - <b>dbfprovider160.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery160.dpk</b> VirtualDAC run-time package. To make VirtualDAC
+      work under Windows x64, this step must be repeated for this platform (can 
+	  be selected in "Target Platforms" of the package).
+  </li>
+  <li>Build, compile, and install the <b>dclvquery160.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE2.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE2 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS).
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe2_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE2 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi16</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\9.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files for 32-bit Windows will be copied to the <i>UniDAC\Bin\Delphi16\Win32</i> directory.
+<br>
+      <b>*.bpl</b> files for 64-bit Windows will be copied to the <i>UniDAC\Bin\Delphi16\Win64</i> directory.
+<br>
+      <b>*.dylib</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Bin\Delphi16\OSX32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files for 32-bit Windows will be copied to the <i>UniDAC\Lib\Delphi16\Win32</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files for 64-bit Windows will be copied to the <i>UniDAC\Lib\Delphi16\Win64</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.a, and *.res</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Lib\Delphi16\OSX32</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Windows will be copied to the <i>UniDAC\Include\Delphi16\Win32</i> directory.
+<br>
+      <b>*.hpp</b> files for 32-bit Mac OS will be copied to the <i>UniDAC\Include\Delphi16\OSX32</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi16\Win32\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi16\Win32\*.bpl</i> files to the SysWOW64 directory
+      and <i>UniDAC\Bin\Delphi16\Win64\*.bpl</i> files to the System32 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE2.</li>
+  <li>Install the <b>dclunidac160.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE2 main menu and add
+      the <i>System32\dclunidac160.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac160.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclunidacfmx160.bpl</b> UniDAC FireMonkey design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE2 main menu and add
+      the <i>System32\dclunidacfmx160.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidacfmx160.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery160.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE2 main menu and add
+      the <i>System32\dclvquery160.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery160.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE2 applications, add the <i>UniDAC\Source</i> directory to "Library Path"
+for all platforms you want to work with (32-bit Windows, 64-bit Windows, Mac OS). If you want to use
+precompiled Source Code, add the <i>UniDAC\Lib\Delphi16\Win32</i> directory to "Library Path" for
+the 32-bit Windows platform, the <i>UniDAC\Lib\Delphi16\Win64</i> directory to "Library Path" for
+the 64-bit Windows platform, and the <i>UniDAC\Lib\Delphi16\OSX32</i> directory to "Library Path" for
+the Mac OS platform.
+<br>
+To compile UniDAC based C++Builder XE2 applications, add the <i>UniDAC\Include\Delphi16\Win32</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi16\Win32</i> directory to "Library Path" for the 32-bit Windows platform, and the
+<i>UniDAC\Include\Delphi16\OSX32</i> directory to "Include Path" and the <i>UniDAC\Lib\Delphi16\OSX32</i>
+directory to "Library Path" for the Mac OS platform.
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio XE using IDE</h4>
+<p>
+If you are using C++Builder XE, you should use the <a href="#rad_studio_xe_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi XE and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac150.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl150.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac150.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac150.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl150.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac150.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider150.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider150.dpk</b>, <b>msprovider150.dpk</b>;
+<br>
+    MySQL - <b>myprovider150.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider150.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider150.dpk</b>;
+<br>
+    SQLite - <b>liteprovider150.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider150.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider150.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider150.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider150.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider150.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider150.dpk</b>, <b>aseprovider150.dpk</b>;
+<br>
+    DB2 - <b>db2provider150.dpk</b>;
+<br>
+    DBF - <b>dbfprovider150.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery150.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery150.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio XE.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_xe_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio XE using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi15</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\8.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\Delphi15</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi15</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\Delphi15</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi15\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi15\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio XE.</li>
+  <li>Install the <b>dclunidac150.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE main menu and add
+      the <i>System32\dclunidac150.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac150.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery150.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio XE main menu and add
+      the <i>System32\dclvquery150.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery150.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi XE applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi15</i> directory to "Library Path".
+<br>
+To compile UniDAC based C++Builder XE applications, add the <i>UniDAC\Include\Delphi15</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi15</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2010_using_ide"></a>Installing UniDAC for Embarcadero RAD Studio 2010 using IDE</h4>
+<p>
+If you are using C++Builder 2010, you should use the <a href="#rad_studio_2010_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi 2010 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac140.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl140.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac140.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac140.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl140.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac140.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider140.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider140.dpk</b>, <b>msprovider140.dpk</b>;
+<br>
+    MySQL - <b>myprovider140.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider140.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider140.dpk</b>;
+<br>
+    SQLite - <b>liteprovider140.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider140.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider140.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider140.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider140.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider140.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider140.dpk</b>, <b>aseprovider140.dpk</b>;
+<br>
+    DB2 - <b>db2provider140.dpk</b>;
+<br>
+    DBF - <b>dbfprovider140.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery140.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery140.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Embarcadero RAD Studio 2010.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2010 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2010_using_make_files"></a>Installing UniDAC for Embarcadero RAD Studio 2010 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi14</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Embarcadero\RAD Studio\7.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\Delphi14</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi14</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\Delphi14</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi14\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi14\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Embarcadero RAD Studio 2010.</li>
+  <li>Install the <b>dclunidac140.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 2010 main menu and add
+      the <i>System32\dclunidac140.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac140.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery140.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 2010 main menu and add
+      the <i>System32\dclvquery140.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery140.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2010 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi14</i> directory to "Library Path".
+<br>
+To compile UniDAC based C++Builder 2010 applications, add the <i>UniDAC\Include\Delphi14</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi14</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2009_using_ide"></a>Installing UniDAC for CodeGear RAD Studio 2009 using IDE</h4>
+<p>
+If you are using C++Builder 2009, you should use the <a href="#rad_studio_2009_using_make_files">Using make-files</a> way to install UniDAC.
+Otherwise, run Delphi 2009 and perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac120.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl120.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac120.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac120.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl120.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac120.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider120.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider120.dpk</b>, <b>msprovider120.dpk</b>;
+<br>
+    MySQL - <b>myprovider120.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider120.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider120.dpk</b>;
+<br>
+    SQLite - <b>liteprovider120.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider120.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider120.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider120.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider120.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider120.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider120.dpk</b>, <b>aseprovider120.dpk</b>;
+<br>
+    DB2 - <b>db2provider120.dpk</b>;
+<br>
+    DBF - <b>dbfprovider120.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery120.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery120.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart CodeGear RAD Studio 2009.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2009 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2009_using_make_files"></a>Installing UniDAC for CodeGear RAD Studio 2009 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi12</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\CodeGear\RAD Studio\6.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\Delphi12</i> directory.
+<br>
+      <b>*.dcu, *.dcp, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi12</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\Delphi12</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi12\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi12\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run CodeGear RAD Studio 2009.</li>
+  <li>Install the <b>dclunidac120.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" CodeGear RAD Studio 2009 main menu and add
+      the <i>System32\dclunidac120.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac120.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery120.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Embarcadero RAD Studio 2009 main menu and add
+      the <i>System32\dclvquery120.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery120.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2009 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi12</i> directory to "Library Path".
+<br>
+To compile UniDAC based C++Builder 2009 applications, add the <i>UniDAC\Include\Delphi12</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi12</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2007_using_ide"></a>Installing UniDAC for CodeGear RAD Studio 2007 using IDE</h4>
+<p>
+If you are using C++Builder 2007, you should use the <a href="#rad_studio_2007_using_make_files">Using make-files</a> way to install UniDAC.
+If you are using Delphi 2007, perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac105.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl105.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac105.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac105.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl105.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac105.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider105.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider105.dpk</b>, <b>msprovider105.dpk</b>;
+<br>
+    MySQL - <b>myprovider105.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider105.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider105.dpk</b>;
+<br>
+    SQLite - <b>liteprovider105.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider105.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider105.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider105.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider105.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider105.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider105.dpk</b>, <b>aseprovider105.dpk</b>;
+<br>
+    DB2 - <b>db2provider105.dpk</b>;
+<br>
+    DBF - <b>dbfprovider105.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery105.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery105.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart CodeGear RAD Studio 2007.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2007 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="rad_studio_2007_using_make_files"></a>Installing UniDAC for CodeGear RAD Studio 2007 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi11</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\CodeGear\RAD Studio\5.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl and *.dll</b> files will be copied to the <i>UniDAC\Bin\Delphi11</i> directory.
+<br>
+      <b>*.dcu, *.dcuil, *.dcp, *.dcpil, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi11</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\Delphi11</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi11\*.bpl</i> and <i>UniDAC\Bin\Delphi11\*.dll</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi11\*.bpl</i> and <i>UniDAC\Bin\Delphi11\*.dll</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run CodeGear RAD Studio 2007.</li>
+  <li>Install the <b>dclunidac105.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" CodeGear RAD Studio 2007 main menu and add
+      the <i>System32\dclunidac105.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac105.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery105.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" CodeGear RAD Studio 2007 main menu and add
+      the <i>System32\dclvquery105.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery105.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2007 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi11</i> directory to "Library Path".
+<br>
+To compile UniDAC based C++Builder 2007 applications, add the <i>UniDAC\Include\Delphi11</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi11</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="developer_studio_2006_using_ide"></a>Installing UniDAC for Borland Developer Studio 2006 using IDE</h4>
+<p>
+If you are using C++Builder 2006, you should use the <a href="#developer_studio_2006_using_make_files">Using make-files</a> way to install UniDAC.
+If you are using Delphi 2006, perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac100.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl100.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac100.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac100.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl100.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac100.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider100.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider100.dpk</b>, <b>msprovider100.dpk</b>;
+<br>
+    MySQL - <b>myprovider100.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider100.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider100.dpk</b>;
+<br>
+    SQLite - <b>liteprovider100.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider100.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider100.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider100.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider100.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider100.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider100.dpk</b>, <b>aseprovider100.dpk</b>;
+<br>
+    DB2 - <b>db2provider100.dpk</b>;
+<br>
+    DBF - <b>dbfprovider100.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery100.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery100.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Borland Developer Studio 2006.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2006 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="developer_studio_2006_using_make_files"></a>Installing UniDAC for Borland Developer Studio 2006 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi10</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Borland\BDS\4.0</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl and *.dll</b> files will be copied to the <i>UniDAC\Bin\Delphi10</i> directory.
+<br>
+      <b>*.dcu, *.dcuil, *.dcp, *.dcpil, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi10</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\Delphi10</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi10\*.bpl</i> and <i>UniDAC\Bin\Delphi10\*.dll</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi10\*.bpl</i> and <i>UniDAC\Bin\Delphi10\*.dll</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Borland Developer Studio 2006.</li>
+  <li>Install the <b>dclunidac100.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Borland Developer Studio 2006 main menu and add
+      the <i>System32\dclunidac100.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac100.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery100.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Borland Developer Studio 2006 main menu and add
+      the <i>System32\dclvquery100.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery100.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 2006 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi10</i> directory to "Library Path".
+<br>
+To compile UniDAC based C++Builder 2006 applications, add the <i>UniDAC\Include\Delphi10</i> directory to "Include Path"
+and the <i>UniDAC\Lib\Delphi10</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="delphi_7_using_ide"></a>Installing UniDAC for Borland Delphi 7 using IDE</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac70.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl70.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac70.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac70.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl70.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac70.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider70.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider70.dpk</b>, <b>msprovider70.dpk</b>;
+<br>
+    MySQL - <b>myprovider70.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider70.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider70.dpk</b>;
+<br>
+    SQLite - <b>liteprovider70.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider70.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider70.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider70.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider70.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider70.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider70.dpk</b>, <b>aseprovider70.dpk</b>;
+<br>
+    DB2 - <b>db2provider70.dpk</b>;
+<br>
+    DBF - <b>dbfprovider70.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery70.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery70.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Borland Delphi 7.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 7 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="delphi_7_using_make_files"></a>Installing UniDAC for Borland Delphi 7 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi7</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Borland\Delphi7</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\Delphi7</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi7</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi7\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi7\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Borland Delphi 7.</li>
+  <li>Install the <b>dclunidac70.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Delphi 7 main menu and add
+      the <i>System32\dclunidac70.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac70.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery70.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Delphi 7 main menu and add
+      the <i>System32\dclvquery70.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery70.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 7 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi7</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="delphi_6_using_ide"></a>Installing UniDAC for Borland Delphi 6 using IDE</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Build and compile the <b>dac60.dpk</b> DAC run-time package.</li>
+  <li>Build and compile the <b>dacvcl60.dpk</b> DAC GUI related package.</li>
+  <li>Build and compile the <b>dcldac60.dpk</b> DAC design-time package.</li>
+  <li>Build and compile the <b>unidac60.dpk</b> UniDAC run-time package.</li>
+  <li>Build and compile the <b>unidacvcl60.dpk</b> UniDAC GUI related package.</li>
+  <li>Build, compile, and install the <b>dclunidac60.dpk</b> UniDAC design-time package.</li>
+  <li>Build and compile required provider packages:
+<br>
+    Oracle - <b>oraprovider60.dpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider60.dpk</b>, <b>msprovider60.dpk</b>;
+<br>
+    MySQL - <b>myprovider60.dpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider60.dpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider60.dpk</b>;
+<br>
+    SQLite - <b>liteprovider60.dpk</b>;
+<br>
+    NexusDB - <b>nexusprovider60.dpk</b>;
+<br>
+    ODBC - <b>odbcprovider60.dpk</b>;
+<br>
+    After you have compiled <b>odbcprovider60.dpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider60.dpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider60.dpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider60.dpk</b>, <b>aseprovider60.dpk</b>;
+<br>
+    DB2 - <b>db2provider60.dpk</b>;
+<br>
+    DBF - <b>dbfprovider60.dpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery60.dpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery60.dpk</b> VirtualDAC design-time package.</li>
+  <li>Restart Borland Delphi 6.</li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 6 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="delphi_6_using_make_files"></a>Installing UniDAC for Borland Delphi 6 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\Delphi6</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Borland\Delphi6</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\Delphi6</i> directory.
+<br>
+      <b>*.dcu, *.dcp, and *.res</b> files will be copied to the <i>UniDAC\Lib\Delphi6</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\Delphi6\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\Delphi6\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Borland Delphi 6.</li>
+  <li>Install the <b>dclunidac60.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" Delphi 6 main menu and add
+      the <i>System32\dclunidac60.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac60.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery60.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" Delphi 6 main menu and add
+      the <i>System32\dclvquery60.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery60.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+</ol>
+<b>NOTE:</b> To compile UniDAC based Delphi 6 applications, add the <i>UniDAC\Source</i> directory to "Library Path".
+If you want to use precompiled Source Code, add the <i>UniDAC\Lib\Delphi6</i> directory to "Library Path".
+<br>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="cbuilder_6_using_ide"></a>Installing UniDAC for Borland C++Builder 6 using IDE</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Build and make the <b>dac60.bpk</b> DAC run-time package.</li>
+  <li>Build and make the <b>dacvcl60.bpk</b> DAC GUI related package.</li>
+  <li>Build and make the <b>dcldac60.bpk</b> DAC design-time package.</li>
+  <li>Build and make the <b>unidac60.bpk</b> UniDAC run-time package.</li>
+  <li>Build and make the <b>unidacvcl60.bpk</b> UniDAC GUI related package.</li>
+  <li>Build, make, and install the <b>dclunidac60.bpk</b> UniDAC design-time package.</li>
+  <li>Build and make required provider packages:
+<br>
+    Oracle - <b>oraprovider60.bpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider60.bpk</b>, <b>msprovider60.bpk</b>;
+<br>
+    MySQL - <b>myprovider60.bpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider60.bpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider60.bpk</b>;
+<br>
+    SQLite - <b>liteprovider60.bpk</b>;
+<br>
+    NexusDB - <b>nexusprovider60.bpk</b>;
+<br>
+    ODBC - <b>odbcprovider60.bpk</b>;
+<br>
+    After you have compiled <b>odbcprovider60.bpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider60.bpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider60.bpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider60.bpk</b>, <b>aseprovider60.bpk</b>;
+<br>
+    DB2 - <b>db2provider60.bpk</b>;
+<br>
+    DBF - <b>dbfprovider60.bpk</b>;
+  </li>
+  <li>Build and compile the <b>vquery60.bpk</b> VirtualDAC run-time package.</li>
+  <li>Build, compile, and install the <b>dclvquery60.bpk</b> VirtualDAC design-time package.</li>
+  <li>Add the <i>UniDAC\Source</i> and <i>UniDAC\Source\CBuilder6</i> directory to "Library Path".</li>
+  <li>Restart Borland C++Builder 6.</li>
+</ol>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="cbuilder_6_using_make_files"></a>Installing UniDAC for Borland C++Builder 6 using make-files</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Go to the <i>UniDAC\Source\CBuilder6</i> directory.</li>
+  <li>Find in the 'Make.bat' line containing
+<br>
+      <i>set IdeDir="%PROGRAMFILES%\Borland\CBuilder6</i>
+<br>
+     and make sure that correct path to IDE is set (always include forward quote
+     and do not include ending quote).
+  </li>
+  <li>Run 'Make.bat'. Binaries will be copied to the Bin, Include, and Lib subdirectories of the UniDAC directory:
+<br>
+      <b>*.bpl</b> files will be copied to the <i>UniDAC\Bin\CBuilder6</i> directory.
+<br>
+      <b>*.dcu, *.obj, *.bpi, *.lib, and *.res</b> files will be copied to the <i>UniDAC\Lib\CBuilder6</i> directory.
+<br>
+      <b>*.hpp</b> files will be copied to the <i>UniDAC\Include\CBuilder6</i> directory.
+  </li>
+  <li>If you are using 32-bit Windows, copy <i>UniDAC\Bin\CBuilder6\*.bpl</i> files to the System32 directory.
+      If you are using 64-bit Windows, copy <i>UniDAC\Bin\CBuilder6\*.bpl</i> files to the SysWOW64 directory.
+  </li>
+  <li>Run Borland C++Builder 6.</li>
+  <li>Install the <b>dclunidac60.bpl</b> UniDAC design-time package. For this,
+      open the "Component->Install Packages" C++Builder 6 main menu and add
+      the <i>System32\dclunidac60.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclunidac60.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Install the <b>dclvquery60.bpl</b> VirtualDAC design-time package. For this,
+      open the "Component->Install Packages" C++Builder 6 main menu and add
+      the <i>System32\dclvquery60.bpl</i> (if you are using 32-bit Windows) or <i>SysWOW64\dclvquery60.bpl</i>
+      (if you are using 64-bit Windows) package using the Add button.
+  </li>
+  <li>Add the <i>UniDAC\Lib\CBuilder6</i> and <i>UniDAC\Include\CBuilder6</i> directories to "Library Path".</li>
+</ol>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="lazarus_using_ide"></a>Installing UniDAC for Lazarus using IDE</h4>
+<p>
+Perform the following steps:
+<ol>
+  <li>Open and install the <b>dclunidac10.lpk</b> UniDAC design-time package.</li>
+  <li>Open and install required provider packages:
+<br>
+    Oracle - <b>oraprovider10.lpk</b>;
+<br>
+    Microsoft SQL Server - <b>tdsprovider10.lpk</b>, <b>msprovider10.lpk</b>;
+<br>
+    MySQL - <b>myprovider10.lpk</b>;
+<br>
+    InterBase and Firebird - <b>ibprovider10.lpk</b>;
+<br>
+    PostgreSQL - <b>pgprovider10.lpk</b>;
+<br>
+    SQLite - <b>liteprovider10.lpk</b>;
+<br>
+    NexusDB - <b>nexusprovider10.lpk</b>;
+<br>
+    ODBC - <b>odbcprovider10.lpk</b>;
+<br>
+    After you have compiled <b>odbcprovider10.lpk</b>, you can compile the following provider packages:
+<br>
+    Microsoft Access - <b>accessprovider10.lpk</b>;
+<br>
+    Sybase Advantage Database Server - <b>adsprovider10.lpk</b>;
+<br>
+    Sybase Adaptive Server Enterprise - <b>tdsprovider10.lpk</b>, <b>aseprovider10.lpk</b>;
+<br>
+    DB2 - <b>db2provider10.lpk</b>;
+<br>
+    DBF - <b>dbfprovider10.lpk</b>;
+  </li>
+</ol>
+<a href="#home">Home</a>
+<br>
+</p>
+
+<br>
+
+<h4><a name="lazarus_using_make_files"></a>Installing UniDAC for Lazarus using make-files</h4>
+<p>
+Lazarus doesn't support this way of installing components. You should use the
+<a href="#lazarus_using_ide">Using IDE</a> way to install UniDAC.
+<br>
+<a href="#home">Home</a>
+</p>
+
+<!-- end content -->
+
+<p>&nbsp;</p><p>&nbsp;</p><hr size=1> 
+<p>&copy; 1997-2016, Devart. All Rights Reserved.</p>
+<p>&nbsp;</p>
+
+</div>
+
+<script>
+TestEngine();
+AdjustContentSize();
+</script>
+</body>
+</html>
