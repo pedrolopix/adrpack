@@ -22,12 +22,12 @@ type
       dwConfig : LongWord;       // 0
       case Integer of
        0: (dwSampleRate : LongWord;		// 48000, 44100 and 32000 allowed
-  			_byMode : BYTE;			// BE_MP3_MODE_STEREO, BE_MP3_MODE_DUALCHANNEL, BE_MP3_MODE_MONO
-	  		_wBitrate : WORD;		// 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256 and 320 allowed
-		  	_bPrivate : BOOL;
-		    _bCRC : BOOL;
-  			_bCopyright : BOOL;
-	  		_bOriginal : BOOL);
+  			byMode : BYTE;			// BE_MP3_MODE_STEREO, BE_MP3_MODE_DUALCHANNEL, BE_MP3_MODE_MONO
+	  		wBitrate : WORD;		// 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256 and 320 allowed
+		  	bPrivate : BOOL;
+		    bCRC : BOOL;
+  			bCopyright : BOOL;
+	  		bOriginal : BOOL);
       1: (
       			dwStructVersion : LongWord;
 			  		dwStructSize : LongWord;

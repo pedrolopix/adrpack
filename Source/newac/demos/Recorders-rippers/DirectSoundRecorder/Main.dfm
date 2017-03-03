@@ -11,6 +11,7 @@ object Form1: TForm1
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   OldCreateOrder = False
+  Position = poScreenCenter
   OnClose = FormClose
   OnCreate = FormCreate
   DesignSize = (
@@ -81,7 +82,7 @@ object Form1: TForm1
       end>
   end
   object StopButton: TButton
-    Left = 249
+    Left = 248
     Top = 8
     Width = 75
     Height = 25
@@ -174,12 +175,12 @@ object Form1: TForm1
     Filter = 'Wave|*.wav|Ogg Vorbis|*.ogg|FLAC|*.flac'
     OnTypeChange = SaveDialog1TypeChange
     Left = 296
-    Top = 176
+    Top = 152
   end
   object Timer1: TTimer
     OnTimer = Timer1Timer
-    Left = 336
-    Top = 168
+    Left = 296
+    Top = 104
   end
   object VorbisOut1: TVorbisOut
     Input = GainProcessor1
@@ -253,18 +254,5 @@ object Form1: TForm1
     OnGainData = GainIndicator1GainData
     Left = 240
     Top = 208
-  end
-  object MP3Out1: TMP3Out
-    Input = GainProcessor1
-    ShareMode = 0
-    BitRate = mbr128
-    EnableBitReservoir = False
-    StrictISO = False
-    VBRQuality = mp3ql0
-    EnableVBR = False
-    AverageBitrate = mbrAuto
-    MaximumBitrate = mbrAuto
-    Left = 292
-    Top = 116
   end
 end

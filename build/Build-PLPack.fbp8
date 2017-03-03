@@ -120,7 +120,7 @@ begin
             forcetype = ftString
             id = {F5CF9C82-201C-4900-8E0C-82E5C256787D}
             modifier = smNone
-            newvalue = 10Seattle
+            newvalue = 10
             variablename = XVersion
           end
           action.variable.set
@@ -147,7 +147,7 @@ begin
             forcetype = ftString
             id = {ED7BB541-AACB-48EF-8FAD-3A9EAAEE937C}
             modifier = smNone
-            newvalue = 10Berlin
+            newvalue = 10.1
             variablename = XVersion
           end
           action.variable.set
@@ -1109,6 +1109,48 @@ begin
                   value = ..
                   variablename = SearchLib
                 end
+              end
+            end
+          end
+        end
+        action.group
+        begin
+          description = NewAc
+          id = {2EA49067-1BA7-46E0-B3AE-370AB5B0EBDD}
+          variable
+          begin
+            defaultvalue = %DirSource%\\newac\\src
+            name = modulo
+            variablescope = vtLocal
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = NewAC
+            failifactionlistempty = false
+            id = {9630A5DE-FAE0-4339-A3F7-2A8555DD39C7}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\NewAC_XE%XVersion%.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
               end
             end
           end

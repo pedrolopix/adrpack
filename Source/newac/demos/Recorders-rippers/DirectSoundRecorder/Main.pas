@@ -11,7 +11,7 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, ACS_Classes, ACS_Vorbis, StdCtrls, ComCtrls,
-  ACS_DXAudio, Spin, ExtCtrls, ACS_Wave, ACS_FLAC, NewACIndicators, NewAC_DSP, ACS_LAME;
+  ACS_DXAudio, Spin, ExtCtrls, ACS_Wave, ACS_FLAC, NewACIndicators, NewAC_DSP;
 
 type
   TForm1 = class(TForm)
@@ -39,7 +39,6 @@ type
     GainProcessor1: TGainProcessor;
     CheckBox2: TCheckBox;
     FastGainIndicator1: TFastGainIndicator;
-    MP3Out1: TMP3Out;
     procedure RecordButtonClick(Sender: TObject);
     procedure SaveDialog1TypeChange(Sender: TObject);
     procedure OutputDone(Sender: TComponent);

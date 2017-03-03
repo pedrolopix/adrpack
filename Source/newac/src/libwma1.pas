@@ -12,6 +12,8 @@ unit libwma1;
 (*  This Delphi unit provides a simple C-style interface for reading and writing WMA files.
     (c) 2007-2008 Andrei Borovsky *)
 
+{$I NewAC.inc}
+
 interface
 
 uses
@@ -31,22 +33,22 @@ type
      FStream : TStream;
    public
      procedure AssignStream(Stream : TStream); stdcall;
-    function Read(pv: Pointer; cb: Longint; pcbRead: PLongint): HResult;
+    function Read(pv: Pointer; cb: {$IFDEF DELPHI22_UP}FixedUInt{$ELSE}Longint{$ENDIF DELPHI22_UP}; pcbRead: {$IFDEF DELPHI22_UP}PFixedUInt{$ELSE}PLongint{$ENDIF DELPHI22_UP}): HResult;
       stdcall;
-    function Write(pv: Pointer; cb: Longint; pcbWritten: PLongint): HResult;
+    function Write(pv: Pointer; cb: {$IFDEF DELPHI22_UP}FixedUInt{$ELSE}Longint{$ENDIF DELPHI22_UP}; pcbWritten: {$IFDEF DELPHI22_UP}PFixedUInt{$ELSE}PLongint{$ENDIF DELPHI22_UP}): HResult;
       stdcall;
-    function Seek(dlibMove: Largeint; dwOrigin: Longint;
-      out libNewPosition: Largeint): HResult; stdcall;
-    function SetSize(libNewSize: Largeint): HResult; stdcall;
-    function CopyTo(stm: IStream; cb: Largeint; out cbRead: Largeint;
-      out cbWritten: Largeint): HResult; stdcall;
-    function Commit(grfCommitFlags: Longint): HResult; stdcall;
+    function Seek(dlibMove: Largeint; dwOrigin: {$IFDEF DELPHI22_UP}DWORD{$ELSE}Longint{$ENDIF DELPHI22_UP};
+      out libNewPosition: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}): HResult; stdcall;
+    function SetSize(libNewSize: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}): HResult; stdcall;
+    function CopyTo(stm: IStream; cb: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}; out cbRead: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP};
+      out cbWritten: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}): HResult; stdcall;
+    function Commit(grfCommitFlags: {$IFDEF DELPHI22_UP}DWORD{$ELSE}Longint{$ENDIF DELPHI22_UP}): HResult; stdcall;
     function Revert: HResult; stdcall;
-    function LockRegion(libOffset: Largeint; cb: Largeint;
-      dwLockType: Longint): HResult; stdcall;
-    function UnlockRegion(libOffset: Largeint; cb: Largeint;
-      dwLockType: Longint): HResult; stdcall;
-    function Stat(out statstg: TStatStg; grfStatFlag: Longint): HResult;
+    function LockRegion(libOffset: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}; cb: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP};
+      dwLockType: {$IFDEF DELPHI22_UP}DWORD{$ELSE}Longint{$ENDIF DELPHI22_UP}): HResult; stdcall;
+    function UnlockRegion(libOffset: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP}; cb: {$IFDEF DELPHI22_UP}LargeUInt{$ELSE}Largeint{$ENDIF DELPHI22_UP};
+      dwLockType: {$IFDEF DELPHI22_UP}DWORD{$ELSE}Longint{$ENDIF DELPHI22_UP}): HResult; stdcall;
+    function Stat(out statstg: TStatStg; grfStatFlag: {$IFDEF DELPHI22_UP}DWORD{$ELSE}Longint{$ENDIF DELPHI22_UP}): HResult;
       stdcall;
     function Clone(out stm: IStream): HResult; stdcall;
    end;
@@ -330,8 +332,9 @@ implementation
        astream := 0;
        async_reader.reader.QueryInterface(IID_IWMHeaderInfo, async_reader.HeaderInfo);
        if async_reader.HeaderInfo.GetAttributeByName(astream, g_wszWMDuration, datatype, PByte(@(async_reader.duration)), len) <> S_OK then
-         async_reader.duration := 0;
-       async_reader.duration := Round(async_reader.duration/(1.7));
+         async_reader.duration := 0
+       else
+         async_reader.duration := Round(async_reader.duration/{$IFDEF DELPHI16_UP}1e7{$ELSE}1.e7{$ENDIF DELPHI16_UP});
        len := 4;
        if async_reader.HeaderInfo.GetAttributeByName(astream, g_wszWMBitrate, datatype, PByte(@async_reader.Bitrate), len) <> S_OK then
          async_reader.Bitrate :=0;
@@ -578,7 +581,7 @@ implementation
      format : PWAVEFORMATEX;
      datatype : WMT_ATTR_DATATYPE;
      len, astream : Word;
-     NP : Int64;
+     NP : {$IFDEF DELPHI22_UP}UInt64{$ELSE}Int64{$ENDIF DELPHI22_UP};
      Enable : LongBool;
      Value : LongWord;
      Cond : Boolean;
@@ -716,7 +719,7 @@ implementation
      OutputMediaType : PWMMEDIATYPE;
      datatype : WMT_ATTR_DATATYPE;
      len, astream : Word;
-     NP : Int64;
+     NP : {$IFDEF DELPHI22_UP}UInt64{$ELSE}Int64{$ENDIF DELPHI22_UP};
    begin
      CoInitialize(nil);
      FillChar(sync_reader, SizeOf(sync_reader), 0);

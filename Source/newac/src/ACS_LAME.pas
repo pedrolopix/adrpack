@@ -49,10 +49,10 @@ type
     mp3buf_size : LongWord;
 
     FVBRQuality : TMP3Quality;
-    FCopyright: Boolean;
-    FOriginal: Boolean;
-    FEnableVBR : Boolean;
-    FCRC: Boolean;
+    FCopyright: BOOL;
+    FOriginal: BOOL;
+    FEnableVBR : BOOL;
+    FCRC: BOOL;
     FMode: TMP3Mode;
     FAverageBitrate : TMp3Bitrate;
     FMaximumBitrate : TMP3Bitrate;
@@ -88,9 +88,9 @@ type
     //Extras
     (* Property: CRC
     Use this property to enable/disable CRC-checksum in the output bitstream. *)
-    property CRC	          : Boolean read FCRC write FCRC default false;
-    property Copyright	    : Boolean read FCopyright write FCopyright default false;
-    property Original       : Boolean read FOriginal write FOriginal default true;
+    property CRC	          : BOOL read FCRC write FCRC default false;
+    property Copyright	    : BOOL read FCopyright write FCopyright default false;
+    property Original       : BOOL read FOriginal write FOriginal default true;
 
     property EnableBitReservoir : Boolean read FEnableBitReservoir write FEnableBitReservoir;
     property StrictISO : Boolean read FStrictISO write FStrictISO;
@@ -104,7 +104,7 @@ type
     property VBRQuality : TMP3Quality read FVBRQuality write FVBRQuality;
     (* Property: EnableVBR
     Use this property to switch between the VBR and CBR modes. *)
-    property EnableVBR : Boolean read FEnableVBR write FEnableVBR;
+    property EnableVBR : BOOL read FEnableVBR write FEnableVBR;
     (* Property: AverageBitrate
     Use this property to set the average bitrate in VBR mode.
     By default AverageBitrate is set to mbrAuto which tells the component to use VBRQuality instead (the preferable way).
@@ -171,7 +171,7 @@ type
     abr := BitrateToInt(FAverageBitrate);
 
     FillChar(Config, SizeOf(Config), 0);
-    ql:=0;
+
       if FEnableVBR then
         case FVBRQuality of
           mp3ql0: ql:=0;
@@ -190,7 +190,7 @@ type
     Config.dwConfig := 256;
     Config.dwStructVersion := 1;
     Config.dwStructSize := 331;
-    Config.dwReSampleRate := FInput.SampleRate;
+    Config.dwReSampleRate := 0;
     Config.dwSampleRate1 := FInput.SampleRate;
     if FInput.Channels = 1 then
       Config.nMode := BE_MP3_MODE_MONO

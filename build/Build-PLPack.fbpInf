@@ -1,0 +1,43 @@
+<project ServerProjectName="">
+  <watches/>
+  <collapsedNodes>{2D8276F9-4E92-4457-A269-D4A97C90FE33},{A45EFEF1-E29A-4879-82AD-112EE45A4DDB}</collapsedNodes>
+  <actions/>
+  <propertysets/>
+  <variables>
+    <GenerateXML>
+      <![CDATA[False]]>
+    </GenerateXML>
+    <DoBuild>
+      <![CDATA[True]]>
+    </DoBuild>
+  </variables>
+  <properties>
+    <Author></Author>
+    <Notes>
+      <![CDATA[]]>
+    </Notes>
+    <LastBuildRun>00:00:31</LastBuildRun>
+    <LastBuildStart>03/03/2017 16:15:33</LastBuildStart>
+    <LastBuildState>True</LastBuildState>
+    <builds>
+      <build>
+        <id>{DC6B8B62-1F00-4AF3-B713-CA10348AF834}</id>
+        <start>03/03/2017 16:14:00</start>
+        <run>00:00:02</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{D328E954-0254-4171-B60A-DA0C8A7540D2}</id>
+        <start>03/03/2017 16:15:25</start>
+        <run>00:00:03</run>
+        <result>True</result>
+      </build>
+      <build>
+        <id>{92CAFD88-EEC8-47F9-A625-B059E8095FAD}</id>
+        <start>03/03/2017 16:15:33</start>
+        <run>00:00:31</run>
+        <result>True</result>
+      </build>
+    </builds>
+  </properties>
+</project>

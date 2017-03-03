@@ -5,6 +5,7 @@
 *.map
 *.~*
 
-
+/libD24
+/libD23
 /Source/UniDACExpress_old/Bin
 /Source/UniDACExpress_old
