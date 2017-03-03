@@ -1,0 +1,25 @@
+MAINICON ICON "C:\\develop\\pl\\adrpack\\build\\..\\build\\Icons\\MainIcon.ico"
+1 VERSIONINFO
+FILEVERSION 0,0,0,14
+PRODUCTVERSION 0,0,0,14
+FILEFLAGSMASK 0x3FL
+FILEFLAGS 0x00L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x00L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+         BLOCK "081604E4"
+         BEGIN
+              VALUE "CompanyName", "CentralGest\0"
+              VALUE "FileVersion", "0.0.0.14\0"
+              VALUE "ProductVersion", "0.0.0.14\0"
+              VALUE "CompileDate", "3 de março de 2017 14:22\0"
+         END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+         VALUE "Translation", 0x0816, 1252
+    END
+END

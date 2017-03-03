@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 	<PropertyGroup>
 		<ProjectGuid>{4312a9f0-157d-4479-be7f-2f6686e7dd07}</ProjectGuid>
 		<MainSource>unidacvcl240.dpk</MainSource>
@@ -119,4 +119,4 @@
 		</BorlandProject>
 		<ProjectFileVersion>12</ProjectFileVersion>
 	</ProjectExtensions>
-</Project>
+	<PropertyGroup Condition="'$(Cfg_Debug_Win32)'!=''"><VerInfo_MajorVer>0</VerInfo_MajorVer><VerInfo_MinorVer>0</VerInfo_MinorVer><VerInfo_Release>0</VerInfo_Release><VerInfo_Build>14</VerInfo_Build></PropertyGroup></Project>

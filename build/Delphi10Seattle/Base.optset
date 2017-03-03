@@ -27,11 +27,11 @@
         <DCC_CVT_ACHAR_TO_WCHAR>false</DCC_CVT_ACHAR_TO_WCHAR>
         <DCC_WIDECHAR_REDUCED>false</DCC_WIDECHAR_REDUCED>
         <DCC_CVT_WIDENING_STRING_LOST>true</DCC_CVT_WIDENING_STRING_LOST>
-        <DCC_ExeOutput>$(plpack)\LibD23\$(Platform)\$(Config)</DCC_ExeOutput>
-        <DCC_BplOutput>$(plpack)\LibD23\$(Platform)\$(Config)</DCC_BplOutput>
-        <DCC_UnitSearchPath>$(plpack)\LibD23\$(Platform)\$(Config);$(plpack)\LibD23\Res;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
-        <DCC_DcpOutput>$(plpack)\LibD23\$(Platform)\$(Config)</DCC_DcpOutput>
-        <DCC_DcuOutput>$(plpack)\LibD23\$(Platform)\$(Config)</DCC_DcuOutput>
+        <DCC_ExeOutput>$(plpack)\LibD24\$(Platform)\$(Config)</DCC_ExeOutput>
+        <DCC_BplOutput>$(plpack)\LibD24\$(Platform)\$(Config)</DCC_BplOutput>
+        <DCC_UnitSearchPath>$(plpack)\LibD24\$(Platform)\$(Config);$(plpack)\LibD24\Res;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_DcpOutput>$(plpack)\LibD24\$(Platform)\$(Config)</DCC_DcpOutput>
+        <DCC_DcuOutput>$(plpack)\LibD24\$(Platform)\$(Config)</DCC_DcuOutput>
     </PropertyGroup>
     <ProjectExtensions>
         <Borland.Personality>Delphi.Personality.12</Borland.Personality>
