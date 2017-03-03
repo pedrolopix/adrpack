@@ -1,0 +1,2451 @@
+﻿project
+begin
+  projectid = {A98553E7-2A15-4EC5-8181-59B25D50BE23}
+  target
+  begin
+    name = Default
+    targetid = {C8FE560D-9AF9-4480-9D9E-6B0633678BD1}
+    rootaction
+    begin
+      action.ifthen
+      begin
+        expandactionlogtitle = false
+        id = {F0D21C3D-A203-4BE7-8D95-872D210D3D8B}
+        lhsstoragestring = "%prompt%" +
+                           ""
+        operatorsstoragestring = "\=" +
+                                 ""
+        resultinlogtitle = true
+        rhsstoragestring = "True" +
+                           ""
+        shortcircuitevaluation = true
+        termjoiner = jwOr
+        action.interactive.promptforvariablesenh
+        begin
+          dialogcaption = Build?
+          dialogwidth = 400
+          expanduserenteredvalues = true
+          expandvar = true
+          failonerror = false
+          id = {D230C1D6-0B1B-4A02-8F2C-E190E4CE5C69}
+          promptwordwrap = false
+          sortorder = "platform" +
+                      "DVersion" +
+                      "Config" +
+                      "DoBuild" +
+                      "DoCopyResource" +
+                      "DoHelp" +
+                      ""
+          timeout = 10
+          prompt.item
+          begin
+            caption = platform
+            defaultvalue = %platform%
+            inuse = true
+            list = "win32" +
+                   "win64" +
+                   ""
+            name = platform
+            paramtype = ptList
+            selectall = false
+          end
+          prompt.item
+          begin
+            caption = DVersion
+            defaultvalue = %DVersion%
+            inuse = true
+            list = "23" +
+                   "24" +
+                   ""
+            name = DVersion
+            paramtype = ptList
+            selectall = false
+          end
+          prompt.item
+          begin
+            caption = Config
+            defaultvalue = %Config%
+            inuse = true
+            list = "Release" +
+                   "Debug" +
+                   ""
+            name = Config
+            paramtype = ptList
+            selectall = false
+          end
+          prompt.item
+          begin
+            caption = DoBuild?
+            defaultvalue = %DoBuild%
+            inuse = true
+            name = DoBuild
+            paramtype = ptBoolean
+            selectall = false
+          end
+          prompt.item
+          begin
+            caption = "Copy Resource?"
+            defaultvalue = %DoCopyResource%
+            inuse = true
+            name = DoCopyResource
+            paramtype = ptBoolean
+            selectall = false
+          end
+          prompt.item
+          begin
+            caption = DoHelp
+            defaultvalue = %DoHelp%
+            inuse = true
+            name = DoHelp
+            paramtype = ptBoolean
+            selectall = false
+          end
+        end
+      end
+      action.switch
+      begin
+        allowblankvalue = false
+        id = {16B0904A-09A1-4F52-BC43-854008729271}
+        switchvalue = %DVersion%
+        action.case
+        begin
+          casevalue = 23
+          expandactionlogtitle = false
+          id = {D0A3EE25-91DA-4FFB-B87E-A8C847C443AD}
+          useregex = false
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftString
+            id = {F5CF9C82-201C-4900-8E0C-82E5C256787D}
+            modifier = smNone
+            newvalue = 10Seattle
+            variablename = XVersion
+          end
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftString
+            id = {6BB0BBBC-6B29-4D79-8EF5-89059D5662E1}
+            modifier = smNone
+            newvalue = 10Seattle
+            variablename = XName
+          end
+        end
+        action.case
+        begin
+          casevalue = 24
+          expandactionlogtitle = false
+          id = {FA9DC718-B5C2-489D-B644-6AD00F894D55}
+          useregex = false
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftString
+            id = {ED7BB541-AACB-48EF-8FAD-3A9EAAEE937C}
+            modifier = smNone
+            newvalue = 10Berlin
+            variablename = XVersion
+          end
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftString
+            id = {0B8BD53E-7AFB-4F70-9053-445174E9CAB6}
+            modifier = smNone
+            newvalue = 10Berlin
+            variablename = XName
+          end
+        end
+        action.else
+        begin
+          id = {F1948BE2-7C64-40A2-B8F2-95EA1445C412}
+          action.raise
+          begin
+            exceptionmessage = "Delphi %DVersion% não suportado"
+            id = {308592B6-B63B-4092-A591-1BDC3E8FFADF}
+          end
+        end
+      end
+      action.group
+      begin
+        description = ADRPacks
+        id = {8A205284-2306-4E5A-AC94-D2ABB5E5CE2C}
+        variable
+        begin
+          defaultvalue = base
+          name = OptionSet
+          variablescope = vtLocal
+          variabletype = btString
+        end
+        variable
+        begin
+          defaultvalue = %pack%\\libD%DVersion%\\res
+          name = ProjectRes
+          variablescope = vtLocal
+          variabletype = btString
+        end
+        action.group
+        begin
+          description = Unidac
+          id = {A45EFEF1-E29A-4879-82AD-112EE45A4DDB}
+          variable
+          begin
+            defaultvalue = %DirSource%\\UniDAC\\Source
+            name = Modulo
+            variablescope = vtLocal
+            variabletype = btString
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = DAC
+            failifactionlistempty = false
+            id = {CB50B7D5-BD98-4332-9880-D5BF862F165A}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\dac%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = dacvcl
+            failifactionlistempty = false
+            id = {5858B579-883C-4CD1-AF87-24DDB38B81FD}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\dacvcl%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = dacfmx
+            failifactionlistempty = false
+            id = {12CC2C54-6FFE-4879-AABD-C8B7287258BB}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\dacfmx%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = crcontrols
+            failifactionlistempty = false
+            id = {BF8DF14A-5BDA-4962-92B3-799AF5893DB0}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\crcontrols%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = vquery
+            enabled = false
+            failifactionlistempty = false
+            id = {9936FBAB-D788-4C3F-927F-917F4BC47D75}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\vquery%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = unidac
+            failifactionlistempty = false
+            id = {9903BD07-797F-4C93-9687-32C45A05BC24}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\unidac%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = unidacfmx
+            failifactionlistempty = false
+            id = {EEA083EB-7A67-4708-81E3-35E4CC1A079D}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\unidacfmx%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = unidacvcl
+            failifactionlistempty = false
+            id = {C7930C15-5603-41F1-B863-1593D0F75557}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\Delphi%DVersion%\\unidacvcl%DVersion%0.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+          action.group
+          begin
+            description = Providers
+            id = {2D8276F9-4E92-4457-A269-D4A97C90FE33}
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = ibprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {60CA395F-3B23-4A14-B6C4-9A6B2DB020D8}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\ibprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = odbcprovider
+              failifactionlistempty = false
+              id = {5EF5C585-7C51-484A-B5C9-DA29B9822AAA}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\odbcprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = myprovider
+              failifactionlistempty = false
+              id = {2102481D-F164-4478-8D5B-256B18482683}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\myprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = tdsprovider
+              failifactionlistempty = false
+              id = {AC0F7AAF-B660-4AED-9E20-6A31E81FA9CB}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\tdsprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = accessprovider
+              failifactionlistempty = false
+              id = {4465509E-D81B-41D1-A253-4B2F990145F9}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\accessprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = adsprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {1F5B208B-0988-41CE-A5CB-7F7F0FF6CE63}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\adsprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = aseprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {143F86DD-7C9E-4005-8637-E90FC410AC9D}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\aseprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = db2provider
+              enabled = false
+              failifactionlistempty = false
+              id = {E22BE702-5DB3-4010-9B3F-D54D7905D04E}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\db2provider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dbfprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {680CF8D8-B1D1-4CF9-9389-15785297F0E0}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dbfprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = liteprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {FAB861F3-36D3-4CCA-8978-BD0B65B017BC}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\liteprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = msprovider
+              failifactionlistempty = false
+              id = {3BCEE273-9DC0-4DDE-AC6E-F2F08E55E9FD}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\msprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = nexusprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {0A5AC97E-5931-4973-BB4C-E5643D5519C1}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\nexusprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = oraprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {5D4CD2DC-DFD9-46B0-B3BE-45054C216844}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\oraprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = pgprovider
+              enabled = false
+              failifactionlistempty = false
+              id = {6166BAB7-E54B-4C0C-9938-1EF12282B846}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\pgprovider%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+          end
+          action.ifthen
+          begin
+            expandactionlogtitle = false
+            id = {C0DACC29-788F-4D26-9DD5-B7502BBEBDF4}
+            lhsstoragestring = "%platform%" +
+                               ""
+            operatorsstoragestring = "\=" +
+                                     ""
+            resultinlogtitle = true
+            rhsstoragestring = "win32" +
+                               ""
+            shortcircuitevaluation = true
+            termjoiner = jwOr
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dclcrcontrols
+              failifactionlistempty = false
+              id = {0BBCD62B-BCCA-4BAB-A0B8-7B5BF01BEA6F}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dclcrcontrols%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dcldac
+              failifactionlistempty = false
+              id = {B4149C81-DF5B-4AC3-9190-0EC08BD6E230}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dcldac%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dclunidac
+              failifactionlistempty = false
+              id = {0D61B986-5B40-45EC-B510-B58857009E44}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dclunidac%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dclunidacfmx
+              failifactionlistempty = false
+              id = {08DA6AA4-F0D2-4BB6-BB59-72F5B8A25D96}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dclunidacfmx%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+            action.target.execute
+            begin
+              actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+              description = dclvquery
+              enabled = false
+              failifactionlistempty = false
+              id = {F63A2194-C547-4366-A0B6-529070A2BC93}
+              resetdependencychain = false
+              target.argvalues
+              begin
+                target.argvalue
+                begin
+                  value = %OptionSet%
+                  variablename = OptionSet
+                end
+                target.argvalue
+                begin
+                  value = %Modulo%\\Delphi%DVersion%\\dclvquery%DVersion%0.dpk
+                  variablename = ProjectFileName
+                end
+                target.argvalue
+                begin
+                  value = %ProjectRes%
+                  variablename = ProjectRes
+                end
+                target.argvalue
+                begin
+                  value = False
+                  variablename = Register
+                end
+                target.argvalue
+                begin
+                  value = ..
+                  variablename = SearchLib
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  target
+  begin
+    name = Build
+    targetid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+    target.arg
+    begin
+      displayorder = 0
+      name = ConditionalDefines
+    end
+    target.arg
+    begin
+      defaultvalue = base
+      displayorder = 0
+      name = OptionSet
+    end
+    target.arg
+    begin
+      displayorder = 0
+      name = ProjectFileName
+    end
+    target.arg
+    begin
+      defaultvalue = %pack%\\libD%DVersion%\\res
+      displayorder = 0
+      name = ProjectRes
+    end
+    target.arg
+    begin
+      defaultvalue = false
+      displayorder = 0
+      name = Register
+      paramtype = paBoolean
+    end
+    target.arg
+    begin
+      displayorder = 0
+      name = SearchLib
+    end
+    rootaction
+    begin
+      action.group
+      begin
+        id = {F7BD8D89-B9E0-4036-A9EB-21D6D2C1C8F7}
+        variable
+        begin
+          name = projectPath
+          variablescope = vtLocal
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {9E2575D2-5355-4BDD-8B11-7BC94C928D3A}
+          lhsstoragestring = "%Register%" +
+                             "%platform%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "True" +
+                             "win64" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwAnd
+        end
+        action.else
+        begin
+          id = {BB7A126A-9565-48A3-8721-64BECB0AA2E4}
+          action.project.include
+          begin
+            description = "Build "
+            failifundefinedvars = false
+            id = {11FC60CE-98F3-4F3C-A8A3-6669C47E9FCB}
+            projectfile = %develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
+            reloadenvironmentvars = false
+            sharehostvariablenamespace = true
+            projectparameter
+            begin
+              name = CodeSign
+              strvalue = %CodeSign%
+            end
+            projectparameter
+            begin
+              name = DelphiVersion
+              strvalue = %DVersion%
+            end
+            projectparameter
+            begin
+              name = DirBuild
+              strvalue = %develop%\\Build
+            end
+            projectparameter
+            begin
+              name = DirConfigBuild
+              strvalue = %DirPacks%\\build
+            end
+            projectparameter
+            begin
+              name = DirPackDelphi
+              strvalue = %Pack%
+            end
+            projectparameter
+            begin
+              name = OptionSet
+              strvalue = %OptionSet%
+            end
+            projectparameter
+            begin
+              name = "Project"
+              strvalue = %ProjectFileName%
+            end
+            projectparameter
+            begin
+              name = Version
+              strvalue = %version%
+            end
+            projectparameter
+            begin
+              name = Platform
+              strvalue = %platform%
+            end
+            projectparameter
+            begin
+              name = Config
+              strvalue = %config%
+            end
+            projectparameter
+            begin
+              name = CopyRes
+              strvalue = %DoCopyResource%
+            end
+            projectparameter
+            begin
+              name = Register
+              strvalue = %Register%
+            end
+            projectparameter
+            begin
+              name = madExcept
+              strvalue = %madExcept%
+            end
+            projectparameter
+            begin
+              name = searchpath
+              strvalue = %SearchLib%
+            end
+            projectparameter
+            begin
+              name = Defines
+              strvalue = %ConditionalDefines%
+            end
+            projectparameter
+            begin
+              name = Project_Res
+              strvalue = %projectRes%
+            end
+          end
+        end
+      end
+    end
+  end
+  target
+  begin
+    name = BrowsePath
+    targetid = {AF2B3219-3966-4141-88DB-E9A985E0B860}
+    target.arg
+    begin
+      displayorder = 0
+      name = APath
+    end
+    rootaction
+    begin
+      action.variable.define
+      begin
+        basictype = btVariant
+        environmentvariable = false
+        expandexpressionbeforesetting = false
+        failifalreadydefined = false
+        fbvariable = APath1
+        id = {D118A898-2D71-4AEE-9E1A-5F09E7B39E59}
+        macro = false
+        persistent = false
+        setdefaultifundefined = true
+        setoptionsifdefined = true
+      end
+      action.variable.define
+      begin
+        basictype = btVariant
+        defaultvalue = False
+        environmentvariable = false
+        expandexpressionbeforesetting = false
+        failifalreadydefined = false
+        fbvariable = APathExist
+        id = {2C02E8F1-DCAA-4126-BE57-22B2C9E416B1}
+        macro = false
+        persistent = false
+        setdefaultifundefined = true
+        setoptionsifdefined = true
+      end
+      action.variable.set
+      begin
+        applytoexisting = false
+        doexpandexpression = true
+        forcetype = ftDefault
+        id = {ADA8C96E-5A63-485A-9BF3-0B2A207C5687}
+        modifier = smNone
+        newvalue = %APath%
+        variablename = APath1
+      end
+      action.ifthen
+      begin
+        expandactionlogtitle = false
+        id = {49586572-72D7-4EFE-A2EF-7FC8DDBF5457}
+        lhsstoragestring = "%GenerateXML%" +
+                           ""
+        operatorsstoragestring = "\=" +
+                                 ""
+        resultinlogtitle = true
+        rhsstoragestring = "True" +
+                           ""
+        shortcircuitevaluation = true
+        termjoiner = jwOr
+        action.setstatus
+        begin
+          enabled = false
+          id = {900E241C-D862-4F1B-91DB-4F466B880854}
+          isbold = false
+          setbold = false
+          setcolour = false
+          statusmessage = %!APath1%
+          thecolour = 0
+        end
+        action.file.exists
+        begin
+          existsmode = feIgnore
+          fileordirectory = %APath1%\\*.pas
+          id = {0302AB8E-D022-4A96-B500-15A46C1DA339}
+          usefilespec = true
+          variable = APathExist
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {73F7524B-BFE1-487E-A2B0-87062587F21F}
+          lhsstoragestring = "%APathExist%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "False" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.file.exists
+          begin
+            existsmode = feIgnore
+            fileordirectory = %APath1%\\*.inc
+            id = {9453A559-5DFC-4EA7-B32D-9FE3875A6A9F}
+            usefilespec = true
+            variable = APathExist
+          end
+        end
+        action.script.run
+        begin
+          id = {A64EDC4F-4FCE-47CD-BEED-F91903246038}
+          action.script
+          begin
+            name = OnExecute
+            script >
+            beginscript
+              dim path
+              dim path1
+              
+              path1 = ExpandRelativePath(FBVariables.DirPacks,"")
+              
+              path = ExpandRelativePath(FBVariables.APath1,"")
+              path = Replace(path,path1,"$(Pack)\3rdPart",1,1,0)
+              FBVariables.APath1 = Path
+            endscript
+            scriptlanguage = VBScript
+          end
+        end
+        action.setstatus
+        begin
+          enabled = false
+          id = {E70B1AC7-19DB-4A0E-8E56-EDBA9FC10B0C}
+          isbold = false
+          setbold = false
+          setcolour = false
+          statusmessage = %!APath1%
+          thecolour = 0
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {F74A7E9C-3B10-47F7-819C-465A28370ACC}
+          lhsstoragestring = "%APathExist%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "True" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.string.case
+          begin
+            actiontypeid = {487C4043-221C-4EC1-91D8-482BF60B2A99}
+            customactionname = "String Casing"
+            enabletimeout = false
+            id = {972361B1-51D9-40E6-9770-829C69EB63AC}
+            impersonateusenetcredonly = false
+            impersonateuser = false
+            terminateontimeout = true
+            timeoutlength = 2
+            as.applytoinput = True
+            as.usinginputvariable = True
+            as.inputvariable = APath1
+            as.caseupper = False
+            as.caselower = True
+            as.casesentence = False
+          end
+          action.ifthen
+          begin
+            expandactionlogtitle = false
+            id = {650649CC-38B8-4CB0-9654-89AFA46460AF}
+            lhsstoragestring = "%!APath1%;" +
+                               ""
+            operatorsstoragestring = " is not in " +
+                                     ""
+            resultinlogtitle = false
+            rhsstoragestring = "%!browsepath%" +
+                               ""
+            shortcircuitevaluation = true
+            termjoiner = jwOr
+            action.variable.append
+            begin
+              actiontypeid = {AF9E88AA-E8C2-424C-BE45-4AC0897B9477}
+              customactionname = "Append To Variable"
+              enabletimeout = false
+              id = {02492D46-AE64-4E57-8DE3-69BE5867A16F}
+              impersonateusenetcredonly = false
+              impersonateuser = false
+              terminateontimeout = true
+              timeoutlength = 2
+              as.thevariable = BrowsePath
+              as.newvalue = %!APath1%;
+              as.separatewithcrlf = False
+              as.separatewithtab = False
+            end
+            action.setstatus
+            begin
+              enabled = false
+              id = {FB407635-8E14-4F18-9575-1234DC9BE0BE}
+              isbold = false
+              setbold = false
+              setcolour = false
+              statusmessage = %!BrowsePath%
+              thecolour = 0
+            end
+          end
+        end
+      end
+    end
+  end
+  target
+  begin
+    name = Register
+    targetid = {CD768A3F-E621-4AFC-9995-1E9A9119C3FC}
+    target.arg
+    begin
+      displayorder = 0
+      name = BPL
+    end
+    rootaction
+    begin
+      action.group
+      begin
+        description = Register
+        id = {0E07489C-55D6-49EA-BB91-9832ED37359A}
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {3779B04F-2B33-4250-A6B8-5A8D3B5D2D76}
+          lhsstoragestring = "%GenerateXML%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "True" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.xml.node.create
+          begin
+            addnewline = false
+            allowdtds = false
+            attributestring = "name" +
+                              ""
+            attributevaluestring = "$$(LibD%DVersion%)\\%platform%\\%%Config%%\\%BPL%" +
+                                   ""
+            existsbehaviour = neCreate
+            expanddocumentnodenamespace = false
+            failifmultiple = false
+            id = {A278EE3A-583D-4F06-B739-8BE061CEFB4F}
+            insertat = inLastChild
+            nodename = item
+            nodetext = 3rdPart
+            parentxpath = DelphiConfig/KnownPackages
+            parserver = HighestMSXML
+            resolveexternal = true
+            treatastext = true
+            usexmldocobject = true
+            validateonparse = true
+            xmldocumentobject = Packs
+          end
+        end
+      end
+    end
+  end
+  target
+  begin
+    name = Help
+    targetid = {8B871BEB-53B5-4FE1-A33F-8FCC48F08C47}
+    target.arg
+    begin
+      displayorder = 0
+      name = Filename
+    end
+    rootaction
+    begin
+      action.ifthen
+      begin
+        expandactionlogtitle = false
+        id = {2AE2650F-BD4A-4CD3-AFE7-0FC662C979A6}
+        lhsstoragestring = "%DoHelp%" +
+                           ""
+        operatorsstoragestring = "<\>" +
+                                 ""
+        resultinlogtitle = true
+        rhsstoragestring = "1" +
+                           ""
+        shortcircuitevaluation = true
+        termjoiner = jwOr
+        action.actionlist.exit
+        begin
+          id = {9DE81186-F262-4E7E-ADB8-14E6A32D4D37}
+        end
+      end
+      action.group
+      begin
+        description = Help
+        id = {F457A986-CC83-423F-8276-C427073B373C}
+        variable
+        begin
+          name = cmdfile
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          name = cmdfile.ini
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = %DirPacks%\\..\\..\\..\\build\\Tools\\h2reg.exe
+          name = h2reg
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = embarcadero
+          name = IDE_Namespace
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          name = IDE_Namespace_Postfix
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          name = Startin
+          variablescope = vtLocal
+        end
+        action.path.manipulation
+        begin
+          actiontypeid = {097DBD39-9D4E-416B-A4B0-1FA0ED5FB081}
+          customactionname = "Path Manipulation"
+          enabletimeout = false
+          id = {A3E61A82-8851-4EC8-A87B-7DFFF9E45558}
+          impersonateusenetcredonly = false
+          impersonateuser = false
+          terminateontimeout = true
+          timeoutlength = 1
+          as.applytoinput = False
+          as.usinginputvariable = True
+          as.outputvariable = Startin
+          as.inputvariable = Filename
+          as.includetrailingbackslash = False
+          as.excludetrailingbackslash = False
+          as.extractfilename = False
+          as.extractfilepath = True
+          as.extractfiledrive = False
+          as.extractfileext = False
+          as.removefileext = False
+          as.changefileext = False
+          as.appendsubdirectory = False
+          as.forcetrailingbackslash = False
+          as.expandrelativepath = False
+        end
+        action.variable.set
+        begin
+          applytoexisting = false
+          doexpandexpression = true
+          forcetype = ftDefault
+          id = {E25CF34F-D493-4E35-86E9-07C9AFAD9E18}
+          modifier = smNone
+          newvalue = %Startin%h2reg.ini
+          variablename = cmdfile.ini
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {2BD171B0-EB4B-4CFA-A4C6-7079596C0B29}
+          lhsstoragestring = "%BuildDelphiXE%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "1" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftDefault
+            id = {F31306EA-7921-4856-8D6D-0A76485D56F0}
+            modifier = smNone
+            newvalue = rs_xe
+            variablename = IDE_Namespace_Postfix
+          end
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {717ADFC5-7340-4BD4-AA67-38B06947A82C}
+          lhsstoragestring = "%BuildDelphiXE2%" +
+                             "%BuildDelphiXE2Win64%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   "\=" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "1" +
+                             "1" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.variable.set
+          begin
+            applytoexisting = false
+            doexpandexpression = true
+            forcetype = ftDefault
+            id = {DB14472C-8B49-4AA1-96BA-31A69D99C60B}
+            modifier = smNone
+            newvalue = rs_xe2
+            variablename = IDE_Namespace_Postfix
+          end
+        end
+        action.textfile.read
+        begin
+          allowsharedreading = false
+          escapevariables = true
+          fbvariable = cmdfile
+          filename = %Filename%
+          id = {7C104F6B-E2AF-4D29-A376-8DEE9F7961D9}
+          putcontentsinvar = true
+        end
+        action.variable.set
+        begin
+          applytoexisting = false
+          doexpandexpression = true
+          forcetype = ftDefault
+          id = {C5562355-BB29-4868-A2FA-FEFD3D3C24A5}
+          modifier = smNone
+          newvalue = %cmdfile%
+          variablename = cmdfile
+        end
+        action.textfile.write
+        begin
+          createifnotexists = true
+          encoding = ANSI
+          expandvariables = true
+          filename = %cmdfile.ini%
+          id = {25AEB20E-9048-4F18-81AC-2A85709EBA46}
+          ignorenocontent = true
+          newcontent = %cmdfile%
+          writebom = true
+          writetoposition = toOverwrite
+        end
+        action.files.copy
+        begin
+          clearattributes = false
+          failifexists = false
+          failifzerofiles = true
+          filespec = %h2reg%
+          force = false
+          id = {280B1372-3044-440D-950B-DC34B78D1CC0}
+          logfilesaffected = true
+          overwrite = true
+          overwritereadonly = true
+          recurse = false
+          target = %Startin%\\h2reg.exe
+          targetisdir = false
+        end
+        action.process.execute
+        begin
+          captureoutput = true
+          enablelivecapture = true
+          enablereturncodecheck = true
+          enabletimeout = false
+          expandimpersonationtoken = false
+          hidewindow = true
+          id = {CD9638F8-E55B-488C-BAFA-DD03BAF37E22}
+          impersonateusenetcredonly = false
+          impersonateuser = false
+          logoutput = true
+          logprocessparameters = true
+          params = "-R -M"
+          processoraffinity = 0
+          processpriority = tpNormal
+          programname = h2reg.exe
+          redirectstderr = true
+          returncodecomparator = rcEqualTo
+          returncodetocheck = 0
+          startindir = %startin%
+          terminateontimeout = false
+          timeoutlength = 1
+          useerrordialogmonitor = false
+          waitforcompletion = true
+        end
+        action.files.delete
+        begin
+          deletehidden = false
+          deletereadonly = false
+          failifnofile = true
+          filespec = %cmdfile.ini%
+          id = {2D9EA242-6D43-4071-8610-2CB13CE44216}
+        end
+        action.files.delete
+        begin
+          deletehidden = true
+          deletereadonly = true
+          failifnofile = true
+          filespec = %Startin%h2reg.exe
+          id = {89EB48EF-860B-4977-B3D8-6A12C159412B}
+        end
+        action.files.delete
+        begin
+          deletehidden = true
+          deletereadonly = true
+          failifnofile = true
+          filespec = %Startin%h2reg_Log.txt
+          id = {1C29473E-4374-4ED8-AFE2-77AAA8EE16F1}
+        end
+      end
+    end
+  end
+  target
+  begin
+    name = obsoletos
+    targetid = {C2A30F95-1F7C-481C-9E0F-8C490BD4C5FD}
+    rootaction
+    begin
+      action.group
+      begin
+        description = Experts
+        enabled = false
+        id = {E4E8D0EF-EC37-4121-A4A9-2346D2966B5C}
+        variable
+        begin
+          defaultvalue = %DirSource%\\..\\..\\config\\D15\\SetDelphi15.3rdPart.ini
+          name = Ini
+          variablescope = vtLocal
+          variabletype = btString
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {F8A2D31C-A88F-4F1A-B429-53931B29E93E}
+          lhsstoragestring = "%GenerateXML%" +
+                             "%DVersion%" +
+                             ""
+          operatorsstoragestring = "\=" +
+                                   "<" +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "True" +
+                             "21" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.group
+          begin
+            description = IDEFixPack
+            id = {0EB873D3-BE3D-438A-BB7E-6818BDE0D61F}
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "IDEFixPack" +
+                                     ""
+              description = "Create XML Node IDEFixPack"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {DCD82BDC-71B1-4AFD-B98C-56F18CCCB127}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\source\\Andy\\IDEFixPack\\%XVersion%\\IDEFixPack.dll
+              parentxpath = DelphiConfig/Experts
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = Packs
+            end
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "CompilerSpeedPack32" +
+                                     ""
+              description = "Create XML Node IDEFixPack-CompilerSpeedPack32.dll"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {990EB3C1-FC28-4595-AF44-FEBF87C007C9}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\source\\Andy\\IDEFixPack\\%XVersion%\\CompilerSpeedPack32.dll
+              parentxpath = DelphiConfig/Experts
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = Packs
+            end
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "CompilerSpeedPack64" +
+                                     ""
+              description = "Create XML Node IDEFixPack-CompilerSpeedPack64.dll"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {FD55921C-CB15-4A0D-9BE1-4316C77FB1EB}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\source\\Andy\\IDEFixPack\\%XVersion%\\CompilerSpeedPack64.dll
+              parentxpath = DelphiConfig/Experts
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = Packs
+            end
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "IDEFixPack" +
+                                     ""
+              description = "Create XML Node IDEFixPack-IDEFixPackStartup.bpl"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {0B94F204-2D2E-45B7-B6D1-81D296ECD569}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\source\\Andy\\IDEFixPack\\%XVersion%\\IDEFixPackStartup.bpl
+              parentxpath = DelphiConfig/KnownIDEPackages
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = Packs
+            end
+          end
+          action.group
+          begin
+            description = ObjectInspectorExpert
+            enabled = false
+            id = {B36B128D-04DF-4A4F-89EB-D960EB11B458}
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "ObjectInspectorExpert" +
+                                     ""
+              description = "Create XML Node ObjectInspectorExpert"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {7FF59A6A-60E5-4FFA-B30A-1E40B4CC3DA8}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\Source\\ObjectInspectorExpert\\ObjectInspectorExpert%DVersion%0.dll
+              parentxpath = DelphiConfig/Experts
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+            end
+          end
+          action.xml.node.create
+          begin
+            addnewline = false
+            allowdtds = false
+            attributestring = "name" +
+                              ""
+            attributevaluestring = "DDevExtensions" +
+                                   ""
+            description = "Create XML Node DDevExtensions"
+            existsbehaviour = neCreate
+            expanddocumentnodenamespace = false
+            failifmultiple = false
+            id = {4A065916-A5BF-4262-9122-956DDC244CDB}
+            insertat = inLastChild
+            nodename = item
+            nodetext = $$(plpack)\\source\\Andy\\DDevExtensions\\DDevExtensions%XVersion%.dll
+            parentxpath = DelphiConfig/Experts
+            parserver = HighestMSXML
+            resolveexternal = true
+            treatastext = true
+            usexmldocobject = true
+            validateonparse = true
+            xmldocumentobject = Packs
+          end
+          action.group
+          begin
+            description = VersionInsight
+            enabled = false
+            id = {F9DBCB33-3839-4A7F-B63F-050BBF606246}
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "DelphiSVN160" +
+                                     ""
+              description = "Create XML Node DelphiSVN160"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {E114CD36-EE02-4A6D-A331-882AA5C5E937}
+              insertat = inLastChild
+              nodename = item
+              nodetext = "$$(plpack)\\Source\\VersionInsight\\DelphiSVN160.dll" +
+                         ""
+              parentxpath = DelphiConfig/Experts
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = SetDelphi16.Packs
+            end
+            action.xml.node.create
+            begin
+              addnewline = false
+              allowdtds = false
+              attributestring = "name" +
+                                ""
+              attributevaluestring = "DesignIDEPro" +
+                                     ""
+              description = "Create XML Node DesignIDEPro160.bpl"
+              existsbehaviour = neCreate
+              expanddocumentnodenamespace = false
+              failifmultiple = false
+              id = {62AC5D98-10C2-4C66-B73C-2CBA9B03F4A9}
+              insertat = inLastChild
+              nodename = item
+              nodetext = $$(plpack)\\source\\VersionInsight\\DesignIDEPro160.bpl
+              parentxpath = DelphiConfig/KnownIDEPackages
+              parserver = HighestMSXML
+              resolveexternal = true
+              treatastext = true
+              usexmldocobject = true
+              validateonparse = true
+              xmldocumentobject = SetDelphi16.Packs
+            end
+          end
+          action.xml.node.create
+          begin
+            addnewline = false
+            allowdtds = false
+            attributestring = "name" +
+                              ""
+            attributevaluestring = "GExperts" +
+                                   ""
+            description = "Create XML Node GEXperts"
+            existsbehaviour = neCreate
+            expanddocumentnodenamespace = false
+            failifmultiple = false
+            id = {FD766040-C405-4B7E-9DA1-F79E2F75DEBC}
+            insertat = inLastChild
+            nodename = item
+            nodetext = $$(plpack)\\source\\GExperts\\gexperts\\Binaries\\GExpertsRS%XVersion%.dll
+            parentxpath = DelphiConfig/Experts
+            parserver = HighestMSXML
+            resolveexternal = true
+            treatastext = true
+            usexmldocobject = true
+            validateonparse = true
+            xmldocumentobject = Packs
+          end
+          action.xml.node.create
+          begin
+            addnewline = false
+            allowdtds = false
+            attributestring = "name" +
+                              ""
+            attributevaluestring = "CnPack" +
+                                   ""
+            description = "Create XML Node CnPack"
+            enabled = false
+            existsbehaviour = neCreate
+            expanddocumentnodenamespace = false
+            failifmultiple = false
+            id = {AE3744BC-AB65-49C0-A798-884510A2C730}
+            insertat = inLastChild
+            nodename = item
+            nodetext = "$$(plpack)\\source\\CnPack\\CnWizards_D%DVersion%.dll" +
+                       ""
+            parentxpath = DelphiConfig/Experts
+            parserver = HighestMSXML
+            resolveexternal = true
+            treatastext = true
+            usexmldocobject = true
+            validateonparse = true
+          end
+        end
+      end
+      action.group
+      begin
+        description = FireDacAddOn
+        enabled = false
+        id = {60452916-28C9-48D9-B414-66CE2FCFE493}
+        variable
+        begin
+          defaultvalue = 0
+          name = CodeSign
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = base
+          name = ConfigName
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = 1
+          name = CopyRes
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = DELPHI%XVersion%
+          name = DelphiVersion
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = %DirSource%\\FireDac
+          name = FireDac
+          variablescope = vtLocal
+          variabletype = btString
+        end
+        variable
+        begin
+          defaultvalue = %DirPacks%
+          name = Pack
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = ..\\source
+          name = Search
+          variablescope = vtLocal
+        end
+        variable
+        begin
+          defaultvalue = 8.0.5.3365
+          name = version
+          variablescope = vtLocal
+        end
+        action.ifthen
+        begin
+          expandactionlogtitle = false
+          id = {92DF5DE7-7BF2-4D7F-AE6D-75B551CD1E5A}
+          lhsstoragestring = "%DVersion%" +
+                             ""
+          operatorsstoragestring = " is in CSV " +
+                                   ""
+          resultinlogtitle = true
+          rhsstoragestring = "23,24" +
+                             ""
+          shortcircuitevaluation = true
+          termjoiner = jwOr
+          action.project.include
+          begin
+            description = "build frxAD"
+            failifundefinedvars = false
+            id = {4F0F42DB-C74B-4E5C-8C02-A39035286623}
+            projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
+            reloadenvironmentvars = true
+            sharehostvariablenamespace = false
+            projectparameter
+            begin
+              name = CodeSign
+              strvalue = %CodeSign%
+            end
+            projectparameter
+            begin
+              name = DelphiVersion
+              strvalue = %DelphiVersion%
+            end
+            projectparameter
+            begin
+              name = DirBuild
+              strvalue = %develop%\\Build
+            end
+            projectparameter
+            begin
+              name = DirConfigBuild
+              strvalue = %pack%\\build
+            end
+            projectparameter
+            begin
+              name = DirPackDelphi
+              strvalue = %Pack%
+            end
+            projectparameter
+            begin
+              name = OptionSet
+              strvalue = %ConfigName%
+            end
+            projectparameter
+            begin
+              name = "Project"
+              strvalue = %firedac%\\%XVersion%\\FastReport4\\frxAD%DVersion%.dpk
+            end
+            projectparameter
+            begin
+              name = Version
+              strvalue = %version%
+            end
+            projectparameter
+            begin
+              name = Platform
+              strvalue = %platform%
+            end
+            projectparameter
+            begin
+              name = Config
+              strvalue = %config%
+            end
+            projectparameter
+            begin
+              name = CopyRes
+              strvalue = %CopyRes%
+            end
+            projectparameter
+            begin
+              name = Register
+              strvalue = false
+            end
+          end
+          action.project.include
+          begin
+            description = "build dclfrxAD"
+            failifundefinedvars = false
+            id = {67D81C31-3D41-404B-93A5-99C858812A4F}
+            projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
+            reloadenvironmentvars = true
+            sharehostvariablenamespace = false
+            projectparameter
+            begin
+              name = CodeSign
+              strvalue = %CodeSign%
+            end
+            projectparameter
+            begin
+              name = DelphiVersion
+              strvalue = %DelphiVersion%
+            end
+            projectparameter
+            begin
+              name = DirBuild
+              strvalue = %develop%\\Build
+            end
+            projectparameter
+            begin
+              name = DirConfigBuild
+              strvalue = %pack%\\build
+            end
+            projectparameter
+            begin
+              name = DirPackDelphi
+              strvalue = %Pack%
+            end
+            projectparameter
+            begin
+              name = OptionSet
+              strvalue = %ConfigName%
+            end
+            projectparameter
+            begin
+              name = "Project"
+              strvalue = %firedac%\\%XVersion%\\FastReport4\\dclfrxAD%DVersion%.dpk
+            end
+            projectparameter
+            begin
+              name = Version
+              strvalue = %version%
+            end
+            projectparameter
+            begin
+              name = Platform
+              strvalue = %platform%
+            end
+            projectparameter
+            begin
+              name = Config
+              strvalue = %config%
+            end
+            projectparameter
+            begin
+              name = CopyRes
+              strvalue = %CopyRes%
+            end
+            projectparameter
+            begin
+              name = Register
+              strvalue = false
+            end
+          end
+        end
+      end
+    end
+  end
+  variable
+  begin
+    groupname = "Runtime Defined"
+    name = APath1
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = False
+    groupname = "Runtime Defined"
+    name = APathExist
+    variablescope = vtProject
+  end
+  variable
+  begin
+    name = BranchName
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = cg
+    name = BuildType
+    variablescope = vtProject
+    variabletype = btString
+  end
+  variable
+  begin
+    defaultvalue = false
+    name = CodeSign
+    variablescope = vtProject
+    variabletype = btBoolean
+  end
+  variable
+  begin
+    defaultvalue = Debug
+    name = Config
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = %FBPROJECTDIR%\\..
+    ismacro = true
+    name = DirPacks
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = %DirPacks%\\Source
+    ismacro = true
+    name = DirSource
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = True
+    ispersistent = true
+    name = DoBuild
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = True
+    name = DoCopyResource
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = false
+    name = DoHelp
+    variablescope = vtProject
+    variabletype = btBoolean
+  end
+  variable
+  begin
+    defaultvalue = 23
+    name = DVersion
+    variablescope = vtProject
+    variabletype = btInteger
+  end
+  variable
+  begin
+    defaultvalue = False
+    ispersistent = true
+    name = GenerateXML
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = false
+    name = madExcept
+    variablescope = vtProject
+    variabletype = btBoolean
+  end
+  variable
+  begin
+    defaultvalue = win32
+    name = platform
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = %dirPacks%
+    name = plpack
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = true
+    name = prompt
+    variablescope = vtProject
+    variabletype = btBoolean
+  end
+  variable
+  begin
+    defaultvalue = 14
+    groupname = version
+    name = VerBuild
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = 0
+    groupname = version
+    name = verMajor
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = 0
+    groupname = version
+    name = verMinor
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = 0
+    groupname = version
+    name = verRevision
+    variablescope = vtProject
+    variabletype = btInteger
+  end
+  variable
+  begin
+    defaultvalue = %verMinor%.%verMinor%.%verRevision%.%VerBuild%
+    name = version
+    variablescope = vtProject
+  end
+  variable
+  begin
+    name = XName
+    variablescope = vtProject
+  end
+  variable
+  begin
+    defaultvalue = 10Seattle
+    name = XVersion
+    variablescope = vtProject
+  end
+end

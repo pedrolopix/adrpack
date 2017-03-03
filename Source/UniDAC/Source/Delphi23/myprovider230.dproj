@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 	<PropertyGroup>
 		<ProjectGuid>{85190b75-f165-4846-96d6-7b54ecbb2661}</ProjectGuid>
 		<MainSource>myprovider230.dpk</MainSource>
@@ -162,4 +162,4 @@
 		</BorlandProject>
 		<ProjectFileVersion>12</ProjectFileVersion>
 	</ProjectExtensions>
-</Project>
+	<PropertyGroup Condition="'$(Cfg_Debug_Win32)'!=''"><VerInfo_MajorVer>0</VerInfo_MajorVer><VerInfo_MinorVer>0</VerInfo_MinorVer><VerInfo_Release>0</VerInfo_Release><VerInfo_Build>14</VerInfo_Build></PropertyGroup></Project>
