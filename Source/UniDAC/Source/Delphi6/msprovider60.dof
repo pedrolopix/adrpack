@@ -86,6 +86,11 @@ ProductName=UniDAC
 ProductVersion=6.4.15.0
 [Excluded Packages]
 C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\develop\pl\adrpack\LibD6\vquery60.bpl=Devart Virtual Data Access Components
+C:\Program Files (x86)\Borland\Delphi6\Bin\dclcrcontrols60.bpl=Devart Controls
+C:\WINDOWS\SYSTEM32\crcontrols60.bpl=Devart Controls
+C:\Program Files (x86)\Borland\Delphi6\Bin\dclunidac60.bpl=Devart Universal Data Access Components
+C:\Program Files (x86)\Borland\Delphi6\Bin\unidacvcl60.bpl=Devart Universal Data Access GUI related Components
 [HistoryLists\hlDebugSourcePath]
 Count=1
 Item0=C:\develop\pl\adrpack\LibD6
@@ -98,15 +103,15 @@ Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
 Count=11
-Item0=C:\develop\pl\adrpack\LibD6;..
-Item1=C:\develop\pl\adrpack\LibD6
-Item2=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
-Item3=..\;$(DELPHI)\Source\ToolsAPI;..\Design
-Item4=..\;..\Design
-Item5=C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Lib\Delphi6
-Item6=..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
-Item7=..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
-Item8=..\;..\..\..\..\Sdac\Source
+Item0=..\;..\..\..\..\Sdac\Source
+Item1=C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Lib\Delphi6
+Item2=C:\develop\pl\adrpack\LibD6;..
+Item3=C:\develop\pl\adrpack\LibD6
+Item4=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
+Item5=..\;$(DELPHI)\Source\ToolsAPI;..\Design
+Item6=..\;..\Design
+Item7=..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
+Item8=..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
 Item9=..;..\..\..\..\MyDac\Source
 Item10=..\..\Lib\Delphi6;..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
 [HistoryLists\hlUnitOutputDirectory]

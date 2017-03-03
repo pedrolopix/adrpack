@@ -87,24 +87,26 @@ ProductVersion=6.4.15.0
 ProductEdition=Professional
 [Excluded Packages]
 C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\develop\pl\adrpack\LibD6\vquery60.bpl=Devart Virtual Data Access Components
+C:\WINDOWS\SYSTEM32\crcontrols60.bpl=Devart Controls
 [HistoryLists\hlDebugSourcePath]
 Count=1
 Item0=C:\develop\pl\adrpack\LibD6
 [HistoryLists\hlConditionals]
 Count=2
-Item0=UNIDACPRO
-Item1=UNIDAC
+Item0=UNIDAC
+Item1=UNIDACPRO
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
 Count=11
-Item0=C:\develop\pl\adrpack\LibD6;..
-Item1=C:\develop\pl\adrpack\LibD6
-Item2=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
-Item3=..\;$(DELPHI)\Source\ToolsAPI;..\Design
-Item4=..\;..\Design
-Item5=C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Lib\Delphi6
+Item0=C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Lib\Delphi6
+Item1=C:\develop\pl\adrpack\LibD6;..
+Item2=C:\develop\pl\adrpack\LibD6
+Item3=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
+Item4=..\;$(DELPHI)\Source\ToolsAPI;..\Design
+Item5=..\;..\Design
 Item6=..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
 Item7=..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
 Item8=..\;..\..\..\..\Sdac\Source

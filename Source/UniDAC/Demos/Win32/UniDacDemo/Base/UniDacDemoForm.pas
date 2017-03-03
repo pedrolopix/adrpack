@@ -22,12 +22,12 @@ uses
   InterBaseUniProvider,
   MySQLUniProvider,
   PostgreSQLUniProvider,
-  SQLiteUniProvider
+  //SQLiteUniProvider
 {$IFNDEF LINUX}
-  ,ODBCUniProvider,
+  ODBCUniProvider,
   DB2UniProvider,
   AccessUniProvider,
-  AdvantageUniProvider,
+  //AdvantageUniProvider,
   ASEUniProvider
 {$ENDIF}
 {$ELSE}

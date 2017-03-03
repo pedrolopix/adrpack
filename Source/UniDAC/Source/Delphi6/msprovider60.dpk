@@ -30,7 +30,6 @@ package msprovider60;
 {$MINENUMSIZE 1}
 {$IMAGEBASE $400000}
 {$DESCRIPTION 'Universal Data Access Components'}
-{$RUNONLY}
 {$IMPLICITBUILD OFF}
 {$DEFINE UNIDACPRO}
 
