@@ -1,0 +1,41 @@
+need 'madBasic'
+'HKCU\Software\Embarcadero\BDS\8.0\Library'\'Search Path' -= 'C:\Program Files (x86)\madCollection\madShell\BDS8;'
+'HKCU\Software\Embarcadero\BDS\9.0\Library\Win32'\'Search Path' -= 'C:\Program Files (x86)\madCollection\madShell\BDS9;'
+'HKCU\Software\Embarcadero\BDS\9.0\C++\Paths\Win32'\'LibraryPath' -= 'C:\Program Files (x86)\madCollection\madShell\BDS9;'
+'HKCU\Software\Embarcadero\BDS\8.0\Library'\'Browsing Path' -= 'C:\Program Files (x86)\madCollection\madShell\Sources;'
+'HKCU\Software\Embarcadero\BDS\9.0\Library\Win32'\'Browsing Path' -= 'C:\Program Files (x86)\madCollection\madShell\Sources;'
+'HKCU\Software\Embarcadero\BDS\9.0\C++\Paths\Win32'\'BrowsingPath' -= 'C:\Program Files (x86)\madCollection\madShell\Sources;'
+'HKCU\Software\Embarcadero\BDS\8.0\Globals'\'ForceEnvOptionsUpdate' = -
+'HKCU\Software\Embarcadero\BDS\9.0\Globals'\'ForceEnvOptionsUpdate' = -
+'BDS8', FFFFFFFF, FFFFFFFFFFFFFFFF
+'BDS9', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Demos', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Help', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Sources', FFFFFFFF, FFFFFFFFFFFFFFFF
+'BDS8\madShell.dcu', 1D8CB, 1CC8374E3AD4450
+'BDS8\madShell.h', 32, 1C4AEE34CA66900
+'BDS8\madShell.hpp', 47D5, 1CC8374E3930A72
+'BDS8\madShell.obj', 1594A, 1CC8374E3956CCC
+'BDS8\madShell_.bpi', 1044, 1CC8374E397CF26
+'BDS8\madShell_.bpl', 15A00, 1CC8374E4568B46
+'BDS8\madShell_.dcp', 13942, 1CC8374E3B6CDB8
+'BDS8\madShell_.lib', 15C00, 1CC8374E43065A6
+'BDS9\madShell.dcu', 1D9CC, 1CC8374EE7889C6
+'BDS9\madShell.h', 32, 1C4AEE34CA66900
+'BDS9\madShell.hpp', 48E9, 1CC8374EE526426
+'BDS9\madShell.obj', 15BB9, 1CC8374EE54C680
+'BDS9\madShell_.bpi', 1094, 1CC8374EE5728DA
+'BDS9\madShell_.bpl', 18800, 1CC8374EF328132
+'BDS9\madShell_.dcp', 1484A, 1CC8374EE847588
+'BDS9\madShell_.lib', 15E00, 1CC8374EF0EBDEC
+'Demos\DesktopPos.dfm', 250, 1C29C67561B7600
+'Demos\DesktopPos.pas', A06, 1C29C672EC4A900
+'Demos\DesktopPosSaver.bdsproj', 2040, 1C4A93F227F0500
+'Demos\DesktopPosSaver.dpr', E7, 1C2E71D60915400
+'Demos\MAD.RES', 1B98, 1C2712B80E7C300
+'Help\Content.htm', 6CF, 1C4C4F1334C0900
+'Help\madShell.htm', 6D1, 1C4C4F15E365D00
+'Sources\mad.inc', 1C1, 1C7D2D052D187C4
+'Sources\madShell.pas', 20726, 1CC81C8A9205514
+'Sources\madShell_.dpk', 248, 1CACC66A2697552
+'www.madshi.net.url', 59, 1BFE9C218E12A00

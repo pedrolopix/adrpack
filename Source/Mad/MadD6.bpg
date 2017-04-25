@@ -1,0 +1,39 @@
+#------------------------------------------------------------------------------
+VERSION = BWS.01
+#------------------------------------------------------------------------------
+!ifndef ROOT
+ROOT = $(MAKEDIR)\..
+!endif
+#------------------------------------------------------------------------------
+MAKE = $(ROOT)\bin\make.exe -$(MAKEFLAGS) -f$**
+DCC = $(ROOT)\bin\dcc32.exe $**
+BRCC = $(ROOT)\bin\brcc32.exe $**
+#------------------------------------------------------------------------------
+PROJECTS = madBasicD6.bpl madHelpD6.bpl madDisAsmD6.bpl madExceptD6.bpl \
+  madExceptIdeD6.bpl madExceptVclD6.bpl madExceptWizardD6.bpl
+#------------------------------------------------------------------------------
+default: $(PROJECTS)
+#------------------------------------------------------------------------------
+
+madBasicD6.bpl: madBasic\Sources\madBasicD6.dpk
+  $(DCC)
+
+madHelpD6.bpl: madBasic\Sources\madHelpD6.dpk
+  $(DCC)
+
+madExceptD6.bpl: madExcept\Sources\madExceptD6.dpk
+  $(DCC)
+
+madDisAsmD6.bpl: madDisAsm\Sources\madDisAsmD6.dpk
+  $(DCC)
+
+madExceptIdeD6.bpl: madExcept\Sources\madExceptIdeD6.dpk
+  $(DCC)
+
+madExceptVclD6.bpl: madExcept\Sources\madExceptVclD6.dpk
+  $(DCC)
+
+madExceptWizardD6.bpl: madExcept\Sources\madExceptWizardD6.dpk
+  $(DCC)
+
+

@@ -4296,8 +4296,8 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
   var
     OneBcd, MinusOneBcd: TBcd;
   begin
-    OneBcd := BcdFromBytes(@OneBcdBytes);
-    MinusOneBcd := BcdFromBytes(@MinusOneBcdBytes);
+    OneBcd := BcdFromBytes(TBytes(@OneBcdBytes));
+    MinusOneBcd := BcdFromBytes(TBytes(@MinusOneBcdBytes));
     if (FMTBcd.BcdCompare(OneBcd, Bcd1) > 0) and (FMTBcd.BcdCompare(MinusOneBcd, Bcd1) < 0) then
       if IsBcdNegative(Bcd1) then begin
         BcdSubtract(Bcd1, OneBcd, Bcd1);

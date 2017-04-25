@@ -1,0 +1,53 @@
+-UC:\develop\pack\Build\..\LibD23\win32\Debug;C:\develop\pack\Build\..\LibD23\Res;;;'C:\Program Files (x86)\Embarcadero\Studio\17.0\lib\Win32\release';C:\Users\pedro\Documents\Embarcadero\Studio\17.0\Imports;'C:\Program Files (x86)\Embarcadero\Studio\17.0\Imports';C:\Users\Public\Documents\Embarcadero\Studio\17.0\Dcp;'C:\Program Files (x86)\Embarcadero\Studio\17.0\include';
+-OC:\develop\pack\Build\..\LibD23\win32\Debug;C:\develop\pack\Build\..\LibD23\Res;;;'C:\Program Files (x86)\Embarcadero\Studio\17.0\lib\Win32\release';C:\Users\pedro\Documents\Embarcadero\Studio\17.0\Imports;'C:\Program Files (x86)\Embarcadero\Studio\17.0\Imports';C:\Users\Public\Documents\Embarcadero\Studio\17.0\Dcp;'C:\Program Files (x86)\Embarcadero\Studio\17.0\include';
+-IC:\develop\pack\Build\..\LibD23\win32\Debug;C:\develop\pack\Build\..\LibD23\Res;;;'C:\Program Files (x86)\Embarcadero\Studio\17.0\lib\Win32\release';C:\Users\pedro\Documents\Embarcadero\Studio\17.0\Imports;'C:\Program Files (x86)\Embarcadero\Studio\17.0\Imports';C:\Users\Public\Documents\Embarcadero\Studio\17.0\Dcp;'C:\Program Files (x86)\Embarcadero\Studio\17.0\include';
+-RC:\develop\pack\Build\..\LibD23\win32\Debug;C:\develop\pack\Build\..\LibD23\Res;;;'C:\Program Files (x86)\Embarcadero\Studio\17.0\lib\Win32\release';C:\Users\pedro\Documents\Embarcadero\Studio\17.0\Imports;'C:\Program Files (x86)\Embarcadero\Studio\17.0\Imports';C:\Users\Public\Documents\Embarcadero\Studio\17.0\Dcp;'C:\Program Files (x86)\Embarcadero\Studio\17.0\include';
+-$A8
+-$B-
+-$C+
+-$D+
+-$E-
+-$F-
+-$G+
+-$H+
+-$I+
+-$J+
+-$K-
+-$L+
+-$M-
+-$N+
+-$O+
+-$P+
+-$Q-
+-$R-
+-$S-
+-$T-
+-$U-
+-$V+
+-$W-
+-$X+
+-$YD
+-$Z1
+-cg
+-AWinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
+-H-
+-W-
+-$M262144,1048576
+-K$00400000
+-EC:\develop\pack\LibD23\Win32\Debug
+-NUC:\develop\pack\LibD23\Win32\Debug
+-D"DXSKINDYNAMICLOADING;;"
+-LE"C:\develop\pack\LibD23\Win32\Debug"
+-LN"C:\develop\pack\LibD23\Win32\Debug"
+-NO"C:\develop\pack\LibD23\Win32\Debug"
+-NB"C:\develop\pack\LibD23\Win32\Debug"
+-NH"C:\develop\pack\LibD23\Win32\Debug"
+-GD
+-w-SYMBOL_DEPRECATED
+-w-HIDDEN_VIRTUAL
+-w^BOUNDS_ERROR
+-w^CONSTRUCTING_ABSTRACT
+-w^UNIT_NAME_MISMATCH
+-w-IMPLICIT_STRING_CAST
+-w-IMPLICIT_STRING_CAST_LOSS
+-NSSystem;Xml;Data;Datasnap;Web;Soap;Winapi;System.Win;Data.Win;Web.Win;Soap.Win;Bde;Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;VclTee

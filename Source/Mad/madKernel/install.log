@@ -1,0 +1,38 @@
+need 'madBasic'
+'HKCU\Software\Embarcadero\BDS\8.0\Library'\'Search Path' -= 'C:\Program Files (x86)\madCollection\madKernel\BDS8;'
+'HKCU\Software\Embarcadero\BDS\9.0\Library\Win32'\'Search Path' -= 'C:\Program Files (x86)\madCollection\madKernel\BDS9;'
+'HKCU\Software\Embarcadero\BDS\9.0\C++\Paths\Win32'\'LibraryPath' -= 'C:\Program Files (x86)\madCollection\madKernel\BDS9;'
+'HKCU\Software\Embarcadero\BDS\8.0\Library'\'Browsing Path' -= 'C:\Program Files (x86)\madCollection\madKernel\Sources;'
+'HKCU\Software\Embarcadero\BDS\9.0\Library\Win32'\'Browsing Path' -= 'C:\Program Files (x86)\madCollection\madKernel\Sources;'
+'HKCU\Software\Embarcadero\BDS\9.0\C++\Paths\Win32'\'BrowsingPath' -= 'C:\Program Files (x86)\madCollection\madKernel\Sources;'
+'HKCU\Software\Embarcadero\BDS\8.0\Globals'\'ForceEnvOptionsUpdate' = -
+'HKCU\Software\Embarcadero\BDS\9.0\Globals'\'ForceEnvOptionsUpdate' = -
+'BDS8', FFFFFFFF, FFFFFFFFFFFFFFFF
+'BDS9', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Demos', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Help', FFFFFFFF, FFFFFFFFFFFFFFFF
+'Sources', FFFFFFFF, FFFFFFFFFFFFFFFF
+'BDS8\madKernel.dcu', 59617, 1CC8374E30D86C2
+'BDS8\madKernel.hpp', B442, 1CC8374E2EE8830
+'BDS8\madKernel.obj', 3F790, 1CC8374E2F34CE4
+'BDS8\madKernel.h', 34, 1C4AEE32ED90400
+'BDS8\madKernel_.bpi', 2174, 1CC8374E2F34CE4
+'BDS8\madKernel_.bpl', 32E00, 1CC8374E3209992
+'BDS8\madKernel_.dcp', 350B2, 1CC8374E314ADD0
+'BDS8\madKernel_.lib', 3FA00, 1CC8374E317102A
+'BDS9\madKernel.dcu', 597C3, 1CC8374EDBE925A
+'BDS9\madKernel.hpp', B6BE, 1CC8374ED960A60
+'BDS9\madKernel.obj', 3FB07, 1CC8374ED9ACF14
+'BDS9\madKernel.h', 34, 1C4AEE32ED90400
+'BDS9\madKernel_.bpi', 21C4, 1CC8374ED9ACF14
+'BDS9\madKernel_.bpl', 34400, 1CC8374EDD1A52A
+'BDS9\madKernel_.dcp', 35517, 1CC8374EDC5B968
+'BDS9\madKernel_.lib', 3FE00, 1CC8374EDC81BC2
+'Demos\under construction', 0, 1BFE9C138C41E00
+'Help\Content.htm', 6CF, 1C4C4F13E069E00
+'Help\madKernel.htm', 6D3, 1C4C4F17E661C00
+'Sources\mad.inc', 1C1, 1C7D2D052D187C4
+'Sources\madKernel.pas', 6275A, 1CC81C85943F06E
+'Sources\madKernelUses.inc', 29, 1C5A5DB6C1A2200
+'Sources\madKernel_.dpk', 25C, 1CA0A14E5001BF6
+'www.madshi.net.url', 59, 1BFE9C218E12A00

@@ -14,7 +14,7 @@ type
     DSManRegistryKey: string;
   end;
 
-  TIDEVer = (ivLazarus, ivCB5, ivCB6, ivD5, ivD6, ivD7, ivD2005, ivD2006, ivD2007, ivD2009, ivD2010, ivDXE, ivDXE2, ivDXE3, ivDXE4, ivDXE5, ivDXE6, ivDXE7, ivDXE8, ivDXE10, ivDXE10_1);
+  TIDEVer = (ivLazarus, ivCB5, ivCB6, ivD5, ivD6, ivD7, ivD2005, ivD2006, ivD2007, ivD2009, ivD2010, ivDXE, ivDXE2, ivDXE3, ivDXE4, ivDXE5, ivDXE6, ivDXE7, ivDXE8, ivDXE10, ivDXE10_1, ivDXE10_2);
 
 const
   IDEInfos: array [TIDEVer] of TIDEInfo =
@@ -185,6 +185,14 @@ const
       PackageSuffix: '240';
       RegistryKey: 'Software\Embarcadero\BDS\18.0';
       DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\18.0';
+    ),
+    (
+      Name: 'RAD Studio 10.2';
+      Version: 25;
+      BdsVersion: 19;
+      PackageSuffix: '250';
+      RegistryKey: 'Software\Embarcadero\BDS\18.0';
+      DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\18.0';
     )
   );
 
@@ -251,4 +259,6 @@ const
 {$IFDEF VER24}
   IDEVer: TIDEVer = ivDXE10_1;
 {$ENDIF}
-
+{$IFDEF VER25}
+  IDEVer: TIDEVer = ivDXE10_2;
+{$ENDIF}

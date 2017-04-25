@@ -1,0 +1,44 @@
+package madExceptD6;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $59800000}
+{$DESCRIPTION 'madExcept 4.0.17  -  www.madshi.net'}
+{$IMPLICITBUILD OFF}
+
+requires
+  madDisAsmD6;
+
+contains
+  madMapFile in 'madMapFile.pas',
+  madStackTrace in 'madStackTrace.pas',
+  madExcept in 'madExcept.pas',
+  madLinkDisAsm in 'madLinkDisAsm.pas',
+  madNVBitmap in 'madNVBitmap.pas',
+  madNVAssistant in 'madNVAssistant.pas',
+  madListModules in 'madListModules.pas',
+  madListProcesses in 'madListProcesses.pas',
+  madListHardware in 'madListHardware.pas',
+  madNVPrgrAlert in 'madNVPrgrAlert.pas',
+  madDumpObj in 'madDumpObj.pas';
+
+end.

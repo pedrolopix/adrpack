@@ -1,0 +1,46 @@
+package madExceptWizardD6;
+
+{$R *.res}
+{$R 'madExceptBitmaps.res'}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS ON}
+{$RANGECHECKS ON}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $5A000000}
+{$DESCRIPTION 'madExceptWizard 3.1.6  -  www.madshi.net'}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  madExceptD6,
+  designide,
+  VCL,
+  vclx;
+
+
+contains
+  madExceptPatcher in 'madExceptPatcher.pas',
+  madExceptWizard in 'madExceptWizard.pas',
+  madSideTabs in 'madSideTabs.pas',
+  meEditAttach in 'meEditAttach.pas' {FEditAttach},
+  meEditAssis in 'meEditAssis.pas' {FEditAssis},
+  meGlobalCfg in 'meGlobalCfg.pas' {FGlobalCfg},
+  meAddComp in 'meAddComp.pas' {FNewComp};
+
+end.

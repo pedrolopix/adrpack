@@ -55,7 +55,7 @@ begin
             defaultvalue = %DVersion%
             inuse = true
             list = "23" +
-                   "24" +
+                   "25" +
                    ""
             name = DVersion
             paramtype = ptList
@@ -136,7 +136,7 @@ begin
         end
         action.case
         begin
-          casevalue = 24
+          casevalue = 25
           expandactionlogtitle = false
           id = {FA9DC718-B5C2-489D-B644-6AD00F894D55}
           useregex = false
@@ -147,7 +147,7 @@ begin
             forcetype = ftString
             id = {ED7BB541-AACB-48EF-8FAD-3A9EAAEE937C}
             modifier = smNone
-            newvalue = 10.1
+            newvalue = 10.2
             variablename = XVersion
           end
           action.variable.set
@@ -157,7 +157,7 @@ begin
             forcetype = ftString
             id = {0B8BD53E-7AFB-4F70-9053-445174E9CAB6}
             modifier = smNone
-            newvalue = 10Berlin
+            newvalue = 10Tokyo
             variablename = XName
           end
         end
@@ -184,7 +184,7 @@ begin
         end
         variable
         begin
-          defaultvalue = %pack%\\libD%DVersion%\\res
+          defaultvalue = $(plpack)\\LibD%DVersion%\\res
           name = ProjectRes
           variablescope = vtLocal
           variabletype = btString
@@ -192,6 +192,7 @@ begin
         action.group
         begin
           description = Unidac
+          enabled = false
           id = {A45EFEF1-E29A-4879-82AD-112EE45A4DDB}
           variable
           begin
@@ -1116,6 +1117,7 @@ begin
         action.group
         begin
           description = NewAc
+          enabled = false
           id = {2EA49067-1BA7-46E0-B3AE-370AB5B0EBDD}
           variable
           begin
@@ -1140,6 +1142,48 @@ begin
               target.argvalue
               begin
                 value = %Modulo%\\NewAC_XE%XVersion%.dpk
+                variablename = ProjectFileName
+              end
+              target.argvalue
+              begin
+                value = %ProjectRes%
+                variablename = ProjectRes
+              end
+              target.argvalue
+              begin
+                value = False
+                variablename = Register
+              end
+            end
+          end
+        end
+        action.group
+        begin
+          description = Mad
+          id = {4C5BDAC9-A2D2-4C22-8151-84323A50B94F}
+          variable
+          begin
+            defaultvalue = %DirSource%\\Mad
+            name = modulo
+            variablescope = vtLocal
+          end
+          action.target.execute
+          begin
+            actionlistid = {2D5C65D1-B3B7-4EB5-98F8-9A4401991E8E}
+            description = MadBasic
+            failifactionlistempty = false
+            id = {47D9C0E0-1934-4830-84C7-E971B4E0C08D}
+            resetdependencychain = false
+            target.argvalues
+            begin
+              target.argvalue
+              begin
+                value = %OptionSet%
+                variablename = OptionSet
+              end
+              target.argvalue
+              begin
+                value = %Modulo%\\madBasic\\Sources\\madBasicD%DVersion%.dpk
                 variablename = ProjectFileName
               end
               target.argvalue
@@ -1232,7 +1276,6 @@ begin
             failifundefinedvars = false
             id = {11FC60CE-98F3-4F3C-A8A3-6669C47E9FCB}
             projectfile = %develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
-            reloadenvironmentvars = false
             sharehostvariablenamespace = true
             projectparameter
             begin
@@ -2196,7 +2239,6 @@ begin
             failifundefinedvars = false
             id = {4F0F42DB-C74B-4E5C-8C02-A39035286623}
             projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
-            reloadenvironmentvars = true
             sharehostvariablenamespace = false
             projectparameter
             begin
@@ -2265,7 +2307,6 @@ begin
             failifundefinedvars = false
             id = {67D81C31-3D41-404B-93A5-99C858812A4F}
             projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
-            reloadenvironmentvars = true
             sharehostvariablenamespace = false
             projectparameter
             begin

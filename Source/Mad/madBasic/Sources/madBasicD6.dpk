@@ -1,0 +1,42 @@
+package madBasicD6;
+
+{$R *.res}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $57000000}
+{$DESCRIPTION 'madBasic 1.2.6  -  www.madshi.net'}
+{$IMPLICITBUILD OFF}
+
+requires
+  Vcl;
+
+contains
+  madTypes in 'madTypes.pas',
+  madStrings in 'madStrings.pas',
+  madBasic in 'madBasic.pas',
+  madTools in 'madTools.pas',
+  madLists in 'madLists.pas',
+  madGraphics in 'madGraphics.pas',
+  madZip in 'madZip.pas',
+  madCrypt in 'madCrypt.pas',
+  madRes in 'madRes.pas';
+
+end.

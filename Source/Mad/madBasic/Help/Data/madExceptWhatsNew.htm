@@ -1,0 +1,169 @@
+<html>
+
+  <head>
+    <title>mad* Help...</title>
+    <meta name="description" content="mad* Help...">
+    <meta name="keywords" content="madshi, components, delphi">
+    <meta http-equiv="expires" content="900">
+    <link rel=stylesheet type="text/css" href="style.css">
+  </head>
+
+  <body background="bcklight.gif" bgcolor=#F8F8F8>
+    <table border=0 cellpadding=0 callspacing=0><tr>
+      <td valign=bottom>
+        <table border=0 cellpadding=0 cellspacing=0><tr><td bgcolor=#D8D8D8>
+          <table cellpadding=3 border=0>
+            <tr><td bgcolor=#FFFFF0>
+              <div id="verySmall"><br></div>
+              <div id="bigTitle">&nbsp;What Is New&nbsp;</div>
+              <div id="verySmall"><br></div>
+              <div id="small">
+                <a class="small" href="Content.htm">Content</a> /
+                <a class="small" href="madExcept.htm">madExcept</a> /...
+              </div>
+            </td></tr>
+          </table>
+        </td></tr></table>
+      </td>
+      <td valign=bottom>
+        <table border=0 cellpadding=0 cellspacing=0><tr><td bgcolor=#D8D8D8>
+          <table cellpadding=7 border=0>
+            <tr><td bgcolor=#F4F4F8><a href="http://www.madshi.net">www.madshi.net</a></td></tr>
+          </table>
+        </td></tr></table>
+      </td>
+    </tr></table>
+    <h3>madExcept 4.0</h3>
+    <table width=100% cellpadding=0 border=0>
+      <tr>
+        <td bgcolor=#D8D8D8>
+          <table width=100% cellpadding=10 border=0>
+            <tr>
+              <td bgcolor=#F8F0F0><img src='px.gif'></td>
+              <td width=100% bgcolor=#F4F4F8>
+                <table>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                64bit support
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                madExcept now fully supports Windows 64bit exe/dll files. All madExcept units
+                and all helper units (madBasic, madDisAsm) were carefully tweaked to work
+                perfectly in both 32bit and 64bit.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                full unicode support
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                All the IDE and runtime dialogs, all madExcept interfaces, all internal string
+                handling and all internal win32 API calls were carefully converted to Unicode.
+                Also all helper units (madBasic) now support both Ansi and Unicode. Unicode
+                support is *not* limited to BDS 2009 and higher. Everything (including the
+                madExcept IDE settings dialog) is fully unicode-capable in all supported Delphi
+                and BCB versions (Delphi 4 / BCB 5 and newer).
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                FogBugz, BugZilla and Mantis reporting
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                madExcept 4.0 can now automatically report bugs to your FogBugz, BugZilla or
+                Mantis server, with or without SSL. The IDE settings dialog automatically
+                connects to the server to validate the data you entered, and to download the
+                list of projects, areas and users, so you can comfortably select how you want
+                your bug reports to be reported exactly.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                SSL and TLS SMTP client mailing
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                The SMTP mailing code was rewritten to support SSL and TLS. So you can now use
+                e.g. a Google email account to send email bug reports. Furthermore, in order
+                to simplify the setup, the IDE settings dialog now automatically checks if the
+                entered SMTP data is correct.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                SSL HTTP uploading
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                The HTTP uploading code was totally rewritten to use a higher level Microsoft
+                API instead of WinSock. The advantages are SSL support and a greater
+                compatability with complicated proxy setups etc. There's now also a new custom
+                PHP script available <a href="UploadPhp.htm">here</a>, which you can use on
+                your web server.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                memory and resource leak reporting
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                <div style="margin-bottom:4px;">On your request madExcept 4.0 will hook over
+                400 APIs, in order to report the following leaks to you:<br></div>
+                <table style="border-spacing:0px;padding-bottom:4pt;"><tr><td>&bull;&nbsp;</td><td>
+                Delphi memory manager
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                VirtualAlloc, HeapAlloc, GlobalAlloc, LocalAlloc, IMalloc, CoTaskMemAlloc, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                process handles, thread handles, token handles, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                mutex handles, event handles, semaphore handles, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                file handles, pipe handles, socket handles, section handles, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                registry handles
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                font handles, brush handles, pen handles, dc handles, bitmap handles, region handles, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                icon handles, cursor handles, window handles, menu handles, ...
+                </td></tr><tr><td>&bull;&nbsp;</td><td>
+                and many more...
+                </td></tr></table>
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                debug memory manager
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                There's one type of exception which madExcept didn't help so much with in the
+                past, and that's "wild" access violations. These often are a result of a buffer
+                overrun which happened much earlier in the life of the process. Finding the bug
+                is really hard in such cases because the crash is usually not anywhere near the
+                code which is really responsible for the crash. madExcept 4.0 now contains a
+                debug memory manager which is able to produce an instant crash in the moment
+                when your code overruns (or underruns) a buffer, or when you access freed
+                memory. This makes it much easier to locate buffer overrun bugs, which should
+                help eliminating the most important cause of "wild" access violations.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                madExcept Viewer
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                The new "madExceptViewer" tool allows you to view bug and leak report text
+                files in a comfortable GUI. The new file extension ".mbr" ([m]adExcept [b]ug
+                [r]eport) is now registered by the installer, so the viewer comes up
+                automatically when you double click a bug report text file (which has the new
+                ".mbr" extension). The viewer is also available for start from within the
+                Delphi "Tools" menu.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                nested exceptions
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                Nested exceptions are now fully supported, in all Delphi and BCB versions.
+                The madExcept bug report will automatically contain the exception information
+                and callstacks of all nested exceptions.
+                </td></tr>
+                
+                <tr><td>&bull;&nbsp;</td><td><b>
+                Windows Logo compliance
+                </b></td></tr><tr><td></td><td style="padding-bottom:8pt;">
+                If you absolutely have to get a Windows Client Software Logo, madExcept 4.0 can
+                now be switched into a Windows Logo compliant mode.
+                </td></tr>
+                
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+
+</html>
