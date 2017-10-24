@@ -604,6 +604,7 @@ var
   CurrLevel, CurrPeak : Double;
   CurrFrInd : Integer;
 begin
+  CurrFrInd:=0;
   FPosition := FInput.Position;
   Ch := FInput.Channels;
   BytesOffset := FOffsetPoints * Ch * FSampleSize;

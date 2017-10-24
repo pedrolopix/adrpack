@@ -343,7 +343,11 @@ begin
             else
             if SrcField.DataSize > 0 then begin
               DestStream := DestField.DataSet.CreateBlobStream(DestField, bmWrite);
-              SrcPtr :=  Marshal.AllocHGlobal(SrcField.DataSize);
+              {$IFDEF VER25P}
+               SetLength(SrcPtr,SrcField.DataSize);
+              {$ELSE}
+               SrcPtr := Marshal.AllocHGlobal(SrcField.DataSize);
+              {$ENDIF}
               try
                 SrcField.GetData(SrcPtr);
               {$IFDEF CLR}

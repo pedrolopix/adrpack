@@ -5,6 +5,8 @@ unit WavPackDLL;
 
 interface
 
+{$I NewAc.inc}
+
 uses
   SysUtils, Classes, ACS_Classes;
 

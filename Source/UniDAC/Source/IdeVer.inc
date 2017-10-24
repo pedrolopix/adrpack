@@ -318,7 +318,7 @@
   {$DEFINE VER24P}
 {$ENDIF}
 
-{$IFDEF VER320} { Delphi XE11 }
+{$IFDEF VER320} { Delphi XE12  tokyo}
   {$DEFINE D25}
   {$DEFINE VER25}
 

@@ -2430,10 +2430,10 @@ begin
   end;
 {$ELSE}
 {$IFDEF madExcept}
-  FStackTrace := madStackTrace.StackTrace( false, false, false, nil,
-                                           FThrownExceptionAddress, false,
-                                           false, 0, 0, nil,
-                                           @FThrownExceptionAddress );
+  FStackTrace := ''; //madStackTrace.StackTrace( false, false, false, nil,
+//                                           FThrownExceptionAddress, false,
+//                                           false, 0, 0, nil,
+//                                           @FThrownExceptionAddress );
 {$ELSE}
   FStackTrace := '';
 {$ENDIF}

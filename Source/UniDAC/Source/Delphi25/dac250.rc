@@ -15,7 +15,7 @@ BEGIN
               VALUE "CompanyName", "CentralGest\0"
               VALUE "FileVersion", "0.0.0.14\0"
               VALUE "ProductVersion", "0.0.0.14\0"
-              VALUE "CompileDate", "28 de março de 2017 17:59\0"
+              VALUE "CompileDate", "24 de outubro de 2017 11:31\0"
          END
     END
     BLOCK "VarFileInfo"

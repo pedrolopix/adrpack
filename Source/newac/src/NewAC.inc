@@ -419,6 +419,7 @@
   COMPILER22_UP  Defined when compiling with Delphi or C++Builder Personalities of BDS 16.0 or higher
   COMPILER23_UP  Defined when compiling with Delphi or C++Builder Personalities of BDS 17.0 or higher
   COMPILER24_UP  Defined when compiling with Delphi or C++Builder Personalities of BDS 18.0 or higher
+  COMPILER25_UP  Defined when compiling with Delphi or C++Builder Personalities of BDS 19.0 or higher
 
 
 - RTL Versions
@@ -460,6 +461,7 @@
   RTL290_UP     Defined when compiling with Delphi or C++Builder Personalities of BDS 16.0 or higher
   RTL300_UP     Defined when compiling with Delphi or C++Builder Personalities of BDS 17.0 or higher
   RTL310_UP     Defined when compiling with Delphi or C++Builder Personalities of BDS 18.0 or higher
+  RTL320_UP     Defined when compiling with Delphi or C++Builder Personalities of BDS 19.0 or higher
 
 
 - CLR Versions
@@ -1007,6 +1009,21 @@
       {$UNDEF UNKNOWN_COMPILER_VERSION}
     {$ENDIF VER310}
 
+    {$IFDEF VER320} // RAD Studio 10.2
+      {$DEFINE BDS}
+      {$DEFINE BDS19}
+      {$DEFINE COMPILER25}
+      {$IFDEF BCB}
+        {$DEFINE BCB25}
+      {$ELSE}
+        {$DEFINE DELPHI25}
+        {$DEFINE DELPHIX_TOKYO} // synonym to DELPHI24
+        {$DEFINE DELPHICOMPILER25}
+      {$ENDIF BCB}
+      {$DEFINE RTL320_UP}
+      {$UNDEF UNKNOWN_COMPILER_VERSION}
+    {$ENDIF VER320}
+
     {$IFDEF UNKNOWN_COMPILER_VERSION} // adjust for newer version (always use latest version)
       {$DEFINE BDS}
       {$DEFINE BDS18}
@@ -1038,6 +1055,7 @@
 { DELPHIX_UP from DELPHIX mappings                                             }
 {------------------------------------------------------------------------------}
 
+{$IFDEF DELPHI25} {$DEFINE DELPHI25_UP} {$ENDIF}
 {$IFDEF DELPHI24} {$DEFINE DELPHI24_UP} {$ENDIF}
 {$IFDEF DELPHI23} {$DEFINE DELPHI23_UP} {$ENDIF}
 {$IFDEF DELPHI22} {$DEFINE DELPHI22_UP} {$ENDIF}
@@ -1065,6 +1083,12 @@
 {------------------------------------------------------------------------------}
 { DELPHIX_UP from DELPHIX_UP mappings                                          }
 {------------------------------------------------------------------------------}
+
+{$IFDEF DELPHI25_UP}
+  {$DEFINE DELPHIX_TOKYO_UP} // synonym to DELPHI24_UP
+  {$DEFINE DELPHI24_UP}
+{$ENDIF}
+
 
 {$IFDEF DELPHI24_UP}
   {$DEFINE DELPHIX_BERLIN_UP} // synonym to DELPHI24_UP
@@ -1153,6 +1177,7 @@
 { BCBX_UP from BCBX mappings                                                   }
 {------------------------------------------------------------------------------}
 
+{$IFDEF BCB25} {$DEFINE BCB25_UP} {$ENDIF}
 {$IFDEF BCB24} {$DEFINE BCB24_UP} {$ENDIF}
 {$IFDEF BCB23} {$DEFINE BCB23_UP} {$ENDIF}
 {$IFDEF BCB22} {$DEFINE BCB22_UP} {$ENDIF}
@@ -1177,6 +1202,7 @@
 { BCBX_UP from BCBX_UP mappings                                                }
 {------------------------------------------------------------------------------}
 
+{$IFDEF BCB25_UP} {$DEFINE BCB24_UP} {$ENDIF}
 {$IFDEF BCB24_UP} {$DEFINE BCB23_UP} {$ENDIF}
 {$IFDEF BCB23_UP} {$DEFINE BCB22_UP} {$ENDIF}
 {$IFDEF BCB22_UP} {$DEFINE BCB21_UP} {$ENDIF}
@@ -1200,6 +1226,7 @@
 { BDSX_UP from BDSX mappings                                                   }
 {------------------------------------------------------------------------------}
 
+{$IFDEF BDS19} {$DEFINE BDS19_UP} {$ENDIF}
 {$IFDEF BDS18} {$DEFINE BDS18_UP} {$ENDIF}
 {$IFDEF BDS17} {$DEFINE BDS17_UP} {$ENDIF}
 {$IFDEF BDS16} {$DEFINE BDS16_UP} {$ENDIF}
@@ -1221,6 +1248,7 @@
 { BDSX_UP from BDSX_UP mappings                                                }
 {------------------------------------------------------------------------------}
 
+{$IFDEF BDS19_UP} {$DEFINE BDS18_UP} {$ENDIF}
 {$IFDEF BDS18_UP} {$DEFINE BDS17_UP} {$ENDIF}
 {$IFDEF BDS17_UP} {$DEFINE BDS16_UP} {$ENDIF}
 {$IFDEF BDS16_UP} {$DEFINE BDS15_UP} {$ENDIF}
@@ -1241,6 +1269,7 @@
 { DELPHICOMPILERX_UP from DELPHICOMPILERX mappings                             }
 {------------------------------------------------------------------------------}
 
+{$IFDEF DELPHICOMPILER25} {$DEFINE DELPHICOMPILER25_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER24} {$DEFINE DELPHICOMPILER24_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER23} {$DEFINE DELPHICOMPILER23_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER22} {$DEFINE DELPHICOMPILER22_UP} {$ENDIF}
@@ -1269,6 +1298,7 @@
 { DELPHICOMPILERX_UP from DELPHICOMPILERX_UP mappings                          }
 {------------------------------------------------------------------------------}
 
+{$IFDEF DELPHICOMPILER25_UP} {$DEFINE DELPHICOMPILER24_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER24_UP} {$DEFINE DELPHICOMPILER23_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER23_UP} {$DEFINE DELPHICOMPILER22_UP} {$ENDIF}
 {$IFDEF DELPHICOMPILER22_UP} {$DEFINE DELPHICOMPILER21_UP} {$ENDIF}
@@ -1297,6 +1327,7 @@
 { COMPILERX_UP from COMPILERX mappings                                         }
 {------------------------------------------------------------------------------}
 
+{$IFDEF COMPILER25} {$DEFINE COMPILER25_UP} {$ENDIF}
 {$IFDEF COMPILER24} {$DEFINE COMPILER24_UP} {$ENDIF}
 {$IFDEF COMPILER23} {$DEFINE COMPILER23_UP} {$ENDIF}
 {$IFDEF COMPILER22} {$DEFINE COMPILER22_UP} {$ENDIF}
@@ -1326,6 +1357,7 @@
 { COMPILERX_UP from COMPILERX_UP mappings                                      }
 {------------------------------------------------------------------------------}
 
+{$IFDEF COMPILER25_UP} {$DEFINE COMPILER24_UP} {$ENDIF}
 {$IFDEF COMPILER24_UP} {$DEFINE COMPILER23_UP} {$ENDIF}
 {$IFDEF COMPILER23_UP} {$DEFINE COMPILER22_UP} {$ENDIF}
 {$IFDEF COMPILER22_UP} {$DEFINE COMPILER21_UP} {$ENDIF}
@@ -1354,6 +1386,7 @@
 { RTLX_UP from RTLX_UP mappings                                                }
 {------------------------------------------------------------------------------}
 
+{$IFDEF RTL320_UP} {$DEFINE RTL310_UP} {$ENDIF}
 {$IFDEF RTL310_UP} {$DEFINE RTL300_UP} {$ENDIF}
 {$IFDEF RTL300_UP} {$DEFINE RTL290_UP} {$ENDIF}
 {$IFDEF RTL290_UP} {$DEFINE RTL280_UP} {$ENDIF}

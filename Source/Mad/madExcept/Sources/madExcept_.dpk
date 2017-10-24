@@ -25,7 +25,7 @@ package madExcept_;
 {$IMPLICITBUILD OFF}
 
 requires
-  madDisAsmD6;
+  madDisAsm_;
 
 contains
   madMapFile in 'madMapFile.pas',

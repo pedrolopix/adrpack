@@ -1,6 +1,6 @@
 <project ServerProjectName="">
   <watches/>
-  <collapsedNodes>{2D8276F9-4E92-4457-A269-D4A97C90FE33},{A45EFEF1-E29A-4879-82AD-112EE45A4DDB}</collapsedNodes>
+  <collapsedNodes>{2D8276F9-4E92-4457-A269-D4A97C90FE33}</collapsedNodes>
   <actions/>
   <propertysets/>
   <variables>
@@ -16,46 +16,10 @@
     <Notes>
       <![CDATA[]]>
     </Notes>
-    <LastBuildRun>00:00:03</LastBuildRun>
-    <LastBuildStart>25/04/2017 15:45:46</LastBuildStart>
+    <LastBuildRun>00:00:26</LastBuildRun>
+    <LastBuildStart>24/10/2017 11:31:25</LastBuildStart>
     <LastBuildState>False</LastBuildState>
     <builds>
-      <build>
-        <id>{BD3C9EF6-2893-4C88-B557-66CE0329B213}</id>
-        <start>25/03/2017 23:50:04</start>
-        <run>00:00:21</run>
-        <result>True</result>
-      </build>
-      <build>
-        <id>{FD61ABD3-5554-4E99-B13B-EE4967969BFA}</id>
-        <start>26/03/2017 00:06:32</start>
-        <run>00:00:01</run>
-        <result>False</result>
-      </build>
-      <build>
-        <id>{ADABF10C-1EBF-4C49-974C-26D759249826}</id>
-        <start>26/03/2017 00:07:50</start>
-        <run>00:00:20</run>
-        <result>True</result>
-      </build>
-      <build>
-        <id>{B0D08034-4F01-4C37-84DE-F9CA42B56D02}</id>
-        <start>26/03/2017 00:08:40</start>
-        <run>00:00:10</run>
-        <result>False</result>
-      </build>
-      <build>
-        <id>{29792F24-7AF1-4910-88D7-2B87166121C0}</id>
-        <start>26/03/2017 00:12:17</start>
-        <run>00:00:40</run>
-        <result>True</result>
-      </build>
-      <build>
-        <id>{C0385804-224E-4F7F-86EF-FD6C3B46D423}</id>
-        <start>28/03/2017 17:33:13</start>
-        <run>00:00:02</run>
-        <result>False</result>
-      </build>
       <build>
         <id>{773BCA9D-BA53-4EA6-BBBC-DA7925CF8FA2}</id>
         <start>28/03/2017 17:33:30</start>
@@ -78,6 +42,42 @@
         <id>{BD67D181-8798-4651-8D1F-9343881BF9CB}</id>
         <start>25/04/2017 15:45:46</start>
         <run>00:00:03</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{ECE30B92-4268-4CE7-8E65-8997144FCBE8}</id>
+        <start>28/09/2017 09:30:01</start>
+        <run>00:00:05</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{BD55F495-93E4-44F4-B2BC-4F497DE96AE2}</id>
+        <start>28/09/2017 09:31:45</start>
+        <run>00:00:05</run>
+        <result>True</result>
+      </build>
+      <build>
+        <id>{BE55DB49-73B4-46DB-AE0B-C8A5A89045CF}</id>
+        <start>28/09/2017 09:31:54</start>
+        <run>00:00:04</run>
+        <result>True</result>
+      </build>
+      <build>
+        <id>{233F2577-135F-44E3-965E-E2CF34E8EF87}</id>
+        <start>28/09/2017 09:32:12</start>
+        <run>00:00:05</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{9B6CBC95-4997-4FBC-A421-95B0A40A1562}</id>
+        <start>29/09/2017 17:19:10</start>
+        <run>00:00:04</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{74FD0EDC-D4A7-4B65-9BD4-CE2EFF3E1803}</id>
+        <start>24/10/2017 11:31:25</start>
+        <run>00:00:26</run>
         <result>False</result>
       </build>
     </builds>

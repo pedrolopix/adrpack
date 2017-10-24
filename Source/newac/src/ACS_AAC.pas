@@ -432,6 +432,7 @@ var
   frames_per_sec, bytes_per_frame : Double;
 begin
   t_framelength := 0;
+  samplerate:=0;
   frames := 0;
   while frames >= 0 do
   begin

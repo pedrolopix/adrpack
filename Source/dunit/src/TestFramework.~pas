@@ -2430,7 +2430,7 @@ begin
   end;
 {$ELSE}
 {$IFDEF madExcept}
-  FStackTrace := madStackTrace.StackTrace( false, false, false, nil,
+  FStackTrace := ''; //madStackTrace.StackTrace( false, false, false, nil,
                                            FThrownExceptionAddress, false,
                                            false, 0, 0, nil,
                                            @FThrownExceptionAddress );
@@ -2876,3 +2876,4 @@ initialization
 finalization
   ClearRegistry;
 end.
+

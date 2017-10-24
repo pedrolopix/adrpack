@@ -192,7 +192,6 @@ begin
         action.group
         begin
           description = Unidac
-          enabled = false
           id = {A45EFEF1-E29A-4879-82AD-112EE45A4DDB}
           variable
           begin
@@ -1117,7 +1116,6 @@ begin
         action.group
         begin
           description = NewAc
-          enabled = false
           id = {2EA49067-1BA7-46E0-B3AE-370AB5B0EBDD}
           variable
           begin
@@ -1160,6 +1158,7 @@ begin
         action.group
         begin
           description = Mad
+          enabled = false
           id = {4C5BDAC9-A2D2-4C22-8151-84323A50B94F}
           variable
           begin
@@ -1275,6 +1274,7 @@ begin
             description = "Build "
             failifundefinedvars = false
             id = {11FC60CE-98F3-4F3C-A8A3-6669C47E9FCB}
+            logparameters = false
             projectfile = %develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
             sharehostvariablenamespace = true
             projectparameter
@@ -2238,6 +2238,7 @@ begin
             description = "build frxAD"
             failifundefinedvars = false
             id = {4F0F42DB-C74B-4E5C-8C02-A39035286623}
+            logparameters = false
             projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
             sharehostvariablenamespace = false
             projectparameter
@@ -2306,6 +2307,7 @@ begin
             description = "build dclfrxAD"
             failifundefinedvars = false
             id = {67D81C31-3D41-404B-93A5-99C858812A4F}
+            logparameters = false
             projectfile = %Develop%\\Build\\BuildScripts\\BuildDelphi\\BuildDelphi.fbp8
             sharehostvariablenamespace = false
             projectparameter

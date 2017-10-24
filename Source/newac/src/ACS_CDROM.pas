@@ -16,6 +16,7 @@ unit ACS_CDROM;
 
 interface
 
+{$I NewAc.inc}
 (* See _CDRip.pas for more detail. If you change this define, change it in _CDRip.pas as well. *)
 
 {$DEFINE USE_CDRIP_DLL_12200}
