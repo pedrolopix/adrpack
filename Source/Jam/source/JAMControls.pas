@@ -143,7 +143,6 @@ type
     procedure Loaded; override;
     procedure CreateWnd; override;
     procedure DestroyWnd; override;
-    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
     function  GetShellLink: TJamShellLink;
     procedure SetShellLink(newValue: TJamShellLink);
     function  GetPicture: TPicture;
@@ -166,6 +165,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
     property Picture: TPicture read GetPicture write SetPicture;
   published
     property Path: TFilename read GetPath write SetPath;
@@ -454,7 +454,7 @@ type
     procedure Add;
   public
     constructor Create(aSearchOptions: TJamSearchOptions; aJamFileList: TJamFileList; const aInitialPath: TFileName);
-    destructor destroy; override;
+    destructor Destroy; override;
   end;//TJamFileSearchThread
 
   TOnAddItem = procedure(Item: TListItem; var CanAdd: Boolean) of object;

@@ -1,0 +1,50 @@
+package JamShellX10_2;
+
+{$R *.res}
+{$R 'ShellBrowser.dcr'}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO ON}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION OFF}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE DEBUG}
+{$DEFINE NOJAMSHAREWARE}
+{$DEFINE EUREKALOG}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'ShellBrowser Components by JAM Software '}
+{$IMPLICITBUILD OFF}
+
+requires
+  vcl,
+  vclx,
+  rtl,
+  vclimg;
+
+contains
+  Shell_Win32 in 'Shell_Win32.pas',
+  ShellControls in 'ShellControls.pas',
+  ShellLink in 'ShellLink.pas',
+  JamSelectionList in 'JamSelectionList.pas',
+  ShellBrowser in 'ShellBrowser.pas',
+  JAMControls in 'JAMControls.pas',
+  ShellStrings in 'ShellStrings.pas',
+  JAMDialogs in 'JAMDialogs.pas';
+
+end.

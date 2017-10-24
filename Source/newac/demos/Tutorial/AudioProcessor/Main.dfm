@@ -1,9 +1,9 @@
 object Form1: TForm1
   Left = 354
   Top = 240
-  Width = 252
-  Height = 126
   Caption = 'AudioProcesssor Demo'
+  ClientHeight = 87
+  ClientWidth = 236
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -28,13 +28,12 @@ object Form1: TForm1
     Top = 72
     Width = 217
     Height = 17
-    Min = 0
-    Max = 100
     TabOrder = 1
   end
   object WaveIn1: TWaveIn
-    EndSample = -1
     Loop = False
+    EndSample = -1
+    StartSample = 0
     Left = 24
     Top = 8
   end
@@ -57,6 +56,11 @@ object Form1: TForm1
     OnDone = DXAudioOut1Done
     OnProgress = DXAudioOut1Progress
     DeviceNumber = 0
+    Latency = 100
+    PrefetchData = True
+    PollingInterval = 100
+    FramesInBuffer = 24576
+    SpeedFactor = 1.000000000000000000
     Left = 104
     Top = 8
   end

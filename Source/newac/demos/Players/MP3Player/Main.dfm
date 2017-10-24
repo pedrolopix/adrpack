@@ -310,8 +310,8 @@ object Form1: TForm1
     StartSample = 0
     HighPrecision = False
     OutputChannels = cnMonoOrStereo
-    Left = 168
-    Top = 40
+    Left = 136
+    Top = 36
   end
   object DXAudioOut1: TDXAudioOut
     Input = MP3In1
@@ -323,7 +323,7 @@ object Form1: TForm1
     PollingInterval = 100
     FramesInBuffer = 24576
     SpeedFactor = 1.000000000000000000
-    Left = 208
+    Left = 196
     Top = 40
   end
 end

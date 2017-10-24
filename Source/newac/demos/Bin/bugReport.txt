@@ -1,0 +1,335 @@
+date/time          : 2017-10-24, 18:02:57, 843ms
+computer name      : PEDRO-PC
+user name          : pedro
+operating system   : Windows 10 x64 build 16299
+system language    : Portuguese
+system up time     : 1 day 8 hours
+program up time    : 11 seconds
+processors         : 4x Intel(R) Core(TM) i5-4288U CPU @ 2.60GHz
+physical memory    : 2523/8100 MB (free/total)
+free disk space    : (C:) 14.42 GB
+display mode       : 1680x1050, 32 bit
+process id         : $31bc
+allocated memory   : 62.05 MB
+largest free block : 1.05 GB
+executable         : iRadio.exe
+exec. date/time    : 2017-10-24 18:02
+version            : 1.0.0.0
+compiled with      : Delphi 10.2 Tokyo
+madExcept version  : 4.0.17
+callstack crc      : $8d8e85d9, $e6256ba9, $72c3744c
+exception number   : 1
+exception class    : EAuException
+exception message  : Unknown.
+
+main thread ($2174):
+0065b3e6 +1e6 iRadio.exe   ACS_WinMedia   913 +24 TWMStreamedIn.OpenFile
+0065b7d6 +00e iRadio.exe   ACS_WinMedia   993  +1 TWMStreamedIn.GetHasAudio
+0065e08e +096 iRadio.exe   Main            75  +5 TForm1.BitBtn1Click
+0058598f +073 iRadio.exe   Vcl.Controls           TControl.Click
+005a25b6 +01e iRadio.exe   Vcl.StdCtrls           TCustomButton.Click
+006578e1 +0a5 iRadio.exe   Vcl.Buttons            TBitBtn.Click
+005a30c4 +010 iRadio.exe   Vcl.StdCtrls           TCustomButton.CNCommand
+00585422 +2be iRadio.exe   Vcl.Controls           TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls           TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls           TButtonControl.WndProc
+0058505c +024 iRadio.exe   Vcl.Controls           TControl.Perform
+0058a0fb +023 iRadio.exe   Vcl.Controls           DoControlMsg
+0058ab87 +00b iRadio.exe   Vcl.Controls           TWinControl.WMCommand
+0063846d +045 iRadio.exe   Vcl.Forms              TCustomForm.WMCommand
+00585422 +2be iRadio.exe   Vcl.Controls           TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls           TWinControl.WndProc
+0063512d +64d iRadio.exe   Vcl.Forms              TCustomForm.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls           TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes         StdWndProc
+76d2b956 +056 USER32.dll                          SendMessageW
+76d2fba6 +016 USER32.dll                          CallWindowProcW
+0058a0a6 +0e6 iRadio.exe   Vcl.Controls           TWinControl.DefaultHandler
+00585de4 +010 iRadio.exe   Vcl.Controls           TControl.WMLButtonUp
+00585422 +2be iRadio.exe   Vcl.Controls           TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls           TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls           TButtonControl.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls           TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes         StdWndProc
+76d38c1b +00b USER32.dll                          DispatchMessageW
+0063eacb +0f3 iRadio.exe   Vcl.Forms              TApplication.ProcessMessage
+0063eb0e +00a iRadio.exe   Vcl.Forms              TApplication.HandleMessage
+0063ee41 +0c9 iRadio.exe   Vcl.Forms              TApplication.Run
+0066885f +03b iRadio.exe   iRadio          13  +3 initialization
+73ee8652 +022 KERNEL32.DLL                        BaseThreadInitThunk
+
+thread $3358:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $35bc:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $2fb8:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $2d44:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $326c (TAuThread): <priority:2>
+7724128d +fd KERNELBASE.dll                          WaitForMultipleObjectsEx
+00570962 +56 iRadio.exe     System.SyncObjs          THandleObject.WaitFor
+0065223c +24 iRadio.exe     ACS_Classes      1224 +3 TAuThread.SoftSleep
+006522bf +1f iRadio.exe     ACS_Classes      1249 +3 TAuThread.Execute
+004a02fb +2b iRadio.exe     madExcept       17403 +3 HookedTThreadExecute
+00529061 +49 iRadio.exe     System.Classes           ThreadProc
+0040a568 +28 iRadio.exe     System            287 +0 ThreadWrapper
+004a01e1 +0d iRadio.exe     madExcept       17336 +6 CallThreadProcSafe
+004a0246 +32 iRadio.exe     madExcept       17386 +9 ThreadExceptFrame
+73ee8652 +22 KERNEL32.DLL                            BaseThreadInitThunk
+>> created by main thread ($2174) at:
+0065214f +1f iRadio.exe     ACS_Classes      1202 +1 TAuThread.Create
+
+thread $2a54 (TEventHandler):
+7724128d +0fd KERNELBASE.dll                           WaitForMultipleObjectsEx
+004097f6 +09e iRadio.exe     System            287  +0 TMonitor.Wait
+0049ffbd +019 iRadio.exe     madExcept       17239  +3 InterceptClassDestroy
+00408801 +009 iRadio.exe     System            287  +0 TObject.Destroy
+00408810 +008 iRadio.exe     System            287  +0 TObject.Free
+00529ad9 +17d iRadio.exe     System.Classes            TThread.Synchronize
+00570962 +056 iRadio.exe     System.SyncObjs           THandleObject.WaitFor
+00651df5 +105 iRadio.exe     ACS_Classes      1097 +24 TEventHandler.Execute
+004a02fb +02b iRadio.exe     madExcept       17403  +3 HookedTThreadExecute
+00529061 +049 iRadio.exe     System.Classes            ThreadProc
+0040a568 +028 iRadio.exe     System            287  +0 ThreadWrapper
+004a01e1 +00d iRadio.exe     madExcept       17336  +6 CallThreadProcSafe
+004a0246 +032 iRadio.exe     madExcept       17386  +9 ThreadExceptFrame
+73ee8652 +022 KERNEL32.DLL                             BaseThreadInitThunk
+>> created by main thread ($2174) at:
+00651a03 +01f iRadio.exe     ACS_Classes       985  +1 TEventHandler.Create
+
+thread $2d04:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $2e64:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $3304:
+7724128d +fd KERNELBASE.dll                    WaitForMultipleObjectsEx
+004a01e1 +0d iRadio.exe     madExcept 17336 +6 CallThreadProcSafe
+004a0246 +32 iRadio.exe     madExcept 17386 +9 ThreadExceptFrame
+73ee8652 +22 KERNEL32.DLL                      BaseThreadInitThunk
+>> created by thread $2570 at:
+74db2ee3 +00 combase.dll
+
+thread $315c:
+76d3b26e +2e USER32.dll                      GetMessageW
+004a01e1 +0d iRadio.exe   madExcept 17336 +6 CallThreadProcSafe
+004a0246 +32 iRadio.exe   madExcept 17386 +9 ThreadExceptFrame
+73ee8652 +22 KERNEL32.DLL                    BaseThreadInitThunk
+>> created by thread $2570 at:
+74db2ee3 +00 combase.dll
+
+thread $3bf4:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+date/time          : 2017-10-24, 18:04:30, 588ms
+computer name      : PEDRO-PC
+user name          : pedro
+operating system   : Windows 10 x64 build 16299
+system language    : Portuguese
+system up time     : 1 day 8 hours
+program up time    : 2 seconds
+processors         : 4x Intel(R) Core(TM) i5-4288U CPU @ 2.60GHz
+physical memory    : 2554/8100 MB (free/total)
+free disk space    : (C:) 14.42 GB
+display mode       : 1680x1050, 32 bit
+process id         : $1e9c
+allocated memory   : 60.66 MB
+largest free block : 1.25 GB
+executable         : iRadio.exe
+exec. date/time    : 2017-10-24 18:04
+version            : 1.0.0.0
+compiled with      : Delphi 10.2 Tokyo
+madExcept version  : 4.0.17
+callstack crc      : $216003d7, $4b3fa3b1, $863ff6ea
+exception number   : 1
+exception class    : EAuException
+exception message  : File name or URL is not assigned.
+
+main thread ($1e50):
+0065b270 +070 iRadio.exe   ACS_WinMedia   895 +6 TWMStreamedIn.OpenFile
+0065b7d6 +00e iRadio.exe   ACS_WinMedia   993 +1 TWMStreamedIn.GetHasAudio
+0065e08e +096 iRadio.exe   Main            75 +5 TForm1.BitBtn1Click
+0058598f +073 iRadio.exe   Vcl.Controls          TControl.Click
+005a25b6 +01e iRadio.exe   Vcl.StdCtrls          TCustomButton.Click
+006578e1 +0a5 iRadio.exe   Vcl.Buttons           TBitBtn.Click
+005a30c4 +010 iRadio.exe   Vcl.StdCtrls          TCustomButton.CNCommand
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls          TButtonControl.WndProc
+0058505c +024 iRadio.exe   Vcl.Controls          TControl.Perform
+0058a0fb +023 iRadio.exe   Vcl.Controls          DoControlMsg
+0058ab87 +00b iRadio.exe   Vcl.Controls          TWinControl.WMCommand
+0063846d +045 iRadio.exe   Vcl.Forms             TCustomForm.WMCommand
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+0063512d +64d iRadio.exe   Vcl.Forms             TCustomForm.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls          TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes        StdWndProc
+76d2b956 +056 USER32.dll                         SendMessageW
+76d2fba6 +016 USER32.dll                         CallWindowProcW
+0058a0a6 +0e6 iRadio.exe   Vcl.Controls          TWinControl.DefaultHandler
+00585de4 +010 iRadio.exe   Vcl.Controls          TControl.WMLButtonUp
+00585a7c +08c iRadio.exe   Vcl.Controls          TControl.DoMouseDown
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls          TButtonControl.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls          TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes        StdWndProc
+76d38c1b +00b USER32.dll                         DispatchMessageW
+0063eacb +0f3 iRadio.exe   Vcl.Forms             TApplication.ProcessMessage
+0063eb0e +00a iRadio.exe   Vcl.Forms             TApplication.HandleMessage
+0063ee41 +0c9 iRadio.exe   Vcl.Forms             TApplication.Run
+0066885f +03b iRadio.exe   iRadio          13 +3 initialization
+73ee8652 +022 KERNEL32.DLL                       BaseThreadInitThunk
+
+thread $1504:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $60c:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $3324:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $2a8c:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $33b0 (TAuThread): <priority:2>
+7724128d +fd KERNELBASE.dll                          WaitForMultipleObjectsEx
+00570962 +56 iRadio.exe     System.SyncObjs          THandleObject.WaitFor
+0065223c +24 iRadio.exe     ACS_Classes      1224 +3 TAuThread.SoftSleep
+006522bf +1f iRadio.exe     ACS_Classes      1249 +3 TAuThread.Execute
+004a02fb +2b iRadio.exe     madExcept       17403 +3 HookedTThreadExecute
+00529061 +49 iRadio.exe     System.Classes           ThreadProc
+0040a568 +28 iRadio.exe     System            287 +0 ThreadWrapper
+004a01e1 +0d iRadio.exe     madExcept       17336 +6 CallThreadProcSafe
+004a0246 +32 iRadio.exe     madExcept       17386 +9 ThreadExceptFrame
+73ee8652 +22 KERNEL32.DLL                            BaseThreadInitThunk
+>> created by main thread ($1e50) at:
+0065214f +1f iRadio.exe     ACS_Classes      1202 +1 TAuThread.Create
+
+thread $1840 (TEventHandler):
+7724128d +0fd KERNELBASE.dll                           WaitForMultipleObjectsEx
+00570962 +056 iRadio.exe     System.SyncObjs           THandleObject.WaitFor
+00651df5 +105 iRadio.exe     ACS_Classes      1097 +24 TEventHandler.Execute
+004a02fb +02b iRadio.exe     madExcept       17403  +3 HookedTThreadExecute
+00529061 +049 iRadio.exe     System.Classes            ThreadProc
+0040a568 +028 iRadio.exe     System            287  +0 ThreadWrapper
+004a01e1 +00d iRadio.exe     madExcept       17336  +6 CallThreadProcSafe
+004a0246 +032 iRadio.exe     madExcept       17386  +9 ThreadExceptFrame
+73ee8652 +022 KERNEL32.DLL                             BaseThreadInitThunk
+>> created by main thread ($1e50) at:
+00651a03 +01f iRadio.exe     ACS_Classes       985  +1 TEventHandler.Create
+
+thread $2bc8:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+date/time          : 2017-10-24, 18:04:35, 316ms
+computer name      : PEDRO-PC
+user name          : pedro
+operating system   : Windows 10 x64 build 16299
+system language    : Portuguese
+system up time     : 1 day 8 hours
+program up time    : 7 seconds
+processors         : 4x Intel(R) Core(TM) i5-4288U CPU @ 2.60GHz
+physical memory    : 2545/8100 MB (free/total)
+free disk space    : (C:) 14.42 GB
+display mode       : 1680x1050, 32 bit
+process id         : $1e9c
+allocated memory   : 60.82 MB
+largest free block : 1.25 GB
+executable         : iRadio.exe
+exec. date/time    : 2017-10-24 18:04
+version            : 1.0.0.0
+compiled with      : Delphi 10.2 Tokyo
+madExcept version  : 4.0.17
+callstack crc      : $216003d7, $eb6b2ba4, $eea5b847
+count              : 3
+exception number   : 2
+exception class    : EAuException
+exception message  : File name or URL is not assigned.
+
+main thread ($1e50):
+0065b270 +070 iRadio.exe   ACS_WinMedia   895 +6 TWMStreamedIn.OpenFile
+0065b7d6 +00e iRadio.exe   ACS_WinMedia   993 +1 TWMStreamedIn.GetHasAudio
+0065e08e +096 iRadio.exe   Main            75 +5 TForm1.BitBtn1Click
+0058598f +073 iRadio.exe   Vcl.Controls          TControl.Click
+005a25b6 +01e iRadio.exe   Vcl.StdCtrls          TCustomButton.Click
+006578e1 +0a5 iRadio.exe   Vcl.Buttons           TBitBtn.Click
+005a30c4 +010 iRadio.exe   Vcl.StdCtrls          TCustomButton.CNCommand
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls          TButtonControl.WndProc
+0058505c +024 iRadio.exe   Vcl.Controls          TControl.Perform
+0058a0fb +023 iRadio.exe   Vcl.Controls          DoControlMsg
+0058ab87 +00b iRadio.exe   Vcl.Controls          TWinControl.WMCommand
+0063846d +045 iRadio.exe   Vcl.Forms             TCustomForm.WMCommand
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+0063512d +64d iRadio.exe   Vcl.Forms             TCustomForm.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls          TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes        StdWndProc
+76d2b956 +056 USER32.dll                         SendMessageW
+76d2fba6 +016 USER32.dll                         CallWindowProcW
+0058a0a6 +0e6 iRadio.exe   Vcl.Controls          TWinControl.DefaultHandler
+00585de4 +010 iRadio.exe   Vcl.Controls          TControl.WMLButtonUp
+00585422 +2be iRadio.exe   Vcl.Controls          TControl.WndProc
+00589f95 +5e9 iRadio.exe   Vcl.Controls          TWinControl.WndProc
+005a2260 +06c iRadio.exe   Vcl.StdCtrls          TButtonControl.WndProc
+005895b4 +02c iRadio.exe   Vcl.Controls          TWinControl.MainWndProc
+0052c9a8 +014 iRadio.exe   System.Classes        StdWndProc
+76d38c1b +00b USER32.dll                         DispatchMessageW
+0063eacb +0f3 iRadio.exe   Vcl.Forms             TApplication.ProcessMessage
+0063eb0e +00a iRadio.exe   Vcl.Forms             TApplication.HandleMessage
+0063ee41 +0c9 iRadio.exe   Vcl.Forms             TApplication.Run
+0066885f +03b iRadio.exe   iRadio          13 +3 initialization
+73ee8652 +022 KERNEL32.DLL                       BaseThreadInitThunk
+
+thread $1504:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $60c:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $3324:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $2a8c:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+
+thread $33b0 (TAuThread): <priority:2>
+7724128d +fd KERNELBASE.dll                          WaitForMultipleObjectsEx
+00570962 +56 iRadio.exe     System.SyncObjs          THandleObject.WaitFor
+0065223c +24 iRadio.exe     ACS_Classes      1224 +3 TAuThread.SoftSleep
+006522bf +1f iRadio.exe     ACS_Classes      1249 +3 TAuThread.Execute
+004a02fb +2b iRadio.exe     madExcept       17403 +3 HookedTThreadExecute
+00529061 +49 iRadio.exe     System.Classes           ThreadProc
+0040a568 +28 iRadio.exe     System            287 +0 ThreadWrapper
+004a01e1 +0d iRadio.exe     madExcept       17336 +6 CallThreadProcSafe
+004a0246 +32 iRadio.exe     madExcept       17386 +9 ThreadExceptFrame
+73ee8652 +22 KERNEL32.DLL                            BaseThreadInitThunk
+>> created by main thread ($1e50) at:
+0065214f +1f iRadio.exe     ACS_Classes      1202 +1 TAuThread.Create
+
+thread $1840 (TEventHandler):
+7724128d +0fd KERNELBASE.dll                           WaitForMultipleObjectsEx
+00570962 +056 iRadio.exe     System.SyncObjs           THandleObject.WaitFor
+00651df5 +105 iRadio.exe     ACS_Classes      1097 +24 TEventHandler.Execute
+004a02fb +02b iRadio.exe     madExcept       17403  +3 HookedTThreadExecute
+00529061 +049 iRadio.exe     System.Classes            ThreadProc
+0040a568 +028 iRadio.exe     System            287  +0 ThreadWrapper
+004a01e1 +00d iRadio.exe     madExcept       17336  +6 CallThreadProcSafe
+004a0246 +032 iRadio.exe     madExcept       17386  +9 ThreadExceptFrame
+73ee8652 +022 KERNEL32.DLL                             BaseThreadInitThunk
+>> created by main thread ($1e50) at:
+00651a03 +01f iRadio.exe     ACS_Classes       985  +1 TEventHandler.Create
+
+thread $2bc8:
+73ee8652 +22 KERNEL32.DLL  BaseThreadInitThunk
+

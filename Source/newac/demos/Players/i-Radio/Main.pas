@@ -68,7 +68,7 @@ procedure TForm1.BitBtn1Click(Sender: TObject);
 var
   Secs : String;
 begin
-  WMStreamedIn1.FileName := SL.Values[ComboBox1.Text];
+  WMStreamedIn1.FileName := ComboBox1.Text;
   StatusBar1.Panels[0].Text := WMStreamedIn1.FileName;
   WMStreamedIn1.BufferingTime := 2;
   Label14.Caption := 'Connecting...';
@@ -138,9 +138,9 @@ var
   i : Integer;
 begin
   SL := TStringList.Create;
-  SL.LoadFromFile('stations.ini');
-  for i := 0 to SL.Count - 1 do
-    ComboBox1.Items.Add(SL.Names[i]);
+  //SL.LoadFromFile('stations.ini');
+  //for i := 0 to SL.Count - 1 do
+  ComboBox1.Items.Add('http://mcrscast.mcr.iol.pt/comercial.mp3');
   ComboBox1.ItemIndex := 0;
 end;
 

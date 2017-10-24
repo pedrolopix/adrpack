@@ -2,8 +2,8 @@ object Form1: TForm1
   Left = 194
   Top = 110
   Caption = 'Mixer Demo'
-  ClientHeight = 166
-  ClientWidth = 377
+  ClientHeight = 198
+  ClientWidth = 400
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
