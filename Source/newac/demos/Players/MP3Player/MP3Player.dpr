@@ -1,6 +1,7 @@
 program MP3Player;
 
 uses
+  madExcept,
   Forms,
   Main in 'Main.pas' {Form1},
   ACS_Wave;

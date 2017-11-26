@@ -87,6 +87,7 @@
         <Icon_MainIcon>NetworkStation_Icon.ico</Icon_MainIcon>
         <DCC_ExeOutput>..\..\Bin</DCC_ExeOutput>
         <BT_BuildType>Debug</BT_BuildType>
+        <DCC_Define>madExcept;$(DCC_Define)</DCC_Define>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>

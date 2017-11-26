@@ -1,0 +1,60 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{24370266-0FBE-4147-A564-8A0E2D3D4552}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="WAD25.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Demo\Wave Player\WavePlayer.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Demo\Mixer Control\SoundManager.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="WAD25">
+        <MSBuild Projects="WAD25.dproj"/>
+    </Target>
+    <Target Name="WAD25:Clean">
+        <MSBuild Projects="WAD25.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="WAD25:Make">
+        <MSBuild Projects="WAD25.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="WavePlayer">
+        <MSBuild Projects="Demo\Wave Player\WavePlayer.dproj"/>
+    </Target>
+    <Target Name="WavePlayer:Clean">
+        <MSBuild Projects="Demo\Wave Player\WavePlayer.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="WavePlayer:Make">
+        <MSBuild Projects="Demo\Wave Player\WavePlayer.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="SoundManager">
+        <MSBuild Projects="Demo\Mixer Control\SoundManager.dproj"/>
+    </Target>
+    <Target Name="SoundManager:Clean">
+        <MSBuild Projects="Demo\Mixer Control\SoundManager.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="SoundManager:Make">
+        <MSBuild Projects="Demo\Mixer Control\SoundManager.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="WAD25;WavePlayer;SoundManager"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="WAD25:Clean;WavePlayer:Clean;SoundManager:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="WAD25:Make;WavePlayer:Make;SoundManager:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

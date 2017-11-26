@@ -40,6 +40,7 @@ type
     Label7: TLabel;
     Label8: TLabel;
     DXAudioOut1: TDXAudioOut;
+    AudioCache1: TAudioCache;
     procedure BitBtn1Click(Sender: TObject);
     procedure AudioOut1Progress(Sender: TComponent);
     procedure AudioOut1Done(Sender: TComponent);

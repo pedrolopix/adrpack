@@ -314,7 +314,7 @@ object Form1: TForm1
     Top = 36
   end
   object DXAudioOut1: TDXAudioOut
-    Input = MP3In1
+    Input = AudioCache1
     OnDone = AudioOut1Done
     OnProgress = AudioOut1Progress
     DeviceNumber = 0
@@ -325,5 +325,10 @@ object Form1: TForm1
     SpeedFactor = 1.000000000000000000
     Left = 196
     Top = 40
+  end
+  object AudioCache1: TAudioCache
+    Input = MP3In1
+    Left = 168
+    Top = 100
   end
 end

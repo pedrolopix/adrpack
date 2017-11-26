@@ -1,6 +1,7 @@
 program NetworkStation;
 
 uses
+  madExcept,
   Forms,
   Main in 'Main.pas' {Form1};
 

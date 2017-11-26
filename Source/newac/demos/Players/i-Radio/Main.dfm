@@ -304,13 +304,13 @@ object Form1: TForm1
     Top = 40
   end
   object DXAudioOut1: TDXAudioOut
-    Input = WMStreamedIn1
+    Input = AudioCache1
     OnDone = AudioOut1Done
     OnProgress = AudioOut1Progress
     DeviceNumber = 0
-    Latency = 200
+    Latency = 100
     PrefetchData = True
-    PollingInterval = 2000
+    PollingInterval = 200
     FramesInBuffer = 32768
     OnUnderrun = DXAudioOut1Underrun
     SpeedFactor = 1.000000000000000000
@@ -319,7 +319,7 @@ object Form1: TForm1
   end
   object WMStreamedIn1: TWMStreamedIn
     Loop = False
-    BufferingTime = 50
+    BufferingTime = 2
     EnableHTTP = True
     EnableTCP = False
     EnableUDP = False
@@ -330,5 +330,10 @@ object Form1: TForm1
     OnStartedPlaying = WMStreamedIn1StartedPlaying
     Left = 216
     Top = 40
+  end
+  object AudioCache1: TAudioCache
+    Input = WMStreamedIn1
+    Left = 160
+    Top = 119
   end
 end

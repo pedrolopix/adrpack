@@ -45,6 +45,7 @@
         <Cfg_2>true</Cfg_2>
         <Base>true</Base>
     </PropertyGroup>
+    <Import Project="..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset" Condition="'$(Base)'!='' And Exists('..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset')"/>
     <PropertyGroup Condition="'$(Base)'!=''">
         <DCC_ImageBase>00400000</DCC_ImageBase>
         <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;$(DCC_Namespace)</DCC_Namespace>
@@ -59,6 +60,7 @@
         <DCC_E>false</DCC_E>
         <DCC_K>false</DCC_K>
         <SanitizedProjectName>MP3Player</SanitizedProjectName>
+        <CfgDependentOn>..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset</CfgDependentOn>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
         <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
@@ -87,6 +89,10 @@
         <Icon_MainIcon>MP3Player_Icon.ico</Icon_MainIcon>
         <DCC_ExeOutput>..\..\Bin</DCC_ExeOutput>
         <BT_BuildType>Debug</BT_BuildType>
+        <DCC_Define>madExcept;$(DCC_Define)</DCC_Define>
+        <DCC_MapFile>3</DCC_MapFile>
+        <DCC_DebugInformation>2</DCC_DebugInformation>
+        <DCC_LocalDebugSymbols>true</DCC_LocalDebugSymbols>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -112,6 +118,7 @@
         </BuildConfiguration>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
+            <DependentOn>..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset</DependentOn>
         </BuildConfiguration>
         <BuildConfiguration Include="Release">
             <Key>Cfg_1</Key>

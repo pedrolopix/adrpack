@@ -3,7 +3,7 @@
         <ProjectGuid>{382AA60B-5E1D-41EB-A428-5396E2C24AE2}</ProjectGuid>
         <MainSource>AudioPlayer.dpr</MainSource>
         <Base>True</Base>
-        <Config Condition="'$(Config)'==''">Release</Config>
+        <Config Condition="'$(Config)'==''">Debug</Config>
         <TargetedPlatforms>1</TargetedPlatforms>
         <AppType>Application</AppType>
         <FrameworkType>VCL</FrameworkType>
@@ -45,6 +45,7 @@
         <Cfg_2>true</Cfg_2>
         <Base>true</Base>
     </PropertyGroup>
+    <Import Project="..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset" Condition="'$(Base)'!='' And Exists('..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset')"/>
     <PropertyGroup Condition="'$(Base)'!=''">
         <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;$(DCC_Namespace)</DCC_Namespace>
         <DCC_E>false</DCC_E>
@@ -57,6 +58,7 @@
         <VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=;CFBundleName=;CFBundleDisplayName=;UIDeviceFamily=;CFBundleIdentifier=;CFBundleVersion=;CFBundlePackageType=;CFBundleSignature=;CFBundleAllowMixedLocalizations=;UISupportedInterfaceOrientations=;CFBundleExecutable=;CFBundleResourceSpecification=;LSRequiresIPhoneOS=;CFBundleInfoDictionaryVersion=;CFBundleDevelopmentRegion=;package=;label=;versionCode=;versionName=;persistent=;restoreAnyVersion=;installLocation=;largeHeap=;theme=</VerInfo_Keys>
         <DCC_DebugInformation>true</DCC_DebugInformation>
         <SanitizedProjectName>AudioPlayer</SanitizedProjectName>
+        <CfgDependentOn>..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset</CfgDependentOn>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
         <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
@@ -87,6 +89,10 @@
         <Icon_MainIcon>AudioPlayer_Icon.ico</Icon_MainIcon>
         <DCC_ExeOutput>..\..\Bin</DCC_ExeOutput>
         <BT_BuildType>Debug</BT_BuildType>
+        <DCC_Define>madExcept;$(DCC_Define)</DCC_Define>
+        <DCC_MapFile>3</DCC_MapFile>
+        <DCC_DebugInformation>2</DCC_DebugInformation>
+        <DCC_LocalDebugSymbols>true</DCC_LocalDebugSymbols>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
@@ -97,8 +103,12 @@
         <VerInfo_Locale>1033</VerInfo_Locale>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Keys>CompanyName=;FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductVersion=1.0.0.0;Comments=;ProgramID=com.embarcadero.$(MSBuildProjectName);FileDescription=$(MSBuildProjectName);ProductName=$(MSBuildProjectName)</VerInfo_Keys>
-        <Icon_MainIcon>AudioPlayer_Icon.ico</Icon_MainIcon>
-        <DCC_ExeOutput>..\..\Bin</DCC_ExeOutput>
+        <DCC_Define>madExcept;$(DCC_Define)</DCC_Define>
+        <DCC_MapFile>3</DCC_MapFile>
+        <AppEnableHighDPI>true</AppEnableHighDPI>
+        <DCC_DebugInformation>2</DCC_DebugInformation>
+        <Debugger_DebugSourcePath>C:\develop\pl\adrpack\Source\newac\src\;$(Debugger_DebugSourcePath)</Debugger_DebugSourcePath>
+        <BT_BuildType>Debug</BT_BuildType>
     </PropertyGroup>
     <ItemGroup>
         <DelphiCompile Include="$(MainSource)">
@@ -113,6 +123,7 @@
         </BuildConfiguration>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
+            <DependentOn>..\..\..\..\..\..\ADR\adr4\Build\Delphi10Tokyo\Adr4Bin.optset</DependentOn>
         </BuildConfiguration>
         <BuildConfiguration Include="Release">
             <Key>Cfg_1</Key>
@@ -178,8 +189,11 @@
                     <VersionInfoKeys Name="theme"/>
                 </VersionInfoKeys>
                 <Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dcloffice2k190.bpl">Microsoft Office 2000 Sample Automation Server Wrapper Components</Excluded_Packages>
-                    <Excluded_Packages Name="$(BDSBIN)\dclofficexp190.bpl">Microsoft Office XP Sample Automation Server Wrapper Components</Excluded_Packages>
+                    <Excluded_Packages Name="C:\develop\pack\LibD25\win32\Debug\PascalScript_Core_Ext_D25.bpl">RemObjects Pascal Script - Core Package Extension</Excluded_Packages>
+                    <Excluded_Packages Name="C:\develop\pack\LibD25\win32\Debug\PascalScript_Core_D25.bpl">RemObjects Pascal Script - Core Package</Excluded_Packages>
+                    <Excluded_Packages Name="C:\develop\pack\LibD25\win32\Debug\WPViewPDF3LIBD25.bpl">WPViewPDF 3 by WPCubed GmbH</Excluded_Packages>
+                    <Excluded_Packages Name="C:\develop\pack\LibD25\win32\debug\dclcxSchedulerTreeBrowserRS25.bpl">ExpressScheduler tree browser by Developer Express Inc.</Excluded_Packages>
+                    <Excluded_Packages Name="C:\develop\pack\LibD25\Win32\Release\DLightD25.bpl">File C:\develop\pack\LibD25\Win32\Release\DLightD25.bpl not found</Excluded_Packages>
                 </Excluded_Packages>
             </Delphi.Personality>
             <Platforms>

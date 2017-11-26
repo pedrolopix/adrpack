@@ -16,16 +16,10 @@
     <Notes>
       <![CDATA[]]>
     </Notes>
-    <LastBuildRun>00:00:26</LastBuildRun>
-    <LastBuildStart>24/10/2017 11:31:25</LastBuildStart>
+    <LastBuildRun>00:00:02</LastBuildRun>
+    <LastBuildStart>25/10/2017 12:04:06</LastBuildStart>
     <LastBuildState>False</LastBuildState>
     <builds>
-      <build>
-        <id>{773BCA9D-BA53-4EA6-BBBC-DA7925CF8FA2}</id>
-        <start>28/03/2017 17:33:30</start>
-        <run>00:00:04</run>
-        <result>False</result>
-      </build>
       <build>
         <id>{D44ED870-CAAA-4AAE-B2C6-798C3E17CFEE}</id>
         <start>28/03/2017 17:35:17</start>
@@ -78,6 +72,12 @@
         <id>{74FD0EDC-D4A7-4B65-9BD4-CE2EFF3E1803}</id>
         <start>24/10/2017 11:31:25</start>
         <run>00:00:26</run>
+        <result>False</result>
+      </build>
+      <build>
+        <id>{6C196AD6-F30E-47D7-B28B-B83B38E573B6}</id>
+        <start>25/10/2017 12:04:06</start>
+        <run>00:00:02</run>
         <result>False</result>
       </build>
     </builds>

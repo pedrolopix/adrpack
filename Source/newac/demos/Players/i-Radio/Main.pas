@@ -10,7 +10,7 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, ExtCtrls, StdCtrls, ComCtrls, ACS_Classes,
-  Buttons, ACS_WinMedia, ACS_DXAudio, AuSynch;
+  Buttons, ACS_WinMedia, ACS_DXAudio, AuSynch, ACS_Converters;
 
 type
   TForm1 = class(TForm)
@@ -38,6 +38,7 @@ type
     WMStreamedIn1: TWMStreamedIn;
     ComboBox1: TComboBox;
     Label14: TLabel;
+    AudioCache1: TAudioCache;
     procedure BitBtn1Click(Sender: TObject);
     procedure AudioOut1Progress(Sender: TComponent);
     procedure AudioOut1Done(Sender: TComponent);
@@ -126,7 +127,6 @@ procedure TForm1.AudioOut1ThreadException(Sender: TComponent;
 begin
   StatusBar1.Panels[0].Text := Msg;
 end;
-
 
 procedure TForm1.DXAudioOut1Underrun(Sender: TComponent);
 begin

@@ -1,6 +1,7 @@
 program AudioPlayer;
 
 uses
+  madExcept,
   Forms,
   Main in 'Main.pas' {Form1};
 
