@@ -1458,7 +1458,7 @@ procedure TPJBrowseDialog.SelectionChanged(PIDL: PItemIDList);
 var
   SelFolder: string;    // path of the folder now selected
   SelDispName: string;  // display name of the folder now selected
-  StatusText: string;   // any status text to be displayed in dlg
+  StatusText: AnsiString;   // any status text to be displayed in dlg
   OKEnabled: Boolean;   // whether OK button is to be enabled or disabled
 begin
   // Get folder and display name of selected item
