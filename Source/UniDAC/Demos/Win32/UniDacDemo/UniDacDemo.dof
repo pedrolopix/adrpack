@@ -42,11 +42,11 @@ ImageBase=4194304
 ExeDescription=
 [Directories]
 OutputDir=
-UnitOutputDir=C:\develop\pl\ADR\adr4\temp\d6
+UnitOutputDir=
 PackageDLLOutputDir=
 PackageDCPOutputDir=
-SearchPath=ConnectDialog;Base;C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Source
-Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;visualclx;visualdbclx;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;inetdb;nmfast;webdsnap;websnap;soaprtl;dbexpress;dbxcds;indy;dclOffice2k;cgpack60;cxEditorsVCLD6;cxLibraryVCLD6;dxThemeD6;cxDataD6;cxExtEditorsVCLD6;cxGridUtilsVCLD6;cxGridVCLD6;cxPageControlVCLD6;cxSpreadSheetVCLD6;cxWebD6;cxWebTeeChartD6;dxBarD6;dxcomnd6;dxBarDBNavD6;dxBarExtDBItemsD6;dxBarExtItemsD6;dxdborD6;dxorgcD6;dxdbtrD6;dxDockingD6;dxEdtrD6;dxELibD6;dxExELD6;dxForumLibD6;dxGrEdD6;ECQDBCD6;EQTLD6;EQDBTLD6;EQGridD6;dxLayoutControlD6;dxmdsd6;dxNavBarD6;dxPageControlD6;dxPSCoreD6;dxsbD6;dxtrmdD6;LIB_CGD6;fc3000v6;dclPL_LIB60;PL_LIB60;RemObjects_Indy_D6;RemObjects_Core_D6;A406_R60;ntrtl60;O406_r60;pb200r60;pc200r60;ip3000v6;mmtools_d6;TB97_d6;PLComps;PLBassD6;odbcprovider60;unidac60;dac60;tdsprovider60;vquery60;dacvcl60;db2provider60;dbfprovider60;aseprovider60;accessprovider60;liteprovider60;pgprovider60;msprovider60;crcontrols60;unidacvcl60
+SearchPath=ConnectDialog;Base
+Packages=
 Conditionals=
 DebugSourceDirs=
 UsePackages=0
@@ -56,10 +56,6 @@ HostApplication=
 Launcher=
 UseLauncher=0
 DebugCWD=
-[Language]
-ActiveLang=
-ProjectLang=
-RootDir=
 [Version Info]
 IncludeVerInfo=0
 AutoIncBuild=0
@@ -72,18 +68,3 @@ PreRelease=0
 Special=0
 Private=0
 DLL=0
-Locale=2070
-CodePage=1252
-[Excluded Packages]
-C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
-[HistoryLists\hlUnitAliases]
-Count=1
-Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
-[HistoryLists\hlSearchPath]
-Count=3
-Item0=ConnectDialog;Base;C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Source
-Item1=ConnectDialog;Base;C:\develop\pl\adrpack\LibD6
-Item2=ConnectDialog;Base
-[HistoryLists\hlUnitOutputDirectory]
-Count=1
-Item0=C:\develop\pl\ADR\adr4\temp\d6

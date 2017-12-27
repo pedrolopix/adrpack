@@ -2976,7 +2976,7 @@ object UniDacAboutForm: TUniDacAboutForm
     Height = 14
     Top = 108
     Width = 152
-    Caption = 'Copyright © 1997-2016 Devart'
+    Caption = 'Copyright © 1997-2017 Devart'
     ParentColor = False
   end
   object Label5: TLabel

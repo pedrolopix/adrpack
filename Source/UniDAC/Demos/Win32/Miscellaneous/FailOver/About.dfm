@@ -18,7 +18,7 @@ object AboutForm: TAboutForm
     Top = 36
     Width = 156
     Height = 13
-    Caption = 'Copyright '#169' 1997-2016 Devart'
+    Caption = 'Copyright '#169' 1997-2017 Devart'
   end
   object lbWeb: TLabel
     Left = 16

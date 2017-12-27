@@ -1024,7 +1024,7 @@ end;
 initialization
   PrefetchLimit := (CPU.L2CacheSize div 16) * -1024; {Used within SSE Move}
 {.$IFOPT D-} {Prevent continually stepping into FastMove code while Debugging}
-  ReplaceMove; {Patch Delphi's System.Move}
+//  ReplaceMove; {Patch Delphi's System.Move}
 {.$ENDIF}
 
 {$ENDIF CPUX64}

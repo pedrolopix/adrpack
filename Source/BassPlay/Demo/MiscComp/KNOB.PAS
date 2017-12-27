@@ -729,6 +729,7 @@ procedure TKnob.PaintKnobFace(DestBMP: TBitmap; RefreshParent: boolean);  // ** 
 var
   rImage, tmpBMP2 : TBitmap;
 begin
+  rImage:=nil;
  // Get the parent's image of the area where Knob is located.
  // (Needed to replace the outer circle area of Knob with parent's image)
    if RefreshParent then

@@ -17,33 +17,33 @@ object Form1: TForm1
     579
     269)
   PixelsPerInch = 96
-  TextHeight = 13
+  TextHeight = 14
   object Label1: TLabel
     Left = 136
     Top = 140
-    Width = 53
-    Height = 13
+    Width = 54
+    Height = 14
     Caption = 'Ogg quality'
   end
   object Label3: TLabel
     Left = 8
     Top = 56
-    Width = 34
-    Height = 13
+    Width = 33
+    Height = 14
     Caption = 'Device'
   end
   object Label4: TLabel
     Left = 107
     Top = 56
-    Width = 48
-    Height = 13
+    Width = 46
+    Height = 14
     Caption = 'DevName'
   end
   object Label5: TLabel
     Left = 8
     Top = 85
-    Width = 53
-    Height = 13
+    Width = 54
+    Height = 14
     Caption = 'Samplerate'
   end
   object SelectFileButton: TButton
@@ -93,7 +93,7 @@ object Form1: TForm1
     Left = 223
     Top = 137
     Width = 41
-    Height = 22
+    Height = 23
     MaxValue = 10
     MinValue = 1
     TabOrder = 4
@@ -103,7 +103,7 @@ object Form1: TForm1
     Left = 48
     Top = 53
     Width = 41
-    Height = 22
+    Height = 23
     MaxValue = 10
     MinValue = 1
     TabOrder = 5
@@ -114,7 +114,7 @@ object Form1: TForm1
     Left = 84
     Top = 81
     Width = 57
-    Height = 21
+    Height = 22
     TabOrder = 6
     Text = '44100'
   end
@@ -296,8 +296,8 @@ object Form1: TForm1
     FileMode = foRewrite
     MinimumBitrate = brAutoSelect
     Serial = 0
-    Left = 136
-    Top = 208
+    Left = 128
+    Top = 184
   end
   object DXAudioIn1: TDXAudioIn
     Latency = 70
@@ -329,8 +329,8 @@ object Form1: TForm1
     QLPCoeffPrecisionSearch = False
     Tags.Track = '0'
     Verify = False
-    Left = 192
-    Top = 208
+    Left = 240
+    Top = 176
   end
   object GainProcessor1: TGainProcessor
     Input = FastGainIndicator1
@@ -344,8 +344,8 @@ object Form1: TForm1
     Input = SpectrumIndicator1
     Interval = 50
     OnGainData = GainIndicator1GainData
-    Left = 240
-    Top = 208
+    Left = 200
+    Top = 168
   end
   object MP3Out1: TMP3Out
     Input = GainProcessor1

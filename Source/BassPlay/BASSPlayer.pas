@@ -2073,7 +2073,7 @@ begin
             StreamTitle := copy(tmpStr, TitlePos + 13, DelimeterPos - TitlePos - 14);
    end else
    begin   // May be a chained OGG stream
-      while StrLen(TagP) > 0 do
+      while AnsiStrings.StrLen(TagP) > 0 do
       begin
         {$IFNDEF DELPHI_2007_BELOW}
          if PosEX('TITLE=', Ansistrings.upperCase(ansistring(TagP)), 1) <> 0 then
@@ -2085,7 +2085,7 @@ begin
             StreamTitle := ansistring(TagP);
             break;
 
-            inc(TagP, StrLen(TagP) + 1);
+            inc(TagP, AnsiStrings.StrLen(TagP) + 1);
          end;
       end;
    end;
@@ -2093,7 +2093,7 @@ begin
  {  if StreamTitle = '' then
       StreamTitle := tmpStr;  }
 
-   StrPLCopy(PMetaSyncParam^.TitleP, StreamTitle, MaxTitleLen);
+   AnsiStrings.StrPLCopy(PMetaSyncParam^.TitleP, StreamTitle, MaxTitleLen);
    PostMessage(PMetaSyncParam^.MsgHandle, WM_GetMeta, 0, longint(@PMetaSyncParam^.TitleP));
 end;
 
@@ -4684,7 +4684,7 @@ begin
       begin
          TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_OGG);
          if TagP <> nil then
-         while StrLen(TagP) > 0 do
+         while AnsiStrings.StrLen(TagP) > 0 do
          begin
           {$IFDEF DELPHI_2007_BELOW}
             tmpStr := ansistring(TagP);
@@ -4702,7 +4702,7 @@ begin
             else if pos('ALBUM=', tmpStr) <> 0 then
                StreamInfo.Album := copy(tmpStr, 7, length(tmpStr) - 6);
 
-            inc(TagP, StrLen(TagP) + 1);
+            inc(TagP, AnsiStrings.StrLen(TagP) + 1);
          end;
 
    // <-
@@ -4711,7 +4711,7 @@ begin
          TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_WMA);
          ICYTag := TagP;
          if TagP <> nil then
-         while StrLen(TagP) > 0 do
+         while AnsiStrings.StrLen(TagP) > 0 do
          begin
             tmpStr1 := ansistring(TagP);
            {$IFDEF DELPHI_2007_BELOW}
@@ -4756,7 +4756,7 @@ begin
                tmpStr1 := ansistring(tmpPChar);
                StreamInfo.Artist := copy(tmpStr1, 8, length(tmpStr1) - 7);
             end;
-            inc(TagP, StrLen(TagP) + 1);
+            inc(TagP, AnsiStrings.StrLen(TagP) + 1);
          end;  // <-
 
          if StreamInfo.Title = '' then
@@ -4823,7 +4823,7 @@ begin
       begin
          TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_WMA);
          if TagP <> nil then
-         while StrLen(TagP) > 0 do
+         while AnsiStrings.StrLen(TagP) > 0 do
          begin
             tmpStr1 := ansistring(TagP);
             if copy(tmpStr1, 1, 8) = 'Bitrate=' then   // to exclude 'CurrentBitrate=', 'OptimalBitrate='
@@ -4833,7 +4833,7 @@ begin
                break;
             end;
 
-            inc(TagP, StrLen(TagP) + 1);
+            inc(TagP, AnsiStrings.StrLen(TagP) + 1);
          end;
 
          TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_WMA_META);
@@ -4854,7 +4854,7 @@ begin
            TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_HTTP);  // for Icecast
         ICYTag := TagP;
         if TagP <> nil then
-           while StrLen(TagP) > 0 do
+           while AnsiStrings.StrLen(TagP) > 0 do
            begin
             {$IFDEF DELPHI_2007_BELOW}
              if pos('icy-br:', ansistring(TagP)) <> 0 then
@@ -4877,7 +4877,7 @@ begin
                break;
              end;
 
-             inc(TagP, StrLen(TagP) + 1);
+             inc(TagP, AnsiStrings.StrLen(TagP) + 1);
            end;
 
         TagP := BASS_ChannelGetTags(DecodeChannel, BASS_TAG_META);
@@ -6427,13 +6427,13 @@ begin
    if Artist <> '' then
    begin
      p1 := ToPMultiByte(pWideChar(Artist));
-     StrLCopy(buf1, p1, 256);
+     AnsiStrings.StrLCopy(buf1, p1, 256);
    end else
      buf1[0] := AnsiChar(0);
    if Title <> '' then
    begin
      p1 := ToPMultiByte(pWideChar(Title));
-     StrLCopy(buf2, p1, 256);
+     AnsiStrings.StrLCopy(buf2, p1, 256);
    end else
      buf2[0] := AnsiChar(0);
  {$ENDIF}

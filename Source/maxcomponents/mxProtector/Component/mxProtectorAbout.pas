@@ -97,7 +97,8 @@ Begin
 {$IFDEF VER280} 'Delphi XE7'{$ENDIF}
 {$IFDEF VER93} 'C++Builder 1.0'{$ENDIF}
 {$IFDEF VER110} 'C++Builder 3.0'{$ENDIF}
-{$IFDEF VER125} 'C++Builder 4.0'{$ENDIF};
+{$IFDEF VER125} 'C++Builder 4.0'{$ENDIF}
+{$IFDEF VER320} 'Delphi 10.2'{$ENDIF};
 
           ShowModal;
 

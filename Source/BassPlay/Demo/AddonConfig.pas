@@ -387,6 +387,7 @@ var
    Foundmatched : boolean;
    i : integer;
 begin
+   AddonHandle:= 0;
    if LoadCounter = 0 then
    begin
       Application.MessageBox(pChar(msg[1]), pChar(msg[6]), MB_OK or MB_ICONEXCLAMATION);

@@ -274,7 +274,7 @@ var
   ID3: pointer;
 begin
   Result := ReadFooter(sFile, Footer);
-
+  ID3:=nil;
   { Process data if loaded and footer valid }
   if (Result) and (Footer.ID = APE_ID) then
   begin

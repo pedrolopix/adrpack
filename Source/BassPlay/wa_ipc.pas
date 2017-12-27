@@ -1673,15 +1673,15 @@ end;
 
 function SendMessageRetStr(wnd: HWND; uMsg: UINT; wParam: WPARAM; lParam: LPARAM): String;
 var
-  dwProcessId: DWORD;
-  phandle: THandle;
+  dwProcessId: Cardinal;
+  phandle: NativeUInt;
   P: Pointer;
-  C: Cardinal;
+  C: NativeUInt;
   PB: Pointer;
   B: Byte;
 begin
   Result := '';
-  GetWindowThreadProcessID(wnd, pointer(dwProcessId));
+  GetWindowThreadProcessID(wnd, dwProcessId);
   phandle := OpenProcess(PROCESS_VM_READ, False, dwProcessId);
   if phandle = 0 then exit;
   P := Pointer(SendMessage(wnd, uMsg, wParam, lParam));

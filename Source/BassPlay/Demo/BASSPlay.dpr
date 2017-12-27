@@ -12,7 +12,13 @@ uses
   PlayListConfig in 'PlayListConfig.pas' {PlayListConfigForm},
   InputURL in 'InputURL.pas' {URLInputForm},
   StatusView in 'StatusView.pas' {StatusViewForm},
-  About in 'About.pas' {AboutForm};
+  About in 'About.pas' {AboutForm},
+  AARotate_Fast in 'MiscComp\AARotate_Fast.pas',
+  DnDListBox in 'MiscComp\DnDListBox.pas',
+  EZLines in 'MiscComp\EZLines.pas',
+  KNOB in 'MiscComp\KNOB.PAS',
+  M7SegDis in 'MiscComp\M7SegDis.pas',
+  slider in 'MiscComp\slider.pas';
 
 {$R *.res}
 

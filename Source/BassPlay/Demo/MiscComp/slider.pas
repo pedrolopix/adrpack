@@ -284,6 +284,9 @@ var
   hdcMem, hdcMem2, hdcBack, hdcObject, hdcTemp, hdcTemp2, hdcSave, hdcSave2: HDC;
   ptSize, ptRealSize, ptBitSize, ptOrigin: TPoint;
 begin
+  hdcMem2:= 0;
+  bmMemOld2:= 0;
+  bmAndMem2:=0;
   hdcTemp := CreateCompatibleDC(DC);
   SelectObject(hdcTemp, Bitmap);      { Select the bitmap    }
   hdcTemp2 := CreateCompatibleDC(DC);

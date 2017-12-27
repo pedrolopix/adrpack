@@ -4307,7 +4307,7 @@ LazarusResources.Add('TUniDacAboutForm','FORMDATA',[
   +'olor'#7#6'clNavy'#11'Font.Height'#2#239#9'Font.Name'#6#7'Verdana'#10'Font.P'
   +'itch'#7#10'fpVariable'#10'Font.Style'#11#6'fsBold'#8'fsItalic'#0#11'ParentC'
   +'olor'#8#0#0#6'TLabel'#6'Label3'#4'Left'#3#146#0#6'Height'#2#14#3'Top'#2'l'#5
-  +'Width'#3#152#0#7'Caption'#6#28'Copyright '#169' 1997-2016 Devart'#11'Parent'
+  +'Width'#3#152#0#7'Caption'#6#28'Copyright '#169' 1997-2017 Devart'#11'Parent'
   +'Color'#8#0#0#6'TLabel'#6'Label5'#4'Left'#3#146#0#6'Height'#2#14#3'Top'#3#132
   +#0#5'Width'#2#27#7'Caption'#6#4'Web:'#11'ParentColor'#8#0#0#6'TLabel'#6'Labe'
   +'l6'#4'Left'#3#146#0#6'Height'#2#14#3'Top'#3#156#0#5'Width'#2'!'#7'Caption'#6

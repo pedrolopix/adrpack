@@ -16,8 +16,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object lbl_Copyright: TLabel
     Left = 10
     Top = 79
-    Width = 244
-    Height = 13
+    Width = 256
+    Height = 14
     Caption = 'Copyright (C) 2008 Bitvad'#225'sz Kft. All rights reserved.'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack
@@ -29,7 +29,7 @@ object frm_AboutBox: Tfrm_AboutBox
   object Lbl_Delphi: TLabel
     Left = 10
     Top = 58
-    Width = 156
+    Width = 144
     Height = 16
     Caption = 'Compiled in Delphi 5.0'
     Font.Charset = ANSI_CHARSET
@@ -57,8 +57,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label1: TLabel
     Left = 10
     Top = 99
-    Width = 214
-    Height = 13
+    Width = 221
+    Height = 14
     Caption = 'This component was created by Lajos Farkas'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack
@@ -70,8 +70,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label4: TLabel
     Left = 10
     Top = 118
-    Width = 39
-    Height = 13
+    Width = 36
+    Height = 14
     Caption = 'E-mail:'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack
@@ -83,8 +83,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label5: TLabel
     Left = 88
     Top = 156
-    Width = 156
-    Height = 20
+    Width = 134
+    Height = 19
     Caption = 'D I S C L A I M E R'
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clRed
@@ -108,8 +108,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label3: TLabel
     Left = 10
     Top = 137
-    Width = 51
-    Height = 13
+    Width = 48
+    Height = 14
     Caption = 'Website:'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack
@@ -121,8 +121,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label2: TLabel
     Left = 66
     Top = 118
-    Width = 141
-    Height = 13
+    Width = 145
+    Height = 14
     Caption = 'support@maxcomponents.net'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack
@@ -134,8 +134,8 @@ object frm_AboutBox: Tfrm_AboutBox
   object Label7: TLabel
     Left = 66
     Top = 137
-    Width = 122
-    Height = 13
+    Width = 129
+    Height = 14
     Caption = 'www.maxcomponents.net'
     Font.Charset = ANSI_CHARSET
     Font.Color = clBlack

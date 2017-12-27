@@ -1,5 +1,5 @@
 Universal Data Access Components
-Copyright 2008-2016, Devart. All Rights Reserved
+Copyright 2008-2017, Devart. All Rights Reserved
 --------------------------------------------------
 
 Demonstrates how to work with DLLs in UniDAC-based applications. This demo

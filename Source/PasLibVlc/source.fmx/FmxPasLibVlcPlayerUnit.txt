@@ -1,0 +1,5 @@
+﻿2016.11.28 Update Equalizer function declarations
+
+           reported by "Woldemar Unknown" <djvk@mail.ru>
+
+2016.10.18 Initial release

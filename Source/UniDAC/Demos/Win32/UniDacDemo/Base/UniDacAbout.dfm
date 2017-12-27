@@ -2974,7 +2974,7 @@ object UniDacAboutForm: TUniDacAboutForm
     Top = 108
     Width = 156
     Height = 13
-    Caption = 'Copyright '#169' 1997-2016 Devart'
+    Caption = 'Copyright '#169' 1997-2017 Devart'
   end
   object Label5: TLabel
     Left = 146

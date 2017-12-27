@@ -1,5 +1,5 @@
 Universal Data Access Components
-Copyright 2008-2016, Devart. All Rights Reserved
+Copyright 2008-2017, Devart. All Rights Reserved
 --------------------------------------------------
 
 Uses UniDataAdapter to create a simple ASP .NET application. This

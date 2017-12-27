@@ -4,7 +4,7 @@
 <meta name="description" content="Universal Data Access Components History. View product improvements and new features made in each new build and release version." />
 <meta name="keywords" content="universal data access components history" />
 <meta name="author" content="Devart" />
-<meta name="copyright" content="&copy; 2016 Devart" />
+<meta name="copyright" content="&copy; 2017 Devart" />
 <style type="text/css">
 body
 {
@@ -127,7 +127,7 @@ margin-top: 10px;
 <table class="projectnametable" cellspacing="0">
 <tr>
 <td>
-<h1>Universal Data Access Components</h1>
+<h1>Universal Data Access Components - www.Downloadly.ir</h1>
 <h2>History</h2>
 </td>
 <td align="right">
@@ -141,12 +141,122 @@ margin-top: 10px;
 <!-- end header -->
 <!-- begin content -->
 
+<br><p><b>7.0.1 05-Apr-17</b></p>
+<ul>
+  <li>RAD Studio 10.2 Tokyo is supported
+  <li>Linux in RAD Studio 10.2 Tokyo is supported
+  <li>Lazarus 1.6.4 and Free Pascal 3.0.2 is supported
+  <li>Bug with AV failure in TUniProvider in multi-threading application is fixed
+  <li>Bug when working with the TBytes and TVarBytes fields in TVirtualTable is fixed
+  <li>Bug with detecting parameters by name in ExecSQLEx is fixed
+  <li>Bug with reading Memo as WideMemo is fixed
+  <li>Bug with field name quoting in a filter expression is fixed
+  <li>Bug with handling parameter values of BLOB type in batch operations is fixed
+  <li>Bug with memory leak in TVirtualDataSet is fixed
+  <li>Bug with processing LEFT JOIN on text fields in TVirtualQuery is fixed
+  <li>Bug with updating records with text primary key in TVirtualQuery is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Oracle Encryption in the Direct mode is supported
+  <li>Oracle Data Integrity in the Direct mode is supported
+  <li>Oracle Cloud (DBaaS) in the Direct mode is supported
+  <li>Oracle 12c authentication in the Direct mode is supported
+  <li>SECUREFILE in the Direct mode is supported
+  <li>Prefetch LOBs for Oracle 11 and higher is supported
+  <li>EDITIONABLE and NONEDITIONABLE clause is supported
+  <li>The PrefetchLobSize option is added 
+  <li>Field size detecting for servers with multi-byte charset when UseUnicode=False is improved
+  <li>Now NUMBER data type without fixed scale has precision=39 and scale=39 instead of 38
+  <li>Bug with special symbols in password in the Direct mode is fixed
+  <li>Bug with write BLOB to SECUREFILE for Oracle XE in the Direct mode is fixed
+  <li>Bug with single quote inside double quotes in SQL is fixed
+  <li>Bug with resizing DML parameters array is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with setting IsolationLevel on connection establishing in the Direct mode is fixed
+  <li>Bug with detection of field aliases for query with the JOIN statement is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Possibility to manage batch operations using a transaction is added
+  <li>Possibility to obtain active transaction number using DBMonitor is added
+  <li>Bug with handling the "Database shutdown" error is fixed
+  <li>Bug with handling parameters of the Currency type is fixed
+  <li>Bug with AV when the number of values of a batch parameter is too large is fixed
+  <li>Bug with using batch parameters of Bytes type is fixed
+  <li>Bug with setting parameters of a custom transaction in Lazarus is fixed
+  <li>Bug with reading BLOBs when the CacheBlobs property is set to False is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with the RefreshRecord method is fixed
+  <li>Bug with escaping BLOB data when protocol version 2 is used is fixed
+  <li>Bug with executing a stored procedure via the Query component with FetchAll = False is fixed
+  <li>Bug with executing a batch operation after changing SQL is fixed
+  <li>Bug with international characters in error messages is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Now the Direct mode is based on the SQLite engine version 3.17.0
+  <li>Bug with VACUUM command in Direct Mode is fixed
+  <li>Bug with query parameters binding is fixed
+</ul>
+<h5>NexusDB data provider</h5>
+<ul>
+  <li>Support for using ConnectionString is added
+  <li>Support for using the TfmtBCD fields is added
+  <li>Support for the SmartFetch mode is improved
+  <li>Bug with using DATE, TIME, and TIMESTAMP literals is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>New MongoDB provider is added
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Direct mode is supported
+</ul>
+
+<br><p><b>6.4.16 21-Nov-16</b></p>
+<ul>
+  <li>Bug with adding Calculated fields after calling Prepare is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with XML when UnicodeEnvironment=True is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with WITH clause in TUniScript is fixed
+  <li>Bug with inserting identity fields through TUniLoader in the Direct mode is fixed
+  <li>Bug with updating a field containing a space in an alias in the Direct mode is fixed
+  <li>Bug with setting FilterSQL to SQL query in Disconnected mode is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with executing batch updates and deletes on old versions of MySQL is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with stored procedure parameters is fixed
+  <li>Bug with setting query parameters as a string is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with stored procedure parameters is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with using field names with spaces in the Master-Detail relationship is fixed
+</ul>
 
 <br><p><b>6.4.15 01-Nov-16</b></p>
 <ul>
   <li>Bug with raising 'Argument out of range' error on TCRDBGrid creating in RAD Studio Berlin with Update 1 is fixed
   <li>Bug with QueryRecCount when ORDER clause contains CASE..END is fixed
-  <li>Bug with processing parameters on setting of an SQL query is fixed
+  <li>Bug with processing parameters on setting of a SQL query is fixed
 </ul>
 <h5>Oracle data provider</h5>
 <ul>
@@ -1379,7 +1489,7 @@ margin-top: 10px;
 </ul>
 <h5>Oracle data provider</h5>
 <ul>
-  <li>Bug with memory leak in Master-Detail datasets that contain OraLob fileds is fixed
+  <li>Bug with memory leak in Master-Detail datasets that contain OraLob fields is fixed
 </ul>
 </ul>
 <h5>SQLServer data provider</h5>
@@ -1656,7 +1766,7 @@ margin-top: 10px;
 </ul>
 <h5>Oracle data provider</h5>
 <ul>
-  <li>Bug with filling fileds with Unicode names from Sequences in the Direct mode is fixed
+  <li>Bug with filling fields with Unicode names from Sequences in the Direct mode is fixed
 </ul>
 <h5>SQL Server data provider</h5>
 <ul>
@@ -2310,7 +2420,7 @@ margin-top: 10px;
 <br />
 <hr />
 <p>
-&copy; 1997-2016 Devart. All rights reserved.</p>
+&copy; 1997-2017 Devart. All rights reserved.</p>
 </div>
 </body>
 </html>
