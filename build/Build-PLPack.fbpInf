@@ -1,6 +1,6 @@
 <project ServerProjectName="">
   <watches/>
-  <collapsedNodes>{2D8276F9-4E92-4457-A269-D4A97C90FE33}</collapsedNodes>
+  <collapsedNodes>{2D8276F9-4E92-4457-A269-D4A97C90FE33},{A45EFEF1-E29A-4879-82AD-112EE45A4DDB},{C0DACC29-788F-4D26-9DD5-B7502BBEBDF4}</collapsedNodes>
   <actions/>
   <propertysets/>
   <variables>
@@ -16,22 +16,10 @@
     <Notes>
       <![CDATA[]]>
     </Notes>
-    <LastBuildRun>00:00:02</LastBuildRun>
-    <LastBuildStart>25/10/2017 12:04:06</LastBuildStart>
-    <LastBuildState>False</LastBuildState>
+    <LastBuildRun>00:00:06</LastBuildRun>
+    <LastBuildStart>28/12/2017 03:27:33</LastBuildStart>
+    <LastBuildState>True</LastBuildState>
     <builds>
-      <build>
-        <id>{D44ED870-CAAA-4AAE-B2C6-798C3E17CFEE}</id>
-        <start>28/03/2017 17:35:17</start>
-        <run>00:00:03</run>
-        <result>False</result>
-      </build>
-      <build>
-        <id>{81FFA9FF-E0BF-4153-8E49-DCB9E7843EA9}</id>
-        <start>28/03/2017 17:59:43</start>
-        <run>00:00:08</run>
-        <result>False</result>
-      </build>
       <build>
         <id>{BD67D181-8798-4651-8D1F-9343881BF9CB}</id>
         <start>25/04/2017 15:45:46</start>
@@ -79,6 +67,18 @@
         <start>25/10/2017 12:04:06</start>
         <run>00:00:02</run>
         <result>False</result>
+      </build>
+      <build>
+        <id>{5C42DF62-3B9B-47B1-B26C-6BF2F03D18F4}</id>
+        <start>28/12/2017 03:26:24</start>
+        <run>00:00:05</run>
+        <result>True</result>
+      </build>
+      <build>
+        <id>{3742EC41-07A8-421D-A2C8-62A103CA97D9}</id>
+        <start>28/12/2017 03:27:33</start>
+        <run>00:00:06</run>
+        <result>True</result>
       </build>
     </builds>
   </properties>

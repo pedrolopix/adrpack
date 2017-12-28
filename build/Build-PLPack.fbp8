@@ -54,8 +54,7 @@ begin
             caption = DVersion
             defaultvalue = %DVersion%
             inuse = true
-            list = "23" +
-                   "25" +
+            list = "25" +
                    ""
             name = DVersion
             paramtype = ptList
@@ -110,6 +109,7 @@ begin
         action.case
         begin
           casevalue = 23
+          enabled = false
           expandactionlogtitle = false
           id = {D0A3EE25-91DA-4FFB-B87E-A8C847C443AD}
           useregex = false
@@ -192,6 +192,7 @@ begin
         action.group
         begin
           description = Unidac
+          enabled = false
           id = {A45EFEF1-E29A-4879-82AD-112EE45A4DDB}
           variable
           begin
