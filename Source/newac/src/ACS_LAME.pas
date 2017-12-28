@@ -171,7 +171,7 @@ type
     abr := BitrateToInt(FAverageBitrate);
 
     FillChar(Config, SizeOf(Config), 0);
-
+    ql :=0;
       if FEnableVBR then
         case FVBRQuality of
           mp3ql0: ql:=0;
@@ -186,11 +186,13 @@ type
           mp3ql9: ql:=9;
         end;
 
-
-    Config.dwConfig := 256;
+    Config.dwConfig := BE_CONFIG_LAME;
     Config.dwStructVersion := 1;
-    Config.dwStructSize := 331;
-    Config.dwReSampleRate := 0;
+   
+    
+    Config.dwStructSize := SizeOf(Config); //331;
+    Config.dwReSampleRate := 44100;
+    Config.dwMpegVersion:= 1;
     Config.dwSampleRate1 := FInput.SampleRate;
     if FInput.Channels = 1 then
       Config.nMode := BE_MP3_MODE_MONO
@@ -198,6 +200,7 @@ type
       Config.nMode := Byte(FMode);
     if Config.nMode =  2 then
        Config.nMode := Byte(mmStereo);
+
     Config.bCRC1 := FCRC;
     Config.bPrivate1 := False;
     Config.dwBitrate := br;
@@ -209,11 +212,15 @@ type
     Config.dwVbrAbr_bps := abr;
     config.bNoRes := not FEnableBitReservoir;
     config.bStrictIso := FStrictISO;
-    if abr <> 0 then
-      Config.nVbrMethod := 4
-    else
-      Config.nVbrMethod := 2;
+
+      if abr <> 0 then
+        Config.nVbrMethod := 4
+      else
+        Config.nVbrMethod := 2;
+
     Config.bWriteVBRHeader := FEnableVBR;
+
+
 
     res := beInitStream(@Config, Samples, mp3buf_size, _Stream);
 

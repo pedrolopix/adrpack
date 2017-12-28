@@ -1,9 +1,9 @@
 [Stats]
-EditorSecs=632
-DesignerSecs=41
+EditorSecs=1043
+DesignerSecs=5
 InspectorSecs=1
-CompileSecs=1340564
-OtherSecs=76
+CompileSecs=3438727
+OtherSecs=88
 StartTime=27/10/2017 14:01:32
 RealKeys=0
 EffectiveKeys=0

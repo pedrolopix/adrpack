@@ -14,6 +14,12 @@ const
   BE_MP3_MODE_DUALCHANNEL	= 2;
   BE_MP3_MODE_MONO = 3;
 
+
+// encoding formats
+  BE_CONFIG_MP3	 = 0;
+  BE_CONFIG_LAME = 256;
+
+
 type
 
   BOOL = LongBool;
@@ -21,7 +27,8 @@ type
   BE_CONFIG = packed record
       dwConfig : LongWord;       // 0
       case Integer of
-       0: (dwSampleRate : LongWord;		// 48000, 44100 and 32000 allowed
+       0: (
+        dwSampleRate : LongWord;		// 48000, 44100 and 32000 allowed
   			byMode : BYTE;			// BE_MP3_MODE_STEREO, BE_MP3_MODE_DUALCHANNEL, BE_MP3_MODE_MONO
 	  		wBitrate : WORD;		// 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256 and 320 allowed
 		  	bPrivate : BOOL;

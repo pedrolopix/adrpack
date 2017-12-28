@@ -310,8 +310,8 @@ object Form1: TForm1
     EchoRecording = False
     FramesInBuffer = 12000
     PollingInterval = 80
-    Left = 16
-    Top = 208
+    Left = 24
+    Top = 176
   end
   object FLACOut1: TFLACOut
     Input = GainProcessor1
@@ -329,8 +329,8 @@ object Form1: TForm1
     QLPCoeffPrecisionSearch = False
     Tags.Track = '0'
     Verify = False
-    Left = 240
-    Top = 176
+    Left = 272
+    Top = 120
   end
   object GainProcessor1: TGainProcessor
     Input = FastGainIndicator1
@@ -355,10 +355,10 @@ object Form1: TForm1
     StrictISO = False
     VBRQuality = mp3ql0
     EnableVBR = False
-    AverageBitrate = mbrAuto
-    MaximumBitrate = mbrAuto
-    Left = 80
-    Top = 208
+    AverageBitrate = mbr128
+    MaximumBitrate = mbr128
+    Left = 88
+    Top = 168
   end
   object WaveOut1: TWaveOut
     Input = GainProcessor1
