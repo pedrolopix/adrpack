@@ -1,15 +1,21 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
-        <ProjectGuid>{61546BB0-C579-404B-A2AA-D18AA5667E73}</ProjectGuid>
+        <ProjectGuid>{DFAD62AA-2E09-422A-AD11-0D9D97F58D87}</ProjectGuid>
     </PropertyGroup>
     <ItemGroup>
         <Projects Include="Demo\mixer\bassMixer.dproj">
             <Dependencies/>
         </Projects>
-        <Projects Include="Source\dclPLBassD21.dproj">
+        <Projects Include="Source\PLBassD6.dproj">
             <Dependencies/>
         </Projects>
-        <Projects Include="Source\PLBassD21.dproj">
+        <Projects Include="Source\dclPLBassD6.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="..\PLAnimation\demo\Project1.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="..\PLMixer\demo\PLMixerDemo.dproj">
             <Dependencies/>
         </Projects>
     </ItemGroup>
@@ -29,32 +35,50 @@
     <Target Name="bassMixer:Make">
         <MSBuild Projects="Demo\mixer\bassMixer.dproj" Targets="Make"/>
     </Target>
-    <Target Name="dclPLBassD21">
-        <MSBuild Projects="Source\dclPLBassD21.dproj"/>
+    <Target Name="PLBassD6">
+        <MSBuild Projects="Source\PLBassD6.dproj"/>
     </Target>
-    <Target Name="dclPLBassD21:Clean">
-        <MSBuild Projects="Source\dclPLBassD21.dproj" Targets="Clean"/>
+    <Target Name="PLBassD6:Clean">
+        <MSBuild Projects="Source\PLBassD6.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="dclPLBassD21:Make">
-        <MSBuild Projects="Source\dclPLBassD21.dproj" Targets="Make"/>
+    <Target Name="PLBassD6:Make">
+        <MSBuild Projects="Source\PLBassD6.dproj" Targets="Make"/>
     </Target>
-    <Target Name="PLBassD21">
-        <MSBuild Projects="Source\PLBassD21.dproj"/>
+    <Target Name="dclPLBassD6">
+        <MSBuild Projects="Source\dclPLBassD6.dproj"/>
     </Target>
-    <Target Name="PLBassD21:Clean">
-        <MSBuild Projects="Source\PLBassD21.dproj" Targets="Clean"/>
+    <Target Name="dclPLBassD6:Clean">
+        <MSBuild Projects="Source\dclPLBassD6.dproj" Targets="Clean"/>
     </Target>
-    <Target Name="PLBassD21:Make">
-        <MSBuild Projects="Source\PLBassD21.dproj" Targets="Make"/>
+    <Target Name="dclPLBassD6:Make">
+        <MSBuild Projects="Source\dclPLBassD6.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Project1">
+        <MSBuild Projects="..\PLAnimation\demo\Project1.dproj"/>
+    </Target>
+    <Target Name="Project1:Clean">
+        <MSBuild Projects="..\PLAnimation\demo\Project1.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="Project1:Make">
+        <MSBuild Projects="..\PLAnimation\demo\Project1.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="PLMixerDemo">
+        <MSBuild Projects="..\PLMixer\demo\PLMixerDemo.dproj"/>
+    </Target>
+    <Target Name="PLMixerDemo:Clean">
+        <MSBuild Projects="..\PLMixer\demo\PLMixerDemo.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="PLMixerDemo:Make">
+        <MSBuild Projects="..\PLMixer\demo\PLMixerDemo.dproj" Targets="Make"/>
     </Target>
     <Target Name="Build">
-        <CallTarget Targets="bassMixer;dclPLBassD21;PLBassD21"/>
+        <CallTarget Targets="bassMixer;PLBassD6;dclPLBassD6;Project1;PLMixerDemo"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="bassMixer:Clean;dclPLBassD21:Clean;PLBassD21:Clean"/>
+        <CallTarget Targets="bassMixer:Clean;PLBassD6:Clean;dclPLBassD6:Clean;Project1:Clean;PLMixerDemo:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="bassMixer:Make;dclPLBassD21:Make;PLBassD21:Make"/>
+        <CallTarget Targets="bassMixer:Make;PLBassD6:Make;dclPLBassD6:Make;Project1:Make;PLMixerDemo:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>

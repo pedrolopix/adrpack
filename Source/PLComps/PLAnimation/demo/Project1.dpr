@@ -5,7 +5,7 @@ uses
   Unit1 in 'Unit1.pas' {Form1},
   plAnimationMath in '..\source\plAnimationMath.pas';
 
-{$R *.res}
+{.$R *.res}
 
 begin
   Application.Initialize;

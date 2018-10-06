@@ -30,7 +30,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, MMMixer, MMObj, MMDesign, MPlayer, StdCtrls, MMSpin, ExtCtrls,
   MMPanel, MMMeter, MMSlider, MMMixCtl, MMDIBCv, MMLevel, Buttons, MMDevice,
-  MMHook, MMCCon, MMUtils, Animation;
+  MMHook, MMCCon, MMUtils, plAnimationMath;
 
 type
   TForm1 = class(TForm)
@@ -116,7 +116,7 @@ begin
   FTrackBar:= FAnimate.AnimateFloat(1, 100, 1, 3);
   FTrackBar.Loop:= false;
   FTrackBar.AutoReverse:= false;
-  FTrackBar.OnFloat := OnTrackBar;
+  FTrackBar.OnProcess := OnTrackBar;
   //FTrackBar.start;
 end;
 
@@ -125,7 +125,7 @@ begin
   if FFadein=nil then
   begin
     FFadein:= FAnimate.AnimateFloat(LineVolCtl.ControlInfo.Steps, LineVolCtl.ControlInfo.MaxValue);
-    FFadein.OnFloat := OnFadeIn;
+    FFadein.OnProcess := OnFadeIn;
   end;
 end;
 

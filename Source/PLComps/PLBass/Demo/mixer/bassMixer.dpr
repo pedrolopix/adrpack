@@ -1,11 +1,6 @@
 program bassMixer;
 
 uses
-  madExcept,
-  madLinkDisAsm,
-  madListHardware,
-  madListProcesses,
-  madListModules,
   Forms,
   Unit1 in 'Unit1.pas' {Form1},
   BASS in '..\..\Source\bass.pas',

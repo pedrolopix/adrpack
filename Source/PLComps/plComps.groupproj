@@ -1,0 +1,60 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{A10C5C20-21DB-4A28-9FE5-770591D368EC}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="PLMixer\source\PLMixer.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="PLMixer\Example\AMExample.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="PLMixer\demo\PLMixerDemo.dproj">
+            <Dependencies/>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="PLMixer">
+        <MSBuild Projects="PLMixer\source\PLMixer.dproj"/>
+    </Target>
+    <Target Name="PLMixer:Clean">
+        <MSBuild Projects="PLMixer\source\PLMixer.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="PLMixer:Make">
+        <MSBuild Projects="PLMixer\source\PLMixer.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="AMExample">
+        <MSBuild Projects="PLMixer\Example\AMExample.dproj"/>
+    </Target>
+    <Target Name="AMExample:Clean">
+        <MSBuild Projects="PLMixer\Example\AMExample.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="AMExample:Make">
+        <MSBuild Projects="PLMixer\Example\AMExample.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="PLMixerDemo">
+        <MSBuild Projects="PLMixer\demo\PLMixerDemo.dproj"/>
+    </Target>
+    <Target Name="PLMixerDemo:Clean">
+        <MSBuild Projects="PLMixer\demo\PLMixerDemo.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="PLMixerDemo:Make">
+        <MSBuild Projects="PLMixer\demo\PLMixerDemo.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="PLMixer;AMExample;PLMixerDemo"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="PLMixer:Clean;AMExample:Clean;PLMixerDemo:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="PLMixer:Make;AMExample:Make;PLMixerDemo:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

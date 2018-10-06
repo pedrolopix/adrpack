@@ -12,18 +12,18 @@ type
     PLBass1: TPLBass;
     PLBassStream1: TPLBassStream;
     DevicesOut: TListBox;
-    Button1: TButton;
+    byInit: TButton;
     DevicesIn: TListBox;
     LinesIn: TListBox;
     PLBassMixerRecord1: TPLBassMixerRecord;
     TrackBar1: TTrackBar;
     Label1: TLabel;
-    Button2: TButton;
-    procedure Button1Click(Sender: TObject);
+    btPlay: TButton;
+    procedure byInitClick(Sender: TObject);
     procedure DevicesInClick(Sender: TObject);
     procedure TrackBar1Change(Sender: TObject);
     procedure LinesInClick(Sender: TObject);
-    procedure Button2Click(Sender: TObject);
+    procedure btPlayClick(Sender: TObject);
   private
     { Private declarations }
   public
@@ -37,15 +37,15 @@ implementation
 
 {$R *.dfm}
 
-procedure TForm1.Button1Click(Sender: TObject);
+procedure TForm1.byInitClick(Sender: TObject);
 begin
   PLBass1.GetDevicesIn(DevicesIn.Items);
   PLBass1.GetDevicesOut(DevicesOut.Items);
 end;
 
-procedure TForm1.Button2Click(Sender: TObject);
+procedure TForm1.btPlayClick(Sender: TObject);
 begin
-   PLBassMixerRecord1.FadeTo(500, 3);
+  PLBassMixerRecord1.FadeTo(500, 1);
 end;
 
 procedure TForm1.DevicesInClick(Sender: TObject);

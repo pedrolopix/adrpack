@@ -28,14 +28,14 @@ object Form1: TForm1
     ItemHeight = 13
     TabOrder = 0
   end
-  object Button1: TButton
+  object byInit: TButton
     Left = 208
     Top = 16
     Width = 75
     Height = 25
-    Caption = 'Button1'
+    Caption = 'byInit'
     TabOrder = 1
-    OnClick = Button1Click
+    OnClick = byInitClick
   end
   object DevicesIn: TListBox
     Left = 224
@@ -48,7 +48,7 @@ object Form1: TForm1
   end
   object LinesIn: TListBox
     Left = 224
-    Top = 240
+    Top = 239
     Width = 201
     Height = 121
     ItemHeight = 13
@@ -71,17 +71,17 @@ object Form1: TForm1
     TickStyle = tsNone
     OnChange = TrackBar1Change
   end
-  object Button2: TButton
+  object btPlay: TButton
     Left = 488
     Top = 256
     Width = 75
     Height = 25
-    Caption = 'Button2'
+    Caption = 'btPlay'
     TabOrder = 5
-    OnClick = Button2Click
+    OnClick = btPlayClick
   end
   object PLBass1: TPLBass
-    Left = 44
+    Left = 36
     Top = 12
   end
   object PLBassStream1: TPLBassStream
@@ -99,6 +99,7 @@ object Form1: TForm1
     Device = 2
     Line = 1
     Volume = 100
+    MaxVolume = 1000
     Left = 104
     Top = 64
   end

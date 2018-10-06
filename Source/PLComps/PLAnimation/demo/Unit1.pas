@@ -56,7 +56,7 @@ begin
 
   FAniProgress:= FAnimation.AnimateFloat();
   FAniProgress.Duration := 3;
-  FAniProgress.Interpolation := Exponential;
+  FAniProgress.Interpolation := Linear;
   FAniProgress.OnProcess := OnAniProgress;
   OnAniProgress(self, 50);
 

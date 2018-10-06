@@ -3,7 +3,7 @@ Version=6.0
 [Compiler]
 A=8
 B=0
-C=1
+C=0
 D=1
 E=0
 F=0
@@ -21,17 +21,17 @@ Q=0
 R=0
 S=0
 T=0
-U=0
+U=1
 V=1
-W=0
+W=1
 X=1
 Y=1
 Z=1
-ShowHints=1
-ShowWarnings=1
+ShowHints=0
+ShowWarnings=0
 UnitAliases=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [Linker]
-MapFile=0
+MapFile=3
 OutputObjs=0
 ConsoleApp=1
 DebugInfo=0
@@ -41,14 +41,14 @@ MaxStackSize=1048576
 ImageBase=4194304
 ExeDescription=
 [Directories]
-OutputDir=C:\Develop\temp
-UnitOutputDir=C:\Develop\temp
-PackageDLLOutputDir=C:\Develop\temp
-PackageDCPOutputDir=C:\Develop\temp
-SearchPath=C:\Develop\PacksPL\LibD6;C:\Develop\PacksPL\Source\vcpub\common
-Packages=vcl;rtl;dbrtl;adortl;vcldb;vclx;bdertl;vcldbx;ibxpress;dsnap;cds;bdecds;qrpt;teeui;teedb;tee;dss;teeqr;visualclx;visualdbclx;dsnapcrba;dsnapcon;VclSmp;vclshlctrls;vclie;xmlrtl;inet;inetdbbde;inetdbxpress;inetdb;nmfast;webdsnap;websnap;soaprtl;dbexpress;dbxcds;indy;dclOffice2k;fc3000v6;mmtools_d6;RemObjects_RODX_D6;ps200r60;dclPL_LIB60;PL_LIB60;PLBassD6;RemObjects_Indy_D6;CPortLib6;cgpack60;cxEditorsVCLD6;cxLibraryVCLD6;dxThemeD6;cxDataD6;cxExtEditorsVCLD6;cxGridUtilsVCLD6;cxGridVCLD6;cxPageControlVCLD6;cxSpreadSheetVCLD6;cxWebD6;cxWebTeeChartD6;dxBarD6;dxcomnd6;dxBarDBNavD6;dxBarExtDBItemsD6;dxBarExtItemsD6;dxdborD6;dxdbtrD6;dxDockingD6;dxEdtrD6;dxELibD6;dxExELD6;dxForumLibD6;dxGrEdD6;dxLayoutControlD6;dxmdsd6;dxNavBarD6;dxorgcD6;dxPageControlD6;dxPSCoreD6;dxsbD6;dxtrmdD6;ECQDBCD6;EQTLD6;EQDBTLD6;EQGridD6;LIB_CGD6;S403_r60;S403br60;O406_r60;A406_R60;K102_R60;TB97_d6;ip3000v6;mxOneInstance_D6;mxProtector_d6
+OutputDir=C:\develop\pl\ADR\adr4\bin
+UnitOutputDir=C:\develop\pl\ADR\adr4\temp\d6\startup
+PackageDLLOutputDir=
+PackageDCPOutputDir=
+SearchPath=C:\develop\pl\ADR\adr4\source\shared;C:\develop\pl\ADR\adr4\source\shared\db5;C:\develop\pl\adrpack\LibD6;C:\Program Files (x86)\Borland\Delphi6\Lib
+Packages=VCLX30;VCL30;VCLDB30;VCLDBX30;VCLSMP30;PLPack;DCCTRLS;QRPT30
 Conditionals=
-DebugSourceDirs=C:\Develop\temp
+DebugSourceDirs=C:\develop\pl\ADR\adr4\temp\d6\startup
 UsePackages=0
 [Parameters]
 RunParams=
@@ -59,49 +59,52 @@ DebugCWD=
 [Language]
 ActiveLang=
 ProjectLang=
-RootDir=C:\Program Files (x86)\Borland\Delphi6\Bin\
+RootDir=C:\develop\pl\ADR\adr4\source\Startup\
 [Version Info]
 IncludeVerInfo=1
 AutoIncBuild=0
-MajorVer=1
+MajorVer=5
 MinorVer=0
 Release=0
-Build=0
+Build=12
 Debug=0
 PreRelease=0
 Special=0
 Private=0
 DLL=0
-Locale=1033
+Locale=3081
 CodePage=1252
 [Version Info Keys]
 CompanyName=
 FileDescription=
-FileVersion=1.0.0.0
+FileVersion=5.0.0.12
 InternalName=
 LegalCopyright=
 LegalTrademarks=
 OriginalFilename=
 ProductName=
-ProductVersion=1.0.0.0
+ProductVersion=5.0.0.12
+[Excluded Packages]
+C:\develop\pl\adrpack\LibD6\cgpack60.bpl=CGPACK - CentralGest Package runtime
+C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+c:\program files (x86)\borland\delphi6\Bin\dclclxdb60.bpl=Borland CLX Database Components
+C:\Program Files (x86)\Borland\Delphi6\Bin\dclclxstd60.bpl=Borland CLX Standard Components
+C:\develop\pl\adrpack\LibD6\madBasic_.bpl=madBasic 1.2.6  -  www.madshi.net
 [HistoryLists\hlDebugSourcePath]
 Count=1
-Item0=C:\Develop\temp
+Item0=C:\develop\pl\ADR\adr4\temp\d6\startup
+[HistoryLists\hlConditionals]
+Count=1
+Item0=madExcept
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
 Count=1
-Item0=C:\Develop\PacksPL\LibD6;C:\Develop\PacksPL\Source\vcpub\common
+Item0=C:\develop\pl\ADR\adr4\source\shared;C:\develop\pl\ADR\adr4\source\shared\db5;C:\develop\pl\adrpack\LibD6;C:\Program Files (x86)\Borland\Delphi6\Lib
 [HistoryLists\hlUnitOutputDirectory]
 Count=1
-Item0=C:\Develop\temp
+Item0=C:\develop\pl\ADR\adr4\temp\d6\startup
 [HistoryLists\hlOutputDirectorry]
 Count=1
-Item0=C:\Develop\temp
-[HistoryLists\hlBPLOutput]
-Count=1
-Item0=C:\Develop\temp
-[HistoryLists\hlDCPOutput]
-Count=1
-Item0=C:\Develop\temp
+Item0=C:\develop\pl\ADR\adr4\bin

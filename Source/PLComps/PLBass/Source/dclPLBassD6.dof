@@ -45,7 +45,7 @@ OutputDir=..\bin\debug
 UnitOutputDir=C:\develop\pl\adrpack\LibD6
 PackageDLLOutputDir=C:\develop\pl\adrpack\LibD6
 PackageDCPOutputDir=C:\develop\pl\adrpack\LibD6
-SearchPath=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;C:\develop\pl\adrpack\LibD6;..\Gestao\Utils
+SearchPath=C:\develop\pl\adrpack\LibD6;..\Gestao\Utils
 Packages=VCLX30;VCL30;VCLDB30;VCLDBX30;VCLSMP30;PVCOMMON;BtvDirect;BtvDirect_ip;QRPT30;Vcl50;PL_LIB50;Vclx50;mmtools_d5;vcl;vclx;visualclx
 Conditionals=DEBUG
 DebugSourceDirs=C:\develop\pl\adrpack\LibD6
@@ -63,34 +63,38 @@ RootDir=C:\Develop\ADR\ADR45\Adr\
 [Version Info]
 IncludeVerInfo=1
 AutoIncBuild=1
-MajorVer=4
-MinorVer=5
-Release=15
-Build=83
+MajorVer=1
+MinorVer=0
+Release=6829
+Build=14263
 Debug=0
 PreRelease=0
 Special=0
 Private=0
 DLL=0
-Locale=3081
+Locale=1033
 CodePage=1252
 [Version Info Keys]
 CompanyName=
-FileDescription=
-FileVersion=4.5.15.83
+FileDescription=dclPLBassD6
+FileVersion=1.0.0.0
 InternalName=
 LegalCopyright=
 LegalTrademarks=
 OriginalFilename=
-ProductName=
-ProductVersion=4.5.15.82
+ProductName=dclPLBassD6
+ProductVersion=1.0.0.0
+ProgramID=com.embarcadero.dclPLBassD6
 [Excluded Packages]
 C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\develop\pl\adrpack\LibD6\cgpack60.bpl=CGPACK - CentralGest Package runtime
+C:\develop\pl\adrpack\LibD6\dclPLBassD6.bpl=lpspft - Audio bass
+c:\program files (x86)\borland\delphi6\Bin\dclclxdb60.bpl=Borland CLX Database Components
+C:\Program Files (x86)\Borland\Delphi6\Bin\dclclxstd60.bpl=Borland CLX Standard Components
+C:\develop\pl\adrpack\LibD6\madBasic_.bpl=madBasic 1.2.6  -  www.madshi.net
 [HistoryLists\hlDebugSourcePath]
-Count=3
+Count=1
 Item0=C:\develop\pl\adrpack\LibD6
-Item1=C:\Develop\PacksPL\LibD6
-Item2=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlConditionals]
 Count=1
 Item0=DEBUG
@@ -98,22 +102,15 @@ Item0=DEBUG
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
-Count=3
-Item0=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;C:\develop\pl\adrpack\LibD6;..\Gestao\Utils
-Item1=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;C:\develop\pl\adrpack\LibD6
-Item2=$(DELPHI)\Lib\Debug;$(DELPHI)\lib;E:\Develop\PacksPL\LibD6;..\Gestao\Utils
+Count=2
+Item0=C:\develop\pl\adrpack\LibD6
+Item1=C:\develop\pl\adrpack\LibD6;..\Gestao\Utils
 [HistoryLists\hlUnitOutputDirectory]
-Count=3
+Count=1
 Item0=C:\develop\pl\adrpack\LibD6
-Item1=C:\Develop\PacksPL\LibD6
-Item2=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlBPLOutput]
-Count=3
+Count=1
 Item0=C:\develop\pl\adrpack\LibD6
-Item1=C:\Develop\PacksPL\LibD6
-Item2=E:\Develop\PacksPL\LibD6
 [HistoryLists\hlDCPOutput]
-Count=3
+Count=1
 Item0=C:\develop\pl\adrpack\LibD6
-Item1=C:\Develop\PacksPL\LibD6
-Item2=E:\Develop\PacksPL\LibD6

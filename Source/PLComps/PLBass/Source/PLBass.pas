@@ -1159,7 +1159,7 @@ end;
 
 procedure TPLBassMixer.FadeTo(AVolume, Duration: Integer);
 begin
-
+  //
 end;
 
 procedure TPLBassMixer.LineChanged;
