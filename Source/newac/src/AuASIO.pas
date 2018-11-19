@@ -196,6 +196,7 @@ type
     procedure SetSampleRate(SR : LongWord);
   protected
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMS : LongWord; override;
     function GetTotalSamples : Int64; override;
     function GetBPS : LongWord; override;
     function GetCh : LongWord; override;
@@ -1675,5 +1676,16 @@ begin
   Resume;
 end;
 
+
+function TASIOAudioIn.GetTotalTimeMS: LongWord;
+var
+  BytesPerSec : Integer;
+begin
+  ASIOInit;
+  BytesPerSec := Self.InSampleRate*FSampleSize;
+  if FSamplesToRead < 0 then Result := 0
+  else
+  Result := Round((FSamplesToRead/BytesPerSec)*1000);
+end;
 
 end.

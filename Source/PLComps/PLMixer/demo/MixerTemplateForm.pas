@@ -42,12 +42,13 @@ end;
 
 procedure TFormMixerTemplate.Button1Click(Sender: TObject);
 begin
-  FLink.FadeIn(2,0);
+  FLink.SetVolume(0,0, false);
+  FLink.FadeIn(3,65535);
 end;
 
 procedure TFormMixerTemplate.Button2Click(Sender: TObject);
 begin
-  FLink.FadeOut(2,65535);
+  FLink.FadeOut(3,0);
 end;
 
 { TFormMixerTemplate }

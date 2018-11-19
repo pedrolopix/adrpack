@@ -372,6 +372,7 @@ type
     procedure GetDataInternal(var Buffer : Pointer; var Bytes : LongWord); override;
     function SeekInternal(var SampleNum : Int64) : Boolean; override;
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMS : LongWord; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -1346,5 +1347,10 @@ implementation
         Result := FFormats.Strings[FormatIndex];
   end;
 
+
+function TWMStreamedIn.GetTotalTimeMS: LongWord;
+begin
+    Result := reader.duration*1000;
+end;
 
 end.

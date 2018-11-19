@@ -530,7 +530,7 @@ begin
   FTimer.Interval := 1;
   FTimer.OnTimer := onTimer;
   FAniList:= TObjectList.Create(false);
-  FTimer.Enabled:= false;
+  FTimer.Enabled:= True;
 end;
 
 destructor TAnimation.Destroy;

@@ -117,6 +117,7 @@ type
     function GetCh : LongWord; virtual; abstract;
     function GetSR : LongWord; virtual; abstract;
     function GetTotalTime : LongWord; virtual;
+    function GetTotalTimeMs : LongWord; virtual;
     function GetTotalSamples : Int64; virtual;
     procedure InitInternal; virtual; abstract;
     procedure FlushInternal; virtual; abstract;
@@ -238,6 +239,11 @@ type
         TotalTime value may be valid only if the <Size> of the input is known.
     *)
     property TotalTime : LongWord read GetTotalTime;
+    (* Property: TotalTimeMs
+        A read only property which returns input playback time in mili-seconds.
+        TotalTime value may be valid only if the <Size> of the input is known.
+    *)
+    property TotalTimeMs : LongWord read GetTotalTimeMs;
    (* Property: Seekable
     This read only property indicates when the input is seekable. *)
     property Seekable : Boolean read FSeekable;
@@ -520,6 +526,7 @@ type
         call it directly. *)
     procedure CloseFile; virtual; abstract;
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMS : LongWord; override;
     procedure FlushInternal; override;
     procedure InitInternal; override;
   public
@@ -1679,6 +1686,11 @@ constructor TAuOutput.Create;
     Result := 0;  // Default result for the streams.
   end;
 
+  function TAuInput.GetTotalTimeMs;
+  begin
+    Result := GetTotalTime*1000;  // Default result for the streams.
+  end;
+
   function TAuFileIn.GetTotalTime;
   begin
     Result := 0;
@@ -1686,6 +1698,15 @@ constructor TAuOutput.Create;
     if (SampleRate = 0) or (Channels = 0) or (BitsPerSample = 0) then Exit;
     Result := Round(Size/(SampleRate*Channels*(BitsPerSample shr 3)));
   end;
+
+  function TAuFileIn.GetTotalTimeMS;
+  begin
+    Result := 0;
+    OpenFile;
+    if (SampleRate = 0) or (Channels = 0) or (BitsPerSample = 0) then Exit;
+    Result := Round((Size/(SampleRate*Channels*(BitsPerSample shr 3)))*1000);
+  end;
+
 
   procedure TAuStreamedInput.SetStream;
   begin

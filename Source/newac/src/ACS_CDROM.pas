@@ -239,6 +239,7 @@ type
   protected
     function GetTotalSamples : Int64; override;
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMS : LongWord; override;
     function GetBPS : LongWord; override;
     function GetCh : LongWord; override;
     function GetSR : LongWord; override;
@@ -1238,5 +1239,10 @@ procedure TCDPlayer.CloseCD;
     Result := Round(GetTotalSamples/44100);
   end;
 
+
+function TCDIn.GetTotalTimeMS: LongWord;
+begin
+    Result := Round((GetTotalSamples/44100)*1000);
+end;
 
 end.

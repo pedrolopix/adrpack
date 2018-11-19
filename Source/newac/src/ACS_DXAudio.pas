@@ -173,6 +173,7 @@ type
     procedure SetFramesInBuffer(value : LongWord);
   protected
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMS : LongWord; override;
     function GetTotalSamples : Int64; override;
     function GetBPS : LongWord; override;
     function GetCh : LongWord; override;
@@ -776,6 +777,16 @@ begin
     FInput._Jump(Offs);
   end;
   Resume;
+end;
+
+function TDXAudioIn.GetTotalTimeMS: LongWord;
+var
+  BytesPerSec : Integer;
+begin
+  BytesPerSec := FFreq*FSampleSize;
+  if FSamplesToRead < 0 then Result := 0
+  else
+  Result := Round((FSamplesToRead/BytesPerSec)*1000);
 end;
 
 end.

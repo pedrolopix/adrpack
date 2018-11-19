@@ -97,6 +97,7 @@ type
     function GetCh: LongWord; override;
     function GetSR: LongWord; override;
     function GetTotalTime: LongWord; override;
+    function GetTotalTimeMS: LongWord; override;
     procedure OpenFile; override;
     procedure CloseFile; override;
     function SeekInternal(var Sample : Int64) : Boolean; override;
@@ -378,7 +379,7 @@ begin
   OpenFile;
   if Assigned(APEDecompress) then
     Result := APEDecompress.LengthMS div 1000
-  else Result := 0;  
+  else Result := 0;
   //CloseFile;
 end;
 
@@ -491,6 +492,15 @@ function TMACIn.GetAPEv2Tags;
 begin
   OpenFile;
   Result := _APEv2Tags;
+end;
+
+function TMACIn.GetTotalTimeMS: LongWord;
+begin
+  OpenFile;
+  if Assigned(APEDecompress) then
+    Result := APEDecompress.LengthMS
+  else Result := 0;
+  //CloseFile;
 end;
 
 end.

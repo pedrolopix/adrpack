@@ -2,8 +2,8 @@ object FormMixerTemplate: TFormMixerTemplate
   Left = 346
   Top = 224
   Caption = 'FormMixerTemplate'
-  ClientHeight = 321
-  ClientWidth = 484
+  ClientHeight = 313
+  ClientWidth = 493
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

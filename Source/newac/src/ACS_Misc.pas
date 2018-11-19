@@ -126,12 +126,14 @@ type
     FOnGetBitsPerSample : TGetParameterEvent32;
     FOnGetChannels : TGetParameterEvent32;
     FOnGetTotalTime : TGetParameterEvent32;
+    FOnGetTotalTimeMs : TGetParameterEvent32;
     FOnGetSize : TGetParameterEvent64;
   protected
     function GetBPS : LongWord; override;
     function GetCh : LongWord; override;
     function GetSR : LongWord; override;
     function GetTotalTime : LongWord; override;
+    function GetTotalTimeMs : LongWord; override;
     procedure GetDataInternal(var Buffer : Pointer; var Bytes : LongWord); override;
     procedure InitInternal; override;
     procedure FlushInternal; override;
@@ -182,6 +184,7 @@ type
     property OnGetSampleRate : TGetParameterEvent32 read FOnGetSampleRate write FOnGetSampleRate;
     property OnGetSize : TGetParameterEvent64 read FOnGetSize write FOnGetSize;
     property OnGetTotalTime : TGetParameterEvent32 read FOnGetTotalTime write FOnGetTotalTime;
+    property OnGetTotalTimeMs : TGetParameterEvent32 read FOnGetTotalTimeMs write FOnGetTotalTimeMs;
    (* Property: OnInit
     This event is raised when audio-chain needs to initialize the TAudioProcessor. In the event's handler you can perform whatever is necessry to do before
     the TAudioProcessor can process data.
@@ -1597,6 +1600,14 @@ begin
       taglib_file_free(_File);
     end;
   end;
+end;
+
+function TAudioProcessor.GetTotalTimeMs: LongWord;
+begin
+  if not Assigned(FInput) then
+  raise EAuException.Create('Input is not assigned.');
+  if Assigned(FOnGetTotalTimeMS) then FOnGetTotalTime(Self, Result) else
+  Result := FInput.TotalTimeMs;
 end;
 
 end.

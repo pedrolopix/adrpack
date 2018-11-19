@@ -1639,21 +1639,22 @@ end;
 
 procedure TMixerLineLink.FadeOut(ADuration: Single; AVolume: Integer);
 var
- a:TAnimationFloat;
+  a:TAnimationFloat;
 begin
-  a:=FOwner.FAnimation.AnimateFloat(0, AVolume, ADuration,0,atin,Exponential);
+  a:=FOwner.FAnimation.AnimateFloat(FLeftVol,AVolume, ADuration, 0, atout);
   a.OnProcess:=VolumeFade;
   a.start;
 end;
 
 procedure TMixerLineLink.FadeIn(ADuration: Single; AVolume: Integer);
 var
- a:TAnimationFloat;
+  a:TAnimationFloat;
 begin
   a:=FOwner.FAnimation.AnimateFloat(FLeftVol, AVolume, ADuration);
   a.OnProcess:=VolumeFade;
   a.start;
 end;
+
 
 procedure TMixerLineLink.SetLeftVol(const Value: Integer);
 begin

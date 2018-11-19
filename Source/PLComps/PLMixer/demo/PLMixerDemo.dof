@@ -91,20 +91,27 @@ c:\program files (x86)\borland\delphi6\Bin\dclclxdb60.bpl=Borland CLX Database C
 C:\Program Files (x86)\Borland\Delphi6\Bin\dclclxstd60.bpl=Borland CLX Standard Components
 C:\develop\pl\adrpack\LibD6\madBasic_.bpl=madBasic 1.2.6  -  www.madshi.net
 [HistoryLists\hlDebugSourcePath]
-Count=1
-Item0=C:\develop\pl\ADR\adr4\temp\d6\startup
-[HistoryLists\hlConditionals]
-Count=1
-Item0=madExcept
+Count=2
+Item0=C:\develop\pl\adrpack\LibD6
+Item1=C:\Develop\temp
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
 Count=1
-Item0=C:\develop\pl\ADR\adr4\source\shared;C:\develop\pl\ADR\adr4\source\shared\db5;C:\develop\pl\adrpack\LibD6
+Item0=C:\Develop\PacksPL\LibD6;C:\Develop\PacksPL\Source\vcpub\common
 [HistoryLists\hlUnitOutputDirectory]
-Count=1
-Item0=C:\develop\pl\ADR\adr4\temp\d6\startup
+Count=2
+Item0=C:\develop\pl\adrpack\LibD6
+Item1=C:\Develop\temp
 [HistoryLists\hlOutputDirectorry]
 Count=1
-Item0=C:\develop\pl\ADR\adr4\bin
+Item0=C:\Develop\temp
+[HistoryLists\hlBPLOutput]
+Count=2
+Item0=C:\develop\pl\adrpack\LibD6
+Item1=C:\Develop\temp
+[HistoryLists\hlDCPOutput]
+Count=2
+Item0=C:\develop\pl\adrpack\LibD6
+Item1=C:\Develop\temp
