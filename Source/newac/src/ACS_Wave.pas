@@ -808,6 +808,7 @@ const
             begin
               FValid := False;
               WaveConverter.Free;
+              WaveConverter:=nil;
               Exit;
             end else
             begin
