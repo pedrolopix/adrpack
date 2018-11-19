@@ -785,7 +785,7 @@ const
           (* Checking if the file is ACM encoded and if it is, decoding it.
              Thanks to Jan Henrik Ejme, <jan.h.ejme@xhlp.com> for the
              provided converter units. *)
-            WaveConverter := TWaveConverter.Create;
+          WaveConverter := TWaveConverter.Create;
           try
 
             FStream.Position := 0;
@@ -801,6 +801,7 @@ const
             begin
               FValid := False;
               WaveConverter.Free;
+              WaveConverter:=nil;
               Exit;
             end;
             if WaveConverter.Convert <> 0 then
