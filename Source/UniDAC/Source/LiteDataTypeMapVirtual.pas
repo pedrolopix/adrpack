@@ -11,8 +11,11 @@ unit LiteDataTypeMapVirtual;
 interface
 
 uses
-  SysUtils,
-  CRTypes, CRDataTypeMap, MemData;
+{$IFNDEF LITE}
+  SysUtils, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
+  CRTypes, CRDataTypeMap, CRFunctions, CRTimeStamp,
+{$ENDIF}
+  MemData;
 
 const
   liteBase                  = 600;
@@ -58,37 +61,86 @@ const
   liteDateTime              = liteBase + 29;
   liteTimestamp             = liteBase + 30;
 
+  liteBit                   = liteBase + 31;
+
+  liteTimestampTZ           = liteBase + 32;
+
 type
+
+  TLiteConverterManager = class{$IFNDEF LITE}(TConverterManager){$ENDIF}
+  public
+  {$IFNDEF LITE}
+    constructor Create;
+
+    class function GetDBProvider: Word; override;
+  {$ENDIF}
+    class function GetDBType(const SQLTypeName: string): Word; overload; virtual;
+    class function GetDBType(SQLType: integer): Word; overload; virtual;
+  end;
+
+{$IFNDEF LITE}
   TLiteMapRules = class(TCRMapRules)
   public
     class function GetConverterManager: TConverterManager; override;
   end;
 
-  TLiteConverterManager = class(TConverterManager)
-  public
-    constructor Create;
-
-    class function GetDBProvider: Word; override;
-    class function GetDBType(const SQLTypeName: string): Word; overload; virtual;
-    class function GetDBType(SQLType: integer): Word; overload; virtual;
-  end;
-
   TLiteDataConverters = class(TDataConverters)
   public
-    class function RealToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus; {$IFDEF CLR}static;{$ENDIF}
-    class function DateTimeToReal(var AConvertInfo: TConvertInfo): TConvertStatus; {$IFDEF CLR}static;{$ENDIF}
-    class function IntToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus; {$IFDEF CLR}static;{$ENDIF}
-    class function DateTimeToInt(var AConvertInfo: TConvertInfo): TConvertStatus; {$IFDEF CLR}static;{$ENDIF}
+    class function IntToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function Int64ToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function RealToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateTimeToInt(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateTimeToInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateTimeToReal(var AConvertInfo: TConvertInfo): TConvertStatus;
+
+    class function MemoToInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToUInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToInt16(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToUInt16(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToInt32(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToUInt32(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+{$IFDEF USE_UINT64}
+    class function MemoToUInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+{$ENDIF}
+    class function MemoToSingle(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToFloat(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToExtended(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToDate(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToSQLTimeStamp(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function MemoToBoolean(var AConvertInfo: TConvertInfo): TConvertStatus;
+
+    class function Int8ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function UInt8ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function Int16ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function UInt16ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function Int32ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function UInt32ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function Int64ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+{$IFDEF USE_UINT64}
+    class function UInt64ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+{$ENDIF}
+    class function SingleToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function FloatToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function ExtendedToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function TimeToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateTimeToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+    class function BooleanToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
   end;
 
   function IsLiteUnsignedType(DBType: Word): boolean;
   procedure InitLiteTypes;
+{$ENDIF}
 
 implementation
 
 uses
   StrUtils,
-  CLRClasses,
+  CLRClasses, MemUtils,
   DateUtils,
 {$IFDEF VIRTUAL_QUERY}
   LiteCallVirtual, LiteClassesVirtual;
@@ -99,6 +151,8 @@ uses
   LiteCallUni, LiteClassesUni;
 {$ENDIF}
 {$ENDIF}
+
+{$IFNDEF LITE}
 
 var
   LiteConverterManager: TLiteConverterManager;
@@ -115,44 +169,39 @@ end;
 
 procedure InitLiteTypes;
 begin
-  DBTypeInfos.Add(liteInteger,    'Integer',          False, False);
-  DBTypeInfos.Add(liteReal,       'Real',             False, False);
-  DBTypeInfos.Add(liteText,       'Text',             False, False);
-  DBTypeInfos.Add(liteBlob,       'BLOB',             False, False);
-  DBTypeInfos.Add(liteNull,       'Unknown',          False, False);
+  DBTypeInfos.Add(liteInteger,     'Integer',                  False, False);
+  DBTypeInfos.Add(liteReal,        'Real',                     False, False);
+  DBTypeInfos.Add(liteText,        'Text',                     False, False);
+  DBTypeInfos.Add(liteBlob,        'BLOB',                     False, False);
+  DBTypeInfos.Add(liteNull,        'Unknown',                  False, False);
 
-  DBTypeInfos.Add(liteTinyInt,    'TinyInt',          False, False);
-  DBTypeInfos.Add(liteSmallInt,   'SmallInt',         False, False);
-  DBTypeInfos.Add(liteInt2,       'Int2',             False, False);
-  DBTypeInfos.Add(liteInt,        'Int',              False, False);
-  DBTypeInfos.Add(liteMediumInt,  'MediumInt',        False, False);
-  DBTypeInfos.Add(liteBigInt,     'BigInt',           False, False);
-  DBTypeInfos.Add(liteUBigInt,    'Unsigned BigInt',  False, False);
-  DBTypeInfos.Add(liteInt8,       'Int8',             False, False);
-  DBTypeInfos.Add(liteInt64,      'Int64',            False, False);
-  DBTypeInfos.Add(liteChar,       'Char',             True,  False);
-  DBTypeInfos.Add(liteVarChar,    'VarChar',          True,  False);
-  DBTypeInfos.Add(liteClob,       'CLOB',             False, False);
-  DBTypeInfos.Add(liteFloat,      'Float',            False, False);
-  DBTypeInfos.Add(liteDouble,     'Double',           False, False);
-  DBTypeInfos.Add(liteNumeric,    'Numeric',          True,  True);
-  DBTypeInfos.Add(liteDecimal,    'Decimal',          True,  True);
-  DBTypeInfos.Add(liteNumber,     'Number',           True,  True);
-  DBTypeInfos.Add(liteMoney,      'Money',            False, False);
-  DBTypeInfos.Add(liteBool,       'Bool',             False, False);
-  DBTypeInfos.Add(liteBinary,     'Binary',           True,  False);
-  DBTypeInfos.Add(liteVarBinary,  'VarBinary',        True,  False);
-  DBTypeInfos.Add(liteDate,       'Date',             False, False);
-  DBTypeInfos.Add(liteTime,       'Time',             False, False);
-  DBTypeInfos.Add(liteDateTime,   'DateTime',         False, False);
-  DBTypeInfos.Add(liteTimestamp,  'Timestamp',        False, False);
-end;
-
-{ TLiteMapRules }
-
-class function TLiteMapRules.GetConverterManager: TConverterManager;
-begin
-  Result := LiteConverterManager;
+  DBTypeInfos.Add(liteBit,         'Bit',                      False, False);
+  DBTypeInfos.Add(liteTinyInt,     'TinyInt',                  False, False);
+  DBTypeInfos.Add(liteSmallInt,    'SmallInt',                 False, False);
+  DBTypeInfos.Add(liteInt2,        'Int2',                     False, False);
+  DBTypeInfos.Add(liteInt,         'Int',                      False, False);
+  DBTypeInfos.Add(liteMediumInt,   'MediumInt',                False, False);
+  DBTypeInfos.Add(liteBigInt,      'BigInt',                   False, False);
+  DBTypeInfos.Add(liteUBigInt,     'Unsigned BigInt',          False, False);
+  DBTypeInfos.Add(liteInt8,        'Int8',                     False, False);
+  DBTypeInfos.Add(liteInt64,       'Int64',                    False, False);
+  DBTypeInfos.Add(liteChar,        'Char',                     True,  False);
+  DBTypeInfos.Add(liteVarChar,     'VarChar',                  True,  False);
+  DBTypeInfos.Add(liteClob,        'CLOB',                     False, False);
+  DBTypeInfos.Add(liteFloat,       'Float',                    False, False);
+  DBTypeInfos.Add(liteDouble,      'Double',                   False, False);
+  DBTypeInfos.Add(liteNumeric,     'Numeric',                  True,  True);
+  DBTypeInfos.Add(liteDecimal,     'Decimal',                  True,  True);
+  DBTypeInfos.Add(liteNumber,      'Number',                   True,  True);
+  DBTypeInfos.Add(liteMoney,       'Money',                    False, False);
+  DBTypeInfos.Add(liteBool,        'Bool',                     False, False);
+  DBTypeInfos.Add(liteBinary,      'Binary',                   True,  False);
+  DBTypeInfos.Add(liteVarBinary,   'VarBinary',                True,  False);
+  DBTypeInfos.Add(liteDate,        'Date',                     False, False);
+  DBTypeInfos.Add(liteTime,        'Time',                     False, False);
+  DBTypeInfos.Add(liteDateTime,    'DateTime',                 False, False);
+  DBTypeInfos.Add(liteTimestamp,   'Timestamp',                False, False);
+  DBTypeInfos.Add(liteTimestampTZ, 'Timestamp with time zone', False, False);
 end;
 
 { TLiteConverterManager }
@@ -171,12 +220,20 @@ begin
   AddFetchConverter(liteClob, dtString,     dtMemo);
   AddFetchConverter(liteClob, dtWideString, dtWideMemo);
 
+  AddFetchConverter(liteChar, dtString);
+  AddFetchConverter(liteChar, dtFixedChar,     dtString);
+  AddFetchConverter(liteChar, dtWideString);
+  AddFetchConverter(liteChar, dtFixedWideChar, dtWideString);
+
+  AddFetchConverter(liteVarChar, dtString);
+  AddFetchConverter(liteVarChar, dtWideString);
+
   AddFetchConverter(liteText, dtMemo);
   AddFetchConverter(liteText, dtWideMemo);
   AddFetchConverter(liteText, dtString,     dtMemo);
   AddFetchConverter(liteText, dtWideString, dtWideMemo);
   AddFetchConverter(liteText, dtUnknown);
-  AddFetchConverter(liteText, dtBoolean);
+  AddFetchConverter(liteText, dtBoolean,    dtMemo);
   AddFetchConverter(liteText, dtInt8);
   AddFetchConverter(liteText, dtInt16);
   AddFetchConverter(liteText, dtUInt16);
@@ -193,126 +250,105 @@ begin
   AddFetchConverter(liteText, dtBytes);
   AddFetchConverter(liteText, dtVarBytes);
 
+  AddFetchConverter(liteInteger, dtInt8,     dtInt32);
+  AddFetchConverter(liteInteger, dtUInt8,    dtInt32);
+  AddFetchConverter(liteInteger, dtInt16,    dtInt32);
+  AddFetchConverter(liteInteger, dtUInt16,   dtInt32);
+  AddFetchConverter(liteInteger, dtInt32,    dtInt32);
+  AddFetchConverter(liteInteger, dtUInt32,   dtInt32);
+  AddFetchConverter(liteInteger, dtInt64,    dtInt64);
+  AddFetchConverter(liteInteger, dtUInt64,   dtInt64);
+  AddFetchConverter(liteInteger, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtInt8,     dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtInt16,    dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtUInt16,   dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtInt32,    dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtUInt32,   dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteInteger, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteTinyInt, dtInt8,     dtInt8);
+  AddFetchConverter(liteTinyInt, dtUInt8,    dtInt8);
+  AddFetchConverter(liteTinyInt, dtInt16,    dtInt16);
+  AddFetchConverter(liteTinyInt, dtUInt16,   dtInt16);
+  AddFetchConverter(liteTinyInt, dtInt32,    dtInt32);
+  AddFetchConverter(liteTinyInt, dtUInt32,   dtInt32);
+  AddFetchConverter(liteTinyInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteTinyInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteTinyInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtInt8,     dtInt16);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtInt16,    dtInt16);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtUInt16,   dtInt16);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtInt32,    dtInt32);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtUInt32,   dtInt32);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteTinyInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteSmallInt, dtInt8,     dtInt16);
+  AddFetchConverter(liteSmallInt, dtUInt8,    dtInt16);
+  AddFetchConverter(liteSmallInt, dtInt16,    dtInt16);
+  AddFetchConverter(liteSmallInt, dtUInt16,   dtInt16);
+  AddFetchConverter(liteSmallInt, dtInt32,    dtInt32);
+  AddFetchConverter(liteSmallInt, dtUInt32,   dtInt32);
+  AddFetchConverter(liteSmallInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteSmallInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteSmallInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtInt8,     dtInt16);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtInt16,    dtInt16);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtUInt16,   dtInt16);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtInt32,    dtInt32);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtUInt32,   dtInt32);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteSmallInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteInt2, dtInt8,     dtInt16);
+  AddFetchConverter(liteInt2, dtUInt8,    dtInt16);
+  AddFetchConverter(liteInt2, dtInt16,    dtInt16);
+  AddFetchConverter(liteInt2, dtUInt16,   dtInt16);
+  AddFetchConverter(liteInt2, dtInt32,    dtInt32);
+  AddFetchConverter(liteInt2, dtUInt32,   dtInt32);
+  AddFetchConverter(liteInt2, dtInt64,    dtInt64);
+  AddFetchConverter(liteInt2, dtUInt64,   dtInt64);
+  AddFetchConverter(liteInt2, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtInt8,     dtInt16);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtInt16,    dtInt16);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtUInt16,   dtInt16);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtInt32,    dtInt32);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtUInt32,   dtInt32);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteInt2, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteInt, dtInt8,     dtInt32);
+  AddFetchConverter(liteInt, dtUInt8,    dtInt32);
+  AddFetchConverter(liteInt, dtInt16,    dtInt32);
+  AddFetchConverter(liteInt, dtUInt16,   dtInt32);
+  AddFetchConverter(liteInt, dtInt32,    dtInt32);
+  AddFetchConverter(liteInt, dtUInt32,   dtInt32);
+  AddFetchConverter(liteInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtInt8,     dtInt32);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtInt16,    dtInt32);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtUInt16,   dtInt32);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtInt32,    dtInt32);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtUInt32,   dtInt32);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteMediumInt, dtInt8,     dtInt32);
+  AddFetchConverter(liteMediumInt, dtUInt8,    dtInt32);
+  AddFetchConverter(liteMediumInt, dtInt16,    dtInt32);
+  AddFetchConverter(liteMediumInt, dtUInt16,   dtInt32);
+  AddFetchConverter(liteMediumInt, dtInt32,    dtInt32);
+  AddFetchConverter(liteMediumInt, dtUInt32,   dtInt32);
+  AddFetchConverter(liteMediumInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteMediumInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteMediumInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtInt8,     dtInt32);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtInt16,    dtInt32);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtUInt16,   dtInt32);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtInt32,    dtInt32);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtUInt32,   dtInt32);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteMediumInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteBigInt, dtInt8,     dtInt64);
+  AddFetchConverter(liteBigInt, dtUInt8,    dtInt64);
+  AddFetchConverter(liteBigInt, dtInt16,    dtInt64);
+  AddFetchConverter(liteBigInt, dtUInt16,   dtInt64);
+  AddFetchConverter(liteBigInt, dtInt32,    dtInt64);
+  AddFetchConverter(liteBigInt, dtUInt32,   dtInt64);
+  AddFetchConverter(liteBigInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteBigInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteBigInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtInt8,     dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtInt16,    dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtUInt16,   dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtInt32,    dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtUInt32,   dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteBigInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteUBigInt, dtInt8,     dtInt64);
+  AddFetchConverter(liteUBigInt, dtUInt8,    dtInt64);
+  AddFetchConverter(liteUBigInt, dtInt16,    dtInt64);
+  AddFetchConverter(liteUBigInt, dtUInt16,   dtInt64);
+  AddFetchConverter(liteUBigInt, dtInt32,    dtInt64);
+  AddFetchConverter(liteUBigInt, dtUInt32,   dtInt64);
+  AddFetchConverter(liteUBigInt, dtInt64,    dtInt64);
+  AddFetchConverter(liteUBigInt, dtUInt64,   dtInt64);
+  AddFetchConverter(liteUBigInt, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtInt8,     dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtInt16,    dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtUInt16,   dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtInt32,    dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtUInt32,   dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteUBigInt, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteInt8, dtInt8,     dtInt64);
+  AddFetchConverter(liteInt8, dtUInt8,    dtInt64);
+  AddFetchConverter(liteInt8, dtInt16,    dtInt64);
+  AddFetchConverter(liteInt8, dtUInt16,   dtInt64);
+  AddFetchConverter(liteInt8, dtInt32,    dtInt64);
+  AddFetchConverter(liteInt8, dtUInt32,   dtInt64);
+  AddFetchConverter(liteInt8, dtInt64,    dtInt64);
+  AddFetchConverter(liteInt8, dtUInt64,   dtInt64);
+  AddFetchConverter(liteInt8, dtCurrency, dtFloat);
 
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtInt8,     dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtInt16,    dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtUInt16,   dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtInt32,    dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtUInt32,   dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteInt8, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
-
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtInt8,     dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtInt16,    dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtUInt16,   dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtInt32,    dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtUInt32,   dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtInt64,    dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtUInt64,   dtInt64);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtFloat,    dtFloat);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtCurrency, dtFloat);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtBCD,      dtBCD);
-  AddFetchConverter(liteInt64, -1, -1, -1, -1, dtFMTBCD,   dtFMTBCD);
+  AddFetchConverter(liteInt64, dtInt8,     dtInt64);
+  AddFetchConverter(liteInt64, dtUInt8,    dtInt64);
+  AddFetchConverter(liteInt64, dtInt16,    dtInt64);
+  AddFetchConverter(liteInt64, dtUInt16,   dtInt64);
+  AddFetchConverter(liteInt64, dtInt32,    dtInt64);
+  AddFetchConverter(liteInt64, dtUInt32,   dtInt64);
+  AddFetchConverter(liteInt64, dtInt64,    dtInt64);
+  AddFetchConverter(liteInt64, dtUInt64,   dtInt64);
+  AddFetchConverter(liteInt64, dtCurrency, dtFloat);
 
   AddFetchConverter(liteNumeric,  1,  4, 0, 0, dtInt8,   dtInt16);
   AddFetchConverter(liteNumeric,  1,  4, 0, 0, dtInt16,  dtInt16);
@@ -408,11 +444,16 @@ begin
   AddFetchConverter(liteDateTime, dtTime);
   AddFetchConverter(liteDateTime, dtDate);
 
-  AddFetchConverter(liteTimeStamp, dtTime);
-  AddFetchConverter(liteTimeStamp, dtDate);
-  AddFetchConverter(liteTimeStamp, dtDateTime);
-  AddFetchConverter(liteTimeStamp, dtFloat);
-  AddFetchConverter(liteTimeStamp, dtExtended);
+  AddFetchConverter(liteTimeStamp,   dtTime);
+  AddFetchConverter(liteTimeStamp,   dtDate);
+  AddFetchConverter(liteTimeStamp,   dtDateTime);
+  AddFetchConverter(liteTimeStamp,   dtFloat);
+  AddFetchConverter(liteTimeStamp,   dtExtended);
+  AddFetchConverter(liteTimeStampTZ, dtTime);
+  AddFetchConverter(liteTimeStampTZ, dtDate);
+  AddFetchConverter(liteTimeStampTZ, dtDateTime);
+  AddFetchConverter(liteTimeStampTZ, dtFloat);
+  AddFetchConverter(liteTimeStampTZ, dtExtended);
 
   // liteNull can be mapped to any of the data type
   // because SQLite can return the NULL field type for any field of a non-standard type
@@ -428,29 +469,53 @@ begin
   AddFetchConverter(liteNull, dtInt8,       dtInt32);
   AddFetchConverter(liteNull, dtInt16,      dtInt32);
   AddFetchConverter(liteNull, dtUInt16,     dtInt32);
-  AddFetchConverter(liteNull, dtInt32,      dtInt32);
+  AddFetchConverter(liteNull, dtInt32);
   AddFetchConverter(liteNull, dtUInt32,     dtInt32);
-  AddFetchConverter(liteNull, dtInt64,      dtInt64);
+  AddFetchConverter(liteNull, dtInt64);
   AddFetchConverter(liteNull, dtUInt64,     dtInt64);
-  AddFetchConverter(liteNull, dtBCD,        dtBCD);
-  AddFetchConverter(liteNull, dtFMTBCD,     dtFMTBCD);
-  AddFetchConverter(liteNull, dtFloat,      dtFloat);
-  AddFetchConverter(liteNull, dtCurrency,   dtCurrency);
-  AddFetchConverter(liteNull, dtDate,       dtDate);
-  AddFetchConverter(liteNull, dtTime,       dtTime);
-  AddFetchConverter(liteNull, dtDateTime,   dtDateTime);
+  AddFetchConverter(liteNull, dtBCD);
+  AddFetchConverter(liteNull, dtFMTBCD);
+  AddFetchConverter(liteNull, dtFloat);
+  AddFetchConverter(liteNull, dtCurrency);
+  AddFetchConverter(liteNull, dtDate);
+  AddFetchConverter(liteNull, dtTime);
+  AddFetchConverter(liteNull, dtDateTime);
   AddFetchConverter(liteNull, dtBytes);
   AddFetchConverter(liteNull, dtVarBytes);
   AddFetchConverter(liteNull, dtExtended);
 
-  AddOnDemandConverter(dtFloat, dtDateTime, TLiteDataConverters.RealToDateTime, TLiteDataConverters.DateTimeToReal);
   AddOnDemandConverter(dtInteger, dtDateTime, TLiteDataConverters.IntToDateTime, TLiteDataConverters.DateTimeToInt);
+  AddOnDemandConverter(dtInt64, dtDateTime, TLiteDataConverters.Int64ToDateTime, TLiteDataConverters.DateTimeToInt64);
+  AddOnDemandConverter(dtFloat, dtDateTime, TLiteDataConverters.RealToDateTime, TLiteDataConverters.DateTimeToReal);
+
+  AddOnDemandConverter(dtMemo, dtInt8, TLiteDataConverters.MemoToInt8, TLiteDataConverters.Int8ToMemo);
+  AddOnDemandConverter(dtMemo, dtUInt8, TLiteDataConverters.MemoToUInt8, TLiteDataConverters.UInt8ToMemo);
+  AddOnDemandConverter(dtMemo, dtSmallint, TLiteDataConverters.MemoToInt16, TLiteDataConverters.Int16ToMemo);
+  AddOnDemandConverter(dtMemo, dtWord, TLiteDataConverters.MemoToUInt16, TLiteDataConverters.UInt16ToMemo);
+  AddOnDemandConverter(dtMemo, dtInteger, TLiteDataConverters.MemoToInt32, TLiteDataConverters.Int32ToMemo);
+  AddOnDemandConverter(dtMemo, dtUInt32, TLiteDataConverters.MemoToUInt32, TLiteDataConverters.UInt32ToMemo);
+  AddOnDemandConverter(dtMemo, dtInt64, TLiteDataConverters.MemoToInt64, TLiteDataConverters.Int64ToMemo);
+{$IFDEF USE_UINT64}
+  AddOnDemandConverter(dtMemo, dtUInt64, TLiteDataConverters.MemoToUInt64, TLiteDataConverters.UInt64ToMemo);
+{$ENDIF}
+  AddOnDemandConverter(dtMemo, dtSingle, TLiteDataConverters.MemoToFloat, TLiteDataConverters.FloatToMemo);
+  AddOnDemandConverter(dtMemo, dtFloat, TLiteDataConverters.MemoToFloat, TLiteDataConverters.FloatToMemo);
+  AddOnDemandConverter(dtMemo, dtCurrency, TLiteDataConverters.MemoToFloat, TLiteDataConverters.FloatToMemo);
+  AddOnDemandConverter(dtMemo, dtExtended, TLiteDataConverters.MemoToExtended, TLiteDataConverters.ExtendedToMemo);
+  AddOnDemandConverter(dtMemo, dtDate, TLiteDataConverters.MemoToDate, TLiteDataConverters.DateToMemo);
+  AddOnDemandConverter(dtMemo, dtTime, TLiteDataConverters.MemoToTime, TLiteDataConverters.TimeToMemo);
+  AddOnDemandConverter(dtMemo, dtDateTime, TLiteDataConverters.MemoToDateTime, TLiteDataConverters.DateTimeToMemo);
+  AddOnDemandConverter(dtMemo, dtSQLTimeStamp, TLiteDataConverters.MemoToSQLTimeStamp, TLiteDataConverters.SQLTimeStampToMemo);
+  AddOnDemandConverter(dtMemo, dtBoolean, TLiteDataConverters.MemoToBoolean, TLiteDataConverters.BooleanToMemo);
+//  AddOnDemandConverter(dtMemo, dtSQLTimeStampOffset, TLiteDataConverters.MemoToSQLTimeStampOffset, TLiteDataConverters.SQLTimeStampOffsetToMemo);
 end;
 
 class function TLiteConverterManager.GetDBProvider: Word;
 begin
   Result := liteBase;
 end;
+
+{$ENDIF}
 
 class function TLiteConverterManager.GetDBType(const SQLTypeName: string): Word;
 begin
@@ -539,7 +604,8 @@ begin
   if SQLTypeName = 'NUMBER' then
     Result := liteNumber
   else
-  if SQLTypeName = 'MONEY'
+  if (SQLTypeName = 'MONEY')
+  or (SQLTypeName = 'CURRENCY')
   then
     Result := liteMoney
   else
@@ -571,12 +637,21 @@ begin
   then
     Result := liteTimestamp
   else
+  if (SQLTypeName = 'TIMESTAMPTZ')
+  then
+    Result := liteTimestampTZ
+  else
+  if (SQLTypeName = 'BIT')
+  then
+    Result := liteBit
+  else
     Result := liteNull;
 end;
 
 class function TLiteConverterManager.GetDBType(SQLType: integer): Word;
 begin
   Result := liteNull;
+
   case SQLType of
     SQLITE_INTEGER:
       Result := liteInteger;
@@ -593,24 +668,32 @@ begin
   end;
 end;
 
+{$IFNDEF LITE}
+
+{ TLiteMapRules }
+
+class function TLiteMapRules.GetConverterManager: TConverterManager;
+begin
+  Result := LiteConverterManager;
+end;
+
 { TLiteDataConverters }
 
-class function TLiteDataConverters.DateTimeToReal(var AConvertInfo: TConvertInfo): TConvertStatus;
+class function TLiteDataConverters.IntToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
   dt: TDateTime;
-{$IFDEF FPC}
-  d: Int64;
-{$ELSE}
-  d: Double;
-{$ENDIF}
 begin
-{$IFDEF FPC}
-  d := Marshal.ReadInt64(AConvertInfo.Source);
-{$ELSE}
-  d := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(AConvertInfo.Source));
-{$ENDIF}
-  dt := TimeStampToDateTime(MSecsToTimeStamp(d));
-  Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(DateTimeToJulianDate(dt)));
+  dt := UnixToDateTime(Integer(Marshal.ReadInt64(AConvertInfo.Source)));
+  Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(DateTimeToTimeStamp(dt))));
+  Result := csSuccess;
+end;
+
+class function TLiteDataConverters.Int64ToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  dt: TDateTime;
+begin
+  dt := UnixToDateTime(Marshal.ReadInt64(AConvertInfo.Source));
+  Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(DateTimeToTimeStamp(dt))));
   Result := csSuccess;
 end;
 
@@ -619,15 +702,6 @@ var
   dt: TDateTime;
 begin
   dt := JulianDateToDateTime(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(AConvertInfo.Source)));
-  Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(DateTimeToTimeStamp(dt))));
-  Result := csSuccess;
-end;
-
-class function TLiteDataConverters.IntToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
-var
-  dt: TDateTime;
-begin
-  dt := UnixToDateTime(Integer(Marshal.ReadInt64(AConvertInfo.Source)));
   Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(DateTimeToTimeStamp(dt))));
   Result := csSuccess;
 end;
@@ -651,11 +725,439 @@ begin
   Result := csSuccess;
 end;
 
+class function TLiteDataConverters.DateTimeToInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  dt: TDateTime;
+{$IFDEF FPC}
+  d: Int64;
+{$ELSE}
+  d: Double;
+{$ENDIF}
+begin
+{$IFDEF FPC}
+  d := Marshal.ReadInt64(AConvertInfo.Source);
+{$ELSE}
+  d := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(AConvertInfo.Source));
+{$ENDIF}
+  dt := TimeStampToDateTime(MSecsToTimeStamp(d));
+  Marshal.WriteInt64(AConvertInfo.Dest, DateTimeToUnix(dt));
+  Result := csSuccess;
+end;
+
+class function TLiteDataConverters.DateTimeToReal(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  dt: TDateTime;
+{$IFDEF FPC}
+  d: Int64;
+{$ELSE}
+  d: Double;
+{$ENDIF}
+begin
+{$IFDEF FPC}
+  d := Marshal.ReadInt64(AConvertInfo.Source);
+{$ELSE}
+  d := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(AConvertInfo.Source));
+{$ENDIF}
+  dt := TimeStampToDateTime(MSecsToTimeStamp(d));
+  Marshal.WriteInt64(AConvertInfo.Dest, BitConverter.DoubleToInt64Bits(DateTimeToJulianDate(dt)));
+  Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToInt8(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToUInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToUInt8(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToInt16(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToInt16(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToUInt16(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToUInt16(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToInt32(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToInt32(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToUInt32(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToUInt32(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToInt64(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+{$IFDEF USE_UINT64}
+class function TLiteDataConverters.MemoToUInt64(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToUInt64(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+{$ENDIF}
+
+class function TLiteDataConverters.MemoToSingle(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  Str: string;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  Str := StringReplace(string(AStr), '.', {$IFDEF USE_TFORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []);
+  if Str <> '' then
+    Result := InternalStrToSingle(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToFloat(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  Str: string;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  Str := StringReplace(string(AStr), '.', {$IFDEF USE_TFORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []);
+  if Str <> '' then
+    Result := InternalStrToFloat(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToExtended(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  Str: string;
+  l: integer;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  Str := StringReplace(string(AStr), '.', {$IFDEF USE_TFORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []);
+  if Str <> '' then
+    Result := InternalStrToExtended(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToDate(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+  fmt: string;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then begin
+    fmt := AConvertInfo.Format;
+    if fmt = '' then
+      fmt := 'yyyy-mm-dd';
+    Result := InternalStrToDate(string(AStr), fmt, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  end
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+  fmt: string;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+ if AStr <> '' then begin
+    fmt := AConvertInfo.Format;
+    if fmt = '' then
+      fmt := 'hh:nn:ss';
+    Result := InternalStrToTime(string(AStr), fmt, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  end
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToDateTime(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+  fmt: string;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+ if AStr <> '' then begin
+    fmt := AConvertInfo.Format;
+    if fmt = '' then
+      fmt := 'yyyy-mm-dd hh:nn:ss';
+    Result := InternalStrToDateTime(string(AStr), fmt, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  end
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToSQLTimeStamp(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+  fmt: string;
+begin
+  l := 255;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+ if AStr <> '' then begin
+    fmt := AConvertInfo.Format;
+    if fmt = '' then
+      fmt := 'yyyy-mm-dd hh:nn:ss';
+    Result := InternalStrToSQLTimeStamp(string(AStr), fmt, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  end
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.MemoToBoolean(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+  l: integer;
+begin
+  l := 5;
+  InternalMemoToAStr(AConvertInfo.Source, AConvertInfo.SourceOffset, AConvertInfo.SourceLen, 0, l, AStr);
+  if AStr <> '' then
+    Result := InternalStrToBool(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors)
+  else
+    Result := csSuccess;
+end;
+
+class function TLiteDataConverters.Int8ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalInt8ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.UInt8ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalUInt8ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.Int16ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalInt16ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.UInt16ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalUInt16ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.Int32ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalInt32ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.UInt32ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalUInt32ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.Int64ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalInt64ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+{$IFDEF USE_UINT64}
+class function TLiteDataConverters.UInt64ToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalUInt64ToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+{$ENDIF}
+
+class function TLiteDataConverters.SingleToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+begin
+  InternalSingleToStr(AConvertInfo.Source, Str, AConvertInfo.DestLen);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, AConvertInfo.DestLen, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.FloatToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+begin
+  InternalFloatToStr(AConvertInfo.Source, Str, AConvertInfo.DestLen);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, AConvertInfo.DestLen, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.ExtendedToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+begin
+  InternalExtendedToStr(AConvertInfo.Source, Str, AConvertInfo.DestLen);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, AConvertInfo.DestLen, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.DateToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  InternalDateToStr(AConvertInfo.Source, Str, CheckDateTimeFormat(AConvertInfo.Format, AConvertInfo.DestLen));
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.TimeToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  InternalTimeToStr(AConvertInfo.Source, 0, Str, CheckDateTimeFormat(AConvertInfo.Format, AConvertInfo.DestLen));
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.DateTimeToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  InternalDateTimeToStr(AConvertInfo.Source, 0, Str, CheckDateTimeFormat(AConvertInfo.Format, AConvertInfo.DestLen));
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.SQLTimeStampToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  InternalSQLTimeStampToStr(AConvertInfo.Source, 0, Str, CheckDateTimeFormat(AConvertInfo.Format, AConvertInfo.DestLen));
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TLiteDataConverters.BooleanToMemo(var AConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: String;
+  l: integer;
+begin
+  Str := InternalBoolToStr(AConvertInfo.Source);
+  l := Length(Str);
+  Result := InternalAStrToMemo(AnsiString(Str), 0, l, AConvertInfo.Dest, AConvertInfo.DestOffset, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+end;
+
 initialization
   InitLiteTypes;
   LiteConverterManager := TLiteConverterManager.Create;
 
 finalization
   LiteConverterManager.Free;
+
+{$ENDIF}
 
 end.

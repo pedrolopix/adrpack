@@ -191,7 +191,7 @@ begin
                    UniDacVersion,
                    'http://www.devart.com/unidac/',
                    'Devart Universal Data Access Components' + #13#10 +
-                   'Copyright 1998-2016 Devart. All rights reserved.' + #13#10 +
+                   'Copyright 1998-2020 Devart. All rights reserved.' + #13#10 +
                    'Web: www.devart.com/unidac/' + #13#10 +
                    'Support: www.devart.com/unidac/support.html',
                    LoadBitmap(HInstance, 'ABOUT'),

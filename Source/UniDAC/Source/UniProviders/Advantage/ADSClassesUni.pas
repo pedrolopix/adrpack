@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Advantage Database Server Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -35,6 +35,7 @@ resourcestring
 type
   TADSServerType = (stLocal, stRemote, stInternet);
   TADSServerTypes = set of TADSServerType;
+  TADSDefaultType = (dtAdvantage, dtFoxPro, dtVisualFoxPro, dtClipper);
 
 { TADSConnection }
 
@@ -42,6 +43,7 @@ type
   private
     FDatabase: string;
     FServerTypes: string;
+    FDefaultType: TADSDefaultType;
 
     function ParseServerTypes(const ServerTypes: string): TADSServerTypes;
   protected
@@ -123,6 +125,8 @@ begin
       FDatabase := Value;
     prADSServerTypes:
       FServerTypes := Value;
+    prADSDefaultType:
+      FDefaultType := TADSDefaultType(Value);
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -136,6 +140,8 @@ begin
       Value := FDatabase;
     prADSServerTypes:
       Value := FServerTypes;
+    prADSDefaultType:
+      Value := Variant(FDefaultType);
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -151,11 +157,13 @@ end;
 function TADSConnection.GetConnectionString: string;
 var
   ServerTypes: TADSServerTypes;
+  DefaultType: TADSDefaultType;
   i: integer;
 begin
   ServerTypes := ParseServerTypes(FServerTypes);
   if ServerTypes = [] then
     raise Exception.Create(SInvalidServerTypes);
+  DefaultType := FDefaultType;
 
   i := 0;
   if stLocal in ServerTypes then
@@ -167,6 +175,13 @@ begin
 
   Result := Format('DRIVER={Advantage StreamlineSQL ODBC};DataDirectory=%s;UID=%s;PWD=%s;ServerTypes=%d',
     [FDatabase, FUsername, FPassword, i]);
+  if not(DefaultType in [dtAdvantage]) then begin
+    case DefaultType of
+      dtFoxPro: Result := Result + ';DefaultType=FoxPro';
+      dtVisualFoxPro: Result := Result + ';DefaultType=Visual FoxPro';
+      dtClipper: Result := Result + ';DefaultType=Clipper';
+    end;
+  end;
 end;
 
 function TADSConnection.IsBlockFetchAllowed: boolean;

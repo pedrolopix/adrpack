@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -43,6 +43,7 @@ type
   public
     constructor Create(const hostname: string; const port: integer;
       const SSL_key, SSL_cert, SSL_ca, SSL_capath, SSL_cipher: string; IPVersion: TIPVersion = ivIPv4);
+    destructor Destroy; override;
     function ReadNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
     function WriteNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
 
@@ -50,6 +51,7 @@ type
   end;
 
 var
+  OpenSSL11_Mode : Boolean;
   SSL_write: function(s: IntPtr; pBuf: IntPtr; len: integer): integer; cdecl;
   SSL_read: function(s: IntPtr; pBuf: IntPtr; len: integer): integer; cdecl;
   SSL_get_error: function(const s: IntPtr; ret_code: integer): integer; cdecl;
@@ -57,11 +59,12 @@ var
   SSL_free: procedure(s: IntPtr); cdecl;
 
   SSL_load_error_strings: procedure; cdecl;
-  TLSv1_client_method: function: IntPtr; cdecl;
+  TLS_method: function: IntPtr; cdecl;
   SSL_library_init: function: integer; cdecl;
 
   SSL_CTX_new: function(meth: IntPtr): IntPtr; cdecl;
   SSL_CTX_set_cipher_list: function(actx: IntPtr; const str: PAnsiChar): integer; cdecl;
+  SSL_CTX_free: procedure(actx: IntPtr); cdecl;
   SSL_new: function(s: IntPtr): IntPtr; cdecl;
   SSL_clear: function(s: IntPtr): integer; cdecl;
   SSL_SESSION_set_timeout: function(s: IntPtr; t: cardinal): integer; cdecl;
@@ -168,6 +171,21 @@ begin
   InitSSLLib;
 end;
 
+destructor TCRVioTcpSSL.Destroy;
+begin
+  if Fnewcon.ssl_context_ <> nil then begin
+    SSL_CTX_free(Fnewcon.ssl_context_);
+    Fnewcon.ssl_context_ := nil;
+  end;
+
+  if Fssl_arg <> nil then begin
+    SSL_free(Fssl_arg);
+    Fssl_arg := nil;
+  end;
+
+  inherited;
+end;
+
 procedure TCRVioTcpSSL.new_VioSSLConnectorFd;
 {$IFNDEF ANDROID}
 var
@@ -178,21 +196,23 @@ begin
   Fnewcon.ssl_context_ := nil;
   Fnewcon.ssl_method_ := nil;
 
-  if SSL_library_init = 0 then
+  if ((not OpenSSL11_Mode) and (SSL_library_init = 0)) then
     raise Exception.Create('SSL library initialization failed');
 
   if not ssl_algorithms_added then begin
     ssl_algorithms_added := True;
   {$IFNDEF ANDROID}
-    OpenSSL_add_all_algorithms_noconf();
+    if not OpenSSL11_Mode then
+      OpenSSL_add_all_algorithms_noconf();
   {$ENDIF}
   end;
   if not ssl_error_strings_loaded then begin
     ssl_error_strings_loaded := TRUE;
-    SSL_load_error_strings();
+    if not OpenSSL11_Mode then
+      SSL_load_error_strings();
   end;
 
-  Fnewcon.ssl_method_ := TLSv1_client_method();
+  Fnewcon.ssl_method_ := TLS_method();
   Fnewcon.ssl_context_ := SSL_CTX_new(Fnewcon.ssl_method_);
 
   Assert(Fnewcon.ssl_context_ <> nil);
@@ -474,23 +494,38 @@ var
   Msg: string;
 {$IFNDEF MSWINDOWS}
   s: string;
+{$ELSE}
+  SSLEAY32DLLIsEmpty: boolean;
 {$ENDIF}
 begin
   if LoadedSSLLib then
     Exit;
 
 {$IFDEF MSWINDOWS}
+// OpenSSL 1.1 naming
+  SSLEAY32DLLIsEmpty := SSLEAY32DLL = '';
   if LIBEAY32DLL = '' then
-    LIBEAY32DLL := 'libeay32.dll';
-  if SSLEAY32DLL = '' then
-    SSLEAY32DLL := 'ssleay32.dll';
+    LIBEAY32DLL := 'libcrypto-1_1'+{$IFDEF WIN64}'-x64'+{$ENDIF}'.dll';
+  if SSLEAY32DLLIsEmpty then
+    SSLEAY32DLL := 'libssl-1_1'+{$IFDEF WIN64}'-x64'+{$ENDIF}'.dll';
 
   hlibeay := LoadLibraryEx(PChar(LIBEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
   hssleay := LoadLibraryEx(PChar(SSLEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
-  if hssleay = 0 then begin
-    SSLEAY32DLL := 'libssl32.dll';
-    hssleay := LoadLibraryEx(PChar(SSLEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
-  end;
+  if (hssleay = 0) then begin
+    if SSLEAY32DLLIsEmpty then begin
+      // Fallback to legacy OpenSSL
+      LIBEAY32DLL := 'libeay32.dll';
+      SSLEAY32DLL := 'ssleay32.dll';
+      hlibeay := LoadLibraryEx(PChar(LIBEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+      hssleay := LoadLibraryEx(PChar(SSLEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+    end;
+    if hssleay = 0 then begin
+      SSLEAY32DLL := 'libssl32.dll';
+      hssleay := LoadLibraryEx(PChar(SSLEAY32DLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+    end;
+  end
+  else
+    OpenSSL11_Mode := True;
 {$ELSE}
   if SSLLIB = '' then
   {$IFDEF MACOS}
@@ -528,11 +563,16 @@ begin
   AssignProc(hssleay, @SSL_free, 'SSL_free');
 
   AssignProc(hssleay, @SSL_load_error_strings, 'SSL_load_error_strings');
-  AssignProc(hssleay, @TLSv1_client_method, 'TLSv1_client_method');
+  AssignProc(hssleay, @TLS_method, 'TLS_client_method');
+  if @TLS_method = @NotLink then
+    AssignProc(hssleay, @TLS_method, 'SSLv23_client_method');
   AssignProc(hssleay, @SSL_library_init, 'SSL_library_init');
+  if @SSL_library_init = @NotLink then
+    AssignProc(hssleay, @SSL_library_init, 'OPENSSL_init_ssl');
 
   AssignProc(hssleay, @SSL_CTX_new, 'SSL_CTX_new');
   AssignProc(hssleay, @SSL_CTX_set_cipher_list, 'SSL_CTX_set_cipher_list');
+  AssignProc(hssleay, @SSL_CTX_free, 'SSL_CTX_free');
   AssignProc(hssleay, @SSL_new, 'SSL_new');
   AssignProc(hssleay, @SSL_clear, 'SSL_clear');
   AssignProc(hssleay, @SSL_SESSION_set_timeout, 'SSL_SESSION_set_timeout');
@@ -575,6 +615,7 @@ begin
 end;
 
 initialization
+  OpenSSL11_Mode := False;
 {$IFDEF MSWINDOWS}
   LIBEAY32DLL := '';
   SSLEAY32DLL := '';

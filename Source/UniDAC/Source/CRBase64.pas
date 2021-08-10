@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Devart Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CRBase64
 //////////////////////////////////////////////////
 
@@ -11,21 +11,30 @@ unit CRBase64;
 interface
 
 uses
-  SysUtils,
+  SysUtils, Classes,
   CRTypes;
 
 type
   TBase64 = class
   public
-    class function Encode(const data: TBytes): TBytes; overload;
-    class function Encode(const data: TBytes; offset, length: Integer): TBytes; overload;
-    class function Decode(const data: TBytes): TBytes; overload;
-    class function Decode(const data: TBytes; offset, length: Integer): TBytes; overload;
+    class procedure InternalEncode(const Data: TBytes; Offset, Count: integer;
+      const OutBuf: TBytes; OutOffset: integer; out OutCount: integer);
+    class function Encode(const Data: TBytes): TBytes; overload;
+    class function Encode(const Data: TBytes; Offset, Count: Integer): TBytes; overload;
+    class procedure Encode(InStream, OutStream: TStream); overload;
+
+    class procedure InternalDecode(const InBuf: TBytes; const InOffset, InCount: integer;
+      const OutBuf: TBytes; OutOffset: integer; out OutCount, UnReadCount: integer; var IsFinised: boolean);
+    class function Decode(const Data: TBytes): TBytes; overload;
+    class function Decode(const Data: TBytes; Offset, Count: Integer): TBytes; overload;
+    class procedure Decode(InStream, OutStream: TStream); overload;
   end;
 
 implementation
 
 const
+  BUFFER_SIZE = 64 * 1024 - 1; // must be divisible by 3
+
   PAD: Integer = 64;
 
   _fromBase64: array[0..127] of Integer = (
@@ -58,33 +67,84 @@ const
                  119,120,121,122, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 43, 47, Ord('=')
                  );
 
-class function TBase64.Encode(const data: TBytes): TBytes;
+class function TBase64.Decode(const Data: TBytes): TBytes;
 begin
-  Result := Encode(data, 0, Length(data));
+  Result := Decode(Data, 0, Length(Data));
 end;
 
-class function TBase64.Decode(const data: TBytes): TBytes;
-begin
-  Result := Decode(data, 0, Length(data));
-end;
-
-class function TBase64.Decode(const data: TBytes; offset, length: Integer): TBytes;
+class function TBase64.Decode(const Data: TBytes; Offset, Count: Integer): TBytes;
 var
-  i, j, c, v: Integer;
-  n, bits, size: Integer;
+  IsFinised: boolean;
+  ResCount, UnReadCount: Integer;
 begin
-  bits := 0;
-  n := offset + length;
-  size := (length * 3) div 4;
-  SetLength(Result, size);
+  SetLength(Result, (Count * 3) div 4);
+  IsFinised := True;
 
-  v := 0;
-  j := 0;
-  for i := offset to n - 1 do begin
-    c := _fromBase64[data[i]];
-    if c < 0 then begin
-      if data[i] = _toBase64[PAD] then
+  InternalDecode(Data, Offset, Count, Result, 0, ResCount, UnReadCount, IsFinised);
+  if Length(Result) > ResCount then
+    SetLength(Result, ResCount);
+end;
+
+class procedure TBase64.Decode(InStream, OutStream: TStream);
+var
+  IsFinised: boolean;
+  InStreamSize: Int64;
+  InBuf, OutBuf: TBytes;
+  InCount, OutCount, UnReadCount: Integer;
+begin
+  if (InStream = nil) or (OutStream = nil) or (InStream = OutStream) then
+    raise Exception.Create('Invalid input arguments');
+
+  SetLength(InBuf, BUFFER_SIZE);
+  SetLength(OutBuf, BUFFER_SIZE);
+  IsFinised := False;
+  InCount := BUFFER_SIZE;
+  InStreamSize := InStream.Size;
+
+  while True do begin
+    if (InStreamSize - InStream.Position) < BUFFER_SIZE then begin
+      InCount := InStreamSize - InStream.Position;
+      IsFinised := True;
+      if InCount = 0 then
         break;
+    end;
+
+    InStream.ReadBuffer(InBuf, InCount);
+    InternalDecode(InBuf, 0, InCount, OutBuf, 0, OutCount, UnReadCount, IsFinised);
+    OutStream.WriteBuffer(OutBuf[0], OutCount);
+    if IsFinised then
+      break;
+
+    if UnReadCount > 0 then
+      InStream.Position := InStream.Position - UnReadCount;
+  end;
+
+  OutStream.Size := OutStream.Position;
+end;
+
+class procedure TBase64.InternalDecode(const InBuf: TBytes; const InOffset, InCount: integer;
+  const OutBuf: TBytes; OutOffset: integer; out OutCount, UnReadCount: integer; var IsFinised: boolean);
+var
+  LastInOffset: integer;
+  i, j, c, v: integer;
+  bits: integer;
+begin
+  OutCount := 0;
+  LastInOffset := InOffset;
+
+  bits := 0;
+  v := 0;
+  j := OutOffset;
+  for i := InOffset to InOffset + InCount - 1 do begin
+    if InBuf[i] > 127 then
+      continue;
+
+    c := _fromBase64[InBuf[i]];
+    if c < 0 then begin
+      if InBuf[i] = _toBase64[PAD] then begin
+        IsFinised := True;
+        break;
+      end;
       continue;
     end;
 
@@ -92,56 +152,109 @@ begin
     bits := bits + 6;
     if bits >= 8 then begin
       bits := bits - 8;
-      Result[j] := byte((v shr bits) and $ff);
+      OutBuf[j] := byte(v shr bits);
       Inc(j);
+      if bits = 0 then begin
+        LastInOffset := i + 1;
+        OutCount := j;
+      end;
     end;
   end;
 
-  if size > j then
-    SetLength(Result, j);
+  if IsFinised then
+    OutCount := j;
+  if OutCount > 0 then
+    OutCount := OutCount - OutOffset;
+
+  UnReadCount := InCount - (LastInOffset - InOffset);
 end;
 
-class function TBase64.Encode(const data: TBytes; offset, length: Integer): TBytes;
+class function TBase64.Encode(const Data: TBytes): TBytes;
+begin
+  Result := Encode(Data, 0, Length(Data));
+end;
+
+class procedure TBase64.Encode(InStream, OutStream: TStream);
+var
+  Count: Int64;
+  InBuf, OutBuf: TBytes;
+  InCount, OutCount: Integer;
+begin
+  if (InStream = nil) or (OutStream = nil) or (InStream = OutStream) then
+    raise Exception.Create('Invalid input arguments');
+
+  Assert((BUFFER_SIZE mod 3) = 0);
+  SetLength(InBuf, BUFFER_SIZE);
+  SetLength(OutBuf, (BUFFER_SIZE div 3) * 4);
+  InCount := BUFFER_SIZE;
+  Count := InStream.Size - InStream.Position;
+
+  while Count > 0 do begin
+    if Count < BUFFER_SIZE then
+      InCount := Count;
+
+    InStream.ReadBuffer(InBuf, InCount);
+    InternalEncode(InBuf, 0, InCount, OutBuf, 0, OutCount);
+    OutStream.WriteBuffer(OutBuf[0], OutCount);
+    Dec(Count, InCount);
+  end;
+end;
+
+class function TBase64.Encode(const Data: TBytes; Offset, Count: Integer): TBytes;
+var
+  OutCount: Integer;
+begin
+  if (Count mod 3) <> 0 then
+    OutCount := (Count div 3) * 4 + 4
+  else
+    OutCount := (Count div 3) * 4;
+  SetLength(Result, OutCount);
+
+  InternalEncode(Data, Offset, Count, Result, 0, OutCount);
+end;
+
+class procedure TBase64.InternalEncode(const Data: TBytes; Offset, Count: integer;
+  const OutBuf: TBytes; OutOffset: integer; out OutCount: integer);
 var
   x1, x2, x3, x4: Byte;
   i, j, r, n: Integer;
-  size: Integer;
 begin
-  r := length mod 3;
-  n := offset + (length - r);
-  if r <> 0 then size := 4
-  else size := 0;
-  size := (length div 3) * 4 + size;
-  SetLength(Result, size);
+  r := Count mod 3;
+  if r <> 0 then
+    OutCount := (Count div 3) * 4 + 4
+  else
+    OutCount := (Count div 3) * 4;
 
-  i := offset;
-  j := 0;
+  n := Offset + (Count - r);
+  i := Offset;
+  j := OutOffset;
   while i < n do begin
-    x1 := (data[i] and $fc) shr 2;
-    x2 := (((data[i    ] and $03) shl 4) or ((data[i + 1] and $f0) shr 4));
-    x3 := (((data[i + 1] and $0f) shl 2) or ((data[i + 2] and $c0) shr 6));
-    x4 := (data[i + 2] and $3f);
-    Result[j    ] := _toBase64[x1];
-    Result[j + 1] := _toBase64[x2];
-    Result[j + 2] := _toBase64[x3];
-    Result[j + 3] := _toBase64[x4];
+    x1 := (Data[i] {and $fc}) shr 2;
+    x2 := ((Data[i    ] and $03) shl 4) or ((Data[i + 1] {and $f0}) shr 4);
+    x3 := ((Data[i + 1] and $0f) shl 2) or ((Data[i + 2] {and $c0}) shr 6);
+    x4 := (Data[i + 2] and $3f);
+    OutBuf[j    ] := _toBase64[x1];
+    OutBuf[j + 1] := _toBase64[x2];
+    OutBuf[j + 2] := _toBase64[x3];
+    OutBuf[j + 3] := _toBase64[x4];
     i := i + 3;
-    j := j + 4
+    j := j + 4;
   end;
 
   if r <> 0 then begin
-    x1 := (data[i] and $fc) shr 2;
-    x2 := (data[i] and $03) shl 4;
-    x3 := PAD;
-    x4 := PAD;
+    x1 := (Data[i] {and $fc}) shr 2;
+    x2 := (Data[i] and $03) shl 4;
     if r = 2 then begin
-      x2 := x2 or ((data[i + 1] and $f0) shr 4);
-      x3 := (data[i + 1] and $0f) shl 2;
-    end;
-    Result[j] := _toBase64[x1]; Inc(j);
-    Result[j] := _toBase64[x2]; Inc(j);
-    Result[j] := _toBase64[x3]; Inc(j);
-    Result[j] := _toBase64[x4]; //Inc(j);
+      x2 := x2 or ((Data[i + 1] {and $f0}) shr 4);
+      x3 := (Data[i + 1] and $0f) shl 2;
+    end
+    else
+      x3 := PAD;
+    x4 := PAD;
+    OutBuf[j    ] := _toBase64[x1];
+    OutBuf[j + 1] := _toBase64[x2];
+    OutBuf[j + 2] := _toBase64[x3];
+    OutBuf[j + 3] := _toBase64[x4];
   end;
 end;
 

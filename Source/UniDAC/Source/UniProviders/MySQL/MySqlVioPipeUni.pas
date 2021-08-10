@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -90,8 +90,7 @@ procedure TMySqlVioPipe.Connect;
 var
   szPipeName: string;
   dwMode: DWORD;
-  i: int;
-  
+  i: integer;
 begin
   TryConnect;
 

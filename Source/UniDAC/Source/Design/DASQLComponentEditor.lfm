@@ -21,7 +21,7 @@ inherited DASQLEditorForm: TDASQLEditorForm
       Left = 8
       Height = 25
       Top = 8
-      Width = 80
+      Width = 95
       Anchors = [akLeft, akBottom]
       Caption = 'Execute'
       OnClick = btExecuteClick

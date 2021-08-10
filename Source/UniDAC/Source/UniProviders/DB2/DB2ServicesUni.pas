@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -51,7 +51,7 @@ type
     function IsNeedInsertPreconnect: boolean; override;
     procedure PrepareAppend; override;
     function PerformAppend: boolean; override;
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
 
   public
     constructor Create(AOwner: TDataSetService); override;
@@ -148,7 +148,7 @@ begin
   Result := inherited PerformAppend;
 end;
 
-function TCustomDB2DataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomDB2DataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Value := SelectDBValue('Get identity value', 'VALUES (IDENTITY_VAL_LOCAL())');
   Result := True;

@@ -15,7 +15,7 @@ inherited UniTableSQLFrame: TUniTableSQLFrame
     Height = 176
   end
   object cbAllTables: TCheckBox
-    Left = 405
+    Left = 395
     Top = 16
     Width = 41
     Height = 17

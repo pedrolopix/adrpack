@@ -35,7 +35,6 @@ contains
   LiteDataTypeMapUni in '..\UniProviders\SQLite\LiteDataTypeMapUni.pas',
   SQLiteUniProvider in '..\UniProviders\SQLite\SQLiteUniProvider.pas',
   LiteCallUni in '..\UniProviders\SQLite\LiteCallUni.pas',
-  LiteStaticCallUni in '..\UniProviders\SQLite\LiteStaticCallUni.pas',
   LiteClassesUni in '..\UniProviders\SQLite\LiteClassesUni.pas',
   LitePropsUni in '..\UniProviders\SQLite\LitePropsUni.pas',
   LiteConstsUni in '..\UniProviders\SQLite\LiteConstsUni.pas',

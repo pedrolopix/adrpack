@@ -31,22 +31,29 @@ package dbfprovider250;
 requires
   rtl,
   dac250,
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
   odbcprovider250,
+{$ENDIF}
 {$ENDIF}
   vquery250,
   unidac250;
 
 contains
-{$IFDEF NEXTGEN}
+{$IFDEF IOS}
+  ODBCUniProvider in '..\UniProviders\DBF\..\UniProviders\DBF\..\ODBC\Source\UniProvider\ODBCUniProvider.pas',
+{$ENDIF}
+{$IFDEF ANDROID}
   ODBCUniProvider in '..\UniProviders\DBF\..\UniProviders\DBF\..\ODBC\Source\UniProvider\ODBCUniProvider.pas',
 {$ENDIF}
   DBFUniProvider in '..\UniProviders\DBF\DBFUniProvider.pas',
   DBFConstsUni in '..\UniProviders\DBF\DBFConstsUni.pas',
   DBFStructsUni in '..\UniProviders\DBF\DBFStructsUni.pas',
   DBFEngineUni in '..\UniProviders\DBF\DBFEngineUni.pas',
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
   DBFClassesUni in '..\UniProviders\DBF\DBFClassesUni.pas',
+{$ENDIF}
 {$ENDIF}
   DBFConnectionUni in '..\UniProviders\DBF\DBFConnectionUni.pas',
   DBFPropsUni in '..\UniProviders\DBF\DBFPropsUni.pas',
@@ -54,7 +61,12 @@ contains
   DBFDataTypeMapUni in '..\UniProviders\DBF\DBFDataTypeMapUni.pas',
   DBFServicesUni in '..\UniProviders\DBF\DBFServicesUni.pas',
   DBFParserUni in '..\UniProviders\DBF\DBFParserUni.pas',
+  DBFFunctionUni in '..\UniProviders\DBF\DBFFunctionUni.pas',
   DBFUtilsUni in '..\UniProviders\DBF\DBFUtilsUni.pas',
+  DBFMemosUni in '..\UniProviders\DBF\DBFMemosUni.pas',
+  DBFDBaseUni in '..\UniProviders\DBF\DBFDBaseUni.pas',
+  DBFFoxProUni in '..\UniProviders\DBF\DBFFoxProUni.pas',
+  DBFHiPerSixUni in '..\UniProviders\DBF\DBFHiPerSixUni.pas',
   DBFConnectionStringUni in '..\UniProviders\DBF\DBFConnectionStringUni.pas';
 
 end.

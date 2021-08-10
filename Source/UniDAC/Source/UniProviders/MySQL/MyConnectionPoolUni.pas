@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -24,11 +24,10 @@ type
   TMyConnectionParameters = class(TCRConnectionParameters)
   protected
     FEmbParams: TStrings;
+
     procedure SetEmbParams(Value: TStrings);
     procedure AssignTo(Dest: TPersistent); override;
     function ConnectParamsToString: string; override;
-    property HttpOptions: THttpOptions read FHttpOptions;
-
   public
     Database: string;
     Port: integer;
@@ -44,16 +43,14 @@ type
   {$ENDIF}
     Interactive: boolean;
     IsolationLevel: TCRIsolationLevel;
-    SSLCipher: string;
-    SSLCA: string;
-    SSLKey: string;
-    SSLCert: string;
-    property EmbParams: TStrings read FEmbParams write SetEmbParams;
 
     constructor Create; override;
     destructor Destroy; override;
-    function Equals(Obj: TCRConnectionParameters): boolean; override;
+
+    function Equals(Parameters: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
+
+    property EmbParams: TStrings read FEmbParams write SetEmbParams;
   end;
 
   TMyLocalConnectionPool = class(TCRLocalConnectionPool)
@@ -90,6 +87,9 @@ var
 constructor TMyConnectionParameters.Create;
 begin
   inherited;
+
+  CreateSecureOptions;
+
   FEmbParams := TStringList.Create;
   Direct := True;
 end;
@@ -123,10 +123,6 @@ begin
   {$ENDIF}
     TMyConnectionParameters(Dest).Interactive := Interactive;
     TMyConnectionParameters(Dest).IsolationLevel := IsolationLevel;
-    TMyConnectionParameters(Dest).SSLCipher := SSLCipher;
-    TMyConnectionParameters(Dest).SSLCA := SSLCA;
-    TMyConnectionParameters(Dest).SSLKey := SSLKey;
-    TMyConnectionParameters(Dest).SSLCert := SSLCert;
     TMyConnectionParameters(Dest).EmbParams.Assign(EmbParams);
   end;
 
@@ -140,36 +136,28 @@ begin
     [Port, Database]);
 end;
 
-function TMyConnectionParameters.Equals(Obj: TCRConnectionParameters): boolean;
+function TMyConnectionParameters.Equals(Parameters: TCRConnectionParameters): boolean;
 var
-  O: TMyConnectionParameters;
+  MyParameters: TMyConnectionParameters;
 begin
-  Result := inherited Equals(Obj);
-  if Result and (Obj is TMyConnectionParameters) then begin
-    O := TMyConnectionParameters(obj);
+  Result := inherited Equals(Parameters);
+  if Result and (Parameters is TMyConnectionParameters) then begin
+    MyParameters := TMyConnectionParameters(Parameters);
     Result :=
-      (AnsiCompareText(O.Database, Database) = 0) and
-      (O.Port = Port) and
-      (O.ConnectionTimeout = ConnectionTimeout) and
-      (O.Compress = Compress) and
-      (O.UseUnicode = UseUnicode) and
-      (O.Charset = Charset) and
-      (O.Protocol = Protocol) and
-      (O.Embedded = Embedded) and
-      (O.Interactive = Interactive) and
-      (O.IsolationLevel = IsolationLevel)
     {$IFDEF HAVE_DIRECT}
-      and (O.Direct = Direct)
-      and (O.IPVersion = IPVersion)
+      (MyParameters.Direct = Direct) and
+      (MyParameters.IPVersion = IPVersion) and
     {$ENDIF}
-      and (
-        (Protocol <> mpSSL) or
-        ((O.SSLCipher = SSLCipher) and
-         (O.SSLCA = SSLCA) and
-         (O.SSLKey = SSLKey) and
-         (O.SSLCert = SSLCert))
-      )
-      ;
+      (AnsiCompareText(MyParameters.Database, Database) = 0) and
+      (MyParameters.Port = Port) and
+      (MyParameters.ConnectionTimeout = ConnectionTimeout) and
+      (MyParameters.Compress = Compress) and
+      (MyParameters.UseUnicode = UseUnicode) and
+      (MyParameters.Charset = Charset) and
+      (MyParameters.Protocol = Protocol) and
+      (MyParameters.Embedded = Embedded) and
+      (MyParameters.Interactive = Interactive) and
+      (MyParameters.IsolationLevel = IsolationLevel);
   end;
 end;
 
@@ -205,28 +193,6 @@ begin
       Interactive := Value;
     prIsolationLevel:
       IsolationLevel := Value;
-    prSSLCipher:
-      SSLCipher := Value;
-    prSSLCA:
-      SSLCA := Value;
-    prSSLKey:
-      SSLKey := Value;
-    prSSLCert:
-      SSLCert := Value;
-    prHttpUrl:
-      FHttpOptions.Url := Value;
-    prHttpUsername:
-      FHttpOptions.Username := Value;
-    prHttpPassword:
-      FHttpOptions.Password := Value;
-    prProxyHostname:
-      FHttpOptions.ProxyOptions.Hostname := Value;
-    prProxyPort:
-      FHttpOptions.ProxyOptions.Port := integer(Value);
-    prProxyUsername:
-      FHttpOptions.ProxyOptions.Username := Value;
-    prProxyPassword:
-      FHttpOptions.ProxyOptions.Password := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -255,20 +221,6 @@ begin
   Connector.SetProp(prProtocol, Integer(TMyConnectionParameters(ConnectionParameters).Protocol));
   Connector.SetProp(prInteractive, TMyConnectionParameters(ConnectionParameters).Interactive);
   Connector.SetProp(prIsolationLevel, TMyConnectionParameters(ConnectionParameters).IsolationLevel);
-
-  Connector.IOHandler := ConnectionParameters.IOHandler;
-  Connector.SetProp(prSSLCipher, TMyConnectionParameters(ConnectionParameters).SSLCipher);
-  Connector.SetProp(prSSLCA, TMyConnectionParameters(ConnectionParameters).SSLCA);
-  Connector.SetProp(prSSLKey, TMyConnectionParameters(ConnectionParameters).SSLKey);
-  Connector.SetProp(prSSLCert, TMyConnectionParameters(ConnectionParameters).SSLCert);
-
-  Connector.SetProp(prHttpUrl, TMyConnectionParameters(ConnectionParameters).HttpOptions.Url);
-  Connector.SetProp(prHttpUsername, TMyConnectionParameters(ConnectionParameters).HttpOptions.Username);
-  Connector.SetProp(prHttpPassword, TMyConnectionParameters(ConnectionParameters).HttpOptions.Password);
-  Connector.SetProp(prProxyHostname, TMyConnectionParameters(ConnectionParameters).HttpOptions.ProxyOptions.Hostname);
-  Connector.SetProp(prProxyPort, TMyConnectionParameters(ConnectionParameters).HttpOptions.ProxyOptions.Port);
-  Connector.SetProp(prProxyUsername, TMyConnectionParameters(ConnectionParameters).HttpOptions.ProxyOptions.Username);
-  Connector.SetProp(prProxyPassword, TMyConnectionParameters(ConnectionParameters).HttpOptions.ProxyOptions.Password);
 
   Connector.SetProp(prEmbParams, TMyConnectionParameters(ConnectionParameters).EmbParams.Text);
   Connector.OnError := ConnectionParameters.OnError;

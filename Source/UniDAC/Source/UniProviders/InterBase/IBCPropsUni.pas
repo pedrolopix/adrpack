@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Interbase Properties
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -49,6 +49,10 @@ const
   prNoDBTriggers             = prGDSBase + 35;
   prForceUsingDefaultPort    = prGDSBase + 36; // bool for DbxIda
   prForceUnloadClientLibrary = prGDSBase + 37; // bool for UniDAC
+{$IFDEF LITE}
+  prWireCompression          = prGDSBase + 38; // bool for DbxIda
+{$ENDIF}
+  prConnectionParams        = prGDSBase + 40;
 
 implementation
 

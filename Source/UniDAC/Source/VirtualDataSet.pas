@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Virtual DataSet
 //  Created:            20.02.98
 //////////////////////////////////////////////////
@@ -16,7 +16,7 @@ uses
   CRTypes, MemData, {$IFDEF FPC}MemDataSet{$ELSE}MemDS{$ENDIF};
 
 const
-  SNotSupportFieldType = 'Field type is not supported by TVirtualTable. '#13 +
+  SNotSupportFieldType = 'Field type is not supported by TVirtualDataSet. '#13 +
     'Valid types is String, WideString, Smallint, Integer, Word, Boolean, Largeint, Float,' + {$IFDEF VER14P}' ftSingle,' +{$ENDIF}{$IFDEF VER12P}' ftExtended,' +{$ENDIF} ' Currency, Date, Time, DateTime,' + {$IFNDEF FPC}' SQLTimeStamp,' + {$ENDIF} ' Blob, Memo, Guid, Bcd, FmtBcd, Bytes, VarBytes, Variant';
 
 type
@@ -29,6 +29,7 @@ type
 
   TCustomVirtualDataSetData = class (TData)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FOwner: TCustomVirtualDataSet;
     FRecordNo: Integer;
   protected
@@ -60,6 +61,10 @@ type
     procedure InsertRecord(RecBuf: IntPtr); override;
     procedure UpdateRecord(RecBuf: IntPtr); override;
     procedure DeleteRecord; override;
+
+    procedure EditRecord(RecBuf: IntPtr); override;
+    procedure PostRecord(RecBuf: IntPtr); override;
+    procedure CancelRecord(RecBuf: IntPtr); override;
 
     property Owner: TCustomVirtualDataSet read FOwner;
     property ItemNo: Integer read GetItemNo write SetItemNo;
@@ -118,6 +123,9 @@ type
   protected
     function DataSetService: TVirtualDataSetService;
 
+    function AllocRecordBuffer: TRecordBuffer; override;
+    procedure FreeRecordBuffer(var Buffer: TRecordBuffer); override;
+
     function GetDataSetServiceClass: TDataSetServiceClass; override;
     procedure CreateIRecordSet; override;
     procedure SetIRecordSet(Value: TData); override;
@@ -149,7 +157,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TVirtualDataSet = class (TCustomVirtualDataSet)
   private
@@ -171,6 +179,7 @@ type
     constructor Create(AOwner: TComponent); override;
   published
     property AutoCalcFields;
+    property Constraints stored IsConstraintsStored;
     property Filtered;
     property Filter;
     property FilterOptions;
@@ -198,6 +207,8 @@ type
     property BeforeScroll;
     property AfterScroll;
 
+    property OnCalcFields;
+
     property OnGetRecordCount: TOnGetRecordCountEvent read FOnGetRecordCount write FOnGetRecordCount;
     property OnGetFieldValue: TOnGetFieldValueEvent read FOnGetFieldValue write FOnGetFieldValue;
     property OnInsertRecord: TOnModifyRecordEvent read FOnInsertRecord write FOnInsertRecord;
@@ -207,10 +218,11 @@ type
 
 implementation
 
-{$IFNDEF FPC}
 uses
-  SqlTimSt;
+{$IFNDEF FPC}
+  SqlTimSt,
 {$ENDIF}
+  CRFunctions, CLRClasses, MemUtils;
 
 { TCustomVirtualDataSetData }
 
@@ -313,8 +325,14 @@ procedure TCustomVirtualDataSetData.CreateFieldDescs;
           Field.Size := sizeof(TSQLTimeStamp);
           Field.Length := Precision;
         end;
+      {$IFDEF VER14P}
+        ftTimeStampOffset: begin
+          Field.Size := sizeof(TSQLTimeStampOffset);
+          Field.Length := Precision;
+        end;
       {$ENDIF}
-        ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}:
+      {$ENDIF}
+        ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}:
           Field.Size := sizeof(Pointer);
         ftGuid: begin
           Field.Size := FieldSize + 1;
@@ -350,6 +368,15 @@ procedure TCustomVirtualDataSetData.CreateFieldDescs;
     ftVariant, ftInterface, ftIDispatch, ftGuid, ftTimeStamp, ftFMTBcd, ftVariant
  }
       else
+      {$IFNDEF FPC}
+      {$IFDEF VER14P}
+        if FieldType = TFieldType(ftDATimeStampOffset) then begin
+          Field.Size := sizeof(TSQLTimeStampOffset);
+          Field.Length := Precision;
+        end
+        else
+      {$ENDIF}
+      {$ENDIF}
         DatabaseError(SNotSupportFieldType);
       end;
       Field.Required := Required;
@@ -436,23 +463,34 @@ end;
 procedure TCustomVirtualDataSetData.GetRecordBufer(Index: Integer; RecBuf: IntPtr);
 var
   i: Integer;
+  Field: TFieldDesc;
 begin
   if (not BOF ) and (not EOF) and (Index > 0) and (Index <= GetItemCount) then
-    for i := 0 to Fields.Count - 1 do
-      GetRecordField(Index, RecBuf, Fields[i]);
+    for i := 0 to Fields.Count - 1 do begin
+      Field := Fields[i];
+      if Field.FieldDescKind <> fdkCalculated then
+        GetRecordField(Index, RecBuf, Field);
+    end;
 end;
 
 procedure TCustomVirtualDataSetData.GetRecordField(Index: Integer; RecBuf: IntPtr; Field: TFieldDesc);
 var
   Value: Variant;
+  FieldBuf: IntPtr;
 begin
   FOwner.DoGetFieldValue(Field, Index, Value);
+
+  if Field.IsComplex then begin
+    FieldBuf := PtrOffset(RecBuf, Field.Offset);
+    if InternalGetObject(FieldBuf) = nil then
+      CreateComplexField(RecBuf, Field);
+  end;
+
   PutFieldAsVariant(Field, RecBuf, Value, True);
 end;
 
 procedure TCustomVirtualDataSetData.GetRecord(RecBuf: IntPtr);
 begin
-  CreateComplexFields(RecBuf, True);
   GetRecordBufer(ItemNo, RecBuf);
 end;
 
@@ -543,6 +581,21 @@ begin
 
   if RecordNo > GetRecordCount then
     RecordNo := GetRecordCount;
+end;
+
+procedure TCustomVirtualDataSetData.EditRecord(RecBuf: IntPtr);
+begin
+  // Empty
+end;
+
+procedure TCustomVirtualDataSetData.PostRecord(RecBuf: IntPtr);
+begin
+  UpdateRecord(RecBuf);
+end;
+
+procedure TCustomVirtualDataSetData.CancelRecord(RecBuf: IntPtr);
+begin
+  // Empty
 end;
 
 { TVirtualDataSetData }
@@ -862,6 +915,20 @@ begin
   Result := TVirtualDataSetService(FDataSetService);
 end;
 
+function TCustomVirtualDataSet.AllocRecordBuffer: TRecordBuffer;
+begin
+  Result := inherited AllocRecordBuffer;
+
+  FillChar(Result, FRecBufSize, 0);
+end;
+
+procedure TCustomVirtualDataSet.FreeRecordBuffer(var Buffer: TRecordBuffer);
+begin
+  TCustomVirtualDataSetData(Data).FreeComplexFields(Buffer, True);
+
+  inherited;
+end;
+
 function TCustomVirtualDataSet.GetDataSetServiceClass: TDataSetServiceClass;
 begin
   Result := TVirtualDataSetService;
@@ -972,7 +1039,7 @@ begin
   if Assigned(FOnGetRecordCount) then
     FOnGetRecordCount(self, Count)
   else
-    raise Exception.Create('Error Message');
+    raise Exception.Create('The OnGetRecordCount event handler is not specified');
 end;
 
 procedure TVirtualDataSet.DoGetFieldValue(Field: TFieldDesc; RecNo: Integer; var Value: Variant);
@@ -982,7 +1049,7 @@ begin
     FOnGetFieldValue(Self, GetField(Field), RecNo, Value);
   end
   else
-    raise Exception.Create('Error Message');
+    raise Exception.Create('The OnGetFieldValue event handler is not specified');
 end;
 
 procedure TVirtualDataSet.DoInsertRecord(var RecordNo: Integer);
@@ -992,7 +1059,7 @@ begin
     TVirtualDataSetData(Data).DataUpdated;
   end
   else
-    raise Exception.Create('Error Message');
+    raise Exception.Create('The OnInsertRecord event handler is not specified');
 end;
 
 procedure TVirtualDataSet.DoUpdateRecord(var RecordNo: Integer);
@@ -1002,7 +1069,7 @@ begin
     TVirtualDataSetData(Data).DataUpdated;
   end
   else
-    raise Exception.Create('Error Message');
+    raise Exception.Create('The OnModifyRecord event handler is not specified');
 end;
 
 procedure TVirtualDataSet.DoDeleteRecord(RecordNo: Integer);
@@ -1012,7 +1079,7 @@ begin
     TVirtualDataSetData(Data).DataUpdated;
   end
   else
-    raise Exception.Create('Error Message');
+    raise Exception.Create('The OnDeleteRecord event handler is not specified');
 end;
 
 procedure TVirtualDataSet.DoCancelRecord(RecordNo: Integer);

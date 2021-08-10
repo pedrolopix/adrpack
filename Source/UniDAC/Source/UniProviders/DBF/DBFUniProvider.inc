@@ -51,52 +51,56 @@
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "vquery210.bpi"'}
 {$HPPEMIT '#pragma link "dbfprovider210.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "vquery210.a"'}
-{$HPPEMIT '#pragma link "dbfprovider210.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER22} { RAD Studio XE8 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "vquery220.bpi"'}
 {$HPPEMIT '#pragma link "dbfprovider220.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "vquery220.a"'}
-{$HPPEMIT '#pragma link "dbfprovider220.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER23} { RAD Studio 10 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "vquery230.bpi"'}
 {$HPPEMIT '#pragma link "dbfprovider230.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "vquery230.a"'}
-{$HPPEMIT '#pragma link "dbfprovider230.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER24} { RAD Studio 10.1 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "vquery240.bpi"'}
 {$HPPEMIT '#pragma link "dbfprovider240.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "vquery240.a"'}
-{$HPPEMIT '#pragma link "dbfprovider240.a"'}
 {$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "vquery250.bpi"'}
+{$HPPEMIT '#pragma link "dbfprovider250.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "vquery260.bpi"'}
+{$HPPEMIT '#pragma link "dbfprovider260.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "vquery270.bpi"'}
+{$HPPEMIT '#pragma link "dbfprovider270.bpi"'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#else'}
@@ -194,6 +198,33 @@
 {$ELSE}
 {$HPPEMIT '#pragma comment(lib, "vquery240.a")'}
 {$HPPEMIT '#pragma comment(lib, "dbfprovider240.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "vquery250.lib")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider250.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "vquery250.a")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider250.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "vquery260.lib")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider260.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "vquery260.a")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider260.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "vquery270.lib")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider270.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "vquery270.a")'}
+{$HPPEMIT '#pragma comment(lib, "dbfprovider270.a")'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#endif'}

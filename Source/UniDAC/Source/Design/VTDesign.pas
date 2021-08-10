@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Virtual table design
 //  Created:            23.08.99
 //////////////////////////////////////////////////

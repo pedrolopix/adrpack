@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -156,13 +156,17 @@ begin
   AddFetchConverter(msDatetime2, dtWideString, dtSQLTimeStamp);
 
   AddFetchConverter(msChar, dtString);
+  AddFetchConverter(msChar, dtFixedChar, dtString);
   AddFetchConverter(msChar, dtWideString);
+  AddFetchConverter(msChar, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(msVarchar, dtString);
   AddFetchConverter(msVarchar, dtWideString);
 
   AddFetchConverter(msNChar, dtString);
+  AddFetchConverter(msNChar, dtFixedChar, dtString);
   AddFetchConverter(msNChar, dtWideString);
+  AddFetchConverter(msNChar, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(msNVarchar, dtString);
   AddFetchConverter(msNVarchar, dtWideString);

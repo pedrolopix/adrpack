@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -34,13 +34,17 @@ const
   SKIP_BUFFER_LENGTH = 65536;
 
 type
+  TMyPacketType = (ptOK, ptERR, ptEOF, ptAuthSwitchResponse, ptAuthMoreData, ptOldAuthSwitchRequest, ptUnknown);
+
   TMySqlNet = class
   protected
     Fvio: TCRVio;
+    FIsUTF8: boolean;
     FRows: array of MemoryStream;
     FReceivedRowCount: integer;
     FRowNo: integer;
     FFirstPacket: boolean;
+    FSkipUTF8Check: boolean;
 
   {$IFDEF HAVE_COMPRESS_INTERFACE}
     FCompressBuffer: MemoryStream;
@@ -161,7 +165,7 @@ type
 
     procedure ReadBytes(var buffer: TBytes; offset, count: integer);
     function ReadByte: byte;
-    function ReadInt16: short;
+    function ReadInt16: smallint;
     function ReadUInt16: integer;
     function ReadInt24: integer;
     function ReadInt32: integer;
@@ -174,6 +178,8 @@ type
 
     procedure SetEof;
 
+    function GetPacketType(IsConnectionPhase: boolean = False): TMyPacketType;
+
     property Rows[Index: Integer]: TValueArr read GetRows;
     property Row: TValueArr read GetRow;
     property Length: integer read GetLength write SetLength;
@@ -182,6 +188,8 @@ type
     property RowCount: integer read GetRowCount write SetRowCount;
 
     property vio: TCRVio read Fvio write SetVio;
+    property IsUTF8: boolean read FIsUTF8 write FIsUTF8;
+    property SkipUTF8Check: boolean read FSkipUTF8Check write FSkipUTF8Check;
   end;
 
 {$IFDEF HAVE_COMPRESS_INTERFACE}
@@ -381,7 +389,7 @@ begin
     WriteHeader(0);
     RealSend(@Row[0], 0, Length);
   end;
-  
+
 {$IFDEF HAVE_COMPRESS_INTERFACE}
   if FCompress then
     FPacketNumber := FComprPacketNumber;
@@ -631,7 +639,7 @@ begin
     RealReceive(buf, offset, l);
     Inc(offset, l);
   until l <> MAX_PACKET_LENGTH;
-  if Byte(buf[0]) = 255 then
+  if GetPacketType = ptERR then
     ReadError;
 
   Inc(FReceivedRowCount);
@@ -738,6 +746,27 @@ end;
 procedure TMySqlNet.SetEof;
 begin
   Dec(FReceivedRowCount);
+end;
+
+function TMySqlNet.GetPacketType(IsConnectionPhase: boolean = False): TMyPacketType;
+begin
+  case Byte(Row[0]) of
+    $00:
+      Result := ptOK;
+    $FF:
+      Result := ptERR;
+    $01:
+      Result := ptAuthMoreData;
+    $FE:
+      if IsConnectionPhase and (Length = 1) then //https://dev.mysql.com/doc/internals/en/packet-EOF_Packet.html; https://dev.mysql.com/doc/internals/en/integer.html#packet-Protocol::LengthEncodedInteger
+        Result := ptOldAuthSwitchRequest
+      else if Length < 9 then
+        Result := ptEOF
+      else
+        Result := ptAuthSwitchResponse;
+  else
+    Result := ptUnknown;
+  end;
 end;
 
 procedure TMySqlNet.Clear;
@@ -915,9 +944,9 @@ begin
   Result := FRows[FRowNo].ReadByte;
 end;
 
-function TMySqlNet.ReadInt16: short;
+function TMySqlNet.ReadInt16: smallint;
 begin
-  Result := short(FRows[FRowNo].ReadByte or FRows[FRowNo].ReadByte shl 8);
+  Result := smallint(FRows[FRowNo].ReadByte or FRows[FRowNo].ReadByte shl 8);
 end;
 
 function TMySqlNet.ReadUInt16: integer;
@@ -990,13 +1019,21 @@ end;
 
 procedure TMySqlNet.ReadError;
 var
-  msg: AnsiString;
-  code: integer;
+  Buf: TBytes;
+  Msg: string;
+  Count, Code: integer;
 begin
   if ReadByte = 255 then begin
-    code := ReadInt16;
-    msg := ReadString;
-    raise EMySqlException.Create(code, string(msg));
+    Code := ReadInt16;
+    Count := Length - Position;
+    System.SetLength(Buf, Count);
+    ReadBytes(Buf, 0, Count);
+
+   if IsUTF8 and not FSkipUTF8Check then
+      Msg := Encoding.UTF8.GetString(Buf, 0, Count)
+    else
+      Msg := Encoding.Default.GetString(Buf, 0, Count);;
+    raise EMySqlException.Create(Code, Msg, True);
   end;
 end;
 

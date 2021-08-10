@@ -19,11 +19,11 @@ inherited DAConnectionEditorForm: TDAConnectionEditorForm
     end
     inherited btOk: TBitBtn
       Left = 438
-      TabOrder = 1
+      TabOrder = 0
     end
     inherited btCancel: TBitBtn
       Left = 519
-      TabOrder = 0
+      TabOrder = 1
     end
   end
   inherited PageControl: TPageControl
@@ -135,7 +135,7 @@ inherited DAConnectionEditorForm: TDAConnectionEditorForm
         Height = 25
         Caption = '&Connect'
         Default = True
-        TabOrder = 1
+        TabOrder = 2
         OnClick = btConnectClick
       end
       object btDisconnect: TButton
@@ -144,7 +144,7 @@ inherited DAConnectionEditorForm: TDAConnectionEditorForm
         Width = 89
         Height = 25
         Caption = '&Disconnect'
-        TabOrder = 2
+        TabOrder = 3
         OnClick = btDisconnectClick
       end
       object cbLoginPrompt: TCheckBox
@@ -153,7 +153,7 @@ inherited DAConnectionEditorForm: TDAConnectionEditorForm
         Width = 105
         Height = 17
         Caption = '&LoginPrompt'
-        TabOrder = 3
+        TabOrder = 1
         OnClick = cbLoginPromptClick
       end
     end
@@ -216,7 +216,7 @@ inherited DAConnectionEditorForm: TDAConnectionEditorForm
         Top = 92
         Width = 244
         Height = 13
-        Caption = 'Copyright '#169' 1997-2016 Devart. All right reserved.'
+        Caption = 'Copyright '#169' 1997-2020 Devart. All right reserved.'
       end
       object Label5: TLabel
         Left = 10

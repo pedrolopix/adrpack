@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Error
 //////////////////////////////////////////////////
 
@@ -16,7 +16,7 @@ uses
 {$IFNDEF NODBACCESS}
   DB, DBAccess,
 {$ENDIF}
-  CRTypes,
+  CRTypes, CRAccess,
 {$IFNDEF UNIDACPRO}
   OraCall;
 {$ELSE}
@@ -25,17 +25,14 @@ uses
 
 type
 {$IFDEF NODBACCESS}
-  EOraError = class(Exception)
+  EOraError = class(ECRError)
 {$ELSE}
   EOraError = class(EDAError)
 {$ENDIF}
   private
-  {$IFDEF NODBACCESS}
-    FErrorCode: integer;
-  {$ENDIF}
     FSender: TComponent;
   public
-    constructor Create(ErrorCode: integer; Msg: string; Component: TObject = nil);
+    constructor Create(ErrorCode: integer; const Msg: string; Component: TObject = nil);
     destructor Destroy; override;
 
   {$IFNDEF NODBACCESS}
@@ -43,9 +40,6 @@ type
     function IsKeyViolation: boolean; override;
   {$ENDIF}
 
-  {$IFDEF NODBACCESS}
-    property ErrorCode: integer read FErrorCode;
-  {$ENDIF}
     property Sender: TComponent read FSender write FSender;
   end;
 
@@ -169,12 +163,10 @@ end;
 
 { EOracleError }
 
-constructor EOraError.Create(ErrorCode: integer; Msg: string; Component: TObject = nil);
+constructor EOraError.Create(ErrorCode: integer; const Msg: string; Component: TObject = nil);
 begin
-  inherited
+  inherited Create(ErrorCode, Msg);
 
-  Message := Msg;
-  FErrorCode := ErrorCode;
   FSender := nil;
 {$IFNDEF NODBACCESS}
   FComponent := Component;

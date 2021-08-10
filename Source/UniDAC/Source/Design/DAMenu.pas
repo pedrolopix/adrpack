@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright @ 1998-2016 Devart. All right reserved.
+//  Copyright @ 1998-2020 Devart. All right reserved.
 //  DAMenu
 //////////////////////////////////////////////////
 
@@ -278,6 +278,11 @@ end;
 {$IFNDEF LITE}
 procedure TDAMenu.HelpItemClick(Sender: TDAMenuClickSender);
 var
+{$IFDEF VER8P}
+{$IFNDEF VER22P}
+  Prefix,
+{$ENDIF}
+{$ENDIF}
   HelpFile, JumpID: string;
 begin
 {$IFDEF VER22P}
@@ -285,8 +290,41 @@ begin
   JumpID := 'Overview_' + FProjectName;
 {$ELSE}
 {$IFDEF VER8P}
-  HelpFile := 'ms-help://Devart.' + FProjectName;
-  JumpID := Format('ms-help://Devart.%s/%s/overview_%s.htm', [FProjectName, FProjectName, FProjectName]);
+{$IFDEF VER10}
+  Prefix := 'borland.bds4';
+{$ENDIF}
+{$IFDEF VER11}
+  Prefix := 'borland.bds5';
+{$ENDIF}
+{$IFDEF VER12}
+  Prefix := 'embarcadero.rs2009';
+{$ENDIF}
+{$IFDEF VER14}
+  Prefix := 'embarcadero.rs2010';
+{$ENDIF}
+{$IFDEF VER15}
+  Prefix := 'embarcadero.rs_xe';
+{$ENDIF}
+{$IFDEF VER16}
+  Prefix := 'embarcadero.rs_xe2';
+{$ENDIF}
+{$IFDEF VER17}
+  Prefix := 'embarcadero.rs_xe3';
+{$ENDIF}
+{$IFDEF VER18}
+  Prefix := 'embarcadero.rs_xe4';
+{$ENDIF}
+{$IFDEF VER19}
+  Prefix := 'embarcadero.rs_xe5';
+{$ENDIF}
+{$IFDEF VER20}
+  Prefix := 'embarcadero.rs_xe6';
+{$ENDIF}
+{$IFDEF VER21}
+  Prefix := 'embarcadero.rs_xe7';
+{$ENDIF}
+  HelpFile := 'ms-help://' + Prefix + '/Devart.' + FProjectName;
+  JumpID := Format('ms-help://%s/Devart.%s/%s/overview.htm', [Prefix, FProjectName, FProjectName]);
 {$ELSE}
   HelpFile := GetHelpFileName(FProjectName, FUseCHM);
   JumpID := 'Overview_' + FProjectName;
@@ -410,7 +448,7 @@ begin
     if not FSubMenuProcessed then
       Clear
     else
-    if FMenuItems.{$IFDEF WIN32_64}Count{$ELSE}ChildCount{$ENDIF} = Count then
+    if FMenuItems.{$IFDEF MSWINDOWS}Count{$ELSE}ChildCount{$ENDIF} = Count then
       Exit;
 
     for i := 0 to FMenuItems.Count - 1 do begin
@@ -533,7 +571,7 @@ begin
     LatestVersion := TVersionChecker.VersionToInt(LatestVersionStr);
     if LatestVersion > CurrentVersion then begin
       if MessageDlg(Format(UpdatesAvailable, [FProductName, LatestVersionStr]), mtConfirmation, [mbYes, mbNo], 0) = mrYes then begin
-        UpdatesUrl := 'http://secure.devart.com';
+        UpdatesUrl := 'https://secure.devart.com';
         OpenUrl(UpdatesUrl);
       end;
     end

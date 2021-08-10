@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  DA Script
 //////////////////////////////////////////////////
 {$IFNDEF CLR}
@@ -22,9 +22,10 @@ uses
   CRTypes, CRParser, DBAccess;
 
 const
-  ST_UNKNOWN = 0;
-  ST_DELIMETER = 1;
-  ST_COMMENT = 2;
+  ST_UNKNOWN      = 0;
+  ST_DELIMETER    = 1;
+  ST_COMMENT      = 2;
+  ST_STATEMENT    = 3;
   ST_SPECIFIC_SQL = $8000;
 
 type
@@ -127,6 +128,9 @@ type
 
     function SetProp(Prop: integer; const Value: variant): boolean; virtual;
     function GetProp(Prop: integer; var Value: variant): boolean; virtual;
+
+    procedure Init(Stream: TStream);
+    function GetEncoding: Encoding;
   end;
 
   TDAScriptProcessorClass = class of TDAScriptProcessor;
@@ -179,7 +183,6 @@ type
     procedure SetProcessor(Value: TDAScriptProcessor); virtual;
     procedure CreateProcessor;
     procedure FreeProcessor;
-    procedure CheckProcessor;
     function UsedConnection: TCustomDAConnection; virtual;
     function UsedTransaction: TDATransaction;
     function GetSQLText(StartLine, EndLine, StartOffset, EndOffset, Length: integer): string;
@@ -238,6 +241,8 @@ type
     property StartOffset: Int64 read FStartOffset;
     property EndOffset: Int64 read FEndOffset;
     property Statements: TDAStatements read GetStatements;
+    property Processor: TDAScriptProcessor read FProcessor;
+    procedure CheckProcessor;
 
   published
     property SQL: TStrings read FSQL write SetSQL;
@@ -360,18 +365,6 @@ begin
   FSQL.Free;
 
   inherited Destroy;
-end;
-
-function TDAScriptProcessor.GetProp(Prop: integer; var Value: variant): boolean;
-begin
-  Assert(False, IntToStr(Prop));
-  Result := False;
-end;
-
-function TDAScriptProcessor.SetProp(Prop: integer; const Value: variant): boolean;
-begin
-  Assert(False, IntToStr(Prop));
-  Result := False;
 end;
 
 function TDAScriptProcessor.UsedConnection: TCustomDAConnection;
@@ -717,10 +710,16 @@ end;
 
 procedure TDAScriptProcessor.CheckLexem(Code: integer; var StatementType: integer; var Omit: boolean);
 begin
-  if (Code = lcComment) and (StatementType = ST_UNKNOWN) then
-    StatementType := ST_COMMENT
-  else if (StatementType = ST_COMMENT) and (Code <> lcComment) and (Code <> lcBlank) then
-    StatementType := ST_UNKNOWN;
+  case StatementType of
+    ST_UNKNOWN:
+      if Code = lcComment then
+        StatementType := ST_COMMENT
+      else if Code <> lcBlank then
+        StatementType := ST_STATEMENT;
+    ST_COMMENT:
+      if (Code <> lcComment) and (Code <> lcBlank) then
+        StatementType := ST_STATEMENT;
+  end;
 end;
 
 function TDAScriptProcessor.IsBlankEndsDelimeter: boolean;
@@ -732,6 +731,36 @@ end;
 function TDAScriptProcessor.SlashIsDelimiter: boolean;
 begin
   Result := False;
+end;
+
+function TDAScriptProcessor.GetProp(Prop: integer; var Value: variant): boolean;
+begin
+  Assert(False, IntToStr(Prop));
+  Result := False;
+end;
+
+function TDAScriptProcessor.SetProp(Prop: integer; const Value: variant): boolean;
+begin
+  Assert(False, IntToStr(Prop));
+  Result := False;
+end;
+
+procedure TDAScriptProcessor.Init(Stream: TStream);
+begin
+  FParser := CreateParser(Stream);
+
+  FParser.OmitBlank := False;
+  FParser.Uppered := False;
+  FParser.QuotedString := True;
+  FParser.AdvancedStringParsing := True;
+end;
+
+function TDAScriptProcessor.GetEncoding: Encoding;
+begin
+  if FParser <> nil then
+    Result := FParser.Encoding
+  else
+    Result := nil;
 end;
 
 { TDAScript }

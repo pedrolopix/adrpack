@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -12,13 +12,14 @@ unit UniSQLMonitor;
 interface
 
 uses
-  SysUtils, Classes, DB, DBAccess, DASQLMonitor;
+  SysUtils, Classes, DB,
+  CRTypes, DBAccess, DASQLMonitor;
 
 type
   TUniSQLMonitorClass = class of TUniSQLMonitor;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniSQLMonitor = class(TCustomDASQLMonitor)
   protected

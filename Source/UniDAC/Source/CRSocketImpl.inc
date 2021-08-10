@@ -60,6 +60,7 @@ type
   TSockAddrIn6 = sockaddr_in6;
   {$EXTERNALSYM TSockAddrIn6}
   PSockAddrIn6 = ^sockaddr_in6;
+  PSockAddr_In6 = ^sockaddr_in6;
 
   sockaddr_gen = packed record
     AddressIn: sockaddr_in;
@@ -133,7 +134,9 @@ var
 function NotLink: integer;
 begin
   raise Exception.Create('Function is not linked');
+{$IFDEF FPC}
   Result := 0;
+{$ENDIF}
 end;
 
 function IsAddrInfoSupported: Boolean;
@@ -186,24 +189,34 @@ procedure LoadWS2_32Lib;
   end;
 
 begin
-  if hWS2_32Lib > 0 then
-    exit;
+  hLockWsaData.Enter;
+  try
+    if hWS2_32Lib > 0 then
+      Exit;
 
-  hWS2_32Lib := LoadLibrary(PChar(WS2_32));
-  if hWS2_32Lib > 0 then begin
-    WSAIoctl := GetProc(hWS2_32Lib, 'WSAIoctl');
-    GetAddrInfo := GetProc(hWS2_32Lib, 'getaddrinfo');
-    FreeAddrInfo := GetProc(hWS2_32Lib, 'freeaddrinfo');
-  end
-  else
-    raise Exception.Create('Cannot load ' + WS2_32);
+    hWS2_32Lib := LoadLibrary(PChar(WS2_32));
+    if hWS2_32Lib > 0 then begin
+      WSAIoctl := GetProc(hWS2_32Lib, 'WSAIoctl');
+      GetAddrInfo := GetProc(hWS2_32Lib, 'getaddrinfo');
+      FreeAddrInfo := GetProc(hWS2_32Lib, 'freeaddrinfo');
+    end
+    else
+      raise Exception.Create('Cannot load ' + WS2_32);
+  finally
+    hLockWsaData.Leave;
+  end;
 end;
 
 procedure FreeWS2_32Lib;
 begin
-  if hWS2_32Lib > 0 then begin
-    FreeLibrary(hWS2_32Lib);
-    hWS2_32Lib := 0;
+  hLockWsaData.Enter;
+  try
+    if hWS2_32Lib > 0 then begin
+      FreeLibrary(hWS2_32Lib);
+      hWS2_32Lib := 0;
+    end;
+  finally
+    hLockWsaData.Leave;
   end;
 end;
 {$ENDIF MSWINDOWS}
@@ -611,11 +624,7 @@ end;
 function SocketWaitForData(Sd: NativeInt; MicroSeconds: integer; out ErrorCode: integer): boolean;
 var
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   fdSet: TFDSet;
-  {$ELSE}
-  fdSet: pollfd;
-  {$ENDIF}
 {$ELSE}
   {$IFDEF POSIX}
   fdSet: fd_set;
@@ -624,10 +633,8 @@ var
   {$ENDIF}
 {$ENDIF}
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   Time: timeval;
   pTime: PTimeVal;
-  {$ENDIF}
 {$ELSE}
   Time: timeval;
   pTime: PTimeVal;
@@ -642,18 +649,11 @@ begin
   __FD_SET(Sd, fdSet);
 {$ENDIF}
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   fpFD_ZERO(fdSet);
   fpFD_SET(Sd, fdSet);
-  {$ELSE}
-  fdSet.fd := Sd;
-  fdSet.revents := 0;
-  fdSet.events := POLLIN or POLLHUP;
-  {$ENDIF}
 {$ENDIF}
 
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   if MicroSeconds < 0 then
     pTime := nil
   else begin
@@ -661,7 +661,6 @@ begin
     Time.tv_usec := (MicroSeconds mod 1000) * 1000;
     pTime := @Time;
   end;
-  {$ENDIF}
 {$ELSE}
   if MicroSeconds < 0 then
     pTime := nil
@@ -673,11 +672,7 @@ begin
 {$ENDIF}
 
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   if fpselect(Sd + 1, @fdSet, nil, nil, pTime) <= 0 then
-  {$ELSE}
-  if fppoll(@fdSet, 1, MicroSeconds) < 0 then
-  {$ENDIF}
 {$ELSE}
   if {$IFDEF POSIX}Posix.SysSelect.{$ELSE}WinSock.{$ENDIF}select(Sd + 1, @fdSet, nil, nil, pTime) < 0 then
 {$ENDIF}
@@ -696,11 +691,7 @@ begin
   Result := __FD_ISSET(Sd, fdSet);
 {$ENDIF}
 {$IFDEF UNIX}
-  {$IFDEF DARWIN}
   Result := fpFD_ISSET(Sd, fdSet) > 0;
-  {$ELSE}
-  Result := fdSet.revents = POLLIN;
-  {$ENDIF}
 {$ENDIF}
 end;
 

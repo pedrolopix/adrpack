@@ -1,9 +1,13 @@
-{$IFNDEF CLR}
+//////////////////////////////////////////////////
+//  DB Access Components
+//  Copyright @ 1998-2020 Devart. All right reserved.
+//  Download
+//////////////////////////////////////////////////
 
 {$I Dac.inc}
 
 unit Download;
-{$ENDIF}
+
 interface
 
 uses
@@ -54,11 +58,7 @@ uses
   ShellApi, DacVcl, HelpUtils;
 
 {$IFNDEF FPC}
-{$IFDEF CLR}
-{$R Download.dfm}
-{$ELSE}
 {$R *.dfm}
-{$ENDIF}
 {$ELSE}
 {$R *.lfm}
 {$ENDIF}
@@ -144,9 +144,9 @@ begin
           or not Incompatible and (AskNoAddinStr = '') then
           chkDontAsk.Visible := false;
         if AtomName <> '' then
-          if FindAtom({$IFDEF WIN32_64}PChar(AtomName){$ELSE}AtomName{$ENDIF}) = 0 then begin
+          if FindAtom({$IFDEF MSWINDOWS}PChar(AtomName){$ELSE}AtomName{$ENDIF}) = 0 then begin
             SetLength(AddedAtoms, Length(AddedAtoms) + 1);
-            AddedAtoms[High(AddedAtoms)] := AddAtom({$IFDEF WIN32_64}PChar(AtomName){$ELSE}AtomName{$ENDIF});
+            AddedAtoms[High(AddedAtoms)] := AddAtom({$IFDEF MSWINDOWS}PChar(AtomName){$ELSE}AtomName{$ENDIF});
           end
           else
             Exit;
@@ -200,7 +200,7 @@ begin
       end;
     except
       on E: Exception do
-        MessageBox(0, {$IFDEF WIN32_64}PChar(E.Message){$ELSE}E.Message{$ENDIF},
+        MessageBox(0, {$IFDEF MSWINDOWS}PChar(E.Message){$ELSE}E.Message{$ENDIF},
           'Add-in ñheck error!', 0);
     end;
 end;

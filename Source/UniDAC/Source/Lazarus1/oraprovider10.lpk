@@ -35,8 +35,8 @@
       </Other>
     </CompilerOptions>
     <Description Value="Oracle UniDAC Provider"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
-    <Files Count="18">
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
+    <Files Count="24">
       <Item1>
         <Filename Value="../UniProviders/Oracle/OraCallUni.pas"/>
         <UnitName Value="OraCallUni"/>
@@ -50,66 +50,90 @@
         <UnitName Value="OraNetUni"/>
       </Item3>
       <Item4>
-        <Filename Value="../UniProviders/Oracle/OraClassesUni.pas"/>
-        <UnitName Value="OraClassesUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetAnoUni.pas"/>
+        <UnitName Value="OraNetAnoUni"/>
       </Item4>
       <Item5>
-        <Filename Value="../UniProviders/Oracle/OraConnectionPoolUni.pas"/>
-        <UnitName Value="OraConnectionPoolUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetClassesUni.pas"/>
+        <UnitName Value="OraNetClassesUni"/>
       </Item5>
       <Item6>
-        <Filename Value="../UniProviders/Oracle/OraObjectsUni.pas"/>
-        <UnitName Value="OraObjectsUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetCryptUni.pas"/>
+        <UnitName Value="OraNetCryptUni"/>
       </Item6>
       <Item7>
-        <Filename Value="../UniProviders/Oracle/OraConstsUni.pas"/>
-        <UnitName Value="OraConstsUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetLogonUni.pas"/>
+        <UnitName Value="OraNetLogonUni"/>
       </Item7>
       <Item8>
-        <Filename Value="../UniProviders/Oracle/OraConstsUni.pas"/>
-        <UnitName Value="OraPropsUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetObjectsUni.pas"/>
+        <UnitName Value="OraNetObjectsUni"/>
       </Item8>
       <Item9>
-        <Filename Value="../UniProviders/Oracle/OraErrorUni.pas"/>
-        <UnitName Value="OraErrorUni"/>
+        <Filename Value="../UniProviders/Oracle/OraNetSocketUni.pas"/>
+        <UnitName Value="OraNetSocketUni"/>
       </Item9>
       <Item10>
-        <Filename Value="../UniProviders/Oracle/OraServicesUni.pas"/>
-        <UnitName Value="OraServicesUni"/>
+        <Filename Value="../UniProviders/Oracle/OraClassesUni.pas"/>
+        <UnitName Value="OraClassesUni"/>
       </Item10>
       <Item11>
-        <Filename Value="../UniProviders/Oracle/OraServerEnumeratorUni.pas"/>
-        <UnitName Value="OraServerEnumeratorUni"/>
+        <Filename Value="../UniProviders/Oracle/OraConnectionPoolUni.pas"/>
+        <UnitName Value="OraConnectionPoolUni"/>
       </Item11>
       <Item12>
-        <Filename Value="../UniProviders/Oracle/OraScriptProcessorUni.pas"/>
-        <UnitName Value="OraScriptProcessorUni"/>
+        <Filename Value="../UniProviders/Oracle/OraObjectsUni.pas"/>
+        <UnitName Value="OraObjectsUni"/>
       </Item12>
       <Item13>
-        <Filename Value="../UniProviders/Oracle/OraDataTypeMapUni.pas"/>
-        <UnitName Value="OraDataTypeMapUni"/>
+        <Filename Value="../UniProviders/Oracle/OraConstsUni.pas"/>
+        <UnitName Value="OraConstsUni"/>
       </Item13>
       <Item14>
-        <Filename Value="../UniProviders/Oracle/OraNumberUni.pas"/>
-        <UnitName Value="OraNumberUni"/>
+        <Filename Value="../UniProviders/Oracle/OraConstsUni.pas"/>
+        <UnitName Value="OraPropsUni"/>
       </Item14>
       <Item15>
-        <Filename Value="../UniProviders/Oracle/OraDateTimeUni.pas"/>
-        <UnitName Value="OraDateTimeUni"/>
+        <Filename Value="../UniProviders/Oracle/OraErrorUni.pas"/>
+        <UnitName Value="OraErrorUni"/>
       </Item15>
       <Item16>
-        <Filename Value="../UniProviders/Oracle/OraIntervalUni.pas"/>
-        <UnitName Value="OraIntervalUni"/>
+        <Filename Value="../UniProviders/Oracle/OraServicesUni.pas"/>
+        <UnitName Value="OraServicesUni"/>
       </Item16>
       <Item17>
-        <Filename Value="../UniProviders/Oracle/OraSQLGeneratorUni.pas"/>
-        <UnitName Value="OraSQLGeneratorUni"/>
+        <Filename Value="../UniProviders/Oracle/OraServerEnumeratorUni.pas"/>
+        <UnitName Value="OraServerEnumeratorUni"/>
       </Item17>
       <Item18>
+        <Filename Value="../UniProviders/Oracle/OraScriptProcessorUni.pas"/>
+        <UnitName Value="OraScriptProcessorUni"/>
+      </Item18>
+      <Item19>
+        <Filename Value="../UniProviders/Oracle/OraDataTypeMapUni.pas"/>
+        <UnitName Value="OraDataTypeMapUni"/>
+      </Item19>
+      <Item20>
+        <Filename Value="../UniProviders/Oracle/OraNumberUni.pas"/>
+        <UnitName Value="OraNumberUni"/>
+      </Item20>
+      <Item21>
+        <Filename Value="../UniProviders/Oracle/OraDateTimeUni.pas"/>
+        <UnitName Value="OraDateTimeUni"/>
+      </Item21>
+      <Item22>
+        <Filename Value="../UniProviders/Oracle/OraIntervalUni.pas"/>
+        <UnitName Value="OraIntervalUni"/>
+      </Item22>
+      <Item23>
+        <Filename Value="../UniProviders/Oracle/OraSQLGeneratorUni.pas"/>
+        <UnitName Value="OraSQLGeneratorUni"/>
+      </Item23>
+      <Item24>
         <Filename Value="../UniProviders/Oracle/OracleUniProvider.pas"/>
         <HasRegisterProc Value="True"/>
         <UnitName Value="OracleUniProvider"/>
-      </Item18>
+      </Item24>
     </Files>
     <Type Value="RunAndDesignTime"/>
     <RequiredPkgs Count="4">

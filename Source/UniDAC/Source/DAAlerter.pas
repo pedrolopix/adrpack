@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  TDAAlerter
 //////////////////////////////////////////////////
 
@@ -125,7 +125,12 @@ end;
 
 destructor TDAAlerter.Destroy;
 begin
-  Stop;
+  try
+    Stop;
+  except
+    // ignore errors to avoid memory leaks
+  end;
+
   if FConnection <> nil then
     TDBAccessUtils.UnRegisterClient(FConnection, Self);
 
@@ -433,14 +438,14 @@ end;
 
 function TDAAlerter.GetEvents: string;
 begin
-  Result := DefaultSQLInfo.NamesFromList(FEvents);
+  Result := DefaultSQLInfo.NamesFromList(FEvents, False);
 end;
 
 procedure TDAAlerter.SetEvents(const Value: string);
 begin
   if Value <> Events then begin
     Stop;
-    DefaultSQLInfo.NamesToList(Value, FEvents);
+    DefaultSQLInfo.NamesToList(Value, FEvents, False);
     if FIAlerter <> nil then
       FIAlerter.EventNames.Assign(FEvents);
   end;

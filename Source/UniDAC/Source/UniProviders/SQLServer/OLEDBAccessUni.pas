@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Access via OLE DB
 //////////////////////////////////////////////////
 
@@ -34,9 +34,9 @@ uses
   CRDataTypeMap,
 {$ENDIF}
 {$IFNDEF UNIDACPRO}
-  OLEDBC, OLEDBIntf, MSConsts, MSClasses,
+  OLEDBC, OLEDBIntf, SqlClasses, MSConsts, MSClasses,
 {$ELSE}
-  OLEDBCUni, OLEDBIntfUni, MSConstsUni, MSClassesUni,
+  OLEDBCUni, OLEDBIntfUni, SqlClassesUni, MSConstsUni, MSClassesUni,
 {$ENDIF}
 {$IFNDEF LITE}
   MTSCall,
@@ -91,7 +91,9 @@ type
 
   TAnalyzeMethod = function(const Status: HRESULT; const Arg: IntPtr = nil): WideString of object;
 
-  TOLEDBConnector = class(TMSSQLConnector)
+  TOLEDBConnector = class(TCRConnector)
+  private
+    function GetConnection: TMSSQLConnection;
   protected
   { DataSource }
     FIDBInitialize: IDBInitialize;
@@ -104,14 +106,11 @@ type
     FITransactionJoin: ITransactionJoin;
   {$ENDIF}
 
-    FServerName: string;
-    FServerVer: string;
-    FServerMajorVer: integer;
-
     FProviderVer: string;
     FProviderMajorVer: integer;
     FProviderFriendlyName: string;
     FProviderId: TGuid;
+    FIsOutputLOBSupported: boolean;
 
     FColumnsMetaInfo: TOLEDBRecordSet;
 
@@ -131,22 +130,19 @@ type
     procedure OLEDBError(const ErrorCode: HRESULT; Component: TObject;
       AnalyzeMethod: TAnalyzeMethod = nil; const Arg: IntPtr = nil);
 
+    function IsOutputLOBSupported: boolean;
+
   public
     procedure Connect; override;
     procedure Disconnect; override;
 
-    procedure AssignConnect(Source: TMSSQLConnector); override;
-    class function CloneException(E: Exception): Exception; override;
-
     procedure SetDatabase(const Value: string); override;
 
-    function GetServerName: string; override;
-    function GetServerVersion: string; override;
-    function GetServerMajorVer: integer; override;
+    class function CloneException(E: Exception): Exception; override;
 
     function GetClientVersion: string; override;
     function GetClientVersionFull: string; override;
-    function ClientMajorVer: integer; override;
+    function GetClientMajorVersion: integer; override;
 
   {$IFNDEF LITE}
     procedure Enlist(Transaction: TMTSTransaction); override;
@@ -166,9 +162,16 @@ type
     rgBindings: TDBBindingArray;
   end;
 
-  TOLEDBCommand = class(TMSSQLCommand)
+  TOLEDBCommand = class(TSqlCommand)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FConnection: TMSSQLConnection;
+
     TmpPiece: PPieceHeader;
+    FStoredProcName: string;
+
+    procedure DescribeSPParams(MasterDatabase: boolean; out OriginalDatabase: string);
+    function GetConnector: TOLEDBConnector;
 
   protected
     FQueryIntCnt: integer; // Quantity of calls to QueryInterfaces
@@ -195,7 +198,6 @@ type
 
   { NonBlocking}
     FISSAsynchStatus: ISSAsynchStatus;
-    FExecutor: TMSThreadWrapper;
 
   { Command }
     FICommandText: ICommandText;
@@ -203,7 +205,6 @@ type
     FICommandProperties: ICommandProperties;
 
   { Rowset }
-    FRequestIUnknown: boolean; // Indicate current command owner - MSSQL(False) or MSDataSet(True)
     FRequestMultipleResults: boolean; // True for ctDefaultResultSet only
     FIUnknown: IUnknown; // If requested then must be setted to a nil as it possible
     FIUnknownNext: IUnknown;
@@ -213,13 +214,18 @@ type
   { Params }
     FParamsAccessorData: TParamsAccessorData;
     FParamsAccessorDataAvaible: boolean;
-    FCanReadParams: boolean;
 
   { Rows }
     FRowsAffected: NativeInt;
     FRowsAffectedNext: NativeInt;
 
     FNextResultRequested: boolean; // FIUnknownNext getted from OLE DB
+
+    procedure DoExecuteException(Sender: TObject; E: Exception; var Fail: boolean); override;
+    procedure WaitAsynchCompletion; override;
+    procedure CancelCommand; override;
+
+    procedure EndExecute(E: Exception); override;
 
     procedure Check(const Status: HRESULT; AnalyzeMethod: TAnalyzeMethod = nil);
     procedure QueryInterfaces(const QueryPrepare: boolean); // QueryPrepare must be True to request IID_ICommandPrepare
@@ -238,17 +244,30 @@ type
     procedure RequestAndFreeParamAccs;
     procedure RequestParamsIfPossible; // Call RequestAndFreeParamAccs if interfaces is cleared
 
-    procedure ConvertStreamToBlob(pValue: IntPtr; Size: integer; Blob: TBlob; OmitXMLPreamble: boolean = False);
+    procedure ConvertStreamToBlob(pValue: IntPtr; Size: integer; Blob: TBlob; IsUnicodeField: Boolean; OmitXMLPreamble: boolean = False);
 
     function Analyze(const Status: HRESULT; const Arg: IntPtr = nil): WideString;
-    procedure GetNextResult(out ResultSet: IUnknown; out RowsAffected: NativeInt; PrevErr: EOLEDBError = nil);
+    procedure GetNextResult(out ResultSet: IUnknown; out RowsAffected: NativeInt);
 
-    procedure InternalExecuteBatch(Iters, Offset: integer); override;
+    function GetRowsAffected: NativeInt; override;
+    procedure SetRowsAffected(Value: NativeInt); override;
+
+    class function InternalGetBatchSQL(const SQL: string; ParsedSQLType: TParsedSQLType;
+      ParamsInfo: TDAParamsInfo; Iters: integer): string; override;
+    function NeedPrepareOnBatch: boolean; override;
 
   public
     constructor Create; override;
     destructor Destroy; override;
 
+    class function GetSQLInfoClass: TSQLInfoClass; override;
+    class function GetParserClass: TSQLParserClass; override;
+    class function GetParamDescClass: TParamDescClass; override;
+  {$IFNDEF LITE}
+    class function GetMapRulesClass: TCRMapRulesClass; override;
+  {$ENDIF}
+
+    procedure SetConnection(Value: TCRConnection); override;
     procedure Prepare; override;
     procedure Unprepare; override;
     function GetPrepared: boolean; override;
@@ -256,14 +275,6 @@ type
     function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; override;
     procedure Execute; override;
     procedure Close; override;
-    procedure BreakExec; override;
-    procedure DoExecuteTerminate(Sender: TObject);
-    procedure DoExecuteException(Sender: TObject; E: Exception; var Fail: boolean);
-    procedure WaitAsynchCompletion;
-    procedure EndExecute(E: Exception);
-
-    function HasNextResult: boolean; override;
-    function CheckNextResult: boolean; override;
 
     function GetProp(Prop: integer; out Value: variant): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -276,8 +287,16 @@ type
     AccessorBlocks: array of TAccessorBlock;
   end;
 
-  TOLEDBRecordSet = class(TMSSQLRecordSet)
+  TOLEDBRecordSet = class(TSqlRecordSet)
   private
+    FUniqueRecords: Boolean;
+    FHideSystemUniqueFields: Boolean;
+    FWideStrings: Boolean;
+    FWideMemos: Boolean;
+    FDisableMultipleResults: Boolean;
+    FCursorType: TMSCursorType;
+    FBaseTableName: string;
+
   {$IFNDEF LITE}
     FFldCatalogNameIdx, FFldSchemaNameIdx, FFldTableNameIdx, FFldColumnNameIdx,
     FFldFieldNameIdx, {FFldActualFieldNameIdx,} FFldPrecisionIdx, FFldScaleIdx, FFldGuidIdx: integer;
@@ -288,11 +307,11 @@ type
 
     FClientMajorVer: integer;
     FProvider: TMSProvider;
-    FLockClearMultipleResults: boolean; // Used to prevent clear FCommand.FIMultipleResult on Close by OpenNext
 
     FRowArray: THROWArray;
     FPRowArray: PHROWArray;
     FRowsObtained: NativeUInt;
+    FCursorTypeChanged: TCursorTypeChangedProc;
 
     function GetClientMajorVer: integer;
     function GetProvider: TMSProvider;
@@ -346,8 +365,19 @@ type
     FBulkExecuting: boolean;
     FIUnknownIsAssigned: boolean; // True, if FIUnknown was assigned with AssignToNextResult
 
+    class function ExceptionIsCanceled(E: Exception): boolean; override;
+
+    function GetWideMemos: boolean;
+    function CursorTypeForFetching: TMSCursorType;
+    function IsServerCursor: boolean; override;
+    function IsStaticCursor: boolean; override;
+    function IsDynamicCursor: boolean; override;
+    function IsWideField(Field: TFieldDesc): Boolean; override;
+
     procedure ClearHRow;
 
+    function UseExtNumeric: boolean; virtual;
+    function UseExtTimeStamp: boolean; virtual;
     procedure Check(const Status: HRESULT; AnalyzeMethod: TAnalyzeMethod = nil; const Arg: IntPtr = nil); virtual;
     procedure CheckBCDOverflow(Field: TFieldDesc; RecBuf: IntPtr);
     function AnalyzeFieldsStatus(const Status: HRESULT; const Arg: IntPtr = nil): WideString;
@@ -358,7 +388,7 @@ type
     procedure ReleaseRecordSetInterfaces;
     procedure ReleaseAllInterfaces;
 
-    procedure CreateCommand; override;
+    function GetCommandClass: TSqlCommandClass; override;
     procedure SetCommand(Value: TCRCommand); override;
 
   { Open / Close }
@@ -427,11 +457,18 @@ type
     function IsMetaInfo: boolean; override;
     function GetIRowset: IRowset;
     procedure SetIRowset(Rowset: IRowset);
-    procedure AssignToNextResult(Dest: TMSSQLRecordSet); override;
+
+    procedure AssignToNextResult(Dest: TSqlRecordSet); override;
+    function HasNextResult: boolean; override;
+    function CheckNextResult: boolean; override;
+
+    function GetFieldDescType: TFieldDescClass; override;
+    function NeedGetRecordAfterGotoBookmark: boolean; override;
 
     function GetProp(Prop: integer; out Value: variant): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
 
+    property CursorTypeChanged: TCursorTypeChangedProc read FCursorTypeChanged write FCursorTypeChanged;
     property NativeRowset: boolean read FNativeRowset;
   end;
 
@@ -439,7 +476,8 @@ type
   protected
     FTableTypeName: string;
 
-    function ServerCursorUsed: boolean; override;
+    function UseExtNumeric: boolean; override;
+    function UseExtTimeStamp: boolean; override;
     procedure OpenTVPRowset;
     function GetFilledRowset: IRowset;
 
@@ -452,6 +490,7 @@ type
   {$ENDIF}
     procedure CreateFieldDescs; override;
   public
+    function IsFullReopen: boolean; override;
     procedure ExplicitInitFields; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
   end;
@@ -678,13 +717,7 @@ type
 { EOLEDBError }
 
 {$IFDEF NODBACCESS}
-  EOLEDBError = class(Exception)
-  protected
-    FErrorCode: integer;
-
-  public
-    property ErrorCode: integer read FErrorCode;
-
+  EOLEDBError = class(ECRError)
 {$ELSE}
   EOLEDBError = class(EDAError)
 {$ENDIF}
@@ -717,7 +750,7 @@ type
     property iid: TGUID read Fiid;
 
   public
-    constructor Create(ErrorCode: integer; Msg: WideString);
+    constructor Create(ErrorCode: integer; const Msg: WideString);
     destructor Destroy; override;
 
     property ErrorCount: integer read GetErrorCount;
@@ -1086,8 +1119,11 @@ begin
 {$IFNDEF NODBACCESS}
   if IsClass(E, EDAError) then
     ENew := EDAError.Create(EDAError(E).ErrorCode, string(S))
-  else
+{$ELSE}
+  if IsClass(E, ECRError) then
+    ENew := ECRError.Create(ECRError(E).ErrorCode, string(S))
 {$ENDIF}
+  else
     ENew := Exception.Create(string(S));
   E := ENew;
 end;
@@ -1266,16 +1302,16 @@ begin
     (ParamDesc.GetParamType in [pdResult, pdOutput, pdInputOutput]);
 end;
 
-function IsOutputLOBSupported(ServerVersion, ClientVersion: integer): boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
-begin
-  Result := (ServerVersion >= 9) and (ClientVersion >= 9);
-end;
-
 function ProviderIsNativeClient(const ProviderId: TGuid): boolean;
 begin
   Result := (GUIDToString(ProviderId) = GUIDToString(CLSID_SQLNCLI)) or
   (GUIDToString(ProviderId) = GUIDToString(CLSID_SQLNCLI10)) or
   (GUIDToString(ProviderId) = GUIDToString(CLSID_SQLNCLI11));
+end;
+
+function ProviderIsMSOLEDBDriver(const ProviderId: TGuid): boolean;
+begin
+  Result := (GUIDToString(ProviderId) = GUIDToString(CLSID_MSOLEDBSQL));
 end;
 
 procedure QueryIntf(Source: IUnknown; const IID: TGuid; out Intf); // OLE QueryInterface analog
@@ -1417,6 +1453,11 @@ end;
 
 { TOLEDBConnector }
 
+function TOLEDBConnector.GetConnection: TMSSQLConnection;
+begin
+  Result := TMSSQLConnection(Connection);
+end;
+
 procedure TOLEDBConnector.ReleaseInterfaces;
 begin
   TOLEDBTransaction(FOwner.GetInternalTransaction).ReleaseInterfaces;
@@ -1432,7 +1473,9 @@ end;
 procedure TOLEDBConnector.Check(const Status: HRESULT; Component: TObject;
   AnalyzeMethod: TAnalyzeMethod = nil; const Arg: IntPtr = nil);
 begin
-  if (Status <> S_OK) and (Status <> DB_S_ERRORSOCCURRED) and ((FOwner.Provider <> prCompact) or (Status <> DB_S_MULTIPLECHANGES)) then
+  if (Status <> S_OK) and (Status <> DB_S_ERRORSOCCURRED) and
+     ((GetConnection.Provider <> prCompact) or (Status <> DB_S_MULTIPLECHANGES))
+  then
     OLEDBError(Status, Component, AnalyzeMethod, Arg);
 end;
 
@@ -1557,7 +1600,7 @@ var
   LastErr: EOLEDBError;
   Fail: boolean;
 begin
-  if (ErrorCode = 0) and not Assigned(FOwner.OnInfoMessage) then
+  if (ErrorCode = 0) and not Assigned(GetConnection.OnInfoMessage) then
     Exit;
 
   s1 := '';
@@ -1635,7 +1678,7 @@ begin
           FreeCoMem(pssErrInfo);
         end
         else begin
-          if FOwner.Provider = prCompact then begin
+          if GetConnection.Provider = prCompact then begin
             ObtainErrorParameters(Msg, pIErrorRecords, i);
             Err.Message := string(Msg);
           end;
@@ -1662,10 +1705,10 @@ begin
       end;
     end;
 
-  if (ErrorCode = 0) and Assigned(FOwner.OnInfoMessage) then begin
+  if (ErrorCode = 0) and Assigned(GetConnection.OnInfoMessage) then begin
     Assert(Err <> nil);
     try
-      FOwner.OnInfoMessage(Err as EMSError);
+      GetConnection.OnInfoMessage(Err);
     finally
       Err.Free;
     end;
@@ -1689,8 +1732,9 @@ end;
 procedure TOLEDBConnector.GetConnectionProperties;
 var
   PropValues: TPropValues;
+  i, j: integer;
 begin
-  if (FOwner.Database = '') and (FOwner.Provider <> prCompact) then begin
+  if (FOwner.Database = '') and (GetConnection.Provider <> prCompact) then begin
     with TOLEDBPropertiesGet.Create(Self, DBPROPSET_DATASOURCE) do
       try
         AddPropId(DBPROP_CURRENTCATALOG);
@@ -1707,7 +1751,7 @@ begin
       AddPropId(DBPROP_DBMSVER);
       AddPropId(DBPROP_PROVIDERFRIENDLYNAME);
       AddPropId(DBPROP_PROVIDERVER);
-      if FOwner.Provider = prCompact then
+      if GetConnection.Provider = prCompact then
         AddPropId(DBPROP_PROVIDERNAME);
       GetProperties(FIDBProperties, PropValues);
     finally
@@ -1715,8 +1759,15 @@ begin
     end;
 
   FServerName := PropValues[0];
-  FServerVer := PropValues[1];
-  FServerMajorVer := StrToInt(Copy(FServerVer, 1, Pos('.', FServerVer) - 1));
+  FServerVersion := PropValues[1];
+
+  i := Pos('.', FServerVersion);
+  FServerMajorVersion := StrToInt(Copy(FServerVersion, 1, i - 1));
+
+  j := i + 1;
+  while (j <= Length(FServerVersion)) and (FServerVersion[j] >= '0') and (FServerVersion[j] <= '9') do
+    Inc(j);
+  FServerMinorVersion := StrToInt(Copy(FServerVersion, i + 1, j - i - 1));
 
   FProviderFriendlyName := PropValues[2];
   FProviderVer := PropValues[3];
@@ -1724,13 +1775,15 @@ begin
   if (FProviderFriendlyName = SSQLOLEDBProviderName) and (FProviderMajorVer > 8) then
     FProviderMajorVer := 8;
 
-  if (FOwner.Provider = prCompact) and (FProviderFriendlyName = '') then begin
+  if (GetConnection.Provider = prCompact) and (FProviderFriendlyName = '') then begin
     FProviderFriendlyName := PropValues[4];
     if Pos('.dll', LowerCase(FProviderFriendlyName)) > 0 then
       SetLength(FProviderFriendlyName, Length(FProviderFriendlyName) - 4);
   end;
 
-  if FOwner.Provider = prCompact then
+  FIsOutputLOBSupported := (FServerMajorVersion >= 9) and (FProviderMajorVer >= 9);
+
+  if GetConnection.Provider = prCompact then
     if not IsCompactEdition(FProviderMajorVer) then
       DatabaseError(SBadProviderName);
 end;
@@ -1742,8 +1795,8 @@ procedure TOLEDBConnector.SetConnectionProperties;
     with TOLEDBPropertiesSet.Create(Self, DBPROPSET_DBINIT) do
       try
         AddPropStr(DBPROP_INIT_DATASOURCE, FOwner.Database, True);
-        if FOwner.Options.InitMode <> imReadWrite then
-          case FOwner.Options.InitMode of
+        if GetConnection.Options.InitMode <> imReadWrite then
+          case GetConnection.Options.InitMode of
             imReadOnly:
               AddPropInt(DBPROP_INIT_MODE, DB_MODE_READ);
             imReadWrite:
@@ -1755,8 +1808,8 @@ procedure TOLEDBConnector.SetConnectionProperties;
             else
               Assert(False);
           end;
-        if FOwner.Options.LocaleIdentifier <> GetSystemDefaultLCID then
-          AddPropUInt(DBPROP_INIT_LCID, FOwner.Options.LocaleIdentifier);
+        if GetConnection.Options.LocaleIdentifier <> GetSystemDefaultLCID then
+          AddPropUInt(DBPROP_INIT_LCID, GetConnection.Options.LocaleIdentifier);
         try
           SetProperties(FIDBProperties);
         except
@@ -1773,22 +1826,22 @@ procedure TOLEDBConnector.SetConnectionProperties;
         try
           if FOwner.GetPassword <> '' then
             AddPropStr(DBPROP_SSCE_DBPASSWORD, FOwner.GetPassword);
-          if FOwner.Options.MaxDatabaseSize <> DefaultMaxDatabaseSize then
-            AddPropInt(DBPROP_SSCE_MAX_DATABASE_SIZE, FOwner.Options.MaxDatabaseSize);
-          if FOwner.Options.MaxBufferSize <> DefaultMaxBufferSize then
-            AddPropInt(DBPROP_SSCE_MAXBUFFERSIZE, FOwner.Options.MaxBufferSize);
-          if FOwner.Options.TempFileDirectory <> '' then
-            AddPropStr(DBPROP_SSCE_TEMPFILE_DIRECTORY, FOwner.Options.TempFileDirectory);
-          if FOwner.Options.TempFileMaxSize <> DefaultTempFileMaxSize then
-            AddPropInt(DBPROP_SSCE_TEMPFILE_MAX_SIZE, FOwner.Options.TempFileMaxSize);
-          if FOwner.Options.DefaultLockEscalation <> DefaultDefaultLockEscalation then
-            AddPropInt(DBPROP_SSCE_DEFAULT_LOCK_ESCALATION, FOwner.Options.DefaultLockEscalation);
-          if FOwner.Options.DefaultLockTimeout <> DefaultDefaultLockTimeout then
-            AddPropInt(DBPROP_SSCE_DEFAULT_LOCK_TIMEOUT, FOwner.Options.DefaultLockTimeout);
-          if FOwner.Options.AutoShrinkThreshold <> DefaultAutoShrinkThreshold then
-            AddPropInt(DBPROP_SSCE_AUTO_SHRINK_THRESHOLD, FOwner.Options.AutoShrinkThreshold);
-          if FOwner.Options.FlushInterval <> DefaultFlushInterval then
-            AddPropInt(DBPROP_SSCE_FLUSH_INTERVAL, FOwner.Options.FlushInterval);
+          if GetConnection.Options.MaxDatabaseSize <> DefaultMaxDatabaseSize then
+            AddPropInt(DBPROP_SSCE_MAX_DATABASE_SIZE, GetConnection.Options.MaxDatabaseSize);
+          if GetConnection.Options.MaxBufferSize <> DefaultMaxBufferSize then
+            AddPropInt(DBPROP_SSCE_MAXBUFFERSIZE, GetConnection.Options.MaxBufferSize);
+          if GetConnection.Options.TempFileDirectory <> '' then
+            AddPropStr(DBPROP_SSCE_TEMPFILE_DIRECTORY, GetConnection.Options.TempFileDirectory);
+          if GetConnection.Options.TempFileMaxSize <> DefaultTempFileMaxSize then
+            AddPropInt(DBPROP_SSCE_TEMPFILE_MAX_SIZE, GetConnection.Options.TempFileMaxSize);
+          if GetConnection.Options.DefaultLockEscalation <> DefaultDefaultLockEscalation then
+            AddPropInt(DBPROP_SSCE_DEFAULT_LOCK_ESCALATION, GetConnection.Options.DefaultLockEscalation);
+          if GetConnection.Options.DefaultLockTimeout <> DefaultDefaultLockTimeout then
+            AddPropInt(DBPROP_SSCE_DEFAULT_LOCK_TIMEOUT, GetConnection.Options.DefaultLockTimeout);
+          if GetConnection.Options.AutoShrinkThreshold <> DefaultAutoShrinkThreshold then
+            AddPropInt(DBPROP_SSCE_AUTO_SHRINK_THRESHOLD, GetConnection.Options.AutoShrinkThreshold);
+          if GetConnection.Options.FlushInterval <> DefaultFlushInterval then
+            AddPropInt(DBPROP_SSCE_FLUSH_INTERVAL, GetConnection.Options.FlushInterval);
           SetProperties(FIDBProperties);
         finally
           Free;
@@ -1800,13 +1853,13 @@ var
   Port: integer;
 begin
   // Set initialization properties
-  if FOwner.Provider = prCompact then
+  if GetConnection.Provider = prCompact then
     SetCompactConnectionProperties
   else begin
     with TOLEDBPropertiesSet.Create(Self, DBPROPSET_DBINIT) do
       try
         // Auth props
-        Port := FOwner.Port;
+        Port := GetConnection.Port;
         if Port = 0 then
           Port := DefaultSDACPort;
         if FOwner.GetServer <> '' then begin
@@ -1816,15 +1869,15 @@ begin
             AddPropStr(DBPROP_INIT_DATASOURCE, FOwner.GetServer + ',' + IntToStr(Port));
         end
         else begin
-          if (FOwner.Port = DefaultSDACPort) then
+          if GetConnection.Port = DefaultSDACPort then
             AddPropStr(DBPROP_INIT_DATASOURCE, '(local)')
           else
             AddPropStr(DBPROP_INIT_DATASOURCE, '(local),' + IntToStr(Port));
         end;
         AddPropStr(DBPROP_INIT_CATALOG, FOwner.Database);
-        AddPropInt(DBPROP_INIT_TIMEOUT, FOwner.Options.ConnectionTimeout);
+        AddPropInt(DBPROP_INIT_TIMEOUT, GetConnection.Options.ConnectionTimeout);
 
-        case FOwner.Options.Authentication of
+        case GetConnection.Options.Authentication of
           auWindows:
             AddPropStr(DBPROP_AUTH_INTEGRATED, '');
           auServer:
@@ -1836,8 +1889,8 @@ begin
            end;
         end;
 
-        if FOwner.Options.PersistSecurityInfo then
-          AddPropBool(DBPROP_AUTH_PERSIST_SENSITIVE_AUTHINFO, FOwner.Options.PersistSecurityInfo);
+        if GetConnection.Options.PersistSecurityInfo then
+          AddPropBool(DBPROP_AUTH_PERSIST_SENSITIVE_AUTHINFO, GetConnection.Options.PersistSecurityInfo);
 
         // Prompt props
         AddPropSmallInt(DBPROP_INIT_PROMPT, DBPROMPT_NOPROMPT);
@@ -1851,45 +1904,48 @@ begin
     // Set common SQL Server properties
     with TOLEDBPropertiesSet.Create(Self, DBPROPSET_SQLSERVERDBINIT) do
       try
-        if FOwner.Options.WorkstationID <> '' then
-          AddPropStr(SSPROP_INIT_WSID, FOwner.Options.WorkstationID);
+        if GetConnection.Options.WorkstationID <> '' then
+          AddPropStr(SSPROP_INIT_WSID, GetConnection.Options.WorkstationID);
 
-        if FOwner.Options.ApplicationName <> '' then
-          AddPropStr(SSPROP_INIT_APPNAME, FOwner.Options.ApplicationName)
+        if GetConnection.Options.ApplicationName <> '' then
+          AddPropStr(SSPROP_INIT_APPNAME, GetConnection.Options.ApplicationName)
         else begin
           GetModuleFileName(0, AppName, sizeof(AppName));
           AddPropStr(SSPROP_INIT_APPNAME, ExtractFileName(AppName));
         end;
 
-        if FOwner.Options.Language <> '' then
-          AddPropStr(SSPROP_INIT_CURRENTLANGUAGE, FOwner.Options.Language, True);
+        if GetConnection.Options.Language <> '' then
+          AddPropStr(SSPROP_INIT_CURRENTLANGUAGE, GetConnection.Options.Language, True);
 
-        AddPropBool(SSPROP_INIT_AUTOTRANSLATE, FOwner.Options.AutoTranslate, True);
+        AddPropBool(SSPROP_INIT_AUTOTRANSLATE, GetConnection.Options.AutoTranslate, True);
 
-        if ProviderIsNativeClient(FProviderId) then begin
-          if FOwner.Options.MultipleActiveResultSets then
-            AddPropBool(SSPROP_INIT_MARSCONNECTION, FOwner.Options.MultipleActiveResultSets);
-          if FOwner.Options.TrustServerCertificate then
-            AddPropBool(SSPROP_INIT_TRUST_SERVER_CERTIFICATE, FOwner.Options.TrustServerCertificate);
-          if FOwner.Options.OldPassword <> '' then
-            AddPropStr(SSPROP_AUTH_OLD_PASSWORD, FOwner.Options.OldPassword);
+        if ProviderIsNativeClient(FProviderId) or ProviderIsMSOLEDBDriver(FProviderId) then begin
+          if GetConnection.Options.MultipleActiveResultSets then
+            AddPropBool(SSPROP_INIT_MARSCONNECTION, GetConnection.Options.MultipleActiveResultSets);
+          if GetConnection.Options.TrustServerCertificate then
+            AddPropBool(SSPROP_INIT_TRUST_SERVER_CERTIFICATE, GetConnection.Options.TrustServerCertificate);
+          if GetConnection.Options.OldPassword <> '' then
+            AddPropStr(SSPROP_AUTH_OLD_PASSWORD, GetConnection.Options.OldPassword);
 
-          case FOwner.Options.ApplicationIntent of
+          case GetConnection.Options.ApplicationIntent of
             aiReadWrite:
               AddPropStr(SSPROP_INIT_APPLICATIONINTENT, 'ReadWrite');
             aiReadOnly:
               AddPropStr(SSPROP_INIT_APPLICATIONINTENT, 'ReadOnly');
           end;
+
+          if ProviderIsMSOLEDBDriver(FProviderId) and GetConnection.Options.MultiSubnetFailover then
+            AddPropBool(SSPROP_INIT_MULTISUBNETFAILOVER, GetConnection.Options.MultiSubnetFailover);
         end
         else
-          if FOwner.Options.OldPassword <> '' then
+          if GetConnection.Options.OldPassword <> '' then
             raise Exception.Create(SSQLNCLINeedsChangePwd);
 
-        if FOwner.Options.InitialFileName <> '' then
-          AddPropStr(SSPROP_INIT_FILENAME, FOwner.Options.InitialFileName);
+        if GetConnection.Options.InitialFileName <> '' then
+          AddPropStr(SSPROP_INIT_FILENAME, GetConnection.Options.InitialFileName);
 
-        if FOwner.Options.FailoverPartner <> '' then
-          AddPropStr(SSPROP_INIT_FAILOVERPARTNER, FOwner.Options.FailoverPartner);
+        if GetConnection.Options.FailoverPartner <> '' then
+          AddPropStr(SSPROP_INIT_FAILOVERPARTNER, GetConnection.Options.FailoverPartner);
 
         SetProperties(FIDBProperties);
       finally
@@ -1897,10 +1953,10 @@ begin
       end;
 
     // Isolated for easy error detection
-    if FOwner.Options.Encrypt then // Set only if FEncrypt = True. This needs for prevent troubles with 7.xxx clients
+    if GetConnection.Options.Encrypt then // Set only if FEncrypt = True. This needs for prevent troubles with 7.xxx clients
       with TOLEDBPropertiesSet.Create(Self, DBPROPSET_SQLSERVERDBINIT) do
         try
-          AddPropBool(SSPROP_INIT_ENCRYPT, FOwner.Options.Encrypt);
+          AddPropBool(SSPROP_INIT_ENCRYPT, GetConnection.Options.Encrypt);
           try
             SetProperties(FIDBProperties);
           except
@@ -1915,10 +1971,10 @@ begin
         end;
 
     // Isolated for easy error detection
-    if FOwner.Options.NetworkLibrary <> '' then
+    if GetConnection.Options.NetworkLibrary <> '' then
       with TOLEDBPropertiesSet.Create(Self, DBPROPSET_SQLSERVERDBINIT) do
         try
-          AddPropStr(SSPROP_INIT_NETWORKLIBRARY, FOwner.Options.NetworkLibrary, True);
+          AddPropStr(SSPROP_INIT_NETWORKLIBRARY, GetConnection.Options.NetworkLibrary, True);
           try
             SetProperties(FIDBProperties);
           except
@@ -1934,7 +1990,7 @@ begin
     // Isolated for easy error detection
     with TOLEDBPropertiesSet.Create(Self, DBPROPSET_SQLSERVERDBINIT) do
       try
-        AddPropInt(SSPROP_INIT_PACKETSIZE, FOwner.Options.PacketSize);
+        AddPropInt(SSPROP_INIT_PACKETSIZE, GetConnection.Options.PacketSize);
         try
           SetProperties(FIDBProperties);
         except
@@ -1958,11 +2014,11 @@ var
   begin
     OLEDBProperties := TOLEDBPropertiesSet.Create(Self, DBPROPSET_SSCE_SESSION);
     try
-      if FOwner.Options.LockTimeout <> DefaultDefaultLockTimeout then
-        OLEDBProperties.AddPropInt(DBPROP_SSCE_LOCK_TIMEOUT, FOwner.Options.LockTimeout);
-      if FOwner.Options.LockEscalation <> DefaultDefaultLockEscalation then
-        OLEDBProperties.AddPropInt(DBPROP_SSCE_LOCK_ESCALATION, FOwner.Options.LockEscalation);
-      case FOwner.Options.TransactionCommitMode of
+      if GetConnection.Options.LockTimeout <> DefaultDefaultLockTimeout then
+        OLEDBProperties.AddPropInt(DBPROP_SSCE_LOCK_TIMEOUT, GetConnection.Options.LockTimeout);
+      if GetConnection.Options.LockEscalation <> DefaultDefaultLockEscalation then
+        OLEDBProperties.AddPropInt(DBPROP_SSCE_LOCK_ESCALATION, GetConnection.Options.LockEscalation);
+      case GetConnection.Options.TransactionCommitMode of
         cmAsynchCommit:
           OLEDBProperties.AddPropInt(DBPROP_SSCE_TRANSACTION_COMMIT_MODE, DBPROPVAL_SSCE_TCM_DEFAULT);
         cmSynchCommit:
@@ -1977,7 +2033,7 @@ var
   end;
 
 begin
-  if FOwner.Provider = prCompact then
+  if GetConnection.Provider = prCompact then
     SetCompactSessionProperties
   else begin
     OLEDBProperties := TOLEDBPropertiesSet.Create(Self, DBPROPSET_SESSION);
@@ -1997,11 +2053,11 @@ procedure TOLEDBConnector.SetDataSourceProperties;
 var
   OLEDBProperties: TOLEDBPropertiesSet;
 begin
-  if FOwner.Provider <> prCompact then begin
+  if GetConnection.Provider <> prCompact then begin
     OLEDBProperties := TOLEDBPropertiesSet.Create(Self, DBPROPSET_DATASOURCE);
     try
       // Set transaction properties
-      OLEDBProperties.AddPropBool(DBPROP_MULTIPLECONNECTIONS, FOwner.Options.MultipleConnections);
+      OLEDBProperties.AddPropBool(DBPROP_MULTIPLECONNECTIONS, GetConnection.Options.MultipleConnections);
       OLEDBProperties.SetProperties(FIDBProperties);
     finally
       OLEDBProperties.Free;
@@ -2062,7 +2118,7 @@ begin
     SSCEProperty := PSSCEProperty;
     SSCEProperty.dwPropertyID := DBPROP_SSCE_ENCRYPTDATABASE;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsBooleanType(FOwner.Options.Encrypt);
+    SSCEProperty.vValue := VarAsBooleanType(GetConnection.Options.Encrypt);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_DBPASSWORD;
@@ -2072,42 +2128,42 @@ begin
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 2);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_MAX_DATABASE_SIZE;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.MaxDatabaseSize, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.MaxDatabaseSize, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 3);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_MAXBUFFERSIZE;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.MaxBufferSize, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.MaxBufferSize, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 4);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_TEMPFILE_DIRECTORY;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := FOwner.Options.TempFileDirectory;
+    SSCEProperty.vValue := GetConnection.Options.TempFileDirectory;
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 5);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_TEMPFILE_MAX_SIZE;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.TempFileMaxSize, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.TempFileMaxSize, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 6);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_DEFAULT_LOCK_ESCALATION;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.DefaultLockEscalation, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.DefaultLockEscalation, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 7);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_DEFAULT_LOCK_TIMEOUT;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.DefaultLockTimeout, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.DefaultLockTimeout, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 8);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_AUTO_SHRINK_THRESHOLD;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.AutoShrinkThreshold, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.AutoShrinkThreshold, VT_I4);
 
     SSCEProperty := PtrOffset(PSSCEProperty, SizeOf_DBProp * 9);
     SSCEProperty.dwPropertyID := DBPROP_SSCE_FLUSH_INTERVAL;
     SSCEProperty.dwOptions := DBPROPOPTIONS_REQUIRED;
-    SSCEProperty.vValue := VarAsType(FOwner.Options.FlushInterval, VT_I4);
+    SSCEProperty.vValue := VarAsType(GetConnection.Options.FlushInterval, VT_I4);
 
     PPropertySet := Marshal.AllocHGlobal(SizeOf(DBPROPSET) * 2);
     FillChar(PPropertySet, SizeOf(DBPROPSET) * 2, $00);
@@ -2153,19 +2209,6 @@ begin
     IID_IRowset, 0, nil, iu), FOwner.Component);
   Result := IRowset(iu);
   iu := nil;
-end;
-
-procedure TOLEDBConnector.AssignConnect(Source: TMSSQLConnector);
-var
-  Src: TOLEDBConnector;
-begin
-  Src := TOLEDBConnector(Source);
-  FIDBInitialize := Src.FIDBInitialize;
-  FIDBProperties := Src.FIDBProperties;
-  FIDBCreateSession := Src.FIDBCreateSession;
-  FISessionProperties := Src.FISessionProperties;
-  if Src.FOwner.GetConnected then
-    GetConnectionProperties;
 end;
 
 procedure TOLEDBConnector.Connect;
@@ -2234,7 +2277,7 @@ procedure TOLEDBConnector.Connect;
     except
     end;
 
-    if Determined and (FOwner.Options.CompactVersion <> cvAuto) and (FOwner.Options.CompactVersion <> CompactVer) then
+    if Determined and (GetConnection.Options.CompactVersion <> cvAuto) and (GetConnection.Options.CompactVersion <> CompactVer) then
       DatabaseError(SDBVerAndCompactVerDiffer);
   end;
 
@@ -2248,13 +2291,15 @@ begin
 
   try
     hr := 0;
-    case FOwner.Provider of
+    case GetConnection.Provider of
       prAuto:
-        hr := OpenProvider([CLSID_SQLNCLI11, CLSID_SQLNCLI10, CLSID_SQLNCLI, CLSID_SQLOLEDB]);
+        hr := OpenProvider([CLSID_SQLNCLI11, CLSID_SQLNCLI10, CLSID_SQLNCLI, CLSID_MSOLEDBSQL, CLSID_SQLOLEDB]);
       prSQL:
         hr := OpenProvider([CLSID_SQLOLEDB]);
+      prMSOLEDB:
+        hr := OpenProvider([CLSID_MSOLEDBSQL]);
       prNativeClient:
-        case FOwner.Options.NativeClientVersion of
+        case GetConnection.Options.NativeClientVersion of
           ncAuto:
             hr := OpenProvider([CLSID_SQLNCLI11, CLSID_SQLNCLI10, CLSID_SQLNCLI]);
           nc2005:
@@ -2267,7 +2312,7 @@ begin
           Assert(False);
         end;
       prCompact: begin
-        TmpCompactVer := FOwner.Options.CompactVersion;
+        TmpCompactVer := GetConnection.Options.CompactVersion;
         CheckCompactDBFile(TmpCompactVer);
         case TmpCompactVer of
           cvAuto:
@@ -2299,12 +2344,12 @@ begin
 
     // Now establish the connection to the data source.
     hr := FIDBInitialize.Initialize;
-    if (hr = E_FAIL) and (FOwner.Provider = prCompact) then begin // Database file does not exist
+    if (hr = E_FAIL) and (GetConnection.Provider = prCompact) then begin // Database file does not exist
       try
         OLEDBError(hr, FOwner.Component);
       except
         on e: EOLEDBError do begin
-          if FOwner.Options.ForceCreateDatabase and ((Pos('The database file cannot be found', e.Message) > 0) or (cardinal(e.FOLEDBErrorCode) = $80004005)) then begin
+          if GetConnection.Options.ForceCreateDatabase and ((Pos('The database file cannot be found', e.Message) > 0) or (cardinal(e.FOLEDBErrorCode) = $80004005)) then begin
             CreateCompactDatabase;
             hr := FIDBInitialize.Initialize;
           end
@@ -2354,21 +2399,6 @@ begin
   end;
 end;
 
-function TOLEDBConnector.GetServerName: string;
-begin
-  Result := FServerName;
-end;
-
-function TOLEDBConnector.GetServerVersion: string;
-begin
-  Result := FServerVer;
-end;
-
-function TOLEDBConnector.GetServerMajorVer: integer;
-begin
-  Result := FServerMajorVer;
-end;
-
 function TOLEDBConnector.GetClientVersion: string;
 begin
   Result := FProviderVer;
@@ -2379,9 +2409,14 @@ begin
   Result := FProviderFriendlyName;
 end;
 
-function TOLEDBConnector.ClientMajorVer: integer;
+function TOLEDBConnector.GetClientMajorVersion: integer;
 begin
   Result := FProviderMajorVer;
+end;
+
+function TOLEDBConnector.IsOutputLOBSupported: boolean;
+begin
+  Result := FIsOutputLOBSupported;
 end;
 
 class function TOLEDBConnector.CloneException(E: Exception): Exception;
@@ -2435,18 +2470,15 @@ end;
 constructor TOLEDBCommand.Create;
 begin
   inherited;
-  FQueryIntCnt := 0;
-  FRequestIUnknown := False;
-  FParamsAccessorDataAvaible := False;
 
+  FQueryIntCnt := 0;
+  FParamsAccessorDataAvaible := False;
   FRowsAffected := -1;
-  FCursorState := csInactive;
 end;
 
 destructor TOLEDBCommand.Destroy;
 begin
-  if FExecutor <> nil then
-    FExecutor.Free;
+  FreeAndNil(FExecutor);
 
   FISSAsynchStatus := nil;
   ClearIMultipleResults;
@@ -2460,59 +2492,67 @@ begin
   inherited;
 end;
 
-procedure TOLEDBCommand.InternalExecuteBatch(Iters, Offset: integer);
-var
-  BatchSize,
-  LastBatchSize: integer;
-  i, n: integer;
-  BatchCommand: TOLEDBCommand;
+class function TOLEDBCommand.GetSQLInfoClass: TSQLInfoClass;
 begin
-  BatchCommand := TOLEDBCommand(GetBatchCommand);
-  Assert(BatchCommand <> nil);
+  Result := TMSSQLInfo;
+end;
 
-  if FParamsInfo.Count > 0 then
-    BatchSize := 2000 div FParamsInfo.Count
-  else
-    BatchSize := 2000;
-  if BatchSize > Iters then
-    BatchSize := Iters;
-  FRowsAffected := 0;
+class function TOLEDBCommand.GetParamDescClass: TParamDescClass;
+begin
+  Result := TMSParamDesc;
+end;
 
-  if BatchSize <= 1 then begin
-    for i := 0 to Iters - 1 do begin
-      inherited InternalExecuteBatch(1, Offset + i);
-      Inc(FRowsAffected);
-    end;
-  end
-  else begin
-    n := 0;
-    LastBatchSize := 0;
-    FParamsProcessed := 0;
+class function TOLEDBCommand.GetParserClass: TSQLParserClass;
+begin
+  Result := TMSParser;
+end;
 
-    while n < Iters do begin
-      if n + BatchSize > Iters then
-        BatchSize := Iters - n;
+{$IFNDEF LITE}
+class function TOLEDBCommand.GetMapRulesClass: TCRMapRulesClass;
+begin
+  Result := TMSMapRules;
+end;
+{$ENDIF}
 
-      if LastBatchSize <> BatchSize then
-        BatchCommand.SetSQL(GetBatchSQL(BatchSize));
-
-      BatchCommand.FBatchIters := BatchSize;
-      BatchCommand.FBatchOffset := Offset + n;
-      BatchCommand.Execute;
-
-      Inc(FRowsAffected, BatchCommand.FRowsAffected);
-      Inc(FParamsProcessed, BatchSize);
-      Inc(n, BatchSize);
-      LastBatchSize := BatchSize;
-    end;
+procedure TOLEDBCommand.SetConnection(Value: TCRConnection);
+begin
+  if Value <> FConnection then begin
+    inherited;
+    FConnection := TMSSQLConnection(Value);
   end;
+end;
+
+function TOLEDBCommand.GetConnector: TOLEDBConnector;
+begin
+  Result := TOLEDBConnector(FConnection.GetConnector);
+end;
+
+function TOLEDBCommand.GetRowsAffected: NativeInt;
+begin
+  Result := FRowsAffected;
+end;
+
+procedure TOLEDBCommand.SetRowsAffected(Value: NativeInt);
+begin
+  FRowsAffected := Value;
+end;
+
+class function TOLEDBCommand.InternalGetBatchSQL(const SQL: string; ParsedSQLType: TParsedSQLType;
+  ParamsInfo: TDAParamsInfo; Iters: integer): string;
+begin
+  Result := TMSSQLCommandHelper.GetBatchSQL(SQL, ParsedSQLType, ParamsInfo, Iters);
+end;
+
+function TOLEDBCommand.NeedPrepareOnBatch: boolean;
+begin
+  Result := False;
 end;
 
 procedure TOLEDBCommand.Check(const Status: HRESULT; AnalyzeMethod: TAnalyzeMethod = nil);
 begin
   Assert(FConnection <> nil);
   if Status <> S_OK then
-    TOLEDBConnector(FConnection.Connector).Check(Status, Component, AnalyzeMethod, nil);
+    GetConnector.Check(Status, Component, AnalyzeMethod, nil);
 end;
 
 procedure TOLEDBCommand.QueryInterfaces(const QueryPrepare: boolean); // QueryPrepare must be True to request IID_ICommandPrepare
@@ -2522,7 +2562,7 @@ var
 begin
   if FQueryIntCnt = 0 then begin
     Assert(FConnection <> nil);
-    QueryIntf(TOLEDBConnector(FConnection.Connector).FISessionProperties, IID_IDBCreateCommand, CreateCommand);
+    QueryIntf(GetConnector.FISessionProperties, IID_IDBCreateCommand, CreateCommand);
 
     Check(CreateCommand.CreateCommand(nil, IID_ICommandText, iu));
     FICommandText := ICommandText(iu);
@@ -2613,12 +2653,12 @@ begin
 
   Check(FICommandText.SetCommandText(g, PWideChar(Str)));
 
-  OLEDBProperties := TOLEDBPropertiesSet.Create(TOLEDBConnector(FConnection.Connector), DBPROPSET_ROWSET);
+  OLEDBProperties := TOLEDBPropertiesSet.Create(GetConnector, DBPROPSET_ROWSET);
   try
     if FConnection.Provider <> prCompact then
       OLEDBProperties.AddPropInt(DBPROP_COMMANDTIMEOUT, FCommandTimeout);
-    if not FRequestIUnknown and FNonBlocking then begin
-      if not ProviderIsNativeClient(TOLEDBConnector(FConnection.Connector).FProviderId) then
+    if not FRequestResultSet and FNonBlocking then begin
+      if not (ProviderIsNativeClient(GetConnector.FProviderId) or ProviderIsMSOLEDBDriver(GetConnector.FProviderId)) then
         raise Exception.Create(SSQLNCLINeeds);
       OLEDBProperties.AddPropInt(DBPROP_ROWSET_ASYNCH, DBPROPVAL_ASYNCH_INITIALIZE);
     end;
@@ -2628,7 +2668,7 @@ begin
   end;
 
   if FNotification and not FDelayedSubsciption then begin
-    OLEDBProperties := TOLEDBPropertiesSet.Create(TOLEDBConnector(FConnection.Connector), DBPROPSET_SQLSERVERROWSET);
+    OLEDBProperties := TOLEDBPropertiesSet.Create(GetConnector, DBPROPSET_SQLSERVERROWSET);
     try
       OLEDBProperties.AddPropStr(SSPROP_QP_NOTIFICATION_MSGTEXT, FNotificationMessage, True);
       OLEDBProperties.AddPropUInt(SSPROP_QP_NOTIFICATION_TIMEOUT, FNotificationTimeout);
@@ -2640,7 +2680,7 @@ begin
   end;
 
   if GetUseOutputStream then begin
-    OLEDBProperties := TOLEDBPropertiesSet.Create(TOLEDBConnector(FConnection.Connector), DBPROPSET_STREAM);
+    OLEDBProperties := TOLEDBPropertiesSet.Create(GetConnector, DBPROPSET_STREAM);
     try
       case FOutputEncoding of
         oeANSI:
@@ -2688,7 +2728,7 @@ begin
 
   ParamCount := FParams.Count;
   if ParamCount <> 0 then begin
-    OLEDBParamPropertiesSet := TOLEDBParamPropertiesSet.Create(TOLEDBConnector(FConnection.Connector), DBPROPSET_SQLSERVERPARAMETER);
+    OLEDBParamPropertiesSet := TOLEDBParamPropertiesSet.Create(GetConnector, DBPROPSET_SQLSERVERPARAMETER);
     try
 
       SetLength(rgParamOrdinals, ParamCount);
@@ -2736,13 +2776,13 @@ begin
             end;
 
             dtString, dtExtString:
-              if IsOutputLOB(ParamDesc) and IsOutputLOBSupported(FConnection.ServerMajorVer, FConnection.ClientMajorVer) then
+              if IsOutputLOB(ParamDesc) and GetConnector.IsOutputLOBSupported then
                 rgParamBindInfo[i].pwszDataSourceType := dstVarcharMax
               else
                 rgParamBindInfo[i].pwszDataSourceType := dstVarchar;
 
             dtWideString, dtExtWideString:
-              if IsOutputLOB(ParamDesc) and IsOutputLOBSupported(FConnection.ServerMajorVer, FConnection.ClientMajorVer) then
+              if IsOutputLOB(ParamDesc) and GetConnector.IsOutputLOBSupported then
                 rgParamBindInfo[i].pwszDataSourceType := dstNVarcharMax
               else
                 rgParamBindInfo[i].pwszDataSourceType := dstNVarchar;
@@ -2859,7 +2899,7 @@ begin
               rgParamBindInfo[i].bScale := 3;
             end;
           else
-            rgParamBindInfo[i].ulParamSize := $FFFFFFFF;
+            rgParamBindInfo[i].ulParamSize := High(NativeUInt);
           end;
           case ParamDesc.GetParamType of
             pdInput:
@@ -2946,7 +2986,7 @@ begin
          True, FConnection.Options.WideMemos, True, DataType, FConnection.Provider)
       then begin
         ParamDesc.SetDataType(DataType);
-        if rgParamInfo.ulParamSize <> $FFFFFFFF then
+        if rgParamInfo.ulParamSize <> High(NativeUInt) then
           ParamDesc.SetSize(rgParamInfo.ulParamSize);
 
         case DataType of
@@ -3031,18 +3071,19 @@ begin
   Result := FOLEDBStream <> nil;
 end;
 
-function NeedOptimizationByRefParameter(ParamDesc: TParamDesc; ServerVersion, ClientVersion: integer): boolean;
+function NeedOptimizationByRefParameter(ParamDesc: TParamDesc; Connection: TMSSQLConnection): boolean;
 begin
   // Optimization for input-only parameters, store by ref
   Result := (((ParamDesc.GetParamType = pdInput) and
     (ParamDesc.GetDataType in CharsByRef + BytesByRef))
     or (ParamDesc.GetDataType in [dtBlob, dtMemo, dtWideMemo]))
-    and not IsCompactEdition(ServerVersion)
-    and not (IsOutputLOB(ParamDesc) and IsOutputLOBSupported(ServerVersion, ClientVersion));
+    and (Connection.Provider <> prCompact)
+    and not (IsOutputLOB(ParamDesc) and TOLEDBConnector(Connection.GetConnector).IsOutputLOBSupported);
 end;
 
 procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connection: TMSSQLConnection;
-  var pBind: TDBBinding; var BindMemorySize: NativeUInt; const ValueAvaliable: boolean; const IsWide: boolean; BatchIters: integer = 0);
+  var pBind: TDBBinding; var BindMemorySize: NativeUInt; const ValueAvaliable: boolean;
+  const IsWide: boolean; BatchIters: integer = 0);
 
   procedure SetBindDefaults;
   begin
@@ -3075,7 +3116,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
             Result := ParamDesc.GetSize + 1{#0};
         dtWideString:
           if not ValueAvaliable or (ParamDesc.GetSize = 0) then
-            Result := MaxNonBlobFieldLen
+            Result := MaxNonBlobFieldLen * sizeof(WideChar)
           else
             Result := (ParamDesc.GetSize + 1{#0}) * sizeof(WideChar);
         dtBytes, dtVarBytes:
@@ -3129,7 +3170,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
         end;
         dtBlob, dtMemo, dtWideMemo:
           if Connection.Provider <> prCompact then
-            if IsOutputLOB(ParamDesc) and IsOutputLOBSupported(Connection.ServerMajorVer, Connection.ClientMajorVer) then
+            if IsOutputLOB(ParamDesc) and TOLEDBConnector(Connection.GetConnector).IsOutputLOBSupported then
               Result := sizeof(TOLEDBStream) // varchar(max)
             else
               Result := 0 // Only Input, store ByRef
@@ -3182,7 +3223,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
         end;
       end;
 
-      if NeedOptimizationByRefParameter(ParamDesc, Connection.ServerMajorVer, Connection.ClientMajorVer) then begin
+      if NeedOptimizationByRefParameter(ParamDesc, Connection) then begin
         // Optimization for input-only parameters, store by ref
         Result := SizeOf(IntPtr);
         if DataType in BytesByRef then // This is Bytes by Ref
@@ -3221,8 +3262,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
       end
       else
         if (ParamDesc.GetParamType in [pdOutput, pdInputOutput]) // Truncate params, if too long
-          and (DataType in [dtString, dtWideString, dtBytes, dtVarBytes])
-          and (ParamDesc.GetSize > 0) then begin
+          and (DataType in [dtString, dtWideString, dtBytes, dtVarBytes]) then begin
           if not ((Connection.ServerMajorVer >= 9) and (Connection.ClientMajorVer >= 9) and (Result > MaxNonBlobFieldLen)) then
             if DataType = dtString then
               Result := MaxNonBlobFieldLen + 1
@@ -3239,8 +3279,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
   begin
     pBind.iOrdinal := Ordinal;
     pBind.eParamIO := ConvertCRParamTypeToOLEDB(ParamDesc.GetParamType);
-    if IsOutputLOB(ParamDesc) and
-      not IsOutputLOBSupported(Connection.ServerMajorVer, Connection.ClientMajorVer) then // not "varchar(max)"
+    if IsOutputLOB(ParamDesc) and not TOLEDBConnector(Connection.GetConnector).IsOutputLOBSupported then // not "varchar(max)"
       DatabaseErrorFmt(SBadOutputParam, [ParamDesc.GetName]);
 
     // int64 parameters conversion
@@ -3263,7 +3302,7 @@ procedure FillBindingForParam(Ordinal: integer; ParamDesc: TMSParamDesc; Connect
     pBind.obValue := pBind.obLength + sizeof(DBLENGTH);
 
     pBind.cbMaxLen := GetMaxLen; // Also correct pBind.wType. Must be called after ConvertInternalTypeToOLEDB
-    if not ({IsCompactEdition(ServerVersion) and} ((pBind.wType = DBTYPE_BYTES) or (pBind.wType = DBTYPE_WSTR))) then
+    if not ((pBind.wType = DBTYPE_BYTES) or (pBind.wType = DBTYPE_WSTR)) then
       Assert(pBind.cbMaxLen > 0, Format('Unknown datatype for param %s[%d] = %X', [ParamDesc.GetName, Ordinal, ParamDesc.GetDataType]));
     BindMemorySize := pBind.obValue + pBind.cbMaxLen;
 
@@ -3292,8 +3331,7 @@ end;
 procedure SaveParamValue(const ParamDesc: TParamDesc; const pBind: TDBBinding;
   var ParamsAccessorData: TParamsAccessorData;
   {$IFDEF HAVE_COMPRESS}const CompressBlobMode: TCompressBlobMode;{$ENDIF}
-  ServerVersion, ClientVersion: integer;
-  ItemIndex: integer = 0);
+  Connection: TMSSQLConnection; ItemIndex: integer = 0);
 var
   pValue, pLength, pStatus: IntPtr;
   // pParamData: PVarData;
@@ -3346,7 +3384,7 @@ begin
       ParamVarType := VarType(ParamValuePtr^);
       // pParamData := @TVarData(ParamDesc.Value); // Source
 
-      if NeedOptimizationByRefParameter(ParamDesc, ServerVersion, ClientVersion) then begin
+      if NeedOptimizationByRefParameter(ParamDesc, Connection) then begin
         // Optimization for input-only parameters, store by ref
         if ParamVarType = varArray + varByte then begin
           ParamVarPtr := PVarData(ParamValuePtr).VArray.Data;
@@ -3424,8 +3462,8 @@ begin
           dtWideString: begin
             ws := ParamValuePtr^;
             l := Length(ws) * sizeof(WideChar);
-            if l > (pBind.cbMaxLen - 1{#0}) * sizeof(WideChar) then // Truncate too long values
-              l := (pBind.cbMaxLen - 1{#0}) * sizeof(WideChar);
+            if l > (pBind.cbMaxLen - 2{#0}){ * sizeof(WideChar)} then // Truncate too long values
+              l := (pBind.cbMaxLen - 2{#0}){ * sizeof(WideChar)};
             Marshal.WriteInt32(pLength, l);
 
             if l > 0 then
@@ -3459,14 +3497,14 @@ begin
           dtInt16:
             Marshal.WriteInt16(pValue, SmallInt(ParamValuePtr^));
           dtWord:
-            if IsCompactEdition(ServerVersion) then
+            if Connection.Provider = prCompact then
               Marshal.WriteInt16(pValue, SmallInt(Word(ParamValuePtr^)))
             else
               Marshal.WriteInt32(pValue, Integer(Word(ParamValuePtr^)));
           dtInt32:
             Marshal.WriteInt32(pValue, Integer(ParamValuePtr^));
           dtUInt32:
-            if IsCompactEdition(ServerVersion) then
+            if Connection.Provider = prCompact then
               Marshal.WriteInt32(pValue, Integer(cardinal(ParamValuePtr^)))
             else begin
               i64 := ParamValuePtr^; // Explicit Convert!
@@ -3530,7 +3568,7 @@ begin
           end;
           dtGuid:
             if not VarIsEmpty(ParamValuePtr^) and not VarIsNull(ParamValuePtr^) then
-              PGuid(pValue)^ := StringToGUID(ParamValuePtr^);
+              PGuid(pValue)^ := StrToGUID(ParamValuePtr^);
           dtVariant:
             SetOleVariant(pValue, ParamValuePtr^);
           dtBCD:
@@ -3573,7 +3611,7 @@ begin
               Stream := Marshal.GetIUnknownForObject(OLEDBStream);
               Marshal.WriteIntPtr(pValue, Stream);
               // Set stream size
-              if IsCompactEdition(ServerVersion) then
+              if Connection.Provider = prCompact then
                 Marshal.WriteInt32(pLength, Integer(OLEDBStream.Size))
               else
                 Marshal.WriteInt32(pLength, -1);
@@ -3681,7 +3719,7 @@ begin
 
         SaveParamValue(ParamDesc, FParamsAccessorData.rgBindings[i],
           FParamsAccessorData, {$IFDEF HAVE_COMPRESS}FCompressBlob,{$ENDIF}
-          FConnection.ServerMajorVer, FConnection.ClientMajorVer, ItemIndex);
+          FConnection, ItemIndex);
       end;
 
       QueryIntf(FICommandText, IID_IAccessor, FParamsAccessorData.Accessor);
@@ -3736,7 +3774,7 @@ procedure TOLEDBCommand.Execute;
       if not GetPrepared then
         SetCommandProp;
 
-      if FRequestIUnknown or FNonBlocking then
+      if FRequestResultSet or FNonBlocking then
         RequestInt := IID_IUnknown
       else
         if GetUseOutputStream then
@@ -3802,9 +3840,9 @@ procedure TOLEDBCommand.Execute;
     FLastExecWarning := False;
     if FIMultipleResults = nil then begin
       IUnk := OpenOrExec; // After call IUnk may be [nil, IUnknown (message), IUnknown (cursor)]
-      Assert(FRequestIUnknown or FNonBlocking or GetUseOutputStream or (IUnk = nil));
+      Assert(FRequestResultSet or FNonBlocking or GetUseOutputStream or (IUnk = nil));
 
-      if FRequestIUnknown and (IUnk <> nil) then begin
+      if FRequestResultSet and (IUnk <> nil) then begin
         if FRequestMultipleResults then begin
           QueryIntf(IUnk, IID_IMultipleResults, FIMultipleResults);
           IUnk.QueryInterface(IID_ISSAbort, FIAbort);
@@ -3815,13 +3853,13 @@ procedure TOLEDBCommand.Execute;
         IUnk := nil;
       end;
 
-      if not FRequestIUnknown and FNonBlocking and not AsynchComplete then begin
+      if not FRequestResultSet and FNonBlocking and not AsynchComplete then begin
         Assert(IUnk <> nil);
         QueryIntf(IUnk, IID_ISSAsynchStatus, FISSAsynchStatus);
       end;
     end;
 
-    if FRequestIUnknown and (FIMultipleResults <> nil) then
+    if FRequestResultSet and (FIMultipleResults <> nil) then
       if FIUnknownNext = nil then
         GetNextResult(FIUnknown, FRowsAffected)
       else begin
@@ -3843,7 +3881,7 @@ begin
     DoExecute;
   except
     on E: Exception do begin
-      if (not FNonBlocking) or FRequestIUnknown or (FISSAsynchStatus = nil) then
+      if (not FNonBlocking) or FRequestResultSet or (FISSAsynchStatus = nil) then
         EndExecute(E);
 
       ClearIMultipleResults;
@@ -3853,16 +3891,10 @@ begin
       raise;
     end;
   end;
-  if FNonBlocking and (FISSAsynchStatus <> nil) then begin
-    if FExecutor <> nil then
-      FExecutor.Free;
 
-    FExecutor := TMSThreadWrapper.Create(Self, WaitAsynchCompletion);
-    FExecutor.OnException := DoExecuteException;
-    FExecutor.OnTerminate := DoExecuteTerminate;
-    FExecutor.Resume;
-  end;
-  if (not FNonBlocking) or FRequestIUnknown or (FISSAsynchStatus = nil) then
+  if FNonBlocking and (FISSAsynchStatus <> nil) then
+    CreateExecutor;
+  if (not FNonBlocking) or FRequestResultSet or (FISSAsynchStatus = nil) then
     EndExecute(nil);
 end;
 
@@ -3872,11 +3904,6 @@ begin
   FIUnknownNext := nil;
   FIUnknown := nil;
   RequestParamsIfPossible;
-end;
-
-procedure TOLEDBCommand.DoExecuteTerminate(Sender: TObject); // MainThread context
-begin
-  EndExecute(FExecutor.LastException);
 end;
 
 procedure TOLEDBCommand.DoExecuteException(Sender: TObject; E: Exception; var Fail: boolean); // MainThread context
@@ -3889,7 +3916,6 @@ procedure TOLEDBCommand.WaitAsynchCompletion; // FExecuter.FThread context
 var
   hr: HRESULT;
   Completed: boolean;
-
 begin
   if FISSAsynchStatus <> nil then begin
     try
@@ -3901,7 +3927,7 @@ begin
             Completed := True;
           DB_S_ASYNCHRONOUS:;
           else
-            TOLEDBConnector(FConnection.Connector).Check(hr, nil);
+            GetConnector.Check(hr, nil);
         end;
         if Completed then
           break;
@@ -3914,7 +3940,7 @@ begin
   end;
 end;
 
-procedure TOLEDBCommand.EndExecute(E: Exception); // MainThread context
+procedure TOLEDBCommand.EndExecute(E: Exception);
 begin
   try
     try
@@ -3927,16 +3953,12 @@ begin
       FCursorState := csInactive
     else
       FCursorState := csExecuted;
-
-    if Assigned(FAfterExecute) then // Must be after RequestParamsIfPossible
-      FAfterExecute(E = nil);
   finally
-    FExecuting := False;
-    FWaitForBreak := False;
+    inherited;
   end;
 end;
 
-procedure TOLEDBCommand.ConvertStreamToBlob(pValue: IntPtr; Size: integer; Blob: TBlob; OmitXMLPreamble: boolean = False);
+procedure TOLEDBCommand.ConvertStreamToBlob(pValue: IntPtr; Size: integer; Blob: TBlob; IsUnicodeField: Boolean; OmitXMLPreamble: boolean = False);
 var
   Stream: ISequentialStream;
 {$IFDEF VER22P}
@@ -3949,7 +3971,14 @@ var
   Piece: PPieceHeader;
   PieceSize: integer;
   SizeAvailable: boolean;
+
+  SourceEncoding: Encoding;
+  DestEncoding: Encoding;
+  Buf: TBytes;
 begin
+{$IFNDEF VER9P}
+  Buf := nil;
+{$ENDIF}
   IntPtr(Stream) := Marshal.ReadIntPtr(pValue);
   if (IntPtr(Stream) = nil) or (Size = 0) then begin
     Blob.Write(0, 0, nil); // Set IsNull to False
@@ -3998,6 +4027,24 @@ begin
   if Blob.IsNull then
     Blob.Write(0, 0, nil); // Set IsNull to False
 
+  if Blob.IsUnicode then
+    DestEncoding := Encoding.Unicode
+  else
+    DestEncoding := Encoding.Default;
+
+  if IsUnicodeField then
+    SourceEncoding := Encoding.Unicode
+  else
+    SourceEncoding := Encoding.Default;
+
+  if SourceEncoding <> DestEncoding then begin
+    Buf := Encoding.Convert(SourceEncoding, DestEncoding, Blob.AsBytes, 0, Blob.Size);
+    if Length(Buf) > 0 then
+      Blob.Write(0, Length(Buf), @Buf[0])
+    else
+      Blob.Write(0, 0, nil);
+  end;
+
 {$IFDEF HAVE_COMPRESS}
   if (Blob is TCompressedBlob) and (FCompressBlob in [cbClient, cbClientServer]) then
     TCompressedBlob(Blob).Compressed := True;
@@ -4030,7 +4077,7 @@ procedure TOLEDBCommand.RequestAndFreeParamAccs;
       pStatus :=  PtrOffset(FParamsAccessorData.ExecuteParams.pData, pBind.obStatus);
       Status := DWORD(Marshal.ReadInt32(pStatus));
       IsNull := (Status = DBSTATUS_S_ISNULL) or ((Status in [DBSTATUS_E_BADACCESSOR, DBSTATUS_E_UNAVAILABLE]) and (ParamDesc.GetNull or (ParamDesc.GetParamType <> pdInputOutput)));
-      if not (IsOutputLOB(ParamDesc) and IsOutputLOBSupported(FConnection.ServerMajorVer, FConnection.ClientMajorVer)) then begin
+      if not (IsOutputLOB(ParamDesc) and GetConnector.IsOutputLOBSupported) then begin
         if IsNull then
           ParamDesc.Value := Null
         else
@@ -4139,7 +4186,7 @@ procedure TOLEDBCommand.RequestAndFreeParamAccs;
             Blob := ParamDesc.GetObject;
             Assert(Blob <> nil);
             TBlob(Blob).Clear;
-            ConvertStreamToBlob(pValue, -1, TBlob(Blob));
+            ConvertStreamToBlob(pValue, -1, TBlob(Blob), (ParamDesc.GetSubDataType and sdtWide) <> 0);
           end;
         else
           Assert(False, Format('ParamDesc - %s, Unknown DataType = %d', [ParamDesc.GetName, ParamDesc.GetDataType]));
@@ -4154,6 +4201,9 @@ var
   ParamCnt: integer;
   i: integer;
 begin
+  if not FParamsAccessorDataAvaible then
+    Exit;
+
   Assert(FIUnknown = nil, 'Before RequestAndFreeParamAccs interface FIUnknown must be released');
   // Assert(FIMultipleResults = nil, 'Before RequestAndFreeParamAccs interface FIMultipleResults must be released');
 
@@ -4163,7 +4213,7 @@ begin
   else
     ParamCnt := OwnerCommand.ParamsInfo.Count * FBatchIters;
 
-  if FParamsAccessorDataAvaible and (FParams <> nil) and (ParamCnt > 0) then begin
+  if ParamCnt > 0 then begin
     try
       if FConnection <> nil then begin
         if FParamsAccessorData.ExecuteParams.HACCESSOR <> 0 then
@@ -4284,13 +4334,13 @@ begin
       FLastExecWarning := True;
 end;
 
-procedure TOLEDBCommand.GetNextResult(out ResultSet: IUnknown; out RowsAffected: NativeInt;
-  PrevErr: EOLEDBError = nil);
+procedure TOLEDBCommand.GetNextResult(out ResultSet: IUnknown; out RowsAffected: NativeInt);
 var
   hr, lasthr: HRESULT;
   OldRowsAffected: NativeInt;
-  CurrentErr: EOLEDBError;
+  CurrentErr, PrevErr: EOLEDBError;
 begin
+  CurrentErr := nil;
   try
     lasthr := 0;
     repeat
@@ -4304,7 +4354,7 @@ begin
           if hr <> DB_S_NORESULT then
             Check(hr, Analyze);
         lasthr := hr;
-        TOLEDBConnector(FConnection.Connector).OLEDBError(0, Component); // Check Info messages
+        GetConnector.OLEDBError(0, Component); // Check Info messages
 
         if ResultSet <> nil then begin
           OldRowsAffected := RowsAffected;
@@ -4313,228 +4363,193 @@ begin
 
         if FWaitForBreak then begin
           FWaitForBreak := False;
-          TOLEDBConnector(FConnection.Connector).OLEDBError(DB_E_CANCELED, Component);
+          GetConnector.OLEDBError(DB_E_CANCELED, Component);
         end;
 
       except
         on E: EOLEDBError do begin
+          PrevErr := CurrentErr;
           CurrentErr := E;
-          try
-            if PrevErr <> nil then
-              AddInfoToErr(CurrentErr, PrevErr);
-
-            if (FIMultipleResults <> nil) and (ResultSet = nil) and (hr <> DB_S_NORESULT) and (hr <> DB_E_CATASTROPHICFAILURE) then
-              GetNextResult(ResultSet, RowsAffected, CurrentErr);
-          except
-            if CurrentErr <> E then
-              CurrentErr.Free;
-            raise;
+          AddInfoToErr(CurrentErr, PrevErr);
+          PrevErr.Free;
+          if (FIMultipleResults <> nil) and (ResultSet = nil) and (hr <> DB_S_NORESULT) and (hr <> DB_E_CATASTROPHICFAILURE) then
+            hr := S_OK // continue
+          else begin
+            PrevErr := CurrentErr;
+            CurrentErr := nil;
+            raise PrevErr;
           end;
-
-          if CurrentErr <> E then
-            raise CurrentErr
-          else
-            raise;
         end
         else
           raise;
       end;
 
     until (hr <> S_OK) and (hr <> DB_E_OBJECTOPEN);
+
     RowsAffected := OldRowsAffected;
+    if CurrentErr <> nil then begin
+      PrevErr := CurrentErr;
+      CurrentErr := nil;
+      raise PrevErr;
+    end;
+
   finally
+    CurrentErr.Free;
     if ResultSet = nil then
       ClearIMultipleResults; // Rowsets not also provided
   end;
 end;
 
-procedure TOLEDBCommand.BreakExec;
+procedure TOLEDBCommand.CancelCommand;
 begin
-  if FNonBlocking and (FExecutor <> nil) then begin
-    FExecutor.Free;
-    FExecutor := nil;
-  end
-  else begin
-    FBreakExecCS.Acquire;
-    try
-      FWaitForBreak := True;
-      if FExecuting and (FICommandText <> nil) then begin
+  if FICommandText <> nil then begin
+    Check(ICommand(FICommandText).Cancel);
+    while FExecuting do begin
+      sleep(50);
+      if FExecuting then
         Check(ICommand(FICommandText).Cancel);
-        while FExecuting do begin
-          sleep(50);
-          if FExecuting then
-            Check(ICommand(FICommandText).Cancel);
-        end;
-      end;
-    finally
-      FBreakExecCS.Release;
     end;
   end;
 end;
 
-function TOLEDBCommand.CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string;
+procedure TOLEDBCommand.DescribeSPParams(MasterDatabase: boolean; out OriginalDatabase: string);
 
-  procedure ParseProcName(var ProcName: string; out OverloadNum: string);
-  var
-    i: integer;
+var
+  ParamsMetaInfo: TOLEDBRecordSet;
+
+  function GetStrValue(const Field: TFieldDesc; RecBuf: IntPtr): string;
   begin
-    OverloadNum := '';
-
-    i := Pos(';', ProcName);
-    if i > 0 then begin
-      i := Length(ProcName);
-      while AnsiChar(ProcName[i]) in (['0'..'9']) do
-        Dec(i);
-
-      if ProcName[i] = ';' then begin
-        OverloadNum := Copy(ProcName, i + 1, 1024);
-        Delete(ProcName, i, 1024);
-      end;
-    end;
-  end;
-
-  procedure DescribeParams(const MasterDatabase: boolean; out OriginalDatabase: string);
-  var
-    ParamsMetaInfo: TOLEDBRecordSet;
-
-    procedure FillParams;
-      function GetOffsetByName(const Name: string): integer;
-      var
-        i: integer;
-      begin
-        for i := 0 to ParamsMetaInfo.Fields.Count - 1 do
-          if ParamsMetaInfo.Fields[i].Name = Name then begin
-            Result := ParamsMetaInfo.Fields[i].Offset;
-            Exit;
-          end;
-        Result := - MaxInt;
-        Assert(False, 'Unknown field name ' + Name);
-      end;
-
-    var
-      NameFld, TypeNameFld, TypeFld, HasDefaultFld, DefaultFld, DataTypeFld, OctetLengthFld, CharMaxLenFld: integer; // offsets
-      Param: TMSParamDesc;
-      ParamType: TParamDirection;
-      TypeName, ParamName: string;
-      DataType: word;
-      IsLong: boolean;
-      RecBuf: IntPtr;
-      ws: WideString;
-      dt: integer;
-      OctetLength: integer;
-    begin
-      FParams.Clear;
-
-      NameFld := GetOffsetByName('PARAMETER_NAME'); // DataSize = 129
-      TypeNameFld := GetOffsetByName('TYPE_NAME'); // DataSize = 129
-      TypeFld := GetOffsetByName('PARAMETER_TYPE'); // DataSize = 4
-      HasDefaultFld := GetOffsetByName('PARAMETER_HASDEFAULT'); // DataSize = 2
-      DefaultFld := GetOffsetByName('PARAMETER_DEFAULT'); // DataSize = 256
-      DataTypeFld := GetOffsetByName('DATA_TYPE'); // DataSize = 4
-      OctetLengthFld := GetOffsetByName('CHARACTER_OCTET_LENGTH'); // DataSize = 4
-      CharMaxLenFld := GetOffsetByName('CHARACTER_MAXIMUM_LENGTH'); // DataSize = 4
-
-      ParamsMetaInfo.AllocRecBuf(RecBuf);
-      try
-        while True do begin
-          ParamsMetaInfo.GetNextRecord(RecBuf);
-          if ParamsMetaInfo.Eof then
-            Break;
-
-          OctetLength := Marshal.ReadInt32(RecBuf, OctetLengthFld);
-          IsLong := (OctetLength >= MaxInt - 1) or (OctetLength = 0);
-          dt := Marshal.ReadInt32(RecBuf, DataTypeFld);
-          TypeName := string(Marshal.PtrToStringUni(PtrOffset(RecBuf, TypeNameFld)));
-
-          if ConvertOLEDBTypeToInternalFormat(dt, IsLong, TypeName <> 'varbinary',
-            CalcEnableBCD, CalcEnableFMTBCD, False, {$IFDEF LITE}0, 0,{$ENDIF} 0, 0,
-            True, FConnection.Options.WideMemos, True, DataType, FConnection.Provider)
-          then begin
-            ParamType := ConvertOLEDBParamTypeToCR(Marshal.ReadInt32(RecBuf, TypeFld));
-            Param := TMSParamDesc.Create;
-            FParams.Add(Param);
-            Param.SetParamType(ParamType);
-            Param.SetDataType(DataType);
-            if DataType = dtTable then
-              Param.TableTypeName := TypeName;
-
-            ParamName := GetParamNameWODog(string(Marshal.PtrToStringUni(PtrOffset(RecBuf, NameFld))));
-            Param.SetName(ParamName);
-
-            if Marshal.ReadInt16(RecBuf, HasDefaultFld) <> 0 then begin
-              ws := Marshal.PtrToStringUni(PtrOffset(RecBuf, DefaultFld));
-              Param.SetValue(ws);
-            end;
-
-            if IsOutputLOB(Param) and not IsOutputLOBSupported(FConnection.ServerMajorVer, FConnection.ClientMajorVer) then
-              Param.SetParamType(pdInput);
-
-            Param.SetSize(Marshal.ReadInt32(RecBuf, CharMaxLenFld));
-          end
-          else
-            DatabaseErrorFmt(SBadFieldType, [TypeName, dt]);
-        end;
-      finally
-        if RecBuf <> nil then
-          ParamsMetaInfo.FreeRecBuf(RecBuf);
-      end;
-    end;
-
-    procedure ParseFullName(out Database: string; out Owner: string; out ProcName: string);
-    begin
-      MSSQLInfo.SplitObjectName(Name, OriginalDatabase, Owner, ProcName);
-      Owner := SQLInfo.NormalizeName(Owner, False, True);
-      ProcName := SQLInfo.NormalizeName(ProcName, False, True);
-      if OriginalDatabase <> '' then
-        Database := SQLInfo.NormalizeName(OriginalDatabase, False, True)
+    if ParamsMetaInfo.GetNull(Field, RecBuf) then
+      Result := ''
+    else begin
+      if Field.DataType in [dtWideString, dtWideMemo] then
+        Result := string(Marshal.PtrToStringUni(PtrOffset(RecBuf, Field.Offset)))
       else
-        if not MasterDatabase then
-          Database := FConnection.Database
-        else
-          Database := DefaultSDACDatabase;
-    end;
-
-  var
-    Database, Owner, ProcName, OverloadNum: string;
-    rgRestrictions: TRestrictions;
-    Rowset: IRowset;
-  begin
-    ParseFullName(Database, Owner, ProcName);
-
-    ParamsMetaInfo := TOLEDBRecordSet.Create;
-    try
-      ParamsMetaInfo.SetConnection(FConnection);
-      ParamsMetaInfo.SetProp(prFetchAll, True);
-
-      if FConnection.IsSQLAzureEdition then begin
-        ParseProcName(ProcName, OverloadNum);
-        if OverloadNum = '' then
-          OverloadNum := '1';
-
-        ParamsMetaInfo.SetSQL(Format('exec sys.sp_procedure_params_managed N''%s'', %s, N''%s'', NULL', [ProcName, OverloadNum, Owner]));
-      end
-      else begin
-        SetLength(rgRestrictions, 3);
-        if (Length(ProcName) > 1) and (ProcName[1] = '#') then // for temporary stored procedures
-          rgRestrictions[0] := 'tempdb'
-        else
-          rgRestrictions[0] := DataBase;
-        rgRestrictions[1] := Owner;
-        rgRestrictions[2] := ProcName;
-
-        Rowset := TOLEDBConnector(FConnection.Connector).GetSchemaRowset(DBSCHEMA_PROCEDURE_PARAMETERS, rgRestrictions);
-        ParamsMetaInfo.SetIRowset(Rowset);
-      end;
-
-      ParamsMetaInfo.Open;
-      FillParams;
-    finally
-      ParamsMetaInfo.Close;
-      ParamsMetaInfo.UnPrepare;
-      ParamsMetaInfo.Free;
+        Result := string(Marshal.PtrToStringAnsi(PtrOffset(RecBuf, Field.Offset)));
     end;
   end;
 
+  procedure FillParams;
+  var
+    TypeFld, HasDefaultFld, DataTypeFld, OctetLengthFld, CharMaxLenFld: integer; // offsets
+    Param: TMSParamDesc;
+    ParamType: TParamDirection;
+    TypeName, ParamName, HasDefault: string;
+    DataType: word;
+    IsLong: boolean;
+    RecBuf: IntPtr;
+    dt: integer;
+    OctetLength: integer;
+  begin
+    FParams.Clear;
+    TypeFld := ParamsMetaInfo.GetFieldOffsetByName('PARAMETER_TYPE'); // DataSize = 4
+    HasDefaultFld := ParamsMetaInfo.GetFieldOffsetByName('PARAMETER_HASDEFAULT'); // DataSize = 2
+    DataTypeFld := ParamsMetaInfo.GetFieldOffsetByName('DATA_TYPE'); // DataSize = 4
+    OctetLengthFld := ParamsMetaInfo.GetFieldOffsetByName('CHARACTER_OCTET_LENGTH'); // DataSize = 4
+    CharMaxLenFld := ParamsMetaInfo.GetFieldOffsetByName('CHARACTER_MAXIMUM_LENGTH'); // DataSize = 4
+
+    ParamsMetaInfo.AllocRecBuf(RecBuf);
+    try
+      while True do begin
+        ParamsMetaInfo.GetNextRecord(RecBuf);
+        if ParamsMetaInfo.Eof then
+          Break;
+
+        OctetLength := Marshal.ReadInt32(RecBuf, OctetLengthFld);
+        IsLong := (OctetLength >= MaxInt - 1) or (OctetLength = 0);
+        dt := Marshal.ReadInt32(RecBuf, DataTypeFld);
+        TypeName := GetStrValue(ParamsMetaInfo.FieldByName('TYPE_NAME'), RecBuf);
+
+        if ConvertOLEDBTypeToInternalFormat(dt, IsLong, TypeName <> 'varbinary',
+          CalcEnableBCD, CalcEnableFMTBCD, False, {$IFDEF LITE}0, 0,{$ENDIF} 0, 0,
+          True, FConnection.Options.WideMemos, True, DataType, FConnection.Provider)
+        then begin
+          ParamType := ConvertOLEDBParamTypeToCR(Marshal.ReadInt32(RecBuf, TypeFld));
+          Param := TMSParamDesc.Create;
+          FParams.Add(Param);
+          Param.SetParamType(ParamType);
+          Param.SetDataType(DataType);
+          if DataType = dtTable then
+            Param.TableTypeName := TypeName;
+
+          ParamName := GetParamNameWODog(GetStrValue(ParamsMetaInfo.FieldByName('PARAMETER_NAME'), RecBuf));
+          Param.SetName(ParamName);
+
+          if Marshal.ReadInt16(RecBuf, HasDefaultFld) <> 0 then begin
+            HasDefault := GetStrValue(ParamsMetaInfo.FieldByName('PARAMETER_HASDEFAULT'), RecBuf);
+            Param.SetValue(HasDefault);
+          end;
+
+          if IsOutputLOB(Param) and not GetConnector.IsOutputLOBSupported then
+            Param.SetParamType(pdInput);
+
+          Param.SetSize(Marshal.ReadInt32(RecBuf, CharMaxLenFld));
+        end
+        else
+          DatabaseErrorFmt(SBadFieldType, [TypeName, dt]);
+      end;
+    finally
+      if RecBuf <> nil then
+        ParamsMetaInfo.FreeRecBuf(RecBuf);
+    end;
+  end;
+
+  procedure ParseFullName(out Database: string; out Owner: string; out ProcName: string);
+  begin
+    MSSQLInfo.SplitObjectName(FStoredProcName, OriginalDatabase, Owner, ProcName);
+    Owner := SQLInfo.NormalizeName(Owner, False, True);
+    ProcName := SQLInfo.NormalizeName(ProcName, False, True);
+    if OriginalDatabase <> '' then
+      Database := SQLInfo.NormalizeName(OriginalDatabase, False, True)
+    else
+      if not MasterDatabase then
+        Database := FConnection.Database
+      else
+        Database := DefaultSDACDatabase;
+  end;
+
+var
+  Database, Owner, ProcName, OverloadNum: string;
+  rgRestrictions: TRestrictions;
+  Rowset: IRowset;
+begin
+  ParseFullName(Database, Owner, ProcName);
+
+  ParamsMetaInfo := TOLEDBRecordSet.Create;
+  try
+    ParamsMetaInfo.SetConnection(FConnection);
+    ParamsMetaInfo.SetProp(prFetchAll, True);
+
+    if FConnection.IsSQLAzureEdition then begin
+      ParseProcName(ProcName, OverloadNum);
+      if OverloadNum = '' then
+        OverloadNum := '1';
+
+      ParamsMetaInfo.SetSQL(Format('exec sys.sp_procedure_params_managed N''%s'', %s, N''%s'', NULL', [ProcName, OverloadNum, Owner]));
+    end
+    else begin
+      SetLength(rgRestrictions, 3);
+      if (Length(ProcName) > 1) and (ProcName[1] = '#') then // for temporary stored procedures
+        rgRestrictions[0] := 'tempdb'
+      else
+        rgRestrictions[0] := DataBase;
+      rgRestrictions[1] := Owner;
+      rgRestrictions[2] := ProcName;
+
+      Rowset := GetConnector.GetSchemaRowset(DBSCHEMA_PROCEDURE_PARAMETERS, rgRestrictions);
+      ParamsMetaInfo.SetIRowset(Rowset);
+    end;
+
+    ParamsMetaInfo.Open;
+    FillParams;
+  finally
+    ParamsMetaInfo.Close;
+    ParamsMetaInfo.UnPrepare;
+    ParamsMetaInfo.Free;
+  end;
+end;
+
+function TOLEDBCommand.CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string;
 var
   i: integer;
   BracketAdded: boolean;
@@ -4544,14 +4559,15 @@ begin
   if FConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
+  FStoredProcName := Name;
   FConnection.Connect('');
 
   if NeedDescribe then begin
-    DescribeParams(False, Database);
+    DescribeSPParams(False, Database);
     if (FParams.Count = 0) and (Database = '') then begin
       s := LowerCase(Copy(Name, 1, 3));
       if (s = 'sp_') or (s = 'xp_') then
-        DescribeParams(True, Database);
+        DescribeSPParams(True, Database);
     end;
   end;
 
@@ -4595,26 +4611,11 @@ begin
   FUserSQL := Result;
 end;
 
-function TOLEDBCommand.HasNextResult: boolean;
-begin
-  Result := FIUnknownNext <> nil;
-end;
-
-function TOLEDBCommand.CheckNextResult: boolean;
-begin
-  Result := FIUnknownNext <> nil;
-end;
-
 function TOLEDBCommand.GetProp(Prop: integer; out Value: variant): boolean;
 begin
   Result := True;
 
   case Prop of
-    prRowsProcessed:
-      if FRowsAffected = -1 then
-        Value := 0
-      else
-        Value := FRowsAffected;
     prCanReadParams:
       Value := FCanReadParams and (FIUnknown = nil) and (FIMultipleResults = nil);
     prDelayedSubsciption:
@@ -4628,8 +4629,6 @@ function TOLEDBCommand.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
   case Prop of
-    prCanReadParams:
-      FCanReadParams := Value;
     prNotification:
       FNotification := Value;
     prNotificationMessage:
@@ -4639,7 +4638,11 @@ begin
     prNotificationTimeout:
       FNotificationTimeout := Value;
     prOutputStream:
-      SetOutputStream(TStream(NativeInt(Value)));
+    {$IFDEF CPU64}
+      SetOutputStream(TStream(Int64(Value)));
+    {$ELSE}
+      SetOutputStream(TStream(Integer(Value)));
+    {$ENDIF}
     prOutputEncoding:
       FOutputEncoding := TMSOutputEncoding(Value);
   else
@@ -4652,17 +4655,72 @@ end;
 constructor TOLEDBRecordSet.Create;
 begin
   inherited;
+
+  FWideStrings := True; // Native fields mapping
+  FWideMemos := True;
+  FUniqueRecords := {$IFNDEF LITE}True{$ELSE}False{$ENDIF};
+  FHideSystemUniqueFields := True;
+  FCursorType := ctDefaultResultSet;
+
   FRequestSQLObjects := {$IFNDEF LITE}True{$ELSE}False{$ENDIF};
   FNativeRowset := True;
+  FCursorTypeChanged := nil;
 end;
 
 destructor TOLEDBRecordSet.Destroy;
 begin
-  if FCommand.FNonBlocking then
-    BreakFetch;
-
   inherited;
-  Assert((not FNativeRowset) or (FIRowset = nil), 'TOLEDBRecordSet.Destroy - interfaces not released');
+end;
+
+function TOLEDBRecordSet.GetFieldDescType: TFieldDescClass;
+begin
+  Result := TMSFieldDesc;
+end;
+
+class function TOLEDBRecordSet.ExceptionIsCanceled(E: Exception): boolean;
+begin
+  Result := (E is EOLEDBError) and (EOLEDBError(E).ErrorCode = DB_E_CANCELED);
+end;
+
+function TOLEDBRecordSet.IsWideField(Field: TFieldDesc): Boolean;
+begin
+  Result := (Field.SubDataType and sdtWide) <> 0;
+end;
+
+function TOLEDBRecordSet.GetWideMemos: boolean;
+begin
+  if (FCommand <> nil) and (FCommand.GetConnection <> nil) then
+    Result := TMSSQLConnection(FCommand.GetConnection).Options.WideMemos
+  else
+    Result := FWideMemos;
+end;
+
+function TOLEDBRecordSet.CursorTypeForFetching: TMSCursorType;
+begin
+  if (FCursorType = ctBaseTable) and not FReadOnly and FCursorUpdate then
+    Result := ctDynamic
+  else
+    Result := FCursorType;
+end;
+
+function TOLEDBRecordSet.NeedGetRecordAfterGotoBookmark: boolean;
+begin
+  Result := IsServerCursor;
+end;
+
+function TOLEDBRecordSet.IsServerCursor: boolean;
+begin
+  Result := CursorTypeForFetching in ServerCursorTypes;
+end;
+
+function TOLEDBRecordSet.IsStaticCursor: boolean;
+begin
+  Result := CursorTypeForFetching in [ctStatic, ctKeyset];
+end;
+
+function TOLEDBRecordSet.IsDynamicCursor: boolean;
+begin
+  Result := CursorTypeForFetching = ctDynamic;
 end;
 
 function TOLEDBRecordSet.GetIndicatorItemSize: Integer;
@@ -5202,7 +5260,7 @@ end;
 function TOLEDBRecordSet.FieldModified(FieldDesc: TFieldDesc; OldRecBuf, NewRecBuf: IntPtr): boolean;
 begin
   if FieldDesc.IsBlob then
-    Result := TBlob(GetObject(FieldDesc, NewRecBuf)).CanRollback
+    Result := GetBlob(FieldDesc, NewRecBuf).CanRollback
   else
     Result := CompareFields(OldRecBuf, NewRecBuf, FieldDesc, [coOrdinalCompare], False) <> 0;
 end;
@@ -5234,7 +5292,7 @@ begin
 
   IRowsetUpdateRequired := (ClientMajorVer = 7);
 
-  OLEDBProperties := TOLEDBPropertiesSet.Create(TOLEDBConnector(FCommand.FConnection.Connector), DBPROPSET_ROWSET);
+  OLEDBProperties := TOLEDBPropertiesSet.Create(FCommand.GetConnector, DBPROPSET_ROWSET);
   try
     with OLEDBProperties do begin
       // AddPropInt(DBPROP_ACCESSORDER, DBPROPVAL_AO_SEQUENTIALSTORAGEOBJECTS); - no performance improvement
@@ -5460,7 +5518,7 @@ begin
   FreeFetchBuffer;
 
   if FNativeRowset then begin
-    if not FLockClearMultipleResults then begin
+    if not FCommand.FOpenNext then begin
       FCommand.ClearIMultipleResults;
       FCommand.FIUnknownNext := nil;
     end;
@@ -5484,7 +5542,7 @@ procedure TOLEDBRecordSet.InternalOpen(DisableInitFields: boolean = False);
     if DisconnectedMode and not FReadOnly and FCursorUpdate then
       DatabaseError(SDMandServerCursors);
 
-    Connector := TOLEDBConnector(FCommand.FConnection.Connector);
+    Connector := FCommand.GetConnector;
     Connector.Check(Connector.FIDBCreateSession.CreateSession(nil, IID_IOpenRowset, IUnk), nil);
     FOpenRowset := IOpenRowset(IUnk);
 
@@ -5537,7 +5595,7 @@ procedure TOLEDBRecordSet.InternalOpen(DisableInitFields: boolean = False);
 
 begin
 {$IFNDEF LITE}
-  if ServerCursorUsed and (FSmartFetchState <> sfNone) then
+  if IsServerCursor and (FSmartFetchState <> sfNone) then
     DatabaseError(SSFAndServerCursors);
 {$ENDIF}
 
@@ -5592,7 +5650,7 @@ procedure TOLEDBRecordSet.ExecCommand(Iters: integer = 1; Offset: integer = 0);
       RowsetInfo: IRowsetInfo;
       PropValues: TPropValues;
     begin
-      with TOLEDBPropertiesGet.Create(TOLEDBConnector(FCommand.FConnection.Connector), DBPROPSET_ROWSET) do
+      with TOLEDBPropertiesGet.Create(FCommand.GetConnector, DBPROPSET_ROWSET) do
         try
           AddPropId(DBPROP_SERVERCURSOR);
           AddPropId(DBPROP_OTHERUPDATEDELETE);
@@ -5691,7 +5749,7 @@ end;
 
 function TOLEDBRecordSet.IsFullReopen: boolean;
 begin
-  Result := inherited IsFullReopen or not ServerCursorUsed;
+  Result := inherited IsFullReopen or not IsServerCursor;
 end;
 
 procedure TOLEDBRecordSet.Reopen;
@@ -5700,7 +5758,7 @@ begin
     ReleaseAllInterfaces;
 
   if not FNativeRowset and (FCursorType <> ctBaseTable) then
-    SetIRowset(TOLEDBConnector(FCommand.FConnection.Connector).GetSchemaRowset(FSchema, FRestrictions));
+    SetIRowset(FCommand.GetConnector.GetSchemaRowset(FSchema, FRestrictions));
 
   inherited;
 end;
@@ -5711,7 +5769,7 @@ begin
   FRestrictions := rgRestrictions;
 
   Assert(FCommand.FConnection <> nil);
-  Result := TOLEDBConnector(FCommand.FConnection.Connector).GetSchemaRowset(FSchema, FRestrictions);
+  Result := FCommand.GetConnector.GetSchemaRowset(FSchema, FRestrictions);
 end;
 
 procedure TOLEDBRecordSet.Disconnect;
@@ -5725,13 +5783,10 @@ begin
   inherited;
 end;
 
-procedure TOLEDBRecordSet.CreateCommand;
-var
-  Cmd: TOLEDBCommand;
+
+function TOLEDBRecordSet.GetCommandClass: TSqlCommandClass;
 begin
-  Cmd := TOLEDBCommand.Create;
-  Cmd.FRequestIUnknown := True;
-  SetCommand(Cmd);
+  Result := TOLEDBCommand;
 end;
 
 procedure TOLEDBRecordSet.SetCommand(Value: TCRCommand);
@@ -5767,7 +5822,7 @@ begin
   FCommand.CommandType := ctUnknown;
 end;
 
-procedure TOLEDBRecordSet.AssignToNextResult(Dest: TMSSQLRecordSet);
+procedure TOLEDBRecordSet.AssignToNextResult(Dest: TSqlRecordSet);
 begin
   while (FCommand.FIMultipleResults <> nil) and (FCommand.FIUnknown = nil) do
     FCommand.GetNextResult(FCommand.FIUnknown, FCommand.FRowsAffected);
@@ -5782,10 +5837,20 @@ begin
   FCommand.FIUnknown := nil;
 end;
 
+function TOLEDBRecordSet.HasNextResult: boolean;
+begin
+  Result := FCommand.FIUnknownNext <> nil;
+end;
+
+function TOLEDBRecordSet.CheckNextResult: boolean;
+begin
+  Result := FCommand.FIUnknownNext <> nil;
+end;
+
 procedure TOLEDBRecordSet.Check(const Status: HRESULT; AnalyzeMethod: TAnalyzeMethod = nil; const Arg: IntPtr = nil);
 begin
   if FNativeRowset or (FCursorType = TMSCursorType(ctTableType)) then
-    TOLEDBConnector(FCommand.FConnection.Connector).Check(Status, Component, AnalyzeMethod, Arg)
+    FCommand.GetConnector.Check(Status, Component, AnalyzeMethod, Arg)
   else
     if (Status <> S_OK) and (Status <> DB_S_ERRORSOCCURRED) then
       raise EOLEDBError.Create(Status, WideString(Format(SOLEDBError, [Status])));
@@ -5899,6 +5964,16 @@ begin
     end;
     Result := Msg;
   end;
+end;
+
+function TOLEDBRecordSet.UseExtNumeric: boolean;
+begin
+  Result := not IsServerCursor;
+end;
+
+function TOLEDBRecordSet.UseExtTimeStamp: boolean;
+begin
+  Result := (Provider = prCompact) or IsServerCursor;
 end;
 
 function TOLEDBRecordSet.ConvertDBCOLUMNINFOToFieldDesc(
@@ -6078,7 +6153,7 @@ begin
             Field.Scale := Field.Length;
         end;
       end;
-      if (OLEDBType = DBTYPE_NUMERIC) and not ServerCursorUsed then
+      if (OLEDBType = DBTYPE_NUMERIC) and UseExtNumeric then
         Field.SubDataType := sdtNumeric;
     end;
     dtCurrency: begin
@@ -6087,7 +6162,7 @@ begin
     end;
 
     dtDateTime:
-      if (Provider = prCompact) or ServerCursorUsed then
+      if UseExtTimeStamp then
         Field.Size := sizeof(TDBTimeStamp)
       else
         Field.Size := sizeof(TDateTime);
@@ -6149,7 +6224,7 @@ procedure TOLEDBRecordSet.CreateFieldDescsByInfo(IUnk: IUnknown);
   var
     PropValues: TPropValues;
   begin
-    with TOLEDBPropertiesGet.Create(TOLEDBConnector(FCommand.FConnection.Connector), DBPROPSET_ROWSET) do
+    with TOLEDBPropertiesGet.Create(FCommand.GetConnector, DBPROPSET_ROWSET) do
       try
         AddPropId(DBPROP_HIDDENCOLUMNS);
         GetProperties(FCommand.FICommandProperties, PropValues);
@@ -6364,8 +6439,8 @@ var
   Field: TMSFieldDesc;
   FieldNo: cardinal;
   TableName, FieldName, ActualFieldName: string;
-  FldGuidValue: string;
-  TableInfo: TMSTableInfo;
+  FldGuidValue, FieldGuid: string;
+  TableInfo: TSqlTableInfo;
   IsAutoIncrement: boolean;
 
   ColumnsRecordSet: TOLEDBRecordSet;
@@ -6381,7 +6456,7 @@ begin
   FBookmarkField := nil;
   RecBuf := nil;
 
-  ColumnsMetaInfo := TOLEDBConnector(FCommand.FConnection.Connector).CheckColumnsMetaInfo;
+  ColumnsMetaInfo := FCommand.GetConnector.CheckColumnsMetaInfo;
   ColumnsMetaInfo.SetIRowset(CMIRowset);
   ColumnsMetaInfo.Open;
   try
@@ -6454,7 +6529,11 @@ begin
           if FHideSystemUniqueFields or (FCursorType in ServerCursorTypes) then // Hide implicitly requested columns
             if (ClientMajorVer >= 8) or IsWindowsVista then begin
               FldGuidValue := LowerCase(GetStrValue(ColumnsMetaInfo.FFldGuidIdx));
-              Field.Hidden := (FldGuidValue <> '') and (FldGuidValue <> '{' + LowerCase(IntToHex(FieldNo, 8)) + '-0000-0000-0000-000000000000' + '}')
+              FieldGuid := LowerCase(IntToHex(FieldNo, 8)) + '-0000-0000-0000-000000000000';
+              if UidWithBraces then
+                FieldGuid := '{' + FieldGuid + '}';
+
+              Field.Hidden := (FldGuidValue <> '') and (FldGuidValue <> FieldGuid);
             end
             else
               Field.Hidden := not ColumnsMetaInfo.GetNull(ColumnsMetaInfo.Fields[ColumnsMetaInfo.FFldGuidIdx], RecBuf);
@@ -6463,9 +6542,9 @@ begin
           TableName := GenerateTableName(Field.BaseCatalogName, Field.BaseSchemaName, Field.BaseTableName,
             FCommand.SQLInfo.NormalizeName(FCommand.FConnection.Database, False, True));
           if TableName <> '' then begin
-            TableInfo := TMSTableInfo(FTablesInfo.FindByName(TableName));
+            TableInfo := TSqlTableInfo(FTablesInfo.FindByName(TableName));
             if TableInfo = nil then begin
-              TableInfo := TMSTableInfo(FTablesInfo.Add);
+              TableInfo := TSqlTableInfo(FTablesInfo.Add);
               TableInfo.TableName := TableName;
               TableInfo.BaseTableName := Field.BaseTableName;
               TableInfo.TableAlias := '';
@@ -6506,14 +6585,14 @@ begin
     ColumnsMetaInfo.Close;
 
     if IsLibrary then
-      FreeAndNil(TOLEDBConnector(FCommand.FConnection.Connector).FColumnsMetaInfo);
+      FreeAndNil(FCommand.GetConnector.FColumnsMetaInfo);
   end;
   Assert(not (FCursorType in [ctStatic, ctKeySet]) or (FBookmarkField <> nil));
 
   if (Provider = prCompact) and not FPopulatingKeyInfo and FUniqueRecords then begin
     if FTablesInfo.Count > 0 then begin
       RecBuf := nil;
-      TableInfo := TMSTableInfo(FTablesInfo[0]);
+      TableInfo := TSqlTableInfo(FTablesInfo[0]);
       ColumnsRecordSet := TOLEDBRecordSet.Create;
       FPopulatingKeyInfo := True;
       try
@@ -6607,7 +6686,7 @@ begin
     InternalCreateFieldDescs(FIRowset)
   else begin
     Assert(FIRowset = nil);
-    if Prepared and not FCommand.FRPCCall then
+    if not FCommand.FOpenNext and Prepared and not FCommand.FRPCCall then
       InternalCreateFieldDescs(FCommand.FICommandPrepare)
     else
       InternalCreateFieldDescs(FCommand.FIUnknown);
@@ -6716,7 +6795,7 @@ var
               end;
             end;
 
-            if IsCompactEdition(ClientMajorVer) and (FieldDesc.SubDataType = sdtNumeric) then
+            if (Provider = prCompact) and (FieldDesc.SubDataType = sdtNumeric) then
               Result := AddAB(BlockType)
             else
               Result := i;
@@ -6846,7 +6925,7 @@ var
             IncFetchBlockOffset(FFetchBufferSize, Field);
           end;
           dtDateTime{$IFNDEF FPC}, dtSQLTimeStamp{$ENDIF}: begin
-            if ServerCursorUsed then
+            if UseExtTimeStamp and (Provider <> prCompact) then
               rgBindings[i].wType := DBTYPE_DBTIMESTAMP;
           end;
           dtFloat, dtBcd:
@@ -7049,7 +7128,7 @@ begin
     for i := 0 to FFields.Count - 1 do begin
       Field := TMSFieldDesc(FFields[i]);
       if Field.IsTimestamp and (Field.TableInfo <> nil) then
-        TMSTableInfo(Field.TableInfo).MaxTimestamp := 0;
+        TSqlTableInfo(Field.TableInfo).MaxTimestamp := 0;
     end;
   end;
 
@@ -7216,12 +7295,16 @@ var
           if Field.IsTimestamp and (Field.TableInfo <> nil) then begin
             CurrTimestamp := Marshal.ReadInt64(pValue);
             Reverse8(@CurrTimestamp);
-            FieldMaxTimestamp := TMSTableInfo(Field.TableInfo).MaxTimestamp;
+            FieldMaxTimestamp := TSqlTableInfo(Field.TableInfo).MaxTimestamp;
             if {$IFDEF VER7P}UInt64{$ENDIF}(FieldMaxTimestamp) < {$IFDEF VER7P}UInt64{$ENDIF}(CurrTimestamp) then
-              TMSTableInfo(Field.TableInfo).MaxTimestamp := CurrTimestamp;
+              TSqlTableInfo(Field.TableInfo).MaxTimestamp := CurrTimestamp;
           end;
 
           case Field.DataType of
+          {$IFDEF FPC}
+            dtInt8, dtUInt8:
+              Marshal.WriteByte(pValue, 1, 0);
+          {$ENDIF}
             dtVarBytes:
               Marshal.WriteInt16(pValue, SmallInt(UINT(Marshal.ReadInt32(pValue, sizeof(word) + Field.Length))));
             dtFmtBCD: begin
@@ -7230,15 +7313,10 @@ var
 
               FieldLength := Field.Length;
               FieldScale := Field.Scale;
-            {$IFDEF FPC}
-              if BcdScale(bcd) <= FieldScale then // FPC 2.6.4 bug
-                PBcd(pValue)^ := bcd
-              else
-            {$ENDIF}
-                NormalizeBcd(Bcd, PBcd(pValue)^, FieldLength, FieldScale);
+              CRFunctions.NormalizeBcd(Bcd, PBcd(pValue)^, FieldLength, FieldScale);
             end;
             dtGuid:
-              StrLCopy(PAChar(pValue), PAChar(@AnsiString(GUIDToString(PGUID(pValue)^))[1]), 38);
+              StrLCopy(PAChar(pValue), PAChar(@AnsiString(ConvertGuidToString(PGUID(pValue)^, UidWithBraces))[1]), 38);
             dtTime: begin
               dt := PDateTime(pValue)^;
               TimeStamp := DateTimeToTimeStamp(dt);
@@ -7247,7 +7325,7 @@ var
               Marshal.WriteInt64(pValue, BitConverter.DoubleToInt64Bits(Double(dt)));
             end;
             dtDateTime:
-              if (Provider = prCompact) or ServerCursorUsed then begin
+              if UseExtTimeStamp then begin
                 DBTimeStamp := PDBTimeStamp(pValue)^;
                 dt := EncodeDateTime(DBTimeStamp.year, DBTimeStamp.month, DBTimeStamp.day, DBTimeStamp.hour, DBTimeStamp.minute, DBTimeStamp.second, DBTimeStamp.fraction div 1000000{Billionths of a second to milliseconds});
                 Marshal.WriteInt64(pValue, BitConverter.DoubleToInt64Bits(Double(dt)));
@@ -7288,7 +7366,7 @@ var
       Blob := CreateBlob(Field);
       try
         if GetStatus(Field, pRec) <> DBSTATUS_S_ISNULL then // Can't use GetNull->GetNullByBlob
-          FCommand.ConvertStreamToBlob(pValue, Length, Blob,
+          FCommand.ConvertStreamToBlob(pValue, Length, Blob, (Field.SubDataType and sdtWide) <> 0,
             {$IFDEF LITE}((not sdtWide) and Field.SubDataType = dtXML){$ELSE}(Field.DataType = dtXML){$ENDIF});
       finally
         Marshal.WriteIntPtr(pValue, Blob.GCHandle);
@@ -7459,8 +7537,16 @@ function TOLEDBRecordSet.GetProp(Prop: integer; out Value: variant): boolean;
 begin
   Result := True;
   case Prop of
-    prLockClearMultipleResults:
-      Value := FLockClearMultipleResults;
+    prCursorType:
+      Value := Variant(FCursorType);
+    prDisableMultipleResults:
+      Value := FDisableMultipleResults;
+    prUniqueRecords:
+      Value := FUniqueRecords;
+    prWideMemos:
+      Value := FWideMemos;
+    prWideStrings:
+      Value := FWideStrings;
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -7470,10 +7556,35 @@ function TOLEDBRecordSet.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
   case Prop of
+    prBaseTableName:
+      FBaseTableName := Value;
+    prCursorType: begin
+      FCursorType := TMSCursorType(Value);
+      if FCursorType in ServerCursorTypes then begin
+        FFetchAll := False;
+        if (FIndexFieldNames <> '') and not CachedUpdates then // for TableTypeRecordSet
+          DatabaseError(SLocalSortingServerCursor);
+      end;
+    end;
+    prDisableMultipleResults:
+      FDisableMultipleResults := Value;
+    prHideSystemUniqueFields:
+      FHideSystemUniqueFields := Value;
+    prNotificationMessage:
+      FCommand.SetProp(prNotificationMessage, Value);
+    prNotificationService:
+      FCommand.SetProp(prNotificationService, Value);
+    prNotificationTimeout:
+      FCommand.SetProp(prNotificationTimeout, Value);
+    prUniqueRecords:
+      FUniqueRecords := Value;
+    prWideMemos:
+      FWideMemos := Value;
+    prWideStrings:
+      FWideStrings := Value;
+
     prBulkExecuting:
       FBulkExecuting := Value;
-    prLockClearMultipleResults:
-      FLockClearMultipleResults := Value;
     prRequestSQLObjects:
       FRequestSQLObjects := Value;
   else
@@ -7483,9 +7594,19 @@ end;
 
 { TOLEDBTableTypeRecordSet }
 
-function TOLEDBTableTypeRecordSet.ServerCursorUsed: boolean;
+function TOLEDBTableTypeRecordSet.UseExtNumeric: boolean;
+begin
+  Result := False;
+end;
+
+function TOLEDBTableTypeRecordSet.UseExtTimeStamp: boolean;
 begin
   Result := True;
+end;
+
+function TOLEDBTableTypeRecordSet.IsFullReopen: boolean;
+begin
+  Result := False;
 end;
 
 procedure TOLEDBTableTypeRecordSet.OpenTVPRowset;
@@ -7497,8 +7618,7 @@ var
   Connector: TOLEDBConnector;
 begin
   Assert(FIRowset = nil);
-  Assert(IsClass(FCommand.FConnection.Connector, TOLEDBConnector));
-  Connector := TOLEDBConnector(FCommand.FConnection.Connector);
+  Connector := FCommand.GetConnector;
   Connector.Check(Connector.FIDBCreateSession.CreateSession(nil, IID_IOpenRowset, IUnk), nil);
   FOpenRowset := IOpenRowset(IUnk);
 
@@ -7581,7 +7701,7 @@ begin
   Assert(CMIRowset <> nil);
   RecBuf := nil;
 
-  ColumnsMetaInfo := TOLEDBConnector(FCommand.FConnection.Connector).CheckColumnsMetaInfo;
+  ColumnsMetaInfo := FCommand.GetConnector.CheckColumnsMetaInfo;
   ColumnsMetaInfo.SetIRowset(CMIRowset);
   ColumnsMetaInfo.Open;
   try
@@ -7626,7 +7746,7 @@ begin
     ColumnsMetaInfo.Close;
 
     if IsLibrary then
-      FreeAndNil(TOLEDBConnector(FCommand.FConnection.Connector).FColumnsMetaInfo);
+      FreeAndNil(FCommand.GetConnector.FColumnsMetaInfo);
   end;
 end;
 {$ENDIF}
@@ -7784,7 +7904,7 @@ begin
   if Status <> S_OK then begin
     Assert(FConnections.Count > 0);
     Connection := TMSSQLConnection(FConnections[0]);
-    TOLEDBConnector(Connection.Connector).Check(Status, Component, AnalyzeMethod, Arg);
+    TOLEDBConnector(Connection.GetConnector).Check(Status, Component, AnalyzeMethod, Arg);
   end;
 end;
 
@@ -7813,7 +7933,7 @@ begin
       raise Exception.Create(SConnectionInTransactionNotActive);
 
   Connection := TMSSQLConnection(FConnections[0]);
-  QueryIntf(TOLEDBConnector(Connection.Connector).FISessionProperties, IID_ITransactionLocal, FITransactionLocal);
+  QueryIntf(TOLEDBConnector(Connection.GetConnector).FISessionProperties, IID_ITransactionLocal, FITransactionLocal);
   try
     if FITransactionLocal <> nil then begin
       pulTransactionLevel := AllocOrdinal(ulTransactionLevel);
@@ -7859,7 +7979,7 @@ begin
     and not IsCompactEdition(Connection.ServerMajorVer) then
     cmd := 'IF (@@TRANCOUNT = 0) SELECT 1 FROM SYSOBJECTS WHERE 0=1; ';
   cmd := cmd + 'SAVE TRANSACTION ' + Name;
-  Connection.ExecSQL(cmd);
+  Connection.ExecuteSQL(cmd);
 end;
 
 procedure TOLEDBTransaction.RollbackToSavepoint(const Name: string);
@@ -7869,7 +7989,7 @@ begin
   Assert(FConnections.Count = 1);
 
   Connection := TMSSQLConnection(FConnections[0]);
-  Connection.ExecSQL('ROLLBACK TRANSACTION ' + Name);
+  Connection.ExecuteSQL('ROLLBACK TRANSACTION ' + Name);
 end;
 
 {$ENDIF}
@@ -8620,10 +8740,7 @@ begin
   TableSchema := Trim(Restrictions.Values['TABLE_SCHEMA']);
   TableName := Trim(Restrictions.Values['TABLE_NAME']);
   ConstraintName := Trim(Restrictions.Values['CONSTRAINT_NAME']);
-  if TOLEDBRecordSet(FRecordSet).FCommand.FConnection.Provider <> prCompact then
-    Types := Trim(Restrictions.Values['CONSTRAINT_TYPE'])
-  else
-    Types := '';
+  Types := Trim(Restrictions.Values['CONSTRAINT_TYPE']);
 
   if TOLEDBRecordSet(FRecordSet).FCommand.FConnection.IsSQLAzureEdition then begin
     WhereClause := '';
@@ -8681,14 +8798,35 @@ begin
     ParseTypes(Types, TypesList);
     CreateConstraintsFields;
     FMemData.Open;
-    for i := 0 to TypesList.Count - 1 do begin
-      if TOLEDBRecordSet(FRecordSet).FCommand.FConnection.Provider <> prCompact then
-        rgRestrictions[6] := TypesList[i];
-      Rowset := TOLEDBRecordSet(FRecordSet).GetSchemaRowset(DBSCHEMA_TABLE_CONSTRAINTS, rgRestrictions);
-      TOLEDBRecordSet(FRecordSet).SetIRowset(Rowset);
-      FRecordSet.Open;
-      CopyConstraintsData(Restrictions);
-      FRecordSet.Close;
+
+    case TOLEDBRecordSet(FRecordSet).FCommand.FConnection.Provider of
+      prCompact: begin
+        Rowset := TOLEDBRecordSet(FRecordSet).GetSchemaRowset(DBSCHEMA_TABLE_CONSTRAINTS, rgRestrictions);
+        TOLEDBRecordSet(FRecordSet).SetIRowset(Rowset);
+        WhereClause := '';
+        for i := 0 to TypesList.Count - 1 do begin
+          if Trim(TypesList[i]) = '' then
+            Continue;
+
+          if WhereClause <> '' then
+            WhereClause := WhereClause + ',';
+          WhereClause := WhereClause + QuotedStr(TypesList[i]);
+        end;
+        if (WhereClause <> '') then
+          FRecordSet.FilterText := 'CONSTRAINT_TYPE in (' + WhereClause + ')';
+        FRecordSet.Open;
+        CopyConstraintsData(Restrictions);
+        FRecordSet.Close;
+      end;
+      else
+        for i := 0 to TypesList.Count - 1 do begin
+          rgRestrictions[6] := TypesList[i];
+          Rowset := TOLEDBRecordSet(FRecordSet).GetSchemaRowset(DBSCHEMA_TABLE_CONSTRAINTS, rgRestrictions);
+          TOLEDBRecordSet(FRecordSet).SetIRowset(Rowset);
+          FRecordSet.Open;
+          CopyConstraintsData(Restrictions);
+          FRecordSet.Close;
+        end;
     end;
   finally
     TypesList.Free;
@@ -8904,7 +9042,7 @@ begin
   if TMSProvider(v) = prDirect then
     raise Exception.Create('Not implemented yet');
 
-  Connector := TOLEDBConnector(FConnection.Connector);
+  Connector := TOLEDBConnector(FConnection.GetConnector);
   Connector.Check(Connector.FIDBCreateSession.CreateSession(nil, IID_IOpenRowset, IUnk), nil);
   FIOpenRowset := IOpenRowset(IUnk);
 
@@ -8929,7 +9067,7 @@ begin
     if FCheckConstraints then
       AddOption(OptionsStr, 'CHECK_CONSTRAINTS');
     if FFireTrigger then
-      AddOption(OptionsStr, 'FIRE_TRIGGER');
+      AddOption(OptionsStr, 'FIRE_TRIGGERS');
     if OptionsStr <> '' then
       OLEDBPropertiesSet.AddPropStr(SSPROP_FASTLOADOPTIONS, OptionsStr);
 
@@ -8977,7 +9115,7 @@ begin
             TMSLoaderColumn(Columns[i]).IsWide);
           FParamsAccessorData.rgBindings[i].eParamIO := DBPARAMIO_NOTPARAM;
           ParamDesc.SetSize(FParamsAccessorData.rgBindings[i].cbMaxLen);
-          ParamDesc.SetNull(False);
+          ParamDesc.SetNull(UseBlankValues);
         finally
           FParamDescs.Add(ParamDesc);
         end;
@@ -8991,8 +9129,8 @@ begin
 
       for i := 0 to Columns.Count - 1 do begin
         FParamsAccessorData.rgBindings[i].eParamIO := DBPARAMIO_INPUT;
-        SaveParamValue(FParamDescs[i], FParamsAccessorData.rgBindings[i], FParamsAccessorData{$IFDEF HAVE_COMPRESS}, cbNone{$ENDIF},
-          FConnection.ServerMajorVer, FConnection.ClientMajorVer);
+        SaveParamValue(FParamDescs[i], FParamsAccessorData.rgBindings[i], FParamsAccessorData
+          {$IFDEF HAVE_COMPRESS}, cbNone{$ENDIF}, FConnection);
         FParamsAccessorData.rgBindings[i].eParamIO := DBPARAMIO_NOTPARAM;
       end;
 
@@ -9021,7 +9159,7 @@ end;
 procedure TOLEDBLoader.LoadRow;
 begin
   try
-    TOLEDBConnector(FConnection.Connector).Check(FIRowsetFastLoad.InsertRow(FParamsAccessorData.ExecuteParams.HACCESSOR,
+    TOLEDBConnector(FConnection.GetConnector).Check(FIRowsetFastLoad.InsertRow(FParamsAccessorData.ExecuteParams.HACCESSOR,
       FParamsAccessorData.ExecuteParams.pData), nil);
   except
     FIRowsetFastLoad := nil;
@@ -9039,6 +9177,15 @@ begin
   if FObjectReleaseNeeded then
     for i := 0 to FParamDescs.Count - 1 do
       DoReleaseObjectRef(FParamDescs[i].Value);
+
+  if FUseBlankValues then
+    for i := 0 to FParamDescs.Count - 1 do begin
+      FParamDescs[i].SetNull(True);
+      FParamsAccessorData.rgBindings[i].eParamIO := DBPARAMIO_INPUT;
+      SaveParamValue(FParamDescs[i], FParamsAccessorData.rgBindings[i], FParamsAccessorData
+        {$IFDEF HAVE_COMPRESS}, cbNone{$ENDIF}, FConnection);
+      FParamsAccessorData.rgBindings[i].eParamIO := DBPARAMIO_NOTPARAM;
+    end;
 end;
 
 procedure TOLEDBLoader.DoLoad;
@@ -9076,19 +9223,28 @@ begin
     ParamDesc.SetNull(IntPtr(Blob.FirstPiece) = nil);
   end
   else begin
+    Blob := nil;
     ParamDesc.SetValue(Unassigned);
     DoAddObjectRef(Value);
     ParamDesc.SetValue(Value);
   end;
 
-  FParamsAccessorData.rgBindings[Col].eParamIO := DBPARAMIO_INPUT;
-  SaveParamValue(ParamDesc, FParamsAccessorData.rgBindings[Col], FParamsAccessorData{$IFDEF HAVE_COMPRESS}, cbNone{$ENDIF},
-    FConnection.ServerMajorVer, FConnection.ClientMajorVer);
-  FParamsAccessorData.rgBindings[Col].eParamIO := DBPARAMIO_NOTPARAM;
+  try
+    FParamsAccessorData.rgBindings[Col].eParamIO := DBPARAMIO_INPUT;
+    SaveParamValue(ParamDesc, FParamsAccessorData.rgBindings[Col], FParamsAccessorData
+      {$IFDEF HAVE_COMPRESS}, cbNone{$ENDIF}, FConnection);
+    FParamsAccessorData.rgBindings[Col].eParamIO := DBPARAMIO_NOTPARAM;
 
-  if not (ParamDesc.GetDataType in CharsByRef + BytesByRef) and not (ParamDesc.GetDataType in [dtUnknown]) then begin
-    pLength := PtrOffset(FParamsAccessorData.ExecuteParams.pData, FParamsAccessorData.rgBindings[Col].obLength);
-    Marshal.WriteInt32(pLength, FParamsAccessorData.rgBindings[Col].cbMaxLen);
+    if not (ParamDesc.GetDataType in CharsByRef + BytesByRef) and not (ParamDesc.GetDataType in [dtUnknown]) then begin
+      pLength := PtrOffset(FParamsAccessorData.ExecuteParams.pData, FParamsAccessorData.rgBindings[Col].obLength);
+      Marshal.WriteInt32(pLength, FParamsAccessorData.rgBindings[Col].cbMaxLen);
+    end;
+  except
+    if Blob = nil then begin
+      DoReleaseObjectRef(Value);
+      ParamDesc.SetValue(Unassigned);
+    end;
+    raise;
   end;
 end;
 
@@ -9098,13 +9254,13 @@ begin
 
   try
     if FIRowsetFastLoad <> nil then
-      TOLEDBConnector(FConnection.Connector).Check(FIRowsetFastLoad.Commit(True), nil);
+      TOLEDBConnector(FConnection.GetConnector).Check(FIRowsetFastLoad.Commit(True), nil);
 
     FBlobList.Free;
     FParamDescs.Free;
 
     if FParamsAccessorData.ExecuteParams.pData <> nil then
-      TOLEDBConnector(FConnection.Connector).Check(FParamsAccessorData.Accessor.ReleaseAccessor(FParamsAccessorData.ExecuteParams.HACCESSOR, nil), nil);
+      TOLEDBConnector(FConnection.GetConnector).Check(FParamsAccessorData.Accessor.ReleaseAccessor(FParamsAccessorData.ExecuteParams.HACCESSOR, nil), nil);
   finally
     FParamsAccessorData.ExecuteParams.HACCESSOR := 0;
     FParamsAccessorData.Accessor := nil;
@@ -9563,18 +9719,11 @@ end;
 
 { EOLEDBError }
 
-constructor EOLEDBError.Create(ErrorCode: integer; Msg: WideString);
+constructor EOLEDBError.Create(ErrorCode: integer; const Msg: WideString);
 begin
-{$IFDEF NODBACCESS}
-  inherited Create(Msg);
-
-  FErrorCode := ErrorCode;
-  Message := Msg;
-{$ELSE}
   inherited Create(ErrorCode, string(Msg));
-{$ENDIF}
-  FMessageWide := Msg;
 
+  FMessageWide := Msg;
   FErrors := TOLEDBErrors.Create;
 end;
 
@@ -9679,7 +9828,7 @@ var
     Cnt: integer;
   begin
     Result := PtrOffset(pDataSourceTypes, byteIndex);
-    Cnt := Encoding.Unicode.GetBytes(TypeName, 0, Length(TypeName), DataSourceTypes, byteIndex);
+    Cnt := Encoding.Unicode.GetBytes(TypeName, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Length(TypeName), DataSourceTypes, byteIndex);
     DataSourceTypes[byteIndex + Cnt] := 0;
     DataSourceTypes[byteIndex + Cnt + 1] := 0;
     byteIndex := byteIndex + Cnt + 2;

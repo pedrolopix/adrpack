@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Connection Pooling supports
 //////////////////////////////////////////////////
 
@@ -16,7 +16,7 @@ uses
   Windows,
 {$ENDIF}
   Classes, SysUtils, SyncObjs, Types, Variants,
-  CRTypes, CLRClasses, CRVio, CRAccess, MemUtils, DASQLMonitor;
+  CRTypes, CLRClasses, CRVio, CRAccess, MemUtils;
 
 const
   StatisticsCount = 8;
@@ -32,7 +32,11 @@ type
 
   TCRConnectionParameters = class(TPersistent)
   protected
+    FSslOptions: TSSLOptions;
     FHttpOptions: THttpOptions;
+    FProxyOptions: TProxyOptions;
+
+    procedure CreateSecureOptions;
     procedure AssignTo(Dest: TPersistent); override;
     function ConnectParamsToString: string; virtual;
     function PoolParamsToString: string; virtual;
@@ -50,7 +54,8 @@ type
 
     constructor Create; virtual;
     destructor Destroy; override;
-    function Equals(ConnectionParameters: TCRConnectionParameters): boolean; reintroduce; virtual;
+
+    function Equals(Parameters: TCRConnectionParameters): boolean; reintroduce; virtual;
     function SetProp(Prop: integer; const Value: variant): boolean; virtual;
     function AsString: string; virtual;
   end;
@@ -69,14 +74,14 @@ type
     procedure Clear; virtual;
     procedure AsyncClear; virtual;
     function GetTotalConnectionsCount: integer; virtual;
-    procedure InternalPutConnection(CRConnection: TCRConnection); virtual; abstract;
+    function InternalPutConnection(CRConnection: TCRConnection): boolean; virtual; abstract;
 
   public
     constructor Create(Manager: TCRConnectionPoolManager; ConnectionParameters: TCRConnectionParameters); virtual;
     destructor Destroy; override;
 
     function GetConnection: TCRConnection; virtual; abstract;
-    procedure PutConnection(CRConnection: TCRConnection);
+    function PutConnection(CRConnection: TCRConnection): boolean;
     procedure Invalidate; virtual;
 
     property TotalConnectionsCount: integer read GetTotalConnectionsCount;
@@ -115,12 +120,13 @@ type
     function CreateNewConnector: TCRConnection;
     procedure OpenConnector(Connector: TCRConnection); virtual;
     procedure InitConnectorParams(Connector: TCRConnection); virtual;
+    procedure InitConnectorSecureParams(Connector: TCRConnection); virtual;
 
     procedure Validate; override;
     procedure Clear; override;
     procedure AsyncClear; override;
     function GetTotalConnectionsCount: integer; override;
-    procedure InternalPutConnection(CRConnection: TCRConnection); override;
+    function InternalPutConnection(CRConnection: TCRConnection): boolean; override;
     procedure InternalReturnConnection(Connection: TCRConnection; Version: integer); virtual;
   public
     // TODO: Add transaction context parameter
@@ -162,7 +168,7 @@ type
   protected
     FLockGet: TCriticalSection;
     FLockList: TCriticalSection;
-    FSQLMonitorClass: TDASQLMonitorClass;
+    FSQLMonitorClass: TClass;
 
   protected
     class function GetPoolManagerIndex: Integer; virtual;
@@ -178,11 +184,11 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    class function GetConnection(ConnectionParameters: TCRConnectionParameters; SQLMonitorClass: TDASQLMonitorClass): TCRConnection;
+    class function GetConnection(ConnectionParameters: TCRConnectionParameters; SQLMonitorClass: TClass): TCRConnection;
     class procedure Clear;
     class procedure AsyncClear;
 
-    property SQLMonitorClass: TDASQLMonitorClass read FSQLMonitorClass write FSQLMonitorClass;
+    property SQLMonitorClass: TClass read FSQLMonitorClass write FSQLMonitorClass;
   end;
 
   procedure ClearPoolManager;
@@ -190,7 +196,9 @@ type
 implementation
 
 uses
-  CRFunctions, DAConsts, MemData, TypInfo;
+  TypInfo,
+  CRFunctions, CRProps, MemData,
+  DAConsts, DASQLMonitor;
 
 var
   CreateLock: TCriticalSection;
@@ -203,29 +211,54 @@ begin
   inherited Create;
 
   MaxPoolSize := DefValMaxPoolSize;
-  FHttpOptions := THttpOptions.Create;
 end;
 
 destructor TCRConnectionParameters.Destroy;
 begin
+  FSslOptions.Free;
   FHttpOptions.Free;
+  FProxyOptions.Free;
+
   inherited;
 end;
 
-function TCRConnectionParameters.Equals(ConnectionParameters: TCRConnectionParameters): boolean;
+function TCRConnectionParameters.Equals(Parameters: TCRConnectionParameters): boolean;
 begin
   Result := False;
-  if ConnectionParameters <> nil then
+  if Parameters <> nil then begin
     Result :=
-      (MinPoolSize = ConnectionParameters.MinPoolSize) and
-      (MaxPoolSize = ConnectionParameters.MaxPoolSize) and
-      (ConnectionLifeTime = ConnectionParameters.ConnectionLifeTime) and
-      SameText(Username, ConnectionParameters.Username) and
-      SameText(Server, ConnectionParameters.Server) and
-      (Password = ConnectionParameters.Password) and
-      (Validate = ConnectionParameters.Validate) and
-      (IOHandler = ConnectionParameters.IOHandler) and
-      FHttpOptions.Equals(ConnectionParameters.FHttpOptions);
+      (MinPoolSize = Parameters.MinPoolSize) and
+      (MaxPoolSize = Parameters.MaxPoolSize) and
+      (ConnectionLifeTime = Parameters.ConnectionLifeTime) and
+      SameText(Username, Parameters.Username) and
+      SameText(Server, Parameters.Server) and
+      (Password = Parameters.Password) and
+      (Validate = Parameters.Validate) and
+      (IOHandler = Parameters.IOHandler);
+
+    if (FSslOptions <> nil) and (Parameters.FSslOptions <> nil) then
+      Result := Result and FSslOptions.Equals(Parameters.FSslOptions)
+    else if (FSslOptions <> nil) or (Parameters.FSslOptions <> nil) then
+      Result := False;
+
+    if (FHttpOptions <> nil) and (Parameters.FHttpOptions <> nil) then
+      Result := Result and FHttpOptions.Equals(Parameters.FHttpOptions)
+    else if (FHttpOptions <> nil) or (Parameters.FHttpOptions <> nil) then
+      Result := False;
+
+    if (FProxyOptions <> nil) and (Parameters.FProxyOptions <> nil) then
+      Result := Result and FProxyOptions.Equals(Parameters.FProxyOptions)
+    else if (FProxyOptions <> nil) or (Parameters.FProxyOptions <> nil) then
+      Result := False;
+  end;
+end;
+
+procedure TCRConnectionParameters.CreateSecureOptions;
+begin
+  // Call for MyDAC, ODAC and PgDAC only
+  FSslOptions := TSSLOptions.Create;
+  FHttpOptions := THttpOptions.Create;
+  FProxyOptions := TProxyOptions.Create;
 end;
 
 procedure TCRConnectionParameters.AssignTo(Dest: TPersistent);
@@ -240,7 +273,13 @@ begin
     TCRConnectionParameters(Dest).Validate           := Validate;
     TCRConnectionParameters(Dest).IOHandler          := IOHandler;
     TCRConnectionParameters(Dest).OnError            := OnError;
-    TCRConnectionParameters(Dest).FHttpOptions.Assign(FHttpOptions);
+
+    if TCRConnectionParameters(Dest).FSslOptions <> nil then
+      TCRConnectionParameters(Dest).FSslOptions.Assign(FSslOptions);
+    if TCRConnectionParameters(Dest).FHttpOptions <> nil then
+      TCRConnectionParameters(Dest).FHttpOptions.Assign(FHttpOptions);
+    if TCRConnectionParameters(Dest).FProxyOptions <> nil then
+      TCRConnectionParameters(Dest).FProxyOptions.Assign(FProxyOptions);
   end
   else
     inherited;
@@ -248,8 +287,46 @@ end;
 
 function TCRConnectionParameters.SetProp(Prop: integer; const Value: variant): boolean;
 begin
-  Assert(False, IntToStr(Prop));
-  Result := False;
+  Result := True;
+  case Prop of
+    prSSLCipher:
+      FSslOptions.Cipher := Value;
+    prSSLCA:
+      FSslOptions.CA := Value;
+    prSSLKey:
+      FSslOptions.Key := Value;
+    prSSLCert:
+      FSslOptions.Cert := Value;
+
+    prUseHttp:
+      FHttpOptions.Enabled := Value;
+    prHttpUrl:
+      FHttpOptions.Url := Value;
+    prHttpUsername:
+      FHttpOptions.Username := Value;
+    prHttpPassword:
+      FHttpOptions.Password := Value;
+    prHttpTrustServerCertificate:
+      FHttpOptions.TrustServerCertificate := Value;
+
+    prProxyHostname:
+      FProxyOptions.Hostname := Value;
+    prProxyPort:
+      FProxyOptions.Port := integer(Value);
+    prProxyUsername:
+      FProxyOptions.Username := Value;
+    prProxyPassword:
+      FProxyOptions.Password := Value;
+    prProxySocksVersion:
+      FProxyOptions.SocksVersion := TCRSocksVersion(integer(Value));
+    prProxyResolveDNS:
+      FProxyOptions.ResolveDNS := boolean(Value);
+
+    else begin
+      Assert(False, IntToStr(Prop));
+      Result := False;
+    end;
+  end;
 end;
 
 function TCRConnectionParameters.ConnectParamsToString: string;
@@ -281,12 +358,12 @@ begin
   FConnectionParameters.Assign(ConnectionParameters);
   FManager := Manager;
 
-  FManager.SQLMonitorClass.PoolMessage(Self, 'Connection pool created', False, True);
+  TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection pool created', False, True);
 end;
 
 destructor TCRConnectionPool.Destroy;
 begin
-  FManager.SQLMonitorClass.PoolMessage(Self, 'Connection pool destroyed', False);
+  TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection pool destroyed', False);
 
   FConnectionParameters.Free;
 
@@ -314,9 +391,9 @@ procedure TCRConnectionPool.AsyncClear;
 begin
 end;
 
-procedure TCRConnectionPool.PutConnection(CRConnection: TCRConnection);
+function TCRConnectionPool.PutConnection(CRConnection: TCRConnection): boolean;
 begin
-  InternalPutConnection(FManager.InternalCheckConnection(CRConnection));
+  Result := InternalPutConnection(FManager.InternalCheckConnection(CRConnection));
 end;
 
 { TCRLocalConnectionPool }
@@ -352,7 +429,7 @@ begin
   if Result then // If connector life time is zero then does not remove connector
     Exit;
 
-  LifeTime := GetTickInterval(CRConnection.ConnectionTime, GetTickCount);
+  LifeTime := GetTickInterval(CRConnection.ConnectionTime, {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF});
   Result := LifeTime <= Cardinal(FConnectionParameters.ConnectionLifeTime);
 end;
 
@@ -378,6 +455,8 @@ begin
       FLockTaken.Enter;
     try
       Result := False;
+      Connection := nil;
+
       if not Reserve or (FTakenConnectionsCount < ConnectionParameters.MaxPoolSize) then
         if FPooledConnectionsCount > 0 then begin
           Connection := FPooledConnections[FHead];
@@ -409,6 +488,7 @@ begin
       Connection.Disconnect; // for NEXTGEN
     finally
       Connection.Free;
+      Connection := nil;
     end;
   except
   end;
@@ -423,7 +503,7 @@ begin
     end;
   end;
 
-  FManager.SQLMonitorClass.PoolMessage(Self, 'Connection destroyed in pool', True);
+  TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection destroyed in pool', True);
 end;
 
 function TCRLocalConnectionPool.GetConnection: TCRConnection;
@@ -453,31 +533,29 @@ begin
     if (Result.PoolVersion < FClearVersion) or
       (ConnectionParameters.Validate or (Result.PoolVersion < FInvalidateVersion))
       and not CheckIsValid(Result)
-    then begin
+    then
       InternalFreeConnection(Result, True);
-      Result := nil;
-    end;
-  end
-  else
-    Result := nil;
+  end;
 
   if Result = nil then begin
     Result := CreateNewConnector;
-    FManager.SQLMonitorClass.PoolMessage(Self, 'Connection created in pool', False);
+    TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection created in pool', False);
     OpenConnector(Result);
   end;
   Result.Pool := Self;
   Result.PoolVersion := FInvalidateVersion;
 
-  FManager.SQLMonitorClass.PoolMessage(Self, 'Connection taken from pool', True);
+  TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection taken from pool', True);
 end;
 
-procedure TCRLocalConnectionPool.InternalPutConnection(CRConnection: TCRConnection);
+function TCRLocalConnectionPool.InternalPutConnection(CRConnection: TCRConnection): boolean;
 var
   Version: integer;
 begin
   Assert(CRConnection.Pool = Self);
   CRConnection.Pool := nil; // protection from PutConnection call on already pooled connection
+  Result := False;
+
   if not IsLive(CRConnection) or not CRConnection.IsValid or
     (CRConnection.PoolVersion < FClearVersion) or
     (CRConnection.PoolVersion < FInvalidateVersion) and not CheckIsValid(CRConnection)
@@ -493,7 +571,8 @@ begin
     end;
     InternalReturnConnection(CRConnection, Version);
 
-    FManager.SQLMonitorClass.PoolMessage(Self, 'Connection returned to pool', True);
+    TDASQLMonitorClass(FManager.SQLMonitorClass).PoolMessage(Self, 'Connection returned to pool', True);
+    Result := True;
   end;
 end;
 
@@ -560,6 +639,37 @@ begin
   Connector.SetServer(ConnectionParameters.Server);
   Connector.SetUsername(ConnectionParameters.UserName);
   Connector.SetPassword(ConnectionParameters.Password);
+
+  InitConnectorSecureParams(Connector);
+end;
+
+procedure TCRLocalConnectionPool.InitConnectorSecureParams(Connector: TCRConnection);
+begin
+  Connector.IOHandler := ConnectionParameters.IOHandler;
+
+  if ConnectionParameters.FSslOptions <> nil then begin
+    Connector.SetProp(prSSLCipher, ConnectionParameters.FSslOptions.Cipher);
+    Connector.SetProp(prSSLCA, ConnectionParameters.FSslOptions.CA);
+    Connector.SetProp(prSSLKey, ConnectionParameters.FSslOptions.Key);
+    Connector.SetProp(prSSLCert, ConnectionParameters.FSslOptions.Cert);
+  end;
+
+  if ConnectionParameters.FHttpOptions <> nil then begin
+    Connector.SetProp(prUseHttp, ConnectionParameters.FHttpOptions.Enabled);
+    Connector.SetProp(prHttpUrl, ConnectionParameters.FHttpOptions.Url);
+    Connector.SetProp(prHttpUsername, ConnectionParameters.FHttpOptions.Username);
+    Connector.SetProp(prHttpPassword, ConnectionParameters.FHttpOptions.Password);
+    Connector.SetProp(prHttpTrustServerCertificate, ConnectionParameters.FHttpOptions.TrustServerCertificate);
+  end;
+
+  if ConnectionParameters.FProxyOptions <> nil then begin
+    Connector.SetProp(prProxyHostname, ConnectionParameters.FProxyOptions.Hostname);
+    Connector.SetProp(prProxyPort, ConnectionParameters.FProxyOptions.Port);
+    Connector.SetProp(prProxyUsername, ConnectionParameters.FProxyOptions.Username);
+    Connector.SetProp(prProxyPassword, ConnectionParameters.FProxyOptions.Password);
+    Connector.SetProp(prProxySocksVersion, ConnectionParameters.FProxyOptions.SocksVersion);
+    Connector.SetProp(prProxyResolveDNS, ConnectionParameters.FProxyOptions.ResolveDNS);
+  end;
 end;
 
 procedure TCRLocalConnectionPool.Validate;
@@ -748,7 +858,7 @@ begin
 end;
 
 class function TCRConnectionPoolManager.GetConnection(ConnectionParameters: TCRConnectionParameters;
-  SQLMonitorClass: TDASQLMonitorClass): TCRConnection;
+  SQLMonitorClass: TClass): TCRConnection;
 var
   Index: Integer;
   PoolManager: TCRConnectionPoolManager;

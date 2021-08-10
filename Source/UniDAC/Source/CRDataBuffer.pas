@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -44,7 +44,7 @@ uses
   CRFunctions;
 
 const
-  SNotEnoughData = 'There is no enough data to read';
+  SNotEnoughData = 'There is not enough data to read';
 
 { TDataBuffer }
 

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ADSDac.inc}
@@ -24,6 +24,11 @@ type
   [ComponentPlatformsAttribute(pidWin32 or pidWin64)]
 {$ENDIF}
   TAdvantageUniProvider = class(TODBCUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -42,10 +47,6 @@ type
     function GetConnectDialogServiceClass: TConnectDialogServiceClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TADSConnectDialogService = class(TConnectDialogService)
@@ -156,7 +157,7 @@ begin
   Result := TADSConverterManager;
 end;
 
-function TAdvantageUniProvider.GetConnectionOptions: TOptionsList;
+procedure TAdvantageUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -164,20 +165,19 @@ begin
     FConnectionOptions.Add(TIntegerOption.Create('ConnectionTimeout', prConnectionTimeout, [TADSConnection, TADSConnectionParameters], 15));
     FConnectionOptions.Add(TStringOption.Create('ServerTypes', prADSServerTypes, [TADSConnection, TADSConnectionParameters], 'ADS,AIS'));
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TADSConnection], False));
+    FConnectionOptions.Add(TEnumeratorOption.Create('DefaultType', prADSDefaultType, [TADSConnection], Variant(dtAdvantage), TypeInfo(TADSDefaultType)));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TAdvantageUniProvider.GetSQLOptions: TOptionsList;
+procedure TAdvantageUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TADSCommand], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TAdvantageUniProvider.GetDataSetOptions: TOptionsList;
+procedure TAdvantageUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -185,7 +185,6 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [TADSRecordSet], True));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [TADSRecordSet], False));
   end;
-  Result := FDataSetOptions;
 end;
 
 { TADSConnectDialogService }
@@ -232,6 +231,8 @@ initialization
   ADSFunctions.Add('TRIM', 'TRIM(%s)');
   ADSFunctions.Add('TRUNCATE', 'TRUNCATE(%s, %s)');
   ADSFunctions.Add('CEILING', 'CEILING(%s)');
+  ADSFunctions.Add('UPPER',       'UPPER(%s)');
+  ADSFunctions.Add('LOWER',       'LOWER(%s)');
   // Date-time
   ADSFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   ADSFunctions.Add('YEAR', 'YEAR(%s)');

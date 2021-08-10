@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -14,8 +14,9 @@ interface
 
 uses
   Classes, SysUtils, Variants, DB,
-  MemUtils, MemData, {$IFDEF FPC}MemDataSet{$ELSE}MemDS{$ENDIF}, CRAccess, DBAccess,
-  DALoader, Uni, UniProvider;
+  CRTypes, CRAccess, MemUtils, MemData,
+  {$IFDEF FPC}MemDataSet{$ELSE}MemDS{$ENDIF}, DBAccess, DALoader,
+  Uni, UniProvider;
 
 type
   TUniLoaderColumn = class (TDAColumn)
@@ -32,11 +33,12 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniLoader = class (TDALoader)
   private
     FSpecificOptions: TSpecificOptionsHolder;
+    FUseBlankValues: boolean;
 
     function GetConnection: TUniConnection;
     procedure SetConnection(Value: TUniConnection);
@@ -44,6 +46,7 @@ type
     procedure SetUniTransaction(Value: TUniTransaction);
     function GetSpecificOptions: TSpecificOptionsList;
     procedure SetSpecificOptions(Value: TSpecificOptionsList);
+    procedure SetUseBlankValues(const Value: boolean);
 
   protected
     function CanGetProvider: boolean;
@@ -67,6 +70,7 @@ type
     property Connection: TUniConnection read GetConnection write SetConnection;
     property Transaction: TUniTransaction read GetUniTransaction write SetUniTransaction stored IsTransactionStored;
     property SpecificOptions: TSpecificOptionsList read GetSpecificOptions write SetSpecificOptions;
+    property UseBlankValues: boolean read FUseBlankValues write SetUseBlankValues default True;
     property TableName;
     property Columns;
 
@@ -101,6 +105,7 @@ begin
   inherited Create(Owner);
 
   FSpecificOptions := TSpecificOptionsHolder.Create(Self, GetProvider);
+  FUseBlankValues := True;
 end;
 
 destructor TUniLoader.Destroy;
@@ -166,6 +171,14 @@ end;
 procedure TUniLoader.SetUniTransaction(Value: TUniTransaction);
 begin
   inherited Transaction := Value;
+end;
+
+procedure TUniLoader.SetUseBlankValues(const Value: boolean);
+begin
+  if FUseBlankValues <> Value then begin
+    FUseBlankValues := Value;
+    Options.UseBlankValues := Value;
+  end;
 end;
 
 function TUniLoader.GetSpecificOptions: TSpecificOptionsList;

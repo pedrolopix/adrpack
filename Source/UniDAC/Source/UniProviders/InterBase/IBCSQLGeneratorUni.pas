@@ -389,7 +389,7 @@ begin
           CanOptimize := True;
           repeat
             Code := Parser.GetNext(Lexem);
-            if (Code = lxUNION) or (Code = lxORDER) then
+            if (Code = lxUNION) or (Code = lxORDER) or (Code = lxGROUP) then
               CanOptimize := False;
           until (Code = lxSemicolon) or (Code = lcEnd);
 
@@ -467,7 +467,10 @@ begin
           Break;
         end
         else if Code = lxFROM then begin
-          Insert(' FIRST 0', Result, SelectPos + 1);
+          if TGDSConnection(FICommand.GetConnection).IsFBServer then
+            Insert(' FIRST 0', Result, SelectPos + 1)
+          else
+            Result := Result + ' ROWS 0';
           Break;
         end;
         Code := Parser.GetNext(StLex);

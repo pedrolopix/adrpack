@@ -35,7 +35,7 @@
       </Other>
     </CompilerOptions>
     <Description Value="Advantage UniDAC Provider"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
     <Files Count="6">
       <Item1>
         <Filename Value="../UniProviders/Advantage/AdvantageUniProvider.pas"/>

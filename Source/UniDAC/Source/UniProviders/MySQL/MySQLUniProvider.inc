@@ -41,44 +41,49 @@
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "myprovider210.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "myprovider210.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER22} { RAD Studio XE8 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "myprovider220.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "myprovider220.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER23} { RAD Studio 10 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "myprovider230.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "myprovider230.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER24} { RAD Studio 10.1 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "myprovider240.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "myprovider240.a"'}
 {$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "myprovider250.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "myprovider260.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "myprovider270.bpi"'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#else'}
@@ -154,6 +159,27 @@
 {$HPPEMIT '#pragma comment(lib, "myprovider240.lib")'}
 {$ELSE}
 {$HPPEMIT '#pragma comment(lib, "myprovider240.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "myprovider250.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "myprovider250.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "myprovider260.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "myprovider260.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "myprovider270.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "myprovider270.a")'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#endif'}

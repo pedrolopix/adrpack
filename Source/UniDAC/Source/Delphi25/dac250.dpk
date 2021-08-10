@@ -1,7 +1,6 @@
 package dac250;
 
 {$R *.res}
-{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
 {$ALIGN 8}
 {$ASSERTIONS ON}
 {$BOOLEVAL OFF}
@@ -9,22 +8,22 @@ package dac250;
 {$EXTENDEDSYNTAX ON}
 {$IMPORTEDDATA ON}
 {$IOCHECKS ON}
-{$LOCALSYMBOLS ON}
+{$LOCALSYMBOLS OFF}
 {$LONGSTRINGS ON}
 {$OPENSTRINGS ON}
-{$OPTIMIZATION OFF}
+{$OPTIMIZATION ON}
 {$OVERFLOWCHECKS OFF}
 {$RANGECHECKS OFF}
 {$REFERENCEINFO OFF}
 {$SAFEDIVIDE OFF}
-{$STACKFRAMES ON}
+{$STACKFRAMES OFF}
 {$TYPEDADDRESS OFF}
 {$VARSTRINGCHECKS ON}
 {$WRITEABLECONST ON}
 {$MINENUMSIZE 1}
+{$IFNDEF POSIX}
 {$IMAGEBASE $400000}
-{$DEFINE DEBUG}
-{$ENDIF IMPLICITBUILDING}
+{$ENDIF}
 {$DESCRIPTION 'Devart Data Access Components'}
 {$RUNONLY}
 {$IMPLICITBUILD OFF}
@@ -57,12 +56,14 @@ contains
   MemUtils in '..\MemUtils.pas',
   CRBatchMove in '..\CRBatchMove.pas',
   CRTimer in '..\CRTimer.pas',
+  CRThread in '..\CRThread.pas',
   CRConnectionPool in '..\CRConnectionPool.pas',
   CRXml in '..\CRXml.pas',
   CRVio in '..\CRVio.pas',
   CRVioSocket in '..\CRVioSocket.pas',
   CRVioTcp in '..\CRVioTcp.pas',
   CRVioUdp in '..\CRVioUdp.pas',
+  CRSecureConnection in '..\CRSecureConnection.pas',
   CRBase64 in '..\CRBase64.pas',
   CRBigInteger in '..\CRBigInteger.pas',
   CRNumeric in '..\CRNumeric.pas',
@@ -78,9 +79,11 @@ contains
   CREncryption in '..\CREncryption.pas',
   CRHash in '..\CRHash.pas',
   CRHashAlgorithm in '..\CRHashAlgorithm.pas',
+  CRHMAC in '..\CRHMAC.pas',
   CRRNG in '..\CRRNG.pas',
   CRSymmetricAlgorithm in '..\CRSymmetricAlgorithm.pas',
   CRConnectionString in '..\CRConnectionString.pas',
+  CRSspi in '..\CRSspi.pas',
   DASQLGenerator in '..\DASQLGenerator.pas',
   MTSCall in '..\MTSCall.pas';
 

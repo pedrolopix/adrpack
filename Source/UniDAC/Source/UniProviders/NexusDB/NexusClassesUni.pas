@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -15,19 +15,17 @@ uses
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
-  CLRClasses,
-  Types, Classes, SysUtils, Variants, SyncObjs, FMTBcd,
+  Types, Classes, DB, SysUtils, Variants, SyncObjs, FMTBcd, TypInfo, Contnrs,
 {$IFDEF VER12P}
   AnsiStrings,
 {$ENDIF}
-  nxsqlProxies,
-  TypInfo, CRParser, DB, Contnrs, CRTypes, MemData, CRAccess, CRDataTypeMap,
-  nxllTypes, nxsdTypes, nxllComponent, nxsrSqlEngineBase, nxsdServerEngine,
+  nxsqlProxies, nxllTypes, nxsdTypes, nxllComponent,
+  nxsrSqlEngineBase, nxsqlEngine, nxsdServerEngine, nxseAllEngines,
 {$IFNDEF NEXUS_EMBEDDED}
-  nxreRemoteServerEngine, nxtwWinsockTransport,
+  nxreRemoteServerEngine, nxtwWinsockTransport, nxtsBaseSecuredTransport, nxtnNamedPipeTransport, nxptBasePooledTransport,  nxtsBlowfishRC4SecuredTransport,
 {$ENDIF}
-  nxsqlEngine, nxsrServerEngine, nxllBde, nxdbBase, nxseAllEngines,
-  nxsdDataDictionary, nxdbConversion, nxllStreams, DASQLGenerator,
+  nxsrServerEngine, nxllBde, nxdbBase, nxsdDataDictionary, nxllStreams,
+  CLRClasses, CRParser, CRTypes, MemData, CRAccess, CRDataTypeMap, DASQLGenerator,
 {$IFNDEF UNIDACPRO}
   NexusError, NexusParser;
 {$ELSE}
@@ -36,8 +34,23 @@ uses
 {$ENDIF} // DUMMY
 
 {$IFNDEF DUMMY}
+type
+  TNexusProtocol = (npTCP, npSTCP, npPipe, npSPipe);
+
 const
+  CURRENT_TIME = 'CURRENT_TIME';
+  EMPTY_STRING = 'EMPTY_STRING';
+
+  dtAutoIncrement = 101;
+  dtShortStirng = 102;
+  dtSingleChar = 103;
+  dtSingleWideChar = 104;
+  dtGraphicBlob = 105;
+  dtRecRev = 106;
+
   csNexusLoaderBlockSize = 4096;
+
+  NexusDefValProtocol = npTCP;
 
 type
   TNexusConnection = class;
@@ -47,7 +60,8 @@ type
   protected
     FOwner: TNexusConnection;
   {$IFNDEF NEXUS_EMBEDDED}
-    FWinsockTransport: TnxWinsockTransport;
+    FTransport: TnxBasePooledTransport;
+    FSecureTransport: TnxBlowfishRC4SecuredTransport;
   {$ENDIF}
     FSqlEngine: TnxBaseSqlEngine;
     FServerEngine: TnxBaseServerEngine;
@@ -66,7 +80,7 @@ type
     destructor Destroy; override;
     procedure Connect(const Server, Database, Username, Password: string; Port: integer;
       ConnectionTimeout, HeartbeatInterval, LostConnectionTimeout, WatchdogInterval, CommandTimeout: integer;
-      ReadOnly: boolean);
+      ReadOnly: boolean; Protocol: TNexusProtocol; const SecretKey: AnsiString);
     procedure Disconnect;
 
     procedure RegisterClient(Command: TNexusCommand);
@@ -85,8 +99,11 @@ type
     FCommandTimeout: integer;
     FReadOnly: boolean;
     FnxEngine: TnxEngine;
-    function GetCommandTimeoutMSec: integer;
+    FDetectFieldsOnPrepare: boolean;
+    FProtocol: TNexusProtocol;
+    FSecretKey: AnsiString;
 
+    function GetCommandTimeoutMSec: integer;
   protected
     procedure ChekTransContext(Component: TObject);
     procedure ChekDataBase(Component: TObject = nil);
@@ -102,7 +119,6 @@ type
 
     property CommandTimeoutMSec: integer read GetCommandTimeoutMSec;
     property nxEngine: TnxEngine read FnxEngine;
-
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -159,6 +175,27 @@ type
     procedure GetData(Buffer: pointer);
   end;
 
+  TNexusIndexDef = class
+  private
+    FName: string;
+    FFields: string;
+  public
+    property Name: string read FName write FName;
+    property Fields: string read FFields write FFields;
+  end;
+
+  TNexusIndexDefs = class(TCRObjectList)
+  private
+    FUpdated: Boolean;
+
+    function GetItem(Index: integer): TNexusIndexDef;
+  public
+    function FindIndexForFields(const Fields: string): TNexusIndexDef;
+
+    property Items[Index: Integer]: TNexusIndexDef read GetItem; default;
+    property Updated: Boolean read FUpdated write FUpdated;
+  end;
+
   TNexusCommand = class(TCRCommand)
   private
     FConnection: TNexusConnection;
@@ -174,23 +211,25 @@ type
     FTableDescriptor: TnxBaseTableDescriptor;
     FBindedParams: TnxSqlParamList;
     FIsStoredProc: boolean;
-    FIndexDefs: TIndexDefs;
+    FIndexDefs: TNexusIndexDefs;
 
     procedure HandleError(Result: TnxResult; const Msg: string; Stream: TStream);
-    procedure BindParams(var NeedsGet: Boolean);
+    procedure BindParams(Offset: Integer; out NeedsGet: Boolean);
     procedure ReadOutParams;
     procedure InitProcParams(const Name: string);
     function GetStatementType: TnxStatementType;
     procedure FreeCursor;
     procedure UpdateIndexDefs;
     function GetDefaultIndexName: string;
-
   protected
-    property EnableBCD;
-  {$IFNDEF FPC}
-    property EnableFMTBCD;
-  {$ENDIF}
+    function GetNexusType(DataType: Integer; SubDataType: integer): TnxFieldType;
+    function GetInternalType(DBType: Word; DBLength: Integer; DBScale: SmallInt): Word;
+    procedure DetectDataType(DBType: Word; DBLength: Integer; DBScale: SmallInt;
+      out DataType, SubDataType: Word; out Length, Scale: Integer);
 
+    procedure CreateBatchCommand; override;
+    procedure InternalExecuteBatch(Iters, Offset: integer); override;
+    function InternalExecute(OpenMode: TnxOpenMode; NeedsGet: Boolean): Integer;
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -211,15 +250,17 @@ type
 
     function GetCursorState: TCursorState; override;
     procedure SetCursorState(Value: TCursorState); override;
+
+    property EnableBCD;
+  {$IFNDEF FPC}
+    property EnableFMTBCD;
+  {$ENDIF}
   end;
 
   TNexusRecordSet = class(TCRRecordSet)
   private
     FCommand: TNexusCommand;
-    FMapperNexusToVcl: TnxDynMapperMethodArray;
-    FMapperVclToNexus: TnxDynMapperMethodArray;
     FMapperFieldOffset: array of integer;
-    FMappers: array of TnxBaseVclFieldMapper;
     FMapperList: TObjectList;
     FCursorRecBuf: PnxByteArray;
     FServerCursorUsed: boolean;
@@ -231,12 +272,15 @@ type
 
     procedure Check(ErrorCode: cardinal);
 
-    procedure FreeMappers;
-    procedure DescribeFieldDesc(Field: TCRFieldDesc; nxFieldDesc: TnxFieldDescriptor);
-    procedure ReadFieldValues(RecBuf: IntPtr; Source: PnxByteArray);
     function GetDisconnectedMode: boolean;
     procedure CheckActive;
+    procedure FreeMappers;
 
+    procedure ReadFieldValue(Field: TCRFieldDesc; FieldBuf, ValueBuf: IntPtr);
+    procedure ReadFieldBlob(Field: TCRFieldDesc; FieldBuf: IntPtr; BlobNr: TnxInt64);
+    procedure ReadFieldValues(RecBuf: IntPtr; Source: PnxByteArray; Row: Integer);
+
+    procedure WriteFieldValue(Field: TFieldDesc; CursorBuf, ValueBuf: IntPtr);
   protected
     function GetDatabaseCursor: TnxAbstractCursor;
 
@@ -244,6 +288,7 @@ type
     procedure SetCommand(Value: TCRCommand); override;
 
   { Open / Close }
+    function NeedInitFieldsOnPrepare: boolean; override;
     procedure InternalPrepare; override;
     procedure InternalUnPrepare; override;
     procedure InternalOpen(DisableInitFields: boolean = False); override;
@@ -251,6 +296,7 @@ type
 
   { Fields }
     procedure CreateFieldDescs; override;
+    procedure DescribeFieldDesc(Field: TCRFieldDesc; nxFieldDesc: TnxFieldDescriptor);
     function IdentityFieldIsData: boolean; override;
 
   { Fetch }
@@ -278,6 +324,9 @@ type
     class function GetBufferSize(DataType: Word; LengthInChars: integer): integer; override;
     procedure DetectIdentityField; override;
     procedure ClearFields; override;
+    procedure DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
+      out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean; out IsAutoIncrement: Boolean);
+
 
   { Sorting }
     procedure SetIndexFieldNames(const Value: string); override;
@@ -306,17 +355,30 @@ type
     procedure SortItems; override;
   end;
 
-  TNexusBlob = class(TBlob)
-  protected
+  TNexusBlobData = class(TCRBlobData)
+  private
     FRecordSet: TNexusRecordSet;
     FField: TFieldDesc;
     FBlobNr: TnxInt64;
+  public
+    destructor Destroy; override;
 
-    function GetSize: cardinal; override;
+    function GetSize: Cardinal; override;
     procedure SetSize(Value: cardinal); override;
+
+    function Read(Position: Cardinal; Count: Cardinal; Dest: IntPtr): Cardinal; override;
+    procedure Write(Position: Cardinal; Count: Cardinal; Source: IntPtr); override;
+    procedure Truncate(NewSize: Cardinal); override;
+  end;
+
+  TNexusBlob = class(TBlob)
+  private
+    function GetBlobNr: TnxInt64;
+  protected
+    function CreateBlobData: TCRBlobData; override;
+
     procedure SetIsUnicode(Value: boolean); override;
     function GetSizeAnsi: Cardinal; override;
-
   public
     constructor Create(RecordSet: TNexusRecordSet; Field: TFieldDesc); overload;
     procedure Init(const BlobNr: TnxInt64);
@@ -325,6 +387,8 @@ type
     procedure Write(Position: cardinal; Count: cardinal; Source: IntPtr); override;
     procedure Clear; override;
     procedure Truncate(NewSize: cardinal); override;
+
+    property BlobNr: TnxInt64 read GetBlobNr;
   end;
 
   TNexusMetaData = class (TCRMetaData)
@@ -393,11 +457,12 @@ implementation
 {$IFNDEF DUMMY}
 uses
   Math, StrUtils, CRProps, CRFunctions, MemUtils, DAConsts, MemDS,
-  nxllConst, nxdbStrings, nxsdNativeVariantConverter, nxsdConst, nxllWideString,
+  nxdbStrings, nxsdNativeVariantConverter, nxsdConst, nxsdFmtBcd,
+  nxllConst, nxllUtils, nxllWideString,
 {$IFNDEF UNIDACPRO}
-  NexusProps, NexusServices, NexusDataTypeMap, NexusConsts;
+  NexusProps, NexusDataTypeMap, NexusConsts;
 {$ELSE}
-  NexusPropsUni, NexusServicesUni, NexusDataTypeMapUni, NexusConstsUni;
+  NexusPropsUni, NexusDataTypeMapUni, NexusConstsUni;
 {$ENDIF}
 
 const
@@ -427,7 +492,8 @@ procedure TnxEngine.AssignTo(Dest: TPersistent);
 begin
   if Dest is TnxEngine then begin
   {$IFNDEF NEXUS_EMBEDDED}
-    TnxEngine(Dest).FWinsockTransport := FWinsockTransport;
+    TnxEngine(Dest).FTransport := FTransport;
+    TnxEngine(Dest).FSecureTransport := FSecureTransport;
   {$ENDIF}
     TnxEngine(Dest).FSqlEngine := FSqlEngine;
     TnxEngine(Dest).FServerEngine := FServerEngine;
@@ -460,12 +526,13 @@ end;
 
 procedure TnxEngine.Connect(const Server, Database, Username, Password: string; Port: integer;
   ConnectionTimeout, HeartbeatInterval, LostConnectionTimeout, WatchdogInterval, CommandTimeout: integer;
-  ReadOnly: boolean);
+  ReadOnly: boolean; Protocol: TNexusProtocol; const SecretKey: AnsiString);
 var
   AliasType: string;
 begin
 {$IFNDEF NEXUS_EMBEDDED}
-  Assert(FWinsockTransport = nil);
+  Assert(FTransport = nil);
+  Assert(FSecureTransport = nil);
 {$ENDIF}
   Assert(FSqlEngine = nil);
   Assert(FServerEngine = nil);
@@ -474,17 +541,32 @@ begin
 
 {$IFNDEF NEXUS_EMBEDDED}
   if Server <> '' then begin
-    FWinsockTransport := TnxWinsockTransport.Create(nil);
-    FWinsockTransport.Timeout := ConnectionTimeout;
-    FWinsockTransport.HeartbeatInterval := HeartbeatInterval;
-    FWinsockTransport.LostConnectionTimeout := LostConnectionTimeout;
-    FWinsockTransport.WatchdogInterval := WatchdogInterval;
-    FWinsockTransport.ServerName := Server;
-    if Port = 0 then
-      Port := 16000;
-    FWinsockTransport.Port := Port;
     FServerEngine := TnxRemoteServerEngine.Create(nil);
-    TnxRemoteServerEngine(FServerEngine).Transport := FWinsockTransport;
+
+    if Protocol in [npTCP, npSTCP] then
+      FTransport := TnxWinsockTransport.Create(nil)
+    else
+      FTransport := TnxNamedPipeTransport.Create(nil);
+
+    FTransport.Timeout := ConnectionTimeout;
+    FTransport.HeartbeatInterval := HeartbeatInterval;
+    FTransport.LostConnectionTimeout := LostConnectionTimeout;
+    FTransport.WatchdogInterval := WatchdogInterval;
+    FTransport.ServerName := Server;
+    if Port = 0 then
+      Port := NexusDefValPort;
+    FTransport.Port := Port;
+
+    if Protocol in [npSTCP, npSPipe] then begin
+      FSecureTransport := TnxBlowfishRC4SecuredTransport.Create(nil);
+      FSecureTransport.Key := SecretKey;
+      FSecureTransport.Transport := FTransport;
+
+      TnxRemoteServerEngine(FServerEngine).Transport := FSecureTransport;
+    end
+    else
+      TnxRemoteServerEngine(FServerEngine).Transport := FTransport;
+
     AliasType := 'Name';
   end
   else
@@ -501,8 +583,12 @@ begin
 
   nxcAddDependingOn(FServerEngine);
   FServerEngine.Active := True;
-  FOwner.Check(FServerEngine.SessionOpen(FSession, UserName, Password, 'direct', ConnectionTimeout));
+  FOwner.Check(FServerEngine.SessionOpen(FSession, UserName, Password, 'Direct', ConnectionTimeout));
   FOwner.Check(FSession.TransContextCreate(FTransContext, ConnectionTimeout));
+{$IFNDEF NEXUS_EMBEDDED}
+  if Database = '#INMEM' then
+    FSession.AliasAdd('#INMEM', '#INMEM', False);
+{$ENDIF}
   FOwner.Check(FSession.DatabaseOpen(FDataBase, AliasType, Database, FTransContext, omReadWrite, smShared, CommandTimeout));
 end;
 
@@ -512,7 +598,8 @@ begin
     FServerEngine.Free;
     FSqlEngine.Free;
   {$IFNDEF NEXUS_EMBEDDED}
-    FWinsockTransport.Free;
+    FTransport.Free;
+    FSecureTransport.Free;
   {$ENDIF}
     ClearRefs;
   finally
@@ -522,7 +609,8 @@ begin
     FServerEngine := nil;
     FSqlEngine := nil;
   {$IFNDEF NEXUS_EMBEDDED}
-    FWinsockTransport := nil;
+    FTransport := nil;
+    FSecureTransport := nil;
   {$ENDIF}
   end;
 end;
@@ -558,6 +646,8 @@ constructor TNexusConnection.Create;
 begin
   inherited;
 
+  FProtocol := NexusDefValProtocol;
+  FSecretKey := '';
   FConnectionTimeout := DefValConnectionTimeout;
   FHeartbeatInterval := 10;
   FLostConnectionTimeout := 10;
@@ -565,6 +655,7 @@ begin
   FCommandTimeout := 15;
   FnxEngine := TnxEngine.Create(Self);
   FReadOnly := False;
+  FDetectFieldsOnPrepare := False;
 end;
 
 destructor TNexusConnection.Destroy;
@@ -600,6 +691,12 @@ begin
       FCommandTimeout := Value;
     prDatabaseReadOnly:
       FReadOnly := Value;
+    prDetectFieldsOnPrepare:
+      FDetectFieldsOnPrepare := Value;
+    prProtocol:
+      FProtocol := TNexusProtocol(Integer(Value));
+    prSecretKey:
+      FSecretKey := AnsiString(Value);
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -625,6 +722,12 @@ begin
       Value := FCommandTimeout;
     prDatabaseReadOnly:
       Value := FReadOnly;
+    prDetectFieldsOnPrepare:
+      Value := FDetectFieldsOnPrepare;
+    prProtocol:
+      Value := integer(FProtocol);
+    prSecretKey:
+      Value := FSecretKey;
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -715,15 +818,15 @@ begin
     nxError := EnxDatabaseError.nxCreate(ErrorCode);
 
   try
-    EMessage := nxError.Message;
+    EMessage := nxError.ProcessedErrorString;
   finally
     nxError.Free;
   end;
 
   NeedFreeError := True;
-  Error := ENexusError.Create(integer(ErrorCode), EMessage);
+  Error := ENexusError.Create(Integer(ErrorCode), EMessage);
   try
-  {$IFNDEF LITE}
+  {$IFNDEF NODBACCESS}
     Error.Component := Component;
   {$ENDIF}
     Fail := True;
@@ -749,7 +852,7 @@ begin
   try
     FnxEngine.Connect(FServer, FDatabase, FUserName, FPassword, FPort,
       FConnectionTimeout * 1000, FHeartbeatInterval * 1000, FLostConnectionTimeout * 1000,
-      FWatchdogInterval * 1000, FCommandTimeout * 1000, FReadOnly);
+      FWatchdogInterval * 1000, FCommandTimeout * 1000, FReadOnly, FProtocol, FSecretKey);
 
     FConnected := True;
     FNativeConnection := True;
@@ -815,6 +918,8 @@ begin
   FWatchdogInterval := Src.FWatchdogInterval;
   FCommandTimeout := Src.FCommandTimeout;
   FReadOnly := Src.FReadOnly;
+  FProtocol := Src.FProtocol;
+  FSecretKey := Src.FSecretKey;
 end;
 
 procedure TNexusConnection.AssignConnect(Source: TCRConnection);
@@ -991,7 +1096,7 @@ begin
 
   ind := FSavepointList.IndexOf(Name);
   if ind = -1 then
-    ENexusError.Create(-1, SSavepointNotExist);
+    raise ENexusError.Create(-1, SSavepointNotExist);
 
   Connection := TNexusConnection(FConnections[0]);
   if FNativeTransaction then begin
@@ -1019,7 +1124,7 @@ begin
   SPtr := Marshal.StringToHGlobalAnsi(AStr);
   try
     if FConvertEOL then
-      RemoveCRString(SPtr, Buffer, Len, Length(AStr))
+      RemoveCRString(SPtr, Length(AStr), Buffer, Len)
     else begin
       CopyBuffer(SPtr, Buffer, Len);
     end;
@@ -1040,7 +1145,7 @@ begin
   SPtr := Marshal.StringToHGlobalUni(WStr);
   try
     if FConvertEOL then
-      RemoveCRUnicode(SPtr, Buffer, Len, Length(WStr))
+      RemoveCRUnicode(SPtr, Length(WStr), Buffer, Len)
     else
       CopyBuffer(SPtr, Buffer, Len * 2);
   finally
@@ -1117,7 +1222,7 @@ begin
       Str := BcdToStr(Bcd);
       if {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator <> '.' then
         Str := StringReplace(Str, {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, '.', []);
-        
+
       CopyBuffer(Marshal.StringToHGlobalAnsi(AnsiString(Str)), Buffer, Length(Str));
     end;
   {$ENDIF}
@@ -1134,13 +1239,41 @@ begin
   end;
 end;
 
+{ TNexusIndexDefs }
+
+function TNexusIndexDefs.GetItem(Index: integer): TNexusIndexDef;
+begin
+  Result := TNexusIndexDef(inherited Items[Index]);
+end;
+
+function TNexusIndexDefs.FindIndexForFields(const Fields: string): TNexusIndexDef;
+var
+  I: Integer;
+  Exact: Boolean;
+begin
+  Exact := True;
+  while True do
+  begin
+    for I := 0 to Count - 1 do
+    begin
+      Result := Items[I];
+      if Exact and (AnsiCompareText(Fields, Result.Fields) = 0) then
+        Exit
+    end;
+    if not Exact then
+      Break;
+    Exact := False;
+  end;
+  Result := nil;
+end;
+
 { TNexusCommand }
 
 constructor TNexusCommand.Create;
 begin
   inherited;
 
-  FIndexDefs := TIndexDefs.Create(nil);
+  FIndexDefs := TNexusIndexDefs.Create;
   FCommandTimeout := 15;
   FReadOnly := False;
   FRowsAffected := -1;
@@ -1258,14 +1391,14 @@ end;
 
 procedure TNexusCommand.Unprepare;
 begin
-  if FPreparedStatement = nil then
-    Exit;
-
   FreeAndNil(FPreparedStatement);
-  FnxEngine.UnRegisterClient(Self);
-  FnxEngine := nil;
 
-  FCursorState := csInactive;
+  if FnxEngine <> nil then begin
+    FnxEngine.UnRegisterClient(Self);
+    FnxEngine := nil;
+  end;
+
+  inherited;
 end;
 
 function TNexusCommand.GetPrepared: boolean;
@@ -1273,104 +1406,129 @@ begin
   Result := FPreparedStatement <> nil;
 end;
 
-procedure TNexusCommand.BindParams(var NeedsGet: Boolean);
+procedure TNexusCommand.BindParams(Offset: Integer; out NeedsGet: Boolean);
 
   procedure nxParamToSqlParamDesc(Param: TNexusParamDesc; var SqlParam: TnxSqlParamDesc);
   var
-    Len: TnxWord32;
+    Len: Integer;
     ParamVarType: TVarType;
-    ft: TFieldType;
     ParamSize: Integer;
+    ParamScale: Integer;
+    ParamRequired: Boolean;
+    ParamNull: Boolean;
+    ParamValuePtr: PVariant;
+    SafeArray: PVarArray;
     Blob: TBlob;
+    Bcd: TBcd;
   begin
-    with SqlParam do begin
-      ParamSize := Param.GetSize;
+    ParamSize := Param.GetSize;
+    ParamScale := Param.GetScale;
+    ParamValuePtr := Param.GetItemPtr(Offset);
+    ParamNull := VarIsEmpty(ParamValuePtr^) or VarIsNull(ParamValuePtr^);
 
-      case Param.GetDataType of
-        dtWideString: begin
-          if Param.GetNull then
-            ParamSize := 0
-          else
-            ParamSize := Length(UnicodeString(Param.Value));
-          ft := TCustomNexusFieldTypeMap.GetFieldType(Param.GetDataType);
-        end;
-        dtFMTBCD:
-          ft := ftBCD;
-        dtVarBytes, dtExtVarBytes:
-          ft := ftBytes;
-      {$IFDEF VER11}
-        dtWideMemo:
-          ft := ftMemo;
-      {$ENDIF}
-      else
-        ft := TCustomNexusFieldTypeMap.GetFieldType(Param.GetDataType);
+    case Param.GetDataType of
+      dtUnknown: begin
+        SqlParam.piDataType := nxtChar;
+        ParamSize := 0;
       end;
-      TnxBaseVclFieldMapper.MapParamTypeAndSizeToNexus(ft, ParamSize, piDataType, Len);
-
-      if Param.GetNull then
-        Len := 0
-      else
-      if (piDataType in [nxtBlob, nxtBlobGraphic]) then begin
-        ParamVarType := VarType(Param.Value);
-        if ParamVarType = varSharedObject then begin
-          Assert(TVarData(Param.Value).VPointer <> nil);
-          Blob := TVarData(Param.Value).VPointer;
-          Blob.Defrag;
-          Len := Blob.Size;
-          SetLength(piData, Len);
-          if Len > 0 then
-            if Blob.FirstPiece = nil then // ServerCursor
-              Blob.Read(0, Len, piData)
-            else
-              Move(Pointer(Integer(Blob.FirstPiece) + sizeof(TPieceHeader))^, piData[0], Len);
-        end
+      dtWideString: begin
+        SqlParam.piDataType := GetNexusType(Param.GetDataType, Param.GetSubDataType);
+        if ParamNull then
+          ParamSize := 0
         else
-        if ParamVarType = varArray + varByte then begin
-          Len := TVarData(Param.Value).VArray.Bounds[0].ElementCount;
-          SetLength(piData, Len);
-          if Len > 0 then
-            Move(TVarData(Param.Value).VArray.Data^, piData[0], Len);
-        end
-        else begin
-          Len := Param.GetSize;
-          SetLength(piData, Len);
-          if Len > 0 then
-            Param.GetData(@piData[0]);
-        end;
+          ParamSize := Length(UnicodeString(ParamValuePtr^));
+      end;
+      else
+        SqlParam.piDataType := GetNexusType(Param.GetDataType, Param.GetSubDataType);
+    end;
+
+    TnxFieldDescriptor.SetupField(SqlParam.piDataType, ParamSize, ParamScale, ParamRequired, Len);
+
+    if ParamNull then
+      Len := 0
+    else
+    if (SqlParam.piDataType in [nxtBlob, nxtBlobGraphic]) then begin
+      ParamVarType := VarType(ParamValuePtr^);
+      if ParamVarType = varSharedObject then begin
+        Assert(TVarData(ParamValuePtr^).VPointer <> nil);
+        Blob := TVarData(ParamValuePtr^).VPointer;
+        Blob.Defrag;
+        Len := Blob.Size;
+        SetLength(SqlParam.piData, Len);
+        if Len > 0 then
+          if Blob.FirstPiece = nil then // ServerCursor
+            Blob.Read(0, Len, SqlParam.piData)
+          else
+            Move(PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader))^, SqlParam.piData[0], Len);
       end
       else
-        if piDataType = nxtBcd then
-          VariantToNative(piDataType, CP_UTF8, Max(Param.GetSize, 16), 4, Param.Value, piData)
+      if ParamVarType = varArray + varByte then begin
+        SafeArray := VarArrayAsPSafeArray(ParamValuePtr^);
+        Len := SafeArray.Bounds[0].ElementCount;
+        SetLength(SqlParam.piData, Len);
+        if Len > 0 then
+          Move(SafeArray.Data^, SqlParam.piData[0], Len);
+      end
+      else begin
+        Len := Param.GetSize;
+        SetLength(SqlParam.piData, Len);
+        if Len > 0 then
+          Param.GetData(@SqlParam.piData[0]);
+      end;
+    end
+    else
+      if SqlParam.piDataType = nxtBcd then
+        VariantToNative(SqlParam.piDataType, CP_UTF8, Max(Param.GetSize, 20), 4, ParamValuePtr^, SqlParam.piData)
+      else
+      if SqlParam.piDataType = nxtFmtBCD then begin
+        if VarType(ParamValuePtr^) = VarFMTBcd then
+          Bcd := VarToBcd(ParamValuePtr^)
         else
-        if (piDataType in [nxtBlobMemo, nxtBlobWideMemo]) and
-          (VarType(Param.Value) = varSharedObject) then begin
-          Blob := TVarData(Param.Value).VPointer;
-          Blob.Defrag;
-          if piDataType = nxtBlobWideMemo then
-            VariantToNative(piDataType, CP_UTF8, 0, 0, Blob.AsWideString, piData)
-          else
-            VariantToNative(piDataType, CP_UTF8, 0, 0, Blob.AsAnsiString, piData);
+          Bcd := StrToBcd(ParamValuePtr^);
+        VariantToNative(SqlParam.piDataType, CP_UTF8, Bcd.Precision, Bcd.SignSpecialPlaces and 63, ParamValuePtr^, SqlParam.piData);
+      end
+      else
+      if (SqlParam.piDataType in [nxtBlobMemo, nxtBlobWideMemo]) and
+        (VarType(ParamValuePtr^) = varSharedObject) then begin
+        Blob := TVarData(ParamValuePtr^).VPointer;
+        Blob.Defrag;
+        if SqlParam.piDataType = nxtBlobWideMemo then
+          VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, Blob.AsWideString, SqlParam.piData)
+        else
+          VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, Blob.AsAnsiString, SqlParam.piData);
+      end
+      else
+      if (SqlParam.piDataType = nxtChar) or
+         (Param.GetSubDataType in [dtSingleChar, dtSingleWideChar])
+      then
+        if VarToStr(ParamValuePtr^) = '' then
+          VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, ' ', SqlParam.piData)
+        else if VarIsNull(ParamValuePtr^) or VarIsEmpty(ParamValuePtr^) then
+          VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, ' ', SqlParam.piData)
+        else begin
+          SqlParam.piDataType := nxtWideChar;
+          VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, WideString(ParamValuePtr^), SqlParam.piData);
         end
-        else
-          VariantToNative(piDataType, CP_UTF8, 0, 0, Param.Value, piData);
-    end;
+      else
+      if SqlParam.piDataType = nxtShortString then
+        VariantToNative(SqlParam.piDataType, 0, 0, 0, ParamValuePtr^, SqlParam.piData)
+      else
+        VariantToNative(SqlParam.piDataType, CP_UTF8, 0, 0, ParamValuePtr^, SqlParam.piData);
   end;
 
 var
-  Param: TNexusParamDesc;
   i: integer;
+  Param: TNexusParamDesc;
 begin
-  FBindedParams := nil;
+  NeedsGet := False;
   SetLength(FBindedParams, Params.Count);
 
   for i := 0 to Params.Count - 1 do begin
     Param := TNexusParamDesc(Params[i]);
-    with FBindedParams[i] do begin
-      piParamName := Param.GetName;
-      piParamType := ParamTypeToNexusDB[Param.GetParamType];
-      NeedsGet := NeedsGet or (piParamType in [nxptOutput, nxptInputOutput, nxptResult]);
-    end;
+    FBindedParams[i].piParamName := Param.GetName;
+    FBindedParams[i].piParamType := ParamTypeToNexusDB[Param.GetParamType];
     nxParamToSqlParamDesc(Param, FBindedParams[i]);
+    NeedsGet := NeedsGet or (FBindedParams[i].piParamType in [nxptOutput, nxptInputOutput, nxptResult]);
   end;
 end;
 
@@ -1399,101 +1557,46 @@ end;
 
 procedure TNexusCommand.Execute;
 var
-  Result: TnxResult;
-  ExecStream: TnxMemoryStream;
-  SetParamStream: TnxMemoryStream;
-  GetParamStream: TnxMemoryStream;
-  PrepareStream: TnxMemoryStream;
   NeedsGet: Boolean;
-  Phase: TnxStatementExecDirectPhase;
   OpenMode: TnxOpenMode;
+  Iter, Affected: integer;
 begin
   if GetCursorState > csPrepared then
+    Exit;
+
+  // FCursor <> nil on Reopen
+  if FCursor <> nil then
     Exit;
 
   if Trim(FSQL) = '' then
     raise Exception.Create(SEmptySQLStatement);
 
-  Assert(FCursor = nil);
   try
     try
-      NeedsGet := False;
-      BindParams(NeedsGet);
       FRowsAffected := -1;
       FIndexDefs.Updated := False;
+      Iter := 0;
 
-      ExecStream := TnxMemoryStream.Create;
-      SetParamStream := TnxMemoryStream.Create;
-      if NeedsGet then
-        GetParamStream := TnxMemoryStream.Create
-      else
-        GetParamStream := nil;
+      while Iter < FBatchIters do begin
+        if FReadOnly then
+          OpenMode := omReadOnly
+        else
+          OpenMode := omReadWrite;
 
-      if FReadOnly then
-        OpenMode := omReadOnly
-      else
-        OpenMode := omReadWrite;
+        BindParams(FBatchOffset + Iter, NeedsGet);
 
-      try
-        if Assigned(FPreparedStatement) then begin
-          Result := FPreparedStatement.SetParams(FBindedParams, SetParamStream);
-          HandleError(Result, rsQuerySetParamsFail, SetParamStream);
-          Result := FPreparedStatement.Exec(FCursor, OpenMode, ExecStream);
-          HandleError(Result, rsQueryExecFail, ExecStream);
+        Affected := InternalExecute(OpenMode, NeedsGet);
 
-          if NeedsGet then begin
-            Result := FPreparedStatement.GetParams(FBindedParams, GetParamStream);
-            HandleError(Result, rsQueryGetParamsFail, GetParamStream);
-          end;
-        end
-        else begin
-          PrepareStream := TnxMemoryStream.Create;
-          try
-            FConnection.ChekDataBase(Component);
-            Result := FConnection.nxDataBase.StatementExecDirect(FCommandTimeout * 1000,
-              GetStatementType, FSQL, PrepareStream, FBindedParams, SetParamStream,
-              FCursor, OpenMode, ExecStream, GetParamStream, Phase);
-            case Phase of
-              sedAlloc:
-                FConnection.Check(Result, Component);
-              sedPrepare:
-                HandleError(Result, rsQueryPrepareFail, PrepareStream);
-              sedSetParams:
-                HandleError(Result, rsQuerySetParamsFail, SetParamStream);
-              sedGetParams:
-                HandleError(Result, rsQueryGetParamsFail, GetParamStream);
-              sedFree:
-                FConnection.Check(Result, Component);
-            end;
-          finally
-            PrepareStream.Free;
-          end;
+        if FRowsAffected < 0 then
+          FRowsAffected := 0;
+        FRowsAffected := FRowsAffected + Affected;
 
-          HandleError(Result, rsQueryExecFail, ExecStream);
-        end;
+        if NeedsGet then
+          ReadOutParams;
 
-        if FCursor <> nil then begin
-          FCursor.FilterSetTimeout(FCommandTimeout * 1000);
-          FTableDescriptor := FCursor.TableDescriptor;
-          FFieldsDescriptor := FTableDescriptor.FieldsDescriptor;
-        end
-        else begin
-          FTableDescriptor := nil;
-          FFieldsDescriptor := nil;
-          if GetStatementType = stStoredProcedure then
-            ExecStream.Seek(SizeOf(FRowsAffected), soFromCurrent);
-          ExecStream.Read(FRowsAffected, SizeOf(FRowsAffected));
-        end;
-      finally
-        GetParamStream.Free;
-        SetParamStream.Free;
-        ExecStream.Free;
+        //FConnection.FLastInsertId := ?;
+        Inc(Iter);
       end;
-
-      if NeedsGet then
-        ReadOutParams;
-
-      //FConnection.FLastInsertId := ?;
     finally
       if not FRecordSetExec then begin
         FTableDescriptor := nil;
@@ -1512,6 +1615,7 @@ begin
       FAfterExecute(False);
     raise;
   end;
+
   if not FRecordSetExec and Assigned(FAfterExecute) then
     FAfterExecute(True);
 end;
@@ -1534,35 +1638,33 @@ end;
 
 procedure TNexusCommand.UpdateIndexDefs;
 var
-  IndexDef: TIndexDef;
+  IndexDef: TNexusIndexDef;
   Fields: string;
   i, j: integer;
 begin
-  if not FIndexDefs.Updated then begin
-    FIndexDefs.BeginUpdate;
-    try
-      Assert(FTableDescriptor <> nil);
-      FIndexDefs.Clear;
+  if not FIndexDefs.Updated then
+  try
+    Assert(FTableDescriptor <> nil);
+    FIndexDefs.Clear;
 
-      if Assigned(FTableDescriptor.IndicesDescriptor) then
-        for i := 0 to FTableDescriptor.IndicesDescriptor.IndexCount - 1 do
-          with FTableDescriptor.IndicesDescriptor.IndexDescriptor[i] do begin
-            Fields := '';
-            if KeyDescriptor is TnxCompKeyDescriptor then
-              for j := 0 to TnxCompKeyDescriptor(KeyDescriptor).KeyFieldCount - 1 do begin
-                if Fields <> '' then
-                  Fields := Fields + ';';
-                Fields := Fields + TnxCompKeyDescriptor(KeyDescriptor).KeyFields[j].Field.Name;
-              end;
+    if Assigned(FTableDescriptor.IndicesDescriptor) then
+      for i := 0 to FTableDescriptor.IndicesDescriptor.IndexCount - 1 do
+        with FTableDescriptor.IndicesDescriptor.IndexDescriptor[i] do begin
+          Fields := '';
+          if KeyDescriptor is TnxCompKeyDescriptor then
+            for j := 0 to TnxCompKeyDescriptor(KeyDescriptor).KeyFieldCount - 1 do begin
+              if Fields <> '' then
+                Fields := Fields + ';';
+              Fields := Fields + TnxCompKeyDescriptor(KeyDescriptor).KeyFields[j].Field.Name;
+            end;
 
-            IndexDef := FIndexDefs.AddIndexDef;
-            IndexDef.Name := Name;
-            IndexDef.Fields := Fields;
-          end;
-    finally
-      FIndexDefs.EndUpdate;
-      FIndexDefs.Updated := True;
-    end;
+          IndexDef := TNexusIndexDef.Create;
+          IndexDef.Name := Name;
+          IndexDef.Fields := Fields;
+          FIndexDefs.Add(IndexDef);
+        end;
+  finally
+    FIndexDefs.Updated := True;
   end;
 end;
 
@@ -1581,19 +1683,382 @@ begin
     Result := '';
 end;
 
+function TNexusCommand.GetNexusType(DataType: integer; SubDataType: integer): TnxFieldType;
+begin
+  case DataType of
+    dtBoolean:
+      Result := nxtBoolean;
+
+    dtByte:
+      Result := nxtByte;
+    dtWord:
+      Result := nxtWord16;
+    dtLongWord:
+      Result := nxtWord32;
+    dtInt8:
+      Result := nxtInt8;
+    dtSmallint:
+      Result := nxtInt16;
+    dtInteger:
+      Result := nxtInt32;
+    dtInt64:
+      Result := nxtInt64;
+    dtSingle:
+      Result := nxtSingle;
+    dtFloat:
+      if SubDataType = dtExtended then
+        Result := nxtExtended
+      else
+        Result := nxtDouble;
+    dtExtended:
+      Result := nxtExtended;
+    dtCurrency:
+      Result := nxtCurrency;
+    dtBCD:
+      Result := nxtBCD;
+    dtFmtBCD:
+      Result := nxtFMTBCD;
+
+    dtDate:
+      Result := nxtDate;
+    dtTime:
+      Result := nxtTime;
+    dtDateTime, dtSQLTimeStamp:
+      Result := nxtDateTime;
+
+    dtGuid:
+      Result := nxtGuid;
+    dtString:
+      if SubDataType in [dtFixedChar, dtSingleChar] then
+        Result := nxtChar
+      else if SubDataType = dtShortStirng then
+        Result := nxtShortString
+      else
+        Result := nxtNullString;
+    dtWideString:
+      if SubDataType in [dtFixedWideChar, dtSingleWideChar] then
+        Result := nxtWideChar
+      else
+        Result := nxtWideString;
+    dtMemo:
+      Result := nxtBlobMemo;
+    dtWideMemo:
+      Result := nxtBlobWideMemo;
+
+    dtBytes, dtVarBytes:
+      Result :=  nxtByteArray;
+    dtBlob:
+      Result := nxtBlob;
+
+    else
+      raise Exception.Create(SDataTypeNotSupported);
+  end;
+end;
+
+function TNexusCommand.GetInternalType(DBType: Word; DBLength: Integer; DBScale: SmallInt): Word;
+begin
+  case DBType of
+    nxBoolean:
+      Result := dtBoolean;
+
+    nxAutoInc:
+      Result := dtAutoIncrement;
+    nxRecRev:
+      Result := dtRecRev;
+
+    nxByte:
+      Result := dtByte;
+    nxWord16:
+      Result := dtWord;
+    nxWord32:
+      Result := dtLongWord;
+    nxInt8:
+      Result := dtInt8;
+    nxInt16:
+      Result := dtSmallint;
+    nxInt32:
+      Result := dtInteger;
+    nxInt64:
+      Result := dtInt64;
+    nxSingle:
+      Result := dtSingle;
+    nxDouble:
+      Result := dtFloat;
+    nxCurrency:
+      Result := dtCurrency;
+    nxExtended:
+      Result := dtExtended;
+    nxBCD:
+      Result := dtBCD;
+    nxFmtBCD:
+      Result := dtFMTBCD;
+
+    nxDate:
+      Result := dtDate;
+    nxTime:
+      Result := dtTime;
+    nxDateTime:
+      Result := dtDateTime;
+    nxInterval:
+      Result := dtUnknown;
+
+    nxGuid:
+      Result := dtGuid;
+    nxChar:
+      if (DBLength = 1) and (DBScale = 0) then
+        Result := dtSingleChar
+      else
+        Result := dtFixedChar;
+    nxWideChar:
+      if (DBLength = 1) and (DBScale = 0) then
+        Result := dtSingleWideChar
+      else
+        Result := dtFixedWideChar;
+    nxShortString:
+      Result := dtShortStirng;
+    nxNullString:
+      Result := dtString;
+    nxWideString:
+      Result := dtWideString;
+    nxBlobMemo:
+      Result := dtMemo;
+    nxBlobWideMemo:
+      Result := dtWideMemo;
+
+    nxByteArray:
+      Result := dtBytes;
+    nxBlob:
+      Result := dtBlob;
+    nxBlobGraphic:
+      Result := dtGraphicBlob;
+
+    else
+      raise Exception.Create(SDataTypeNotSupported);
+  end;
+end;
+
+procedure TNexusCommand.DetectDataType(DBType: Word; DBLength: Integer; DBScale: SmallInt;
+  out DataType, SubDataType: Word; out Length, Scale: Integer);
+begin
+  SubDataType := dtUnknown;
+  Length := DBLength;
+  Scale := DBScale;
+
+  case DBType of
+    nxBoolean:
+      DataType := dtBoolean;
+
+    nxAutoInc: begin
+      DataType := dtInteger;
+      SubDataType := dtAutoIncrement;
+    end;
+
+    nxByte:
+      DataType := dtByte;
+    nxWord16:
+      DataType := dtWord;
+    nxWord32:
+      DataType := dtLongWord;
+    nxInt8:
+      DataType := dtInt8;
+    nxInt16:
+      DataType := dtSmallint;
+    nxInt32:
+      DataType := dtInteger;
+    nxInt64:
+      DataType := dtInt64;
+    nxSingle:
+      DataType := dtSingle;
+    nxDouble:
+      DataType := dtFloat;
+    nxCurrency:
+      DataType := dtCurrency;
+    nxExtended: begin
+      DataType := dtFloat;
+      SubDataType := dtExtended;
+    end;
+    nxBCD:
+      DataType := dtBCD;
+    nxFmtBCD:
+      DataType := dtFMTBCD;
+
+    nxDate:
+      DataType := dtDate;
+    nxTime:
+      DataType := dtTime;
+    nxDateTime:
+      DataType := dtDateTime;
+    nxInterval:
+      DataType := dtUnknown;
+
+    nxGuid: begin
+      DataType := dtGuid;
+      Length := 38;
+    end;
+    nxChar: begin
+      DataType := dtString;
+      if (DBLength = 1) and (DBScale = 0) then
+        SubDataType := dtSingleChar
+      else
+        SubDataType := dtFixedChar;
+    end;
+    nxWideChar: begin
+      DataType := dtWideString;
+      if (DBLength = 1) and (DBScale = 0) then
+        SubDataType := dtSingleWideChar
+      else
+        SubDataType := dtFixedWideChar;
+    end;
+    nxShortString: begin
+      DataType := dtString;
+      SubDataType := dtShortStirng;
+    end;
+    nxNullString:
+      DataType := dtString;
+    nxWideString:
+      DataType := dtWideString;
+    nxBlobMemo:
+      DataType := dtMemo;
+    nxBlobWideMemo:
+      DataType := dtWideMemo;
+
+    nxByteArray:
+      DataType := dtBytes;
+    nxBlob:
+      DataType := dtBlob;
+    nxBlobGraphic: begin
+      DataType := dtBlob;
+      SubDataType := dtGraphicBlob;
+    end;
+
+    nxRecRev: begin
+      DataType := dtLongWord;
+      SubDataType := dtRecRev;
+    end
+    else
+      raise Exception.Create(SDataTypeNotSupported);
+  end;
+
+  if SubDataType = dtUnknown then
+    SubDataType := DataType;
+end;
+
+procedure TNexusCommand.CreateBatchCommand;
+begin
+  // do nothing
+end;
+
+procedure TNexusCommand.InternalExecuteBatch(Iters, Offset: integer);
+var
+  NeedPrepare: boolean;
+begin
+  FBatchIters := Iters;
+  FBatchOffset := Offset;
+
+  NeedPrepare := not GetPrepared;
+  if NeedPrepare then
+    Prepare;
+  try
+    Execute;
+  finally
+    if NeedPrepare then
+      UnPrepare;
+  end;
+end;
+
+function TNexusCommand.InternalExecute(OpenMode: TnxOpenMode; NeedsGet: Boolean): Integer;
+var
+  Res: TnxResult;
+  ExecStream: TnxMemoryStream;
+  SetParamStream: TnxMemoryStream;
+  GetParamStream: TnxMemoryStream;
+  PrepareStream: TnxMemoryStream;
+  Phase: TnxStatementExecDirectPhase;
+begin
+  ExecStream := TnxMemoryStream.Create;
+  SetParamStream := TnxMemoryStream.Create;
+  if NeedsGet then
+    GetParamStream := TnxMemoryStream.Create
+  else
+    GetParamStream := nil;
+  try
+    if Assigned(FPreparedStatement) then begin
+      Res := FPreparedStatement.SetParams(FBindedParams, SetParamStream);
+      HandleError(Res, rsQuerySetParamsFail, SetParamStream);
+      Res := FPreparedStatement.Exec(FCursor, OpenMode, ExecStream);
+      HandleError(Res, rsQueryExecFail, ExecStream);
+
+      if NeedsGet then begin
+        Res := FPreparedStatement.GetParams(FBindedParams, GetParamStream);
+        HandleError(Res, rsQueryGetParamsFail, GetParamStream);
+      end;
+    end
+    else begin
+      PrepareStream := TnxMemoryStream.Create;
+      try
+        FConnection.ChekDataBase(Component);
+        Res := FConnection.nxDataBase.StatementExecDirect(FCommandTimeout * 1000,
+          GetStatementType, FSQL, PrepareStream, FBindedParams, SetParamStream,
+          FCursor, OpenMode, ExecStream, GetParamStream, Phase);
+        case Phase of
+          sedAlloc:
+            FConnection.Check(Res, Component);
+          sedPrepare:
+            HandleError(Res, rsQueryPrepareFail, PrepareStream);
+          sedSetParams:
+            HandleError(Res, rsQuerySetParamsFail, SetParamStream);
+          sedGetParams:
+            HandleError(Res, rsQueryGetParamsFail, GetParamStream);
+          sedFree:
+            FConnection.Check(Res, Component);
+        end;
+      finally
+        PrepareStream.Free;
+      end;
+
+      HandleError(Res, rsQueryExecFail, ExecStream);
+    end;
+
+    if FCursor <> nil then begin
+      FCursor.FilterSetTimeout(FCommandTimeout * 1000);
+      FTableDescriptor := FCursor.TableDescriptor;
+      FFieldsDescriptor := FTableDescriptor.FieldsDescriptor;
+      Result := 0;
+    end
+    else begin
+      FTableDescriptor := nil;
+      FFieldsDescriptor := nil;
+      if GetStatementType = stStoredProcedure then
+        ExecStream.Seek(SizeOf(Integer), soFromCurrent);
+      ExecStream.Read(Result, SizeOf(Integer));
+    end;
+  finally
+    GetParamStream.Free;
+    SetParamStream.Free;
+    ExecStream.Free;
+  end;
+end;
+
 procedure TNexusCommand.InitProcParams(const Name: string);
 var
+  v: variant;
+  s: string;
   MetaData: TNexusMetaData;
   Data: TData;
   Restrictions: TStrings;
   RecBuf: IntPtr;
   Param: TParamDesc;
-  v: variant;
-  s: string;
-  ft: TFieldType;
+  NexusType: TnxFieldType;
+  DBType: Word;
+  DBLength: Integer;
+  DBScale: SmallInt;
+  DataType: Word;
+  SubDataType: Word;
+  Len: Integer;
+  Scale: Integer;
 begin
   if FConnection = nil then
-    DatabaseError(SConnectionNotDefined);
+    raise Exception.Create('SConnectionNotDefined');
 
   Restrictions := TStringList.Create;
   MetaData := TNexusMetaData.Create;
@@ -1624,11 +2089,27 @@ begin
 
         Data.GetFieldAsVariant(Data.Fields[6], RecBuf, v);
         s := VarToStr(v);
-        ft := TnxBaseVclFieldMapper.MapNexusToParamType(FieldDataTypesMapSQL(s));
-        Param.SetDataType(TCustomNexusFieldTypeMap.GetDataType(ft));
+        NexusType := FieldDataTypesMapSQL(s);
+        DBType := TNexusConverterManager.GetDBType(NexusType);
 
         Data.GetFieldAsVariant(Data.Fields[7], RecBuf, v);
-        Param.SetSize(v);
+        if not VarIsNull(v) then
+          DBLength := v
+        else
+          DBLength := 0;
+
+        Data.GetFieldAsVariant(Data.Fields[9], RecBuf, v);
+        if not VarIsNull(v) then
+          DBScale := v
+        else
+          DBScale := 0;
+
+        DetectDataType(DBType, DBLength, DBScale, DataType, SubDataType, Len, Scale);
+
+        Param.SetDataType(DataType);
+        Param.SetSubDataType(SubDataType);
+        Param.SetSize(Len);
+        Param.SetScale(Scale);
       end;
     finally
       Marshal.FreeHGlobal(RecBuf);
@@ -1701,6 +2182,31 @@ begin
   FMapperList.Free;
 end;
 
+procedure TNexusRecordSet.Check(ErrorCode: cardinal);
+begin
+  FCommand.FConnection.Check(ErrorCode, Component);
+end;
+
+function TNexusRecordSet.GetDisconnectedMode: boolean;
+begin
+  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
+    Result := FCommand.FConnection.DisconnectedMode
+  else
+    Result := False;
+end;
+
+procedure TNexusRecordSet.CheckActive;
+begin
+  if FCommand.FCursor = nil then
+    FCommand.FConnection.Check(DBIERR_SERVERCOMMLOST, Component); // 'Lost connection to server during query'
+end;
+
+procedure TNexusRecordSet.FreeMappers;
+begin
+  FMapperFieldOffset := nil;
+  FMapperList.Clear;
+end;
+
 function TNexusRecordSet.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
@@ -1729,11 +2235,6 @@ begin
   end;
 end;
 
-procedure TNexusRecordSet.Check(ErrorCode: cardinal);
-begin
-  FCommand.FConnection.Check(ErrorCode, Component);
-end;
-
 procedure TNexusRecordSet.CreateCommand;
 begin
   SetCommand(TNexusCommand.Create);
@@ -1746,29 +2247,29 @@ begin
   FCommand := TNexusCommand(Value);
 end;
 
-procedure TNexusRecordSet.CheckActive;
-begin
-  if FCommand.FCursor = nil then
-    FCommand.FConnection.Check(DBIERR_SERVERCOMMLOST, Component); // 'Lost connection to server during query'
-end;
-
 function TNexusRecordSet.GetDatabaseCursor: TnxAbstractCursor;
 begin
   CheckActive;
   Result := FCommand.FCursor;
 end;
 
+function TNexusRecordSet.NeedInitFieldsOnPrepare: boolean;
+begin
+  Result := inherited NeedInitFieldsOnPrepare;
+
+  if not Result and FCommand.FConnection.FDetectFieldsOnPrepare then
+    Result := FCommand.FParsedSQLType in [qtSelect, qtCursor];
+end;
+
 procedure TNexusRecordSet.InternalPrepare;
 begin
   inherited;
 
-  FCommand.Execute;
-  if (FCommand.FFieldsDescriptor <> nil) and (FCommand.FFieldsDescriptor.FieldCount > 0) then
-    FCommand.CommandType := ctCursor
-  else
-    FCommand.CommandType := ctStatement;
-end;
+  FCommand.Prepare;
 
+  if (FCommand.FFieldsDescriptor <> nil) and (FCommand.FFieldsDescriptor.FieldCount > 0) then
+    FCommand.CommandType := ctCursor;
+end;
 
 procedure TNexusRecordSet.Prepare;
 begin
@@ -1809,72 +2310,11 @@ begin
   case DataType of
     dtInt8, dtUInt8:
       Result := SizeOf(Byte);
-    dtUInt32:
-      Result := SizeOf(Int64);
     dtBytes:
       Result := LengthInChars;
   else
     Result := inherited GetBufferSize(DataType, LengthInChars);
   end;
-end;
-
-procedure TNexusRecordSet.DescribeFieldDesc(Field: TCRFieldDesc; nxFieldDesc: TnxFieldDescriptor);
-var
-  FieldType: TFieldType;
-  Size: TnxWord16;
-  Attributes: TFieldAttributes;
-begin
-  Field.Name := CRFunctions.UTF8Decode(AnsiString(nxFieldDesc.Name));
-  Field.ActualName := CRFunctions.UTF8Decode(AnsiString(nxFieldDesc.Name));
-  if FTablesInfo.Count > 0 then
-    Field.TableInfo := FTablesInfo[0];
-
-  TnxBaseVCLFieldMapper.MapNexusDescriptorToVCL(nxFieldDesc, FieldType, Size, Attributes);
-  Field.Required := faRequired in Attributes;
-  Field.ReadOnly := faReadonly in Attributes;
-  Field.Hidden := faHiddenCol in Attributes;
-  Field.Fixed := (faFixed in Attributes) or (FieldType = ftGuid);
-  Field.IsAutoIncrement := FieldType = ftAutoInc;
-  Field.DataType := TCustomNexusFieldTypeMap.GetDataType(FieldType);
-  Field.Length := Size;
-
-  case nxFieldDesc.fdType of
-    nxtBcd, nxtFmtBcd: begin
-      Field.Length := nxFieldDesc.fdUnits;
-      Field.Scale := nxFieldDesc.fdDecPl;
-    end;
-    nxtWord32: begin
-      Field.DataType := dtUInt32;
-      Field.Length := nxFieldDesc.fdUnits;
-    end;
-    nxtBlobWideMemo:
-      Field.DataType := dtWideMemo;
-  end;
-
-  Field.DBType := TNexusConverterManager.GetDBType(nxFieldDesc.fdType);
-  Field.DBLength := Field.Length;
-  Field.DBScale := Field.Scale;
-
-  case Field.DataType of
-    dtString:
-      if not FLongStrings and (Field.Length > 256) then
-        Field.DataType := dtMemo
-      else
-        if not FFlatBuffers and (Field.Length >= FlatBufferLimit) then
-          if nxFieldDesc.fdType <> nxtShortString then
-            Field.DataType := dtExtString;
-    dtWideString:
-      if not FLongStrings and (Field.Length > 256) then
-        Field.DataType := dtWideMemo
-      else
-        if not FFlatBuffers and (Field.Length >= FlatBufferLimit) then
-          Field.DataType := dtExtWideString;
-    dtBytes, dtVarBytes:
-      if not FFlatBuffers and (Field.Length >= FlatBufferLimit) then
-        Field.DataType := dtExtVarBytes;
-  end;
-
-  Field.Size := GetBufferSize(Field.DataType, Field.Length);
 end;
 
 procedure TNexusRecordSet.CreateFieldDescs;
@@ -1888,10 +2328,7 @@ procedure TNexusRecordSet.CreateFieldDescs;
     Assert(FCommand.FFieldsDescriptor <> nil);
     FreeMappers;
     FieldCount := FCommand.FFieldsDescriptor.FieldCount;
-    SetLength(FMapperNexusToVcl, FieldCount);
-    SetLength(FMapperVclToNexus, FieldCount);
     SetLength(FMapperFieldOffset, FieldCount);
-    SetLength(FMappers, FieldCount);
 
     FCommand.SQLInfo.ParseTablesInfo(FCommand.SQL, FTablesInfo);
 
@@ -1904,14 +2341,11 @@ procedure TNexusRecordSet.CreateFieldDescs;
         FFields.Add(Field);
       end;
 
-      FMappers[i] := TnxBaseVclFieldMapper.GetMapperForDescriptor
-        (FCommand.FFieldsDescriptor.FieldDescriptor[i], FMapperNexusToVcl[i], FMapperVclToNexus[i]);
-      if Assigned(FMappers[i]) then
-        FMapperList.Add(FMappers[i]);
       FMapperFieldOffset[i] := FCommand.FFieldsDescriptor.FieldDescriptor[i].fdOffset;
     end;
 
-  (*  if FServerCursorUsed then begin
+{
+    if FServerCursorUsed then begin
       FBookmarkField := TCRFieldDesc(GetFieldDescType.Create);
       FBookmarkField.FieldNo := FFields.Count + 1;
       FBookmarkField.ActualFieldNo := MaxWord;
@@ -1930,13 +2364,23 @@ procedure TNexusRecordSet.CreateFieldDescs;
 
       Fields.Add(FBookmarkField);
     end;
-  *)  
+}
   end;
 
+var
+  NeedsGet: Boolean;
 begin
   if FCommand.CommandType = ctUnknown then begin // This is a FieldDefs.Update call
     try
-      ExecCommand;
+      FCommand.BindParams(0, NeedsGet);
+
+      FCommand.InternalExecute(omReadWrite {omReadOnly}, NeedsGet); { TODO : use omReadOnly mode }
+
+      if FCommand.FCursor <> nil then begin
+        FCommand.FnxEngine := FCommand.FConnection.nxEngine;
+        FCommand.FnxEngine.RegisterClient(FCommand);
+        FCommand.CommandType := ctCursor;
+      end;
     finally
       FCommand.SetCursorState(csInactive); // copied from OpenCursor method to prevent blocking execute after FieldDefs.Update
     end;
@@ -1946,14 +2390,69 @@ begin
         InternalCreateFieldDescs;
     finally
       InternalClose;
+      FOriginalSQL := FCommand.SQL;
     end;
-    Exit;
+  end
+  else begin
+    if (FCommand.CommandType <> ctCursor) or (FCommand.FFieldsDescriptor = nil) then
+      raise Exception.Create(SNotRows);
+
+    InternalCreateFieldDescs;
+  end;
+end;
+
+procedure TNexusRecordSet.DescribeFieldDesc(Field: TCRFieldDesc; nxFieldDesc: TnxFieldDescriptor);
+var
+  DataType: Word;
+  SubDataType: Word;
+  Length: Integer;
+  Scale: Integer;
+  Fixed: boolean;
+  IsAutoIncrement: Boolean;
+begin
+  Field.Name := CRFunctions.UTF8Decode(AnsiString(nxFieldDesc.Name));
+  Field.ActualName := CRFunctions.UTF8Decode(AnsiString(nxFieldDesc.Name));
+  if FTablesInfo.Count > 0 then
+    Field.TableInfo := FTablesInfo[0];
+
+  Field.DBType := TNexusConverterManager.GetDBType(nxFieldDesc.fdType);
+  Field.DBLength := nxFieldDesc.fdUnits;
+  Field.DBScale := nxFieldDesc.fdDecPl;
+
+  DetectFieldType(Field.Name, Field.DBType, Field.DBLength, Field.DBScale,
+    DataType, SubDataType, Length, Scale, Fixed, IsAutoIncrement);
+
+  case DataType of
+    dtString:
+      if not FLongStrings and (Length > 255) then
+        DataType := dtMemo
+      else
+        if not FFlatBuffers and (Length >= FlatBufferLimit) then
+          if Field.DBType <> nxShortString then
+            DataType := dtExtString;
+    dtWideString:
+      if not FLongStrings and (Length > 255) then
+        DataType := dtWideMemo
+      else
+        if not FFlatBuffers and (Length >= FlatBufferLimit) then
+          DataType := dtExtWideString;
+    dtBytes, dtVarBytes:
+      if not FFlatBuffers and (Length >= FlatBufferLimit) then
+        DataType := dtExtVarBytes;
   end;
 
-  if (FCommand.CommandType <> ctCursor) or (FCommand.FFieldsDescriptor = nil) then
-    raise Exception.Create(SNotRows);
+  Field.DataType := DataType;
+  Field.SubDataType := SubDataType;
+  Field.Length := Length;
+  Field.Scale := Scale;
+  Field.Fixed := Fixed;
+  Field.IsAutoIncrement := IsAutoIncrement;
 
-  InternalCreateFieldDescs;
+  Field.Size := GetBufferSize(Field.DataType, Field.Length);
+
+  Field.Hidden := nxFieldDesc.fdNoClientAccess;
+  Field.ReadOnly := nxFieldDesc.fdNoClientAccess;
+  Field.Required := nxFieldDesc.fdRequired;
 end;
 
 function TNexusRecordSet.IdentityFieldIsData: boolean;
@@ -1967,23 +2466,38 @@ begin
   inherited;
 end;
 
-procedure TNexusRecordSet.FreeMappers;
+procedure TNexusRecordSet.DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
+  out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean; out IsAutoIncrement: Boolean);
+{$IFNDEF LITE}
+var
+  FetchConverter: TFetchConverter;
+{$ENDIF}
 begin
-  FMapperNexusToVcl := nil;
-  FMapperVclToNexus := nil;
-  FMapperFieldOffset := nil;
-  FMappers := nil;
-  FMapperList.Clear;
+{$IFNDEF LITE}
+  FetchConverter := GetMapFetchConverter(FieldName, DBType, DBLength, DBScale);
+  if FetchConverter <> nil then begin
+    DataType := FetchConverter.InternalDataType;
+    SubDataType := FCommand.GetInternalType(DBType, DBLength, DBScale);
+    Length := DBLength;
+    Scale := DBScale;
+  end
+  else
+{$ENDIF}
+    FCommand.DetectDataType(DBType, DBLength, DBScale, DataType, SubDataType, Length, Scale);
+
+  Fixed := (DBType = nxChar) or (DBType=nxWideChar) or (DBType = nxGuid);
+  IsAutoIncrement := (DBType = nxAutoInc);
 end;
+
 
 procedure TNexusRecordSet.InternalOpen(DisableInitFields: boolean = False);
 begin
   if FServerCursorUsed then begin
     if CachedUpdates then
-      DatabaseError(SCUandServerCursors);
+      raise Exception.Create('SCUandServerCursors');
 
     if GetDisconnectedMode then // Server cursor has no sence in disconnected mode
-      DatabaseError(SDMandServerCursors);
+      raise Exception.Create('SDMandServerCursors');
   end;
 
   inherited;
@@ -1991,19 +2505,19 @@ end;
 
 procedure TNexusRecordSet.InternalClose;
 begin
-  if FCommand.GetCursorState > csPrepared then
-    FCommand.SetCursorState(csPrepared);
-
-  if not Prepared then
-    FCommand.CommandType := ctUnknown;
-
   FCommand.FreeCursor;
 
   FreeMem(FCursorRecBuf);
   FCursorRecBuf := nil;
   FFetchStatus := TnxResult(-1);
 
+  if FCommand.GetCursorState > csPrepared then
+    FCommand.SetCursorState(csPrepared);
+
   inherited;
+
+  if not Prepared then
+    InternalUnprepare;
 end;
 
 procedure TNexusRecordSet.ExecCommand(Iters: integer = 1; Offset: integer = 0);
@@ -2061,6 +2575,7 @@ procedure TNexusRecordSet.SortItems;
 begin
   if FServerCursorUsed then
     Exit;
+
   inherited SortItems;
 end;
 
@@ -2101,6 +2616,7 @@ begin
     Check(GetDatabaseCursor.SetToBegin);
     Fetch(False);
   end;
+
   inherited;
 end;
 
@@ -2163,32 +2679,221 @@ end;
 
 function TNexusRecordSet.NeedGetRecordAfterGotoBookmark: boolean;
 begin
-  Result := FServerCursorUsed; 
+  Result := FServerCursorUsed;
 end;
 
-procedure TNexusRecordSet.ReadFieldValues(RecBuf: IntPtr; Source: PnxByteArray);
+procedure TNexusRecordSet.ReadFieldValue(Field: TCRFieldDesc; FieldBuf, ValueBuf: IntPtr);
 var
-  Field: TFieldDesc;
-  Value, FieldBuf: IntPtr;
   Buf: IntPtr;
+  sa: AnsiString;
+  Len: Integer;
+  DateTime: TDateTime;
   TimeStamp: TTimeStamp;
-  DateTime: double;
+  FieldDescriptor: TnxFieldDescriptor;
+begin
+  case Field.DataType of
+    dtBoolean:
+      WordBool(FieldBuf^) := TnxBoolean(ValueBuf^);
+
+    dtUInt8:
+      Byte(FieldBuf^) := TnxByte8(ValueBuf^);
+    dtUInt16:
+      Word(FieldBuf^) := TnxWord16(ValueBuf^);
+    dtUInt32:
+      Cardinal(FieldBuf^) := TnxWord32(ValueBuf^);
+    dtInt8:
+      ShortInt(FieldBuf^) := TnxInt8(ValueBuf^);
+    dtSmallint:
+      if Field.SubDataType = dtUInt8 then
+        SmallInt(FieldBuf^) := TnxByte8(ValueBuf^)
+      else
+        SmallInt(FieldBuf^) := TnxInt16(ValueBuf^);
+    dtInteger:
+      if Field.SubDataType = dtUInt16 then
+        Integer(FieldBuf^) := TnxWord16(ValueBuf^)
+      else
+        Integer(FieldBuf^) := TnxInt32(ValueBuf^);
+    dtLargeint:
+      if Field.SubDataType = dtUInt32 then
+        Integer(FieldBuf^) := TnxWord32(ValueBuf^)
+      else
+        Int64(FieldBuf^) := TnxInt64(ValueBuf^);
+    dtSingle:
+      Single(FieldBuf^) := TnxSingle(ValueBuf^);
+    dtFloat: begin
+      FieldDescriptor := FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo];
+      if FieldDescriptor.fdType = nxtExtended then
+        Double(FieldBuf^) := TnxExtended(ValueBuf^)
+      else
+        Double(FieldBuf^) := TnxDouble(ValueBuf^);
+    end;
+    dtCurrency:
+      Double(FieldBuf^) := TnxCurrency(ValueBuf^);
+    dtExtended:
+      Extended(FieldBuf^) := TnxExtended(ValueBuf^);
+    dtBCD:
+      Currency(FieldBuf^) := TnxCurrency(ValueBuf^);
+  {$IFNDEF FPC}
+    dtFMTBCD: begin
+      FieldDescriptor := FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo];
+      FillChar(FieldBuf, SizeOfTBCD, 0);
+      Move(ValueBuf^, FieldBuf^, FieldDescriptor.fdLength);
+    end;
+  {$ENDIF}
+    dtGuid: begin
+      sa := AnsiString(GUIDToString(TGuid(ValueBuf^)));
+      Move(sa[1], FieldBuf^, 38);
+      Marshal.WriteByte(FieldBuf, Field.Length, 0);
+    end;
+    dtString: begin
+      if Field.SubDataType = dtShortStirng then begin
+        Len := Byte(ValueBuf^);
+        if Len > Field.Length then
+          Len := Field.Length;
+        if Len > 0 then
+          Move(TByteArray(ValueBuf^)[1], FieldBuf^,  Len);
+        TByteArray(FieldBuf^)[Len] := 0;
+      end
+      else begin
+        Len := {$IFDEF VER18P}AnsiStrings.{$ENDIF}StrLen(PAnsiChar(ValueBuf));
+        if Len > Field.Length then
+          Len := Field.Length;
+        if Len > 0 then
+          Move(ValueBuf^, FieldBuf^, Len);
+        TByteArray(FieldBuf^)[Len] := 0;
+      end;
+    end;
+    dtWideString: begin
+      Len := Length(PWideChar(ValueBuf));
+      if Len > Field.Length then
+        Len := Field.Length;
+      if Len > 0 then
+        Move(ValueBuf^, FieldBuf^, Len * 2);
+      TWordArray(FieldBuf^)[Len] := 0;
+    end;
+    dtExtString:
+        Marshal.WriteIntPtr(FieldBuf, StringHeap.AllocStr(ValueBuf, Field.Fixed and TrimFixedChar, Field.Length));
+    dtExtWideString:
+        Marshal.WriteIntPtr(FieldBuf, StringHeap.AllocWideStr(ValueBuf, Field.Fixed and TrimFixedChar, Field.Length));
+    dtBytes, dtVarBytes: begin
+      Len := Field.Length;
+      Move(ValueBuf^,FieldBuf^, Len);
+    end;
+    dtExtVarBytes: begin
+      Len := Field.Length;
+      begin
+        Buf := StringHeap.NewBuf(Len + SizeOf(Word));
+        Marshal.WriteIntPtr(FieldBuf, Buf);
+        Marshal.WriteInt16(Buf, Word(Len));
+        Move(ValueBuf^, PtrOffset(Buf, SizeOf(Word))^, Len);
+      end;
+    end;
+    dtDateTime: begin
+      DateTime := TnxDateTime(ValueBuf^);
+      TimeStamp := MSecsToTimeStamp(DateTime);
+      Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
+    end;
+    dtDate: begin
+      TimeStamp.Time := 0;
+      TimeStamp.Date := TnxDate(ValueBuf^);
+      Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
+    end;
+    dtTime: begin
+      TimeStamp.Date := DateDelta;
+      TimeStamp.Time := TnxTime(ValueBuf^);
+      Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
+    end;
+  else
+    Assert(False);
+  end;
+end;
+
+procedure TNexusRecordSet.ReadFieldBlob(Field: TCRFieldDesc; FieldBuf: IntPtr; BlobNr: TnxInt64);
+var
+  Blob: TBlob;
+  Len: TnxWord32;
+  PieceLen: Integer;
+  Offset: Integer;
+  Piece: PPieceHeader;
+  Stream: TnxStaticMemoryStream;
+  cnt: cardinal;
+begin
+    Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
+
+    if FServerCursorUsed then
+      (Blob as TNexusBlob).Init(BlobNr)
+    else
+      if BlobNr <> 0 then begin
+        Check(GetDatabaseCursor.BlobGetLength(Field.ActualFieldNo, BlobNr, Len, False));
+
+(*    {$IFNDEF VER10P}
+        if Field.DataType = dtWideMemo then begin
+          Len := Len and (not 1);
+          if Len > 0 then begin
+            SetLength(ws, Len div 2);
+            Offset := 0;
+            BytesRead := 0;
+            Stream := TnxStaticMemoryStream.Create(@ws[0], Len);
+            try
+              while Len > 0 do begin
+                Check(GetDatabaseCursor.BlobRead(Field.ActualFieldNo, BlobNr, Offset, Len, Stream, False));
+                BytesRead := TnxWord32(Stream.Position) - BytesRead;
+                Dec(Len, BytesRead);
+                Inc(Offset, BytesRead);
+              end;
+            finally
+              Stream.Free;
+            end;
+
+            str := nxWideStringToString(ws, 0);
+            Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
+            Blob.AsString := str;
+          end;
+        end
+        else
+     {$ENDIF}
+*)      begin
+          Offset := 0;
+          while Len > 0 do begin
+            if Len > UInt(DefaultPieceSize) then
+              PieceLen := DefaultPieceSize
+            else
+              PieceLen := Len;
+
+            Blob.AllocPiece(Piece, PieceLen);
+            Blob.AppendPiece(Piece);
+            Stream := TnxStaticMemoryStream.Create(PtrOffset(Piece, sizeof(TPieceHeader)), PieceLen);
+            try
+              while PieceLen > 0 do begin
+                Check(GetDatabaseCursor.BlobRead(Field.ActualFieldNo, BlobNr, Offset, PieceLen, Stream, False));
+                cnt := Stream.Position - Piece.Used;
+                Assert(cnt > 0);
+                Piece.Used := cardinal(Stream.Position);
+                Dec(PieceLen, cnt);
+                Dec(Len, cnt);
+                Inc(Offset, cnt);
+              end;
+            finally
+              Stream.Free;
+            end;
+          end;
+        end;
+      end;
+end;
+
+procedure TNexusRecordSet.ReadFieldValues(RecBuf: IntPtr; Source: PnxByteArray; Row: Integer);
+var
+  i: integer;
+  Field: TCRFieldDesc;
+  FieldBuf: IntPtr;
+  ValueBuf: IntPtr;
   BlobNr: TnxInt64;
   IsNull: Boolean;
-  Len, PieceLen, Offset: TnxWord32;
-  Stream: TnxStaticMemoryStream;
-  Blob: TBlob;
-  Piece: PPieceHeader;
-(*  ws: TnxWideString;
-  str: AnsiString;
-  BytesRead: TnxWord32; *)
-  cnt: cardinal;
-  i: integer;
 begin
   CreateComplexFields(RecBuf, True);
 
   for i := 0 to FFields.Count - 1 do begin
-    Field := FFields[i];
+    Field := TCRFieldDesc(FFields[i]);
     if (Field.FieldDescKind <> fdkData) or Field.HiddenObject or (Field.ActualFieldNo = -1) {KeyOnly SmartFetchState} then
       continue;
 
@@ -2196,138 +2901,136 @@ begin
       Marshal.WriteByte(RecBuf, DataSize + i, 1)
     else begin
       Marshal.WriteByte(RecBuf, DataSize + i, 0);
-      FieldBuf := IntPtr(Integer(RecBuf) + Field.Offset);
-      Value := IntPtr(Integer(Source) + FMapperFieldOffset[Field.ActualFieldNo]);
+      FieldBuf := PtrOffset(RecBuf, Field.Offset);
 
-      case Field.DataType of
-      {$IFNDEF FPC}
-        dtFMTBCD,
-      {$ENDIF}
-        dtInt8, dtUInt8, dtUInt16, dtUInt32, dtInteger, dtLargeint,
-        dtFloat, dtCurrency, dtBoolean:
-          if FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo].fdType = nxtExtended then
-            PDouble(FieldBuf)^ := PnxExtended(Value)^
-          else
-            FMapperNexusToVcl[Field.ActualFieldNo](Value^, FieldBuf^);
-        dtSmallint: begin
-        {$IFDEF VER14P}
-          PWord(FieldBuf)^ := 0;
-        {$ENDIF}
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, FieldBuf^);
-        end;
-        dtString, dtGuid: begin
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, FieldBuf^);
-          Marshal.WriteByte(FieldBuf, Field.Length, 0);
-        end;
-        dtWideString: begin
-          StrLCopyW(FieldBuf, Value, Field.Length);
-          Marshal.WriteInt16(FieldBuf, Field.Length * 2, 0);
-        end;
-        dtExtString:
-          Marshal.WriteIntPtr(FieldBuf, StringHeap.AllocStr(Value, Field.Fixed and TrimFixedChar, Field.Length));
-        dtExtWideString:
-          Marshal.WriteIntPtr(FieldBuf, StringHeap.AllocWideStr(Value, Field.Fixed and TrimFixedChar, Field.Length));
-        dtBytes: begin
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, FieldBuf^);
-        end;
-        dtExtVarBytes: begin
-          Buf := StringHeap.NewBuf(Field.Length + SizeOf(Word));
-          Marshal.WriteIntPtr(FieldBuf, Buf);
-          Marshal.WriteInt16(Buf, Word(Field.Length));
-          CopyBuffer(Value, IntPtr(Integer(Buf) + SizeOf(Word)), Field.Length);
-        end;
-        dtDateTime: begin
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, DateTime);
-          TimeStamp := MSecsToTimeStamp(DateTime);
-          Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
-        end;
-        dtDate: begin
-          TimeStamp.Time := 0;
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, TimeStamp.Date);
-          Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
-        end;
-        dtTime: begin
-          TimeStamp.Date := DateDelta;
-          FMapperNexusToVcl[Field.ActualFieldNo](Value^, TimeStamp.Time);
-          Marshal.WriteInt64(FieldBuf, BitConverter.DoubleToInt64Bits(TimeStampToDateTime(TimeStamp)));
-        end;
-        dtBlob, dtMemo, dtWideMemo: begin
-          Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
-          FCommand.FFieldsDescriptor.GetRecordField(Field.ActualFieldNo, Source, IsNull, @BlobNr);
-          if IsNull then
-            BlobNr := 0;
-
-          if FServerCursorUsed then
-            (Blob as TNexusBlob).Init(BlobNr)
-          else
-            if BlobNr <> 0 then begin
-              Check(GetDatabaseCursor.BlobGetLength(Field.ActualFieldNo, BlobNr, Len, False));
-(*            {$IFNDEF VER10P}
-              if Field.DataType = dtWideMemo then begin
-                Len := Len and (not 1);
-                if Len > 0 then begin
-                  SetLength(ws, Len div 2);
-                  Offset := 0;
-                  BytesRead := 0;
-                  Stream := TnxStaticMemoryStream.Create(@ws[0], Len);
-                  try
-                    while Len > 0 do begin
-                      Check(GetDatabaseCursor.BlobRead(Field.ActualFieldNo, BlobNr, Offset, Len, Stream, False));
-                      BytesRead := TnxWord32(Stream.Position) - BytesRead;
-                      Dec(Len, BytesRead);
-                      Inc(Offset, BytesRead);
-                    end;
-                  finally
-                    Stream.Free;
-                  end;
-
-                  str := nxWideStringToString(ws, 0);
-                  Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
-                  Blob.AsString := str;
-                end;
-              end
-              else
-              {$ENDIF}
-*)            begin
-                Offset := 0;
-                while Len > 0 do begin
-                  if Len > UInt(DefaultPieceSize) then
-                    PieceLen := DefaultPieceSize
-                  else
-                    PieceLen := Len;
-
-                  Blob.AllocPiece(Piece, PieceLen);
-                  Blob.AppendPiece(Piece);
-                  Stream := TnxStaticMemoryStream.Create(IntPtr(Integer(Piece) + sizeof(TPieceHeader)), PieceLen);
-                  try
-                    while PieceLen > 0 do begin
-                      Check(GetDatabaseCursor.BlobRead(Field.ActualFieldNo, BlobNr, Offset, PieceLen, Stream, False));
-                      cnt := Stream.Position - Piece.Used;
-                      Assert(cnt > 0);
-                      Piece.Used := cardinal(Stream.Position);
-                      Dec(PieceLen, cnt);
-                      Dec(Len, cnt);
-                      Inc(Offset, cnt);
-                    end;
-                  finally
-                    Stream.Free;
-                  end;
-                end;
-              end;
-            end;
-        end;
-      else
-        Assert(False);
+      if Field.DataType in [dtBlob, dtMemo, dtWideMemo] then begin
+        FCommand.FFieldsDescriptor.GetRecordField(Field.ActualFieldNo, Source, IsNull, @BlobNr);
+        if IsNull then
+          BlobNr := 0;
+        ReadFieldBlob(Field, FieldBuf, BlobNr)
+      end
+      else begin
+        ValueBuf := PtrOffset(Source, FMapperFieldOffset[Field.ActualFieldNo]);
+        ReadFieldValue(Field, FieldBuf, ValueBuf);
       end;
     end;
   end;
 
 (*  if FServerCursorUsed then begin
     Assert(FBookmarkField <> nil);
-    FieldBuf := IntPtr(Integer(RecBuf) + FBookmarkField.Offset);
+    FieldBuf := PtrOffset(RecBuf, FBookmarkField.Offset);
     Check(GetDatabaseCursor.GetBookmark(FieldBuf, FBookmarkField.Length));
     Marshal.WriteByte(RecBuf, DataSize + FBookmarkField.FieldNo - 1, 0);
   end; *)
+end;
+
+procedure TNexusRecordSet.WriteFieldValue(Field: TFieldDesc; CursorBuf, ValueBuf: IntPtr);
+var
+  Len: Integer;
+  Buf: IntPtr;
+  Guid: TGuid;
+  Bcd: TnxFmtBcd;
+  DateTime: TDateTime;
+  TimeStamp: TTimeStamp;
+  FieldDescriptor: TnxFieldDescriptor;
+begin
+  case Field.DataType of
+    dtBoolean:
+      TnxBoolean(CursorBuf^) := WordBool(ValueBuf^);
+
+    dtUInt8:
+      TnxByte8(CursorBuf^) := Byte(ValueBuf^);
+    dtUInt16:
+      TnxWord16(CursorBuf^) := Word(ValueBuf^);
+    dtUInt32:
+      TnxWord32(CursorBuf^) := Cardinal(ValueBuf^);
+    dtInt8:
+      TnxInt8(CursorBuf^) := ShortInt(ValueBuf^);
+    dtSmallint:
+      TnxInt16(CursorBuf^) := SmallInt(ValueBuf^);
+    dtInteger:
+      TnxInt32(CursorBuf^) := Integer(ValueBuf^);
+    dtLargeint:
+      TnxInt64(CursorBuf^) := Int64(ValueBuf^);
+    dtSingle:
+      TnxSingle(CursorBuf^) := Single(ValueBuf^);
+    dtFloat: begin
+      FieldDescriptor := FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo];
+      if FieldDescriptor.fdType = nxtExtended then
+        TnxExtended(CursorBuf^) := Double(ValueBuf^)
+      else
+        TnxDouble(CursorBuf^) := Double(ValueBuf^);
+    end;
+    dtCurrency:
+      TnxCurrency(CursorBuf^) := Double(ValueBuf^);
+    dtExtended:
+      TnxExtended(CursorBuf^) := Extended(ValueBuf^);
+    dtBCD:
+      TnxCurrency(CursorBuf^) := Currency(ValueBuf^);
+  {$IFNDEF FPC}
+    dtFMTBCD: begin
+      FieldDescriptor := FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo];
+      Bcd := nxNormalizeBcd(TnxFmtBcd(ValueBuf^), FieldDescriptor.fdUnits, FieldDescriptor.fdDecPl, [tiTrailing]);
+      Move(Bcd, CursorBuf^, FieldDescriptor.fdLength);
+    end;
+  {$ENDIF}
+    dtGuid: begin
+      Guid := StringToGUID(string(PAnsiChar(ValueBuf)));
+      Move(Guid, CursorBuf^, SizeOf(TGuid));
+    end;
+    dtString:
+      if Field.SubDataType = dtSingleChar then
+        if Byte(ValueBuf^) = $00 then
+          Byte(CursorBuf^) := $20
+        else
+          Byte(CursorBuf^) := Byte(ValueBuf^)
+      else if Field.SubDataType = dtShortStirng then begin
+        Len := {$IFDEF VER18P}AnsiStrings.{$ENDIF}StrLen(PAnsiChar(ValueBuf));
+        if Len > Field.Length then
+          Len := Field.Length;
+        TByteArray(CursorBuf^)[0] := Len;
+        if Len > 0 then
+          Move(ValueBuf^, TByteArray(CursorBuf^)[1], Len);
+      end
+      else
+        {$IFDEF VER18P}AnsiStrings.{$ENDIF}StrLCopy(PAnsiChar(CursorBuf), PAnsiChar(ValueBuf), Field.Length);
+    dtWideString:
+      if Field.SubDataType = dtSingleChar then
+        if Word(ValueBuf^) = $00 then
+          Word(CursorBuf^) := $20
+        else
+          Word(CursorBuf^) := Word(ValueBuf^)
+      else
+        StrLCopyW(CursorBuf, ValueBuf, Field.Length);
+    dtExtString:
+      {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}
+      StrCopy(PAChar(CursorBuf), Marshal.ReadIntPtr(ValueBuf));
+    dtExtWideString:
+      StrCopyW(CursorBuf, Marshal.ReadIntPtr(ValueBuf));
+    dtBytes:
+      Move(ValueBuf^, CursorBuf^, Field.Length);
+    dtExtVarBytes: begin
+      Buf := Marshal.ReadIntPtr(ValueBuf);
+      Move(PtrOffset(Buf, SizeOf(word))^, CursorBuf^, Marshal.ReadInt16(Buf));
+    end;
+    dtDateTime: begin
+      DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(ValueBuf));
+      DateTime := TimeStampToMSecs(DateTimeToTimeStamp(DateTime));
+      TnxDateTime(CursorBuf^) := DateTime;
+    end;
+    dtDate: begin
+      DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(ValueBuf));
+      TimeStamp := DateTimeToTimeStamp(DateTime);
+      TnxDate(CursorBuf^) := TimeStamp.Date;
+    end;
+    dtTime: begin
+      DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(ValueBuf));
+      TimeStamp := DateTimeToTimeStamp(DateTime);
+      TnxTime(CursorBuf^) := TimeStamp.Time;
+    end;
+  else
+    Assert(False);
+  end;
 end;
 
 procedure TNexusRecordSet.InitFetchedBlock(Block: PBlockHeader; RowsObtained: Integer; FetchBack: boolean);
@@ -2398,17 +3101,18 @@ begin
       Check(FFetchStatus);
 
     Inc(RowsObtained);
-    ReadFieldValues(pRec, FCursorRecBuf);
+    ReadFieldValues(pRec, FCursorRecBuf, RowsObtained - 1);
 
     if RowsObtained = FFetchRows then
       break;
     pRec := PtrOffset(pRec, SizeOf(TItemHeader) + RecordSize);
   end;
 
-  if FCommand.GetCursorState = csFetched then begin
+  if (FCommand.GetCursorState = csFetched) or (FSmartFetchState = sfDataByKey) then begin
     FCommand.FreeCursor;
     FreeMem(FCursorRecBuf);
     FCursorRecBuf := nil;
+    FCommand.SetCursorState(csFetched);
   end;
 end;
 
@@ -2423,7 +3127,7 @@ end;
 function TNexusRecordSet.GetCursorRecord(NewRecord: boolean): PnxByteArray;
 begin
   CheckActive;
-  
+
   if NewRecord then begin
     ReallocMem(FCursorRecBuf, FCommand.FFieldsDescriptor.RecordLength);
     FCommand.FFieldsDescriptor.InitRecord(FCursorRecBuf);
@@ -2472,9 +3176,6 @@ var
   CursorRecord: PnxByteArray;
   Field: TFieldDesc;
   Value, CursorBuf: IntPtr;
-  Buf: IntPtr;
-  TimeStamp: TTimeStamp;
-  DateTime: double;
   Blob: TNexusBlob;
   BlobNr: TnxInt64;
   IsNull: Boolean;
@@ -2489,9 +3190,9 @@ begin
 
     if GetNull(Field, RecBuf) then begin
       if Field.DataType in [dtBlob, dtMemo, dtWideMemo] then begin
-        Blob := TNexusBlob(GetGCHandleTarget(Marshal.ReadIntPtr(IntPtr(Integer(RecBuf) + Field.Offset))));
-        if Blob.FBlobNr <> 0 then begin
-          GetDatabaseCursor.BlobDelete(Field.ActualFieldNo, Blob.FBlobNr);
+        Blob := TNexusBlob(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
+        if Blob.BlobNr <> 0 then begin
+          GetDatabaseCursor.BlobDelete(Field.ActualFieldNo, Blob.BlobNr);
           Blob.Init(0);
         end;
       end;
@@ -2500,62 +3201,21 @@ begin
     else begin
       FCommand.FFieldsDescriptor.SetRecordFieldNull(Field.ActualFieldNo, CursorRecord, False);
 
-      Value := IntPtr(Integer(RecBuf) + Field.Offset);
-      CursorBuf := IntPtr(Integer(CursorRecord) + FMapperFieldOffset[Field.ActualFieldNo]);
+      Value := PtrOffset(RecBuf, Field.Offset);
+      CursorBuf := PtrOffset(CursorRecord, FMapperFieldOffset[Field.ActualFieldNo]);
 
-      case Field.DataType of
-      {$IFNDEF FPC}
-        dtFMTBCD,
-      {$ENDIF}
-        dtInt8, dtUInt8, dtSmallint, dtUInt16, dtUInt32, dtInteger, dtLargeint,
-        dtFloat, dtCurrency, dtBoolean:
-          if FCommand.FFieldsDescriptor.FieldDescriptor[Field.ActualFieldNo].fdType = nxtExtended then
-            PnxExtended(CursorBuf)^ := PDouble(Value)^
-          else
-            FMapperVclToNexus[Field.ActualFieldNo](Value^, CursorBuf^);
-        dtString, dtGuid: begin
-          FMapperVclToNexus[Field.ActualFieldNo](Value^, CursorBuf^);
+      if Field.DataType in [dtBlob, dtMemo, dtWideMemo] then begin
+        Blob := TNexusBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Value)));
+        FCommand.FFieldsDescriptor.GetRecordField(Field.ActualFieldNo, CursorRecord, IsNull, @BlobNr);
+        if IsNull then
+          BlobNr := 0;
+        if (BlobNr = 0) and (Blob.BlobNr <> 0) then begin
+          BlobNr := Blob.BlobNr;
+          FCommand.FFieldsDescriptor.SetRecordField(Field.ActualFieldNo, CursorRecord, @BlobNr);
         end;
-        dtWideString: begin
-          StrLCopyW(CursorBuf, Value, Field.Length);
-        end;
-        dtExtString:
-          {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}
-          StrCopy(PAChar(CursorBuf), Marshal.ReadIntPtr(Value));
-        dtExtWideString:
-          StrCopyW(CursorBuf, Marshal.ReadIntPtr(Value));
-        dtBytes: begin
-          FMapperVclToNexus[Field.ActualFieldNo](Value^, CursorBuf^);
-        end;
-        dtExtVarBytes: begin
-          Buf := Marshal.ReadIntPtr(Value);
-          CopyBuffer(Pointer(Integer(Buf) + SizeOf(word)), CursorBuf, Marshal.ReadInt16(Buf));
-        end;
-        dtDateTime: begin
-          DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value));
-          DateTime := TimeStampToMSecs(DateTimeToTimeStamp(DateTime));
-          FMapperVclToNexus[Field.ActualFieldNo](DateTime, CursorBuf^);
-        end;
-        dtDate: begin
-          DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value));
-          TimeStamp := DateTimeToTimeStamp(DateTime);
-          FMapperVclToNexus[Field.ActualFieldNo](TimeStamp.Date, CursorBuf^);
-        end;
-        dtTime: begin
-          DateTime := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value));
-          TimeStamp := DateTimeToTimeStamp(DateTime);
-          FMapperVclToNexus[Field.ActualFieldNo](TimeStamp.Time, CursorBuf^);
-        end;
-        dtBlob, dtMemo, dtWideMemo: begin
-          Blob := TNexusBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Value)));
-          FCommand.FFieldsDescriptor.GetRecordField(Field.ActualFieldNo, CursorRecord, IsNull, @BlobNr);
-
-          if (IsNull or (BlobNr = 0)) and (Blob.FBlobNr <> 0) then
-            FCommand.FFieldsDescriptor.SetRecordField(Field.ActualFieldNo, CursorRecord, @Blob.FBlobNr);
-        end;
+      end
       else
-        Assert(False);
-      end;
+        WriteFieldValue(Field, CursorBuf, Value);
     end;
   end;
 
@@ -2575,7 +3235,7 @@ procedure TNexusRecordSet.InsertRecord(RecBuf: IntPtr);
 
     // Nearly copied from TBlockManager.AddFreeBlock
     BlockMan.AllocBlock(Block, 1);
-    Item := IntPtr(Integer(Block) + sizeof(TBlockHeader));
+    Item := PtrOffset(Block, sizeof(TBlockHeader));
     Item.Prev := nil;
     Item.Next := nil;
     Item.Block := Block;
@@ -2605,9 +3265,8 @@ begin
     Appended := IntPtr(CurrentItem) = nil;
     if Appended then
       AppItem
-    else
-      if HasComplexFields then
-        FreeComplexFields(IntPtr(Integer(CurrentItem.Block) + sizeof(TBlockHeader) + sizeof(TItemHeader)), True);
+    else if HasComplexFields then
+      FreeComplexFields(PtrOffset(CurrentItem.Block, sizeof(TBlockHeader) + sizeof(TItemHeader)), True);
 
     PutRecord(RecBuf);
     ReorderItems(CurrentItem, roInsert);
@@ -2708,7 +3367,7 @@ begin
         // RollBack is always on for LOB fields. Otherwise modification
         // that cannot be canceled is possible.
         Blob.EnableRollback;
-        SetObject(Field, RecBuf, Blob);
+        SetBlob(Field, RecBuf, Blob);
       end;
     else
       inherited;
@@ -2718,76 +3377,44 @@ begin
     inherited;
 end;
 
-function TNexusRecordSet.GetDisconnectedMode: boolean;
-begin
-  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
-    Result := FCommand.FConnection.DisconnectedMode
-  else
-    Result := False;
-end;
-
 function TNexusRecordSet.CanFetchBack: boolean;
 begin
   Result := FServerCursorUsed;
 end;
 
-{ TNexusBlob }
+{ TNexusBlobData }
 
-constructor TNexusBlob.Create(RecordSet: TNexusRecordSet; Field: TFieldDesc);
+destructor TNexusBlobData.Destroy;
 begin
-  inherited Create;
-
-  FRecordSet := RecordSet;
-  FField := Field;
   FBlobNr := 0;
+
+  inherited;
 end;
 
-procedure TNexusBlob.Init(const BlobNr: TnxInt64);
+function TNexusBlobData.GetSize: Cardinal;
 begin
-  FBlobNr := BlobNr;
-end;
-
-function TNexusBlob.GetSize: cardinal;
-begin
-  CheckValue;
-
   if FBlobNr <> 0 then
     FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobGetLength(FField.ActualFieldNo, FBlobNr, Result, False))
   else
     Result := 0;
 end;
 
-procedure TNexusBlob.SetSize(Value: cardinal);
+procedure TNexusBlobData.SetSize(Value: cardinal);
 begin
   if GetSize > Value then
     Truncate(Value);
 end;
 
-function TNexusBlob.GetSizeAnsi: Cardinal;
-begin
-  if not IsUnicode then
-    Result := GetSize
-  else
-    Result := GetSize div 2;
-end;
-
-procedure TNexusBlob.SetIsUnicode(Value: boolean);
-begin
-  FIsUnicode := Value;
-end;
-
-function TNexusBlob.Read(Position: cardinal; Count: cardinal; Dest: IntPtr): cardinal;
+function TNexusBlobData.Read(Position, Count: Cardinal; Dest: IntPtr): Cardinal;
 var
-  Stream: TnxStaticMemoryStream;
   cnt: cardinal;
+  Stream: TnxStaticMemoryStream;
 begin
-  CheckValid; // DEBUG
-  CheckValue;
-
   Result := 0;
+
   if FBlobNr <> 0 then begin
     if Count = 0 then
-      Count := Size;
+      Count := GetSize;
 
     Stream := TnxStaticMemoryStream.Create(Dest, Count);
     try
@@ -2807,30 +3434,94 @@ begin
   end;
 end;
 
+procedure TNexusBlobData.Write(Position, Count: Cardinal; Source: IntPtr);
+begin
+  if FBlobNr = 0 then
+    FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobCreate(FField.ActualFieldNo, FBlobNr));
+
+  if Position > GetSize then
+    Position := GetSize;
+
+  FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobWrite(FField.ActualFieldNo, FBlobNr, Position, Count, Source^));
+
+  FIsNull := False;
+end;
+
+procedure TNexusBlobData.Truncate(NewSize: Cardinal);
+begin
+  if FBlobNr <> 0 then
+    FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobTruncate(FField.ActualFieldNo, FBlobNr, NewSize));
+end;
+
+{ TNexusBlob }
+
+constructor TNexusBlob.Create(RecordSet: TNexusRecordSet; Field: TFieldDesc);
+begin
+  inherited Create;
+
+  TNexusBlobData(FData).FRecordSet := RecordSet;
+  TNexusBlobData(FData).FField := Field;
+  TNexusBlobData(FData).FBlobNr := 0;
+end;
+
+function TNexusBlob.GetBlobNr: TnxInt64;
+begin
+  Result := TNexusBlobData(FData).FBlobNr;
+end;
+
+function TNexusBlob.CreateBlobData: TCRBlobData;
+begin
+  Result := TNexusBlobData.Create;
+end;
+
+procedure TNexusBlob.SetIsUnicode(Value: boolean);
+begin
+  FIsUnicode := Value;
+end;
+
+function TNexusBlob.GetSizeAnsi: Cardinal;
+begin
+  if not IsUnicode then
+    Result := GetSize
+  else
+    Result := GetSize div 2;
+end;
+
+procedure TNexusBlob.Init(const BlobNr: TnxInt64);
+begin
+  TNexusBlobData(FData).FBlobNr := BlobNr;
+
+  if BlobNr = 0  then
+    TNexusBlobData(FData).FIsNull := True
+  else
+    TNexusBlobData(FData).FIsNull := False;
+end;
+
+function TNexusBlob.Read(Position: cardinal; Count: cardinal; Dest: IntPtr): cardinal;
+begin
+  CheckValid; // DEBUG
+  CheckValue;
+
+  Result := FData.Read(Position, Count, Dest);
+end;
+
 procedure TNexusBlob.Write(Position: cardinal; Count: cardinal; Source: IntPtr);
 begin
   CheckValid; // DEBUG
 
-  if FBlobNr = 0 then
-    FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobCreate(FField.ActualFieldNo, FBlobNr));
-
-  if Position > Size then
-    Position := Size;
-
-  FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobWrite(FField.ActualFieldNo, FBlobNr, Position, Count, Source^));
+  FData.Write(Position, Count, Source);
 end;
 
 procedure TNexusBlob.Clear;
 begin
-  Truncate(0);
+  FData.Clear;
 end;
 
 procedure TNexusBlob.Truncate(NewSize: cardinal);
 begin
   CheckValue;
 
-  if FBlobNr <> 0 then
-    FRecordSet.Check(FRecordSet.GetDatabaseCursor.BlobTruncate(FField.ActualFieldNo, FBlobNr, NewSize));
+  FData.Truncate(NewSize)
 end;
 
 { TNexusMetaData }
@@ -3544,6 +4235,7 @@ var
   Str: AnsiString;
   ws: WideString;
   Blob: TBlob;
+  SafeArray: PVarArray;
   Len: integer;
 begin
   if FDirectLoad then begin
@@ -3554,9 +4246,10 @@ begin
     FieldType := FFieldDescriptor.FieldDescriptor[FieldIndex].fdType;
     if IsBlobField(FieldType) then begin
       if VarType(Value) = varArray + varByte then begin
-        Len := TVarData(Value).VArray.Bounds[0].ElementCount;
+        SafeArray := VarArrayAsPSafeArray(Value);
+        Len := SafeArray.Bounds[0].ElementCount;
         FBlobStreams[FieldIndex].WriteBuffer(Len, 4);
-        FBlobStreams[FieldIndex].WriteBuffer(TVarData(Value).VArray.Data^, Len);
+        FBlobStreams[FieldIndex].WriteBuffer(SafeArray.Data^, Len);
       end
       else
       if (VarType(Value) = varSharedObject) then begin
@@ -3614,4 +4307,3 @@ end;
 {$ENDIF} // DUMMY
 
 end.
-

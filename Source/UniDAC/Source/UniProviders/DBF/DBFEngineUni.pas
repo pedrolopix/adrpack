@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -10,161 +10,118 @@ unit DBFEngineUni;
 interface
 
 {$IFDEF DBFENGINE}
+
 uses
-{$IFDEF LOG_PACKETS}
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
-{$ENDIF}
-  SysUtils, Classes, Variants, DateUtils, Types,
+  SysUtils, Classes, Variants, DateUtils, Types, TypInfo,
 {$IFDEF LOG_PACKETS}
   LogHandler,
 {$ENDIF}
   FMTBcd,
-  CRTypes, CRProps, CRFunctions, CRAccess, CRParser, MemData, DAConsts,
+  CRTypes, CLRClasses, CRProps, CRFunctions, CRAccess, CRParser, MemData, DAConsts,
   CRVirtualData, CRVirtualQuery,
-  LiteClassesVirtual,
+  LiteClassesVirtual, LiteErrorVirtual, LiteCallVirtual, LiteFunctionVirtual,
 {$IFNDEF UNIDACPRO}
-  DBFConsts, DBFProps, DBFStructs, DBFUtils, DBFConnection, DBFDataTypeMap, DBFIndexes, DBFParser;
+  DBFConsts, DBFProps, DBFStructs, DBFDBase, DBFFoxPro, DBFHiPerSix,
+  DBFConnection, DBFDataTypeMap, DBFIndexes, DBFParser, DBFFunction;
 {$ELSE}
-  DBFConstsUni, DBFPropsUni, DBFStructsUni, DBFUtilsUni, DBFConnectionUni, DBFDataTypeMapUni, DBFIndexesUni, DBFParserUni;
+  DBFConstsUni, DBFPropsUni, DBFStructsUni, DBFDBaseUni, DBFFoxProUni, DBFHiPerSixUni,
+  DBFConnectionUni, DBFDataTypeMapUni, DBFIndexesUni, DBFParserUni, DBFFunctionUni;
 {$ENDIF}
 
 type
-  TMemoFile = class
-  private
-    FDBFFormat: TDBFFormat;
-    FHeader: TBytes;
-    FBuffer: array of AnsiChar;
-    FBlockSize: Word;
-    FNextBlock: Cardinal;
-    FFileName: string;
-    FFileStream: TFileStream;
-
-    procedure CreateMemo;
-  public
-    constructor Create(FileName: string; DBFFormat: TDBFFormat; New: boolean = False);
-    destructor Destroy; override;
-
-    procedure Open;
-    procedure Close;
-    procedure Read(Blob: TBlob; StartIndex: integer);
-    function Write(const Value: variant; ValueType: TVirtualType): integer;
-  end;
-
-  TDBFFile = class
-  private
-    FTableName: string;
-    FDatabase: string;
-    FFileName: string;
-    FFileStream: TFileStream;
-    FMemo: TMemoFile;
-    FFields: TBytes;
-    FFieldCount: integer;
-    FFieldSize: integer;
-    FConstraints: array of TDBFDBase7StandardDescriptor;
-    FPropDataOffs: Int64;
-    FFieldNoToFieldMaskIndex: array of Byte; // used in FoxPro
-    FOffsets: array of integer;
-    FLengths: array of integer;
-    FKeyFields: array of boolean;
-    FHeader: TDBFDBase7Header;
-    FHeaderSize: integer;
-    FCurrentRecNo: integer;
-    FCurrentRecordBuffer: TBytes;
-    FDBFFormat: TDBFFormat;
-    FHasSqlTableFiles, FHasDbtMemoFiles: boolean;
-    FNullMaskFieldIndex: integer;
-  {$IFDEF USE_TFORMATSETTINGS}
-    FDateTimeFormatSettings: TFormatSettings;
-  {$ENDIF}  
-    FIndexFileType: TIndexFileType;
-    FIndexFile: TDBFIndexFile;
-
-    function GetFieldNullMaskIsSet(FieldNo: integer): boolean;
-
-    procedure SetRecno(Value: integer);
-    procedure SeekRecord;
-    function ReadRecord: boolean;
-    procedure WriteRecord;
-    procedure WriteField(FieldNo: integer);
-    procedure WriteHeader;
-    function VirtualContainsValue(const Value: TVirtualValue): boolean;
-    function GetIndexKeyData(const Value: TVirtualValue; FieldNo, IdxNo: integer): TBytes;
-    function GetRecordDeleted: boolean;
-    procedure SetRecordDeleted(Value: boolean);
-
-    procedure CreateTable(const DBFFormat: TDBFFormat; const Members: TTableMembers);
-    procedure DropTable;
-    procedure PackTable(PackMemo, PackDbf: boolean);
-    procedure ZapTable;
-    procedure ReindexTable;
-  public
-    constructor Create(const Database, TableName: string);
-    destructor Destroy; override;
-
-    function Active: boolean;
-    function Open: boolean;
-    procedure Close;
-
-    function EOF: boolean;
-    procedure First;
-    procedure Next;
-
-    function GetRecordCount: integer;
-    procedure SetRecordCount(Value: integer);
-    function GetField(FieldNo: integer): pointer;
-    function GetFieldIsKey(FieldNo: integer): boolean;
-    function GetFieldType(FieldNo: integer): AnsiChar;
-    function GetFieldName(FieldNo: integer): string;
-    function GetFieldNo(FieldName: string): integer;
-    function GetFieldCount: integer;
-    function GetFieldNull(FieldNo: integer): boolean;
-    function GetFieldValue(FieldNo: integer): variant;
-    function GetPropValue(PropIndex: integer): variant;
-    procedure SetFieldValue(FieldNo: integer; const Value: variant; ValueType: TVirtualType; GenerateAutoInc: boolean);
-    procedure EditRecord(const Values: TVirtualValues);
-    procedure InsertRecord(const Values: TVirtualValues);
-
-    { test }
-    function TestSearchDepth(FieldNo, First, Last: integer): integer;
-    procedure TestDuplicateIndexPath(IdxName: string);
-
-    property RecNo: integer read FCurrentRecNo write SetRecno;
-    property DBFFormat: TDBFFormat read FDBFFormat;
-    property RecordDeleted: boolean read GetRecordDeleted write SetRecordDeleted;
-    property FieldCount: integer read FFieldCount;
-  end;
-
   TSearchRecList = record
     List: TList;
     Valid: boolean;
   end;
 
+  TDBFFieldAccessor = class(TFieldAccessor)
+    class function AsInteger(const Field, Buffer: IntPtr): Int64; override;
+    class function AsFloat(const Field, Buffer: IntPtr): double; override;
+    class function AsAnsiString(const Field, Buffer: IntPtr): AnsiString; override;
+    class function AsWideString(const Field, Buffer: IntPtr): WideString; override;
+  end;
+
+  TVirtualDBFIndexItem = class
+    FRecNo: integer;
+    FEmpty,
+    FNull: boolean;
+    FIntValue: Int64;
+    FFloatValue: double;
+    FStringValue: WideString;
+  public
+    constructor Create(const RecNo: integer);
+  end;
+
+  TVirtualDBFIndex = class(TVirtualLocalIndex)
+  private
+   FSortStream: TMemoryStream;
+   FFieldType: Word;
+  protected
+    function GetFieldPtr(const FieldIndex: integer): IntPtr; override;
+    function GetBuffer(const Item: pointer): IntPtr; override;
+    function InternalCompare(Item1, Item2: pointer): integer; override;
+    function IsIntegerField: boolean; override;
+    function IsDateTimeField: boolean; override;
+    function IsFloatField: boolean; override;
+    function IsAnsiStringField: boolean; override;
+    function IsWideStringField: boolean; override;
+  public
+    destructor Destroy; override;
+
+    procedure Sort(const FieldIndex: integer); override;
+  end;
+
   TDBFData = class(TVirtualData)
   private
-    FFile: TDBFFile;
+    FDatabase: string;
+    FTableName: string;
+    FFile: TDBFDBase;
     FIndexedSearchInitialized: boolean;
     FIndexedSearchRecNoLists: array of TSearchRecList;
     FIndexedSearchIndex: integer;
+    FFirstValidKey: integer;
+    FValidKeysFound: boolean;
     FUseIndexedSearch: boolean;
+    FConnectMode: TDBFConnectMode;
+    FIndexOnReading: TDBFIndexKind;
+    FIgnoreDataErrors,
+    FIgnoreMetadataErrors: boolean;
+    FIdentifierCase: TDBFIdentifierCase;
+    FAllFieldsAsNullable: boolean;
 
     procedure ClearSearchLists;
+    function InternalGetNextRecord(const Filter: PVirtualConstraint): boolean;
   protected
-    function GetNextRecord(const Filter: TVirtualConstraints): boolean; override;
-    procedure InternalGetNextRecord; override;
-    function InternalEof: boolean; override;
-    function InternalCompareFieldValue(FieldNo: integer; Operation: TExpressionType; const Value: variant): boolean; override;
+    class function GetLocalIndexClass: TVirtualLocalIndexClass; override;
+    function GetFieldAccessorClass: TFieldAccessorClass; override;
+    procedure CreateSQLInfo; override;
+
+    procedure InternalNext; override;
+    function GetNextRecord(const Filter: PVirtualConstraint): boolean; override;
+    function InternalEof(const Filter: PVirtualConstraint): boolean; override;
+    function InternalCompareFieldValue(FieldNo: integer; Operation: TExpressionType; const Value: variant): boolean; overload; override;
+    function InternalCompareFieldValue(FieldIndex: integer; Operation: TExpressionType; const Value: Int64): boolean; overload; override;
+    function InternalCompareFieldValue(FieldIndex: integer; Operation: TExpressionType; const Value: double): boolean; overload; override;
+    procedure InternalDescribeFields(const SpecificTypes: TSpecificTypes); override;
+
+    function GetFieldDataTypeName(const Field: PVirtualFieldDesc): string; override;
+    function GetFieldDefinition(const Field: PVirtualFieldDesc): string; override;
   public
-    constructor Create(const Database, TableName: string);
+    constructor Create(const Database, TableName: string; const CodePage: TDBFCodePage; DBFFormat: TDBFFormat = dfAuto;
+      ConnectMode: TDBFConnectMode = cmShared; IndexOnReading: TDBFIndexKind = ikNative; IgnoreDataErrors: boolean = False;
+      IgnoreMetadataErrors: boolean = False; IdentifierCase: TDBFIdentifierCase = icOriginal; AllFieldsAsNullable: boolean = False);
     destructor Destroy; override;
 
+    function GetDBFFormat(DBFFormat: TDBFFormat): TDBFFormat;
     function Active: boolean; override;
 
-    procedure DescribeFields(const SpecificTypes: TSpecificTypes); override;
-    procedure PrepareConstraints(const Filter: TVirtualConstraints; StartIndex, Count: integer; var Cost: integer); override;
+    procedure Prepare; override;
+    procedure PrepareConstraints(const Filter: PVirtualConstraint; var Cost: integer); override;
 
-    function Open(const Filter: TVirtualConstraints): TVirtualBookmark; override;
+    function Open(const Filter: PVirtualConstraint): TVirtualBookmark; override;
     procedure Close; override;
 
     function GetBookmark: TVirtualBookmark; override;
@@ -172,7 +129,8 @@ type
 
     function GetRecordCount: integer; override;
     function GetFieldNull(FieldNo: integer): boolean; override;
-    function GetFieldValue(FieldNo: integer): variant; override;
+    function GetFieldValue(FieldNo: integer): variant; overload; override;
+    function GetFieldValue(FieldIndex: integer; var FieldNull: boolean): variant; overload; override;
     procedure FreeFieldValue(Value: variant); override;
 
     procedure EditRecord(const Values: TVirtualValues); override;
@@ -183,36 +141,90 @@ type
     procedure StartTransaction; override;
     procedure Commit; override;
     procedure Rollback; override;
+    procedure StartTransactionNoSQLite;
+    procedure CommitNoSQLite;
+    procedure RollbackNoSQLite;
+
+    function IsSimpleFieldType(const FieldIndex: Integer): boolean; override;
+    function GetLocalIndex(const Constraint: PVirtualConstraint): integer; override;
+
+    property Database: string read FDatabase;
+    property DBFFile: TDBFDBase read FFile;
   end;
+
+  TDBFVirtualConnection = class(TCRVirtualConnection)
+  protected
+    function CreateSQLInfo: TSQLInfo; override;
+  public
+    function GetFunctionManagerClass: TSQLiteFunctionManagerClass; override;
+    procedure Connect(const ConnectString: string); override;
+  end;
+
+  TDBFTable = class(TCollectionItem)
+  public
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    VirtualTable: TSQLiteVirtualTable;
+    SchemaName,
+    TableName,
+    NormalizedTableName,
+    FileName: string;
+    Created: boolean;
+  end;
+
+  TDBFTables = class(TCollection)
+  private
+    function GetTable(Index: integer): TDBFTable;
+    procedure SetTable(Index: integer; Value: TDBFTable);
+  public
+    function Find(const TableName: string): TDBFTable;
+
+    property Tables[Index: integer]: TDBFTable read GetTable write SetTable; default;
+  end;
+
+  TDBFDirectConnector = class;
 
   TDBFDatabase = class
   private
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FConnector: TDBFDirectConnector;
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TCRVirtualConnection;
     FPath: string;
-    FDataSets: TStringList;
+    FTables: TDBFTables;
   public
-    constructor Create(const Connection: TCRVirtualConnection; const Path: string);
+    constructor Create(Owner: TDBFDirectConnector; const Connection: TCRVirtualConnection);
     destructor Destroy; override;
 
-    procedure GetTableNames(List: TStrings; AllTables: boolean = False; OnlyTables: boolean = False);
-    function FindTableData(const TableName: string): TDBFData;
+    function SetProp(Prop: integer; const Value: variant): boolean;
+
+    procedure InitTables;
+    function AcquireTable(TableName: string): TDBFTable;
+    procedure InitTable(const Table: TDBFTable);
+    procedure DeleteTable(TableName: string);
 
     property Path: string read FPath;
+    property Tables: TDBFTables read FTables;
   end;
 
   TDBFDirectConnector = class(TCustomDBFDirectConnector)
   private
     FDatabase: TDBFDatabase;
+    FDatabaseName: string;
+
+    procedure InternalCreateTable(const Table: TDBFTable);
   public
-    constructor Create(Owner: TDBFConnection; const Database: string); override;
+    constructor Create(Owner: TDBFConnection; const UseUnicode: boolean); override;
     destructor Destroy; override;
 
     procedure Connect; override;
     procedure Disconnect; override;
+
+    function SetProp(Prop: integer; const Value: variant): boolean; override;
+
+    property Database: TDBFDatabase read FDatabase;
   end;
 
-  TDBFTableAction = (taNone, taCreate, taDrop, taPack, taZap, taReindex);
+  TDBFTableAction = (taNone, taCreate, taDrop, taPack, taZap, taReindex, taAlter, taCreateIndex, taDropIndex);
 
   TDBFDirectCommand = class(TCRVirtualCommand)
   private
@@ -223,13 +235,16 @@ type
     FMembers: TTableMembers;
     FPackMemo,
     FPackDbf: boolean;
+    FAlterOperation: TAlterOperation;
   protected
     procedure InternalExecute; override;
+    procedure DetectTableAction;
   public
     procedure SetConnection(Value: TCRConnection); override;
 
     procedure Prepare; override;
     procedure Unprepare; override;
+    procedure Execute; override;
     function ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string; override;
   end;
 
@@ -240,10 +255,13 @@ type
   protected
     procedure CreateCommand; override;
   public
+    procedure Reopen; override;
     procedure SetConnection(Value: TCRConnection); override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; out Value: variant): boolean; override;
+
+    property DBFConnection: TDBFConnection read FDBFConnection;
   end;
 
   TDBFMetaData = class(TCRMetaData)
@@ -258,6 +276,7 @@ type
     function GetProcedureParameters(Restrictions: TStrings): TData; override;
     function GetIndexes(Restrictions: TStrings): TData; override;
     function GetIndexColumns(Restrictions: TStrings): TData; override;
+    function GetConstraints(Restrictions: TStrings): TData; override;
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -270,10 +289,14 @@ type
     procedure Rollback; override;
   end;
 
-{$IFDEF LOG_PACKETS}
-var
-  InsertRecordTickCount, InsertRecordStartTick: Cardinal;
-{$ENDIF}
+  TDBFDirectLoader = class (TCRSimpleLoader)
+  private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FConnection: TDBFConnection;
+  protected
+    procedure SetConnection(Value: TCRConnection); override;
+    procedure CreateCommand; override;
+  end;
 
 {$ENDIF}
 
@@ -283,1924 +306,282 @@ implementation
 
 uses Math;
 
-{ TMemoFile }
+const
+  FuzzFactor = 1000;
+  DoubleResolution   = 1E-15 * FuzzFactor;
 
-constructor TMemoFile.Create(FileName: string; DBFFormat: TDBFFormat; New: boolean = False);
+{ TDBFFieldAccessor }
+
+class function TDBFFieldAccessor.AsInteger(const Field, Buffer: IntPtr): Int64;
+begin
+  Result := TVirtualDBFIndexItem(Buffer).FIntValue;
+end;
+
+class function TDBFFieldAccessor.AsFloat(const Field, Buffer: IntPtr): double;
+begin
+  Result := TVirtualDBFIndexItem(Buffer).FFloatValue;
+end;
+
+class function TDBFFieldAccessor.AsAnsiString(const Field, Buffer: IntPtr): AnsiString;
+begin
+  Result := AnsiString(TVirtualDBFIndexItem(Buffer).FStringValue);
+end;
+
+class function TDBFFieldAccessor.AsWideString(const Field, Buffer: IntPtr): WideString;
+begin
+  Result := TVirtualDBFIndexItem(Buffer).FStringValue;
+end;
+
+{ TVirtualDBFIndexItem }
+
+constructor TVirtualDBFIndexItem.Create(const RecNo: integer);
 begin
   inherited Create;
 
-  FDBFFormat := DBFFormat;
-
-  case FDBFFormat of
-    dfFoxPro2, dfVisualFoxPro:
-      FFileName := Copy(FileName, 1, Length(FileName) - 3) + 'FPT';
-  else
-    FFileName := Copy(FileName, 1, Length(FileName) - 3) + 'DBT';
-  end;
-
-  if not New then
-    FFileStream := TFileStream.Create(FFileName, fmOpenReadWrite)
-  else
-    CreateMemo;
+  FRecNo := RecNo;
+  FEmpty := True;
 end;
 
-destructor TMemoFile.Destroy;
+{ TVirtualDBFIndex }
+
+destructor TVirtualDBFIndex.Destroy;
+var
+  i: integer;
 begin
-  Close;
+  for i := 0 to FItems.Count - 1 do
+    TVirtualDBFIndexItem(FItems[i]){$IFNDEF NEXTGEN}.Free{$ELSE}.DisposeOf{$ENDIF};
 
   inherited;
 end;
 
-procedure TMemoFile.Open;
+procedure TVirtualDBFIndex.Sort(const FieldIndex: integer);
 var
-  readed: integer;
+  SavedStream: TStream;
+  Cnt: integer;
 begin
-  FFileStream.Seek(LongInt(0), soFromBeginning);
-  case FDBFFormat of
-    dfFoxPro2, dfVisualFoxPro: begin
-      SetLength(FHeader, SizeOf(TFPTHeader));
-      readed := FFileStream.Read(FHeader[0], SizeOf(TFPTHeader));
-      if readed <> SizeOf(TFPTHeader) then
-        raise Exception.Create('TMemoFile.Open exception');
-      FBlockSize := FastSwap(PFPTHeader(@FHeader[0]).BlockSize);
-      SetLength(FBuffer, FBlockSize);
-      FNextBlock := FastSwap(PFPTHeader(@FHeader[0]).NextBlock);
-    end;
-    dfdBaseIV, dfdBaseVII: begin
-      // size of empty file is BlockSize
-      SetLength(FHeader, SizeOf(TDBT4Header));
-      readed := FFileStream.Read(FHeader[0], SizeOf(TDBT4Header));
-      if readed <> SizeOf(TDBT4Header) then
-        raise Exception.Create('TMemoFile.Open exception');
-      FBlockSize := PDBT4Header(@FHeader[0]).BlockSize;
-      SetLength(FBuffer, FBlockSize);
-      FNextBlock := PDBT4Header(@FHeader[0]).NextBlock;
-    end;
-  else
-    // size of empty file is 4
-    SetLength(FHeader, SizeOf(TDBT3Header));
-    readed := FFileStream.Read(FHeader[0], SizeOf(TDBT3Header));
-    if readed <> SizeOf(TDBT3Header) then
-      raise Exception.Create('TMemoFile.Open exception');
-    FBlockSize := 512;
-    SetLength(FBuffer, FBlockSize);
-    FNextBlock := PDBT3Header(@FHeader[0]).NextBlock;
-  end;
-end;
+  SavedStream := TDBFData(FData).FFile.GetStream;
+  FSortStream := TMemoryStream.Create;
 
-procedure TMemoFile.CreateMemo;
-var
-  pDBT4Hdr: PDBT4Header;
-  pDBT3Hdr: PDBT3Header;
-  s: string;
-  aStr: AnsiString;
-  len, written: integer;
-begin
-  FFileStream := TFileStream.Create(FFileName, fmCreate);
-
-  case FDBFFormat of
-    dfFoxPro2, dfVisualFoxPro: begin
-      // todo ?
-    end;
-    dfdBaseIV, dfdBaseVII: begin
-      FBlockSize := $400;
-      SetLength(FHeader, SizeOf(TDBT4Header));
-      SetLength(FBuffer, FBlockSize);
-      pDBT4Hdr := @FBuffer[0];
-      FNextBlock := 1;
-      pDBT4Hdr.NextBlock := FNextBlock;
-
-      s := ExtractFileName(FFileName);
-      s := Copy(s, 1, Length(s) - 4);
-      aStr := AnsiString(s);
-      len := Length(aStr);
-      if len > 8 then
-        len := 8;
-      Move(PAnsiChar(aStr)^, pDBT4Hdr.TableName[0], len);
-
-      pDBT4Hdr.Ver := $01020000;
-      pDBT4Hdr.BlockSize := FBlockSize;
-
-      Move(FBuffer[0], FHeader[0], SizeOf(TDBT4Header));
-
-      written := FFileStream.Write(FBuffer[0], Length(FBuffer));
-      if written <> Length(FBuffer) then
-        raise Exception.CreateFmt('Write error, written %d instead of %d', [written, Length(FBuffer)]);
-    end;
-  else
-    FBlockSize := 512;
-    SetLength(FHeader, SizeOf(TDBT3Header));
-    SetLength(FBuffer, FBlockSize);
-    pDBT3Hdr := @FBuffer[0];
-    FNextBlock := 1;
-    pDBT3Hdr.NextBlock := FNextBlock;
-
-    Move(FBuffer[0], FHeader[0], SizeOf(TDBT3Header));
-
-    written := FFileStream.Read(FHeader[0], Length(FBuffer));
-    if written <> Length(FBuffer) then
-      raise Exception.CreateFmt('Write error, written %d instead of %d', [written, Length(FBuffer)]);
-  end;
-end;
-
-procedure TMemoFile.Close;
-begin
-  FreeAndNil(FFileStream);
-end;
-
-procedure TMemoFile.Read(Blob: TBlob; StartIndex: integer);
-var
-  i, readed: integer;
-  count, bytesLeft: Cardinal;
-  PrevBlockTerminatedAtEnd, done: boolean;
-begin
-  PrevBlockTerminatedAtEnd := False;
-  done := False;
-  FFileStream.Seek(LongInt(StartIndex * FBlockSize), soFromBeginning);
-  Blob.RollbackEnabled := False;
   try
-    case FDBFFormat of
-      dfFoxPro2, dfVisualFoxPro: begin
-        readed := FFileStream.Read(FBuffer[0], SizeOf(TFPTBlockHeader));
-        if readed <> SizeOf(TFPTBlockHeader) then
-          raise Exception.CreateFmt('DBT read error, %d bytes instead of %d', [readed, SizeOf(TFPTBlockHeader)]);
+    FSortStream.SetSize(SavedStream.Size);
+    SavedStream.Seek(LongInt(0), {$IFNDEF NEXTGEN}soFromBeginning{$ELSE}soBeginning{$ENDIF});
+    FSortStream.CopyFrom(SavedStream, FSortStream.Size);
 
-        bytesLeft := FastSwap(PFPTBlockHeader(@FBuffer[0]).Size);
+    TDBFData(FData).FFile.SetStream(FSortStream);
+    FFieldPtr := GetFieldPtr(FieldIndex);
+    FFieldType := TDBFData(FData).FFile.GetFieldDbfType(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF}));
 
-        while bytesLeft > 0 do begin
-          count := bytesLeft;
-          if count > FBlockSize then
-            count := FBlockSize;
-          readed := FFileStream.Read(FBuffer[0], count);
-          Blob.Write(Blob.Size, readed, @FBuffer[0]);
-
-          Dec(bytesLeft, readed);
-        end;
-      end;
-      dfdBaseIV, dfdBaseVII: begin
-        readed := FFileStream.Read(FBuffer[0], SizeOf(TDBT4BlockHeader));
-        if readed <> SizeOf(TDBT4BlockHeader) then
-          raise Exception.CreateFmt('DBT read error, %d bytes instead of %d', [readed, SizeOf(TDBT4BlockHeader)]);
-
-        Assert(PDBT4BlockHeader(@FBuffer[0]).Sign = DBT4_BLOCK_SIGN, Format('Wrong DBT BlockHeader Sign %.8X', [PDBT4BlockHeader(@FBuffer[0]).Sign]));
-        bytesLeft := PDBT4BlockHeader(@FBuffer[0]).Size;
-        Assert(bytesLeft >= SizeOf(TDBT4BlockHeader), Format('Wrong DBT BlockHeader Size %.8X', [bytesLeft]));
-
-        Dec(bytesLeft, SizeOf(TDBT4BlockHeader));
-        while bytesLeft > 0 do begin
-          count := bytesLeft;
-          if count > FBlockSize then
-            count := FBlockSize;
-          readed := FFileStream.Read(FBuffer[0], count);
-          Blob.Write(Blob.Size, readed, @FBuffer[0]);
-
-          Dec(bytesLeft, readed);
-        end;
-      end;
-    else
-      while not done do begin
-        readed := FFileStream.Read(FBuffer[0], FBlockSize);
-        if readed <> FBlockSize then
-          raise Exception.CreateFmt('DBT read error, %d bytes instead of %d', [readed, FBlockSize]);
-
-        // double 1A 1A is block terminator, it is possible that can be split between blocks (checked)
-        if PrevBlockTerminatedAtEnd and (FBuffer[0] = DBF_RECORD_EOF) then
-          Break;
-
-        count := 0;
-        for i := 0 to FBlockSize - 1 do
-          if FBuffer[i] = DBF_RECORD_EOF then begin
-            if i = FBlockSize - 1 then
-              PrevBlockTerminatedAtEnd := True
-            else
-            if FBuffer[i + 1] = DBF_RECORD_EOF then begin
-              done := True;
-              Break;
-            end;
-          end
-          else
-            Inc(count);
-
-        Blob.Write(Blob.Size, count, @FBuffer[0]);
-      end;
-    end;
+    inherited;
   finally
-    Blob.RollbackEnabled := True;
+    TDBFData(FData).FFile.SetStream(SavedStream);
+    FSortStream.Free;
   end;
+
+  Cnt := FItems.Count;
+  while (FStartIndex < Cnt) and (TVirtualDBFIndexItem(FItems[FStartIndex]).FNull) do
+    Inc(FStartIndex);
 end;
 
-function GetVirtualTypeSize(const Value: variant; ValueType: TVirtualType): Cardinal;
-var
-  v_type: Word;
-  Blob: TBlob;
+function TVirtualDBFIndex.GetFieldPtr(const FieldIndex: integer): IntPtr;
 begin
-  case ValueType of
-    vrString:
-      Result := Length(string(Value));
-    vrBlob: begin
-      v_type := TVarData(Value).VType;
-      if (v_type and varByRef) <> 0 then begin
-        Blob := TVarData(Value).VPointer;
-        Result := Blob.Size;
-      end
-      else if v_type = varArray + varByte then
-        Result := TVarData(Value).VArray.Bounds[0].ElementCount
-      else
-        raise Exception.CreateFmt('Unknown v_type %d', [v_type]);
-    end;
-  else
-    raise Exception.CreateFmt('Unknown ValueType %d', [integer(ValueType)]);
-  end;
+  Result := IntPtr({$IFNDEF FPC}FieldIndex{$ELSE}(@FieldIndex)^{$ENDIF});
 end;
 
-function GetVirtualTypeAsBytes(const Value: variant; ValueType: TVirtualType): TBytes;
-var
-  aStr: AnsiString;
-  v_type: Word;
-  Blob: TBlob;
+function TVirtualDBFIndex.GetBuffer(const Item: pointer): IntPtr;
 begin
-  case ValueType of
-    vrString: begin
-      aStr := AnsiString(Value);
-      SetLength(Result, LengthA(aStr));
-      if LengthA(aStr) > 0 then
-        Move(PAnsiChar(aStr)^, Result[0], LengthA(aStr));
-    end;
-    vrBlob: begin
-      v_type := TVarData(Value).VType;
-      if (v_type and varByRef) <> 0 then begin
-        Blob := TVarData(Value).VPointer;
-        Result := Blob.AsBytes;
-      end
-      else if v_type = varArray + varByte then begin
-        SetLength(Result, TVarData(Value).VArray.Bounds[0].ElementCount);
-        if TVarData(Value).VArray.Bounds[0].ElementCount > 0 then
-          Move(TVarData(Value).VArray.Data^, Result[0], TVarData(Value).VArray.Bounds[0].ElementCount);
-      end
-      else
-        raise Exception.CreateFmt('Unknown v_type %d', [v_type]);
-    end;
-  else
-    raise Exception.CreateFmt('Unknown ValueType %d', [integer(ValueType)]);
-  end;
+  Result := Item;
 end;
 
-function TMemoFile.Write(const Value: variant; ValueType: TVirtualType): integer;
+function TVirtualDBFIndex.InternalCompare(Item1, Item2: pointer): integer;
 var
-  len, left, blocks: integer;
-  bh4: TDBT4BlockHeader;
-  bhfp: TFPTBlockHeader;
+  IndexItem1, IndexItem2: TVirtualDBFIndexItem;
+  ValuePtr1, ValuePtr2: IntPtr;
+  Epsilon: double;
 
-  procedure WriteData;
-
-    procedure WriteBlob(Blob: TBlob);
-    var
-      BlobData: TCRBlobData;
-      buf: TBytes;
-      bufPos, bufLen: Cardinal;
-    begin
-      SetLength(buf, 65536); // todo ? static array instead
-      bufPos := 0;
-      BlobData := Blob.GetData;
-      while bufPos < Blob.Size do begin
-        bufLen := BlobData.Read(bufPos, System.Length(buf), @buf[0]);
-        FFileStream.Write(buf[0], bufLen);
-        Inc(bufPos, bufLen);
-      end;
-    end;
-
-  var
-    Blob: TBlob;
-    v_type: Word;
-    aStr: AnsiString;
+  function InternalGetIndexValue(const IndexItem: TVirtualDBFIndexItem; out ValuePtr: IntPtr): boolean;
   begin
-    case ValueType of
-      vrString: begin
-        aStr := AnsiString(Value);
-        if Length(aStr) > 0 then
-          FFileStream.Write(PAnsiChar(aStr)^, Length(aStr));
-      end;
-      vrBlob: begin
-        v_type := TVarData(Value).VType;
-        if (v_type and varByRef) <> 0 then begin
-          Blob := TVarData(Value).VPointer;
-          WriteBlob(Blob);
-        end
-        else if v_type = varArray + varByte then
-          FFileStream.Write(TVarData(Value).VArray.Data^, TVarData(Value).VArray.Bounds[0].ElementCount)
+    Result := False;
+
+    if IndexItem.FEmpty then begin
+      IndexItem.FEmpty := False;
+      TDBFData(FData).GotoBookmark(IndexItem.FRecNo);
+      TDBFData(FData).FFile.ReadRecord;
+      Result := TDBFData(FData).FFile.GetFieldNull(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF}));
+
+      if not Result then begin
+        IndexItem.FNull := False;
+
+        case FFieldType of
+          dbfNumeric,
+          dbfFloat,
+          dbfDouble: begin
+            IndexItem.FFloatValue := TDBFData(FData).FFile.GetFieldAsFloat(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF}), True);
+            ValuePtr := @IndexItem.FFloatValue;
+          end;
+          dbfInteger: begin
+            IndexItem.FIntValue := TDBFData(FData).FFile.GetFieldValue(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF}));
+            ValuePtr := @IndexItem.FIntValue;
+          end;
+          dbfChar,
+          dbfVarChar: begin
+            IndexItem.FStringValue := WideString(TDBFData(FData).FFile.GetFieldAsString(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF})));
+            ValuePtr := @IndexItem.FStringValue;
+          end;
+          dbfDate: begin
+            IndexItem.FStringValue := WideString(TDBFData(FData).FFile.GetFieldAsString(integer({$IFNDEF FPC}FFieldPtr{$ELSE}(@FFieldPtr)^{$ENDIF})));
+            IndexItem.FFloatValue := EncodeDate(StrToInt(Copy(string(IndexItem.FStringValue), 1, 4)), StrToInt(Copy(string(IndexItem.FStringValue), 5, 2)), StrToInt(Copy(string(IndexItem.FStringValue), 7, 2)));
+            ValuePtr := @IndexItem.FFloatValue;
+          end;
         else
-          raise Exception.CreateFmt('Unknown v_type %d', [v_type]);
-      end;
-    else
-      raise Exception.CreateFmt('Unknown ValueType %d', [integer(ValueType)]);
-    end;
-  end;
-
-  procedure FillBlockFooter;
-  var
-    buf: TBytes;
-  begin
-    blocks := len div FBlockSize;
-    if (len mod FBlockSize) > 0 then
-      Inc(blocks);
-    left := blocks * FBlockSize - len;
-    if left > 0 then begin
-      SetLength(buf, left);
-      FFileStream.Write(buf[0], Length(buf));
-    end;
-  end;
-
-begin
-  // result is MemoIdx
-
-  case FDBFFormat of
-    dfFoxPro2, dfVisualFoxPro: begin
-      Result := FastSwap(PFPTHeader(@FHeader[0]).NextBlock);
-      FFileStream.Seek(LongInt(Result * FBlockSize), soFromBeginning);
-      len := GetVirtualTypeSize(Value, ValueType);
-      bhfp.Sign := FastSwap(integer(1)); // text (memo field type)
-      bhfp.Size := FastSwap(len);
-      FFileStream.Write(bhfp, SizeOf(TFPTBlockHeader));
-      WriteData;
-
-      Inc(len, SizeOf(TFPTBlockHeader));
-      FillBlockFooter;
-
-      // adjust NextBlock and store header
-      PFPTHeader(@FHeader[0]).NextBlock := FastSwap(Result + blocks);
-      Assert(FFileStream.Position = FastSwap(PFPTHeader(@FHeader[0]).NextBlock) * FBlockSize);
-      FFileStream.Seek(LongInt(0), soFromBeginning);
-      FFileStream.Write(FHeader[0], Length(FHeader));
-    end;
-    dfdBaseIV, dfdBaseVII: begin
-      Result := PDBT4Header(@FHeader[0]).NextBlock;
-      FFileStream.Seek(LongInt(Result * FBlockSize), soFromBeginning);
-      len := GetVirtualTypeSize(Value, ValueType);
-      bh4.Sign := DBT4_BLOCK_SIGN;
-      bh4.Size := len + SizeOf(TDBT4BlockHeader);
-      FFileStream.Write(bh4, SizeOf(TDBT4BlockHeader));
-      WriteData;
-
-      Inc(len, SizeOf(TDBT4BlockHeader));
-      FillBlockFooter;
-
-      // adjust NextBlock and store header
-      PDBT4Header(@FHeader[0]).NextBlock := Result + blocks;
-      Assert(FFileStream.Position = PDBT4Header(@FHeader[0]).NextBlock * FBlockSize);
-      FFileStream.Seek(LongInt(0), soFromBeginning);
-      FFileStream.Write(FHeader[0], Length(FHeader));
-    end;
-  else
-    Result := PDBT3Header(@FHeader[0]).NextBlock;
-    FFileStream.Seek(LongInt(Result * FBlockSize), soFromBeginning);
-    len := GetVirtualTypeSize(Value, ValueType);
-    WriteData;
-    FFileStream.Write(DBF_RECORD_EOF, 1);
-    FFileStream.Write(DBF_RECORD_EOF, 1);
-
-    Inc(len, 2);
-    FillBlockFooter;
-
-    // adjust NextBlock and store header
-    PDBT3Header(@FHeader[0]).NextBlock := Result + blocks;
-    Assert(FFileStream.Position = PDBT3Header(@FHeader[0]).NextBlock * FBlockSize);
-    FFileStream.Seek(LongInt(0), soFromBeginning);
-    FFileStream.Write(FHeader[0], Length(FHeader));
-  end;
-end;
-
-{ TDBFFile }
-
-constructor TDBFFile.Create(const Database, TableName: string);
-begin
-  inherited Create;
-
-{$IFDEF USE_TFORMATSETTINGS}
-  FDateTimeFormatSettings.DateSeparator := '-';
-  FDateTimeFormatSettings.LongDateFormat := 'yyyy-mm-dd';
-  FDateTimeFormatSettings.ShortDateFormat := FDateTimeFormatSettings.LongDateFormat;
-  FDateTimeFormatSettings.TimeSeparator := ':';
-  FDateTimeFormatSettings.LongTimeFormat := 'hh:mm:ss';
-  FDateTimeFormatSettings.ShortTimeFormat := FDateTimeFormatSettings.LongTimeFormat;
-{$ENDIF}  
-
-  FCurrentRecNo := -1;
-  FTableName := TableName;
-  FDatabase := Database;
-  FIndexFileType := itNDX;
-end;
-
-destructor TDBFFile.Destroy;
-begin
-  Close;
-
-  inherited;
-end;
-
-procedure TDBFFile.SetRecno(Value: integer);
-begin
-  if FCurrentRecNo <> Value then
-    FCurrentRecNo := Value;
-end;
-
-procedure TDBFFile.SeekRecord;
-begin
-  if (FCurrentRecNo <> -1) and (FFileStream.Seek(LongInt(FHeader.DB3.dataOffset + FCurrentRecNo * FHeader.DB3.recLen), soBeginning) <= 0) then
-    raise Exception.Create('DBFData seek error');
-end;
-
-function TDBFFile.ReadRecord: boolean;
-var
-  readed: integer;
-begin
-  Result := True;
-  SeekRecord;
-  readed := FFileStream.Read(FCurrentRecordBuffer[0], FHeader.DB3.recLen);
-  if readed < FHeader.DB3.recLen then
-    if AnsiChar(FCurrentRecordBuffer[0]) = DBF_RECORD_EOF then begin
-      Result := False;
-      SetRecordCount(FCurrentRecNo);
-      WriteHeader;
+          IndexItem.FNull := True;
+          Result := True;
+        end;
+      end
+      else
+        IndexItem.FNull := True;
     end
     else
-      raise Exception.CreateFmt('Read %d bytes instead of %d', [readed, FHeader.DB3.recLen]);
-end;
-
-procedure TDBFFile.WriteRecord;
-var
-  written: integer;
-begin
-  SeekRecord;
-  written := FFileStream.Write(FCurrentRecordBuffer[0], FHeader.DB3.recLen);
-  if written <> FHeader.DB3.recLen then
-    raise Exception.CreateFmt('Written %d bytes instead of %d', [written, FHeader.DB3.recLen]);
-end;
-
-procedure TDBFFile.WriteField(FieldNo: integer);
-var
-  written: integer;
-begin
-  if FFileStream.Seek(LongInt(FHeaderSize + FieldNo * FFieldSize), soBeginning) <= 0 then
-    raise Exception.Create('DBFData seek error');
-
-  written := FFileStream.Write(FFields[FieldNo * FFieldSize], FFieldSize);
-  if written <> FFieldSize then
-    raise Exception.CreateFmt('Written %d bytes instead of %d', [written, FFieldSize]);
-end;
-
-procedure TDBFFile.WriteHeader;
-var
-  written: integer;
-begin
-  if FFileStream.Seek(LongInt(0), soBeginning) < 0 then
-    raise Exception.Create('DBFData seek error');
-
-  // todo date modified ?
-  written := FFileStream.Write(FHeader, FHeaderSize);
-  if written <> FHeaderSize then
-    raise Exception.CreateFmt('Written %d bytes instead of %d', [written, FHeaderSize]);
-end;
-
-function TDBFFile.VirtualContainsValue(const Value: TVirtualValue): boolean;
-begin
-  Result := not (VarIsNull(Value.Value) or VarIsEmpty(Value.Value) or (Value.ValueType = vrNull));
-end;
-
-function TDBFFile.GetIndexKeyData(const Value: TVirtualValue; FieldNo, IdxNo: integer): TBytes;
-var
-  fType: AnsiChar;
-  i: integer;
-  str: string;
-  aStr: AnsiString;
-  bcd: TBcd;
-  n: TDBaseNumeric;
-  dt: TDateTime;
-  d: Double;
-  i64: Int64;
-begin
-  Result := nil;
-  fType := FIndexFile.GetIndexKeyType(IdxNo);
-  case fType of
-    // todo FoxPro CDX types
-    DBF_TYPE_AUTOINC, DBF_TYPE_INTEGER: begin
-      SetLength(Result, SizeOf(integer));
-      if VirtualContainsValue(Value) then begin
-        i := IntegerToDBase7Data(Value.Value);
-        PInteger(@Result[0])^ := i;
-      end;
-    end;
-    DBF_TYPE_CHAR: begin
-      SetLength(Result, FLengths[FieldNo] + 1);
-      FillChar(Result[0], FLengths[FieldNo], $20);
-      if VirtualContainsValue(Value) then begin
-        aStr := AnsiString(Value.Value);
-        if LengthA(aStr) > 0 then
-          Move(PAnsiChar(aStr)^, Result[0], LengthA(aStr));
-      end;
-    end;
-    DBF_TYPE_NUMERIC: begin
-      if FDBFFormat in [dfFoxPro2, dfVisualFoxPro] then begin
-        // double with higher bit 1 (xor 1?), swapped?
-        SetLength(Result, SizeOf(double));
-        if VirtualContainsValue(Value) then begin
-          d := DoubleToDBase7Data(Value.Value);
-          PDouble(@Result[0])^ := d;
-        end;
-      end
-      else begin
-        SetLength(Result, SizeOf(TDBaseNumeric));
-        if VirtualContainsValue(Value) then begin
-          case Value.ValueType of
-            vrNull:
-              bcd := NullBcd;
-            vrInteger:
-              bcd := Int64ToBcd(Value.Value); // IntegerToBcd(Value.Value); - Range check error
-            vrFloat:
-              bcd := DoubleToBcd(Value.Value);
-            vrString:
-              bcd := StrToBcd(Value.Value);
-          else
-            raise Exception.CreateFmt('Wrong ValueType %d', [integer(Value.ValueType)]);
-          end;
-        end
+    if not IndexItem.FNull then
+        case FFieldType of
+          dbfNumeric,
+          dbfFloat,
+          dbfDouble,
+          dbfDate:
+            ValuePtr := @IndexItem.FFloatValue;
+          dbfInteger:
+            ValuePtr := @IndexItem.FIntValue;
+          dbfChar,
+          dbfVarChar:
+            ValuePtr := @IndexItem.FStringValue
         else
-          bcd := NullBcd;
-        n := TDBFIndexFile.BcdToDBaseNumeric(@bcd);
-        Move(n, Result[0], SizeOf(TDBaseNumeric));
-      end;
-    end;
-    DBF_TYPE_DATE: begin // string YYYY-MM-DD to string YYYYMMDD like 20021201
-      SetLength(Result, SizeOf(double));
-      if VirtualContainsValue(Value) then begin
-        str := StringReplace(string(Value.Value), '-', '', [rfReplaceAll]);
-        dt := EncodeDateTime(StrToInt(Copy(str, 1, 4)), StrToInt(Copy(str, 5, 2)), StrToInt(Copy(str, 7, 2)), 12, 0, 0, 0); // 12:00:00 of day must have!
-        d := DateTimeToJulianDate(dt);
-        Move(d, Result[0], SizeOf(double));
-      end;
-    end;
-    DBF_TYPE_TIMESTAMP: begin
-      SetLength(Result, SizeOf(Int64));
-      if VirtualContainsValue(Value) then begin
-        dt := TDateTime(Value.Value); // EncodeDateTime(2016, 5, 24, 17, 34, 46, 0); // todo!
-        i64 := DateTimeToDBaseTimeStamp(dt);
-        Move(i64, Result[0], SizeOf(Int64));
-      end;
-    end;
-    DBF_TYPE_OLEBLOB: begin // Double field
-      Assert(FDBFFormat = dfdBaseVII);
-      SetLength(Result, SizeOf(double));
-      if VirtualContainsValue(Value) then begin
-        d := DoubleToDBase7Data(Value.Value);
-        Move(d, Result[0], SizeOf(double));
-      end;
-    end;
-    DBF_TYPE_CURRENCY, DBF_TYPE_FLOAT: begin
-      Assert(FDBFFormat in [dfFoxPro2, dfVisualFoxPro]);
-      SetLength(Result, SizeOf(double));
-      if VirtualContainsValue(Value) then begin
-        d := DoubleToDBase7Data(Value.Value);
-        PDouble(@Result[0])^ := d;
-      end;
-    end;
-  else
-    raise Exception.CreateFmt('Unknown fType %d', [fType]);
-  end;
-end;
-
-procedure TDBFFile.EditRecord(const Values: TVirtualValues);
-var
-  i, idxNo: integer;
-  oldValue: TVirtualValue;
-  fieldName: string;
-  keyBuffer: TBytes;
-begin
-{$IFNDEF VER9P}
-  keyBuffer := nil; // anti-warning
-{$ENDIF}
-  ReadRecord;
-  for i := 0 to Length(Values) - 1 do begin
-    oldValue.Value := GetFieldValue(i);
-    case TVarData(oldValue.Value).VType of
-      varEmpty, varNull:
-        oldValue.ValueType := vrNull;
-      varSmallint, varInteger, varShortInt,
-      varByte, varWord, varLongWord,
-      varInt64{$IFDEF VER12P}, varUInt64{$ENDIF}:
-        oldValue.ValueType := vrInteger;
-      varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}:
-        oldValue.ValueType := vrFloat;
-      varDate, // as string ?
-      varOleStr, varString{$IFDEF VER12P}{$IFDEF VER16P}, varUStrArg{$ENDIF}, varUString{$ENDIF}:
-        oldValue.ValueType := vrString;
+          Result := True;
+        end
     else
-      oldValue.ValueType := vrNull; // ???
-    end;
-
-    SetFieldValue(i, Values[i].Value, Values[i].ValueType, False);
-    // if indexed add to index
-    case FIndexFileType of
-      itMDX, itCDX: begin
-        fieldName := GetFieldName(i);
-
-        idxNo := FIndexFile.GetIndexNo(AnsiString(fieldName));
-        // todo can be several by expression
-        if idxNo >= 0 then begin
-          keyBuffer := GetIndexKeyData(oldValue, i, idxNo);
-          FIndexFile.Delete(idxNo, FCurrentRecNo, @keyBuffer[0]);
-          keyBuffer := GetIndexKeyData(Values[i], i, idxNo);
-          FIndexFile.Add(idxNo, FCurrentRecNo, @keyBuffer[0]);
-        end;
-      end;
-    end;
+      Result := True;
   end;
-  WriteRecord;
-end;
 
-procedure TDBFFile.InsertRecord(const Values: TVirtualValues);
-var
-  i, idxNo: integer;
-  fieldName: string;
-  keyBuffer: TBytes;
 begin
-{$IFDEF LOG_PACKETS}
-  InsertRecordStartTick := GetTickCount;
-{$ENDIF}
-  //TestSearchDepth(1, 0, 16600);
+  ValuePtr1 := nil;
+  ValuePtr2 := nil;
 
-{$IFNDEF VER9P}
-  SetLength(keyBuffer, 0); // anti-warning
-{$ENDIF}
-  RecNo := GetRecordCount;
-  FCurrentRecordBuffer[0] := DBF_RECORD_BEGIN; // SetRecordDeleted(False);
-  for i := 0 to Length(Values) - 1 do begin
-    SetFieldValue(i, Values[i].Value, Values[i].ValueType, True);
-    // if indexed add to index
-    case FIndexFileType of
-      itMDX, itCDX: begin
-        fieldName := GetFieldName(i);
+  IndexItem1 := TVirtualDBFIndexItem({$IFNDEF FPC}Item1{$ELSE}(@Item1)^{$ENDIF});
+  IndexItem2 := TVirtualDBFIndexItem({$IFNDEF FPC}Item2{$ELSE}(@Item2)^{$ENDIF});
 
-        idxNo := FIndexFile.GetIndexNo(AnsiString(fieldName));
-        // todo can be several by expression
-        if idxNo >= 0 then begin
-          keyBuffer := GetIndexKeyData(Values[i], i, idxNo);
-          FIndexFile.Add(idxNo, FCurrentRecNo, @keyBuffer[0]);
-        end;
-      end;
-    end;
-  end;
+  FNull1 := InternalGetIndexValue(IndexItem1, ValuePtr1);
+  FNull2 := InternalGetIndexValue(IndexItem2, ValuePtr2);
 
-  WriteRecord;
-  FFileStream.Write(DBF_RECORD_EOF, 1);
-  Inc(FHeader.DB3.numRecs);
-  WriteHeader;
-
-  //TestDuplicateIndexPath('C');
-{$IFDEF LOG_PACKETS}
-  InsertRecordTickCount := InsertRecordTickCount + GetTickCount - InsertRecordStartTick;
-{$ENDIF}
-end;
-
-function TDBFFile.Active: boolean;
-begin
-  Result := FFileStream <> nil;
-end;
-
-function TDBFFile.Open: boolean;
-var
-  i, j, readed, offs: integer;
-  fieldPtr: PDBFField;
-  fType: AnsiChar;
-  IndexNamesList: TStringList;
-  constr: TDBFDBase7FieldProperties;
-begin
-  FFileName := IncludeTrailingPathDelimiter(FDatabase) + FTableName;
-  Assert(FFileStream = nil);
-  FFileStream := TFileStream.Create(FFileName, fmOpenReadWrite);
-  Result := FFileStream <> nil;
-
-  readed := FFileStream.Read(FHeader, SizeOf(TDBFHeader));
-  if readed < SizeOf(TDBFHeader) then
-    raise Exception.CreateFmt('Error: FileStream.Size %d, readed %d', [FFileStream.Size, readed]);
-
-{$IFDEF LOG_PACKETS}
-  AddToLog(Format('%s Ver %X (%d, 4-6: %X, 3: %d, 7: %d), YYMMDD %s, NumRec %d, DataOffset %.4X, NumBytesRec %X, Flags: %.2X, LandDrv %d', [
-    FTableName,
-    FHeader.DB3.version, FHeader.DB3.version and 3, (FHeader.DB3.version and $70) shr 4, (FHeader.DB3.version and 8) shr 3, (FHeader.DB3.version and $80) shr 7,
-    DateTimeToStr(EncodeDate(FHeader.DB3.year + 1900, FHeader.DB3.month, FHeader.DB3.day)),
-    FHeader.DB3.numRecs,
-    FHeader.DB3.dataOffset,
-    FHeader.DB3.recLen,
-    FHeader.DB3.flags,
-    FHeader.DB3.langDrv
-    ]));
-{$ENDIF}
-
-  if (FHeader.DB3.version and $7F) = $75 then
-    FDBFFormat := dfFoxPro2
-  else if (FHeader.DB3.version and $F0) = $30 then
-    FDBFFormat := dfVisualFoxPro
-  else if (FHeader.DB3.version and $07) = 4 then
-    FDBFFormat := dfdBaseVII
-  else if (FHeader.DB3.version and DBF_DBASE4_DBT) <> 0 then
-    FDBFFormat := dfdBaseIV
-  else
-    FDBFFormat := dfdBaseIII;
-
-  if FDBFFormat = dfdBaseVII then begin
-    FHeaderSize := SizeOf(TDBFDBase7Header);
-    FFieldSize := $30; // SizeOf(TDBFDBase7Field);
-    if FFileStream.Seek(LongInt(0), soBeginning) < 0 then
-      raise Exception.Create('DBFData seek error');
-    readed := FFileStream.Read(FHeader, FHeaderSize);
-    if readed < FHeaderSize then
-      raise Exception.CreateFmt('Error: FileStream.Size %d, readed %d', [FFileStream.Size, readed]);
-  end
-  else begin
-    FHeaderSize := SizeOf(TDBFHeader);
-    FFieldSize := $20; // SizeOf(TDBFField);
-  end;
-  FHasSqlTableFiles := (FHeader.DB3.version and DBF_HAS_SQLTABLE) <> 0;
-  FHasDbtMemoFiles := ((FHeader.DB3.version and DBF_HAS_DBT) <> 0) or ((FDBFFormat = dfVisualFoxPro) and ((FHeader.DB3.flags and DBF_FLAG_HAS_MEMO) <> 0));
-  Assert(FHeader.DB3.recLen > 0);
-  SetLength(FCurrentRecordBuffer, FHeader.DB3.recLen);
-
-  // if not FIsDBase7 then FFileStream.Seek(FHeaderSize, soFromBeginning);
-  FFieldCount := 0;
-  FFields := nil;
-  FPropDataOffs := 0;
-  while (FFileStream.Position + FFieldSize) <= FHeader.DB3.dataOffset do begin
-    SetLength(FFields, Length(FFields) + FFieldSize);
-    fieldPtr := @FFields[FFieldCount * FFieldSize];
-    offs := FFileStream.Position;
-    readed := FFileStream.Read(fieldPtr^, FFieldSize);
-    if (readed > 0) and (PByte(fieldPtr)^ = DBF_SECTION_END) then begin // terminator
-      FFileStream.Position := offs + 1;
-      SetLength(FFields, Length(FFields) - FFieldSize);
-      Break;
-    end;
-
-    if readed < FFieldSize then
-      raise Exception.CreateFmt('error: readed %d', [readed]);
-
-  {$IFDEF LOG_PACKETS}
-    if FDBFFormat = dfdBaseVII then
-      AddToLog(Format(
-        '%d: name: %s, type: %s, len: %d, numDec: %d, flagMDX: %X',
-        [FFieldCount, string(fieldPtr.DB7Name), string(fieldPtr.DB7FType), fieldPtr.DB7Len, fieldPtr.DB7NumDecimal, fieldPtr.DB7FlagMDX]))
-    else
-      AddToLog(Format(
-        '%d: name: %s, type: %s, len: %d, numDec: %d, flagMDX: %X',
-        [FFieldCount, string(fieldPtr.DB3Name), string(fieldPtr.DB3FType), fieldPtr.DB3Len, fieldPtr.DB3NumDecimal, fieldPtr.DB3FlagMDX]));
-  {$ENDIF}
-    Inc(FFieldCount);
-  end;
-
-  FConstraints := nil;
-  if (FDBFFormat = dfdBaseVII) and (FFileStream.Position + SizeOf(TDBFDBase7FieldProperties) < FHeader.DB3.dataOffset) then begin
-    Assert(FHeader.DB3.dataOffset - FFileStream.Position >= $200);
-    FPropDataOffs := FFileStream.Position;
-    // constraints: min, max, default, required
-    readed := FFileStream.Read(constr, SizeOf(constr));
-    if readed < SizeOf(constr) then
-      raise Exception.CreateFmt('error: readed %d', [readed]);
-
-    FFileStream.Position := FPropDataOffs + constr.StartOfStandardDescr;
-    SetLength(FConstraints, constr.NumOfProps);
-    for i := 0 to constr.NumOfProps - 1 do begin
-      readed := FFileStream.Read(FConstraints[i], SizeOf(TDBFDBase7StandardDescriptor));
-      if readed < SizeOf(TDBFDBase7StandardDescriptor) then
-        raise Exception.CreateFmt('error: readed %d', [readed]);
-    end;
-  end;
-
-  offs := 1; // zero offset reserved for "Deleted"
-  SetLength(FOffsets, FFieldCount);
-  SetLength(FLengths, FFieldCount);
-  SetLength(FFieldNoToFieldMaskIndex, FFieldCount);
-  FillChar(FFieldNoToFieldMaskIndex[0], FFieldCount, 0);
-
-  for i := 0 to FFieldCount - 1 do begin
-    fieldPtr := @FFields[i * FFieldSize];
-    if FDBFFormat = dfVisualFoxPro then
-      FOffsets[i] := fieldPtr.DB3Offset
-    else
-      FOffsets[i] := offs;
-    if FDBFFormat = dfdBaseVII then begin
-      FLengths[i] := fieldPtr.DB7Len;
-      fType := fieldPtr.DB7FType;
+  if FNull1 then begin
+    if FNull2 then begin
+      Result := 0;
+      Exit;
     end
     else begin
-      FLengths[i] := fieldPtr.DB3Len;
-      fType := fieldPtr.DB3FType;
-    end;
-
-    case fType of
-      DBF_TYPE_CHAR, DBF_TYPE_NUMERIC: begin
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_CURRENCY:
-        Assert(FLengths[i] = SizeOf(Currency));
-      DBF_TYPE_FLOAT: begin
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_DATE, DBF_TYPE_TIME, DBF_TYPE_TIMESTAMP: begin
-        Assert(FLengths[i] = 8);
-      end;
-      DBF_TYPE_BINARY: begin
-        // Binary: dBASE 5
-        // Double: MS Visual FoxPro
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_INTEGER:
-        Assert(FLengths[i] = SizeOf(Integer));
-      DBF_TYPE_LOGICAL:
-        Assert(FLengths[i] = SizeOf(Byte));
-      DBF_TYPE_MEMO: begin
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_GENERAL: begin
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_PICTURE: begin
-        raise Exception.CreateFmt('Type %s not implemented yet', [fType]);
-      end;
-      DBF_TYPE_AUTOINC:
-        Assert(FLengths[i] = SizeOf(Cardinal));
-      //DBF_TYPE_DOUBLE:
-      //  Assert(FFields[i].len = SizeOf(Double));
-      DBF_TYPE_VARBINARY: begin
-        // Varbinary: MS Visual FoxPro
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_VARCHAR: begin
-        // Varchar: MS Visual FoxPro
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB: begin
-        // Blob: MS Visual FoxPro
-        Assert(FLengths[i] > 0);
-      end;
-      DBF_TYPE_NULLFLAGS: begin
-        Assert(FLengths[i] > 0);
-      end;
-    else
-      raise Exception.CreateFmt('Unknown type %s', [fType]);
-    end;
-    offs := offs + FLengths[i];
-  end;
-
-  if FHasDbtMemoFiles then begin
-    FMemo := TMemoFile.Create(FFileName, FDBFFormat);
-    FMemo.Open;
-  end;
-
-  SetLength(FKeyFields, FFieldCount);
-  // dBase 3 ndx, used only for fast search
-  // dBase 4 has same version info except presence of DBF_FLAG_HAS_MDX
-  if (FHeader.DB3.flags and DBF_FLAG_HAS_MDX) <> 0 then begin
-    if FDBFFormat = dfVisualFoxPro then begin // dfFoxPro2?
-      FIndexFileType := itCDX;
-      FIndexFile := TCDXFile.Create(Copy(FFileName, 1, Length(FFileName) - 3) + 'CDX', Self);
-      FIndexFile.Open;
-      IndexNamesList := TStringList.Create;
-      try
-        FIndexFile.GetIndexFields(IndexNamesList);
-        for i := 0 to IndexNamesList.Count - 1 do
-          for j := 0 to FFieldCount - 1 do
-            FKeyFields[j] := FKeyFields[j] or (UpperCase(IndexNamesList[i]) = UpperCase(GetFieldName(j)));
-      finally
-        IndexNamesList.Free;
-      end;
-    end
-    else if FDBFFormat in [dfdBaseIV, dfdBaseVII] then begin
-      FIndexFileType := itMDX;
-      FIndexFile := TMDXFile.Create(Copy(FFileName, 1, Length(FFileName) - 3) + 'MDX', Self);
-      FIndexFile.Open;
-      IndexNamesList := TStringList.Create;
-      try
-        FIndexFile.GetIndexFields(IndexNamesList);
-        for i := 0 to IndexNamesList.Count - 1 do begin
-          for j := 0 to FFieldCount - 1 do
-            FKeyFields[j] := FKeyFields[j] or (UpperCase(IndexNamesList[i]) = UpperCase(GetFieldName(j)));
-        end;
-      finally
-        IndexNamesList.Free;
-      end;
-    end;
-  end;
-end;
-
-procedure TDBFFile.Close;
-begin
-  FreeAndNil(FFileStream);
-  FreeAndNil(FMemo);
-  FreeAndNil(FIndexFile);
-end;
-
-function TDBFFile.EOF: boolean;
-begin
-  Result := FCurrentRecNo >= GetRecordCount;
-end;
-
-function TDBFFile.GetRecordDeleted: boolean;
-begin
-  Result := FCurrentRecordBuffer[0] = DBF_RECORD_DELETED;
-end;
-
-procedure TDBFFile.SetRecordDeleted(Value: boolean);
-begin
-  ReadRecord;
-  if Value then
-    FCurrentRecordBuffer[0] := DBF_RECORD_DELETED
-  else
-    FCurrentRecordBuffer[0] := DBF_RECORD_BEGIN;
-  WriteRecord;
-end;
-
-procedure TDBFFile.CreateTable(const DBFFormat: TDBFFormat; const Members: TTableMembers);
-var
-  i, ftIdx, written: integer;
-  year, month, day: Word;
-  fieldPtr: PDBFField;
-  aStr: AnsiString;
-  defDriverName: AnsiString;
-  hasMemo: boolean;
-  buf: TBytes;
-begin
-  {CREATE TABLE | DBF TableName1 [NAME LongTableName] [FREE]
-    [CODEPAGE = nCodePage]
-    ( FieldName1 FieldType [( nFieldWidth [, nPrecision] )] [NULL | NOT NULL]
-    [CHECK lExpression1 [ERROR cMessageText1]]
-    [AUTOINC [NEXTVALUE NextValue [STEP StepValue]]] [DEFAULT eExpression1]
-    [PRIMARY KEY | UNIQUE [COLLATE cCollateSequence]]
-    [REFERENCES TableName2 [TAG TagName1]] [NOCPTRANS]
-    [, FieldName2 ... ]
-    [, PRIMARY KEY eExpression2 TAG TagName2 |, UNIQUE eExpression3 TAG TagName3
-    [COLLATE cCollateSequence]]
-    [, FOREIGN KEY eExpression4 TAG TagName4 [NODUP]
-    [COLLATE cCollateSequence]
-    REFERENCES TableName3 [TAG TagName5]] [, CHECK lExpression2 [ERROR cMessageText2]] )
-    | FROM ARRAY ArrayName}
-
-  {TODO:}
-  // fill header
-  FDBFFormat := dfdBaseVII; // Assert(DBFFormat = dfdBaseVII);
-  FHeaderSize := SizeOf(TDBFDBase7Header);
-  FillChar(FHeader, FHeaderSize, 0);
-  FHeader.DB3.version := 4;
-  // todo if indexes etc update version
-  DecodeDate(Now, year, month, day);
-  FHeader.DB3.year := year - 1900;
-  FHeader.DB3.month := month;
-  FHeader.DB3.day := day;
-  FHeader.DB3.numRecs := 0;
-  FHeader.DB3.dataOffset := $300; // todo after field's declarations
-  FHeader.DB3.flags := 0;
-  FHeader.DB3.langDrv := 0; // todo?
-  FillChar(FHeader.langDrvName[0], Length(FHeader.langDrvName), 0);
-  defDriverName := 'DBWINUS0';
-  Move(PAnsiChar(defDriverName)^, FHeader.langDrvName[0], LengthA(defDriverName));
-
-  FFileName := IncludeTrailingPathDelimiter(FDatabase) + FTableName + '.DBF';
-
-  FFieldCount := Length(Members.Columns);
-  FConstraints := nil;
-  SetLength(FOffsets, FFieldCount);
-  SetLength(FLengths, FFieldCount);
-  SetLength(FFieldNoToFieldMaskIndex, FFieldCount);
-  FillChar(FFieldNoToFieldMaskIndex[0], FFieldCount, 0);
-  FKeyFields := nil;
-
-  // field defs
-  Assert(FFields = nil);
-  FFieldSize := $30; // SizeOf(TDBFDBase7Field);
-  SetLength(FFields, FFieldCount * FFieldSize);
-  hasMemo := False;
-  FHeader.DB3.recLen := 1;
-  SetLength(buf, SizeOf(TDBFField) * FFieldCount + 2); // plus 0D properties(todo) 1A
-  for i := 0 to FFieldCount - 1 do begin
-    FOffsets[i] := FHeader.DB3.recLen;
-    fieldPtr := @FFields[i * FFieldSize];
-    //FillChar(fieldPtr^, SizeOf(TDBFField), 0);
-    aStr := AnsiString(Members.Columns[i].Name);
-    if Length(aStr) > Length(fieldPtr.DB7Name) then
-      SetLengthA(aStr, Length(fieldPtr.DB7Name));
-    if LengthA(aStr) > 0 then
-      Move(PAnsiChar(aStr)^, fieldPtr.DB7Name[0], LengthA(aStr));
-
-    // get DBF field type
-    ftIdx := SqlTypeToDbfType.IndexOf(UpperCase(Members.Columns[i].DataType));
-    if ftIdx < 0 then
-      raise Exception.CreateFmt('Unknown field type %s', [Members.Columns[i].DataType]);
-    fieldPtr.DB7FType := AnsiChar(SqlTypeToDbfType.Objects[ftIdx]);
-
-    if not DbfAllowedFieldsDB7[Byte(fieldPtr.DB7FType)] then
-      raise Exception.CreateFmt('Field type %s not allowed in dBaseVII', [Members.Columns[i].DataType]);
-    if fieldPtr.DB7FType in [DBF_TYPE_MEMO, DBF_TYPE_GENERAL, DBF_TYPE_BINARY] then
-    //  FHeader.DB3.flags := FHeader.DB3.flags or DBF_FLAG_HAS_MEMO;
-      hasMemo := True;
-
-    if Members.Columns[i].Length > 0 then
-      fieldPtr.DB7Len := Byte(Members.Columns[i].Length)
-    else if DbfFieldTypeToFieldLen[Byte(fieldPtr.DB7FType)] > 0 then
-      fieldPtr.DB7Len := DbfFieldTypeToFieldLen[Byte(fieldPtr.DB7FType)]
-    else
-      raise Exception.CreateFmt('Unknown field length for field %s type %s', [Members.Columns[i].Name, Members.Columns[i].DataType]);
-    Inc(FHeader.DB3.recLen, fieldPtr.DB7Len);
-
-    if Members.Columns[i].Scale < 0 then
-      fieldPtr.DB7NumDecimal := 0
-    else
-      fieldPtr.DB7NumDecimal := Members.Columns[i].Scale;
-
-    if (Length(Members.Constraints) > i) and (Members.Constraints[i].ConstraintType = ctPrimaryKey) then begin
-      FHeader.DB3.flags := FHeader.DB3.flags or DBF_FLAG_HAS_MDX;
-      fieldPtr.DB7FlagMDX := DBF_FLAG_HAS_MDX;
-    end
-    else
-      fieldPtr.DB7FlagMDX := 0;
-
-    if Members.Columns[i].IsAutoincrement then // Next Autoincrement value, if the Field type is Autoincrement, 0x00 otherwise.
-      fieldPtr.DB7AutoincNextValue := 1
-    else
-      fieldPtr.DB7AutoincNextValue := 0;
-
-    Move(fieldPtr^, buf[i * SizeOf(TDBFField)], SizeOf(TDBFField));
-  end;
-
-  buf[Length(buf) - 2] := $0D;
-  FPropDataOffs := FHeaderSize + Length(buf) - 1;
-  // todo add constraints TDBFDBase7FieldProperties, array of TDBFDBase7StandardDescriptor
-  buf[Length(buf) - 1] := $1A;
-  // calculate and fix dataOffset
-  FHeader.DB3.dataOffset := Word(FHeaderSize + Length(buf) - 1); // -1 byte, points to $1A DBF_RECORD_EOF
-
-  Assert(FFileStream = nil);
-  FFileStream := TFileStream.Create(FFileName, fmCreate);
-  WriteHeader;
-  written := FFileStream.Write(buf[0], Length(buf));
-  if written <> Length(buf) then
-    raise Exception.CreateFmt('Written %d bytes instead of %d', [written, Length(buf)]);
-
-  if (FHeader.DB3.flags and DBF_FLAG_HAS_MDX) <> 0 then
-    FIndexFile := TMDXFile.Create(Copy(FFileName, 1, Length(FFileName) - 3) + 'MDX', Self, true);
-  if hasMemo then begin // (FHeader.DB3.flags and DBF_FLAG_HAS_MEMO) <> 0 then begin
-    FHeader.DB3.version := FHeader.DB3.version or $88;
-    FMemo := TMemoFile.Create(FFileName, FDBFFormat, True);
-  end;
-end;
-
-procedure TDBFFile.DropTable;
-var
-  fName: string;
-
-  procedure DoDelete(Ext: string);
-  var
-    s: string;
-  {$IFNDEF FPC}
-    LastError: Cardinal;
-  {$ENDIF}  
-  begin
-    s := fName + Ext;
-    if not SysUtils.DeleteFile(s) then begin
-    {$IFNDEF FPC}
-      LastError := GetLastError;
-      if LastError <> 2 then // ERROR_FILE_NOT_FOUND
-        raise Exception.CreateFmt('Cannot delete file, error "%s"', [SysErrorMessage(LastError)]);
-    {$ELSE}
-      raise Exception.Create('Cannot delete file');
-    {$ENDIF}
-    end;
-  end;
-
-begin
-  fName := IncludeTrailingPathDelimiter(FDatabase) + FTableName;
-  DoDelete('.DBF');
-  DoDelete('.DBT');
-  DoDelete('.FPT');
-  DoDelete('.MDX');
-  DoDelete('.CDX');
-end;
-
-procedure TDBFFile.PackTable(PackMemo, PackDbf: boolean);
-begin
-  {TODO:}
-end;
-
-procedure TDBFFile.ZapTable;
-begin
-  {TODO:}
-end;
-
-procedure TDBFFile.ReindexTable;
-begin
-  {TODO:}
-end;
-
-procedure TDBFFile.First;
-begin
-  if GetRecordCount > 0 then
-    SetRecno(0)
-  else
-    SetRecno(-1);
-end;
-
-procedure TDBFFile.Next;
-begin
-  if not EOF then
-    SetRecno(RecNo + 1);
-end;
-
-function TDBFFile.GetRecordCount: integer;
-begin
-  Result := FHeader.DB3.numRecs;
-end;
-
-procedure TDBFFile.SetRecordCount(Value: integer);
-begin
-  FHeader.DB3.numRecs := Value;
-end;
-
-function TDBFFile.GetField(FieldNo: integer): pointer;
-begin
-  Result := @FFields[FieldNo * FFieldSize];
-end;
-
-function TDBFFile.GetFieldIsKey(FieldNo: integer): boolean;
-begin
-  Result := FKeyFields[FieldNo];
-end;
-
-function TDBFFile.GetFieldNullMaskIsSet(FieldNo: integer): boolean;
-var
-  v: variant;
-  MaskIdx: Byte;
-begin
-  Result := False;
-  // bits applied only to fields with nullable flag, adjust
-  if FNullMaskFieldIndex > 0 then begin
-    v := GetFieldValue(FNullMaskFieldIndex);
-    MaskIdx := FFieldNoToFieldMaskIndex[FieldNo];
-    if not (VarIsNull(v) or VarIsEmpty(v)) and (MaskIdx > 0) then
-      Result := (PByteArray(TVarData(v).VArray.Data)[(MaskIdx - 1) div 8] and (1 shl ((MaskIdx - 1) mod 8))) <> 0;
-  end;
-end;
-
-function TDBFFile.GetFieldType(FieldNo: integer): AnsiChar;
-begin
-  if FDBFFormat = dfdBaseVII then
-    Result := PDBFField(@FFields[FieldNo * FFieldSize]).DB7FType
-  else
-    Result := PDBFField(@FFields[FieldNo * FFieldSize]).DB3FType;
-end;
-
-function TDBFFile.GetFieldName(FieldNo: integer): string;
-var
-  fieldPtr: PDBFField;
-begin
-  fieldPtr := @FFields[FieldNo * FFieldSize];
-  if DBFFormat = dfdBaseVII then
-    Result := DB7NameToString(fieldPtr)
-  else
-    Result := DB3NameToString(fieldPtr);
-end;
-
-function TDBFFile.GetFieldNo(FieldName: string): integer;
-var
-  i: integer;
-begin
-  Result := -1;
-  for i := 0 to GetFieldCount - 1 do
-    if UpperCase(FieldName) = UpperCase(GetFieldName(i)) then begin
-      Result := i;
-      Break;
-    end;
-end;
-
-function TDBFFile.GetFieldCount: integer;
-begin
-  Result := Length(FFields) div FFieldSize;
-end;
-
-function TDBFFile.GetFieldNull(FieldNo: integer): boolean;
-var
-  fType: AnsiChar;
-  aStr: AnsiString;
-begin
-  Result := False;
-
-  fType := GetFieldType(FieldNo);
-
-  if FDBFFormat = dfVisualFoxPro then begin
-    case fType of
-      DBF_TYPE_VARBINARY, DBF_TYPE_VARCHAR:
-        Result := Result and (FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - 1] = 0);
-      DBF_TYPE_NULLFLAGS:
-        Result := False;
-      DBF_TYPE_BINARY:
-        Result := False;
-      DBF_TYPE_MEMO, DBF_TYPE_GENERAL, DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB: begin
-        Assert(FLengths[FieldNo] = 4);
-        Result := PInteger(@FCurrentRecordBuffer[FOffsets[FieldNo]])^ <= 0;
-      end;
-    else
-      Result := GetFieldNullMaskIsSet(FieldNo);
+      Result := -1;
+      Exit;
     end;
   end
-  else case fType of
-    DBF_TYPE_CHAR: begin
-      // FoxPro has both left to right and right to left (due to "binary" flag probably)
-      // there can be leading spaces
-      // Result := False;
-      SetLengthA(aStr, FLengths[FieldNo]);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, FLengths[FieldNo]);
-      Result := TrimRight(string(aStr)) = '';
-    end;
-    DBF_TYPE_CURRENCY, DBF_TYPE_AUTOINC:
-      Result := False;
-    DBF_TYPE_TIME, DBF_TYPE_TIMESTAMP:
-      Result := PInt64(@FCurrentRecordBuffer[FOffsets[FieldNo]])^ = 0;
-    DBF_TYPE_NUMERIC, DBF_TYPE_FLOAT:
-      Result := FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - 1] = ANSI_SPACE;
-    DBF_TYPE_INTEGER:
-      Result := False; // Result := PInteger(@FCurrentRecordBuffer[FOffsets[FieldNo]])^ = 0;
-    DBF_TYPE_DATE, DBF_TYPE_LOGICAL:
-      Result := FCurrentRecordBuffer[FOffsets[FieldNo]] = ANSI_SPACE;
-    DBF_TYPE_MEMO, DBF_TYPE_BINARY, DBF_TYPE_GENERAL, DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB:
-      if (FDBFFormat = dfdBaseVII) and (fType = DBF_TYPE_OLEBLOB) then
-        Result := False
-      else begin
-        SetLengthA(aStr, FLengths[FieldNo]);
-        Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, FLengths[FieldNo]);
-        Result := Trim(string(aStr)) = '';
-      end;
-  else
-    raise Exception.CreateFmt('Unknown type %s', [fType]);
-  end;
-end;
-
-function TDBFFile.GetFieldValue(FieldNo: integer): variant;
-var
-  fType: AnsiChar;
-  i, MemoIdx, len: integer;
-  b: Byte;
-  d: Double;
-  i64: Int64;
-  tsRec: TVFPTimeStamp;
-  dt: TDateTime;
-  aStr: AnsiString;
-  str: string;
-  Blob: TBlob;
-  NullMaskIsSet: boolean;
-begin
-  Result := Unassigned;
-
-  fType := GetFieldType(FieldNo);
-
-  case fType of
-    DBF_TYPE_CHAR: begin
-      SetLengthA(aStr, FLengths[FieldNo]);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, FLengths[FieldNo]);
-      Result := TrimRight(string(aStr));
-    end;
-    DBF_TYPE_CURRENCY: begin
-      // little-endian
-      Result := PCurrency(@FCurrentRecordBuffer[FOffsets[FieldNo]])^;
-    end;
-    DBF_TYPE_NUMERIC, DBF_TYPE_FLOAT: begin
-      SetLengthA(aStr, FLengths[FieldNo]);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, FLengths[FieldNo]);
-      str := Trim(StringReplace(string(aStr), '.', FormatSettings.DecimalSeparator, []));
-      if str <> '' then
-        Result := str;
-    end;
-    DBF_TYPE_DATE: begin // string YYYYMMDD like 20021201
-      SetLengthA(aStr, 8);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, 8);
-      str := string(aStr);
-      if Trim(str) <> '' then
-        Result := EncodeDate(StrToInt(Copy(str, 1, 4)), StrToInt(Copy(str, 5, 2)), StrToInt(Copy(str, 7, 2)));
-    end;
-    DBF_TYPE_TIME: begin
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], tsRec, SizeOf(TVFPTimeStamp));
-      d := tsRec.Date;
-      if d <> 0 then begin
-        dt := JulianDateToDateTime(d);
-        dt := IncSecond(dt, Round(tsRec.Time / 1000)); // IncMilliSecond(dt, tsRec.Time); for some reason VFoxPro sometime fills milliseconds +/- 1
-        Result := dt;
-      end;
-    end;
-    DBF_TYPE_TIMESTAMP: begin
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], i64, SizeOf(TTimeStamp));
-      Result := DBaseTimeStampToDateTime(i64);
-    end;
-    DBF_TYPE_INTEGER: begin
-      i := PInteger(@FCurrentRecordBuffer[FOffsets[FieldNo]])^;
-      if FDBFFormat = dfdBaseVII then
-        Result := DBase7DataToInteger(i)
-      else
-        Result := i;
-    end;
-    DBF_TYPE_LOGICAL: begin
-      b := FCurrentRecordBuffer[FOffsets[FieldNo]];
-      if b = Byte(CHAR_TRUE) then
-        Result := True
-      else
-      if b = Byte(CHAR_FALSE) then
-        Result := False;
-    end;
-    DBF_TYPE_MEMO, DBF_TYPE_BINARY, DBF_TYPE_GENERAL, DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB: begin
-      // Binary: dBASE 5,  Double: MS Visual FoxPro
-      if ((FDBFFormat = dfVisualFoxPro) and (fType = DBF_TYPE_BINARY)) or ((FDBFFormat = dfdBaseVII) and (fType = DBF_TYPE_OLEBLOB)) then begin
-        Assert(FLengths[FieldNo] = 8);
-        d := PDouble(@FCurrentRecordBuffer[FOffsets[FieldNo]])^;
-        if FDBFFormat = dfdBaseVII then
-          Result := DBase7DataToDouble(d)
+  else if FNull2 then begin
+    Result := 1;
+    Exit;
+  end
+  else if (ValuePtr1 <> nil) and (ValuePtr2 <> nil) then begin
+    case FFieldType of
+      dbfNumeric,
+      dbfFloat,
+      dbfDouble,
+      dbfDate: begin
+        if DoubleValueDelta = 0 then
+          Epsilon := Math.Max(Min(Abs(double(ValuePtr1^)), Abs(double(ValuePtr2^))) * DoubleResolution, DoubleResolution)
         else
-          Result := d;
-      end
-      else begin
-        if FDBFFormat = dfVisualFoxPro then begin
-          Assert(FLengths[FieldNo] = 4);
-          Move(FCurrentRecordBuffer[FOffsets[FieldNo]], MemoIdx, FLengths[FieldNo]);
+          Epsilon := DoubleValueDelta;
+
+        if double(ValuePtr1^) > double(ValuePtr2^) then begin
+          if (double(ValuePtr1^) - double(ValuePtr2^)) <= Epsilon then
+            Result := 0
+          else
+            Result := 1;
         end
         else begin
-          SetLengthA(aStr, FLengths[FieldNo]);
-          Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, FLengths[FieldNo]);
-          str := Trim(string(aStr));
-          if str <> '' then
-            MemoIdx := StrToInt(str)
+          if (double(ValuePtr2^) - double(ValuePtr1^)) <= Epsilon then
+            Result := 0
           else
-            MemoIdx := 0;
-        end;
-        if MemoIdx > 0 then begin
-          Blob := TBlob.Create;
-          TVarData(Result).VType := varSharedObject;
-          TVarData(Result).VPointer := Blob;
-          FMemo.Read(Blob, MemoIdx);
+            Result := -1;
         end;
       end;
-    end;
-    DBF_TYPE_PICTURE: begin
-      raise Exception.CreateFmt('Type %s not implemented yet', [fType]);
-    end;
-    DBF_TYPE_AUTOINC: begin
-      // big-endian
-      Result := FastSwap(PCardinal(@FCurrentRecordBuffer[FOffsets[FieldNo]])^) and $7FFFFFFF;
-    end;
-    //DBF_TYPE_DOUBLE: begin
-    //  Move(FCurrentRecordBuffer[FOffsets[FieldNo]], d, SizeOf(Double));
-    //  Result := d;
-    //end;
-    DBF_TYPE_VARBINARY: begin
-      Assert(FDBFFormat = dfVisualFoxPro);
-      NullMaskIsSet := GetFieldNullMaskIsSet(FieldNo);
-      if NullMaskIsSet then
-        // filled by spaces to the end, last byte is length if null bit is set
-        len := FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - 1]
-      else
-        len := FLengths[FieldNo];
-      Blob := TBlob.Create;
-      TVarData(Result).VType := varSharedObject;
-      TVarData(Result).VPointer := Blob;
-      Blob.RollbackEnabled := False;
-      try
-        Blob.Write(0, len, @FCurrentRecordBuffer[FOffsets[FieldNo]]);
-      finally
-        Blob.RollbackEnabled := True;
-      end;
-    end;
-    DBF_TYPE_VARCHAR: begin
-      Assert(FDBFFormat = dfVisualFoxPro);
-      NullMaskIsSet := GetFieldNullMaskIsSet(FieldNo);
-      if NullMaskIsSet then
-        // filled by spaces to the end, last byte is length if null bit is set
-        len := FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - 1]
-      else
-        len := FLengths[FieldNo];
-      SetLengthA(aStr, len);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], PAnsiChar(aStr)^, len);
-      Result := string(aStr);
-    end;
-    DBF_TYPE_NULLFLAGS: begin
-      Result := VarArrayCreate([0, FLengths[FieldNo] - 1], varByte);
-      Move(FCurrentRecordBuffer[FOffsets[FieldNo]], TVarData(Result).VArray.Data^, FLengths[FieldNo]);
-    end;
-  else
-    raise Exception.CreateFmt('Unknown type %s', [fType]);
-  end;
-end;
-
-function TDBFFile.GetPropValue(PropIndex: integer): variant;
-var
-  fType: AnsiChar;
-  i, propLen, readed: integer;
-  oldOffs: Int64;
-  b: Byte;
-  d: Double;
-  i64: Int64;
-  aStr: AnsiString;
-  str: string;
-  buf: TBytes;
-begin
-  // dBaseVII+ only
-  Assert(FDBFFormat = dfdBaseVII);
-  Result := Unassigned;
-
-  fType := DbfPropTypeToDbfType[FConstraints[PropIndex].FieldType];
-  propLen := FConstraints[PropIndex].DataLength;
-  Assert(propLen > 0);
-  SetLength(buf, propLen);
-  oldOffs := FFileStream.Position;
-  try
-    FFileStream.Position := FPropDataOffs + FConstraints[PropIndex].DataOffset;
-    readed := FFileStream.Read(buf[0], propLen);
-    if readed < propLen then
-      raise Exception.CreateFmt('error: readed %d', [readed]);
-  finally
-    FFileStream.Position := oldOffs;
-  end;
-
-  case fType of
-    DBF_TYPE_CHAR: begin
-      SetLengthA(aStr, propLen);
-      Move(buf[0], PAnsiChar(aStr)^, propLen);
-      Result := TrimRight(string(aStr));
-    end;
-    DBF_TYPE_NUMERIC, DBF_TYPE_FLOAT: begin
-      SetLengthA(aStr, propLen);
-      Move(buf[0], PAnsiChar(aStr)^, propLen);
-      str := Trim(StringReplace(string(aStr), '.', FormatSettings.DecimalSeparator, []));
-      if str <> '' then
-        Result := str;
-    end;
-    DBF_TYPE_DATE: begin // string YYYYMMDD like 20021201
-      Assert(propLen = 8);
-      SetLengthA(aStr, 8);
-      Move(buf[0], PAnsiChar(aStr)^, 8);
-      str := string(aStr);
-      if Trim(str) <> '' then
-        Result := EncodeDate(StrToInt(Copy(str, 1, 4)), StrToInt(Copy(str, 5, 2)), StrToInt(Copy(str, 7, 2)));
-    end;
-    DBF_TYPE_TIMESTAMP: begin
-      Assert(propLen = SizeOf(TTimeStamp));
-      Move(buf[0], i64, SizeOf(TTimeStamp));
-      Result := DBaseTimeStampToDateTime(i64);
-    end;
-    DBF_TYPE_INTEGER: begin
-      Assert(propLen = SizeOf(integer));
-      i := PInteger(@buf[0])^;
-      Assert(FDBFFormat = dfdBaseVII);
-      Result := DBase7DataToInteger(i);
-    end;
-    DBF_TYPE_LOGICAL: begin
-      b := buf[0];
-      if b = Byte(CHAR_TRUE) then
-        Result := True
-      else
-      if b = Byte(CHAR_FALSE) then
-        Result := False;
-    end;
-    DBF_TYPE_MEMO, DBF_TYPE_BINARY, DBF_TYPE_GENERAL, DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB: begin
-      // Binary: dBASE 5,  Double: dBaseVII
-      if fType = DBF_TYPE_OLEBLOB then begin
-        Assert(propLen = 8);
-        d := PDouble(@buf[0])^;
-        Result := DBase7DataToDouble(d);
-      end
-      else
-        raise Exception.CreateFmt('Not supported: types memo, binary, blob in props %s', [fType]);
-    end;
-    DBF_TYPE_AUTOINC: begin
-      // big-endian
-      Result := FastSwap(PCardinal(@buf[0])^) and $7FFFFFFF;
-    end;
-  else
-    raise Exception.CreateFmt('Unknown type %s', [fType]);
-  end;
-end;
-
-procedure TDBFFile.SetFieldValue(FieldNo: integer; const Value: variant; ValueType: TVirtualType; GenerateAutoInc: boolean);
-
-  procedure SetFieldNullMask;
-  var
-    v: variant;
-    mask, MaskIdx: Byte;
-  begin
-    if (FNullMaskFieldIndex > 0) and (FNullMaskFieldIndex <> FieldNo) then begin
-      v := GetFieldValue(FNullMaskFieldIndex);
-      MaskIdx := FFieldNoToFieldMaskIndex[FieldNo];
-      if not (VarIsNull(v) or VarIsEmpty(v)) and (MaskIdx > 0) then begin
-        mask := PByteArray(TVarData(v).VArray.Data)[(MaskIdx - 1) div 8];
-        if ValueType = vrNull then
-          mask := mask or (1 shl ((MaskIdx - 1) mod 8))
+      dbfInteger: begin
+        if Int64(ValuePtr1^) = Int64(ValuePtr2^) then
+          Result := 0
+        else if Int64(ValuePtr1^) > Int64(ValuePtr2^) then
+          Result := 1
         else
-          mask := mask and not(1 shl ((MaskIdx - 1) mod 8));
-        PByteArray(TVarData(v).VArray.Data)[(MaskIdx - 1) div 8] := mask;
-        SetFieldValue(FNullMaskFieldIndex, v, vrBlob, False); // actually array, but there is no such type
+          Result := -1;
       end;
-    end;
-  end;
-
-  procedure WriteMemoIndex(Idx: integer);
-  var
-    aStr: AnsiString;
-  begin
-    if FDBFFormat = dfVisualFoxPro then begin
-      Assert(FLengths[FieldNo] = 4);
-      PInteger(@FCurrentRecordBuffer[FOffsets[FieldNo]])^ := Idx;
-    end
-    else begin
-      FillChar(FCurrentRecordBuffer[FOffsets[FieldNo]], FLengths[FieldNo], ANSI_SPACE);
-      if Idx > 0 then begin
-        aStr := AnsiString(IntToStr(Idx));
-        Move(PAnsiChar(aStr)^, FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - Length(aStr)], Length(aStr));
-      end;
-    end;
-  end;
-
-  function ContainsValue: boolean;
-  begin
-    Result := not (VarIsNull(Value) or VarIsEmpty(Value) or (ValueType = vrNull));
-  end;
-
-{$IFNDEF USE_TFORMATSETTINGS}
-var
-  OldDateSeparator, OldTimeSeparator: char;
-  OldDateFormat, OldLongDateFormat, OldTimeFormat, OldLongTimeFormat: string;
-
-  procedure SetSeparators;
-  begin
-    OldDateSeparator := DateSeparator;
-    OldDateFormat := ShortDateFormat;
-    OldLongDateFormat := LongDateFormat;
-    OldTimeSeparator := TimeSeparator;
-    OldTimeFormat := ShortTimeFormat;
-    OldLongTimeFormat := LongTimeFormat;
-
-    DateSeparator := '-';
-    ShortDateFormat := 'yyyy-mm-dd';
-    LongDateFormat := 'yyyy-mm-dd';
-    TimeSeparator := ':';
-    ShortTimeFormat := 'hh:mm:ss';
-    LongTimeFormat := 'hh:mm:ss';
-  end;
-
-  procedure RestoreSeparators;
-  begin
-    DateSeparator := OldDateSeparator;
-    ShortDateFormat := OldDateFormat;
-    LongDateFormat := OldLongDateFormat;
-    TimeSeparator := OldTimeSeparator;
-    ShortTimeFormat := OldTimeFormat;
-    LongTimeFormat := OldLongTimeFormat;
-  end;
-{$ENDIF}
-
-  function InternalStrToDateTime(const S: string): TDateTime;
-  begin
-  {$IFDEF USE_TFORMATSETTINGS}
-  {$IFNDEF FPC}
-    Result := StrToDateTimeDef(S, 0, FDateTimeFormatSettings);
-  {$ELSE}
-    if not TryStrToDateTime(S, Result, FDateTimeFormatSettings) then
+      dbfChar,
+      dbfVarChar:
+        Result := CompareStr({$IFNDEF FPC}WideString{$ELSE}AnsiString{$ENDIF}(ValuePtr1^), {$IFNDEF FPC}WideString{$ELSE}AnsiString{$ENDIF}(ValuePtr2^));
+    else
       Result := 0;
-  {$ENDIF}
-  {$ELSE}
-    SetSeparators;
-    try
-      Result := StrToDateTimeDef(S, 0);
-    finally
-      RestoreSeparators;
     end;
-  {$ENDIF}
-  end;
-
-var
-  fieldPtr: PDBFField;
-  i, MemoIdx, len, prec: integer;
-  fType: AnsiChar;
-  b: Byte;
-  d: Double;
-  c: Currency;
-  tsRec: TVFPTimeStamp;
-  dt: TDateTime;
-  i64: Int64;
-  aStr: AnsiString;
-  v: variant;
-  Blob: TBlob;
-  buf1, buf2: TBytes;
-  equal: boolean;
-begin
-{$IFNDEF VER9P}
-  buf1 := nil; // anti-warning
-  buf2 := nil; // anti-warning
-{$ENDIF}
-
-  if FDBFFormat = dfVisualFoxPro then
-    SetFieldNullMask;
-
-  fieldPtr := @FFields[FieldNo * FFieldSize];
-  if FDBFFormat = dfdBaseVII then
-    fType := fieldPtr.DB7FType
+  end
   else
-    fType := fieldPtr.DB3FType;
-
-  case fType of
-    DBF_TYPE_CHAR: begin
-      FillChar(FCurrentRecordBuffer[FOffsets[FieldNo]], FLengths[FieldNo], ANSI_SPACE);
-      if ContainsValue then begin
-        aStr := AnsiString(Value);
-        // with binary flag right alignment?
-        Move(PAnsiChar(aStr)^, FCurrentRecordBuffer[FOffsets[FieldNo]], Length(aStr));
-      end;
-    end;
-    DBF_TYPE_CURRENCY: begin
-      // little-endian
-      if ContainsValue then
-        c := Value
-      else
-        c := 0;
-      Move(c, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(Currency));
-    end;
-    DBF_TYPE_NUMERIC, DBF_TYPE_FLOAT: begin
-      FillChar(FCurrentRecordBuffer[FOffsets[FieldNo]], FLengths[FieldNo], ANSI_SPACE);
-      if ContainsValue then begin
-        aStr := AnsiString(Trim(Value));
-        d := StrToFloat(string(aStr));
-        // with exponent string is up to 4 digits longer
-        // 7 or less for values of type Single, 15 or less for values of type Double, and 18 or less for values of type Extended
-        prec := FLengths[FieldNo];
-        if prec > 15 then
-          prec := 15;
-        // it seems fixes abnormal FloatToStrF with precision 20
-        if FDBFFormat = dfdBaseVII then
-          aStr := AnsiString(FloatToStrF(d, ffGeneral, prec, fieldPtr.DB7NumDecimal))
-        else
-          aStr := AnsiString(FloatToStrF(d, ffGeneral, prec, fieldPtr.DB3NumDecimal));
-        len := Length(aStr);
-        if len > FLengths[FieldNo] then
-          raise Exception.CreateFmt('Value %s length %d exceeds field %d length %d', [string(aStr), len, FieldNo, FLengths[FieldNo]]);
-        Move(PAnsiChar(aStr)^, FCurrentRecordBuffer[FOffsets[FieldNo] + FLengths[FieldNo] - len], len);
-      end;
-    end;
-    DBF_TYPE_DATE: begin // string YYYY-MM-DD to string YYYYMMDD like 20021201
-      if ContainsValue then begin
-        aStr := AnsiString(StringReplace(string(Value), '-', '', [rfReplaceAll]));
-        Move(PAnsiChar(aStr)^, FCurrentRecordBuffer[FOffsets[FieldNo]], 8);
-      end
-      else
-        FillChar(FCurrentRecordBuffer[FOffsets[FieldNo]], 8, ANSI_SPACE);
-    end;
-    DBF_TYPE_TIME: begin
-      if ContainsValue then begin
-        dt := InternalStrToDateTime(Value);
-        dt := DateTimeToJulianDate(dt);
-        tsRec.Date := Trunc(dt);
-        tsRec.Time := MillisecondOfTheDay(dt);
-      end
-      else
-        FillChar(tsRec, SizeOf(tsRec), 0);
-      Move(tsRec, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(TVFPTimeStamp));
-    end;
-    DBF_TYPE_TIMESTAMP: begin
-      i64 := 0;
-      if ContainsValue then begin
-        dt := InternalStrToDateTime(Value);
-        i64 := DateTimeToDBaseTimeStamp(dt);
-      end;
-      Move(i64, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(TTimeStamp));
-    end;
-    DBF_TYPE_INTEGER: begin
-      if (FDBFFormat = dfVisualFoxPro) and ((fieldPtr.FPFlags and DBF_FIELDFLAG_AUTOINC) <> 0) then begin
-        if GenerateAutoInc then begin
-          i := fieldPtr.FPAutoincNextValue;
-          fieldPtr.FPAutoincNextValue := i + fieldPtr.FPAutoincStepValue;
-          Move(i, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(Integer));
-          WriteField(FieldNo);
-        end;
-      end
-      else begin
-        if ContainsValue then begin
-          i := Value;
-          if FDBFFormat = dfdBaseVII then
-            i := IntegerToDBase7Data(i);
-        end
-        else
-          i := 0;
-        Move(i, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(Integer));
-      end;
-    end;
-    DBF_TYPE_LOGICAL: begin
-      if not ContainsValue then
-        b := ANSI_SPACE
-      else if boolean(Value) then
-        b := Byte(CHAR_TRUE)
-      else
-        b := Byte(CHAR_FALSE);
-      FCurrentRecordBuffer[FOffsets[FieldNo]] := b;
-    end;
-    DBF_TYPE_MEMO, DBF_TYPE_BINARY, DBF_TYPE_GENERAL, DBF_TYPE_BLOB, DBF_TYPE_OLEBLOB: begin
-      if ((FDBFFormat = dfVisualFoxPro) and (fType = DBF_TYPE_BINARY)) or ((FDBFFormat = dfdBaseVII) and (fType = DBF_TYPE_OLEBLOB))  then begin
-        Assert(FLengths[FieldNo] = 8);
-        if ContainsValue then begin
-          d := Value;
-          if FDBFFormat = dfdBaseVII then
-            d := DoubleToDBase7Data(d);
-        end
-        else
-          d := 0;
-        PDouble(@FCurrentRecordBuffer[FOffsets[FieldNo]])^ := d;
-      end
-      else if not ContainsValue then
-        WriteMemoIndex(0)
-      else begin
-        Blob := nil;
-        if not GetFieldNull(FieldNo) then begin
-          v := GetFieldValue(FieldNo);
-          Blob := TVarData(v).VPointer;
-          equal :=  Blob.Size = GetVirtualTypeSize(Value, ValueType);
-          if equal and (Blob.Size > 0) then begin
-            buf1 := Blob.AsBytes;
-            buf2 := GetVirtualTypeAsBytes(Value, ValueType);
-            //Assert(Length(buf1) > 0, 'suppose to be same size and not empty');
-            equal := CompareMem(@buf1[0], @buf2[0], Length(buf1));
-          end;
-        end
-        else
-          equal := VarIsNull(Value) or VarIsEmpty(Value);
-
-        if not equal then begin
-          MemoIdx := FMemo.Write(Value, ValueType);
-          WriteMemoIndex(MemoIdx);
-        end;
-        Blob.Free;
-      end;
-    end;
-    DBF_TYPE_PICTURE: begin
-      raise Exception.CreateFmt('Type %s not implemented yet', [fType]);
-    end;
-    DBF_TYPE_AUTOINC: begin
-      if GenerateAutoInc then begin
-        i := fieldPtr.DB7AutoincNextValue;
-        // little-endian
-        fieldPtr.DB7AutoincNextValue := i + 1;
-        // big-endian
-        i := FastSwap(i) or $80;
-        Move(i, FCurrentRecordBuffer[FOffsets[FieldNo]], SizeOf(Integer));
-        WriteField(FieldNo);
-      end;
-    end;
-    //DBF_TYPE_DOUBLE: begin
-    //  Move(FCurrentRecordBuffer[FOffsets[FieldNo]], d, SizeOf(Double));
-    //  Result := d;
-    //end;
-    DBF_TYPE_VARBINARY: begin
-      // todo len for varbinary suppose to be in first bytes
-      raise Exception.CreateFmt('Type %s not implemented yet', [fType]);
-    end;
-    DBF_TYPE_VARCHAR: begin
-      // Varchar: MS Visual FoxPro
-      raise Exception.CreateFmt('Type %s not implemented yet', [fType]);
-    end;
-    DBF_TYPE_NULLFLAGS: begin
-      if ContainsValue then begin
-        Assert(TVarData(Value).VType = varArray + varByte);
-        Assert(TVarData(Value).VArray.Bounds[0].ElementCount = FLengths[FieldNo]);
-        Move(TVarData(Value).VArray.Data^, FCurrentRecordBuffer[FOffsets[FieldNo]], FLengths[FieldNo]);
-      end;
-    end;
-  else
-    raise Exception.CreateFmt('Unknown type %s', [fType]);
-  end;
+    Result := 0;
 end;
 
-function TDBFFile.TestSearchDepth(FieldNo, First, Last: integer): integer;
-var
-  i, idxNo: integer;
-  checkingIdxExpr: AnsiString;
-  checkingIdxType: AnsiChar;
-  keyBuffer: TBytes;
-  FirstEntry: PDBFLinkedListEntry;
-  dt: TDateTime;
-  Value: TVirtualValue;
-  found: boolean;
-{$IFDEF LOG_PACKETS}
-  recNo: integer;
-{$ENDIF}
+function TVirtualDBFIndex.IsIntegerField: boolean;
 begin
-{$IFNDEF VER9P}
-  keyBuffer := nil; // anti-warning
-{$ENDIF}
-
-  Result := 0;
-  Assert(FIndexFileType = itMDX);
-
-  checkingIdxExpr := AnsiString(GetFieldName(FieldNo));
-  checkingIdxType := GetFieldType(FieldNo);
-
-  idxNo := FIndexFile.GetIndexNo(checkingIdxExpr);
-
-  for i := First to Last{16386} do begin
-    case checkingIdxType of
-      DBF_TYPE_AUTOINC, DBF_TYPE_INTEGER: begin
-        Value.Value := i;
-        Value.ValueType := vrInteger;
-      end;
-      DBF_TYPE_CHAR: begin
-        Value.Value := 'C' + IntToStr(i);
-        Value.ValueType := vrString;
-      end;
-      DBF_TYPE_NUMERIC: begin
-        Value.Value := i;
-        Value.ValueType := vrFloat;
-      end;
-      DBF_TYPE_DATE: begin
-        dt := EncodeDateTime(2016, 5, {19} 23, 12, 0, 0, 0); // 12:00:00 of day must have!
-        dt := IncDay(dt, i);
-        Value.Value := dt;
-        Value.ValueType := vrFloat;
-      end;
-      DBF_TYPE_TIMESTAMP: begin
-        dt := EncodeDateTime(2016, 5, 24, 17, 34, 46, 0);
-        dt := IncDay(dt, i);
-        Value.Value := dt;
-        Value.ValueType := vrFloat;
-      end;
-      DBF_TYPE_OLEBLOB: begin // Double field
-        Value.Value := i;
-        Value.ValueType := vrFloat;
-      end;
-    end;
-    keyBuffer := GetIndexKeyData(Value, FieldNo, idxNo);
-
-    case FIndexFileType of
-      itMDX: begin
-        FirstEntry := FIndexFile.Find(nil, 0, idxNo, @keyBuffer[0], found);
-        Result := FIndexFile.LinkedListDepth(FirstEntry);
-      {$IFDEF LOG_PACKETS}
-        recNo := FirstEntry.EntryNo;
-        AddToLog(Format('%d '#9'found: %d '#9'depth: %d '#9'recNo: %d', [i, integer(found), Result, recNo]));
-      {$ENDIF}
-        FIndexFile.FreeLinkedList(FirstEntry);
-      end;
-      itCDX:
-        ;
-    end;
-  end;
+  Result := FFieldType = dbfInteger;
 end;
 
-procedure TDBFFile.TestDuplicateIndexPath(IdxName: string);
-var
-  i, idxNo: integer;
-  FirstEntry, LastEntry, temp: PDBFLinkedListEntry;
-  list: TList;
-{$IFDEF LOG_PACKETS}
-  s: string;
-{$ENDIF}
+function TVirtualDBFIndex.IsDateTimeField: boolean;
 begin
-  case FIndexFileType of
-    itMDX, itCDX: begin
-      idxNo := FIndexFile.GetIndexNo(AnsiString(IdxName));
-      if idxNo >= 0 then begin
-        list := TList.Create;
-        FirstEntry := FIndexFile.GetLeftmostEntry(idxNo);
-        LastEntry := FIndexFile.GetRightmostEntry(idxNo);
-        FIndexFile.CheckPathByEntries(FirstEntry, LastEntry, idxNo, list);
-        FIndexFile.FreeLinkedList(FirstEntry);
-        FIndexFile.FreeLinkedList(LastEntry);
-        Assert(list.Count = 0); // todo as check somehow?
-        for i := 0 to list.Count - 1 do begin
-          temp := list[i];
-        {$IFDEF LOG_PACKETS}
-          temp := FIndexFile.LinkedListRoot(temp);
-          s := '';
-          while True do begin
-            s := s + Format('B: %.2X, E: %d', [temp.BlockNo, temp.EntryNo]) + #9;
-            if temp.Child <> nil then
-              temp := temp.Child
-            else
-              Break;
-          end;
-          AddToLog(s);
-        {$ENDIF}
-          FIndexFile.FreeLinkedList(PDBFLinkedListEntry(temp));
-        end;
-        list.Free;
-      end;
-    end;
-  end;
+  Result := (FFieldType = dbfDate) or (FFieldType = dbfTime) or (FFieldType = dbfTimeStamp);
 end;
 
+function TVirtualDBFIndex.IsFloatField: boolean;
+begin
+  Result := (FFieldType = dbfNumeric) or (FFieldType = dbfFloat) or (FFieldType = dbfDouble);
+end;
+
+function TVirtualDBFIndex.IsAnsiStringField: boolean;
+begin
+  Result := False;
+end;
+
+function TVirtualDBFIndex.IsWideStringField: boolean;
+begin
+  Result := (FFieldType = dbfChar) or (FFieldType = dbfVarChar);
+end;
 
 { TDBFData }
 
-constructor TDBFData.Create(const Database, TableName: string);
+constructor TDBFData.Create(const Database, TableName: string; const CodePage: TDBFCodePage; DBFFormat: TDBFFormat = dfAuto;
+  ConnectMode: TDBFConnectMode = cmShared; IndexOnReading: TDBFIndexKind = ikNative; IgnoreDataErrors: boolean = False;
+  IgnoreMetadataErrors: boolean = False; IdentifierCase: TDBFIdentifierCase = icOriginal; AllFieldsAsNullable: boolean = False);
 begin
   inherited Create;
 
-  FUseIndexedSearch := True; // False; // CDX not completely implemented yet, MDX has bug to fix
-  FFile := TDBFFile.Create(Database, TableName);
+  FDatabase := Database;
+  FTableName := TableName;
+  FUseIndexedSearch := True; // False;
+  FCanUseLocalindex := True;
+  FConnectMode := ConnectMode;
+  FIndexOnReading := IndexOnReading;
+  FIgnoreDataErrors := IgnoreDataErrors;
+  FIgnoreMetadataErrors := IgnoreMetadataErrors;
+  FIdentifierCase := IdentifierCase;
+  FAllFieldsAsNullable := AllFieldsAsNullable;
+
+  FAutoUnwind := ConnectMode = cmUnsafe;
+  FAutoClose := FAutoUnwind or (ConnectMode = cmShared);
+
+  FFile := TDBFDBase.GetFileClass(GetDBFFormat(DBFFormat)).Create(Database, SQLInfo.UnQuote(TableName));
+  FFile.CodePage := CodePage;
+  FFile.ConnectMode := FConnectMode;
+  FFile.IndexOnReading := FIndexOnReading;
+  FFile.IgnoreDataErrors := FIgnoreDataErrors;
+  FFile.IgnoreMetadataErrors := FIgnoreMetadataErrors;
+  FFile.IdentifierCase := FIdentifierCase;
+  FFile.AllFieldsAsNullable := FAllFieldsAsNullable;
 end;
 
 destructor TDBFData.Destroy;
@@ -2210,7 +591,133 @@ begin
   inherited;
 end;
 
-function TDBFData.GetNextRecord(const Filter: TVirtualConstraints): boolean;
+function TDBFData.GetDBFFormat(DBFFormat: TDBFFormat): TDBFFormat;
+var
+  fName: string;
+  fs: TFileStream;
+  hdr: TDBFDBase7Header;
+  readed: integer;
+  Mode: Word;
+  FieldBuf: PDBFField;
+  FieldSize: integer;
+  FieldType: AnsiChar;
+  CompatibleFormat: TDBFFormat;
+begin
+  Result := DBFFormat;
+
+  if (FFile <> nil) and (Result = dfAuto) then
+    Result := FFile.DBFFormat
+  else begin
+    fName := IncludeTrailingPathDelimiter(FDatabase) + FTableName;
+    if ExtractFileExt(fName) = '' then
+      fName := fName + DBF_EXT;
+    if not FileExists(fName) then
+      Exit;
+
+    Mode := fmOpenRead or fmShareDenyNone;
+    fs := TFileStream.Create(fName, Mode);
+    if fs <> nil then
+    try
+      readed := fs.Read(hdr, SizeOf(TDBFHeader));
+      if readed < SizeOf(TDBFHeader) then
+        raise Exception.CreateFmt('Invalid header size (%d): %s', [readed, fName]);
+
+      if Result <> dfAuto then
+        Exit;
+    {$IFDEF LOG_PACKETS}
+      AddToLog(Format('%s Ver %X (%d, 4-6: %X, 3: %d, 7: %d), YYMMDD %s, NumRec %d, DataOffset %.4X, NumBytesRec %X, Flags: %.2X, LandDrv %d', [
+        FTableName,
+        hdr.DB3.version, hdr.DB3.version and 3, (hdr.DB3.version and $70) shr 4, (hdr.DB3.version and 8) shr 3, (hdr.DB3.version and $80) shr 7,
+        DateTimeToStr(EncodeDate(hdr.DB3.year + 1900, hdr.DB3.month, hdr.DB3.day)),
+        hdr.DB3.numRecs,
+        hdr.DB3.dataOffset,
+        hdr.DB3.recLen,
+        hdr.DB3.flags,
+        hdr.DB3.langDrv
+        ]));
+    {$ENDIF}
+
+      if hdr.DB3.version = $E5 then
+        Result := dfHiPerSix
+      else if (hdr.DB3.version and $7F) = $75 then
+        Result := dfFoxPro2
+      else if (hdr.DB3.version and $F0) = $30 then
+        Result := dfVisualFoxPro
+      else if (hdr.DB3.version and $07) = 4 then
+        Result := dfdBaseVII
+      else if (hdr.DB3.version and DBF_DBASE4_DBT) <> 0 then
+        Result := dfdBaseV // dfdBaseIV; - version same for both but V supports 3 more types
+      else if (hdr.DB3.version and $03) = 3 then begin
+        if (hdr.DB3.version and $08) = 8 then
+          Result := dfClipper
+        else
+          Result := dfdBaseIII;
+      end;
+
+      FieldSize := DBaseFieldSize;
+      if Result = dfdBaseVII then begin
+        FieldSize := DBase7FieldSize;
+        fs.Position := SizeOf(TDBFDBase7Header);
+      end;
+
+      FieldBuf := Marshal.AllocHGlobal(FieldSize);
+      try
+        while (fs.Position + FieldSize) <= hdr.DB3.dataOffset do begin
+          readed := fs.Read(FieldBuf^, FieldSize);
+          if ((readed > 0) and (PByte(FieldBuf)^ = DBF_SECTION_END)) or (readed < FieldSize) then
+            Break;
+
+          if Result = dfdBaseVII then
+            FieldType := FieldBuf^.DB7FType
+          else
+            FieldType := FieldBuf^.DB3FType;
+
+          if FieldType in [DBF_TYPE_NUMERIC, DBF_TYPE_CHAR, DBF_TYPE_DATE, DBF_TYPE_LOGICAL, DBF_TYPE_MEMO] then
+            CompatibleFormat := dfdBaseIII
+          else if FieldType in [DBF_TYPE_AUTOINC, DBF_TYPE_TIMESTAMP, DBF_DB7_TYPE_DOUBLE, DBF_TYPE_BINARY] then
+            CompatibleFormat := dfdBaseVII
+          else if FieldType in [DBF_TYPE_INTEGER, DBF_TYPE_FLOAT, DBF_TYPE_GENERAL] then begin
+            if Result <> dfdBaseVII then
+              CompatibleFormat := dfVisualFoxPro
+            else
+              CompatibleFormat := dfdBaseVII;
+          end
+          else
+            CompatibleFormat := dfVisualFoxPro;
+
+          if (CompatibleFormat > Result) or ((Result = dfClipper) and (CompatibleFormat = dfVisualFoxPro)) then
+            Result := CompatibleFormat;
+        end;
+      finally
+        Marshal.FreeHGlobal(FieldBuf);
+      end;
+    finally
+      fs.Free;
+    end;
+  end;
+end;
+
+class function TDBFData.GetLocalIndexClass: TVirtualLocalIndexClass;
+begin
+  Result := TVirtualDBFIndex;
+end;
+
+function TDBFData.GetFieldAccessorClass: TFieldAccessorClass;
+begin
+  Result := TDBFFieldAccessor;
+end;
+
+procedure TDBFData.CreateSQLInfo;
+begin
+  FSQLInfo := TVirtualSQLInfo.Create(TDBFParser, DBFKeywordLexems);
+end;
+
+procedure TDBFData.InternalNext;
+begin
+  // do nothing
+end;
+
+function TDBFData.GetNextRecord(const Filter: PVirtualConstraint): boolean;
 
   function ExistsInSecondaryLists(RecNo: integer): boolean;
   var
@@ -2331,43 +838,45 @@ var
   end;
 
 var
-  i, recNo, firstValidKey: integer;
-  validKeysFound: boolean;
+  i, recNo: integer;
 begin
-  // TExpressionType in MemData:
-  //TExpressionType = (ntEqual, ntMore, ntLess, ntMoreEqual, ntLessEqual, ntNoEqual,
-  //  ntAnd, ntOr, ntNot, ntField, ntValue, ntTrue, ntFalse, ntLike, ntNotLike, ntIn, ntNotIn, ntLower, ntUpper, ntBetween, ntNotBetween,
-  //  // for TVirtualQuery
-  //  ntMatch, ntGlob, ntRegExp);
-
   Result := True;
 
-  if FUseIndexedSearch then begin
-    SetLength(keyBuffer, 0);
-    validKeysFound := False;
-    firstValidKey := -1;
 
-    if (Length(Filter) > 0) and (FFile.FIndexFile <> nil) then begin
+  if (FIndexOnReading = ikLocal) and (Filter^.LocalIndex >= 0) then begin
+    Result := InternalGetNextRecord(Filter);
+    Exit;
+  end;
+
+  keyBuffer := nil;
+
+  if FUseIndexedSearch and (FFile.IndexFileType in [itMDX, itCDX]) then begin
+    if not FIndexedSearchInitialized then begin
+      FValidKeysFound := False;
+      FFirstValidKey := -1;
+    end;
+
+    if (Length(Filter^.Items) > 0) and (FFile.IndexFile <> nil) then begin
       if not FIndexedSearchInitialized then begin
         FIndexedSearchIndex := 0;
-        SetLength(FIndexedSearchRecNoLists, Length(Filter));
-        for i := 0 to High(Filter) do begin
+        SetLength(FIndexedSearchRecNoLists, Length(Filter^.Items));
+        for i := 0 to High(Filter^.Items) do begin
           FIndexedSearchRecNoLists[i].List := TList.Create;
-          if FFile.VirtualContainsValue(Filter[i].Value) then begin
+          if FFile.VirtualContainsValue(Filter^.Items[i].Value) then begin
             // todo: get TIntegerList of RecNo by expression
-            case FFile.FIndexFileType of
-              itMDX, itCDX: begin
-                idx := FFile.FIndexFile;
-                idxNo := idx.GetIndexNo(AnsiString(FFields[Filter[i].FieldIndex].Name));
-                FIndexedSearchRecNoLists[i].Valid := idxNo >= 0;
-                validKeysFound := validKeysFound or FIndexedSearchRecNoLists[i].Valid;
+            case FFile.IndexFileType of
+              itMDX: begin
+                idx := FFile.IndexFile;
+                idxNo := idx.GetIndexNo(FFields[Filter^.Items[i].FieldIndex].Name);
+                FIndexedSearchRecNoLists[i].Valid := (idxNo >= 0) and idx.GetIndexIsValid(IdxNo);
+                FValidKeysFound := FValidKeysFound or FIndexedSearchRecNoLists[i].Valid;
                 if FIndexedSearchRecNoLists[i].Valid then begin
-                  if firstValidKey < 0 then
-                    firstValidKey := i;
-                  keyBuffer := FFile.GetIndexKeyData(Filter[i].Value, Filter[i].FieldIndex, idxNo);
+                  if FFirstValidKey < 0 then
+                    FFirstValidKey := i;
+                  keyBuffer := FFile.GetIndexKeyData(Filter^.Items[i].Value, Filter^.Items[i].FieldIndex, idxNo);
                   if Length(keyBuffer) > 0 then begin
                     // below on the left, equal from while key equal, above after that
-                    case Filter[i].Operation of
+                    case Filter^.Items[i].Operation of
                       ntEqual:
                         FillEqual(i);
                       ntMore:
@@ -2408,7 +917,43 @@ begin
                           FillLessDesc(i);
                         end;
                     else
-                      raise Exception.CreateFmt('Unknown operation %d', [Ord(Filter[i].Operation)]);
+                      raise Exception.CreateFmt('Unknown operation %d', [Ord(Filter^.Items[i].Operation)]);
+                    end;
+                  end;
+                end;
+              end;
+              itCDX: begin
+                idx := FFile.IndexFile;
+                idxNo := idx.GetIndexNo(FFields[Filter^.Items[i].FieldIndex].Name);
+                FIndexedSearchRecNoLists[i].Valid := (idxNo >= 0) and idx.GetIndexIsValid(IdxNo);
+                FValidKeysFound := FValidKeysFound or FIndexedSearchRecNoLists[i].Valid;
+                if FIndexedSearchRecNoLists[i].Valid then begin
+                  if FFirstValidKey < 0 then
+                    FFirstValidKey := i;
+                  keyBuffer := FFile.GetIndexKeyData(Filter^.Items[i].Value, Filter^.Items[i].FieldIndex, idxNo);
+                  if Length(keyBuffer) > 0 then begin
+                    // below on the left, equal from while key equal, above after that
+                    case Filter^.Items[i].Operation of
+                      ntEqual:
+                        FillEqual(i);
+                      ntMore:
+                        FillMoreAsc(i);
+                      ntLess:
+                        FillLessAsc(i);
+                      ntMoreEqual: begin
+                        FillEqual(i);
+                        FillMoreAsc(i);
+                      end;
+                      ntLessEqual: begin
+                        FillLessAsc(i);
+                        FillEqual(i);
+                      end;
+                      ntNoEqual: begin
+                        FillLessAsc(i);
+                        FillMoreAsc(i);
+                      end;
+                    else
+                      raise Exception.CreateFmt('Unknown operation %d', [Ord(Filter^.Items[i].Operation)]);
                     end;
                   end;
                 end;
@@ -2422,18 +967,18 @@ begin
         FIndexedSearchInitialized := True;
       end;
 
-      if FIndexedSearchInitialized and validKeysFound and (firstValidKey >= 0) then begin
+      if FIndexedSearchInitialized and FValidKeysFound and (FFirstValidKey >= 0) then begin
         while True do begin
           // if there is no applicable indexes then "repeat" below
           // else ReadRecord that meets all requiremets and exit
-          if FIndexedSearchIndex >= FIndexedSearchRecNoLists[firstValidKey].List.Count then begin
+          if FIndexedSearchIndex >= FIndexedSearchRecNoLists[FFirstValidKey].List.Count then begin
             Result := False;
             ClearSearchLists;
             Break;
           end
           else begin
             // index file RecNo 1 based
-            recNo := integer(NativeUInt(FIndexedSearchRecNoLists[firstValidKey].List[FIndexedSearchIndex]));
+            recNo := integer(NativeUInt(FIndexedSearchRecNoLists[FFirstValidKey].List[FIndexedSearchIndex]));
             FFile.SetRecno(recNo - 1);
             Inc(FIndexedSearchIndex);
             FFile.ReadRecord;
@@ -2444,6 +989,7 @@ begin
               Break;
           end;
         end;
+
         Exit;
       end;
     end;
@@ -2465,20 +1011,15 @@ begin
     else
       Break;
   until False;
+
 end;
 
-procedure TDBFData.InternalGetNextRecord;
-begin
-  // do nothing
-end;
-
-function TDBFData.InternalEof: boolean;
+function TDBFData.InternalEof(const Filter: PVirtualConstraint): boolean;
 begin
   Result := True;
 end;
 
-function TDBFData.InternalCompareFieldValue(FieldNo: integer;
-  Operation: TExpressionType; const Value: variant): boolean;
+function TDBFData.InternalCompareFieldValue(FieldNo: integer; Operation: TExpressionType; const Value: variant): boolean;
 var
   temp, v: variant;
 
@@ -2525,183 +1066,153 @@ var
 var
   SingleField, SingleValue: single;
   FloatField, FloatValue: double;
+{$IFDEF FPC}
+  vv: variant;
+{$ENDIF}
   CompareResult: integer;
 begin
+  Result := False;
+
   if FFile.GetFieldNull(FieldNo) then
     temp := Null
   else
     temp := FFile.GetFieldValue(FieldNo);
 
-  if VarIsEmpty(Value) {or VarIsNull(Value)} then
+  if VarIsEmpty(Value) then
     v := Null
   else
     v := Value;
 
-  case FFields[FieldNo].DataType of
-    dtSingle: begin
-      SingleField := temp;
-      SingleValue := v;
-      CompareResult := Math.CompareValue(SingleField, SingleValue);
-      Result := ResultByOperation(Operation, CompareResult);
-    end;
-    dtFloat,
-    dtExtended: begin
-      FloatField := temp;
-      FloatValue := v;
-      CompareResult := Math.CompareValue(FloatField, FloatValue);
-      Result := ResultByOperation(Operation, CompareResult);
-    end;
-    dtFixedChar: begin
-      if (FFile.DBFFormat <> dfVisualFoxPro) and ((VarIsNull(temp) or (AnsiString(temp) = '')) and (VarIsNull(v) or (AnsiString(v) = ''))) then begin
-        CompareResult := 0;
+  if VarIsNull(temp) or VarIsNull(v) then
+    Exit;
+
+  try
+    if FFields[FieldNo].DataType = dtString then
+      temp := TrimRight(temp);
+
+    case FFields[FieldNo].DataType of
+      dtSingle: begin
+        SingleField := temp;
+        SingleValue := v;
+        CompareResult := Math.CompareValue(SingleField, SingleValue);
         Result := ResultByOperation(Operation, CompareResult);
-      end
-      else
-        Result := VarCompare;
+      end;
+      dtFloat,
+      dtExtended: begin
+        FloatField := temp;
+        FloatValue := v;
+        CompareResult := Math.CompareValue(FloatField, FloatValue);
+        Result := ResultByOperation(Operation, CompareResult);
+      end;
+      dtFixedChar: begin
+        if (FFile.DBFFormat <> dfVisualFoxPro) and ((VarIsNull(temp) or (AnsiString(temp) = '')) and (VarIsNull(v) or (AnsiString(v) = ''))) then begin
+          CompareResult := 0;
+          Result := ResultByOperation(Operation, CompareResult);
+        end
+        else
+          Result := VarCompare;
+      end;
+    {$IFDEF FPC}
+      dtDate: begin
+        FloatField := temp;
+        if CastValue(v, varDate, vv) then begin
+          FloatValue := vv;
+          CompareResult := Math.CompareValue(FloatField, FloatValue);
+          Result := ResultByOperation(Operation, CompareResult);
+        end
+        else
+          Result := False;
+      end;
+    {$ENDIF}
+    else
+      Result := VarCompare;
     end;
-  else
-    Result := VarCompare;
+  finally
+    if (TVarData(temp).VType and varByRef) <> 0 then
+      TBlob(TVarData(temp).VPointer).Free;
   end;
 end;
+
+function TDBFData.InternalCompareFieldValue(FieldIndex: integer; Operation: TExpressionType; const Value: Int64): boolean;
+var
+  V: Variant;
+begin
+  V := Value;
+  Result := InternalCompareFieldValue(FieldIndex, Operation, V);
+end;
+
+function TDBFData.InternalCompareFieldValue(FieldIndex: integer; Operation: TExpressionType; const Value: double): boolean;
+var
+  V: Variant;
+begin
+  V := Value;
+  Result := InternalCompareFieldValue(FieldIndex, Operation, V);
+end;
+
+procedure TDBFData.InternalDescribeFields(const SpecificTypes: TSpecificTypes);
+var
+  i, idx: integer;
+begin
+  inherited;
+
+  SetLength(FFields, FFile.FieldCount);
+  idx := 1;
+
+  for i := 0 to FFile.GetFieldCount - 1 do
+    FFile.DescribeField(i, idx, FFields[i]);
+end;
+
+function TDBFData.GetFieldDataTypeName(const Field: PVirtualFieldDesc): string;
+begin
+  case Field^.DataType of
+    dtFloat:
+      if Field^.DBType = dbfDouble then
+         Result := 'DOUBLE'
+      else if Field^.DBType = dbfFloat then
+         Result := 'FLOAT'
+      else if Field.Scale = 0 then
+        Result := 'FLOAT'
+      else
+        Result := 'NUMERIC';
+  else
+    Result := inherited GetFieldDataTypeName(Field);
+  end;
+end;
+
+function TDBFData.GetFieldDefinition(const Field: PVirtualFieldDesc): string;
+begin
+  case Field^.DataType of
+    dtFloat: begin
+      Result := GetFieldDataTypeName(Field);
+      if Field^.DBType = dbfNumeric then
+        Result := Result + '(' + IntToStr(Field^.Length) + ', ' + IntToStr(Field^.Scale) + ')';
+    end;
+  else
+    Result := inherited GetFieldDefinition(Field);
+  end;
+end;
+
 
 function TDBFData.Active: boolean;
 begin
   Result := FFile.Active;
 end;
 
-procedure TDBFData.DescribeFields(const SpecificTypes: TSpecificTypes);
-var
-  fieldPtr: PDBFField;
-  i, j, idxCount: integer;
-  flags: Byte;
-  dbfType: Word;
-  v: variant;
+procedure TDBFData.Prepare;
 begin
-  if not FFile.Active then
-    FFile.Open;
+  if Prepared then
+    Exit;
+
+  FFile.Prepare;
 
   inherited;
-
-  SetLength(FFields, FFile.FieldCount);
-  idxCount := 1;
-
-  for i := 0 to FFile.GetFieldCount - 1 do begin
-    fieldPtr := @FFile.FFields[i * FFile.FFieldSize];
-
-    flags := 0;
-    FFields[i].Name := FFile.GetFieldName(i);
-    if FFile.DBFFormat = dfdBaseVII then
-      dbfType := Dbf7CharTypeToDbfType[Byte(fieldPtr.DB7FType)]
-    else if FFile.DBFFormat = dfVisualFoxPro then begin
-      dbfType := FoxProCharTypeToDbfType[Byte(fieldPtr.DB3FType)];
-      flags := fieldPtr.FPFlags;
-    end
-    else
-      dbfType := DbfCharTypeToDbfType[Byte(fieldPtr.DB3FType)];
-
-    // FoxPro autoincrement integer with flag
-    if (FFile.DBFFormat = dfVisualFoxPro) and ((flags and DBF_FIELDFLAG_AUTOINC) <> 0) then
-      dbfType := dbfAutoincrement;
-
-    if FFile.DBFFormat = dfdBaseVII then begin
-      FFields[i].Length := fieldPtr.DB7Len;
-      FFields[i].Scale := fieldPtr.DB7NumDecimal;
-    end
-    else begin
-      FFields[i].Length := fieldPtr.DB3Len;
-      FFields[i].Scale := fieldPtr.DB3NumDecimal;
-    end;
-
-    case dbfType of
-      dbfChar:  // Character/(binary)
-        FFields[i].DataType := dtFixedChar;
-      dbfCurrency:  // Currency
-        FFields[i].DataType := dtCurrency;
-      dbfNumeric: begin
-        if FFields[i].Scale = 0 then begin
-          if FFields[i].Length <= 9 then
-            FFields[i].DataType := dtInteger
-          else
-            FFields[i].DataType := dtInt64;
-        end
-        else
-          FFields[i].DataType := dtFloat; // Numeric
-      end;
-      dbfFloat:
-        FFields[i].DataType := dtSingle; // Float
-      dbfDate:
-        FFields[i].DataType := dtDate; // Date
-      dbfTime:
-        FFields[i].DataType := dtDateTime;
-      dbfTimeStamp:
-        FFields[i].DataType := dtSQLTimeStamp;
-      dbfDouble:
-        FFields[i].DataType := dtFloat; // Double
-      dbfInteger:
-        FFields[i].DataType := dtInteger; // Integer
-      dbfLogical:
-        FFields[i].DataType := dtBoolean; // Logical
-      dbfMemo:
-        FFields[i].DataType := dtMemo; // Memo/(binary)
-      dbfBlob:
-        FFields[i].DataType := dtBlob; // Picture
-      dbfAutoincrement:
-        FFields[i].DataType := dtInteger; //dtUInt32;
-      dbfVarBinary:
-        FFields[i].DataType := dtVarBytes;
-      dbfVarChar:
-        FFields[i].DataType := dtString;
-    else
-      raise Exception.CreateFmt('Unknown dbfType %d', [dbfType]);
-    end;
-
-    // due to issue in SQLite if index field values are empty etc 'Update failed. Found 0 records'
-    // FFields[i].IsKey := FFile.GetFieldIsKey(i); // possible bug if key field empty
-    // FFields[i].IsAutoIncrement := dbfType = dbfAutoincrement;
-    FFields[i].Required := (flags and DBF_FIELDFLAG_NULLABLE) = 0; // field can be empty, FoxPro uses it for Null mask in hidden field
-    FFields[i].Hidden := (flags and DBF_FIELDFLAG_SYSTEM) <> 0;
-    if FFields[i].Hidden and (FFields[i].Name = '_NullFlags') then
-      FFile.FNullMaskFieldIndex := i;
-
-    if ((flags and DBF_FIELDFLAG_NULLABLE) <> 0) or
-      ((FFile.DBFFormat = dfVisualFoxPro) and ((fieldPtr.DB3FType = DBF_TYPE_VARBINARY) or (fieldPtr.DB3FType = DBF_TYPE_VARCHAR))) then begin
-      FFile.FFieldNoToFieldMaskIndex[i] := idxCount;
-      Inc(idxCount);
-    end;
-
-    {TODO: ?}//FFields[i].ReadOnly := FMemData.Fields[i].ReadOnly;
-
-    if (FFile.FDBFFormat = dfdBaseVII) and (Length(FFile.FConstraints) > 0) then
-      for j := 0 to Length(FFile.FConstraints) - 1 do
-        if FFile.FConstraints[j].Offset - 1 = i then begin
-          Assert(FFile.FConstraints[j].IsConstraint = 2);
-          case FFile.FConstraints[j].Prop of
-            DBF7_PROP_REQUIRED:
-              FFields[i].Required := True;
-            DBF7_PROP_MIN: begin
-              //v := FFile.GetPropValue(j);
-              // todo do something with v
-            end;
-            DBF7_PROP_MAX: begin
-              //v := FFile.GetPropValue(j);
-              // todo do something with v
-            end;
-            DBF7_PROP_DEFAULT: begin
-              v := FFile.GetPropValue(j);
-              FFields[i].Default := v;
-            end;
-            DBF7_PROP_DATABASE: begin
-              // ???
-            end;
-          else
-            raise Exception.CreateFmt('Unknown prop type %d', [FFile.FConstraints[j].Prop]);
-          end;
-        end;
-  end;
 end;
 
-procedure TDBFData.PrepareConstraints(const Filter: TVirtualConstraints; StartIndex, Count: integer; var Cost: integer);
+procedure TDBFData.PrepareConstraints(const Filter: PVirtualConstraint; var Cost: integer);
 begin
+  if not FFile.Active then
+    FFile.Open(True, False);
+
   inherited;
 end;
 
@@ -2714,14 +1225,61 @@ begin
   FIndexedSearchRecNoLists := nil;
 end;
 
-function TDBFData.Open(const Filter: TVirtualConstraints): TVirtualBookmark;
+function TDBFData.InternalGetNextRecord(const Filter: PVirtualConstraint): boolean;
+var
+  Index: integer;
 begin
+  Index := TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex]).GetNextItem(Filter^.CurrentItem + 1, Filter);
+
+  if Index >= 0 then
+    repeat
+      GotoBookmark(TVirtualDBFIndexItem(TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex])[Index]).FRecNo);
+      FFile.ReadRecord;
+
+      if FFile.RecordDeleted or OmitRecord(Filter, Filter^.ItemIndex) then
+        Index := TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex]).GetNextItem(Filter^.CurrentItem + 1, Filter)
+      else
+        Break;
+    until Index = -1;
+
+  Result := Index >= 0;
+end;
+
+function TDBFData.Open(const Filter: PVirtualConstraint): TVirtualBookmark;
+var
+  Index: integer;
+begin
+  if not FFile.Active then
+    FFile.Open(True, False);
+  if Prepared then
+    FFile.ReadHeader;
+
   FFile.Recno := -1;
   FIndexedSearchInitialized := False;
   // free lists if left, else memory leak sometime
   ClearSearchLists;
 
-  Result := inherited Open(Filter);
+  if (FIndexOnReading = ikLocal) and (Filter <> nil) and (Filter^.LocalIndex >= 0) then begin
+    Index := TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex]).GetItem(Filter);
+
+    if Index >= 0 then
+      repeat
+        GotoBookmark(TVirtualDBFIndexItem(TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex])[Index]).FRecNo);
+        FFile.ReadRecord;
+
+        if FFile.RecordDeleted or OmitRecord(Filter, Filter^.ItemIndex) then
+          Index := TVirtualDBFIndex(FLocalIndexes.Objects[Filter^.LocalIndex]).GetNextItem(Filter^.CurrentItem + 1, Filter)
+        else
+          Break;
+      until Index = -1;
+
+    if Index >= 0 then
+      Result := GetBookmark
+    else
+      Result := -1;
+  end
+  else
+    Result := inherited Open(Filter);
 end;
 
 procedure TDBFData.Close;
@@ -2739,7 +1297,7 @@ end;
 
 procedure TDBFData.GotoBookmark(const Bookmark: TVirtualBookmark);
 begin
-  if Bookmark <> nil then
+  if Bookmark <> -1 then
     FFile.RecNo := Cardinal(NativeUInt(Bookmark)) - 1;
 end;
 
@@ -2758,6 +1316,21 @@ begin
   Result := FFile.GetFieldValue(FieldNo);
 end;
 
+function TDBFData.GetFieldValue(FieldIndex: integer; var FieldNull: boolean): variant;
+begin
+  Result := Unassigned;
+  FieldNull := GetFieldNull(FieldIndex);
+  if not FieldNull then begin
+    Result := GetFieldValue(FieldIndex);
+    if VarIsNull(Result) then begin
+      if not (FIgnoreDataErrors or FAllFieldsAsNullable) then
+        FFile.RaiseDataError(FieldIndex)
+      else
+        FieldNull := True;
+    end;
+  end;
+end;
+
 procedure TDBFData.FreeFieldValue(Value: variant);
 begin
   if TVarData(Value).VType = varSharedObject then
@@ -2766,100 +1339,276 @@ end;
 
 procedure TDBFData.EditRecord(const Values: TVirtualValues);
 begin
+{$IFDEF LOG_PACKETS}
+  FFile.ReadRecord;
+  AddToLog(Format('EditRecord: %s', [string(GetFieldValue(0))]));
+{$ENDIF}
   FFile.EditRecord(Values);
 end;
 
 procedure TDBFData.InsertRecord(const Values: TVirtualValues);
 begin
+{$IFDEF LOG_PACKETS}
+  AddToLog(Format('InsertRecord: %s', [string(Values[0].Value)]));
+{$ENDIF}
   FFile.InsertRecord(Values);
 end;
 
 procedure TDBFData.DeleteRecord;
 begin
+{$IFDEF LOG_PACKETS}
+  AddToLog(Format('DeleteRecord: %s', [string(GetFieldValue(0))]));
+{$ENDIF}
   FFile.RecordDeleted := True;
 end;
 
 function TDBFData.InTransaction: boolean;
 begin
-  Result := False;
+  Result := FFile.InTransaction;
 end;
 
 procedure TDBFData.StartTransaction;
 begin
-  {TODO:}
 end;
 
 procedure TDBFData.Commit;
 begin
-  {TODO:}
+  // sqlite commits through sqlite3ModuleCommit after every ExecSQL operation
 end;
 
 procedure TDBFData.Rollback;
 begin
-  {TODO:}
+  // since sqlite commits on every operation rollback messed
+end;
+
+procedure TDBFData.StartTransactionNoSQLite;
+begin
+  FFile.ClearTransactionData;
+  FFile.InTransaction := True;
+end;
+
+procedure TDBFData.CommitNoSQLite;
+begin
+  FFile.ClearTransactionData;
+  FFile.InTransaction := False;
+end;
+
+procedure TDBFData.RollbackNoSQLite;
+begin
+  if FFile.InTransaction then
+    FFile.RollbackTransaction;
+  FFile.ClearTransactionData;
+  FFile.InTransaction := False;
+end;
+
+function TDBFData.IsSimpleFieldType(const FieldIndex: Integer): boolean;
+begin
+  Result := True;
+end;
+
+function TDBFData.GetLocalIndex(const Constraint: PVirtualConstraint): integer;
+var
+  i: integer;
+  IndexName: string;
+  Index: TVirtualDBFIndex;
+begin
+  if FIndexOnReading = ikNative then begin
+    Result := -1;
+    Exit;
+  end;
+
+  IndexName := '';
+  for i := 0 to Length(Constraint^.Items) - 1 do
+    if Constraint^.Items[i].FieldIndex <> -100 then
+      IndexName := IndexName + FFields[Constraint^.Items[i].FieldIndex].Name + ';';
+  Result := FLocalIndexes.IndexOf(IndexName);
+
+  if Result = -1 then begin
+    Index := GetLocalIndexClass.Create(Self, FFile.GetRecordCount) as TVirtualDBFIndex;
+    Result := FLocalIndexes.AddObject(IndexName, Index);
+
+    for i := 1 to FFile.GetRecordCount do
+      Index.Add(TVirtualDBFIndexItem.Create(i));
+
+    Index.Sort(FFields[Constraint^.Items[Constraint^.ItemIndex].FieldIndex].ActualIndex);
+  end;
+end;
+
+{ TDBFVirtualConnection }
+
+function TDBFVirtualConnection.CreateSQLInfo: TSQLInfo;
+begin
+  Result := TDBFSQLInfo.Create(TSQLParser);
+end;
+
+
+function TDBFVirtualConnection.GetFunctionManagerClass: TSQLiteFunctionManagerClass;
+begin
+  Result := TDBFFunctionManager;
+end;
+
+procedure TDBFVirtualConnection.Connect(const ConnectString: string);
+begin
+  inherited;
+
+  TDBFFunctionManager(GetFunctionManager).RegisterDBFFunctions;
+end;
+
+{ TDBFTables }
+
+function TDBFTables.GetTable(Index: integer): TDBFTable;
+begin
+  Result := TDBFTable(Items[Index]);
+end;
+
+procedure TDBFTables.SetTable(Index: integer; Value: TDBFTable);
+begin
+  Items[Index] := Value;
+end;
+
+function TDBFTables.Find(const TableName: string): TDBFTable;
+var
+  i: integer;
+begin
+  for i := 0 to Count - 1 do begin
+    Result := GetTable(i);
+    if SameText(Result.NormalizedTableName, TableName) then
+      Exit;
+  end;
+
+  Result := nil;
 end;
 
 { TDBFDatabase }
 
-constructor TDBFDatabase.Create(const Connection: TCRVirtualConnection; const Path: string);
+constructor TDBFDatabase.Create(Owner: TDBFDirectConnector; const Connection: TCRVirtualConnection);
 begin
   inherited Create;
 
+  FConnector := Owner;
   FConnection := Connection;
-  FPath := Path;
-  FDataSets := TStringList.Create;
+
+  FTables := TDBFTables.Create(TDBFTable);
 end;
 
 destructor TDBFDatabase.Destroy;
 begin
-  while FDataSets.Count > 0 do begin
-  {$IFNDEF NEXTGEN}
-    FDataSets.Objects[0].Free;
-  {$ELSE}
-    FDataSets.Objects[0].DisposeOf;
-  {$ENDIF}
-    FDataSets.Delete(0);
-  end;
-  FDataSets.Free;
+  FTables.Free;
 
   inherited;
 end;
 
-procedure TDBFDatabase.GetTableNames(List: TStrings; AllTables, OnlyTables: boolean);
-var
-  rec: TSearchRec;
-  path: string;
-const
-  SEARCH_MASK = '*.dbf';
+function TDBFDatabase.SetProp(Prop: integer; const Value: variant): boolean;
 begin
-  path := IncludeTrailingPathDelimiter(FPath);
+  Result := True;
+  case Prop of
+    prDatabase:
+      FPath := ExcludeTrailingPathDelimiter(VarToStrDef(Value, ''));
+  end;
+end;
 
-  if FindFirst(path + SEARCH_MASK, faAnyFile - faDirectory, rec) = 0 then begin
-    List.BeginUpdate;
+procedure TDBFDatabase.InitTables;
+var
+  Rec: TSearchRec;
+  Path, FileName: string;
+  Table: TDBFTable;
+begin
+  Path := IncludeTrailingPathDelimiter(FPath);
+
+  if FindFirst(path + '*.*', faAnyFile - faDirectory, rec) = 0 then begin
     try
       repeat
-        List.Add(rec.Name);
+        FileName := string(Rec.Name);
+        if LowerCase(ExtractFileExt(FileName)) = '.dbf' then begin
+          Table := TDBFTable(FTables.Add);
+          Table.FileName := FileName;
+          Table.SchemaName := TCRVirtualConnection(FConnection).NormalizeTableName(FPath);
+          Table.TableName := UpperCase(Copy(FileName, 1, Length(FileName) - 4));
+          Table.NormalizedTableName := TCRVirtualConnection(FConnection).NormalizeTableName(Table.TableName);
+        end;
       until FindNext(rec) <> 0;
     finally
       FindClose(rec);
-      List.EndUpdate;
     end;
   end;
 end;
 
-function TDBFDatabase.FindTableData(const TableName: string): TDBFData;
+function TDBFDatabase.AcquireTable(TableName: string): TDBFTable;
+var
+  FileName: string;
+  n: integer;
 begin
-  Result := FConnection.FindVirtualData('', TableName) as TDBFData;
+  if FConnection.SQLInfo.IsQuoted(TableName) then
+    TableName := FConnection.SQLInfo.UnQuote(TableName);
+  n := Pos(UpperCase(FConnection.SQLInfo.UnQuote(FPath)), UpperCase(TableName));
+  if n > 0 then begin
+    Delete(TableName, 1, Length(FPath));
+    while (Length(TableName) > 0) and CharInSet(TableName[1], ['.', '''', '"', '[']) do
+      Delete(TableName, 1, 1);
+  end;
+
+  Result := FTables.Find(FConnection.NormalizeTableName(UpperCase(TableName)));
+
+  if Result = nil then begin
+    FileName := IncludeTrailingPathDelimiter(FPath) + TableName + DBF_EXT;
+    if FileExists(FileName) then begin
+      Result := TDBFTable(FTables.Add);
+      Result.FileName := FileName;
+      Result.SchemaName := TCRVirtualConnection(FConnection).NormalizeTableName(FPath);
+      Result.TableName := TableName;
+      Result.NormalizedTableName := TCRVirtualConnection(FConnection).NormalizeTableName(Result.TableName);
+    end;
+  end;
+
+  if Result <> nil then
+    try
+      InitTable(Result);
+    except
+      on e: Exception do begin
+        FTables.Delete(Result.Index);
+        raise;
+      end;
+    end;
+end;
+
+procedure TDBFDatabase.InitTable(const Table: TDBFTable);
+begin
+  if not Table.Created then
+    try
+      FConnector.InternalCreateTable(Table);
+      FConnection.DoCreateTable(Table.SchemaName, Table.TableName);
+    except
+      on e: Exception do begin
+        FConnection.DoDropTable(Table.SchemaName, Table.TableName);
+        raise;
+      end;
+    end;
+end;
+
+procedure TDBFDatabase.DeleteTable(TableName: string);
+var
+  Table: TDBFTable;
+begin
+  if FConnection.SQLInfo.IsQuoted(TableName) then
+    TableName := FConnection.SQLInfo.UnQuote(TableName);
+  Table := FTables.Find(FConnection.NormalizeTableName(UpperCase(TableName)));
+  if Table <> nil then begin
+    FConnection.DoDropTable(Table.SchemaName, Table.TableName);
+    FTables.Delete(Table.Index);
+  end;
 end;
 
 { TDBFDirectConnector }
 
-constructor TDBFDirectConnector.Create(Owner: TDBFConnection; const Database: string);
+constructor TDBFDirectConnector.Create(Owner: TDBFConnection; const UseUnicode: boolean);
 begin
   inherited;
 
-  FInternalConnection := TCRVirtualConnection.Create;
-  FDatabase := TDBFDatabase.Create(TCRVirtualConnection(FInternalConnection), Database);
+  FDatabase := nil;
+  FDatabaseName := '';
+
+  FInternalConnection := TDBFVirtualConnection.Create(Self);
+  FInternalConnection.SetProp(prUseUnicode, FUseUnicode);
 end;
 
 destructor TDBFDirectConnector.Destroy;
@@ -2869,30 +1618,27 @@ begin
   inherited;
 end;
 
+procedure TDBFDirectConnector.InternalCreateTable(const Table: TDBFTable);
+begin
+  TCRVirtualConnection(FInternalConnection).RegisterVirtualData(FDatabase.Path, Table.TableName,
+    TDBFData.Create(FDatabase.Path, ExtractFileName(Table.FileName), FOwner.CodePage, FOwner.DBFFormat,
+    FOwner.ConnectMode, FOwner.IndexOnReading, FOwner.IgnoreDataErrors, FOwner.IgnoreMetadataErrors,
+    FOwner.IdentifierCase, FOwner.AllFieldsAsNullable));
+  Table.VirtualTable := TCRVirtualConnection(FInternalConnection).Tables.Find(TCRVirtualConnection(FInternalConnection).NormalizeTableName(FDatabase.Path), Table.NormalizedTableName);
+  Table.Created := True;
+end;
+
 procedure TDBFDirectConnector.Connect;
 var
-  Tables: TStrings;
-  TableFileName,
-  TableName: string;
-  i: integer;
+  Database: string;
 begin
   if not DirectoryExists(FDatabase.Path) then
     raise Exception.CreateFmt(SInvalidPath, [FDatabase.Path]);
 
-  Tables := TStringList.Create;
-  try
-    FDatabase.GetTableNames(Tables, True, True);
-
-    for i := 0 to Tables.Count - 1 do begin
-      TableFileName := Tables[i];
-      TableName := Copy(TableFileName, 1, Length(TableFileName) - Length(ExtractFileExt(TableFileName)));
-      TCRVirtualConnection(FInternalConnection).RegisterVirtualData('', TableName, TDBFData.Create(FDatabase.Path, TableFileName));
-    end;
-
-    FInternalConnection.Connect('');
-  finally
-    Tables.Free;
-  end;
+  FDatabase.InitTables;
+  FInternalConnection.Connect('');
+  Database := TCRVirtualConnection(FInternalConnection).NormalizeTableName(FDatabase.Path);
+  TCRVirtualConnection(FInternalConnection).CheckSchema(Database, Database);
 end;
 
 procedure TDBFDirectConnector.Disconnect;
@@ -2900,62 +1646,687 @@ begin
   FInternalConnection.Disconnect;
 end;
 
+function TDBFDirectConnector.SetProp(Prop: integer; const Value: variant): boolean;
+begin
+  Result := True;
+  case Prop of
+    prDatabase: begin
+      FDatabaseName := Value;
+      if FDatabase <> nil then
+        FDatabase.Free;
+      FDatabase := TDBFDatabase.Create(Self, TCRVirtualConnection(FInternalConnection));
+      FDatabase.SetProp(prDatabase, FDatabaseName);
+    end;
+  end;
+end;
+
 { TDBFDirectCommand }
 
 procedure TDBFDirectCommand.InternalExecute;
 var
-  DBFFile: TDBFFile;
-  Database: variant;
-  DBFFormat: variant;
+  Connector: TDBFDirectConnector;
   Table: TSQLiteVirtualTable;
-  Conn: TCRVirtualConnection;
+  DBFData: TDBFData;
+  Database,
+  DBFFormat,
+  ConnectMode: variant;
+  AutoUnwind: boolean;
+  nullFlagsMembers: TTableMembers;
+  nullableLenBefore, nullableLenAfter: integer;
+
+  function GetTable: TSQLiteVirtualTable;
+  var
+    DBFTable: TDBFTable;
+  begin
+    DBFTable := Connector.FDatabase.AcquireTable(FTableName);
+    if DBFTable <> nil then
+      Result := DBFTable.VirtualTable
+    else
+      Result := nil;
+  end;
+
+  procedure DetachTable;
+  begin
+    Connector.FDatabase.DeleteTable(FTableName);
+  end;
+
+  procedure AttachTable;
+  begin
+    Connector.FDatabase.AcquireTable(FTableName);
+  end;
+
 begin
   if FTableAction <> taNone then begin
+    Connector := TDBFDirectConnector(FDBFConnection.Connector);
     FDBFConnection.GetProp(prDBFFormat, DBFFormat);
     FDBFConnection.GetProp(prDatabase, Database);
-    DBFFile := TDBFFile.Create(string(Database), FTableName);
-    try
-      case FTableAction of
-        taCreate: begin
-          Conn := TCRVirtualConnection(FDBFConnection.Connector.GetInternalConnection);
-          Table := Conn.Tables.Find('', FTableName);
-          if Table <> nil then
-            raise Exception.Create('Table "' + FTableName + '" already exists');
-          DBFFile.CreateTable(TDBFFormat(DBFFormat), FMembers);
-          FreeAndNil(DBFFile);
-          Conn.RegisterVirtualData('', FTableName, TDBFData.Create(Database, FTableName + '.dbf'));
-          Table := Conn.Tables.Find('', FTableName);
-          Assert(Table <> nil);
-          Conn.DoCreateTable('', FTableName);
+    FDBFConnection.GetProp(prConnectMode, ConnectMode);
+    AutoUnwind := TDBFConnectMode(ConnectMode) = cmUnsafe;
+
+    case FTableAction of
+      taCreate: begin
+        Table := GetTable;
+        if Table <> nil then
+          raise Exception.CreateFmt(STableExists, [FTableName]);
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          DBFData.FFile.CreateTable(Database, SQLInfo.UnQuote(FTableName), FMembers);
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
         end;
-        taDrop: begin
-          Table := TCRVirtualConnection(FDBFConnection.Connector.GetInternalConnection).Tables.Find('', FTableName);
-          if (Table <> nil) then begin
-            TCRVirtualConnection(FDBFConnection.Connector.GetInternalConnection).DoDropTable('', FTableName);
-            TCRVirtualConnection(FDBFConnection.Connector.GetInternalConnection).Tables.Remove(Table);
-            DBFFile.DropTable;
-          end
-          else
-            raise Exception.Create('Table "' + FTableName + '" does not exist');
-        end;
-        taPack:
-          DBFFile.PackTable(FPackMemo, FPackDbf);
-        taZap:
-          DBFFile.ZapTable;
-        taReindex:
-          DBFFile.ReindexTable;
+
+        if not AutoUnwind then
+          AttachTable;
       end;
-    finally
-      DBFFile.Free;
+      taDrop: begin
+        Table := GetTable;
+        if Table <> nil then begin
+          DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+          DetachTable;
+
+          DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat);
+          try
+            if not DBFData.FFile.Prepared then
+              DBFData.FFile.Prepare;
+            DBFData.FFile.DropTable;
+          finally
+            DBFData.Free;
+          end;
+        end
+        else
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+      end;
+      taPack: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          if not DBFData.FFile.Prepared then
+            DBFData.FFile.Prepare;
+          DBFData.FFile.PackTable(FPackMemo, FPackDbf);
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
+      taZap: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          if not DBFData.FFile.Prepared then
+            DBFData.FFile.Prepare;
+          DBFData.FFile.ZapTable;
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
+      taReindex: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          if not DBFData.FFile.Prepared then
+            DBFData.FFile.Prepare;
+          DBFData.FFile.ReindexTable;
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
+      taAlter: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        if not DBFData.FFile.Prepared then
+          DBFData.FFile.Prepare;
+        DBFData.FFile.Open;
+        nullableLenBefore := DBFData.FFile.GetNullFlagsLength(DBFData.FFile.GetNullableFieldCount);
+        try
+          // todo: FMembers requires Expression for indexes
+          case FAlterOperation of
+            aoAddField: begin
+              DBFData.FFile.AlterTableAddField(FMembers);
+              nullableLenAfter := DBFData.FFile.GetNullFlagsLength(DBFData.FFile.GetNullableFieldCount);
+              if nullableLenAfter > 0 then
+                if DBFData.FFile.NullMaskFieldIndex <= 0 then begin
+                  // add nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableAddField(nullFlagsMembers);
+                end
+                else
+                if nullableLenBefore <> nullableLenAfter then begin
+                  // resize nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableAlterField(nullFlagsMembers);
+                end;
+            end;
+            aoDropField: begin
+              DBFData.FFile.AlterTableDropField(FMembers);
+              nullableLenAfter := DBFData.FFile.GetNullFlagsLength(DBFData.FFile.GetNullableFieldCount);
+              if nullableLenBefore <> nullableLenAfter then
+                if nullableLenAfter <= 0 then begin
+                  // drop nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableDropField(nullFlagsMembers);
+                end
+                else begin
+                  // resize nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableAlterField(nullFlagsMembers);
+                end;
+            end;
+            aoAlterField: begin
+              DBFData.FFile.AlterTableAlterField(FMembers);
+              nullableLenAfter := DBFData.FFile.GetNullFlagsLength(DBFData.FFile.GetNullableFieldCount);
+              if nullableLenAfter > 0 then begin
+                if DBFData.FFile.NullMaskFieldIndex <= 0 then begin
+                  // add nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableAddField(nullFlagsMembers);
+                end
+                else
+                if nullableLenBefore <> nullableLenAfter then begin
+                  // resize nullflags
+                  SetLength(nullFlagsMembers.Columns, 1);
+                  nullFlagsMembers.Columns[0].Name := VFP_NULLFLAGS_NAME;
+                  nullFlagsMembers.Columns[0].DataType := VFP_NULLFLAGS_TYPE;
+                  DBFData.FFile.AlterTableAlterField(nullFlagsMembers);
+                end;
+              end
+              else begin
+                  // todo drop field
+              end;
+            end;
+          end;
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
+      taCreateIndex: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          if not DBFData.FFile.Prepared then
+            DBFData.FFile.Prepare;
+          if not DBFData.FFile.Active then
+            DBFData.FFile.Open;
+          DBFData.FFile.AlterTableCreateIndex(FMembers);
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
+      taDropIndex: begin
+        Table := GetTable;
+        if Table = nil then
+          raise Exception.CreateFmt(STableNotFound, [FTableName]);
+        DBFFormat := TDBFData(Table.Data).GetDBFFormat(DBFFormat);
+        DetachTable;
+
+        DBFData := TDBFData.Create(Database, FTableName, FDBFConnection.CodePage, DBFFormat, cmExclusive, ikNative, False, False, FDBFConnection.IdentifierCase);
+        try
+          if not DBFData.FFile.Prepared then
+            DBFData.FFile.Prepare;
+          DBFData.FFile.Open;
+          DBFData.FFile.AlterTableDropIndex(FMembers);
+          if AutoUnwind then
+            DBFData.Close;
+        finally
+          DBFData.Free;
+        end;
+
+        if not AutoUnwind then
+          AttachTable;
+      end;
     end;
   end
   else
     inherited;
 end;
 
+type
+  TExpecting = (exTable, exAction, exFieldName, exFieldType, exFieldDefs, exFieldWidth, exPrecision, exConstraints, exIndexName, exOn);
+
+procedure TDBFDirectCommand.DetectTableAction;
+var
+  Conn: TCRVirtualConnection;
+  Parser: TDBFParser;
+  idx, Code, NextCode, brackets: integer;
+  St, Stmt: string;
+  exp: TExpecting;
+
+  procedure SetCloumnIndex(Idx: integer; const FieldName: string);
+  var
+    OldActive: boolean;
+    Table: TSQLiteVirtualTable;
+  begin
+    SetLength(FMembers.Constraints[Idx].ColumnInfo, 1);
+    Table := Conn.Tables.Find('', FTableName);
+    if Table = nil then
+      raise Exception.CreateFmt('Table %s not found', [FTableName]);
+
+    OldActive := TDBFData(Table.Data).FFile.Active;
+    try
+      if not TDBFData(Table.Data).FFile.Prepared then
+        TDBFData(Table.Data).FFile.Prepare;
+      FMembers.Constraints[Idx].ColumnInfo[0].ColumnIndex := TDBFData(Table.Data).FFile.GetFieldNo(FieldName);
+    finally
+      if OldActive and not TDBFData(Table.Data).FFile.Active then
+        TDBFData(Table.Data).FFile.Open;
+    end;
+  end;
+
+  function GetFieldCount: integer;
+  var
+    wasOpen: boolean;
+    Table: TSQLiteVirtualTable;
+  begin
+    Table := Conn.Tables.Find('', FTableName);
+    if Table = nil then
+      raise Exception.CreateFmt('Table %s not found', [FTableName]);
+    wasOpen := TDBFData(Table.Data).FFile.Active;
+    if not wasOpen then
+      TDBFData(Table.Data).FFile.Open;
+    try
+      Result := TDBFData(Table.Data).FFile.GetFieldCount;
+    finally
+      if not wasOpen then
+        TDBFData(Table.Data).FFile.Close;
+    end;
+  end;
+
+  function NormalizeIdent(const IdentCode: integer; const Ident: string): string;
+  begin
+    Result := Ident;
+    if IdentCode = lcString then
+      Result := SQLInfo.Quote(SQLInfo.UnQuote(Result));
+    Result := Conn.NormalizeTableName(Result);
+  end;
+
+begin
+  Conn := TCRVirtualConnection(FDBFConnection.Connector.GetInternalConnection);
+  FTableAction := taNone;
+  FAlterOperation := aoNone;
+  FMembers.Columns := nil;
+  FMembers.Constraints := nil;
+
+  Parser := TDBFParser.Create(SQL);
+  try
+    Parser.DecSeparator := '.';
+    Parser.OmitBlank := True;
+    Parser.OmitComment := True;
+
+    Parser.ToBegin;
+    Code := Parser.GetNext(St);
+    case Code of
+      lxCREATE, lxDROP: begin
+        // CREATE TABLE TableName ...
+        // DROP TABLE TableName
+        // CREATE INDEX IndexName ON TableName FieldName
+        // DROP INDEX IndexName ON TableName
+        NextCode := Parser.GetNext(St);
+
+        case NextCode of
+          lxTABLE: begin
+            NextCode := Parser.GetNext(St);
+
+            if NextCode = lcEnd then
+              Exit;
+
+            FTableName := NormalizeIdent(NextCode, St);
+            case Code of
+              lxCREATE: begin
+                FTableAction := taCreate;
+                TSQLiteMetaData.ParseTableSQL(SQL, FTableName, FMembers);
+              end;
+              lxDROP:
+                FTableAction := taDrop;
+            end;
+          end;
+          lxINDEX: begin
+            case Code of
+              lxCREATE:
+                FTableAction := taCreateIndex;
+              lxDROP:
+                FTableAction := taDropIndex;
+            end;
+
+            exp := exIndexName;
+            repeat
+              NextCode := Parser.GetNext(St);
+              case exp of
+                exIndexName:
+                  if (NextCode = lcIdent) or (NextCode = lcString) then begin
+                    idx := Length(FMembers.Constraints);
+                    SetLength(FMembers.Constraints, idx + 1);
+                    FMembers.Constraints[idx].ConstraintType := ctPrimaryKey;
+                    FMembers.Constraints[idx].Name := NormalizeIdent(NextCode, St);
+                    exp := exOn;
+                  end
+                  else
+                    raise Exception.Create('IndexName expected');
+                exOn: begin
+                  NextCode := Parser.GetNext(St);
+                  if (NextCode <> lcIdent) and (NextCode <> lcString) then
+                    raise Exception.Create('TableName expected');
+                  FTableName := NormalizeIdent(NextCode, St);
+
+                  if Code = lxCREATE then begin
+                    NextCode := Parser.GetNext(St);
+
+                    if NextCode <> lxLeftBracket then
+                      raise Exception.Create('Invalid index expression');
+
+                    brackets := 1;
+                    Stmt := '';
+                    NextCode := Parser.GetNext(St);
+                    while NextCode <> lxEnd do begin
+                      if NextCode = lxRightBracket then begin
+                        Dec(brackets);
+                        if (brackets = 0) and (Stmt <> '') then begin
+                          idx := Length(FMembers.Columns);
+                          SetLength(FMembers.Columns, idx + 1);
+                          FMembers.Columns[idx].Name := Stmt;
+
+                          idx := Length(FMembers.Constraints) - 1;
+                          Assert(idx >= 0, 'FMembers.Constraints are empty');
+                          SetCloumnIndex(idx, Stmt);
+
+                          Break;
+                        end
+                        else
+                          Stmt := Stmt + St;
+                      end
+                      else if NextCode = lxLeftBracket then begin
+                        Inc(brackets);
+                        Stmt := Stmt + St;
+                      end
+                      else if (NextCode = lxComma) and (brackets = 1) then begin
+                        idx := Length(FMembers.Columns);
+                        SetLength(FMembers.Columns, idx + 1);
+                        FMembers.Columns[idx].Name := Stmt;
+
+                        idx := Length(FMembers.Constraints) - 1;
+                        Assert(idx >= 0, 'FMembers.Constraints are empty');
+                        SetCloumnIndex(idx, Stmt);
+
+                        Stmt := '';
+                      end
+                      else
+                        Stmt := Stmt + St;
+
+                      NextCode := Parser.GetNext(St);
+                    end;
+                  end;
+
+                  Break;
+                end;
+              end;
+            until NextCode = lcEnd;
+          end;
+        else
+          raise Exception.CreateFmt('Unexpected token %s', [St]);
+        end;
+      end;
+      lxPACK: begin
+        FPackMemo := False;
+        FPackDbf := False;
+
+        Code := Parser.GetNext(St);
+
+        if Code = lxMEMO then begin
+          FPackMemo := True;
+          Code := Parser.GetNext(St);
+        end
+        else if Code = lxDBF then begin
+          FPackDbf := True;
+          Code := Parser.GetNext(St);
+        end;
+
+        if Code = lcEnd then
+          Exit;
+
+        FTableName := NormalizeIdent(Code, St);
+        FTableAction := taPack;
+      end;
+      lxZAP, lxREINDEX: begin
+        NextCode := Parser.GetNext(St);
+
+        if NextCode = lcEnd then
+          Exit;
+
+        FTableName := NormalizeIdent(NextCode, St);
+        case Code of
+          lxZAP:
+            FTableAction := taZap;
+          lxREINDEX:
+            FTableAction := taReindex;
+        end;
+      end;
+      lxALTER: begin
+        // VFP8 https://msdn.microsoft.com/en-us/library/aa977261(v=vs.71).aspx
+        // there is no real PRIMARY KEY in dbf, only in dbc
+        //
+        // ALTER TABLE TableName1 ADD | ALTER [COLUMN] FieldName1
+        //    FieldType [( nFieldWidth [, nPrecision])] [NULL | NOT NULL] [CHECK lExpression1 [ERROR cMessageText1]]
+        //    [AUTOINC [NEXTVALUE NextValue [STEP StepValue]]] [DEFAULT eExpression1]
+        //    [PRIMARY KEY | UNIQUE [COLLATE cCollateSequence]]
+        //    [REFERENCES TableName2 [TAG TagName1]] [NOCPTRANS] [NOVALIDATE]
+        //
+        // -or-
+        //
+        // ALTER TABLE TableName1 ALTER [COLUMN] FieldName2 [NULL | NOT NULL] [SET DEFAULT eExpression2]
+        //    [SET CHECK lExpression2 [ERROR cMessageText2]] [ DROP DEFAULT ] [ DROP CHECK ] [ NOVALIDATE ]
+        //
+        // -or-
+        //
+        // ALTER TABLE TableName1 [DROP [COLUMN] FieldName3]
+        //    [SET CHECK lExpression3 [ERRORcMessageText3]] [DROP CHECK]
+        //    [ADD PRIMARY KEY eExpression3 [FOR lExpression4] TAG TagName2
+        //    [COLLATE cCollateSequence]] [DROP PRIMARY KEY]
+        //    [ADD UNIQUE eExpression4 [[FOR lExpression5] TAG TagName3
+        //    [COLLATE cCollateSequence]]] [DROP UNIQUE TAG TagName4]
+        //    [ADD FOREIGN KEY [eExpression5] [FOR lExpression6] TAG TagName4
+        //    [COLLATE cCollateSequence] REFERENCES TableName2 [TAG TagName5]]
+        //    [DROP FOREIGN KEY TAG TagName6 [SAVE]] [RENAME COLUMN FieldName4 TO FieldName5] [NOVALIDATE]
+
+        FTableAction := taAlter;
+        FMembers.Columns := nil;
+        FMembers.Constraints := nil;
+        exp := exTable;
+        repeat
+          NextCode := Parser.GetNext(St);
+          case exp of
+            exTable:
+              case NextCode of
+                lxTABLE:
+                  Continue;
+                lcIdent,
+                lcString: begin
+                  FTableName := NormalizeIdent(NextCode, St);
+                  exp := exAction;
+                end;
+              else
+                Break;
+              end;
+            exAction: begin
+              case NextCode of
+                lxADD:
+                  FAlterOperation := aoAddField;
+                lxDROP:
+                  FAlterOperation := aoDropField;
+                lxALTER:
+                  FAlterOperation := aoAlterField;
+              else
+                Break;
+              end;
+              exp := exFieldName;
+            end;
+            exFieldName:
+              case NextCode of
+                lcIdent,
+                lcString: begin
+                  SetLength(FMembers.Columns, 1);
+                  FMembers.Columns[0].Name := NormalizeIdent(NextCode, St);
+                  case FAlterOperation of
+                    aoAddField, aoAlterField:
+                      exp := exFieldType;
+                  else
+                    Break;
+                  end;
+                end;
+                lxCOLUMN:
+                  Continue;
+                // todo: PRIMARY, UNIQUE
+              else
+                Break;
+              end;
+            exFieldType: begin
+              FMembers.Columns[0].DataType := St;
+              exp := exFieldDefs;
+            end;
+            exFieldDefs:
+              if NextCode = lxLeftBracket then
+                exp := exFieldWidth
+              else
+                exp := exConstraints;
+            exFieldWidth:
+              if NextCode = lcNumber then begin
+                FMembers.Columns[0].Length := StrToInt(St);
+                exp := exPrecision;
+              end
+              else
+                Break;
+            exPrecision:
+              case NextCode of
+                lcNumber: begin
+                  FMembers.Columns[0].Scale := StrToInt(St);
+                  NextCode := Parser.GetNext(St);
+                  if not NextCode = lxRightBracket then
+                    Break;
+                  exp := exConstraints;
+                end;
+                lxComma:
+                  Continue;
+                lxRightBracket:
+                  exp := exConstraints;
+              end;
+            exConstraints: begin
+              case NextCode of
+                lxNOT: begin
+                  NextCode := Parser.GetNext(St);
+                  if NextCode = lxNULL then
+                    FMembers.Columns[0].NotNull := True
+                  else
+                    raise Exception.CreateFmt('"NULL" expected after "NOT" instead of "%s"', [St]);
+                end;
+                lxNULL:
+                  FMembers.Columns[0].Default := 'NULL';
+                lxNEXTVALUE: begin
+                  NextCode := Parser.GetNext(St);
+                  if NextCode = lcNumber then
+                    {todo: nextvalue in constraints};
+                end;
+                lxSTEP: begin
+                  NextCode := Parser.GetNext(St);
+                  if NextCode = lcNumber then
+                    {todo: step in constraints};
+                end;
+                lxDEFAULT: begin
+                  NextCode := Parser.GetNext(St);
+                  FMembers.Columns[0].Default := St;
+                end;
+                lxPRIMARY: begin
+                  NextCode := Parser.GetNext(St); //lxKEY: ;
+                  if (UpperCase(FMembers.Columns[0].DataType) = 'INT')
+                    or (UpperCase(FMembers.Columns[0].DataType) = 'INTEGER') then
+                    FMembers.Columns[0].DataType := 'AUTOINC';
+                  idx := Length(FMembers.Constraints);
+                  SetLength(FMembers.Constraints, idx + 1);
+                  FMembers.Constraints[idx].ConstraintType := ctPrimaryKey;
+                  SetLength(FMembers.Constraints[idx].ColumnInfo, 1);
+                  FMembers.Constraints[Idx].ColumnInfo[0].ColumnIndex := GetFieldCount;
+                end;
+                lxUNIQUE: begin
+                  idx := Length(FMembers.Constraints);
+                  SetLength(FMembers.Constraints, idx + 1);
+                  FMembers.Constraints[idx].ConstraintType := ctUnique;
+                  SetLength(FMembers.Constraints[idx].ColumnInfo, 1);
+                  FMembers.Constraints[Idx].ColumnInfo[0].ColumnIndex := GetFieldCount;
+                end;
+              else
+                Break;
+              end;
+            end;
+          end;
+        until NextCode = lcEnd;
+      end;
+    end;
+  finally
+    Parser.Free;
+  end;
+end;
+
 procedure TDBFDirectCommand.SetConnection(Value: TCRConnection);
 begin
-  if Value <> nil then begin
+  if (Value <> nil) and IsClass(Value, TDBFConnection) then begin
     FDBFConnection := TDBFConnection(Value);
     inherited SetConnection(TDBFConnection(Value).Connector.GetInternalConnection)
   end
@@ -2966,9 +2337,41 @@ begin
 end;
 
 procedure TDBFDirectCommand.Prepare;
+const
+  ErrMsg = 'no such table:';
+var
+  TableName: string;
+  n: integer;
+  Connector: TDBFDirectConnector;
 begin
   if FTableAction = taNone then
-    inherited
+    DetectTableAction;
+
+  if FTableAction = taNone then begin
+    while True do begin
+      try
+        inherited;
+        Break;
+      except
+        on e: Exception do
+          if (e is ESQLiteError) and (ESQLiteError(e).ErrorCode = SQLITE_ERROR) then begin
+            TableName := ESQLiteError(e).Message;
+            n := Pos(ErrMsg, TableName);
+            if n >= 1 then begin
+              Unprepare;
+              Connector := TDBFDirectConnector(FDBFConnection.Connector);
+              TableName := Trim(Copy(TableName, n + Length(ErrMsg), Length(TableName)));
+              if Connector.FDatabase.AcquireTable(TableName) = nil then
+                raise;
+            end
+            else
+              raise;
+          end
+          else
+            raise;
+      end;
+    end
+  end
   else
     SetCursorState(csPrepared);
 end;
@@ -2979,100 +2382,23 @@ begin
     inherited
   else
     SetCursorState(csInactive);
+
+  FTableAction := taNone;
+end;
+
+procedure TDBFDirectCommand.Execute;
+begin
+  if not GetPrepared and (FTableAction = taNone) then
+    DetectTableAction;
+
+  inherited;
 end;
 
 function TDBFDirectCommand.ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string;
-var
-  Parser: TDBFParser;
-  Code, NextCode: integer;
-  St: string;
 begin
   FTableAction := taNone;
 
   Result := inherited ParseSQL(SQL, Params, RenamePrefix);
-
-  if FParsedSQLType = qtUnknown then begin
-    Result := SQL;
-
-    Parser := TDBFParser.Create(SQL);
-    Parser.DecSeparator := '.';
-    Parser.OmitBlank := True;
-    Parser.OmitComment := True;
-
-    try
-      Parser.ToBegin;
-      repeat
-        Code := Parser.GetNext(St);
-        if (Code = lxCREATE) or (Code = lxDROP) then begin
-          NextCode := Parser.GetNext(St);
-
-          if NextCode = lxTABLE then begin
-            NextCode := Parser.GetNext(St);
-
-            if NextCode = lcEnd then
-              Exit;
-
-            FTableName := St;
-            case Code of
-              lxCREATE:
-                FTableAction := taCreate;
-              lxDROP:
-                FTableAction := taDrop;
-            end;
-
-            Break;
-          end
-          else
-            Break;
-        end
-        else if Code = lxPack then begin
-          FPackMemo := False;
-          FPackDbf := False;
-
-          Code := Parser.GetNext(St);
-
-          if Code = lxMEMO then begin
-            FPackMemo := True;
-            Code := Parser.GetNext(St);
-          end
-          else if Code = lxDBF then begin
-            FPackDbf := True;
-            Code := Parser.GetNext(St);
-          end;
-
-          if Code = lcEnd then
-            Exit;
-
-          FTableName := St;
-          FTableAction := taPack;
-          Break;
-        end
-        else if (Code = lxZAP) or (Code = lxREINDEX)  then begin
-          NextCode := Parser.GetNext(St);
-
-          if NextCode = lcEnd then
-            Exit;
-
-          FTableName := St;
-          case Code of
-            lxZAP:
-              FTableAction := taZap;
-            lxREINDEX:
-              FTableAction := taReindex;
-          end;
-
-          Break;
-        end
-        else
-          Break;
-      until False;
-    finally
-      Parser.Free;
-    end;
-
-    if FTableAction = taCreate then
-      TSQLiteMetaData.ParseTableSQL(SQL, FTableName, FMembers);
-  end;
 end;
 
 { TDBFDirectRecordSet }
@@ -3082,9 +2408,26 @@ begin
   SetCommand(TDBFDirectCommand.Create);
 end;
 
+procedure TDBFDirectRecordSet.Reopen;
+var
+  i: integer;
+  Conn: TCRVirtualConnection;
+begin
+  if FDBFConnection.ConnectMode in [cmShared, cmUnsafe] then begin
+    Conn := TCRVirtualConnection(GetConnection);
+    for i := 0 to Conn.Tables.Count - 1 do begin
+      TDBFData(TSQLiteVirtualTable(Conn.Tables[i]).Data).FFile.Close;
+      TDBFData(TSQLiteVirtualTable(Conn.Tables[i]).Data).FFile.Prepare;
+      TDBFData(TSQLiteVirtualTable(Conn.Tables[i]).Data).FFile.Open(True, False);
+    end;
+  end;
+
+  inherited;
+end;
+
 procedure TDBFDirectRecordSet.SetConnection(Value: TCRConnection);
 begin
-  if Value <> nil then begin
+  if (Value <> nil) and IsClass(Value, TDBFConnection) then begin
     FDBFConnection := TDBFConnection(Value);
     FCommand.SetConnection(FDBFConnection);
   end
@@ -3198,22 +2541,29 @@ const
 var
   TableRestriction,
   TableName: string;
-  Tables: TSQLiteVirtualTables;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
   i: integer;
 begin
-  TableRestriction := LowerCase(Trim(Restrictions.Values['TABLE_NAME']));
+  TableRestriction := Trim(Restrictions.Values['TABLE_NAME']);
 
   CreateTablesFields;
   FMemData.Open;
   FMemDataHelper.AllocBuffer;
 
-  Tables := TCRVirtualConnection(TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FInternalConnection).Tables;
+  Connector := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector);
 
-  for i := 0 to Tables.Count - 1 do begin
-    TableName := TSQLiteVirtualTable(Tables[i]).TableName;
-    if (TableRestriction = '') or (LowerCase(TableName) = TableRestriction) then begin
+  for i := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+    Table := TDBFTable(Connector.FDatabase.Tables[i]);
+    TableName := Table.TableName;
+    case TDBFDirectRecordSet(FRecordSet).FDBFConnection.IdentifierCase of
+      icLower: TableName := LowerCase(TableName);
+      icUpper: TableName := UpperCase(TableName);
+    end;
+
+    if (TableRestriction = '') or SameText(TableName, TableRestriction) then begin
       FMemDataHelper.InitRecord;
-      FMemDataHelper.FieldValues[dnCATALOG_NAME] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
+      FMemDataHelper.FieldValues[dnCATALOG_NAME] := Table.SchemaName;
       FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
       FMemDataHelper.FieldValues[dnTABLE_TYPE] := 'TABLE';
       FMemDataHelper.AppendRecord;
@@ -3241,49 +2591,73 @@ var
   TableRestriction,
   TableName,
   ColumnRestriction,
-  ColumnName: string;
-  Tables: TSQLiteVirtualTables;
+  ColumnName,
+  DataTypeName: string;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
   Data: TDBFData;
   Field: TVirtualFieldDesc;
   FileActive: boolean;
   i, j: integer;
 begin
-  TableRestriction := LowerCase(Trim(Restrictions.Values['TABLE_NAME']));
-  ColumnRestriction := LowerCase(Trim(Restrictions.Values['COLUMN_NAME']));
+  TableRestriction := Trim(Restrictions.Values['TABLE_NAME']);
+  ColumnRestriction := Trim(Restrictions.Values['COLUMN_NAME']);
 
   CreateColumnsFields;
   FMemData.Open;
   FMemDataHelper.AllocBuffer;
 
-  Tables := TCRVirtualConnection(TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FInternalConnection).Tables;
+  Connection := TDBFDirectRecordSet(FRecordSet).FDBFConnection;
+  Connector := TDBFDirectConnector(Connection.Connector);
 
-  for i := 0 to Tables.Count - 1 do begin
-    TableName := TSQLiteVirtualTable(Tables[i]).TableName;
-    if (TableRestriction = '') or (LowerCase(TableName) = TableRestriction) then begin
-      Data := TDBFData(TSQLiteVirtualTable(Tables[i]).Data);
+  for i := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+    Table := TDBFTable(Connector.FDatabase.Tables[i]);
+    TableName := Table.TableName;
+    case Connection.IdentifierCase of
+      icLower: TableName := LowerCase(TableName);
+      icUpper: TableName := UpperCase(TableName);
+    end;
+
+    if (TableRestriction = '') or SameText(TableName, TableRestriction) then begin
+      Connector.FDatabase.InitTable(Table);
+      Data := TDBFData(Table.VirtualTable.Data);
       FileActive := Data.FFile.Active;
       try
         if not FileActive then
           Data.DescribeFields(nil);
         for j := 0 to High(Data.Fields) do begin
           Field := Data.Fields[j];
-          ColumnName := Field.Name;
-          if (ColumnRestriction = '') or (LowerCase(ColumnName) = ColumnRestriction) then begin
-            FMemDataHelper.InitRecord;
-            FMemDataHelper.FieldValues[dnCATALOG_NAME] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
-            FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
-            FMemDataHelper.FieldValues[dnCOLUMN_NAME] := ColumnName;
-            FMemDataHelper.FieldValues[dnPOSITION] := j + 1;
-            FMemDataHelper.FieldValues[dnDATA_TYPE] := Data.GetFieldDataTypeName(Field);
-            if Field.Scale <> 0 then begin
-              FMemDataHelper.FieldValues[dnPRECISION] := Field.Length;
-              FMemDataHelper.FieldValues[dnSCALE] := Field.Scale;
-            end
-            else if Field.Length <> 0 then
-              FMemDataHelper.FieldValues[dnLENGTH] := Field.Length;
-            FMemDataHelper.FieldValues[dnNULLABLE] := 1 - integer(Field.Required);
-            FMemDataHelper.FieldValues[dnDEFAULT] := Field.Default;
-            FMemDataHelper.AppendRecord;
+
+          if not Field.Hidden then begin
+            ColumnName := Field.Name;
+            case Connection.IdentifierCase of
+              icLower: ColumnName := LowerCase(ColumnName);
+              icUpper: ColumnName := UpperCase(ColumnName);
+            end;
+
+            if (ColumnRestriction = '') or SameText(ColumnName, ColumnRestriction) then begin
+              FMemDataHelper.InitRecord;
+              FMemDataHelper.FieldValues[dnCATALOG_NAME] := Table.SchemaName;
+              FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
+              FMemDataHelper.FieldValues[dnCOLUMN_NAME] := ColumnName;
+              FMemDataHelper.FieldValues[dnPOSITION] := j + 1;
+              DataTypeName := Data.GetFieldDataTypeName(@Field);
+              case Connection.IdentifierCase of
+                icLower: DataTypeName := LowerCase(DataTypeName);
+                icUpper: DataTypeName := UpperCase(DataTypeName);
+              end;
+              FMemDataHelper.FieldValues[dnDATA_TYPE] := DataTypeName;
+              if Field.Scale <> 0 then begin
+                FMemDataHelper.FieldValues[dnPRECISION] := Field.Length;
+                FMemDataHelper.FieldValues[dnSCALE] := Field.Scale;
+              end
+              else if Field.Length <> 0 then
+                FMemDataHelper.FieldValues[dnLENGTH] := Field.Length;
+              FMemDataHelper.FieldValues[dnNULLABLE] := 1 - integer(Field.Required);
+              FMemDataHelper.FieldValues[dnDEFAULT] := Field.Default;
+              FMemDataHelper.AppendRecord;
+            end;
           end;
         end;
       finally
@@ -3327,38 +2701,51 @@ var
   TableName,
   IndexRestriction,
   IndexName: string;
-  Tables: TSQLiteVirtualTables;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
   Data: TDBFData;
   FileActive: boolean;
   idx: TDBFIndexFile;
   i, idxNo: integer;
 begin
-  TableRestriction := LowerCase(Trim(Restrictions.Values['TABLE_NAME']));
-  IndexRestriction := LowerCase(Trim(Restrictions.Values['INDEX_NAME']));
+  TableRestriction := Trim(Restrictions.Values['TABLE_NAME']);
+  IndexRestriction := Trim(Restrictions.Values['INDEX_NAME']);
 
   CreateIndexesFields;
   FMemData.Open;
   FMemDataHelper.AllocBuffer;
 
-  Tables := TCRVirtualConnection(TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FInternalConnection).Tables;
+  Connection := TDBFDirectRecordSet(FRecordSet).FDBFConnection;
+  Connector := TDBFDirectConnector(Connection.Connector);
 
-  for i := 0 to Tables.Count - 1 do begin
-    TableName := TSQLiteVirtualTable(Tables[i]).TableName;
-    if (TableRestriction = '') or (LowerCase(TableName) = TableRestriction) then begin
-      Data := TDBFData(TSQLiteVirtualTable(Tables[i]).Data);
+  for i := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+    Table := TDBFTable(Connector.FDatabase.Tables[i]);
+    TableName := Table.TableName;
+    case Connection.IdentifierCase of
+      icLower: TableName := LowerCase(TableName);
+      icUpper: TableName := UpperCase(TableName);
+    end;
+
+    if (TableRestriction = '') or SameText(TableName, TableRestriction) then begin
+      Connector.FDatabase.InitTable(Table);
+      Data := TDBFData(Table.VirtualTable.Data);
       FileActive := Data.FFile.Active;
       try
         if not FileActive then
           Data.FFile.Open;
-        if Data.FFile.FIndexFile <> nil then begin
-          idx := Data.FFile.FIndexFile;
+        if Data.FFile.IndexFile <> nil then begin
+          idx := Data.FFile.IndexFile;
           for idxNo := 0 to idx.GetIndexCount - 1 do begin
-            IndexName := idx.GetIndexName(idxNo);
+            // Since DBF has no explicit primary key,
+            // index name has to be the same for all fields.
+            // Otherwise, TDADataSetService.GetDBKeyList does not return all index fields.
+            IndexName := ''; // idx.GetIndexName(idxNo);
             if (IndexRestriction = '') or (LowerCase(IndexName) = IndexRestriction) then begin
               FMemDataHelper.InitRecord;
-              FMemDataHelper.FieldValues[dnTABLE_CATALOG] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
+              FMemDataHelper.FieldValues[dnTABLE_CATALOG] := Table.SchemaName;
               FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
-              FMemDataHelper.FieldValues[dnINDEX_CATALOG] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
+              FMemDataHelper.FieldValues[dnINDEX_CATALOG] := Table.SchemaName;
               FMemDataHelper.FieldValues[dnINDEX_NAME] := IndexName;
               FMemDataHelper.FieldValues[dnUNIQUE] := idx.GetIndexIsUnique(idxNo);
               FMemDataHelper.AppendRecord;
@@ -3393,7 +2780,9 @@ var
   IndexRestriction,
   IndexName,
   FieldName: string;
-  Tables: TSQLiteVirtualTables;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
   Data: TDBFData;
   FileActive: boolean;
   idx: TDBFIndexFile;
@@ -3406,27 +2795,43 @@ begin
   FMemData.Open;
   FMemDataHelper.AllocBuffer;
 
-  Tables := TCRVirtualConnection(TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FInternalConnection).Tables;
+  Connection := TDBFDirectRecordSet(FRecordSet).FDBFConnection;
+  Connector := TDBFDirectConnector(Connection.Connector);
 
-  for i := 0 to Tables.Count - 1 do begin
-    TableName := TSQLiteVirtualTable(Tables[i]).TableName;
-    if (TableRestriction = '') or (LowerCase(TableName) = TableRestriction) then begin
-      Data := TDBFData(TSQLiteVirtualTable(Tables[i]).Data);
+  for i := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+    Table := TDBFTable(Connector.FDatabase.Tables[i]);
+    TableName := Table.TableName;
+    case Connection.IdentifierCase of
+      icLower: TableName := LowerCase(TableName);
+      icUpper: TableName := UpperCase(TableName);
+    end;
+
+    if (TableRestriction = '') or SameText(TableName, TableRestriction) then begin
+      Connector.FDatabase.InitTable(Table);
+      Data := TDBFData(Table.VirtualTable.Data);
       FileActive := Data.FFile.Active;
       try
         if not FileActive then
-          Data.FFile.Open;
-        if Data.FFile.FIndexFile <> nil then begin
-          idx := Data.FFile.FIndexFile;
+          Data.FFile.Open(True, False);
+        if Data.FFile.IndexFile <> nil then begin
+          idx := Data.FFile.IndexFile;
           for idxNo := 0 to idx.GetIndexCount - 1 do begin
-            IndexName := idx.GetIndexName(idxNo);
+            // Since DBF has no explicit primary key,
+            // index name has to be the same for all fields.
+            // Otherwise, TDADataSetService.GetDBKeyList does not return all index fields.
+            IndexName := ''; // idx.GetIndexName(idxNo);
             if (IndexRestriction = '') or (LowerCase(IndexName) = IndexRestriction) then begin
               FMemDataHelper.InitRecord;
-              FMemDataHelper.FieldValues[dnTABLE_CATALOG] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
+              FMemDataHelper.FieldValues[dnTABLE_CATALOG] := Table.SchemaName;
               FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
-              FMemDataHelper.FieldValues[dnINDEX_CATALOG] := TDBFDirectConnector(TDBFDirectRecordSet(FRecordSet).FDBFConnection.Connector).FDatabase.FPath;
+              FMemDataHelper.FieldValues[dnINDEX_CATALOG] := Table.SchemaName;
               FMemDataHelper.FieldValues[dnINDEX_NAME] := IndexName;
-              FieldName := idx.GetIndexExpression(idxNo);
+              FieldName := idx.GetIndexExpressionFieldName(idxNo);
+              case Connection.IdentifierCase of
+                icLower: FieldName := LowerCase(FieldName);
+                icUpper: FieldName := UpperCase(FieldName);
+              end;
+              FMemDataHelper.FieldValues[dnCOLUMN_NAME] := FieldName;
               FieldNo := Data.FFile.GetFieldNo(FieldName);
               if FieldNo >= 0 then // else ? it is expression, field name or something
                 FMemDataHelper.FieldValues[dnPOSITION] := FieldNo;
@@ -3449,22 +2854,107 @@ begin
   Result := FMemData;
 end;
 
+function TDBFMetaData.GetConstraints(Restrictions: TStrings): TData;
+var
+  TableName: string;
+begin
+  TableName := Trim(Restrictions.Values['TABLE_NAME']);
+
+  if TableName = '' then
+    raise Exception.CreateFmt(SRestrictionMustBeSet, ['TABLE_NAME']);
+
+  CreateConstraintsFields;
+  FMemData.Open;
+  Result := FMemData;
+end;
+
 { TDBFDirectTransaction }
 
 procedure TDBFDirectTransaction.StartTransaction;
+var
+  i, j: integer;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
+  Data: TDBFData;
 begin
-  // do nothing
+  for i := 0 to FConnections.Count - 1 do
+    if FConnections[i] is TDBFConnection then begin
+      Connection := TDBFConnection(FConnections[i]);
+      Connector := TDBFDirectConnector(Connection.Connector);
+
+      for j := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+        Table := Connector.FDatabase.Tables[j];
+        Connector.FDatabase.InitTable(Table);
+        Data := TDBFData(Table.VirtualTable.Data);
+        Data.StartTransactionNoSQLite;
+      end;
+    end;
+
+  FActive := True;
 end;
 
 procedure TDBFDirectTransaction.Commit;
+var
+  i, j: integer;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
+  Data: TDBFData;
 begin
-  // do nothing
+  for i := 0 to FConnections.Count - 1 do
+    if FConnections[i] is TDBFConnection then begin
+      Connection := TDBFConnection(FConnections[i]);
+      Connector := TDBFDirectConnector(Connection.Connector);
+
+      for j := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+        Table := Connector.FDatabase.Tables[j];
+        Connector.FDatabase.InitTable(Table);
+        Data := TDBFData(Table.VirtualTable.Data);
+        Data.CommitNoSQLite;
+      end;
+    end;
+
+  FActive := False;
 end;
 
 procedure TDBFDirectTransaction.Rollback;
+var
+  i, j: integer;
+  Connection: TDBFConnection;
+  Connector: TDBFDirectConnector;
+  Table: TDBFTable;
+  Data: TDBFData;
 begin
-  // do nothing
+  for i := 0 to FConnections.Count - 1 do
+    if FConnections[i] is TDBFConnection then begin
+      Connection := TDBFConnection(FConnections[i]);
+      Connector := TDBFDirectConnector(Connection.Connector);
+
+      for j := 0 to Connector.FDatabase.Tables.Count - 1 do begin
+        Table := Connector.FDatabase.Tables[j];
+        Connector.FDatabase.InitTable(Table);
+        Data := TDBFData(Table.VirtualTable.Data);
+        Data.RollbackNoSQLite;
+      end;
+    end;
+
+  FActive := False;
 end;
+
+{ TDBFDirectLoader }
+
+procedure TDBFDirectLoader.SetConnection(Value: TCRConnection);
+begin
+  inherited;
+  FConnection := TDBFConnection(Value);
+end;
+
+procedure TDBFDirectLoader.CreateCommand;
+begin
+  FCommand := TDBFDirectCommand.Create;
+end;
+
 {$ENDIF}
 
 end.

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Virtual Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -12,6 +12,9 @@ interface
 
 uses
   SysUtils, Classes,
+{$IFDEF DEBUG_OUTPUT}
+  Windows,
+{$ENDIF}
   CRTypes, CRParser, CRAccess, CRDataTypeMap, MemData,
   CRVirtualData,
   LiteCallVirtual, LiteClassesVirtual;
@@ -125,8 +128,8 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FTable: TSQLiteVirtualTable;
     FInternalCursor: sqlite3_vtab_cursor;
-    FFilter: TVirtualConstraints;
-    FBookmark: IntPtr;
+    FFilter: TVirtualConstraint;
+    FBookmark: TVirtualBookmark;
 
     procedure InternalCreateCursor;
   public
@@ -138,7 +141,7 @@ type
     procedure Next;
     function Eof: boolean;
 
-    function GetRowId(var pRowid: TVirtualRowid): integer;
+    function GetRowId(var pRowid: Int64): integer;
 
     function GetFieldValue(pContext: pSQLite3Context; index: integer): integer;
   end;
@@ -152,14 +155,13 @@ type
     FTableName: string;
     FData: TVirtualData;
     FConstraintCount: integer;
-    FLastConstraintIndex: integer;
     FConstraints: TVirtualConstraints;
-    FOrderBy: array of sqlite3_index_orderby;
+//    FOrderBy: array of sqlite3_index_orderby;
     FCursors: TCRObjectList;
 
     procedure InternalCreateTable;
     procedure InternalDropTable;
-    procedure ReadValue(var Value: TVirtualValue; var ppValue: ppsqlite3_value);
+    procedure ReadValue(const Value: PVirtualValue; var ppValue: ppsqlite3_value);
     procedure AddLastError(const Error: string);
 
     // module callback functions
@@ -178,6 +180,8 @@ type
     property TableName: string read FTableName;
     property Data: TVirtualData read FData;
   end;
+
+  TVirtualTableClass = class of TSQLiteVirtualTable;
 
   TSQLiteVirtualTables = class(TCRObjectList)
   public
@@ -212,6 +216,8 @@ type
 
   TCRVirtualConnection = class(TSQLiteConnection)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FOwner: TObject;
     FModule: TSQLiteModule;
     FSchemas: TStringList;
     FSpecificTypes: TSpecificTypes;
@@ -223,10 +229,13 @@ type
     function GetFieldDataType(const DataTypeName: string; var DataType: word; var Len, Scale: integer): boolean;
     function GetTables: TSQLiteVirtualTables;
   protected
+    class function GetVirtualTableClass: TVirtualTableClass; virtual;
   public
-    constructor Create; override;
+    constructor Create; overload; override;
+    constructor Create(const Owner: TObject); reintroduce; overload;
     destructor Destroy; override;
 
+    class function GetMapRulesClass: TCRMapRulesClass; override;
     function GetCommandClass: TCRCommandClass; override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -238,10 +247,12 @@ type
     procedure Connect(const ConnectString: string); override;
     procedure Disconnect; override;
 
+    procedure CheckSchema(const SchemaName, DatabaseName: string);
     procedure DoCreateTable(const SchemaName, TableName: string);
     procedure DoDropTable(const SchemaName, TableName: string);
 
     property Tables: TSQLiteVirtualTables read GetTables;
+    property SpecificTypes: TSpecificTypes read FSpecificTypes;
   end;
 
   TCRVirtualSQLInfo = class(TSQLiteInfo)
@@ -250,13 +261,16 @@ type
   public
     constructor Create(ParserClass: TSQLParserClass); override;
 
+    function LeftQuote: Char; override;
+    function RightQuote: Char; override;
     procedure ParseTablesInfo(const SQL: string; TablesInfo: TCRTablesInfo); override;
   end;
 
   TCRVirtualCommand = class(TSQLiteCommand)
-  private
-    FTablesInfo: TCRTablesInfo;
   protected
+    FTablesInfo: TCRTablesInfo;
+
+    procedure InternalCreateTablesInfo; virtual;
     procedure InternalCreateTables;
     procedure InternalDropTables;
 
@@ -285,26 +299,35 @@ type
     procedure DoBeforeFetch(out Cancel: boolean); override;
     procedure DoAfterFetch; override;
 
-    function GetDBType(const SQLTypeName: string; var Len, Scale: integer): word; override;
-    function GetDataType(const DataTypeName: string; DBType: word; var Len, Scale: integer): word; override;
+    function GetDBType(const SQLTypeName: string; var Len, Scale: integer): word; overload; override;
+    function GetDBType(SQLType: integer): word; overload; override;
+    function GetDBUnknown: word; override;
+    function GetDataType(DBType: word): word; override;
   public
     procedure Reopen; override;
+
+    procedure SetSQL(const Value: string); override;
   end;
 
 implementation
 
 uses
 {$IFDEF OFS}
-{$IFNDEF LOG}
   Debug,
-{$ELSE}
-  Unit4,
 {$ENDIF}
-{$ENDIF}
-  Variants,
+  Variants, FmtBcd,
   CRFunctions, CRProps, CLRClasses,
   CRVirtualConsts, VirtualDataTypeMap,
-  LitePropsVirtual, LiteErrorVirtual;
+  LitePropsVirtual, LiteErrorVirtual, LiteParserVirtual;
+
+{$IFDEF DEBUG_OUTPUT}
+{$IFNDEF OFS}
+procedure OFS(s: string; sl: TStrings = nil);
+begin
+  OutputDebugString(PChar(s));
+end;
+{$ENDIF}
+{$ENDIF}
 
 { sqlite3_module methods }
 
@@ -312,19 +335,19 @@ function sqlite3ModuleCreate(pSQLite: pSQLite3; pAux: IntPtr; argc: integer; arg
 var
   Module: TSQLiteModule;
 begin
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleCreate', []));
-{$ENDIF}
   Module := TSQLiteModule(pAux);
   Result := Module.CreateTable(True, pSQLite, argc, argv, ppVTab, pzErrMsg);
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleCreate Module=$%s: $%s', [IntToHex(Integer(pAux), 8), IntToHex(Integer(ppVTab^.pSQLiteVirtualTable), 8)]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleConnect(pSQLite: pSQLite3; pAux: IntPtr; argc: integer; argv: PIntPtr; var ppVTab: psqlite3_vtab; var pzErrMsg: IntPtr): integer; cdecl;
 var
   Module: TSQLiteModule;
 begin
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleConnect', []));
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleConnect Module=$%s', [IntToHex(Integer(pAux), 8)]));
 {$ENDIF}
   Module := TSQLiteModule(pAux);
   Result := Module.CreateTable(False, pSQLite, argc, argv, ppVTab, pzErrMsg);
@@ -335,8 +358,8 @@ var
   Table: TSQLiteVirtualTable;
 begin
   Table := pVTab^.pSQLiteVirtualTable;
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleBestIndex: %s', [Table.FTableName]));
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleBestIndex: %s ($%s)', [Table.FTableName, IntToHex(Integer(Table), 8)]));
 {$ENDIF}
   Result := Table.BestIndex(pIndexInfo);
 end;
@@ -350,10 +373,10 @@ function sqlite3ModuleDestroy(pVTab: psqlite3_vtab): integer; cdecl;
 var
   Table: TSQLiteVirtualTable;
 begin
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleDestroy', []));
-{$ENDIF}
   Table := pVTab^.pSQLiteVirtualTable;
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleDestroy: %s ($%s)', [Table.FTableName, IntToHex(Integer(Table), 8)]));
+{$ENDIF}
   Table.InternalDropTable;
 
   Result := SQLITE_OK;
@@ -364,20 +387,20 @@ var
   Table: TSQLiteVirtualTable;
 begin
   Table := pVTab^.pSQLiteVirtualTable;
-  Result := Table.OpenCursor(ppCursor);
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleOpen: %s', [Table.FTableName]));
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleOpen: %s ($%s)', [Table.FTableName, IntToHex(Integer(Table), 8)]));
 {$ENDIF}
+  Result := Table.OpenCursor(ppCursor);
 end;
 
 function sqlite3ModuleClose(pCursor: psqlite3_vtab_cursor): integer; cdecl;
 var
   Cursor: TSQLiteVirtualTableCursor;
 begin
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleClose', []));
-{$ENDIF}
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleClose: %s ($%s)', [Cursor.FTable.FTableName, IntToHex(Integer(Cursor.FTable), 8)]));
+{$ENDIF}
   Result := Cursor.FTable.CloseCursor(Cursor);
 end;
 
@@ -386,10 +409,10 @@ var
   Cursor: TSQLiteVirtualTableCursor;
 begin
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleFilter: %s, argc = %d', [Cursor.FTable.FTableName, argc]));
-{$ENDIF}
   Result := Cursor.Filter(idxNum, idxStr, argc, argv);
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleFilter: %s ($%s), argc = %d, Result = %d', [Cursor.FTable.FTableName, IntToHex(Integer(Cursor.FTable), 8), argc, Result]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleNext(pCursor: psqlite3_vtab_cursor): integer; cdecl;
@@ -397,12 +420,11 @@ var
   Cursor: TSQLiteVirtualTableCursor;
 begin
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
-  Result := integer(Cursor.Eof);
-//{$IFDEF OFS}
-//  OFS(Format('sqlite3ModuleNext: %s, EOF = %s', [Cursor.FTable.FTableName, BoolToStr(Cursor.Eof, True)]));
-//{$ENDIF}
-  if not Cursor.Eof then
-    Cursor.Next;
+  Cursor.Next;
+  Result := SQLITE_OK;
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleNext: %s ($%s), Result = %d', [Cursor.FTable.FTableName, IntToHex(Integer(Cursor.FTable), 8), Result]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleEof(pCursor: psqlite3_vtab_cursor): integer; cdecl;
@@ -410,10 +432,10 @@ var
   Cursor: TSQLiteVirtualTableCursor;
 begin
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
-//{$IFDEF OFS}
-//  OFS(Format('sqlite3ModuleEof: %s, EOF = %s', [Cursor.FTable.FTableName, BoolToStr(Cursor.Eof, True)]));
-//{$ENDIF}
   Result := integer(Cursor.Eof);
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleEof: %s ($%s), Result = %d', [Cursor.FTable.FTableName, IntToHex(Integer(Cursor.FTable), 8), Result]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleColumn(pCursor: psqlite3_vtab_cursor; pContext: pSQLite3Context; index: integer): integer; cdecl;
@@ -421,21 +443,19 @@ var
   Cursor: TSQLiteVirtualTableCursor;
 begin
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
-//{$IFDEF OFS}
-//  OFS(Format('sqlite3ModuleColumn: %s, index = %d', [Cursor.FTable.FTableName, index]));
-//{$ENDIF}
   Result := Cursor.GetFieldValue(pContext, index);
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleColumn: %s ($%s), Index = %d, Result = %d', [Cursor.FTable.FTableName, IntToHex(Integer(Cursor.FTable), 8), index, Result]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleRowid(pCursor: psqlite3_vtab_cursor; var pRowid: Int64): integer; cdecl;
 var
   Cursor: TSQLiteVirtualTableCursor;
-  Rowid: TVirtualRowid;
 begin
   Cursor := pCursor^.pSQLiteVirtualTableCursor;
-  Result := Cursor.GetRowId(Rowid);
-  pRowid := Int64(Rowid);
-{$IFDEF OFS}
+  Result := Cursor.GetRowId(pRowid);
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleRowid: RowId = $%s', [IntToHex(pRowid, 8)]));
 {$ENDIF}
 end;
@@ -444,18 +464,18 @@ function sqlite3ModuleUpdate(pVTab: psqlite3_vtab; argc: integer; argv: ppsqlite
 var
   Table: TSQLiteVirtualTable;
 begin
-{$IFDEF OFS}
-  OFS(Format('sqlite3ModuleUpdate', []));
-{$ENDIF}
   Table := pVTab^.pSQLiteVirtualTable;
   Result := Table.Update(argc, argv, pRowid);
+{$IFDEF DEBUG_OUTPUT}
+  OFS(Format('sqlite3ModuleUpdate: %s ($%s), Result = %d', [Table.FTableName, IntToHex(Integer(Table), 8), Result]));
+{$ENDIF}
 end;
 
 function sqlite3ModuleBegin(pVTab: psqlite3_vtab): integer; cdecl;
 var
   Table: TSQLiteVirtualTable;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleBegin', []));
 {$ENDIF}
 
@@ -465,7 +485,7 @@ end;
 
 function sqlite3ModuleSync(pVTab: psqlite3_vtab): integer; cdecl;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleSync', []));
 {$ENDIF}
   Result := SQLITE_OK;
@@ -475,7 +495,7 @@ function sqlite3ModuleCommit(pVTab: psqlite3_vtab): integer; cdecl;
 var
   Table: TSQLiteVirtualTable;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleCommit', []));
 {$ENDIF}
 
@@ -487,7 +507,7 @@ function sqlite3ModuleRollback(pVTab: psqlite3_vtab): integer; cdecl;
 var
   Table: TSQLiteVirtualTable;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleRollback', []));
 {$ENDIF}
 
@@ -518,7 +538,7 @@ end;
 
 function sqlite3ModuleRename(pVTab: psqlite3_vtab; zNew: IntPtr): integer; cdecl;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleRename', []));
 {$ENDIF}
   Result := SQLITE_OK;
@@ -526,7 +546,7 @@ end;
 
 function sqlite3ModuleSavepoint(pVTab: psqlite3_vtab; n: integer): integer; cdecl;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleSavepoint', []));
 {$ENDIF}
   Result := SQLITE_OK;
@@ -534,7 +554,7 @@ end;
 
 function sqlite3ModuleRelease(pVTab: psqlite3_vtab; r: integer): integer; cdecl;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleRelease', []));
 {$ENDIF}
   Result := SQLITE_OK;
@@ -542,7 +562,7 @@ end;
 
 function sqlite3ModuleRollbackTo(pVTab: psqlite3_vtab; r: integer): integer; cdecl;
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('sqlite3ModuleRollbackTo', []));
 {$ENDIF}
   Result := SQLITE_OK;
@@ -555,7 +575,7 @@ begin
   inherited Create;
 
   FTable := Table;
-  FBookmark := nil;
+  FBookmark := -1;
 end;
 
 procedure TSQLiteVirtualTableCursor.InternalCreateCursor;
@@ -566,7 +586,7 @@ end;
 
 function TSQLiteVirtualTableCursor.Filter(idxNum: integer; idxStr: IntPtr; argc: integer; argv: ppsqlite3_value): integer;
 var
-  i: integer;
+  i, n, c: integer;
   pValue: ppsqlite3_value;
 begin
   Result := SQLITE_OK;
@@ -574,16 +594,36 @@ begin
   try
     pValue := argv;
 
-    SetLength(FFilter, argc);
-    for i := 0 to argc - 1 do begin
-      FFilter[i] := FTable.FConstraints[idxNum + i];
-      FTable.ReadValue(FFilter[i].Value, pValue);
-    end;
+    SetLength(FFilter.Items, argc);
+    FFilter.CurrentItem := -1;
+    if idxNum > 0 then begin
+      FFilter.LocalIndex := FTable.FConstraints[idxNum - 1].LocalIndex;
+      FFilter.ItemIndex := FTable.FConstraints[idxNum - 1].ItemIndex;
 
-    if FTable.FData.Active then
-      Open
+      n := 1;
+      i := 0;
+      c := High(FTable.FConstraints[idxNum - 1].Items);
+      while n <= argc do begin
+        while (i <= c) and (FTable.FConstraints[idxNum - 1].Items[i].FieldIndex = -100) do
+          Inc(i);
+        if (i <= c) and (FTable.FConstraints[idxNum - 1].Items[i].ArgIndex = n) then begin
+          FFilter.Items[n - 1] := FTable.FConstraints[idxNum - 1].Items[i];
+          FTable.ReadValue(@FFilter.Items[n - 1].Value, pValue);
+        end
+        else
+          Break;
+
+        Inc(i);
+        Inc(n);
+      end;
+    end
     else
-      Result := SQLITE_EMPTY;
+      FFilter.LocalIndex := -1;
+
+    if FFilter.ItemIndex >= Length(FFilter.Items) then
+      FFilter.ItemIndex := 0;
+
+    Open;
   except
     on E: Exception do begin
       if (E is EVariantTypeCastError) then
@@ -598,7 +638,10 @@ end;
 
 procedure TSQLiteVirtualTableCursor.Open;
 begin
-  FBookmark := FTable.FData.Open(FFilter);
+  if FFilter.LocalIndex >= 0 then
+    FTable.FData.PrepareFilter(@FFilter);
+
+  FBookmark := FTable.FData.Open(@FFilter);
 end;
 
 procedure TSQLiteVirtualTableCursor.Close;
@@ -608,7 +651,7 @@ end;
 
 procedure TSQLiteVirtualTableCursor.Next;
 begin
-  FBookmark := FTable.FData.Next(FBookmark, FFilter);
+  FBookmark := FTable.FData.Next(FBookmark, @FFilter);
 end;
 
 function TSQLiteVirtualTableCursor.Eof: boolean;
@@ -616,9 +659,9 @@ begin
   Result := FTable.FData.Eof(FBookmark);
 end;
 
-function TSQLiteVirtualTableCursor.GetRowId(var pRowid: TVirtualRowid): integer;
+function TSQLiteVirtualTableCursor.GetRowId(var pRowid: Int64): integer;
 begin
-  pRowid := TVirtualRowid(FBookmark);
+  pRowid := Int64(FBookmark);
 
   Result := SQLITE_OK;
 end;
@@ -630,43 +673,55 @@ var
   AStr: AnsiString;
   BlobValue: IntPtr;
   DestrType: IntPtr;
+  ValInt64: Int64;
+  ValFloat: double;
+  FieldNull: boolean;
 begin
-  if FTable.FData.GetFieldNull(index) then begin
-    FTable.FModule.FConnection.API.sqlite3_result_null(pContext);
-//  {$IFDEF OFS}
-//    OFS('Value = NULL');
-//  {$ENDIF}
-  end
+  Value := FTable.FData.GetFieldValue(index, FieldNull);
+  if FieldNull then
+    FTable.FModule.FConnection.API.sqlite3_result_null(pContext)
   else begin
     DataType := FTable.FData.GetFieldType(index);
-    Value := FTable.FData.GetFieldValue(index);
-//  {$IFDEF OFS}
-//    OFS(Format('DataType = %d, Value = %s', [DataType, VarToStr(Value)]));
-//  {$ENDIF}
+  {$IFDEF DEBUG_OUTPUT}
+    OFS(Format('GetFieldValue(%d): %s', [index, VarToStr(Value)]));
+  {$ENDIF}
     case DataType of
-      dtInt8, dtUInt8, dtInt16, dtInt32, dtUInt16, dtUInt32:
+      dtUInt8:
+        FTable.FModule.FConnection.API.sqlite3_result_int(pContext, byte(Value));
+      dtInt8, dtInt16:
+        FTable.FModule.FConnection.API.sqlite3_result_int(pContext, SmallInt(Value));
+      dtUInt16:
+        FTable.FModule.FConnection.API.sqlite3_result_int(pContext, Word(Value));
+      dtInt32:
         FTable.FModule.FConnection.API.sqlite3_result_int(pContext, integer(Value));
-      dtBoolean: begin
+      dtBoolean:
         FTable.FModule.FConnection.API.sqlite3_result_int64(pContext, Int64(boolean(Value)));
+      dtInt64, dtUInt64, dtUInt32: begin
+        ValInt64 := Value;
+        FTable.FModule.FConnection.API.sqlite3_result_int64(pContext, ValInt64);
       end;
-      dtInt64, dtUInt64:
-        FTable.FModule.FConnection.API.sqlite3_result_int64(pContext, TVirtualRowid(Value));
-      dtSingle, dtFloat, dtCurrency, dtExtended, dtBCD, dtFMTBCD:
-        FTable.FModule.FConnection.API.sqlite3_result_double(pContext, Extended(Value));
+      dtSingle, dtFloat, dtCurrency, dtExtended:
+        FTable.FModule.FConnection.API.sqlite3_result_double(pContext, Value);
+      dtBCD, dtFMTBCD: begin
+        ValFloat := Value;
+        FTable.FModule.FConnection.API.sqlite3_result_double(pContext, ValFloat);
+      end;
       dtTime,
       dtDate,
       dtDateTime,
-      dtSQLTimeStamp: begin
-        AStr := FTable.FModule.FConnection.GetTypes.ConvertToText(DataType, Value);
+      dtSQLTimeStamp,
+      dtSQLTimeStampOffset: begin
+        AStr := FTable.FModule.FConnection.GetTypes.ConvertToText(DataType, FTable.FData.GetFieldScale(index), Value);
         FTable.FModule.FConnection.API.sqlite3_result_text(pContext, PAnsiChar(AStr), LengthA(AStr), SQLITE_TRANSIENT);
       end;
+      dtGuid,
       dtString,
       dtExtString,
       dtFixedChar,
       dtWideString,
       dtExtWideString,
       dtFixedWideChar: begin
-        AStr := FTable.FModule.FConnection.EncodeString(Value);
+        AStr := FTable.FModule.FConnection.EncodeString(VarToStr(Value));
         FTable.FModule.FConnection.API.sqlite3_result_text(pContext, PAnsiChar(AStr), LengthA(AStr), SQLITE_TRANSIENT);
       end;
       dtMemo,
@@ -675,7 +730,10 @@ begin
         FTable.FModule.FConnection.API.sqlite3_result_blob(pContext, PAnsiChar(AStr), LengthA(AStr), SQLITE_TRANSIENT);
         FTable.FData.FreeFieldValue(Value);
       end;
-      dtBlob: begin
+      dtBlob,
+      dtBytes,
+      dtVarBytes,
+      dtExtVarBytes: begin
         BlobValue := FTable.FModule.FConnection.GetTypes.ConvertBlob(Value, DestrType);
         FTable.FModule.FConnection.API.sqlite3_result_blob(pContext, BlobValue, Length(TBytes(BlobValue)), SQLITE_TRANSIENT);
         FTable.FData.FreeFieldValue(Value);
@@ -700,7 +758,6 @@ begin
   FData := Data;
 
   FConstraintCount := 0;
-  FLastConstraintIndex := 0;
   FCursors := TCRObjectList.Create;
 end;
 
@@ -716,20 +773,40 @@ end;
 procedure TSQLiteVirtualTable.InternalCreateTable;
 var
   SQL: string;
-{$IFDEF OFS}
-  i: integer;
-{$ENDIF}
+//{$IFDEF DEBUG_OUTPUT}
+//  i: integer;
+//{$ENDIF}
 begin
+{$IFDEF DEBUG_OUTPUT}
+  OFS('TSQLiteVirtualTable.InternalCreateTable: ' + TableName);
+{$ENDIF}
   FData.DescribeFields(FModule.FConnection.FSpecificTypes);
-{$IFDEF OFS}
-  OFS('FData.DescribeFields:');
-  for i := 0 to High(FData.Fields) do
-    OFS(Format('%d. %s = %d', [i + 1, FData.Fields[i].Name, FData.Fields[i].DataType]));
+
+  if Length(FData.Fields) = 0 then begin
+    SetLength(FData.FFields, 1);
+
+    FData.Fields[0].Name := '_id';
+    FData.Fields[0].DataType := dtWideString;
+    FData.Fields[0].Length := 24;
+    FData.Fields[0].Scale := 0;
+    FData.Fields[0].IsKey := True;
+    FData.Fields[0].IsAutoIncrement := False;
+    FData.Fields[0].Required := False;
+    FData.Fields[0].ReadOnly := False;
+    FData.Fields[0].ActualIndex := 0;
+  end;
+
+{$IFDEF DEBUG_OUTPUT}
+//  OFS('FData.DescribeFields: ' + TableName);
+//  for i := 0 to High(FData.Fields) do
+//    OFS(Format('%d. %s = %d', [i + 1, FData.Fields[i].Name, FData.Fields[i].DataType]));
 {$ENDIF}
   SQL := FData.GetCreateSQL;
 
-  FModule.FConnection.Check(FModule.FConnection.API.sqlite3_declare_vtab(FModule.FConnection.API.SQLite, PAnsiChar(FModule.FConnection.EncodeString(SQL))));
-  FModule.FConnection.Check(FModule.FConnection.API.sqlite3_vtab_config(FModule.FConnection.API.SQLite, SQLITE_VTAB_CONSTRAINT_SUPPORT, 1));
+  if SQL <> '' then begin
+    FModule.FConnection.Check(FModule.FConnection.API.sqlite3_declare_vtab(FModule.FConnection.API.SQLite, PAnsiChar(FModule.FConnection.EncodeString(SQL))));
+    FModule.FConnection.Check(FModule.FConnection.API.sqlite3_vtab_config(FModule.FConnection.API.SQLite, SQLITE_VTAB_CONSTRAINT_SUPPORT, 1));
+  end;
 end;
 
 procedure TSQLiteVirtualTable.InternalDropTable;
@@ -737,48 +814,62 @@ begin
   FData.Close;
 end;
 
-procedure TSQLiteVirtualTable.ReadValue(var Value: TVirtualValue; var ppValue: ppsqlite3_value);
+procedure TSQLiteVirtualTable.ReadValue(const Value: PVirtualValue; var ppValue: ppsqlite3_value);
 var
   ValueSize: Integer;
   pValue: psqlite3_value;
-  aStrValue: AnsiString;
-  wStrValue: WideString;
   blobValue: TBytes;
 begin
   pValue := Marshal.ReadIntPtr(ppValue);
 
   case FModule.FConnection.API.sqlite3_value_type(pValue) of
-    SQLITE_INTEGER: Value.ValueType := vrInteger;
-    SQLITE_FLOAT: Value.ValueType := vrFloat;
-    SQLITE_TEXT: Value.ValueType := vrString;
-    SQLITE_BLOB: Value.ValueType := vrBlob;
+    SQLITE_INTEGER: Value^.ValueType := vrInteger;
+    SQLITE_FLOAT: Value^.ValueType := vrFloat;
+    SQLITE_TEXT: Value^.ValueType := vrString;
+    SQLITE_BLOB: Value^.ValueType := vrBlob;
   else
-    Value.ValueType := vrNull;
+    Value^.ValueType := vrNull;
   end;
 
-  case Value.ValueType of
-    vrInteger: Value.Value := FModule.FConnection.API.sqlite3_value_int64(pValue);
-    vrFloat: Value.Value := FModule.FConnection.API.sqlite3_value_double(pValue);
+  case Value^.ValueType of
+    vrInteger: begin
+      Value^.IntValue := FModule.FConnection.API.sqlite3_value_int64(pValue);
+      Value^.Value := Value^.IntValue;
+    end;
+    vrFloat: begin
+      Value^.FloatValue := FModule.FConnection.API.sqlite3_value_double(pValue);
+      Value^.Value := Value^.FloatValue;
+    end;
     vrString: begin
       if FModule.FConnection.IsUnicodeDataBase then begin
         ValueSize := FModule.FConnection.API.sqlite3_value_bytes16(pValue);
-        wStrValue := Marshal.PtrToStringUni(FModule.FConnection.API.sqlite3_value_text16(pValue), ValueSize shr 1);
-        if FModule.FConnection.UseUnicode then
-          Value.Value := wStrValue
-        else
-          Value.Value := AnsiString(wStrValue);
+        if FModule.FConnection.UseUnicode then begin
+          Value^.ValueType := vrWideString;
+          Value^.WideStrValue := Marshal.PtrToStringUni(FModule.FConnection.API.sqlite3_value_text16(pValue), ValueSize shr 1);
+          Value^.Value := Value^.WideStrValue;
+        end
+        else begin
+          Value^.ValueType := vrAnsiString;
+          Value^.AnsiStrValue := AnsiString(Marshal.PtrToStringUni(FModule.FConnection.API.sqlite3_value_text16(pValue), ValueSize shr 1));
+          Value^.Value := Value^.AnsiStrValue;
+        end;
       end
       else begin
         ValueSize := FModule.FConnection.API.sqlite3_value_bytes(pValue);
-        aStrValue := Marshal.PtrToStringAnsi(FModule.FConnection.API.sqlite3_value_text(pValue), ValueSize);
-        Value.Value := aStrValue;
+        Value^.ValueType := vrAnsiString;
+        Value^.AnsiStrValue := Marshal.PtrToStringAnsi(FModule.FConnection.API.sqlite3_value_text(pValue), ValueSize);
+        Value^.Value := Value^.AnsiStrValue;
       end;
     end;
     vrBlob: begin
       ValueSize := FModule.FConnection.API.sqlite3_value_bytes(pValue);
-      SetLength(blobValue, ValueSize);
-      Marshal.Copy(FModule.FConnection.API.sqlite3_value_blob(pValue), blobValue, 0, ValueSize);
-      Value.Value := blobValue;
+      if ValueSize > 0 then begin
+        SetLength(blobValue, ValueSize);
+        Marshal.Copy(FModule.FConnection.API.sqlite3_value_blob(pValue), blobValue, 0, ValueSize);
+        Value^.Value := blobValue;
+      end
+      else
+        Value^.ValueType := vrNull;
     end;
   end;
 
@@ -818,68 +909,109 @@ end;
 
 function TSQLiteVirtualTable.BestIndex(pIndexInfo: psqlite3_index_info): integer;
 var
-  Ptr, Ptr1: IntPtr;
-  i: integer;
-  Cost: integer;
+  Ptr: IntPtr;
+  i, Cost, ArgIndex: integer;
+  Indexed: boolean;
 begin
-  Inc(FConstraintCount, pIndexInfo^.nConstraint);
-  SetLength(FConstraints, FConstraintCount);
+  FData.CheckActive;
+
+  SetLength(FConstraints, FConstraintCount + 1);
+
+  if Length(FConstraints[FConstraintCount].Items) < pIndexInfo^.nConstraint then
+    SetLength(FConstraints[FConstraintCount].Items, pIndexInfo^.nConstraint);
+
+  ArgIndex := 1;
+  Indexed := False;
 
   Ptr := pIndexInfo^.aConstraint;
   for i := 0 to pIndexInfo^.nConstraint - 1 do begin
-    if psqlite3_index_constraint(Ptr)^.usable = 1 then begin
-      FConstraints[FLastConstraintIndex + i].FieldIndex := psqlite3_index_constraint(Ptr)^.iColumn;
-      case psqlite3_index_constraint(Ptr)^.op of
-        SQLITE_INDEX_CONSTRAINT_EQ: FConstraints[FLastConstraintIndex + i].Operation := ntEqual;
-        SQLITE_INDEX_CONSTRAINT_GT: FConstraints[FLastConstraintIndex + i].Operation := ntMore;
-        SQLITE_INDEX_CONSTRAINT_LE: FConstraints[FLastConstraintIndex + i].Operation := ntLessEqual;
-        SQLITE_INDEX_CONSTRAINT_LT: FConstraints[FLastConstraintIndex + i].Operation := ntLess;
-        SQLITE_INDEX_CONSTRAINT_GE: FConstraints[FLastConstraintIndex + i].Operation := ntMoreEqual;
-        SQLITE_INDEX_CONSTRAINT_MATCH: FConstraints[FLastConstraintIndex + i].Operation := ntMatch;
-        SQLITE_INDEX_CONSTRAINT_LIKE: FConstraints[FLastConstraintIndex + i].Operation := ntLike;
-        SQLITE_INDEX_CONSTRAINT_GLOB: FConstraints[FLastConstraintIndex + i].Operation := ntGlob;
-        // TODO: regext support
-        SQLITE_INDEX_CONSTRAINT_REGEXP: FConstraints[FLastConstraintIndex + i].Operation := ntRegExp;
+    if (psqlite3_index_constraint(Ptr)^.usable = 1) and
+       (psqlite3_index_constraint(Ptr)^.op in [SQLITE_INDEX_CONSTRAINT_EQ, SQLITE_INDEX_CONSTRAINT_GT, SQLITE_INDEX_CONSTRAINT_LE, SQLITE_INDEX_CONSTRAINT_LT, SQLITE_INDEX_CONSTRAINT_GE])
+    then begin
+      FConstraints[FConstraintCount].Items[i].FieldIndex := psqlite3_index_constraint(Ptr)^.iColumn;
+      if FConstraints[FConstraintCount].Items[i].FieldIndex >= 0 then begin
+        FConstraints[FConstraintCount].Items[i].ArgIndex := ArgIndex;
+        case psqlite3_index_constraint(Ptr)^.op of
+          SQLITE_INDEX_CONSTRAINT_EQ: FConstraints[FConstraintCount].Items[i].Operation := ntEqual;
+          SQLITE_INDEX_CONSTRAINT_GT: FConstraints[FConstraintCount].Items[i].Operation := ntMore;
+          SQLITE_INDEX_CONSTRAINT_LE: FConstraints[FConstraintCount].Items[i].Operation := ntLessEqual;
+          SQLITE_INDEX_CONSTRAINT_LT: FConstraints[FConstraintCount].Items[i].Operation := ntLess;
+          SQLITE_INDEX_CONSTRAINT_GE: FConstraints[FConstraintCount].Items[i].Operation := ntMoreEqual;
+          SQLITE_INDEX_CONSTRAINT_MATCH: FConstraints[FConstraintCount].Items[i].Operation := ntMatch;
+          SQLITE_INDEX_CONSTRAINT_LIKE: FConstraints[FConstraintCount].Items[i].Operation := ntLike;
+          SQLITE_INDEX_CONSTRAINT_GLOB: FConstraints[FConstraintCount].Items[i].Operation := ntGlob;
+          // TODO: regext support
+          SQLITE_INDEX_CONSTRAINT_REGEXP: FConstraints[FConstraintCount].Items[i].Operation := ntRegExp;
+        end;
+        FConstraints[FConstraintCount].Items[i].SimpleCompare := FData.IsSimpleFieldType(FConstraints[FConstraintCount].Items[i].FieldIndex);
+        FConstraints[FConstraintCount].Items[i].Value.ValueType := vrNull;
+        VarClear(FConstraints[FConstraintCount].Items[i].Value.Value);
+        Inc(ArgIndex);
+        Indexed := True;
+      end
+      else begin
+        FConstraints[FConstraintCount].Items[i].FieldIndex := -100;
+        FConstraints[FConstraintCount].Items[i].ArgIndex := 0;
       end;
-      FConstraints[FLastConstraintIndex + i].Value.ValueType := vrNull;
-      VarClear(FConstraints[FLastConstraintIndex + i].Value.Value);
+    end
+    else begin
+      FConstraints[FConstraintCount].Items[i].FieldIndex := -100;
+      FConstraints[FConstraintCount].Items[i].ArgIndex := 0;
     end;
 
     Ptr := PtrOffset(Ptr, SizeOf(sqlite3_index_constraint));
   end;
 
-  FData.PrepareConstraints(FConstraints, FLastConstraintIndex, pIndexInfo^.nConstraint, Cost);
+  if Indexed then begin
+    FData.PrepareConstraints(@FConstraints[FConstraintCount], Cost);
 
-  Ptr := pIndexInfo^.aConstraintUsage;
-  Ptr1 := pIndexInfo^.aConstraint;
-  for i := 0 to pIndexInfo^.nConstraint - 1 do begin
-    if psqlite3_index_constraint(Ptr1)^.usable = 1 then begin
-      psqlite3_index_constraint_usage(Ptr)^.argvIndex := i + 1;
-      psqlite3_index_constraint_usage(Ptr)^.omit := 0;
-    end
+    FConstraints[FConstraintCount].ItemIndex := -1;
+    if FData.CanUseLocalIndex then
+      for i := 0 to Length(FConstraints[FConstraintCount].Items) - 1 do
+        if (FConstraints[FConstraintCount].Items[i].FieldIndex <> -100) and
+           FConstraints[FConstraintCount].Items[i].SimpleCompare and
+           (FConstraints[FConstraintCount].Items[i].Operation in [ntEqual, ntMore, ntLess, ntMoreEqual, ntLessEqual])
+        then begin
+          FConstraints[FConstraintCount].ItemIndex := i;
+          Break;
+        end;
+
+    if FConstraints[FConstraintCount].ItemIndex >= 0 then
+      FConstraints[FConstraintCount].LocalIndex := FData.GetLocalIndex(@FConstraints[FConstraintCount])
     else
-      psqlite3_index_constraint_usage(Ptr)^.omit := 1;
+      FConstraints[FConstraintCount].LocalIndex := -1;
 
-    Ptr := PtrOffset(Ptr, SizeOf(sqlite3_index_constraint_usage));
-    Ptr1 := PtrOffset(Ptr1, SizeOf(sqlite3_index_constraint));
+    Ptr := pIndexInfo^.aConstraintUsage;
+    for i := 0 to pIndexInfo^.nConstraint - 1 do begin
+      psqlite3_index_constraint_usage(Ptr)^.argvIndex := FConstraints[FConstraintCount].Items[i].ArgIndex;
+
+      if FConstraints[FConstraintCount].Items[i].FieldIndex <> -100 then
+        psqlite3_index_constraint_usage(Ptr)^.omit := 1
+      else
+        psqlite3_index_constraint_usage(Ptr)^.omit := 0;
+
+      Ptr := PtrOffset(Ptr, SizeOf(sqlite3_index_constraint_usage));
+    end;
+
+    if FConstraints[FConstraintCount].LocalIndex = -1 then
+      Cost := Cost * 100;
+    pIndexInfo^.estimatedCost := Cost;
+
+    if pIndexInfo^.nConstraint > 0 then
+      pIndexInfo^.idxNum := FConstraintCount + 1;
   end;
 
-  pIndexInfo^.estimatedCost := Cost;
-  if pIndexInfo^.nConstraint = 0 then
-    pIndexInfo^.idxNum := -1
-  else
-    pIndexInfo^.idxNum := FLastConstraintIndex;
-  Inc(FLastConstraintIndex, pIndexInfo^.nConstraint);
+  Inc(FConstraintCount);
 
-  SetLength(FOrderBy, pIndexInfo^.nOrderBy);
-
-  Ptr := pIndexInfo^.aOrderBy;
-  for i := 0 to Length(FOrderBy) - 1 do begin
-    FOrderBy[i].iColumn := psqlite3_index_orderby(Ptr)^.iColumn;
-    FOrderBy[i].desc := psqlite3_index_orderby(Ptr)^.desc;
-
-    Ptr := PtrOffset(Ptr, SizeOf(sqlite3_index_orderby));
-  end;
+//  SetLength(FOrderBy, pIndexInfo^.nOrderBy);
+//
+//  Ptr := pIndexInfo^.aOrderBy;
+//  for i := 0 to Length(FOrderBy) - 1 do begin
+//    FOrderBy[i].iColumn := psqlite3_index_orderby(Ptr)^.iColumn;
+//    FOrderBy[i].desc := psqlite3_index_orderby(Ptr)^.desc;
+//
+//    Ptr := PtrOffset(Ptr, SizeOf(sqlite3_index_orderby));
+//  end;
 
   Result := SQLITE_OK;
 end;
@@ -899,6 +1031,10 @@ end;
 function TSQLiteVirtualTable.CloseCursor(Cursor: TSQLiteVirtualTableCursor): integer;
 begin
   Cursor.Close;
+  FCursors.Delete(FCursors.IndexOf(Cursor));
+
+  if FData.AutoClose and (FCursors.Count = 0) then
+    FData.Close;
 
   Result := SQLITE_OK;
 end;
@@ -920,26 +1056,44 @@ begin
 
   try
     pValue := argv;
-    ReadValue(Rowid, pValue);
+    ReadValue(@Rowid, pValue);
     if Rowid.ValueType <> vrNull then
-      FData.GotoBookmark(TVirtualBookmark(TVirtualRowid(Rowid.Value)));
+      FData.GotoBookmark(TVirtualBookmark(Rowid.IntValue));
 
-    if argc = 1 then
-      FData.DeleteRecord
+    if argc = 1 then begin
+      FData.DeleteRecord;
+      pRowid := FData.GetBookmark;
+    end
     else begin
-      ReadValue(NewRowid, pValue);
+      ReadValue(@NewRowid, pValue);
 
       SetLength(Values, argc - 2);
       for i := 0 to argc - 3 do
-        ReadValue(Values[i], pValue);
+        ReadValue(@Values[i], pValue);
+
+    {$IFDEF DEBUG_OUTPUT}
+      OFS('TSQLiteVirtualTable.Update: ' + TableName);
+      for i := 0 to High(Values) do
+        OFS(Format('(%d) %s', [i + 1, VarToStr(Values[i].Value)]));
+    {$ENDIF}
 
       if Rowid.ValueType = vrNull then begin
+        if not FData.Active then
+          FData.Open(nil);
         FData.InsertRecord(Values);
-        pRowid := TVirtualRowid(FData.GetBookmark);
+        FData.ClearLocalIndexes;
+        pRowid := FData.GetBookmark;
       end
-      else
+      else begin
+        if not FData.Active then
+          FData.Open(nil);
         FData.EditRecord(Values);
+        FData.ClearLocalIndexes;
+      end;
     end;
+
+    if FData.AutoUnwind and (FCursors.Count = 0) then
+      FData.Close;
   except
     on e: Exception do begin
       Result := SQLITE_ERROR;
@@ -956,7 +1110,7 @@ var
 begin
   for i := 0 to Count - 1 do begin
     Result := TSQLiteVirtualTable(Items[i]);
-    if SameText(Result.FSchemaName, SchemaName) and (SameText(Result.FTableName, TableName)) then
+    if ((SchemaName = '') or SameText(Result.FSchemaName, SchemaName)) and (SameText(Result.FTableName, TableName)) then
       Exit;
   end;
 
@@ -967,7 +1121,7 @@ end;
 
 constructor TSQLiteModule.Create(Connection: TCRVirtualConnection; const ModuleName: string);
 begin
-{$IFDEF OFS}
+{$IFDEF DEBUG_OUTPUT}
   OFS(Format('TSQLiteModule.Create: ModuleName = %s', [ModuleName]));
 {$ENDIF}
 
@@ -1022,7 +1176,7 @@ begin
     Schema := ''
   else
     Schema := Args[1];
-  Result := FTables.Find(Schema, Args[2]);
+  Result := FTables.Find(FConnection.NormalizeTableName(Schema), FConnection.NormalizeTableName(Args[2]));
 
   if Result <> nil then begin
     Result.FInternalTable.pSQLiteVirtualTable := Result;
@@ -1091,12 +1245,20 @@ begin
   SetProp(prStaticLibrary, False);
 {$ENDIF}
   SetProp(prEnableSharedCache, False);
+  SetProp(prNativeDate, False);
   SetProp(prDatabase, ':memory:');
   SetProp(prTableCreationMode, cmAll);
 
   FModule := TSQLiteModule.Create(Self, 'LiteModule');
   FSchemas := TStringList.Create;
   FSchemas.Sorted := True;
+end;
+
+constructor TCRVirtualConnection.Create(const Owner: TObject);
+begin
+  Create;
+
+  FOwner := Owner;
 end;
 
 destructor TCRVirtualConnection.Destroy;
@@ -1144,6 +1306,16 @@ begin
     Result := nil;
 end;
 
+class function TCRVirtualConnection.GetVirtualTableClass: TVirtualTableClass;
+begin
+  Result := TSQLiteVirtualTable;
+end;
+
+class function TCRVirtualConnection.GetMapRulesClass: TCRMapRulesClass;
+begin
+  Result := TCRVirtualCommand.GetMapRulesClass;
+end;
+
 function TCRVirtualConnection.GetCommandClass: TCRCommandClass;
 begin
   Result := TCRVirtualCommand;
@@ -1177,7 +1349,7 @@ function TCRVirtualConnection.FindVirtualData(const SchemaName, TableName: strin
 var
   Table: TSQLiteVirtualTable;
 begin
-  Table := FModule.FTables.Find(SchemaName, TableName);
+  Table := FModule.FTables.Find(NormalizeTableName(SchemaName), NormalizeTableName(TableName));
   if Table <> nil then
     Result := Table.FData
   else
@@ -1186,18 +1358,20 @@ end;
 
 procedure TCRVirtualConnection.RegisterVirtualData(const SchemaName, TableName: string; const Reader: TVirtualData);
 var
-  Schema, VirtualTableName: string;
+  Schema, NormalizedTable, VirtualTableName: string;
 begin
   if LowerCase(SchemaName) = 'main' then
     Schema := ''
   else
-    Schema := SchemaName;
+    Schema := NormalizeTableName(SchemaName);
 
   if TableName = '' then
     raise Exception.Create(STableNameIsEmpty);
 
-  if FindVirtualData(Schema, TableName) = nil then
-    FModule.FTables.Add(TSQLiteVirtualTable.Create(FModule, Schema, TableName, Reader))
+  NormalizedTable := NormalizeTableName(TableName);
+
+  if FModule.FTables.Find(Schema, NormalizedTable) = nil then
+    FModule.FTables.Add(GetVirtualTableClass.Create(FModule, Schema, NormalizedTable, Reader))
   else begin
     if Schema <> '' then
       VirtualTableName := Schema + '.' + TableName
@@ -1225,7 +1399,7 @@ var
   i: integer;
 begin
   if (FTableCreationMode = cmAll) and (FModule <> nil) then begin
-    for i := 0 to FModule.FTables.Count - 1 do
+    for i := FModule.FTables.Count - 1 downto 0 do
       DoDropTable(TSQLiteVirtualTable(FModule.FTables[i]).FSchemaName, TSQLiteVirtualTable(FModule.FTables[i]).FTableName);
 
     FLockCreateTables := False;
@@ -1241,52 +1415,65 @@ begin
   inherited;
 end;
 
+procedure TCRVirtualConnection.CheckSchema(const SchemaName, DatabaseName: string);
+begin
+  if (SchemaName <> '') and (FSchemas.IndexOf(SchemaName) < 0) then begin
+    ExecuteSQL('ATTACH DATABASE '':memory:'' AS ' + DatabaseName);
+    FSchemas.Add(SchemaName);
+  end;
+end;
+
 procedure TCRVirtualConnection.DoCreateTable(const SchemaName, TableName: string);
 var
-  Schema, VirtualTableName: string;
+  Schema, NormalizedTable, VirtualTableName: string;
   Table: TSQLiteVirtualTable;
 begin
   if LowerCase(SchemaName) = 'main' then
     Schema := ''
   else
-    Schema := SchemaName;
+    Schema := NormalizeTableName(SchemaName);
+
+  NormalizedTable := NormalizeTableName(TableName);
 
   if Schema <> '' then
-    VirtualTableName := Schema + '.' + TableName
+    VirtualTableName := Schema + '.' + NormalizedTable
   else
-    VirtualTableName := TableName;
+    VirtualTableName := NormalizedTable;
 
-  Table := FModule.FTables.Find(Schema, TableName);
-  if Table = nil then begin
+  Table := FModule.FTables.Find(Schema, NormalizedTable);
+  if Table = nil then
     raise EVirtualQueryError.CreateFmt(STableNotFound, [VirtualTableName]);
-  end;
 
-  if (Schema <> '') and (FSchemas.IndexOf(Schema) < 0) then begin
-    ExecCommand('ATTACH DATABASE '':memory:'' AS ' + SchemaName);
-    FSchemas.Add(Schema);
-  end;
+  CheckSchema(Schema, SchemaName);
 
-  ExecCommand('CREATE VIRTUAL TABLE ' + VirtualTableName + ' USING ' + FModule.FName);
+  ExecuteSQL('CREATE VIRTUAL TABLE ' + VirtualTableName + ' USING ' + FModule.FName);
+  Inc(FTablesCreated);
 end;
 
 procedure TCRVirtualConnection.DoDropTable(const SchemaName, TableName: string);
 var
-  Schema, VirtualTableName: string;
+  Schema, NormalizedTable, VirtualTableName: string;
   Table: TSQLiteVirtualTable;
 begin
   if LowerCase(SchemaName) = 'main' then
     Schema := ''
   else
-    Schema := SchemaName;
+    Schema := NormalizeTableName(SchemaName);
+
+  NormalizedTable := NormalizeTableName(TableName);
 
   if Schema <> '' then
-    VirtualTableName := Schema + '.' + TableName
+    VirtualTableName := Schema + '.' + NormalizedTable
   else
-    VirtualTableName := TableName;
+    VirtualTableName := NormalizedTable;
 
-  Table := FModule.FTables.Find(Schema, TableName);
-  if Table <> nil then
-    ExecCommand('DROP TABLE IF EXISTS ' + VirtualTableName);
+  Table := FModule.FTables.Find(Schema, NormalizedTable);
+  if Table <> nil then begin
+    ExecuteSQL('DROP TABLE IF EXISTS ' + VirtualTableName);
+    FModule.FTables.Delete(FModule.FTables.IndexOf(Table));
+    if FTablesCreated > 0 then
+      Dec(FTablesCreated);
+  end;
 end;
 
 { TCRVirtualSQLInfo }
@@ -1296,6 +1483,16 @@ begin
   inherited;
 
   FParserClass := ParserClass;
+end;
+
+function TCRVirtualSQLInfo.LeftQuote: Char;
+begin
+  Result := '"';
+end;
+
+function TCRVirtualSQLInfo.RightQuote: Char;
+begin
+  Result := '"';
 end;
 
 procedure TCRVirtualSQLInfo.ParseTablesInfo(const SQL: string; TablesInfo: TCRTablesInfo);
@@ -1488,6 +1685,12 @@ begin
   inherited;
 end;
 
+procedure TCRVirtualCommand.InternalCreateTablesInfo;
+begin
+  FTablesInfo.CaseSensitive := False;
+  SQLInfo.ParseTablesInfo(FSQL, FTablesInfo);
+end;
+
 procedure TCRVirtualCommand.InternalCreateTables;
 var
   i: integer;
@@ -1496,24 +1699,18 @@ var
 begin
   Conn := TCRVirtualConnection(GetConnection);
 
-  if not (Conn.FLockCreateTables or (Conn.FTablesCreated > 0)) then begin
+  if not Conn.FLockCreateTables or (Conn.FTablesCreated < (Conn.FModule.FTables.Count - 1)) then begin
 
     if Conn.FTableCreationMode = cmOnDemand then begin
-      FTablesInfo.CaseSensitive := False;
-      SQLInfo.ParseTablesInfo(FSQL, FTablesInfo);
-
+      InternalCreateTablesInfo;
       for i := 0 to FTablesInfo.Count - 1 do begin
         SQLInfo.SplitObjectName(FTablesInfo[i].TableNameFull, ObjectInfo);
         Conn.DoCreateTable(ObjectInfo.Catalog, ObjectInfo.Name);
-        Inc(Conn.FTablesCreated);
       end;
     end
-    else begin
-      for i := 0 to Conn.FModule.FTables.Count - 1 do begin
+    else
+      for i := Conn.FTablesCreated to Conn.FModule.FTables.Count - 1 do
         Conn.DoCreateTable(TSQLiteVirtualTable(Conn.FModule.FTables[i]).FSchemaName, TSQLiteVirtualTable(Conn.FModule.FTables[i]).FTableName);
-        Inc(Conn.FTablesCreated);
-      end;
-    end;
 
     Conn.FLockCreateTables := True;
   end;
@@ -1647,6 +1844,15 @@ var
 begin
   Result := TVirtualConverterManager.GetDBType(SQLTypeName);
 
+  if ((Result = vqTime) or
+      (Result = vqDateTime) or
+      (Result = vqSQLTimeStamp)) and
+     (Scale = -1)
+  then begin
+    Scale := Len;
+    Len := -1;
+  end;
+
   if Result = vqUnknown then begin
     if TCRVirtualConnection(GetConnection).GetFieldDataType(SQLTypeName, TempDataType, TempLen, TempScale) then begin
       Result := TVirtualConverterManager.DataTypeToDBType(TempDataType);
@@ -1656,7 +1862,17 @@ begin
   end;
 end;
 
-function TCRVirtualRecordSet.GetDataType(const DataTypeName: string; DBType: word; var Len, Scale: integer): word;
+function TCRVirtualRecordSet.GetDBType(SQLType: integer): word;
+begin
+  Result := TVirtualConverterManager.GetDBType(SQLType);
+end;
+
+function TCRVirtualRecordSet.GetDBUnknown: word;
+begin
+  Result := vqUnknown;
+end;
+
+function TCRVirtualRecordSet.GetDataType(DBType: word): word;
 begin
   if DBType = vqNumeric then begin
     if TCRVirtualCommand(FCommand).EnableFMTBCD or TCRVirtualConnection(GetConnection).EnableFMTBCD then begin
@@ -1670,7 +1886,7 @@ begin
       Result := dtFloat;
   end
   else
-    Result := TVirtualConverterManager.GetDBType(DBType);
+    Result := TVirtualConverterManager.GetDataType(DBType);
 end;
 
 procedure TCRVirtualRecordSet.Reopen;
@@ -1679,8 +1895,10 @@ var
   Conn: TCRVirtualConnection;
 begin
   Conn := TCRVirtualConnection(GetConnection);
-  for i := 0 to Conn.FModule.FTables.Count - 1 do
-    TSQLiteVirtualTable(Conn.FModule.FTables[i]).FData.DisableControls(True);
+  for i := 0 to Conn.Tables.Count - 1 do begin
+    TSQLiteVirtualTable(Conn.Tables[i]).FData.DisableControls(True);
+    TSQLiteVirtualTable(Conn.Tables[i]).FData.ClearLocalIndexes;
+  end;
 
   FLockDisableControls := True;
   try
@@ -1690,11 +1908,16 @@ begin
   end;
 end;
 
+procedure TCRVirtualRecordSet.SetSQL(const Value: string);
+begin
+  inherited;
+
+  GetCommand.CommandType := ctUnknown;
+end;
+
 {$IFDEF OFS}
-{$IFNDEF LOG}
 initialization
-  OFSFileName := 'C:\VirtualQuery.log';
-{$ENDIF}
+  OFSFileName := 'D:\VirtualQuery.log';
 {$ENDIF}
 
 end.

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  ConnectionEditor Editor
 //////////////////////////////////////////////////
 
@@ -150,7 +150,8 @@ type
 implementation
 
 uses
-  {$IFDEF MSWINDOWS}ShellAPI, HelpUtils,{$ENDIF}
+  {$IFDEF MSWINDOWS}ShellAPI,{$ENDIF}
+  HelpUtils,
   {$IFDEF VER6P}Variants, {$ENDIF}
   CRFunctions, MemData;
 
@@ -441,10 +442,8 @@ end;
 
 procedure TDAConnectionEditorForm.lbWebClick(Sender: TObject);
 begin
-{$IFDEF MSWINDOWS}
   OpenUrl('http://' + lbWeb.Caption);
   lbWeb.Font.Color := $FF0000;
-{$ENDIF}
 end;
 
 procedure TDAConnectionEditorForm.lbMailClick(Sender: TObject);

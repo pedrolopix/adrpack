@@ -1,13 +1,15 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
 {$I ODBCDac.inc}
 {$IFDEF VER10P}
 {$I ODBCUniProvider.inc}
+{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 
@@ -15,7 +17,8 @@ unit ODBCUniProvider;
 
 interface
 
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
 
 uses
   SysUtils, Classes, Variants, DB, 
@@ -27,9 +30,14 @@ uses
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32)]
+  [ComponentPlatformsAttribute(pidWin32 or pidWin64{$IFNDEF STD} or pidOSX32{$IFDEF VER25P} or pidLinux64{$IFDEF VER26P} or pidOSX64{$ENDIF}{$ENDIF}{$ENDIF})]
 {$ENDIF}
   TODBCUniProvider = class(TUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -52,10 +60,6 @@ type
     function GetFieldTypeMapClass: TDAFieldTypeMapClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TODBCConnectDialogService = class(TConnectDialogService)
@@ -74,10 +78,12 @@ procedure Register;
 {$ENDIF}
 
 {$ENDIF}
+{$ENDIF}
 
 implementation
 
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
 
 uses
   DAConsts, UniConsts, CRProps,
@@ -181,7 +187,7 @@ begin
   Result := TODBCConverterManager;
 end;
 
-function TODBCUniProvider.GetConnectionOptions: TOptionsList;
+procedure TODBCUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -194,19 +200,17 @@ begin
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TODBCConnection], False));
     FConnectionOptions.Add(TStringOption.Create('DriverManager', prDriverManager, [TODBCConnection], ODBCDLLName));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TODBCUniProvider.GetSQLOptions: TOptionsList;
+procedure TODBCUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TODBCCommand], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TODBCUniProvider.GetDataSetOptions: TOptionsList;
+procedure TODBCUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -214,8 +218,8 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [TODBCRecordSet], False));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [TODBCRecordSet], True));
     FDataSetOptions.Add(TBooleanOption.Create('FieldsAsString', prFieldsAsString, [TODBCRecordSet], False));
+    FDataSetOptions.Add(TBooleanOption.Create('UnknownAsString', prUnknownAsString, [TODBCRecordSet], False));
   end;
-  Result := FDataSetOptions;
 end;
 
 { TODBCFormatter }
@@ -250,6 +254,8 @@ initialization
   ODBCFunctions.Add('TRIM', 'TRIM(%s)');
   ODBCFunctions.Add('TRUNCATE', 'TRUNCATE(%s, %s)');
   ODBCFunctions.Add('CEILING', 'CEILING(%s)');
+  ODBCFunctions.Add('UPPER',   'UCASE(%s)');
+  ODBCFunctions.Add('LOWER',   'LCASE(%s)');
   // Date-time
   ODBCFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   ODBCFunctions.Add('YEAR', 'YEAR(%s)');
@@ -280,6 +286,7 @@ finalization
   ODBCFunctions.Free;
   ODBCMacros.Free;
 
+{$ENDIF}
 {$ENDIF}
 
 end.

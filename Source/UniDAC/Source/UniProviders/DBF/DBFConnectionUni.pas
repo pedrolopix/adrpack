@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -16,27 +16,36 @@ uses
 {$ENDIF}
 {$IFNDEF UNIDACPRO}
   {$IFDEF ODBC_PROVIDER}ODBCClasses,{$ENDIF}
-  DBFConsts,
+  DBFConsts, DBFProps, DBFParser,
 {$ELSE}
   {$IFDEF ODBC_PROVIDER}ODBCClassesUni,{$ENDIF}
-  DBFConstsUni,
+  DBFConstsUni, DBFPropsUni, DBFParserUni,
 {$ENDIF}
   CRAccess;
 
 type
   TDBFConnection = class;
 
+  TDBFSQLInfo = class({$IFDEF ODBC_PROVIDER}TODBCSQLInfo{$ELSE}TSQLInfo{$ENDIF})
+  public
+    function IdentCase: TIdentCase; override;
+    function QuotesNeeded(const Value: string): boolean; override;
+  end;
+
   TCustomDBFDirectConnector = class
   protected
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FOwner: TDBFConnection;
     FInternalConnection: TCRConnection;
+    FUseUnicode: boolean;
   public
-    constructor Create(Owner: TDBFConnection; const Database: string); virtual;
+    constructor Create(Owner: TDBFConnection; const UseUnicode: boolean); virtual;
     destructor Destroy; override;
 
     procedure Connect; virtual; abstract;
     procedure Disconnect; virtual; abstract;
+
+    function SetProp(Prop: integer; const Value: variant): boolean; virtual; abstract;
 
     function GetInternalConnection: TCRConnection;
   end;
@@ -48,13 +57,33 @@ type
     FCollatingSequence: string;
     FDirect: boolean;
     FDBFFormat: TDBFFormat;
+    FCodePage: TDBFCodePage;
+    FConnectMode: TDBFConnectMode;
+    FIndexOnReading: TDBFIndexKind;
+    FIgnoreDataErrors,
+    FIgnoreMetadataErrors: boolean;
+    FIdentifierCase: TDBFIdentifierCase;
+  {$IFNDEF ODBC_PROVIDER}
+    FUseUnicode: boolean;
+  {$ENDIF}
+    FAllFieldsAsNullable: boolean;
   protected
   {$IFDEF ODBC_PROVIDER}
     function GetConnectionString: string; override;
   {$ENDIF}
     procedure SetDirect(const Value: Boolean);
     procedure SetFormat(const Value: TDBFFormat);
-    procedure CreateConnector(const Database: string);
+    procedure SetCodePage(const Value: TDBFCodePage);
+    procedure SetConnectMode(const Value: TDBFConnectMode);
+    procedure SetIndexOnReading(const Value: TDBFIndexKind);
+    procedure SetIgnoreDataErrors(const Value: boolean);
+    procedure SetIgnoreMetadataErrors(const Value: boolean);
+    procedure SetIdentifierCase(const Value: TDBFIdentifierCase);
+
+    procedure CreateConnector;
+
+    function CheckCommand(Command: TCRCommand): boolean; override;
+    function CheckRecordSet(RecordSet: TCRRecordSet): boolean; override;
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -64,6 +93,9 @@ type
     function GetTransactionClass: TCRTransactionClass; override;
     function GetLoaderClass: TCRLoaderClass; override;
     function GetMetaDataClass: TCRMetaDataClass; override;
+    function GetServerVersionFull: string; override;
+    function GetServerVersion: string; override;
+    function GetClientVersion: string; override;
     class function GetMapRulesClass: TCRMapRulesClass; override;
 
     procedure Connect(const ConnectString: string); override;
@@ -77,6 +109,15 @@ type
     procedure Assign(Source: TCRConnection); override;
 
     property Connector: TCustomDBFDirectConnector read FConnector;
+    property Direct: boolean read FDirect;
+    property DBFFormat: TDBFFormat read FDBFFormat;
+    property CodePage: TDBFCodePage read FCodePage;
+    property ConnectMode: TDBFConnectMode read FConnectMode;
+    property IndexOnReading: TDBFIndexKind read FIndexOnReading;
+    property IgnoreDataErrors: boolean read FIgnoreDataErrors;
+    property IgnoreMetadataErrors: boolean read FIgnoreMetadataErrors;
+    property IdentifierCase: TDBFIdentifierCase read FIdentifierCase;
+    property AllFieldsAsNullable: boolean read FAllFieldsAsNullable;
   end;
 
 implementation
@@ -85,22 +126,35 @@ uses
 {$IFNDEF UNIDACPRO}
   {$IFDEF DBFENGINE}DBFEngine,{$ENDIF}
   {$IFDEF ODBC_PROVIDER}DBFClasses,{$ENDIF}
-  DBFProps,
 {$ELSE}
   {$IFDEF DBFENGINE}DBFEngineUni,{$ENDIF}
   {$IFDEF ODBC_PROVIDER}DBFClassesUni,{$ENDIF}
-  DBFPropsUni,
 {$ENDIF}
-  CRProps;
+  CRFunctions, CRProps;
+
+{ TDBFSQLInfo }
+
+function TDBFSQLInfo.IdentCase: TIdentCase;
+begin
+  Result := icMixed;
+end;
+
+function TDBFSQLInfo.QuotesNeeded(const Value: string): boolean;
+begin
+  Result := inherited QuotesNeeded(Value);
+  if not Result and ((DBFKeywordLexems.IndexOf(AnsiUpperCase(Value)) >= 0) or (Pos('.', Value) > 0)) then
+    Result := True;
+end;
 
 { TCustomDBFDirectConnector }
 
-constructor TCustomDBFDirectConnector.Create(Owner: TDBFConnection; const Database: string);
+constructor TCustomDBFDirectConnector.Create(Owner: TDBFConnection; const UseUnicode: boolean);
 begin
   inherited Create;
 
   FOwner := Owner;
   FInternalConnection := nil;
+  FUseUnicode := UseUnicode;
 end;
 
 destructor TCustomDBFDirectConnector.Destroy;
@@ -127,6 +181,13 @@ begin
   FConnector := nil;
   FDirect := False;
   FDBFFormat := dfdBaseVII;
+  FCodePage := dpDefault;
+  FConnectMode := cmShared;
+  FIndexOnReading := ikNative;
+  FIgnoreDataErrors := False;
+  FIgnoreMetadataErrors := False;
+  FIdentifierCase := icOriginal;
+  FAllFieldsAsNullable := False;
 end;
 
 destructor TDBFConnection.Destroy;
@@ -163,18 +224,84 @@ end;
 
 procedure TDBFConnection.SetFormat(const Value: TDBFFormat);
 begin
-  if Value <> FDBFFormat then
+  if Value <> FDBFFormat then begin
+    Disconnect;
     FDBFFormat := Value;
+  end;
 end;
 
-procedure TDBFConnection.CreateConnector(const Database: string);
+procedure TDBFConnection.SetCodePage(const Value: TDBFCodePage);
+begin
+  FCodePage := Value;
+end;
+
+procedure TDBFConnection.SetConnectMode(const Value: TDBFConnectMode);
+begin
+  if Value <> FConnectMode then begin
+    Disconnect;
+    FConnectMode := Value;
+  end;
+end;
+
+procedure TDBFConnection.SetIndexOnReading(const Value: TDBFIndexKind);
+begin
+  if Value <> FIndexOnReading then begin
+    Disconnect;
+    FIndexOnReading := Value;
+  end;
+end;
+
+procedure TDBFConnection.SetIgnoreDataErrors(const Value: boolean);
+begin
+  if Value <> FIgnoreDataErrors then begin
+    Disconnect;
+    FIgnoreDataErrors := Value;
+  end;
+end;
+
+procedure TDBFConnection.SetIgnoreMetadataErrors(const Value: boolean);
+begin
+  if Value <> FIgnoreMetadataErrors then begin
+    Disconnect;
+    FIgnoreMetadataErrors := Value;
+  end;
+end;
+
+procedure TDBFConnection.SetIdentifierCase(const Value: TDBFIdentifierCase);
+begin
+  if Value <> FIdentifierCase then begin
+    Disconnect;
+    FIdentifierCase := Value;
+  end;
+end;
+
+procedure TDBFConnection.CreateConnector;
+{$IFDEF DBFENGINE}
+var
+  v: Variant;
+  UseUnicode: boolean;
+{$ENDIF}
 begin
   Assert(FDirect);
 {$IFDEF DBFENGINE}
-  FConnector := TDBFDirectConnector.Create(Self, Database);
+  if GetProp(prUseUnicode, v) then
+    UseUnicode := v
+  else
+    UseUnicode := False;
+  FConnector := TDBFDirectConnector.Create(Self, UseUnicode);
 {$ELSE}
   raise Exception.Create(SDirectNotSupported)
 {$ENDIF}
+end;
+
+function TDBFConnection.CheckCommand(Command: TCRCommand): boolean;
+begin
+  Result := IsClass(Command, GetCommandClass);
+end;
+
+function TDBFConnection.CheckRecordSet(RecordSet: TCRRecordSet): boolean;
+begin
+  Result := IsClass(RecordSet, GetRecordSetClass);
 end;
 
 function TDBFConnection.GetCommandClass: TCRCommandClass;
@@ -221,14 +348,18 @@ begin
   {$IFDEF ODBC_PROVIDER}
     Result := TDBFTransaction;
   {$ELSE}
-    raise Exception.Create(SNonDirectNotSupported);
+    Result := TCRTransaction;
   {$ENDIF}
 end;
 
 function TDBFConnection.GetLoaderClass: TCRLoaderClass;
 begin
   if FDirect then
+  {$IFDEF DBFENGINE}
+    Result := TDBFDirectLoader
+  {$ELSE}
     raise Exception.Create(SDirectNotSupported)
+  {$ENDIF}
   else
   {$IFDEF ODBC_PROVIDER}
     Result := TDBFLoader;
@@ -253,6 +384,42 @@ begin
   {$ENDIF}
 end;
 
+function TDBFConnection.GetServerVersionFull: string;
+begin
+  if FDirect then
+    Result := 'Direct access'
+  else
+  {$IFDEF ODBC_PROVIDER}
+    Result := inherited GetServerVersionFull;
+  {$ELSE}
+    Result := '';
+  {$ENDIF}
+end;
+
+function TDBFConnection.GetServerVersion: string;
+begin
+  if FDirect then
+    Result := 'Direct access'
+  else
+  {$IFDEF ODBC_PROVIDER}
+    Result := inherited GetServerVersion;
+  {$ELSE}
+    Result := '';
+  {$ENDIF}
+end;
+
+function TDBFConnection.GetClientVersion: string;
+begin
+  if FDirect then
+    Result := 'Direct access'
+  else
+  {$IFDEF ODBC_PROVIDER}
+    Result := inherited GetClientVersion;
+  {$ELSE}
+    Result := '';
+  {$ENDIF}
+end;
+
 class function TDBFConnection.GetMapRulesClass: TCRMapRulesClass;
 begin
 {$IFDEF ODBC_PROVIDER}
@@ -273,9 +440,11 @@ begin
   else if not FConnected then begin
     try
       if FConnector <> nil then
-        FreeAndNil(FConnector);
+        FConnector.Disconnect
+      else
+        CreateConnector;
+      FConnector.SetProp(prDatabase, FDatabase);
 
-      CreateConnector(FDatabase);
       FConnector.Connect;
 
       FConnected := True;
@@ -328,9 +497,24 @@ begin
       SetDirect(Value);
     prDBFFormat:
       SetFormat(Value);
+    prCodePage:
+      SetCodePage(TDBFCodePage(Value));
+    prConnectMode:
+      SetConnectMode(TDBFConnectMode(Value));
+    prIndexOnReading:
+      SetIndexOnReading(TDBFIndexKind(Value));
+    prIgnoreDataErrors:
+      SetIgnoreDataErrors(Value);
+    prIgnoreMetadataErrors:
+      SetIgnoreMetadataErrors(Value);
+    prIdentifierCase:
+      SetIdentifierCase(Value);
   {$IFNDEF ODBC_PROVIDER}
-    prUseUnicode:;
+    prUseUnicode:
+      FUseUnicode := Value;
   {$ENDIF}
+    prAllFieldsAsNullable:
+      FAllFieldsAsNullable := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -344,17 +528,31 @@ begin
     prMaxStringSize:
       Value := 254;
     prDatabase:
-      Value := FDatabase;
+      Value := ExcludeTrailingPathDelimiter(FDatabase);
     prCollatingSequence:
       Value := FCollatingSequence;
     prDirect:
       Value := FDirect;
     prDBFFormat:
       Value := FDBFFormat;
+    prCodePage:
+      Value := Cardinal(FCodePage);
+    prConnectMode:
+      Value := Cardinal(FConnectMode);
+    prIndexOnReading:
+      Value := Cardinal(FIndexOnReading);
+    prIgnoreDataErrors:
+      Value := FIgnoreDataErrors;
+    prIgnoreMetadataErrors:
+      Value := FIgnoreMetadataErrors;
+    prIdentifierCase:
+      Value := FIdentifierCase;
   {$IFNDEF ODBC_PROVIDER}
     prUseUnicode:
-      Value := False;
+      Value := FUseUnicode;
   {$ENDIF}
+    prAllFieldsAsNullable:
+      Value := FAllFieldsAsNullable;
   else
     Result := inherited GetProp(Prop, Value);
   end;

@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CR Encryption
 //////////////////////////////////////////////////
 
@@ -11,16 +11,15 @@ unit CREncryption;
 interface
 
 uses
-{$IFDEF VER6P}
-  Variants,
-{$ENDIF}
-  SysUtils, Classes, CLRClasses, CRTypes, CRFunctions,
+  SysUtils, Classes, Variants,
+  CLRClasses, CRTypes, CRFunctions,
   CRSymmetricAlgorithm, CRHashAlgorithm, CRRNG;
 
 type
+  TCRDecryptedDataType = (ddtDecrypted, ddtNonEncrypted, ddtError);
   TBytesEncryptionMethod = function (const Data: TValueArr; var Length: cardinal): TBytes of object;
   TEncryptionMethod = function (const Data: TValueArr; DataType: Word; var Length: cardinal): Variant of object;
-  TDecryptionMethod = function (Data: IntPtr; DataType: Word; var Length: cardinal): boolean of object;
+  TDecryptionMethod = procedure (Data: IntPtr; DataType: Word; var Length: cardinal; out DecryptedDataType: TCRDecryptedDataType) of object;
 
   TCREncryptionAlgorithm =
     (eaTripleDES, eaBlowfish, eaAES128, eaAES192, eaAES256, eaCast128, eaRC4);
@@ -51,7 +50,17 @@ type
   protected
     function EncryptBytes(const Data: TValueArr; var Length: cardinal): TBytes;
     function Encrypt(const Data: TValueArr; DataType: Word; var Length: cardinal): Variant;
-    function Decrypt(Data: IntPtr; DataType: Word; var Length: cardinal): boolean;
+    procedure Decrypt(Data: IntPtr; DataType: Word; var Length: cardinal; out DecryptedDataType: TCRDecryptedDataType);
+
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadEncryptedPassword(Reader: TReader);
+    procedure ReadPassword(Reader: TReader);
+    procedure WriteEncryptedPassword(Writer: TWriter);
+    function EncryptToHex(const Value: string): string;
+    function DecryptFromHex(const Value: string): string;
+    function EncryptPassword(const Value: TBytes): TBytes; virtual;
+    function DecryptPassword(const Value: TBytes): TBytes; virtual;
+
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -64,7 +73,7 @@ type
     property EncryptionAlgorithm: TCREncryptionAlgorithm read FEncryptionAlgorithm write SetEncryptionAlgorithm default eaBlowfish;
     property HashAlgorithm: TCRHashAlgorithm read FHashAlgorithm write FHashAlgorithm default haSHA1;
     property InvalidHashAction: TCRInvalidHashAction read FInvalidHashAction write FInvalidHashAction default ihFail;
-    property Password: string read FPassword write SetPassword;
+    property Password: string read FPassword write SetPassword stored False;
   end;
 
   EInvalidEncData = class (Exception)
@@ -252,7 +261,7 @@ begin
         Buffer.BlockCopy(Hash, 0, Result, KEY_GUID_LEN + IV_LEN + Integer(CipherLen - HashLen), HashLen);
       end;
 
-      FEncryptor.EncodeBuffer(TValueArr(Result), KEY_GUID_LEN + IV_LEN, TValueArr(Result), KEY_GUID_LEN + IV_LEN, CipherLen - HashLen);
+      FEncryptor.EncodeBuffer(TValueArr(Result), KEY_GUID_LEN + IV_LEN, CipherLen - HashLen, TValueArr(Result), KEY_GUID_LEN + IV_LEN);
       Length := DataLen;
     end;
     ehNone: begin
@@ -260,7 +269,7 @@ begin
         SetLength(Result, Length);
         Move(Data[0], Result[0], Length);
         FEncryptor.ClearIV;
-        FEncryptor.EncodeBuffer(TValueArr(Result), 0, TValueArr(Result), 0, Length);
+        FEncryptor.EncodeBuffer(TValueArr(Result), 0, Length, TValueArr(Result), 0);
       end
       else begin
         SetLength(Result, 0);
@@ -274,8 +283,9 @@ end;
 
 function TCREncryptor.Encrypt(const Data: TValueArr; DataType: Word; var Length: cardinal): Variant;
 var
-  s: AnsiString;
+  s: string;
   ws: WideString;
+  TempArr: TBytes;
   Output: TBytes;
 begin
   Output := EncryptBytes(Data, Length);
@@ -285,8 +295,12 @@ begin
       Result := Output;
     end;
     dtString: begin
-      SetLengthA(s, Length * 2);
+      SetLength(s, Length * 2);
+    {$IFDEF IS_UNICODE}
+      BinToHexW(Output, PWideChar(s), Length);
+    {$ELSE}
       BinToHexA(Output, PAnsiChar(s), Length);
+    {$ENDIF}
       Length := Length * 2;
       Result := s;
     end;
@@ -296,12 +310,24 @@ begin
       Length := Length * 2;
       Result := ws;
     end;
+    dtMemo: begin
+      SetLength(TempArr, Length * 2);
+      BinToHexA(Output, PAnsiChar(TempArr), Length);
+      Length := Length * 2;
+      Result := TempArr;
+    end;
+    dtWideMemo: begin
+      SetLength(TempArr, Length * 4);
+      BinToHexW(Output, PWideChar(TempArr), Length);
+      Length := Length * 4;
+      Result := TempArr;
+    end;
   else
     raise Exception.CreateFmt(SEncryptionNotSupported, [IntToStr(DataType)]);
   end;
 end;
 
-function TCREncryptor.Decrypt(Data: IntPtr; DataType: Word; var Length: cardinal): boolean;
+procedure TCREncryptor.Decrypt(Data: IntPtr; DataType: Word; var Length: cardinal; out DecryptedDataType: TCRDecryptedDataType);
 const
   BUG_HASH_LENGTH = 2;
 var
@@ -414,7 +440,7 @@ var
             raise EInvalidHash.Create(SInvalidHash);
           ihSkipData: begin
             Length := 0;
-            Result := False;
+            DecryptedDataType := ddtError;
             Exit;
           end;
           ihIgnoreError: ;
@@ -425,7 +451,7 @@ var
     end;
 
     Length := Blob.Size;
-    Result := True;
+    DecryptedDataType := ddtDecrypted;
   end;
 
 var
@@ -445,15 +471,16 @@ begin
 
   case FDataHeader of
     ehTagAndHash, ehTag: begin
-      Result := False;
+      DecryptedDataType := ddtNonEncrypted;
 
       case DataType of
         dtBytes: begin
           if (Length < KEY_GUID_LEN) or not CompareMem(Data, PKEY_GUID, KEY_GUID_LEN) then
             Exit;
         end;
-        dtString: begin
-          Length := StrLen(PAChar(Data));
+        dtString, dtMemo: begin
+          if DataType = dtString then
+            Length := StrLen(PAChar(Data));
           if Length < KEY_GUID_LEN * 2 then
             Exit;
 
@@ -463,8 +490,9 @@ begin
 
           Length := HexToBinA(Data, Data, Length shr 1);
         end;
-        dtWideString: begin
-          Length := StrLenW(Data);
+        dtWideString, dtWideMemo: begin
+          if DataType = dtWideString then
+            Length := StrLenW(Data);
           if Length < KEY_GUID_LEN * 2 then
             Exit;
 
@@ -476,7 +504,11 @@ begin
         end;
         dtBlob: begin
           Blob := TBlob(GetGCHandleTarget(Data));
-          Data := PieceData(Blob.FirstPiece);
+          // workaround for call CheckValue and load deferred Lobs
+          if not Blob.IsEmpty then
+            Data := PieceData(Blob.FirstPiece)
+          else
+            Data := nil;
           Length := Blob.Size;
 
           if (Length < KEY_GUID_LEN) or not CompareMem(Data, PKEY_GUID, KEY_GUID_LEN) then
@@ -536,7 +568,7 @@ begin
           CopyBuffer(PtrOffset(Data, Offset), PtrOffset(Data, FirstBlockLen), RealDataLen - FirstBlockLen);
         end;
 
-        Result := True;
+        DecryptedDataType := ddtDecrypted;
         if HashLen > 0 then begin
           FHash.TransformBlock(Data, 0, RealDataLen, Data, 0);
           FHash.TransformFinalBlock(nil, 0, 0);
@@ -555,7 +587,7 @@ begin
                 raise EInvalidHash.Create(SInvalidHash);
               ihSkipData: begin
                 Length := 0;
-                Result := False;
+                DecryptedDataType := ddtError;
               end;
               ihIgnoreError:
                 Length := RealDataLen;
@@ -574,7 +606,7 @@ begin
     end;
 
     ehNone: begin
-      Result := True;
+      DecryptedDataType := ddtDecrypted;
       FEncryptor.ClearIV;
 
       if DataType = dtBlob then begin
@@ -583,10 +615,16 @@ begin
         DecryptBlob(Blob, Length, Length);
       end
       else begin
-        if DataType = dtString then
-          Length := HexToBinA(Data, Data, StrLen(PAChar(Data)) shr 1)
-        else if DataType = dtWideString then
-          Length := HexToBinW(PWChar(Data), Data, StrLenW(Data) shr 1);
+        case DataType of
+          dtString:
+            Length := HexToBinA(Data, Data, StrLen(PAChar(Data)) shr 1);
+          dtWideString:
+            Length := HexToBinW(PWChar(Data), Data, StrLenW(Data) shr 1);
+          dtMemo:
+            Length := HexToBinA(Data, Data, Length shr 1);
+          dtWideMemo:
+            Length := HexToBinW(PWChar(Data), Data, Length shr 1);
+        end;
 
         FEncryptor.DecodeBuffer(Data, Data, Length);
       end;
@@ -594,6 +632,86 @@ begin
   else
     Assert(False);
   end;
+end;
+
+procedure TCREncryptor.DefineProperties(Filer: TFiler);
+begin
+  inherited DefineProperties(Filer);
+
+  Filer.DefineProperty('Password', ReadPassword, nil, True);
+  Filer.DefineProperty('EncryptedPassword', ReadEncryptedPassword, WriteEncryptedPassword, (Password <> ''));
+end;
+
+procedure TCREncryptor.ReadEncryptedPassword(Reader: TReader);
+begin
+  Password := DecryptFromHex(Reader.ReadString);
+end;
+
+procedure TCREncryptor.ReadPassword(Reader: TReader);
+begin
+  Password := Reader.ReadString;
+end;
+
+procedure TCREncryptor.WriteEncryptedPassword(Writer: TWriter);
+begin
+  Writer.WriteString(EncryptToHex(Password));
+end;
+
+function TCREncryptor.EncryptToHex(const Value: string ): string;
+var
+  Buf: TBytes;
+  Len: Integer;
+begin
+  Buf := Encoding.Unicode.GetBytes(WideString(Value));
+  Buf := EncryptPassword(Buf);
+  Len := Length(Buf);
+  SetLength(Result, Len * 2);
+{$IFDEF IS_UNICODE}
+  BinToHexW(Buf, PWideChar(Result), Len);
+{$ELSE}
+  BinToHexA(Buf, PAnsiChar(Result), Len);
+{$ENDIF}
+end;
+
+function TCREncryptor.DecryptFromHex(const Value: string): string;
+var
+{$IFDEF VER12P}
+  HexStr: WideString;
+{$ELSE}
+  HexStr: AnsiString;
+{$ENDIF}
+  Buf: TBytes;
+  Len: Integer;
+begin
+  HexStr := Value;
+  Len := Length(HexStr) div 2;
+  SetLength(Buf, Len);
+{$IFDEF IS_UNICODE}
+  Len := HexToBinW(PWideChar(HexStr), Buf, Len);
+{$ELSE}
+  Len := HexToBinA(PAnsiChar(HexStr), Buf, Len);
+{$ENDIF}
+  SetLength(Buf, Len);
+  Buf := DecryptPassword(Buf);
+  result := string(Encoding.Unicode.GetString(Buf));
+end;
+
+function TCREncryptor.EncryptPassword(const Value: TBytes): TBytes;
+var
+  i: Integer;
+begin
+  SetLength(Result, Length(Value));
+  for i := 0 to Length(Value) - 1 do
+    Result[i] := not Value[i];
+end;
+
+function TCREncryptor.DecryptPassword(const Value: TBytes): TBytes;
+var
+  i: Integer;
+begin
+  SetLength(Result, Length(Value));
+  for i := 0 to Length(Value) - 1 do
+    Result[i] := not Value[i];
 end;
 
 procedure TCREncryptor.SetKey(const Key; Count: Integer);

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -34,7 +34,7 @@ uses
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TInterBaseUniProvider = class(TUniProvider)
   private
@@ -42,6 +42,17 @@ type
     procedure OnAssignLoaderAutoCommit(InternalObject: TObject; Value: variant);
   {$ENDIF}
     procedure OnAssignSQLAutoCommit(InternalObject: TObject; Value: variant);
+
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+    procedure CreateScriptOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+  {$ENDIF}
+    procedure CreateTransactionOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -50,7 +61,6 @@ type
     function IsPortSupported: boolean; override;
     function IsDataSetNeedTransaction: boolean; override;
     function IsInOutParamSupported: boolean; override;
-    function NeedRecreateProcCall: boolean; override;
     function NeedNativeParseSQL: boolean; override;
 
     function GetParserClass: TSQLParserClass; override;
@@ -72,15 +82,6 @@ type
     function CreateParamObject(Param: TDAParam; IsUnicode: boolean): TSharedObject; override;
 
     procedure SetObjectProps(Obj: TObject; Options: TStrings); override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
-    function GetScriptOptions: TOptionsList; override;
-  {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; override;
-  {$ENDIF}
-    function GetTransactionOptions: TOptionsList; override;
   end;
 
   TIBCConnectDialogService = class (TConnectDialogService)
@@ -114,7 +115,7 @@ procedure Register;
 implementation
 
 uses
-  DAConsts, CRProps,
+  DAConsts, CRProps, CRVio,
 {$IFNDEF STD}
   DALoader, UniLoader,
 {$ENDIF}
@@ -172,11 +173,6 @@ end;
 function TInterBaseUniProvider.IsInOutParamSupported: boolean;
 begin
   Result := False;
-end;
-
-function TInterBaseUniProvider.NeedRecreateProcCall: boolean;
-begin
-  Result := True;
 end;
 
 function TInterBaseUniProvider.NeedNativeParseSQL: boolean;
@@ -262,9 +258,18 @@ begin
 end;
 
 function TInterBaseUniProvider.CreateParamObject(Param: TDAParam; IsUnicode: boolean): TSharedObject;
+var
+  Connection: TCustomDAConnection;
 begin
   if Param.DataType in (BlobTypes + MemoTypes) then begin
-    Result := TIBCBlob.Create(TGDSConnection(nil), TGDSTransaction(nil));
+    Connection := nil;
+    if Param is TUniParam then
+      Connection := TUniParam(Param).GetConnection;
+    if Connection <> nil then
+      Result := TIBCBlob.Create(TGDSConnection(TDBAccessUtils.GetIConnection(Connection)),
+        TGDSTransaction(TDBAccessUtils.GetIConnection(Connection).GetInternalTransaction))
+    else
+      Result := TIBCBlob.Create(TGDSConnection(nil), TGDSTransaction(nil));
     TIBCBlob(Result).IsUnicode := IsUnicode;
   end
   else
@@ -275,11 +280,7 @@ procedure TInterBaseUniProvider.SetObjectProps(Obj: TObject; Options: TStrings);
 begin
   if Obj is TGDSConnection then begin
     TGDSConnection(Obj).SetProp(prSimpleNumericMap, True);
-    TGDSConnection(Obj).SetProp(prEnableMemos, True);
   end
-  else
-  if Obj is TGDSTransaction then
-    GetTransactionOptions.ImportOptions(Options, Obj, TGDSTransaction(Obj).SetProp)
 {$IFNDEF STD}
   else
   if Obj is TUniLoader then
@@ -292,7 +293,7 @@ begin
   inherited;
 end;
 
-function TInterBaseUniProvider.GetConnectionOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -307,21 +308,22 @@ begin
     FConnectionOptions.Add(TBooleanOption.Create('NoDBTriggers', prNoDBTriggers, [TGDSConnection, TIBCConnectionParameters], False));
     FConnectionOptions.Add(TBooleanOption.Create('SimpleNumericMap', prSimpleNumericMap, [TGDSConnection, TIBCConnectionParameters], True));
     FConnectionOptions.Add(TBooleanOption.Create('ForceUnloadClientLibrary', prForceUnloadClientLibrary, [TGDSConnection], False));
+    FConnectionOptions.Add(TBooleanOption.Create('EnableMemos', prEnableMemos, [TGDSConnection], False));
+    FConnectionOptions.Add(TStringOption.Create('Params', prConnectionParams, [TGDSConnection], ''));
+    FConnectionOptions.Add(TEnumeratorOption.Create('IPVersion', prIPVersion, [TGDSConnection, TIBCConnectionParameters], Variant(ivIPBoth), TypeInfo(TIPVersion)));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TInterBaseUniProvider.GetSQLOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TBooleanOption.Create('DescribeParams', prUseDescribeParams, [TGDSCommand], False));
     FSQLOptions.Add(TBooleanOption.Create('AutoCommit', prAutoCommit, [TUniSQL], False, OnAssignSQLAutoCommit));
   end;
-  Result := FSQLOptions;
 end;
 
-function TInterBaseUniProvider.GetDataSetOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -343,20 +345,18 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('AutoCommit', prAutoCommit, [TCustomIBCDataSetService], True));
     FDataSetOptions.Add(TBooleanOption.Create('QueryRowsAffected', prQueryRowsAffected, [TGDSRecordSet], True));
   end;
-  Result := FDataSetOptions;
 end;
 
-function TInterBaseUniProvider.GetScriptOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateScriptOptions;
 begin
   if FScriptOptions = nil then begin
     FScriptOptions := TOptionsList.Create(GetProviderName);
     FScriptOptions.Add(TBooleanOption.Create('AutoDDL', prAutoDDL, [TCustomIBCScriptProcessor], True));
   end;
-  Result := FScriptOptions;
 end;
 
 {$IFNDEF STD}
-function TInterBaseUniProvider.GetLoaderOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateLoaderOptions;
 begin
   if FLoaderOptions = nil then begin
     FLoaderOptions := TOptionsList.Create(GetProviderName);
@@ -365,17 +365,15 @@ begin
     FLoaderOptions.Add(TBooleanOption.Create('AutoCommit', prAutoCommit, [TUniLoader], True, OnAssignLoaderAutoCommit));
     FLoaderOptions.Add(TBooleanOption.Create('QuoteNames', prQuoteNames, [TGDSLoader], False));
   end;
-  Result := FLoaderOptions;
 end;
 {$ENDIF}
 
-function TInterBaseUniProvider.GetTransactionOptions: TOptionsList;
+procedure TInterBaseUniProvider.CreateTransactionOptions;
 begin
   if FTransactionOptions = nil then begin
     FTransactionOptions := TOptionsList.Create(GetProviderName);
     FTransactionOptions.Add(TStringOption.Create('Params', prTransactionParams, [TGDSTransaction], ''));
   end;
-  Result := FTransactionOptions;
 end;
 
 { TIBCConnectDialogService }
@@ -428,18 +426,27 @@ procedure TUniIBCScriptProcessor.CreateDatabase(Connection: TCustomDAConnection;
 var
   ICon: TGDSConnection;
   List: TStringList;
+  IsPooling: boolean;
 begin
-  TDBAccessUtils.CreateIConnection(Connection);
-  ICon := TGDSConnection(TDBAccessUtils.GetIConnection(Connection));
-  ICon.SetServer(Connection.Server);
-  List := TStringList.Create;
+  IsPooling := Connection.Pooling;
+  if IsPooling then
+    Connection.Pooling := False;
   try
-    List.Text := Params;
-    ICon.SetParams(List);
+    TDBAccessUtils.CreateIConnection(Connection);
+    ICon := TGDSConnection(TDBAccessUtils.GetIConnection(Connection));
+    ICon.SetServer(Connection.Server);
+    List := TStringList.Create;
+    try
+      List.Text := Params;
+      ICon.SetParams(List);
+    finally
+      List.Free;
+    end;
+    ICon.CreateDatabase;
   finally
-    List.Free;
+    if IsPooling then
+      Connection.Pooling := True;
   end;
-  ICon.CreateDatabase;
 end;
 
 procedure TUniIBCScriptProcessor.DropDatabase(Connection: TCustomDAConnection);

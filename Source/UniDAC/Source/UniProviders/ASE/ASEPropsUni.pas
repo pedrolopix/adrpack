@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -19,6 +19,8 @@ const
   prClientHostName =  prASEBase + 6;
   prCharSet = prASEBase + 7;
   prDirect = prASEBase + 8;
+  prQuotedIdentifier = prASEBase + 9;
+  prRowsPerBatch = prASEBase + 10;
 
 implementation
 

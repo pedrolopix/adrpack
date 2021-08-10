@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Access in Direct mode
 //////////////////////////////////////////////////
 {$I Sdac.inc}
@@ -8,270 +8,244 @@ unit Tds7ClassesUni;
 interface
 uses
 {$IFDEF MSWINDOWS}
-Windows,
+Windows,Registry,
 {$ENDIF}
 Classes,SysUtils,StrUtils,Variants,FmtBcd,
 {$IFDEF LOG_PACKETS}
 LogHandler,
 {$ENDIF}
-{$IFDEF USE_DB_ERROR}
+{$IFNDEF NODBACCESS}
 DB,
 {$ENDIF}
 {$IFDEF VER12P}
 DateUtils,
 {$ENDIF}
 CRTypes,CRFunctions,CLRClasses,CRParser,CRVio,MemUtils,MemData,CRAccess,
+{$IFNDEF LITE}
+CRDataTypeMap,
+{$ENDIF}
 {$IFNDEF UNIDACPRO}
-MSClasses,TdsTypes,Tds7Consts,TdsProtocol,Tds7Protocol,TdsNet,Tds7Net,TdsClasses;
+SqlClasses,MSClasses,MSParser,
+TdsTypes,TdsClasses,Tds7Consts,TdsProtocol,Tds7Protocol,
+TdsNet,Tds7Net;
 {$ELSE}
-MSClassesUni,TdsTypesUni,Tds7ConstsUni,TdsProtocolUni,Tds7ProtocolUni,TdsNetUni,Tds7NetUni,TdsClassesUni;
+SqlClassesUni,MSClassesUni,MSParserUni,
+TdsTypesUni,TdsClassesUni,Tds7ConstsUni,TdsProtocolUni,Tds7ProtocolUni,
+TdsNetUni,Tds7NetUni;
 {$ENDIF}
 type
-TTDS7Command=class;
-TTDS7RecordSet=class;
-TTDS7Connector=class(TMSSQLConnector)
+TTDS7Connector=class(TTDSConnector)
 private
-OOQCOQO0Q0:OOOCOOQ0Q0;
-OQQCOQO0Q0:string;
-OCQCOQO0Q0:string;
-O0CCOQO0Q0:integer;
-OOCCOQO0Q0:integer;
-function OQCCOQO0Q0:integer;
-procedure OCQ0OQO0Q0;
+function OQQ0QCQCQ0:TMSSQLConnection;
+procedure OCQ0QCQCQ0(var O0C0QCQCQ0:string;var OOC0QCQCQ0:integer);
+function O00OQCQCQ0(const OO0OQCQCQ0:string):integer;
+procedure OQCOQCQCQ0(const OCCOQCQCQ0:array of const);
+function OO0QOQQCQ0:boolean;
 protected
-procedure O0C0OQO0Q0(OOC0OQO0Q0:Integer;const OQC0OQO0Q0:string;OCC0OQO0Q0:TObject);
-procedure OQ0OOQO0Q0(const OC0OOQO0Q0:OQ00Q0COQ0;O0OOOQO0Q0:TObject);
-procedure OCOOOQO0Q0(const O0QOOQO0Q0:array of const);
-procedure OOQOOQO0Q0(const OQQOOQO0Q0:array of const);
+function OQCCOO00Q0:TCRConnectionClass;override;
+function OCCCOO00Q0:OOCQCOQOQ0;override;
+function O000OO00Q0:TIPVersion;override;
+procedure OO00OO00Q0;override;
+function OQ00OO00Q0:boolean;override;
 public
-constructor Create(O0COOQO0Q0:TMSSQLConnection);override;
-destructor Destroy;override;
-procedure Connect;override;
-procedure Disconnect;override;
-procedure AssignConnect(OOOQ0QO0Q0:TMSSQLConnector);override;
-function GetServerName:string;override;
-function GetServerVersion:string;override;
-function GetServerMajorVer:integer;override;
-function GetClientVersion:string;override;
-function ClientMajorVer:integer;override;
-procedure SetBrowseMode;override;
-procedure SetLockTimeout(OCOQ0QO0Q0:Integer);override;
-class function CloneException(O0QQ0QO0Q0:Exception):Exception;override;
-procedure SetDatabase(const OOQQ0QO0Q0:string);override;
-{$IFNDEF LITE}
-{$IFDEF MSWINDOWS}
-procedure Enlist(OQQQ0QO0Q0:TMTSTransaction);override;
-procedure UnEnlist(OCQQ0QO0Q0:TMTSTransaction);override;
-{$ENDIF}
-{$ENDIF}
-property Protocol:OOOCOOQ0Q0 read OOQCOQO0Q0;
-property ServerName:string read OQQCOQO0Q0;
-property ServerVer:string read OCQCOQO0Q0;
-property ServerMajorVer:integer read O0CCOQO0Q0;
-property ServerMinorVer:integer read OOCCOQO0Q0;
+procedure InitConnectionSettings;override;
+function MultipleConnectionsSupported:boolean;override;
+procedure SetDatabase(const OCQQOQQCQ0:string);override;
 end;
 TTDS7Transaction=class(TCRTransaction)
 private
-O0CQ0QO0Q0:OQ0COOQ0Q0;
-function OOCQ0QO0Q0:TMSSQLConnection;
+O0CQOQQCQ0:O0Q0O0CCQ0;
+OOCQOQQCQ0:O0QC0CQCQ0;
+function OQCQOQQCQ0:TMSSQLConnection;
 public
-property TransactionContext:OQ0COOQ0Q0 read O0CQ0QO0Q0 write O0CQ0QO0Q0;
+constructor Create;override;
+destructor Destroy;override;
 procedure StartTransaction;override;
 procedure Commit;override;
 procedure Rollback;override;
-procedure Savepoint(const O0QC0QO0Q0:string);override;
-procedure RollbackToSavepoint(const OOCC0QO0Q0:string);override;
+procedure Savepoint(const OQOCOQQCQ0:string);override;
+procedure RollbackToSavepoint(const OQQCOQQCQ0:string);override;
+procedure Reset;override;
+property TransactionContext:O0QC0CQCQ0 read OOCQOQQCQ0 write OOCQOQQCQ0;
 end;
-TTDS7Command=class(TMSSQLCommand)
+TTDS7Command=class(TTDSCommand)
 private
-O0O0Q0Q0Q0:O0QQOOQ0Q0;
-OOO0Q0Q0Q0:Integer;
-OQO0Q0Q0Q0:Boolean;
-OCO0Q0Q0Q0:string;
-procedure O0Q0Q0Q0Q0;
-procedure OO0OQ0Q0Q0(OQ0OQ0Q0Q0:TObject);
-procedure OC0OQ0Q0Q0(O0OOQ0Q0Q0:TObject;OOOOQ0Q0Q0:Exception;var OQOOQ0Q0Q0:boolean);
-procedure OCOOQ0Q0Q0;
-procedure OCQOQ0Q0Q0(O0COQ0Q0Q0:Exception);
-procedure OOCOQ0Q0Q0(OQCOQ0Q0Q0:Integer;OCCOQ0Q0Q0:Integer;const O00QOCO0Q0:boolean);
-procedure OO0QOCO0Q0(OQ0QOCO0Q0:Integer;OC0QOCO0Q0:integer;const O0OQOCO0Q0:Variant);
-function OOOQOCO0Q0(OQOQOCO0Q0:Integer;OCOQOCO0Q0:Integer):PVariant;
-function O0QQOCO0Q0(OOQQOCO0Q0:Integer;OQQQOCO0Q0:Integer):TSharedObject;
-procedure OCQQOCO0Q0(O0CQOCO0Q0:Integer;OOCQOCO0Q0:Integer;OQCQOCO0Q0:O0QOQQQ0Q0);
-procedure OCCCOCO0Q0;
-procedure OC00OCO0Q0;
-procedure O0O0OCO0Q0(OOO0OCO0Q0,OQO0OCO0Q0:Integer);
-procedure OCO0OCO0Q0(O0Q0OCO0Q0:Integer;const OOQ0OCO0Q0:string;
-OQQ0OCO0Q0:TParamDirection;OCQ0OCO0Q0:Word;O0C0OCO0Q0:Variant);
-procedure OQC0OCO0Q0(OCC0OCO0Q0,O00OOCO0Q0:Integer);
+procedure OOCCOQQCQ0(OQCCOQQCQ0:Integer;OCCCOQQCQ0:OQQCC0COQ0);
+procedure O00OOQQCQ0(OO0OOQQCQ0:boolean;out OQ0OOQQCQ0:string);
 protected
-OQ0OOCO0Q0:boolean;
-OC0OOCO0Q0:Boolean;
-O0OOOCO0Q0:string;
-OOOOOCO0Q0:Integer;
-OQOOOCO0Q0:Boolean;
-OCOOOCO0Q0:string;
-O0QOOCO0Q0:string;
-OOQOOCO0Q0:Integer;
-OQQOOCO0Q0:TMSThreadWrapper;
-OCQOOCO0Q0:Boolean;
-O0COOCO0Q0:Boolean;
-OOCOOCO0Q0:TMSCursorType;
-OQCOOCO0Q0:Integer;
-OCCOOCO0Q0:Boolean;
-O00Q0CO0Q0:Boolean;
-procedure OO0Q0CO0Q0;
-function OQ0Q0CO0Q0:OOOCOOQ0Q0;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OC0Q0CO0Q0:Boolean;
-procedure InternalExecuteBatch(OOOQ0CO0Q0,OQOQ0CO0Q0:integer);override;
+O0CQ0QQCQ0:string;
+OOCQ0QQCQ0:string;
+OQCQ0QQCQ0:integer;
+OCCQ0QQCQ0:boolean;
+O00C0QQCQ0:boolean;
+OO0C0QQCQ0:string;
+OQ0C0QQCQ0:string;
+OC0C0QQCQ0:integer;
+O0OC0QQCQ0:TMSCursorType;
+OOOC0QQCQ0:integer;
+OQOC0QQCQ0:boolean;
+procedure OCOC0QQCQ0;
+procedure OCQC0QQCQ0;
+procedure O0CC0QQCQ0(OOCC0QQCQ0,OQCC0QQCQ0:Integer);
+function OCCC0QQCQ0(O0000QQCQ0:Integer;var OO000QQCQ0,OQ000QQCQ0:Integer):Integer;
+procedure OC000QQCQ0(const O0O00QQCQ0:string);
+procedure OOO00QQCQ0(const OQO00QQCQ0:string);
+procedure OCO00QQCQ0;
+procedure OOQ00QQCQ0;
+procedure OCOO0O00Q0;override;
+procedure OQCO0O00Q0;override;
+procedure O0QO0O00Q0;override;
+procedure OQQO0O00Q0(OQOO0QQCQ0:boolean);override;
+function O0CO0O00Q0:integer;override;
+function OOCO0O00Q0:integer;override;
+class function InternalGetBatchSQL(const OCCQCQQCQ0:string;O00CCQQCQ0:TParsedSQLType;
+OO0CCQQCQ0:TDAParamsInfo;OQ0CCQQCQ0:integer):string;override;
 public
-property CmdContext:O0QQOOQ0Q0 read O0O0Q0Q0Q0 write O0O0Q0Q0Q0;
-property CanReadParams:Boolean read OCQOOCO0Q0 write OCQOOCO0Q0;
-property IsQuery:Boolean read OC0Q0CO0Q0;
-property PreparedStatementID:Integer read OOO0Q0Q0Q0 write OOO0Q0Q0Q0;
-property FieldUpdateOnly:Boolean read OQO0Q0Q0Q0 write OQO0Q0Q0Q0;
-property SpParams:Boolean read OC0OOCO0Q0 write OC0OOCO0Q0;
-property SpParamsSetProcedureName:string read O0OOOCO0Q0 write O0OOOCO0Q0;
-property SpParamsSetOveroladNum:Integer read OOOOOCO0Q0 write OOOOOCO0Q0;
-property CursorIsOpen:Boolean read OCCOOCO0Q0 write OCCOOCO0Q0;
-function FetchCursor(O0CQ0CO0Q0:Integer;var OOCQ0CO0Q0,OQCQ0CO0Q0:Integer):Integer;
-procedure InsertCursor(const OCCQ0CO0Q0:string);
-procedure UpdateCursor(const O00C0CO0Q0:string);
-procedure DeleteCursor;
-procedure RefreshCursor;
 constructor Create;override;
-destructor Destroy;override;
-procedure Prepare;override;
-procedure Unprepare;override;
-function GetPrepared:Boolean;override;
-procedure Execute;override;
-procedure Close;override;
-procedure BreakExec;override;
-function HasNextResult:boolean;override;
-function CheckNextResult:boolean;override;
-function CreateProcCall(const OCCC0CO0Q0:string;O0000CO0Q0:Boolean;OO000CO0Q0:Boolean):string;override;
-function GetProp(O0CCCCO0Q0:Integer;out OOCCCCO0Q0:variant):Boolean;override;
-function SetProp(OQCCCCO0Q0:Integer;const OCCCCCO0Q0:variant):Boolean;override;
-end;
-TTDS7RecordSet=class(TMSSQLRecordSet)
-private
-O000CCO0Q0:Boolean;
-OO00CCO0Q0:array of OOCCQQCOQ0;
-OQ00CCO0Q0:Integer;
-OC00CCO0Q0:Boolean;
-procedure O0O0CCO0Q0(var OOO0CCO0Q0:TMSFieldDesc;OQO0CCO0Q0:Integer);
+class function GetContextClass:O0CQCOQOQ0;override;
+class function GetSQLInfoClass:TSQLInfoClass;override;
+class function GetParserClass:TSQLParserClass;override;
+class function GetParamDescClass:TParamDescClass;override;
 {$IFNDEF LITE}
-class function OCQ0CCO0Q0(O0C0CCO0Q0:Word;OOC0CCO0Q0,OQC0CCO0Q0,OCC0CCO0Q0:Boolean;O00OCCO0Q0:Integer):Word;
+class function GetMapRulesClass:TCRMapRulesClass;override;
 {$ENDIF}
-function OO0OCCO0Q0(OQ0OCCO0Q0:Integer;OC0OCCO0Q0:Boolean):NativeUInt;
-procedure OQQOCCO0Q0(OCQOCCO0Q0:TMSFieldDesc;O0COCCO0Q0:IntPtr;OOCOCCO0Q0:integer);
-procedure OQQCQCO0Q0(OCQCQCO0Q0:IntPtr;O0CCQCO0Q0:integer);
-procedure OCCCQCO0Q0;
+procedure Close;override;
+function CreateProcCall(const OC0CCQQCQ0:string;O0OCCQQCQ0:Boolean;OOOCCQQCQ0:Boolean):string;override;
+function GetProp(OQQ0CQQCQ0:Integer;out OCQ0CQQCQ0:variant):Boolean;override;
+function SetProp(O0C0CQQCQ0:Integer;const OOC0CQQCQ0:variant):Boolean;override;
+end;
+TTDS7RecordSet=class(TTDSRecordSet)
+private
+OCO0CO00Q0:TTDS7Command;
+OQC0CQQCQ0:boolean;
+OCC0CQQCQ0:boolean;
+O00OCQQCQ0:TMSCursorType;
+OO0OCQQCQ0:integer;
+function OQ0OCQQCQ0:boolean;
+{$IFNDEF LITE}
+class function OC0OCQQCQ0(O0OOCQQCQ0:Word;OOOOCQQCQ0,OQOOCQQCQ0,OCOOCQQCQ0:Boolean;O0QOCQQCQ0:Integer):Word;
+{$ENDIF}
 protected
-O000QCO0Q0:boolean;
-OO00QCO0Q0:TTDS7Command;
-OQ00QCO0Q0:Boolean;
-procedure CreateCommand;override;
-procedure SetCommand(OQO0QCO0Q0:TCRCommand);override;
-procedure InternalPrepare;override;
-procedure InternalUnPrepare;override;
-procedure InternalOpen(OCQ0QCO0Q0:Boolean=False);override;
-procedure CreateFieldDescs;override;
-procedure InternalClose;override;
-procedure InitFetchedBlock(OQ0OQCO0Q0:PBlockHeader;OC0OQCO0Q0:Integer;O0OOQCO0Q0:boolean);override;
-function FetchingAccessible(OQOOQCO0Q0:Boolean):Boolean;override;
-procedure FetchBlock(OQQOQCO0Q0:PBlockHeader;OCQOQCO0Q0:Boolean;out O0COQCO0Q0:Integer);override;
-procedure ProcessNoResult(OO0QOQO0Q0:Boolean);override;
-function CursorTypeForFetching:TMSCursorType;override;
-procedure InternalAppend(O0OQOQO0Q0:IntPtr);override;
+function OOQOCQQCQ0:TMSCursorType;
+function IsServerCursor:boolean;override;
+function IsStaticCursor:boolean;override;
+function IsDynamicCursor:boolean;override;
+function IsWideField(OQCOCQQCQ0:TFieldDesc):boolean;override;
+function GetCommandClass:TSqlCommandClass;override;
+procedure SetCommand(O00QQQQCQ0:TCRCommand);override;
+procedure InternalOpen(OO0QQQQCQ0:Boolean=False);override;
+function OQQQO000Q0:boolean;override;
+function OCCQO000Q0(OQ0QQQQCQ0:integer;OC0QQQQCQ0:boolean):NativeUInt;override;
+procedure InitFetchedBlock(OCQQQQQCQ0:PBlockHeader;O0CQQQQCQ0:Integer;OOCQQQQCQ0:boolean);override;
+procedure ProcessNoResult(OQCQQQQCQ0:Boolean);override;
+procedure O0OCO000Q0(var OCCQQQQCQ0:TSqlFieldDesc;O00CQQQCQ0:integer);override;
+procedure InternalAppend(O0QCQQQCQ0:IntPtr);override;
 procedure InternalDelete;override;
-procedure InternalUpdate(OCQQOQO0Q0:IntPtr);override;
-function OO0COQO0Q0(OQ0COQO0Q0:TFieldDesc;OC0COQO0Q0,O0OCOQO0Q0:IntPtr):boolean;
-procedure OOOCOQO0Q0;
+procedure InternalUpdate(OCCCQQQCQ0:IntPtr);override;
+procedure OC0OCO00Q0;override;
 public
 constructor Create;override;
-destructor Destroy;override;
-procedure Reopen;override;
-procedure ExecCommand(OQOCOQO0Q0:Integer=1;OCOCOQO0Q0:Integer=0);override;
-procedure Disconnect;override;
-function RowsReturn:Boolean;override;
-function CanDisconnect:Boolean;override;
-procedure AssignToNextResult(O0QCOQO0Q0:TMSSQLRecordSet);override;
-function GetProp(O0CCCCO0Q0:Integer;out OOCCCCO0Q0:variant):Boolean;override;
-function SetProp(OQCCCCO0Q0:Integer;const OCCCCCO0Q0:variant):Boolean;override;
-property NativeRowset:boolean read O000QCO0Q0;
+function GetFieldDescType:TFieldDescClass;override;
+function NeedGetRecordAfterGotoBookmark:boolean;override;
+function GetProp(OQQ0CQQCQ0:integer;out OCQ0CQQCQ0:variant):boolean;override;
+function SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;override;
 end;
 TTDSTableTypeRecordSet=class(TTDS7RecordSet)
 protected
-OO000QO0Q0:string;
-function ServerCursorUsed:boolean;override;
+OOO0QQQCQ0:string;
 procedure CreateFieldDescs;override;
-procedure OO0QCQO0Q0;
-function OQ0QCQO0Q0:TTDS7RecordSet;
-procedure InternalOpen(OCQ0QCO0Q0:boolean=False);override;
+procedure O0OQOOQCQ0;
+function OOOQOOQCQ0:TTDS7RecordSet;
+procedure InternalOpen(OO0QQQQCQ0:boolean=False);override;
 procedure InternalPrepare;override;
-function FetchingAccessible(OQOOQCO0Q0:boolean):boolean;override;
+function FetchingAccessible(OQOQOOQCQ0:boolean):boolean;override;
 public
+function IsFullReopen:boolean;override;
 procedure ExplicitInitFields;override;
-function SetProp(OQCCCCO0Q0:integer;const OCCCCCO0Q0:variant):boolean;override;
+function SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;override;
 end;
 {$IFNDEF LITE}
 TTDS7MetaData=class(TMSSQLMetaData)
 private
-function O0OQCQO0Q0(const OOOQCQO0Q0:string):string;
-procedure OQOQCQO0Q0(OCOQCQO0Q0:TStrings);
+O0QQOOQCQ0:string;
+function OOQQOOQCQ0(const OQQQOOQCQ0:string):string;
+procedure OCQQOOQCQ0;
+function O0CQOOQCQ0(OOCQOOQCQ0:TStrings;const OQCQOOQCQ0,OCCQOOQCQ0:string):TData;
+function OCOCOOQCQ0(O0QCOOQCQ0:array of Integer):TData;
+function O0C0OOQCQ0(OOC0OOQCQ0:TStrings;const OQC0OOQCQ0:string;
+OCC0OOQCQ0:array of Integer):TData;
 protected
+procedure OQ0Q0OQCQ0;virtual;
 function CreateRecordSet:TCRRecordSet;override;
-function GetTables(OQOCCQO0Q0:TStrings):TData;override;
-function GetColumns(O000CQO0Q0:TStrings):TData;override;
-function GetProcedures(OOQOCQO0Q0:TStrings):TData;override;
-function GetProcedureParameters(OO0CQQO0Q0:TStrings):TData;override;
-function GetIndexColumns(O0C0QQO0Q0:TStrings):TData;override;
-function GetConstraints(O0OQOOO0Q0:TStrings):TData;override;
-function GetDatabases(O0CQOOO0Q0:TStrings):TData;override;
-end;
-{$ENDIF}
-TTDS7Loader=class(TCRLoader)
-private
-{$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-OOCQOOO0Q0:TMSSQLConnection;
-OQCQOOO0Q0:TParamDescs;
-OCCQOOO0Q0:TCRObjectList;
-O00COOO0Q0:string;
-OO0COOO0Q0:TTDS7Command;
-OQ0COOO0Q0:TTDS7Command;
-OC0COOO0Q0:TTDS7Transaction;
-O0OCOOO0Q0:TTDS7RecordSet;
-OOOCOOO0Q0:string;
-OQOCOOO0Q0:Boolean;
-OCOCOOO0Q0:Boolean;
-O0QCOOO0Q0:integer;
-OOQCOOO0Q0:integer;
-OQQCOOO0Q0:Boolean;
-OCQCOOO0Q0:Boolean;
-O0CCOOO0Q0:Boolean;
-protected
-procedure SetConnection(OQCCOOO0Q0:TCRConnection);override;
-procedure FillColumn(O000OOO0Q0:TCRLoaderColumn;OO00OOO0Q0:TFieldDesc);override;
-procedure OQ00OOO0Q0;
-procedure OOO0OOO0Q0;
-function IsPutColumnDataAllowed:boolean;override;
+function GetTables(OO0C0OQCQ0:TStrings):TData;override;
+function GetColumns(OOOC0OQCQ0:TStrings):TData;override;
+function GetProcedures(OC0O0OQCQ0:TStrings):TData;override;
+function GetProcedureParameters(OQCO0OQCQ0:TStrings):TData;override;
+function GetIndexColumns(OCCQCOQCQ0:TStrings):TData;override;
+function GetConstraints(OCO0COQCQ0:TStrings):TData;override;
+function GetDatabases(OCC0COQCQ0:TStrings):TData;override;
+property O00OCOQCQ0:string read O0QQOOQCQ0;
 public
 constructor Create;override;
-destructor Destroy;override;
-function SetProp(OQCCCCO0Q0:integer;const OCCCCCO0Q0:variant):boolean;override;
-function GetProp(O0CCCCO0Q0:integer;var OOCCCCO0Q0:variant):boolean;override;
+end;
+TTDS7MetaData2000=class(TTDS7MetaData)
+protected
+procedure OQ0Q0OQCQ0;override;
+function GetTables(OO0C0OQCQ0:TStrings):TData;override;
+function GetProcedures(OC0O0OQCQ0:TStrings):TData;override;
+function GetProcedureParameters(OQCO0OQCQ0:TStrings):TData;override;
+public
+constructor Create;override;
+end;
+{$ENDIF}
+TTDS7Loader=class(TTDSLoader)
+private
+OO0OCOQCQ0:boolean;
+OQ0OCOQCQ0:boolean;
+OC0OCOQCQ0:integer;
+O0OOCOQCQ0:boolean;
+OOOOCOQCQ0:boolean;
+OQOOCOQCQ0:boolean;
+OCOOCOQCQ0:TTDSCommand;
+protected
+function OC00O000Q0(O0QOCOQCQ0:TSqlFieldDesc;OOQOCOQCQ0:TParamDesc):boolean;override;
+procedure OQO0O000Q0;override;
+procedure OCO0O000Q0;override;
+procedure FillColumn(O0COCOQCQ0:TCRLoaderColumn;OOCOCOQCQ0:TFieldDesc);override;
+function OO0OO000Q0(const OQCOCOQCQ0:TParamDesc):string;override;
+function OC0OO000Q0(const OCCOCOQCQ0:TParamDesc):Boolean;override;
+public
+function SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;override;
+function GetProp(OQQ0CQQCQ0:integer;var OCQ0CQQCQ0:variant):boolean;override;
 class function GetColumnClass:TCRLoaderColumnClass;override;
 procedure Prepare;override;
-procedure PutColumnData(O00OOOO0Q0:integer;OO0OOOO0Q0:integer;const OQ0OOOO0Q0:variant);override;
-procedure DoLoad;override;
-procedure Finish;override;
 end;
+OO0QQOQCQ0=class(TMSParamDesc)
+protected
+OQ0QQOQCQ0:boolean;
+OC0QQOQCQ0:Cardinal;
+public
+property O0OQQOQCQ0:boolean read OQ0QQOQCQ0;
+end;
+{$IFDEF MSWINDOWS}
+OOOQQOQCQ0=class
+private
+OQOQQOQCQ0:TStringList;
+OCOQQOQCQ0:String;
+O0QQQOQCQ0:Integer;
+procedure OOQQQOQCQ0;
+procedure OQQQQOQCQ0;
+procedure O00CQOQCQ0(const OO0CQOQCQ0:string);
+public
+constructor Create;
+destructor Destroy;override;
+function OQOCQOQCQ0(const OCOCQOQCQ0:string):Boolean;
+property OQQCQOQCQ0:string read OCOQQOQCQ0;
+property OCQCQOQCQ0:Integer read O0QQQOQCQ0;
+end;
+{$ENDIF}
 implementation
 uses
-{$IFNDEF LITE}
-CRDataTypeMap,
-{$ENDIF}
 DAConsts,CRProps,CRNumeric,CRVioTcp,CRVioUdp,
 {$IFNDEF UNIDACPRO}
 {$IFNDEF LITE}
@@ -283,1350 +257,965 @@ OLEDBC,MSConsts,TdsConsts,MSProps;
 OLEDBCUni,MSConstsUni,TdsConstsUni,MSPropsUni;
 {$ENDIF}
 var
-OOOOOOO0Q0:variant;
-OQOOOOO0Q0:array[0..$FF]of Word;
-OCOOOOO0Q0,O0QOOOO0Q0,OOQOOOO0Q0:array[dtUnknown..dtXML]of Byte;
-constructor TTDS7Connector.Create(O0COOQO0Q0:TMSSQLConnection);
-begin
-inherited;
-OCQ0OQO0Q0;
-end;
-destructor TTDS7Connector.Destroy;
-begin
-FreeAndNil(OOQCOQO0Q0);
-inherited;
-end;
-procedure TTDS7Connector.OCQ0OQO0Q0;
-begin
-OOQCOQO0Q0:=OOOCOOQ0Q0.Create;
-OOQCOQO0Q0.OQOOO0Q0Q0:=True;
-OOQCOQO0Q0.OCOOO0Q0Q0:=False;
-if Connection.Options.PacketSize>16384 then
-OOQCOQO0Q0.OQOQOQQOQ0:=16384
-else
-OOQCOQO0Q0.OQOQOQQOQ0:=Connection.Options.PacketSize;
-OOQCOQO0Q0.O0OQOQQOQ0:=OCOOOQO0Q0;
-OOQCOQO0Q0.OCCOQCQOQ0:=OOQOOQO0Q0;
-end;
-procedure TTDS7Connector.O0C0OQO0Q0(OOC0OQO0Q0:Integer;const OQC0OQO0Q0:string;OCC0OQO0Q0:TObject);
-var
-O00OOQO0Q0:ETDSError;
-OO0OOQO0Q0:Boolean;
-begin
-O00OOQO0Q0:=ETDSError.Create(OQC0OQO0Q0);
-{$IFDEF USE_DB_ERROR}
-O00OOQO0Q0.Component:=OCC0OQO0Q0;
+O0CCQOQCQ0:array[0..$FF]of Word;
+OOCCQOQCQ0,OQCCQOQCQ0,OCCCQOQCQ0,
+O000QOQCQ0:array[dtUnknown..dtXML]of Byte;
+{$IFDEF MSWINDOWS}
+OO00QOQCQ0:OOOQQOQCQ0;
 {$ENDIF}
-O00OOQO0Q0.TdsErrorCode:=OOC0OQO0Q0;
-if OOC0OQO0Q0=0 then begin
-Assert(O00OOQO0Q0<>nil);
-try
-if Assigned(Connection.OnInfoMessage)then
-Connection.OnInfoMessage(O00OOQO0Q0);
-finally
-O00OOQO0Q0.Free;
+function TTDS7Connector.OQCCOO00Q0:TCRConnectionClass;
+begin
+Result:=TMSSQLConnection;
 end;
-end
-else begin
-OO0OOQO0Q0:=True;
-try
-if Assigned(Connection.OnError)then
-Connection.DoError(O00OOQO0Q0,OO0OOQO0Q0);
-if OO0OOQO0Q0 then
-raise O00OOQO0Q0
-else
-Abort;
-finally
-if not OO0OOQO0Q0 then
-O00OOQO0Q0.Free;
+function TTDS7Connector.OCCCOO00Q0:OOCQCOQOQ0;
+begin
+Result:=OCQC0CQCQ0;
 end;
+function TTDS7Connector.OQQ0QCQCQ0:TMSSQLConnection;
+begin
+Result:=TMSSQLConnection(Connection);
 end;
+function TTDS7Connector.O000OO00Q0:TIPVersion;
+begin
+Result:=OQQ0QCQCQ0.IPVersion;
 end;
-procedure TTDS7Connector.OQ0OOQO0Q0(const OC0OOQO0Q0:OQ00Q0COQ0;O0OOOQO0Q0:TObject);
+procedure TTDS7Connector.OQCOQCQCQ0(const OCCOQCQCQ0:array of const);
 var
-OOOOOQO0Q0:ETDSError;
-OQOOOQO0Q0:Boolean;
+O00QOQQCQ0:Integer;
 begin
-OOOOOQO0Q0:=ETDSError.Create(OC0OOQO0Q0);
-{$IFDEF USE_DB_ERROR}
-OOOOOQO0Q0.Component:=O0OOOQO0Q0;
-OOOOOQO0Q0.SetErrorCode(OC0OOQO0Q0.OC00Q0COQ0);
-{$ELSE}
-OOOOOQO0Q0.ErrorCode:=OC0OOQO0Q0.OC00Q0COQ0;
-{$ENDIF}
-OOOOOQO0Q0.ServerName:=OC0OOQO0Q0.O0Q0Q0COQ0;
-OOOOOQO0Q0.ProcName:=OC0OOQO0Q0.OOQ0Q0COQ0;
-OOOOOQO0Q0.State:=OC0OOQO0Q0.OOO0Q0COQ0;
-OOOOOQO0Q0.SeverityClass:=OC0OOQO0Q0.OQO0Q0COQ0;
-OOOOOQO0Q0.LineNumber:=OC0OOQO0Q0.O0O0Q0COQ0;
-OOOOOQO0Q0.Message:=OC0OOQO0Q0.OCO0Q0COQ0;
-if OC0OOQO0Q0.OQO0Q0COQ0<=10 then begin
-Assert(OOOOOQO0Q0<>nil);
-try
-if Assigned(Connection.OnInfoMessage)then
-Connection.OnInfoMessage(OOOOOQO0Q0);
-finally
-OOOOOQO0Q0.Free;
-end;
-end
-else begin
-OQOOOQO0Q0:=True;
-try
-if Assigned(Connection.OnError)then
-Connection.DoError(OOOOOQO0Q0,OQOOOQO0Q0);
-if OQOOOQO0Q0 then
-raise OOOOOQO0Q0
-else
-Abort;
-finally
-if not OQOOOQO0Q0 then
-OOOOOQO0Q0.Free;
-end;
-end;
-end;
-procedure TTDS7Connector.OCOOOQO0Q0(const O0QOOQO0Q0:array of const);
-begin
-Assert(Length(O0QOOQO0Q0)>=4);
-OQQCOQO0Q0:=string(O0QOOQO0Q0[0].VWideString);
-OCQCOQO0Q0:=string(O0QOOQO0Q0[1].VWideString);
-O0CCOQO0Q0:=O0QOOQO0Q0[2].VInteger;
-OOCCOQO0Q0:=O0QOOQO0Q0[3].VInteger;
-end;
-procedure TTDS7Connector.OOQOOQO0Q0(const OQQOOQO0Q0:array of const);
-var
-OCQOOQO0Q0:Integer;
-begin
-Assert(Length(OQQOOQO0Q0)>=1);
+Assert(Length(OCCOQCQCQ0)>=1);
+O00QOQQCQ0:=0;
 {$IFNDEF FPC}
-Assert(OQQOOQO0Q0[0].VType=vtPointer);
-Move(OQQOOQO0Q0[0].VPointer^,OCQOOQO0Q0,3);
-Protocol.OQC0O0Q0Q0:=OQOQQQCOQ0(OQQOOQO0Q0[0].VPointer^);
+Assert(OCCOQCQCQ0[0].VType=vtPointer);
+Move(OCCOQCQCQ0[0].VPointer^,O00QOQQCQ0,3);
 {$ELSE}
-Assert(OQQOOQO0Q0[0].VType=vtInteger);
-Move(OQQOOQO0Q0[0].VInteger,OCQOOQO0Q0,3);
-Protocol.OQC0O0Q0Q0.OCOQQQCOQ0:=Word(OCQOOQO0Q0);
-Protocol.OQC0O0Q0Q0.O0QQQQCOQ0:=(OQ0QOQQ0Q0 or O0OQOQQ0Q0 or OOOQOQQ0Q0)or((LongWord(OCQOOQO0Q0)and$F0000)shr 16);
-Protocol.OQC0O0Q0Q0.OOQQQQCOQ0:=0;
+Move(OCCOQCQCQ0[0].VInteger,O00QOQQCQ0,3);
 {$ENDIF}
-OCQOOQO0Q0:=OCQOOQO0Q0 and OQ00OQQ0Q0;
-Connection.Options.LocaleIdentifier:=OCQOOQO0Q0;
-Protocol.OQO0QCQOQ0(OCCOCQQ0Q0[OCQOOQO0Q0]);
+OQQ0QCQCQ0.Options.LocaleIdentifier:=O00QOQQCQ0;
 end;
-function TTDS7Connector.OQCCOQO0Q0:integer;
+procedure TTDS7Connector.OCQ0QCQCQ0(var O0C0QCQCQ0:string;var OOC0QCQCQ0:integer);
 var
-OCCCOQO0Q0:integer;
-O000OQO0Q0:TCRVioUdp;
-OO00OQO0Q0:TBytes;
-OQ00OQO0Q0:Integer;
-OC00OQO0Q0,O0O0OQO0Q0:string;
-OOO0OQO0Q0,OQO0OQO0Q0:Integer;
-OCO0OQO0Q0:TStringArray;
-O0Q0OQO0Q0,OOQ0OQO0Q0:string;
-OQQ0OQO0Q0:boolean;
+OQC0QCQCQ0:Integer;
+OCC0QCQCQ0:string;
+begin
+OQC0QCQCQ0:=Pos(',',O0C0QCQCQ0);
+if OQC0QCQCQ0=0 then
+Exit;
+OCC0QCQCQ0:=Copy(O0C0QCQCQ0,OQC0QCQCQ0+1,Length(O0C0QCQCQ0)-OQC0QCQCQ0);
+O0C0QCQCQ0:=Copy(O0C0QCQCQ0,1,OQC0QCQCQ0-1);
+if not TryStrToInt(OCC0QCQCQ0,OOC0QCQCQ0)then
+OOC0QCQCQ0:=0;
+end;
+function TTDS7Connector.O00OQCQCQ0(const OO0OQCQCQ0:string):integer;
+var
+OQ0OQCQCQ0:integer;
+OC0OQCQCQ0:TCRVioUdp;
+O0OOQCQCQ0:TBytes;
+OOOOQCQCQ0:Integer;
+OQOOQCQCQ0,OCOOQCQCQ0:string;
+O0QOQCQCQ0,OOQOQCQCQ0:Integer;
+OQQOQCQCQ0:TStringArray;
+OCQOQCQCQ0,O0COQCQCQ0:string;
+OOCOQCQCQ0:boolean;
 begin
 {$IFNDEF VER9P}
-OCO0OQO0Q0:=nil;
+OQQOQCQCQ0:=nil;
 {$ENDIF}
 Result:=0;
-SetLength(OO00OQO0Q0,8192);
-OC00OQO0Q0:=FOwner.Host;
-if LowerCase(OC00OQO0Q0)='(local)'then
-OC00OQO0Q0:='localhost';
-OOQ0OQO0Q0:=FOwner.InstanceName;
-if OOQ0OQO0Q0=''then
-OOQ0OQO0Q0:='MSSQLSERVER';
-O000OQO0Q0:=TCRVioUdp.Create(OC00OQO0Q0,DefaultSDACUdpPort,FOwner.IPVersion);
+SetLength(O0OOQCQCQ0,8192);
+if(LowerCase(OO0OQCQCQ0)='(local)')or(OO0OQCQCQ0='.')then
+OQOOQCQCQ0:='localhost'
+else
+OQOOQCQCQ0:=OO0OQCQCQ0;
+O0COQCQCQ0:=OQQ0QCQCQ0.InstanceName;
+if O0COQCQCQ0='' then
+O0COQCQCQ0:='MSSQLSERVER';
+OC0OQCQCQ0:=TCRVioUdp.Create(OQOOQCQCQ0,DefaultSDACUdpPort,OQQ0QCQCQ0.IPVersion);
 try
-O000OQO0Q0.CreateSocket;
-O000OQO0Q0.ReceiveTimeout:=1;
-	for OCCCOQO0Q0:=0 to 15 do begin
-		
-		OO00OQO0Q0[0]:=3;
+OC0OQCQCQ0.CreateSocket;
+OC0OQCQCQ0.ReceiveTimeout:=1;
+for OQ0OQCQCQ0:=0 to 15 do begin
+O0OOQCQCQ0[0]:=3;
 {$IFDEF LOG_PACKETS}
-AddToLog(Format('UDP querying: Host %s',[OC00OQO0Q0]));
+AddToLog(Format('UDP querying: Host %s',[OQOOQCQCQ0]));
 {$ENDIF}
-		if O000OQO0Q0.Write(@OO00OQO0Q0[0],0,1)=0 then
+if OC0OQCQCQ0.Write(@O0OOQCQCQ0[0],0,1)=0 then
 Break;
-OQ00OQO0Q0:=O000OQO0Q0.ReadFromHost(@OO00OQO0Q0[0],0,Length(OO00OQO0Q0),OQQ0OQO0Q0);
-if OQ00OQO0Q0<=0 then
+OOOOQCQCQ0:=OC0OQCQCQ0.ReadFromHost(@O0OOQCQCQ0[0],0,Length(O0OOQCQCQ0),OOCOQCQCQ0);
+if OOOOQCQCQ0<=0 then
 Exit;
-if OQQ0OQO0Q0 then begin
-O0O0OQO0Q0:=Encoding.ASCII.GetString(Copy(OO00OQO0Q0,3,OQ00OQO0Q0-3));
+if OOCOQCQCQ0 then begin
+OCOOQCQCQ0:=Encoding.ASCII.GetString(Copy(O0OOQCQCQ0,3,OOOOQCQCQ0-3));
 {$IFDEF LOG_PACKETS}
-AddToLog(Format('UDP reply: Host %s instance %s',[OC00OQO0Q0,O0O0OQO0Q0]));
+AddToLog(Format('UDP reply: Host %s instance %s',[OQOOQCQCQ0,OCOOQCQCQ0]));
 {$ENDIF}
-OOO0OQO0Q0:=Pos('ServerName',O0O0OQO0Q0);
-OQO0OQO0Q0:=0;
-if OOO0OQO0Q0=0 then
+O0QOQCQCQ0:=Pos('ServerName',OCOOQCQCQ0);
+OOQOQCQCQ0:=0;
+if O0QOQCQCQ0=0 then
 Continue;
 while True do
 try
-OQO0OQO0Q0:=PosEx('ServerName',O0O0OQO0Q0,OOO0OQO0Q0+1);
-if OQO0OQO0Q0=0 then
-if OOO0OQO0Q0<Length(O0O0OQO0Q0)then
-OQO0OQO0Q0:=Length(O0O0OQO0Q0)
+OOQOQCQCQ0:=PosEx('ServerName',OCOOQCQCQ0,O0QOQCQCQ0+1);
+if OOQOQCQCQ0=0 then
+if O0QOQCQCQ0<Length(OCOOQCQCQ0)then
+OOQOQCQCQ0:=Length(OCOOQCQCQ0)
 else
 Break;
-O0Q0OQO0Q0:=Copy(O0O0OQO0Q0,OOO0OQO0Q0,OQO0OQO0Q0-OOO0OQO0Q0);
-OCO0OQO0Q0:=SplitString(O0Q0OQO0Q0,';');
-if(Length(OCO0OQO0Q0)>=10)and(UpperCase(OCO0OQO0Q0[8])='TCP')and(UpperCase(OOQ0OQO0Q0)=UpperCase(OCO0OQO0Q0[3]))then begin
-Result:=StrToInt(OCO0OQO0Q0[9]);
+OCQOQCQCQ0:=Copy(OCOOQCQCQ0,O0QOQCQCQ0,OOQOQCQCQ0-O0QOQCQCQ0);
+OQQOQCQCQ0:=SplitString(OCQOQCQCQ0,';');
+if(Length(OQQOQCQCQ0)>=10)and(UpperCase(OQQOQCQCQ0[8])='TCP')and(UpperCase(O0COQCQCQ0)=UpperCase(OQQOQCQCQ0[3]))then begin
+Result:=StrToInt(OQQOQCQCQ0[9]);
 Exit;
 end;
 finally
-OOO0OQO0Q0:=OQO0OQO0Q0;
+O0QOQCQCQ0:=OOQOQCQCQ0;
 end;
 Exit;
 end;
 end;
 finally
-O000OQO0Q0.Free;
+OC0OQCQCQ0.Free;
 end;
 end;
-procedure TTDS7Connector.Connect;
+procedure TTDS7Connector.InitConnectionSettings;
 {$IFDEF MSWINDOWS}
-function OOCOOQO0Q0:String;
+function OQ0QOQQCQ0:string;
 var
-OQCOOQO0Q0:DWord;
+OC0QOQQCQ0:DWord;
 begin
-OQCOOQO0Q0:=1024;
-SetLength(Result,OQCOOQO0Q0);
-if GetUserName(PChar(Result),OQCOOQO0Q0)then
-SetLength(Result,OQCOOQO0Q0-1)
+OC0QOQQCQ0:=1024;
+SetLength(Result,OC0QOQQCQ0);
+if GetUserName(PChar(Result),OC0QOQQCQ0)then
+SetLength(Result,OC0QOQQCQ0-1)
 else
 RaiseLastOSError;
 end;
 {$ENDIF}
 var
-OCCOOQO0Q0,O00Q0QO0Q0,OO0Q0QO0Q0,OQ0Q0QO0Q0:string;
-OC0Q0QO0Q0,O0OQ0QO0Q0:Integer;
+O0OQOQQCQ0,OOOQOQQCQ0:string;
+OQOQOQQCQ0:integer;
+OCOQOQQCQ0,O0QQOQQCQ0,OOQQOQQCQ0:string;
+OQQQOQQCQ0:integer;
 begin
-OO0Q0QO0Q0:=Connection.GetUsername;
-OQ0Q0QO0Q0:=Connection.GetPassword;
-OCCOOQO0Q0:=Connection.Host;
-O00Q0QO0Q0:=GetEnvironmentVariable('USERDOMAIN');
-if Connection.Options.Authentication=auWindows then begin
+O0QQOQQCQ0:=Connection.GetUsername;
+OOQQOQQCQ0:=Connection.GetPassword;
+OCOQOQQCQ0:=GetEnvironmentVariable('USERDOMAIN');
+if OQQ0QCQCQ0.Options.Authentication=auWindows then begin
 {$IFDEF MSWINDOWS}
-OO0Q0QO0Q0:=OOCOOQO0Q0;
-OQ0Q0QO0Q0:='';
+O0QQOQQCQ0:=OQ0QOQQCQ0;
+OOQQOQQCQ0:='';
 {$ELSE}
-raise Exception.Create('Windows Authentication is not supported under non Windows enviroinment');
+raise Exception.Create(SWindowsAuthenticationNotSupported);
 {$ENDIF}
-O0OQ0QO0Q0:=Pos('\',OO0Q0QO0Q0);
-if O0OQ0QO0Q0>0 then begin
-O00Q0QO0Q0:=Copy(OO0Q0QO0Q0,1,O0OQ0QO0Q0-1);
-OO0Q0QO0Q0:=Copy(OO0Q0QO0Q0,O0OQ0QO0Q0+1,Length(OO0Q0QO0Q0)-O0OQ0QO0Q0);
+OQQQOQQCQ0:=Pos('\',O0QQOQQCQ0);
+if OQQQOQQCQ0>0 then begin
+OCOQOQQCQ0:=Copy(O0QQOQQCQ0,1,OQQQOQQCQ0-1);
+O0QQOQQCQ0:=Copy(O0QQOQQCQ0,OQQQOQQCQ0+1,Length(O0QQOQQCQ0)-OQQQOQQCQ0);
 end;
 end;
-OC0Q0QO0Q0:=Connection.Port;
-if((OC0Q0QO0Q0=0)or(OC0Q0QO0Q0=DefaultSDACPort))and(Connection.InstanceName<>'')then
-OC0Q0QO0Q0:=OQCCOQO0Q0;
-if OC0Q0QO0Q0=0 then
-OC0Q0QO0Q0:=DefaultSDACPort;
-{$IFDEF LOG_PACKETS}
-AddToLog(Format('Host %s Instance "%s" port %d',[Connection.Host,Connection.InstanceName,OC0Q0QO0Q0]));
-{$ENDIF}
-if LowerCase(OCCOOQO0Q0)='(local)'then
-OCCOOQO0Q0:='localhost';
-OOQCOQO0Q0.O0CO0CQOQ0(OCCOOQO0Q0,OC0Q0QO0Q0,Connection.IPVersion);
-try
-OOQCOQO0Q0.OCOQOQQOQ0:=OO0Q0QO0Q0;
-OOQCOQO0Q0.O0QQOQQOQ0:=OQ0Q0QO0Q0;
-OOQCOQO0Q0.OOQQOQQOQ0:=Connection.Options.ApplicationName;
-OOQCOQO0Q0.OQQQOQQOQ0:=Connection.InstanceName;
-OOQCOQO0Q0.OCQQOQQOQ0:=OCCOOQO0Q0;
-OOQCOQO0Q0.OC0OO0Q0Q0:='ODBC';
-OOQCOQO0Q0.O0CQOQQOQ0:='';
-OOQCOQO0Q0.OOCQOQQOQ0:=Connection.Database;
-OOQCOQO0Q0.OQCQOQQOQ0:=Connection.Options.Authentication=auWindows;
-OOQCOQO0Q0.OCCQOQQOQ0:=O00Q0QO0Q0;
-OOQCOQO0Q0.O00COQQOQ0:=OC0Q0QO0Q0;
-OOQCOQO0Q0.OO0COQQOQ0:=Connection.Options.TrustServerCertificate;
-OOQCOQO0Q0.OO0QCCQOQ0:=Connection.Options.ConnectionTimeout;
-OOQCOQO0Q0.OQ0QCCQOQ0(Connection.Options.Encrypt,O0C0OQO0Q0,OQ0OOQO0Q0);
-except
-OOQCOQO0Q0.O00QCCQOQ0;
-raise;
-end;
-end;
-procedure TTDS7Connector.Disconnect;
-begin
-if FOwner.NativeConnection then
-OOQCOQO0Q0.O00QCCQOQ0
-else
-OOQCOQO0Q0.OOOQOQQOQ0:=nil;
-end;
-procedure TTDS7Connector.SetBrowseMode;
-begin
-FOwner.ExecSQL(O000OQQ0Q0);
-end;
-procedure TTDS7Connector.SetLockTimeout(OCOQ0QO0Q0:Integer);
-begin
-FOwner.ExecSQL('SET LOCK_TIMEOUT '+IntToStr(OCOQ0QO0Q0));
-end;
-procedure TTDS7Connector.SetDatabase(const OOQQ0QO0Q0:string);
-begin
-if FOwner.IsSQLAzureEdition then begin
-Disconnect;
-OOQCOQO0Q0.Free;
-OCQ0OQO0Q0;
-Connect;
-end
-else
-FOwner.ExecSql('USE '+OOQQ0QO0Q0);
-end;
-procedure TTDS7Connector.AssignConnect(OOOQ0QO0Q0:TMSSQLConnector);
-begin
-OOQCOQO0Q0:=TTDS7Connector(OOOQ0QO0Q0).Protocol;
-end;
-class function TTDS7Connector.CloneException(O0QQ0QO0Q0:Exception):Exception;
-begin
-if O0QQ0QO0Q0 is ETDSError then begin
-Result:=ETDSError.Create({$IFDEF USE_DB_ERROR}ETDSError(O0QQ0QO0Q0).ErrorSource,{$ENDIF}ETDSError(O0QQ0QO0Q0).Message);
-ETDSError(Result).Assign(ETDSError(O0QQ0QO0Q0));
-end
-else
-Result:=Exception.Create(O0QQ0QO0Q0.Message);
-end;
-function TTDS7Connector.GetServerName:string;
-begin
-Result:=OQQCOQO0Q0;
-end;
-function TTDS7Connector.GetServerVersion:string;
-begin
-Result:=OCQCOQO0Q0;
-end;
-function TTDS7Connector.GetServerMajorVer:integer;
-begin
-Result:=O0CCOQO0Q0;
-end;
-function TTDS7Connector.GetClientVersion:string;
-var
-OQOQ0QO0Q0:Word;
-begin
-OQOQ0QO0Q0:=OOQCOQO0Q0.OOC0QCQOQ0;
-Result:=IntToStr(OQOQ0QO0Q0 shr 8)+'.'+IntToStr(OQOQ0QO0Q0 and$0F);
-end;
-function TTDS7Connector.ClientMajorVer:integer;
-begin
-Result:=OOQCOQO0Q0.OOC0QCQOQ0 shr 8;
-end;
-{$IFNDEF LITE}
 {$IFDEF MSWINDOWS}
-procedure TTDS7Connector.Enlist(OQQQ0QO0Q0:TMTSTransaction);
-begin
-raise Exception.Create('Not implemented yet');
-end;
-procedure TTDS7Connector.UnEnlist(OCQQ0QO0Q0:TMTSTransaction);
-begin
-raise Exception.Create('Not implemented yet');
+if OO00QOQCQ0.OQOCQOQCQ0(OQQ0QCQCQ0.GetServer)then begin
+OQQ0QCQCQ0.SetServer(OO00QOQCQ0.OQQCQOQCQ0);
+OQQ0QCQCQ0.Port:=OO00QOQCQ0.OCQCQOQCQ0;
 end;
 {$ENDIF}
-{$ENDIF}
-function TTDS7Transaction.OOCQ0QO0Q0:TMSSQLConnection;
+O0OQOQQCQ0:=OQQ0QCQCQ0.Host;
+OQOQOQQCQ0:=OQQ0QCQCQ0.Port;
+OOOQOQQCQ0:=OQQ0QCQCQ0.InstanceName;
+O0QOOO00Q0(O0OQOQQCQ0,OQOQOQQCQ0);
+OCQ0QCQCQ0(OOOQOQQCQ0,OQOQOQQCQ0);
+if((OQOQOQQCQ0=0)or(OQOQOQQCQ0=DefaultSDACPort))and(OOOQOQQCQ0<>'')then
+OQOQOQQCQ0:=O00OQCQCQ0(O0OQOQQCQ0);
+if OQOQOQQCQ0=0 then
+OQOQOQQCQ0:=DefaultSDACPort;
+if(LowerCase(O0OQOQQCQ0)='(local)')or(O0OQOQQCQ0='.')then
+O0OQOQQCQ0:='localhost';
+OOCCOO00Q0.OCCO0OQOQ0:=O0QQOQQCQ0;
+OOCCOO00Q0.O00QCOQOQ0:=OOQQOQQCQ0;
+OOCCOO00Q0.OO0QCOQOQ0:=OQQ0QCQCQ0.Options.ApplicationName;
+OOCCOO00Q0.OQ0QCOQOQ0:=OOOQOQQCQ0;
+OOCCOO00Q0.OC0QCOQOQ0:=O0OQOQQCQ0;
+OOCCOO00Q0.O0OQCOQOQ0:='';
+OOCCOO00Q0.OOOQCOQOQ0:=Connection.Database;
+OOCCOO00Q0.OQOQCOQOQ0:=OQQ0QCQCQ0.Options.Authentication=auWindows;
+OOCCOO00Q0.OCOQCOQOQ0:=OCOQOQQCQ0;
+OOCCOO00Q0.O0QQCOQOQ0:=OQOQOQQCQ0;
+OOCCOO00Q0.OOQQCOQOQ0:=OQQ0QCQCQ0.Options.TrustServerCertificate;
+OOCCOO00Q0.OQQQCOQOQ0:=OQQ0QCQCQ0.Options.MultipleActiveResultSets;
+OOCCOO00Q0.OCQQCOQOQ0:=OQQ0QCQCQ0.Options.ApplicationIntent=aiReadOnly;
+end;
+procedure TTDS7Connector.OO00OO00Q0;
+begin
+inherited;
+if OQQ0QCQCQ0.Options.PacketSize>16384 then
+O0CCOO00Q0.OCOQ0QQOQ0:=16384
+else
+O0CCOO00Q0.OCOQ0QQOQ0:=OQQ0QCQCQ0.Options.PacketSize;
+O0CCOO00Q0.O0QOOQQOQ0:=OQCOQCQCQ0;
+O0CCOO00Q0.OQ0Q0QQOQ0:=OQQ0QCQCQ0.Options.ConnectionTimeout;
+OCQC0CQCQ0(O0CCOO00Q0).OCQCQCQCQ0:='ODBC';
+OCQC0CQCQ0(O0CCOO00Q0).OOCCQCQCQ0:=OQQ0QCQCQ0.UuidWithBraces;
+end;
+function TTDS7Connector.OQ00OO00Q0:boolean;
+begin
+Result:=OQQ0QCQCQ0.Options.Encrypt;
+end;
+function TTDS7Connector.MultipleConnectionsSupported:boolean;
+begin
+Result:=OQQ0QCQCQ0.Options.MultipleConnections;
+end;
+procedure TTDS7Connector.SetDatabase(const OCQQOQQCQ0:string);
+begin
+OOCCOO00Q0.OOOQCOQOQ0:=OCQQOQQCQ0;
+if O0CCOO00Q0.OO0Q0QQOQ0=nil then
+Exit;
+if OQQ0QCQCQ0.IsSQLAzureEdition then begin
+Disconnect;
+Connect;
+OQQ0QCQCQ0.InitConnection;
+end
+else
+OQQ0QCQCQ0.ExecuteSQL('USE '+OCQQOQQCQ0);
+end;
+function TTDS7Connector.OO0QOQQCQ0:boolean;
+begin
+Result:=FServerMajorVersion>=9;
+end;
+constructor TTDS7Transaction.Create;
+begin
+inherited;
+O0CQOQQCQ0:=O0Q0O0CCQ0.Create(nil);
+OOCQOQQCQ0:=O0QC0CQCQ0.Create;
+end;
+destructor TTDS7Transaction.Destroy;
+begin
+O0CQOQQCQ0.Free;
+OOCQOQQCQ0.Free;
+inherited;
+end;
+function TTDS7Transaction.OQCQOQQCQ0:TMSSQLConnection;
 var
-OQCQ0QO0Q0:integer;
+OCCQOQQCQ0:integer;
 begin
 if FConnections.Count=0 then
 raise Exception.Create(SNoConnectionsInTransaction);
 if FConnections.Count>1 then
 raise Exception.Create(SMultiConnectionsInTransaction);
-for OQCQ0QO0Q0:=0 to FConnections.Count-1 do
-if not FConnections[OQCQ0QO0Q0].GetConnected then
+for OCCQOQQCQ0:=0 to FConnections.Count-1 do
+if not FConnections[OCCQOQQCQ0].GetConnected then
 raise Exception.Create(SConnectionInTransactionNotActive);
 Result:=TMSSQLConnection(FConnections[0]);
 end;
 procedure TTDS7Transaction.StartTransaction;
 var
-OCCQ0QO0Q0:TMSSQLConnection;
-O00C0QO0Q0:TTDS7Connector;
-OO0C0QO0Q0:O0QQOOQ0Q0;
+O00COQQCQ0:TMSSQLConnection;
+OO0COQQCQ0:OCQC0CQCQ0;
 begin
-OCCQ0QO0Q0:=OOCQ0QO0Q0;
-O00C0QO0Q0:=OCCQ0QO0Q0.Connector as TTDS7Connector;
-O00C0QO0Q0.Protocol.OOOOO0Q0Q0:=@O0CQ0QO0Q0;
-if(O00C0QO0Q0.Protocol.OQ0COQQOQ0<O0Q0CCCOQ0)or not O00C0QO0Q0.Protocol.OQOOO0Q0Q0 then begin
-OCCQ0QO0Q0.SetIsolationLevel(FIsolationLevel);
-OCCQ0QO0Q0.ExecSQL('BEGIN TRANSACTION');
+O00COQQCQ0:=OQCQOQQCQ0;
+OO0COQQCQ0:=OCQC0CQCQ0((O00COQQCQ0.GetConnector as TTDS7Connector).Protocol);
+OO0COQQCQ0.O0CCQCQCQ0:=OOCQOQQCQ0;
+if OO0COQQCQ0.O0QQ0QQOQ0<O0Q0CCCOQ0 then begin
+O00COQQCQ0.SetIsolationLevel(FIsolationLevel);
+O00COQQCQ0.ExecuteSQL('BEGIN TRANSACTION');
 end
-else begin
-OO0C0QO0Q0:=O0QQOOQ0Q0.Create;
-try
-O00C0QO0Q0.Protocol.O00OC0Q0Q0(OO0C0QO0Q0,OOQ0CCQ0Q0,FIsolationLevel,'',nil);
-finally
-OO0C0QO0Q0.Free;
-end;
-end;
+else
+O0CQOQQCQ0.OOCQ0CQCQ0(OO0COQQCQ0,OQQ0OQCCQ0,FIsolationLevel,'',nil);
 FActive:=True;
 FNativeTransaction:=True;
 end;
 procedure TTDS7Transaction.Commit;
 var
-OQ0C0QO0Q0:TMSSQLConnection;
-OC0C0QO0Q0:TTDS7Connector;
-O0OC0QO0Q0:O0QQOOQ0Q0;
+OQ0COQQCQ0:TMSSQLConnection;
+OC0COQQCQ0:OCQC0CQCQ0;
 begin
-OQ0C0QO0Q0:=OOCQ0QO0Q0;
-OC0C0QO0Q0:=OQ0C0QO0Q0.Connector as TTDS7Connector;
-if(OC0C0QO0Q0.Protocol.OQ0COQQOQ0<O0Q0CCCOQ0)or not OC0C0QO0Q0.Protocol.OQOOO0Q0Q0 then
-OQ0C0QO0Q0.ExecSQL('COMMIT')
-else begin
-O0OC0QO0Q0:=O0QQOOQ0Q0.Create;
-try
-OC0C0QO0Q0.Protocol.O00OC0Q0Q0(O0OC0QO0Q0,OCQ0CCQ0Q0,ilCustom,'',nil);
-finally
-O0OC0QO0Q0.Free;
+if OOCQOQQCQ0.OOQC0CQCQ0=0 then begin
+FActive:=False;
+Exit;
 end;
-end;
+OQ0COQQCQ0:=OQCQOQQCQ0;
+OC0COQQCQ0:=OCQC0CQCQ0(TTDS7Connector(OQ0COQQCQ0.GetConnector).Protocol);
+if OC0COQQCQ0.O0QQ0QQOQ0<O0Q0CCCOQ0 then
+OQ0COQQCQ0.ExecuteSQL('COMMIT')
+else
+O0CQOQQCQ0.OOCQ0CQCQ0(OC0COQQCQ0,O0C0OQCCQ0,ilCustom,'',nil);
 FActive:=False;
 end;
 procedure TTDS7Transaction.Rollback;
 var
-OOOC0QO0Q0:TMSSQLConnection;
-OQOC0QO0Q0:TTDS7Connector;
-OCOC0QO0Q0:O0QQOOQ0Q0;
+O0OCOQQCQ0:TMSSQLConnection;
+OOOCOQQCQ0:OCQC0CQCQ0;
 begin
-OOOC0QO0Q0:=OOCQ0QO0Q0;
-OQOC0QO0Q0:=OOOC0QO0Q0.Connector as TTDS7Connector;
-if(OQOC0QO0Q0.Protocol.OQ0COQQOQ0<O0Q0CCCOQ0)or not OQOC0QO0Q0.Protocol.OQOOO0Q0Q0 then
-OOOC0QO0Q0.ExecSQL('ROLLBACK')
-else begin
-OCOC0QO0Q0:=O0QQOOQ0Q0.Create;
-try
-OQOC0QO0Q0.Protocol.O00OC0Q0Q0(OCOC0QO0Q0,O0C0CCQ0Q0,FIsolationLevel,'',nil);
-finally
-OCOC0QO0Q0.Free;
+if OOCQOQQCQ0.OOQC0CQCQ0=0 then begin
+FActive:=False;
+Exit;
 end;
-end;
+O0OCOQQCQ0:=OQCQOQQCQ0;
+OOOCOQQCQ0:=OCQC0CQCQ0(TTDS7Connector(O0OCOQQCQ0.GetConnector).Protocol);
+if OOOCOQQCQ0.O0QQ0QQOQ0<O0Q0CCCOQ0 then
+O0OCOQQCQ0.ExecuteSQL('ROLLBACK')
+else
+O0CQOQQCQ0.OOCQ0CQCQ0(OOOCOQQCQ0,OOC0OQCCQ0,FIsolationLevel,'',nil);
 FActive:=False;
 end;
-procedure TTDS7Transaction.RollbackToSavepoint(const OOCC0QO0Q0:string);
+procedure TTDS7Transaction.RollbackToSavepoint(const OQQCOQQCQ0:string);
 var
-OQCC0QO0Q0:TMSSQLConnection;
-OCCC0QO0Q0:TTDS7Connector;
-O0000QO0Q0:O0QQOOQ0Q0;
+OCQCOQQCQ0:TMSSQLConnection;
+O0CCOQQCQ0:OCQC0CQCQ0;
 begin
-OQCC0QO0Q0:=OOCQ0QO0Q0;
-OCCC0QO0Q0:=OQCC0QO0Q0.Connector as TTDS7Connector;
-if(OCCC0QO0Q0.Protocol.OQ0COQQOQ0<O0Q0CCCOQ0)or not OCCC0QO0Q0.Protocol.OQOOO0Q0Q0 then
-OQCC0QO0Q0.ExecSQL('ROLLBACK TRANSACTION '+OOCC0QO0Q0)
-else begin
-O0000QO0Q0:=O0QQOOQ0Q0.Create;
-try
-OCCC0QO0Q0.Protocol.O00OC0Q0Q0(O0000QO0Q0,O0C0CCQ0Q0,ilCustom,OOCC0QO0Q0,nil);
-finally
-O0000QO0Q0.Free;
-end;
-end;
-end;
-procedure TTDS7Transaction.Savepoint(const O0QC0QO0Q0:string);
-var
-OOQC0QO0Q0:TMSSQLConnection;
-OQQC0QO0Q0:TTDS7Connector;
-OCQC0QO0Q0:string;
-O0CC0QO0Q0:O0QQOOQ0Q0;
-begin
-OOQC0QO0Q0:=OOCQ0QO0Q0;
-OQQC0QO0Q0:=OOQC0QO0Q0.Connector as TTDS7Connector;
-if(OQQC0QO0Q0.Protocol.OQ0COQQOQ0<O0Q0CCCOQ0)or not OQQC0QO0Q0.Protocol.OQOOO0Q0Q0 then begin
-if OOQC0QO0Q0.ServerMajorVer<=8 then
-OCQC0QO0Q0:='IF (@@TRANCOUNT = 0) SELECT 1 FROM SYSOBJECTS WHERE 0=1; '
+OCQCOQQCQ0:=OQCQOQQCQ0;
+O0CCOQQCQ0:=OCQC0CQCQ0(TTDS7Connector(OCQCOQQCQ0.GetConnector).Protocol);
+if O0CCOQQCQ0.O0QQ0QQOQ0<O0Q0CCCOQ0 then
+OCQCOQQCQ0.ExecuteSQL('ROLLBACK TRANSACTION '+OQQCOQQCQ0)
 else
-OCQC0QO0Q0:='';
-OCQC0QO0Q0:=OCQC0QO0Q0+'SAVE TRANSACTION '+O0QC0QO0Q0;
-OOQC0QO0Q0.ExecSQL(OCQC0QO0Q0);
+O0CQOQQCQ0.OOCQ0CQCQ0(O0CCOQQCQ0,OOC0OQCCQ0,ilCustom,OQQCOQQCQ0,nil);
+end;
+procedure TTDS7Transaction.Reset;
+begin
+inherited;
+OOCQOQQCQ0.OOQC0CQCQ0:=0;
+OOCQOQQCQ0.OQQC0CQCQ0:=0;
+end;
+procedure TTDS7Transaction.Savepoint(const OQOCOQQCQ0:string);
+var
+OCOCOQQCQ0:TMSSQLConnection;
+O0QCOQQCQ0:OCQC0CQCQ0;
+OOQCOQQCQ0:string;
+begin
+OCOCOQQCQ0:=OQCQOQQCQ0;
+O0QCOQQCQ0:=OCQC0CQCQ0(TTDS7Connector(OCOCOQQCQ0.GetConnector).Protocol);
+if O0QCOQQCQ0.O0QQ0QQOQ0<O0Q0CCCOQ0 then begin
+if OCOCOQQCQ0.ServerMajorVer<=8 then
+OOQCOQQCQ0:='IF (@@TRANCOUNT = 0) SELECT 1 FROM SYSOBJECTS WHERE 0=1; '
+else
+OOQCOQQCQ0:='';
+OOQCOQQCQ0:=OOQCOQQCQ0+'SAVE TRANSACTION '+OQOCOQQCQ0;
+OCOCOQQCQ0.ExecuteSQL(OOQCOQQCQ0);
 end
-else begin
-O0CC0QO0Q0:=O0QQOOQ0Q0.Create;
-try
-OQQC0QO0Q0.Protocol.O00OC0Q0Q0(O0CC0QO0Q0,OOC0CCQ0Q0,ilCustom,O0QC0QO0Q0,nil);
-finally
-O0CC0QO0Q0.Free;
-end;
-end;
+else
+O0CQOQQCQ0.OOCQ0CQCQ0(O0QCOQQCQ0,OQC0OQCCQ0,ilCustom,OQOCOQQCQ0,nil);
 end;
 constructor TTDS7Command.Create;
 begin
 inherited;
-FCursorState:=csInactive;
-O0COOCO0Q0:=False;
-O0O0Q0Q0Q0:=O0QQOOQ0Q0.Create;
+OCCQ0QQCQ0:=False;
 end;
-destructor TTDS7Command.Destroy;
+class function TTDS7Command.GetContextClass:O0CQCOQOQ0;
 begin
-OQQOOCO0Q0.Free;
-Unprepare;
-inherited;
-O0O0Q0Q0Q0.Free;
+Result:=O0Q0O0CCQ0;
 end;
-procedure TTDS7Command.OOCOQ0Q0Q0(OQCOQ0Q0Q0:Integer;OCCOQ0Q0Q0:integer;const O00QOCO0Q0:boolean);
+class function TTDS7Command.GetSQLInfoClass:TSQLInfoClass;
 begin
-Params[OQCOQ0Q0Q0].SetNull(O00QOCO0Q0);
-Params[OQCOQ0Q0Q0].ItemNull[OCCOQ0Q0Q0]:=O00QOCO0Q0;
+Result:=TMSSQLInfo;
 end;
-procedure TTDS7Command.OO0QOCO0Q0(OQ0QOCO0Q0:Integer;OC0QOCO0Q0:integer;const O0OQOCO0Q0:Variant);
+class function TTDS7Command.GetParamDescClass:TParamDescClass;
 begin
-Params[OQ0QOCO0Q0].ItemValue[OC0QOCO0Q0]:=O0OQOCO0Q0;
+Result:=OO0QQOQCQ0;
 end;
-function TTDS7Command.OOOQOCO0Q0(OQOQOCO0Q0:Integer;OCOQOCO0Q0:integer):PVariant;
+class function TTDS7Command.GetParserClass:TSQLParserClass;
 begin
-if Params[OQOQOCO0Q0].ItemNull[OCOQOCO0Q0]then
-Result:=@OOOOOOO0Q0
-else
-Result:=Params[OQOQOCO0Q0].GetItemPtr(OCOQOCO0Q0);
+Result:=TMSParser;
 end;
-function TTDS7Command.O0QQOCO0Q0(OOQQOCO0Q0:Integer;OQQQOCO0Q0:integer):TSharedObject;
+{$IFNDEF LITE}
+class function TTDS7Command.GetMapRulesClass:TCRMapRulesClass;
 begin
-Result:=Params[OOQQOCO0Q0].GetObject;
+Result:=TMSMapRules;
 end;
-procedure TTDS7Command.OCQQOCO0Q0(O0CQOCO0Q0:Integer;OOCQOCO0Q0:integer;OQCQOCO0Q0:O0QOQQQ0Q0);
-var
-OCCQOCO0Q0:TParamDesc;
-O00COCO0Q0:TTDS7RecordSet;
-OO0COCO0Q0:OOOCOOQ0Q0;
-OQ0COCO0Q0:IntPtr;
-OC0COCO0Q0,O0OCOCO0Q0,OOOCOCO0Q0:string;
-OQOCOCO0Q0:Integer;
-OCOCOCO0Q0:OCCQOCQOQ0;
-O0QCOCO0Q0:OC0QOCQOQ0;
-OOQCOCO0Q0:OQOQCQCOQ0;
-OQQCOCO0Q0:TMSFieldDesc;
-OCQCOCO0Q0:Word;
-O0CCOCO0Q0:Variant;
-OOCCOCO0Q0:PItemHeader;
-OQCCOCO0Q0:OQOQQQCOQ0;
-begin
-Assert(Params<>nil);
-OCCQOCO0Q0:=Params[O0CQOCO0Q0];
-Assert(IsClass(OCCQOCO0Q0.GetObject,TMSSQLTableObject));
-O00COCO0Q0:=TTDSTableTypeRecordSet(TMSSQLTableObject(OCCQOCO0Q0.GetObject).RecordSet).OQ0QCQO0Q0;
-OO0COCO0Q0:=OQ0Q0CO0Q0;
-MSSQLInfo.SplitObjectName(TMSSQLTableObject(OCCQOCO0Q0.GetObject).TableTypeName,OC0COCO0Q0,O0OCOCO0Q0,OOOCOCO0Q0);
-OQCQOCO0Q0.OC0Q00COQ0(0);
-OQCQOCO0Q0.OC0Q00COQ0(Length(O0OCOCO0Q0));
-OQCQOCO0Q0.OOQC00COQ0(WideString(O0OCOCO0Q0));
-OQCQOCO0Q0.OC0Q00COQ0(Length(OOOCOCO0Q0));
-OQCQOCO0Q0.OOQC00COQ0(WideString(OOOCOCO0Q0));
-SetLength(OCOCOCO0Q0,O00COCO0Q0.FFields.Count);
-OQCCOCO0Q0.OCOQQQCOQ0:=$0409;
-OQCCOCO0Q0.O0QQQQCOQ0:=$0100;
-OQCCOCO0Q0.OOQQQQCOQ0:=$68;
-OQCQOCO0Q0.OCOQ00COQ0(O00COCO0Q0.FFields.Count);
-for OQOCOCO0Q0:=0 to O00COCO0Q0.FFields.Count-1 do begin
-OQQCOCO0Q0:=TMSFieldDesc(O00COCO0Q0.FFields[OQOCOCO0Q0]);
-O0QCOCO0Q0:=@OCOCOCO0Q0[OQOCOCO0Q0];
-O0QCOCO0Q0.OQOQOCQOQ0:=OQOCOCO0Q0;
-O0QCOCO0Q0.OOOQOCQOQ0:=OQQCOCO0Q0.Name;
-if(OO0COCO0Q0.OQ0COQQOQ0>=O0Q0CCCOQ0)and not(OQQCOCO0Q0.DataType in[dtMemo,dtWideMemo,dtBlob])then
-O0QCOCO0Q0.OOCQOCQOQ0:=O0QOOOO0Q0[OQQCOCO0Q0.DataType]
-else
-O0QCOCO0Q0.OOCQOCQOQ0:=OCOOOOO0Q0[OQQCOCO0Q0.DataType];
-if O0QCOCO0Q0.OOCQOCQOQ0=0 then
-raise Exception.CreateFmt('Unknown DataType %d',[OQQCOCO0Q0.DataType]);
-O0QCOCO0Q0.OQCQOCQOQ0:=OOQOOOO0Q0[OQQCOCO0Q0.DataType];
-OOQCOCO0Q0:=@OQCOCQQ0Q0[O0QCOCO0Q0.OOCQOCQOQ0];
-Assert(OOQCOCO0Q0.O0QQCQCOQ0<>'');
-if OQQCOCO0Q0.Required then
-OCQCOCO0Q0:=4
-else
-OCQCOCO0Q0:=$8005;
-OO0COCO0Q0.OQQCC0Q0Q0(OQCQOCO0Q0,OQQCOCO0Q0.IsTimestamp,OCQCOCO0Q0,OQQCOCO0Q0.DataType,O0QCOCO0Q0.OOCQOCQOQ0,OOQCOCO0Q0,OQCCOCO0Q0,'',OQQCOCO0Q0.Length,OQQCOCO0Q0.Scale,OQQCOCO0Q0.Size);
-end;
-OQCQOCO0Q0.OC0Q00COQ0(OOOOOQQ0Q0);
-OQ0COCO0Q0:=nil;
-O00COCO0Q0.AllocRecBuf(OQ0COCO0Q0);
-OOCCOCO0Q0:=O00COCO0Q0.CurrentItem;
-try
-O00COCO0Q0.SetToBegin;
-while True do begin
-O00COCO0Q0.GetNextRecord(OQ0COCO0Q0);
-if O00COCO0Q0.Eof then
-Break;
-OQCQOCO0Q0.OC0Q00COQ0(O0OOOQQ0Q0);
-for OQOCOCO0Q0:=0 to O00COCO0Q0.FFields.Count-1 do begin
-OQQCOCO0Q0:=TMSFieldDesc(O00COCO0Q0.FFields[OQOCOCO0Q0]);
-O00COCO0Q0.GetFieldAsVariant(OQQCOCO0Q0,OQ0COCO0Q0,O0CCOCO0Q0);
-OOQCOCO0Q0:=@OQCOCQQ0Q0[OCOCOCO0Q0[OQOCOCO0Q0].OOCQOCQOQ0];
-Assert(OOQCOCO0Q0.O0QQCQCOQ0<>'');
-case OOQCOCO0Q0.OCQQCQCOQ0 of
-OQQOOQCOQ0:
-OO0COCO0Q0.OO0O00Q0Q0(OQCQOCO0Q0,OCOCOCO0Q0[OQOCOCO0Q0].OOCQOCQOQ0,OCOCOCO0Q0[OQOCOCO0Q0].OQCQOCQOQ0,O0CCOCO0Q0);
-OCQOOQCOQ0:
-OO0COCO0Q0.O0QQC0Q0Q0(OQCQOCO0Q0,OCOCOCO0Q0[OQOCOCO0Q0].OOCQOCQOQ0,OCOCOCO0Q0[OQOCOCO0Q0].OQCQOCQOQ0,OOQCOCO0Q0.OO0CCQCOQ0,False,O0CCOCO0Q0);
-O0COOQCOQ0:
-OO0COCO0Q0.O00CC0Q0Q0(CmdContext,OQCQOCO0Q0,OCOCOCO0Q0[OQOCOCO0Q0].OOCQOCQOQ0,OCOCOCO0Q0[OQOCOCO0Q0].OQCQOCQOQ0,OOQCOCO0Q0.OO0CCQCOQ0,False,OQOCOCO0Q0,O0CCOCO0Q0);
-end;
-end;
-end;
-finally
-O00COCO0Q0.FreeRecBuf(OQ0COCO0Q0);
-O00COCO0Q0.CurrentItem:=OOCCOCO0Q0;
-end;
-OQCQOCO0Q0.OC0Q00COQ0(OOOOOQQ0Q0);
-end;
-procedure TTDS7Command.O0Q0Q0Q0Q0;
-var
-OOQ0Q0Q0Q0:TTDS7Command;
-OQQ0Q0Q0Q0:TMSParamDesc;
-OCQ0Q0Q0Q0,O0C0Q0Q0Q0,OOC0Q0Q0Q0,
-OQC0Q0Q0Q0,
-OCC0Q0Q0Q0:Integer;
-O00OQ0Q0Q0:Word;
-begin
-O0O0Q0Q0Q0.OO0CQ0COQ0:=Component;
-O0O0Q0Q0Q0.OQ0CQ0COQ0:=GetParserClass;
-O0O0Q0Q0Q0.O0OCQ0COQ0:=SQL;
-O0O0Q0Q0Q0.OOCCQ0COQ0:=FNonBlocking and not O0COOCO0Q0;
-O0O0Q0Q0Q0.OC0CQ0COQ0:=FConnection.Options.AutoTranslate;
-OOQ0Q0Q0Q0:=TTDS7Command(GetBatchOwner);
-if OOQ0Q0Q0Q0=nil then begin
-OQC0Q0Q0Q0:=0;
-OCC0Q0Q0Q0:=FParams.Count
-end
-else begin
-OQC0Q0Q0Q0:=OOQ0Q0Q0Q0.FParamsInfo.Count;
-OCC0Q0Q0Q0:=OQC0Q0Q0Q0*FBatchIters;
-end;
-SetLength(O0O0Q0Q0Q0.OCOQQ0COQ0,OCC0Q0Q0Q0);
-for OCQ0Q0Q0Q0:=0 to OCC0Q0Q0Q0-1 do begin
-if OOQ0Q0Q0Q0=nil then begin
-OOC0Q0Q0Q0:=OCQ0Q0Q0Q0;
-O0C0Q0Q0Q0:=0;
-OQQ0Q0Q0Q0:=TMSParamDesc(FParams[OOC0Q0Q0Q0]);
-end
-else begin
-OOC0Q0Q0Q0:=OCQ0Q0Q0Q0 mod OQC0Q0Q0Q0;
-O0C0Q0Q0Q0:=FBatchOffset+OCQ0Q0Q0Q0 div OQC0Q0Q0Q0;
-OQQ0Q0Q0Q0:=TMSParamDesc(OOQ0Q0Q0Q0.FParamsInfo[OOC0Q0Q0Q0].ParamRef);
-end;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OQOQOCQOQ0:=OCQ0Q0Q0Q0;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OCOQOCQOQ0:=OOC0Q0Q0Q0;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].O0QQOCQOQ0:=O0C0Q0Q0Q0;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OOOQOCQOQ0:=OQQ0Q0Q0Q0.GetName;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OOQQOCQOQ0:=OQQ0Q0Q0Q0.GetParamType;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].O0CQOCQOQ0:=OQQ0Q0Q0Q0.GetIsBound;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OQQQOCQOQ0:=OQQ0Q0Q0Q0.GetSize;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OCQQOCQOQ0:=OQQ0Q0Q0Q0.GetScale;
-if OQ0Q0CO0Q0.OQ0COQQOQ0>=O0Q0CCCOQ0 then
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OOCQOCQOQ0:=O0QOOOO0Q0[OQQ0Q0Q0Q0.GetDataType]
-else
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OOCQOCQOQ0:=OCOOOOO0Q0[OQQ0Q0Q0Q0.GetDataType];
-O00OQ0Q0Q0:=OQQ0Q0Q0Q0.GetDataType;
-O0O0Q0Q0Q0.OCOQQ0COQ0[OCQ0Q0Q0Q0].OQCQOCQOQ0:=OOQOOOO0Q0[O00OQ0Q0Q0];
-end;
-if OOQ0Q0Q0Q0=nil then begin
-O0O0Q0Q0Q0.OQCCQ0COQ0:=OOCOQ0Q0Q0;
-O0O0Q0Q0Q0.OCCCQ0COQ0:=OO0QOCO0Q0;
-O0O0Q0Q0Q0.O000Q0COQ0:=OOOQOCO0Q0;
-O0O0Q0Q0Q0.OO00Q0COQ0:=O0QQOCO0Q0;
-O0O0Q0Q0Q0.OOCQOOQ0Q0:=OCQQOCO0Q0;
-end
-else begin
-O0O0Q0Q0Q0.OQCCQ0COQ0:=OOQ0Q0Q0Q0.OOCOQ0Q0Q0;
-O0O0Q0Q0Q0.OCCCQ0COQ0:=OOQ0Q0Q0Q0.OO0QOCO0Q0;
-O0O0Q0Q0Q0.O000Q0COQ0:=OOQ0Q0Q0Q0.OOOQOCO0Q0;
-O0O0Q0Q0Q0.OO00Q0COQ0:=OOQ0Q0Q0Q0.O0QQOCO0Q0;
-O0O0Q0Q0Q0.OOCQOOQ0Q0:=OOQ0Q0Q0Q0.OCQQOCO0Q0;
-end;
-end;
-function TTDS7Command.OQ0Q0CO0Q0:OOOCOOQ0Q0;
-begin
-Result:=TTDS7Connector(FConnection.Connector).Protocol;
-end;
-procedure TTDS7Command.BreakExec;
-begin
-if FNonBlocking and not O0COOCO0Q0 then
-FreeAndNil(OQQOOCO0Q0)
-else
-FWaitForBreak:=True;
-end;
-procedure TTDS7Command.OO0OQ0Q0Q0(OQ0OQ0Q0Q0:TObject);
-begin
-OCQOQ0Q0Q0(OQQOOCO0Q0.LastException);
-end;
-procedure TTDS7Command.OC0OQ0Q0Q0(O0OOQ0Q0Q0:TObject;OOOOQ0Q0Q0:Exception;var OQOOQ0Q0Q0:boolean);
-begin
-if(OOOOQ0Q0Q0 is ETDSError)then
-FConnection.DoError(ETDSError(OOOOQ0Q0Q0),OQOOQ0Q0Q0);
-end;
-procedure TTDS7Command.OCOOQ0Q0Q0;
-var
-O0QOQ0Q0Q0:boolean;
-OOQOQ0Q0Q0:OOOCOOQ0Q0;
-OQQOQ0Q0Q0:Byte;
-begin
-OOQOQ0Q0Q0:=OQ0Q0CO0Q0;
-O0O0Q0Q0Q0.O00CQ0COQ0.O0QOO0COQ0;
-while not OQQOOCO0Q0.Terminated do begin
-O0QOQ0Q0Q0:=OOQOQ0Q0Q0.OC0OQCQOQ0(O0O0Q0Q0Q0,OQQOQ0Q0Q0);
-if O0QOQ0Q0Q0 then begin
-OOQOQ0Q0Q0.O00OQCQOQ0(CmdContext,OQQOQ0Q0Q0);
-Break;
-end;
-end;
-end;
-procedure TTDS7Command.OCQOQ0Q0Q0(O0COQ0Q0Q0:Exception);
-begin
-OCQOOCO0Q0:=True;
-if IsQuery and O0COOCO0Q0 then
-FCursorState:=csExecuted
-else
-FCursorState:=csInactive;
-try
-if Assigned(FAfterExecute)then
-FAfterExecute(O0COQ0Q0Q0=nil);
-finally
-FExecuting:=False;
-FWaitForBreak:=False;
-end;
-end;
-procedure TTDS7Command.OCO0OCO0Q0(O0Q0OCO0Q0:Integer;const OOQ0OCO0Q0:string;OQQ0OCO0Q0:TParamDirection;OCQ0OCO0Q0:Word;O0C0OCO0Q0:Variant);
-var
-OOC0OCO0Q0:TParamDesc;
-begin
-OOC0OCO0Q0:=TParamDesc.Create;
-OOC0OCO0Q0.SetName(OOQ0OCO0Q0);
-OOC0OCO0Q0.SetParamType(OQQ0OCO0Q0);
-OOC0OCO0Q0.SetDataType(OCQ0OCO0Q0);
-OOC0OCO0Q0.SetValue(O0C0OCO0Q0);
-Params.Insert(O0Q0OCO0Q0,OOC0OCO0Q0);
-end;
-procedure TTDS7Command.OQC0OCO0Q0(OCC0OCO0Q0,O00OOCO0Q0:Integer);
-var
-OO0OOCO0Q0:Integer;
-begin
-for OO0OOCO0Q0:=0 to O00OOCO0Q0-1 do
-Params.Delete(OCC0OCO0Q0);
-end;
-procedure TTDS7Command.OCCCOCO0Q0;
-const
-O000OCO0Q0:array[ctDefaultResultSet..ctBaseTable]of Integer=(
-OO0CQCQ0Q0,
-OOOCQCQ0Q0 or OQQCQCQ0Q0 or OQCCQCQ0Q0,
-OQ0CQCQ0Q0 or OQQCQCQ0Q0 or OCQCQCQ0Q0,
-OC0CQCQ0Q0 or OQQCQCQ0Q0 or OCQCQCQ0Q0 or O0CCQCQ0Q0,
-OC0CQCQ0Q0 or OQQCQCQ0Q0 or OCQCQCQ0Q0 or O0CCQCQ0Q0
-);
-OO00OCO0Q0:array[ctDefaultResultSet..ctBaseTable]of Integer=(
-0,
-OQ0CQCQ0Q0 or OQO0QCQ0Q0 or OCO0QCQ0Q0,
-OQ00QCQ0Q0 or OOO0QCQ0Q0 or OQO0QCQ0Q0 or OOQ0QCQ0Q0,
-OQ00QCQ0Q0 or OQO0QCQ0Q0 or OOQ0QCQ0Q0,
-OQ00QCQ0Q0 or OQO0QCQ0Q0 or OOQ0QCQ0Q0
-);
-var
-OQ00OCO0Q0:Integer;
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdOutput,dtInteger,Unassigned);
-OCO0OCO0Q0(2,'Statement',pdInput,dtWideString,FSQL);
-OCO0OCO0Q0(3,'scrollopt',pdOutput,dtInteger,O000OCO0Q0[OOCOOCO0Q0]);
-OCO0OCO0Q0(4,'ccopt',pdOutput,dtInteger,OO00OCO0Q0[OOCOOCO0Q0]);
-OCO0OCO0Q0(5,'rowcount',pdOutput,dtInteger,Unassigned);
-O0Q0Q0Q0Q0;
-if OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OQCOCCQ0Q0,OOCQQCQ0Q0)=0 then begin
-OCCOOCO0Q0:=True;
-OQCOOCO0Q0:=Params.FindParam('CursorHandle').Value;
-OQ00OCO0Q0:=Params.FindParam('scrollopt').Value;
-if(OQ00OCO0Q0 and OQ0CQCQ0Q0)<>0 then
-OOCOOCO0Q0:=ctKeyset
-else
-if(OQ00OCO0Q0 and OC0CQCQ0Q0)<>0 then
-OOCOOCO0Q0:=ctDynamic
-else
-if(OQ00OCO0Q0 and OOOCQCQ0Q0)<>0 then
-OOCOOCO0Q0:=ctStatic
-else
-raise Exception.Create(Format('Unknown cursor type %.2X',[OQ00OCO0Q0]));
-O0O0Q0Q0Q0.OQOCQ0COQ0:=Params.FindParam('rowcount').Value;
-end;
-finally
-OQC0OCO0Q0(0,6);
-end;
-end;
-procedure TTDS7Command.OC00OCO0Q0;
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OOOQQCQ0Q0,OOCQQCQ0Q0);
-OCCOOCO0Q0:=False;
-finally
-OQC0OCO0Q0(0,2);
-end;
-end;
-procedure TTDS7Command.O0O0OCO0Q0(OOO0OCO0Q0,OQO0OCO0Q0:Integer);
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'Code',pdInput,dtInteger,OOO0OCO0Q0);
-OCO0OCO0Q0(3,'Value',pdInput,dtInteger,OQO0OCO0Q0);
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,O0OQQCQ0Q0,OOCQQCQ0Q0);
-finally
-OQC0OCO0Q0(0,4);
-end;
-end;
-function TTDS7Command.FetchCursor(O0CQ0CO0Q0:Integer;var OOCQ0CO0Q0,OQCQ0CO0Q0:Integer):Integer;
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'FetchType',pdInput,dtInteger,O0CQ0CO0Q0);
-if(O0CQ0CO0Q0 and OQ0OQCQ0Q0)<>0 then
-OCO0OCO0Q0(3,'RowNum',pdInputOutput,dtInteger,OOCQ0CO0Q0)
-else
-OCO0OCO0Q0(3,'RowNum',pdInput,dtInteger,OOCQ0CO0Q0);
-if(O0CQ0CO0Q0 and OQ0OQCQ0Q0)<>0 then
-OCO0OCO0Q0(4,'NRows',pdInputOutput,dtInteger,OQCQ0CO0Q0)
-else
-OCO0OCO0Q0(4,'NRows',pdInput,dtInteger,OQCQ0CO0Q0);
-O0Q0Q0Q0Q0;
-Result:=OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OC0QQCQ0Q0,OCCQQCQ0Q0);
-if(Result=0)and((O0CQ0CO0Q0 and OQ0OQCQ0Q0)<>0)then begin
-OOCQ0CO0Q0:=Params.FindParam('RowNum').Value;
-OQCQ0CO0Q0:=Params.FindParam('NRows').Value;
-end;
-if Result=OOQOCCQ0Q0 then begin
-raise Exception.Create(O0CQQCQ0Q0[OC0QQCQ0Q0]+' exception '+O0COCCQ0Q0[Result]);
-end;
-finally
-OQC0OCO0Q0(0,5);
-end;
-end;
-procedure TTDS7Command.DeleteCursor;
-var
-OO0C0CO0Q0:Integer;
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'optype',pdInput,dtInteger,O0COQCQ0Q0 or O0QOQCQ0Q0);
-OCO0OCO0Q0(3,'RowNum',pdInput,dtInteger,1);
-O0Q0Q0Q0Q0;
-OO0C0CO0Q0:=OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OOCOCCQ0Q0,OCCQQCQ0Q0);
-if OO0C0CO0Q0=OOQOCCQ0Q0 then begin
-raise Exception.Create(O0CQQCQ0Q0[OOCOCCQ0Q0]+' exception '+O0COCCQ0Q0[OO0C0CO0Q0]);
-end;
-finally
-OQC0OCO0Q0(0,4);
-end;
-end;
-procedure TTDS7Command.InsertCursor(const OCCQ0CO0Q0:string);
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'optype',pdInput,dtInteger,OOQOQCQ0Q0);
-OCO0OCO0Q0(3,'rownum',pdInput,dtInteger,0);
-OCO0OCO0Q0(4,'tablename',pdInput,dtWideString,WideString(OCCQ0CO0Q0));
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OOCOCCQ0Q0,OCCQQCQ0Q0,5);
-finally
-OQC0OCO0Q0(0,5);
-end;
-end;
-procedure TTDS7Command.UpdateCursor(const O00C0CO0Q0:string);
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'optype',pdInput,dtInteger,O0COQCQ0Q0 or OCOOQCQ0Q0);
-OCO0OCO0Q0(3,'rownum',pdInput,dtInteger,1);
-OCO0OCO0Q0(4,'tablename',pdInput,dtWideString,WideString(O00C0CO0Q0));
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OOCOCCQ0Q0,OCCQQCQ0Q0,5);
-finally
-OQC0OCO0Q0(0,5);
-end;
-end;
-procedure TTDS7Command.RefreshCursor;
-begin
-try
-OCO0OCO0Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
-OCO0OCO0Q0(1,'CursorHandle',pdInput,dtInteger,OQCOOCO0Q0);
-OCO0OCO0Q0(2,'optype',pdInput,dtInteger,O0COQCQ0Q0 or OQQOQCQ0Q0);
-OCO0OCO0Q0(3,'rownum',pdInput,dtInteger,1);
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.O0QOC0Q0Q0(O0O0Q0Q0Q0,OOCOCCQ0Q0,OCCQQCQ0Q0,4);
-finally
-OQC0OCO0Q0(0,4);
-end;
-end;
-procedure TTDS7Command.Execute;
-function OQ0C0CO0Q0(const OC0C0CO0Q0:string):Boolean;
-var
-O0OC0CO0Q0:string;
-begin
-O0OC0CO0Q0:=UpperCase(OC0C0CO0Q0);
-Result:=(Pos('{',O0OC0CO0Q0)=1)or
-(((Pos('EXECUTE',O0OC0CO0Q0)=1)or(Pos('EXEC',O0OC0CO0Q0)=1))and(Params.Count>0));
-end;
-function OOOC0CO0Q0(const OQOC0CO0Q0:string):string;
-var
-OCOC0CO0Q0:StringBuilder;
-O0QC0CO0Q0:TSQLParser;
-OOQC0CO0Q0:Integer;
-OQQC0CO0Q0,OCQC0CO0Q0:string;
-O0CC0CO0Q0,OOCC0CO0Q0:Boolean;
-begin
-if(Length(OQOC0CO0Q0)>1)and(OQOC0CO0Q0[1]='{')and(OQOC0CO0Q0[Length(OQOC0CO0Q0)]='}')then
-OQQC0CO0Q0:=Copy(OQOC0CO0Q0,2,Length(OQOC0CO0Q0)-2)
-else
-OQQC0CO0Q0:=OQOC0CO0Q0;
-Result:='';
-OOCC0CO0Q0:=False;
-Result:='';
-O0CC0CO0Q0:=False;
-OCOC0CO0Q0:=StringBuilder.Create(Length(OQQC0CO0Q0)+Length(OQQC0CO0Q0)div 2);
-try
-O0QC0CO0Q0:=GetParserClass.Create(OQQC0CO0Q0);
-try
-O0QC0CO0Q0.OmitBlank:=False;
-O0QC0CO0Q0.OmitComment:=True;
-O0QC0CO0Q0.QuotedString:=True;
-O0QC0CO0Q0.DecSeparator:='.';
-O0QC0CO0Q0.ToBegin;
-repeat
-OOQC0CO0Q0:=O0QC0CO0Q0.GetNext(OCQC0CO0Q0);
-if(OOQC0CO0Q0=lcIdent)and(OCQC0CO0Q0='CALL')or(OCQC0CO0Q0='EXEC')or(OCQC0CO0Q0='EXECUTE')then
-O0CC0CO0Q0:=True
-else if OOQC0CO0Q0=lxLeftBracket then
-O0CC0CO0Q0:=False
-else if OOQC0CO0Q0=lxQuestion then
-if Result<>''then
-O0CC0CO0Q0:=False
-else
-OOCC0CO0Q0:=True
-else if(OOQC0CO0Q0=lxEqual)then
-OOCC0CO0Q0:=False
-else if O0CC0CO0Q0 and not OOCC0CO0Q0 then
-Result:=Result+Trim(OCQC0CO0Q0);
-until OOQC0CO0Q0=lcEnd;
-finally
-O0QC0CO0Q0.Free;
-end;
-finally
-OCOC0CO0Q0.Free;
-end;
-end;
-var
-OQCC0CO0Q0:string;
-begin
-if(FCursorState<>csInactive)and(FCursorState<>csPrepared)then
-Exit;
-O0O0Q0Q0Q0.OCQCQ0COQ0:=False;
-OCQOOCO0Q0:=False;
-FExecuting:=True;
-FWaitForBreak:=False;
-SetCursorState(csExecuting);
-try
-if not OQ0OOCO0Q0 then
-OO0Q0CO0Q0;
-O0Q0Q0Q0Q0;
-if OC0OOCO0Q0 then
-OQ0Q0CO0Q0.OQCQQ0Q0Q0(O0O0Q0Q0Q0,SpParamsSetProcedureName,SpParamsSetOveroladNum)
-else
-if FIsSProc and(OCO0Q0Q0Q0<>'')then
-OQ0Q0CO0Q0.OQQQQ0Q0Q0(O0O0Q0Q0Q0,OCO0Q0Q0Q0)
-else
-if OQ0OOCO0Q0 then
-OQ0Q0CO0Q0.OC0QQ0Q0Q0(O0O0Q0Q0Q0,O0QQQCQ0Q0,OOO0Q0Q0Q0)
-else
-if OQ0C0CO0Q0(FSQL)then begin
-OQCC0CO0Q0:=OOOC0CO0Q0(FSQL);
-OQ0Q0CO0Q0.OQQQQ0Q0Q0(O0O0Q0Q0Q0,OQCC0CO0Q0);
-end
-else begin
-if OCCOOCO0Q0 then
-OC00OCO0Q0;
-O0O0Q0Q0Q0.O0OCQ0COQ0:=FSQL;
-if not(OOCOOCO0Q0 in ServerCursorTypes)and(OOCOOCO0Q0<>ctBaseTable)then
-OQ0Q0CO0Q0.O0COQCQOQ0(O0O0Q0Q0Q0,FieldUpdateOnly)
-else begin
-OCCCOCO0Q0;
-O0O0OCO0Q0(3,0);
-end;
-end;
-{$IFDEF AUTOTEST}
-if not OC0OOCO0Q0 then
-Inc(__ServerExecuteCount);
 {$ENDIF}
-except
-on E:Exception do begin
-OCQOQ0Q0Q0(E);
-O0O0Q0Q0Q0.OCQQQ0COQ0;
-O0O0Q0Q0Q0.OCQCQ0COQ0:=False;
-raise;
+procedure TTDS7Command.OOCCOQQCQ0(OQCCOQQCQ0:Integer;OCCCOQQCQ0:OQQCC0COQ0);
+var
+O000OQQCQ0:OO0QQOQCQ0;
+OO00OQQCQ0:TTDS7RecordSet;
+OQ00OQQCQ0:OCQC0CQCQ0;
+OC00OQQCQ0:IntPtr;
+O0O0OQQCQ0,OOO0OQQCQ0,OQO0OQQCQ0:string;
+OCO0OQQCQ0:Integer;
+O0Q0OQQCQ0:OOOCQCQOQ0;
+OOQ0OQQCQ0:OQOQQCQOQ0;
+OQQ0OQQCQ0:O00CCQCOQ0;
+OCQ0OQQCQ0:TMSFieldDesc;
+O0C0OQQCQ0:Word;
+OOC0OQQCQ0:Variant;
+OQC0OQQCQ0:PItemHeader;
+OCC0OQQCQ0:O00CQQCOQ0;
+begin
+O000OQQCQ0:=OO0QQOQCQ0(Params[OQCCOQQCQ0]);
+Assert(IsClass(O000OQQCQ0.GetObject,TMSSQLTableObject));
+OO00OQQCQ0:=TTDSTableTypeRecordSet(TMSSQLTableObject(O000OQQCQ0.GetObject).RecordSet).OOOQOOQCQ0;
+OQ00OQQCQ0:=OCQC0CQCQ0(GetProtocol);
+MSSQLInfo.SplitObjectName(TMSSQLTableObject(O000OQQCQ0.GetObject).TableTypeName,O0O0OQQCQ0,OOO0OQQCQ0,OQO0OQQCQ0);
+OCCCOQQCQ0.OC00C0COQ0(0);
+OCCCOQQCQ0.OC00C0COQ0(Length(OOO0OQQCQ0));
+OCCCOQQCQ0.OOQOC0COQ0(WideString(OOO0OQQCQ0));
+OCCCOQQCQ0.OC00C0COQ0(Length(OQO0OQQCQ0));
+OCCCOQQCQ0.OOQOC0COQ0(WideString(OQO0OQQCQ0));
+SetLength(O0Q0OQQCQ0,OO00OQQCQ0.FFields.Count);
+OCC0OQQCQ0.OO0CQQCOQ0:=$0409;
+OCC0OQQCQ0.OQ0CQQCOQ0:=$0100;
+OCC0OQQCQ0.OC0CQQCOQ0:=$68;
+OCCCOQQCQ0.OCO0C0COQ0(OO00OQQCQ0.FFields.Count);
+for OCO0OQQCQ0:=0 to OO00OQQCQ0.FFields.Count-1 do begin
+OCQ0OQQCQ0:=TMSFieldDesc(OO00OQQCQ0.FFields[OCO0OQQCQ0]);
+OOQ0OQQCQ0:=@O0Q0OQQCQ0[OCO0OQQCQ0];
+OOQ0OQQCQ0.O0QQQCQOQ0:=OCQ0OQQCQ0.Name;
+if(OQ00OQQCQ0.O0QQ0QQOQ0>=OOQ0CCCOQ0)and not(OCQ0OQQCQ0.DataType in[dtMemo,dtWideMemo,dtBlob])then
+OOQ0OQQCQ0.O00CQCQOQ0:=OCCCQOQCQ0[OCQ0OQQCQ0.DataType]
+else if(OQ00OQQCQ0.O0QQ0QQOQ0>=O0Q0CCCOQ0)and not(OCQ0OQQCQ0.DataType in[dtMemo,dtWideMemo,dtBlob])then
+OOQ0OQQCQ0.O00CQCQOQ0:=OQCCQOQCQ0[OCQ0OQQCQ0.DataType]
+else
+OOQ0OQQCQ0.O00CQCQOQ0:=OOCCQOQCQ0[OCQ0OQQCQ0.DataType];
+if OOQ0OQQCQ0.O00CQCQOQ0=0 then
+raise Exception.CreateFmt('Unknown DataType %d',[OCQ0OQQCQ0.DataType]);
+OOQ0OQQCQ0.OO0CQCQOQ0:=O000QOQCQ0[OCQ0OQQCQ0.DataType];
+OQQ0OQQCQ0:=@OO0Q0OCCQ0[OOQ0OQQCQ0.O00CQCQOQ0];
+Assert(OQQ0OQQCQ0.OQ0CCQCOQ0<>'');
+if OCQ0OQQCQ0.Required then
+O0C0OQQCQ0:=4
+else
+O0C0OQQCQ0:=$8005;
+O0Q0O0CCQ0(OQCQ0O00Q0).OO0Q0CQCQ0(OCQ0OQQCQ0.IsTimestamp,O0C0OQQCQ0,OCQ0OQQCQ0.DataType,OOQ0OQQCQ0.O00CQCQOQ0,OQQ0OQQCQ0,OCC0OQQCQ0,'',OCQ0OQQCQ0.Length,OCQ0OQQCQ0.Scale,OCQ0OQQCQ0.Size);
+end;
+OCCCOQQCQ0.OC00C0COQ0(O0OOCQCCQ0);
+OC00OQQCQ0:=nil;
+OO00OQQCQ0.AllocRecBuf(OC00OQQCQ0);
+OQC0OQQCQ0:=OO00OQQCQ0.CurrentItem;
+try
+OO00OQQCQ0.SetToBegin;
+while True do begin
+OO00OQQCQ0.GetNextRecord(OC00OQQCQ0);
+if OO00OQQCQ0.Eof then
+Break;
+OCCCOQQCQ0.OC00C0COQ0(OC0OCQCCQ0);
+for OCO0OQQCQ0:=0 to OO00OQQCQ0.FFields.Count-1 do begin
+OCQ0OQQCQ0:=TMSFieldDesc(OO00OQQCQ0.FFields[OCO0OQQCQ0]);
+OO00OQQCQ0.GetFieldAsVariant(OCQ0OQQCQ0,OC00OQQCQ0,OOC0OQQCQ0);
+OQQ0OQQCQ0:=@OO0Q0OCCQ0[O0Q0OQQCQ0[OCO0OQQCQ0].O00CQCQOQ0];
+Assert(OQQ0OQQCQ0.OQ0CCQCOQ0<>'');
+case OQQ0OQQCQ0.OOOCCQCOQ0 of
+O0OQ0QCOQ0:
+O0Q0O0CCQ0(OQCQ0O00Q0).OQCCOCQCQ0(O0Q0OQQCQ0[OCO0OQQCQ0].O00CQCQOQ0,O0Q0OQQCQ0[OCO0OQQCQ0].OO0CQCQOQ0,O0Q0OQQCQ0[OCO0OQQCQ0].OOCQQCQOQ0,OOC0OQQCQ0);
+OOOQ0QCOQ0:
+O0Q0O0CCQ0(OQCQ0O00Q0).OOOOOCQCQ0(O0Q0OQQCQ0[OCO0OQQCQ0].O00CQCQOQ0,False,OOC0OQQCQ0);
+OQOQ0QCOQ0:
+O0Q0O0CCQ0(OQCQ0O00Q0).O0COOCQCQ0(O0Q0OQQCQ0[OCO0OQQCQ0].O00CQCQOQ0,False,OOC0OQQCQ0);
 end;
 end;
-if FNonBlocking and not O0COOCO0Q0 then begin
-FreeAndNil(OQQOOCO0Q0);
-OQQOOCO0Q0:=TMSThreadWrapper.Create(Self,OCOOQ0Q0Q0);
-OQQOOCO0Q0.OnException:=OC0OQ0Q0Q0;
-OQQOOCO0Q0.OnTerminate:=OO0OQ0Q0Q0;
-OQQOOCO0Q0.Resume;
+end;
+finally
+OO00OQQCQ0.FreeRecBuf(OC00OQQCQ0);
+OO00OQQCQ0.CurrentItem:=OQC0OQQCQ0;
+end;
+OCCCOQQCQ0.OC00C0COQ0(O0OOCQCCQ0);
+end;
+procedure TTDS7Command.OQCO0O00Q0;
+var
+OQQ00QQCQ0:TTDS7Command;
+OCQ00QQCQ0:OO0QQOQCQ0;
+O0C00QQCQ0,OOC00QQCQ0,OQC00QQCQ0,
+OCC00QQCQ0,
+O00O0QQCQ0:Integer;
+OO0O0QQCQ0:Word;
+begin
+inherited;
+OQCQ0O00Q0.OCQ00OQOQ0:=Component;
+OQCQ0O00Q0.O0C00OQOQ0:=GetParserClass;
+OQCQ0O00Q0.OQC00OQOQ0:=SQL;
+OQCQ0O00Q0.OQOO0OQOQ0:=FNonBlocking;
+OQCQ0O00Q0.OCOO0OQOQ0:=FRequestResultSet;
+OQCQ0O00Q0.OQQ00OQOQ0:=TMSSQLConnection(FConnection).Options.AutoTranslate;
+OQCQ0O00Q0.OOC00OQOQ0.OC0Q0QQOQ0:=FCommandTimeout;
+O0Q0O0CCQ0(OQCQ0O00Q0).O0OC0CQCQ0:=O00C0QQCQ0 and not OCCQ0QQCQ0;
+if O0Q0O0CCQ0(OQCQ0O00Q0).O0OC0CQCQ0 then begin
+O0Q0O0CCQ0(OQCQ0O00Q0).OOOC0CQCQ0:=OO0C0QQCQ0;
+O0Q0O0CCQ0(OQCQ0O00Q0).OQOC0CQCQ0:=Format('service=%s',[OQ0C0QQCQ0]);
+O0Q0O0CCQ0(OQCQ0O00Q0).OCOC0CQCQ0:=OC0C0QQCQ0;
+end;
+OQQ00QQCQ0:=TTDS7Command(GetBatchOwner);
+if OQQ00QQCQ0=nil then begin
+OCC00QQCQ0:=0;
+O00O0QQCQ0:=FParams.Count
+end
+else begin
+OCC00QQCQ0:=OQQ00QQCQ0.FParamsInfo.Count;
+O00O0QQCQ0:=OCC00QQCQ0*FBatchIters;
+end;
+SetLength(OQCQ0O00Q0.OC00QQQOQ0,O00O0QQCQ0);
+for O0C00QQCQ0:=0 to O00O0QQCQ0-1 do begin
+if OQQ00QQCQ0=nil then begin
+OOC00QQCQ0:=0;
+if(ParamsInfo.Count>0)and(ParamsInfo.Items[O0C00QQCQ0].ParamRef<>nil)then begin
+OCQ00QQCQ0:=OO0QQOQCQ0(ParamsInfo.Items[O0C00QQCQ0].ParamRef);
+OQC00QQCQ0:=FParams.IndexOf(OCQ00QQCQ0);
+end
+else begin
+OQC00QQCQ0:=O0C00QQCQ0;
+OCQ00QQCQ0:=OO0QQOQCQ0(FParams[OQC00QQCQ0]);
+end;
+end
+else begin
+OQC00QQCQ0:=O0C00QQCQ0 mod OCC00QQCQ0;
+OOC00QQCQ0:=FBatchOffset+O0C00QQCQ0 div OCC00QQCQ0;
+OCQ00QQCQ0:=OO0QQOQCQ0(OQQ00QQCQ0.FParamsInfo[OQC00QQCQ0].ParamRef);
+end;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OOQQQCQOQ0:=OQC00QQCQ0;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OQQQQCQOQ0:=OOC00QQCQ0;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O0QQQCQOQ0:=OCQ00QQCQ0.GetName;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OCQQQCQOQ0:=OCQ00QQCQ0.GetParamType;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OQCQQCQOQ0:=OCQ00QQCQ0.GetIsBound;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O0CQQCQOQ0:=OCQ00QQCQ0.GetSize;
+if not FUseDescribeParams and(OCQ00QQCQ0.GetDataType in[dtSQLTimeStamp,dtSQLTimeStampOffset])then
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OOCQQCQOQ0:=3
+else
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OOCQQCQOQ0:=OCQ00QQCQ0.GetScale;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OCCQQCQOQ0:=OCQ00QQCQ0.O0OQQOQCQ0;
+if GetProtocol.O0QQ0QQOQ0>=OOQ0CCCOQ0 then begin
+if OCQ00QQCQ0.GetDataType=dtDateTime then begin
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O00CQCQOQ0:=OCCCQOQCQ0[dtSQLTimeStamp];
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OOCQQCQOQ0:=7;
 end
 else
-OCQOQ0Q0Q0(nil);
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O00CQCQOQ0:=OCCCQOQCQ0[OCQ00QQCQ0.GetDataType];
+end
+else if GetProtocol.O0QQ0QQOQ0>=O0Q0CCCOQ0 then
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O00CQCQOQ0:=OQCCQOQCQ0[OCQ00QQCQ0.GetDataType]
+else
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O00CQCQOQ0:=OOCCQOQCQ0[OCQ00QQCQ0.GetDataType];
+OO0O0QQCQ0:=OCQ00QQCQ0.GetDataType;
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OO0CQCQOQ0:=O000QOQCQ0[OO0O0QQCQ0];
+if(OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O00CQCQOQ0=O0QQOQCOQ0)then
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].OO0CQCQOQ0:=OCQ00QQCQ0.OC0QQOQCQ0;
+if OCQ00QQCQ0.GetDataType=dtTable then
+if OQQ00QQCQ0=nil then
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O0OCQCQOQ0:=OOCCOQQCQ0
+else
+OQCQ0O00Q0.OC00QQQOQ0[O0C00QQCQ0].O0OCQCQOQ0:=OQQ00QQCQ0.OOCCOQQCQ0;
+end;
+if OQQ00QQCQ0=nil then begin
+OQCQ0O00Q0.OQQO0OQOQ0:=OOOC0O00Q0;
+OQCQ0O00Q0.OCQO0OQOQ0:=OOQC0O00Q0;
+OQCQ0O00Q0.O0CO0OQOQ0:=OOCC0O00Q0;
+OQCQ0O00Q0.OOCO0OQOQ0:=O0000O00Q0;
+end
+else begin
+OQCQ0O00Q0.OQQO0OQOQ0:=OQQ00QQCQ0.OOOC0O00Q0;
+OQCQ0O00Q0.OCQO0OQOQ0:=OQQ00QQCQ0.OOQC0O00Q0;
+OQCQ0O00Q0.O0CO0OQOQ0:=OQQ00QQCQ0.OOCC0O00Q0;
+OQCQ0O00Q0.OOCO0OQOQ0:=OQQ00QQCQ0.O0000O00Q0;
+end;
+end;
+procedure TTDS7Command.OCOC0QQCQ0;
+const
+O0QC0QQCQ0:array[ctDefaultResultSet..ctBaseTable]of integer=(
+OQ0C0QCCQ0,
+OQOC0QCCQ0 or OCQC0QCCQ0 or OCCC0QCCQ0,
+OC0C0QCCQ0 or OCQC0QCCQ0 or O0CC0QCCQ0,
+O0OC0QCCQ0 or OCQC0QCCQ0 or O0CC0QCCQ0 or OOCC0QCCQ0,
+O0OC0QCCQ0 or OCQC0QCCQ0 or O0CC0QCCQ0 or OOCC0QCCQ0
+);
+OOQC0QQCQ0:array[ctDefaultResultSet..ctBaseTable]of integer=(
+0,
+OC0C0QCCQ0 or OCO00QCCQ0 or O0Q00QCCQ0,
+OC000QCCQ0 or OQO00QCCQ0 or OCO00QCCQ0 or OQQ00QCCQ0,
+OC000QCCQ0 or OCO00QCCQ0 or OQQ00QCCQ0,
+OC000QCCQ0 or OCO00QCCQ0 or OQQ00QCCQ0
+);
+var
+OQQC0QQCQ0:integer;
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdOutput,dtInteger,Unassigned);
+OC000O00Q0(2,'Statement',pdInput,dtWideString,FSQL);
+OC000O00Q0(3,'scrollopt',pdOutput,dtInteger,O0QC0QQCQ0[O0OC0QQCQ0]);
+OC000O00Q0(4,'ccopt',pdOutput,dtInteger,OOQC0QQCQ0[O0OC0QQCQ0]);
+OC000O00Q0(5,'rowcount',pdOutput,dtInteger,Unassigned);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.InternalOpenCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+if O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OCCOOQCCQ0,OQCQ0QCCQ0)=0 then begin
+OQOC0QQCQ0:=True;
+OOOC0QQCQ0:=Params.FindParam('CursorHandle').Value;
+OQQC0QQCQ0:=Params.FindParam('scrollopt').Value;
+if(OQQC0QQCQ0 and OC0C0QCCQ0)<>0 then
+O0OC0QQCQ0:=ctKeyset
+else
+if(OQQC0QQCQ0 and O0OC0QCCQ0)<>0 then
+O0OC0QQCQ0:=ctDynamic
+else
+if(OQQC0QQCQ0 and OQOC0QCCQ0)<>0 then
+O0OC0QQCQ0:=ctStatic
+else
+raise Exception.CreateFmt('Unknown cursor type %.2X',[OQQC0QQCQ0]);
+OQCQ0O00Q0.OO0O0OQOQ0:={$IFDEF FPC}Integer{$ENDIF}(Params.FindParam('rowcount').Value);
+end;
+finally
+OQQ00O00Q0(0,6);
+end;
+end;
+procedure TTDS7Command.OCQC0QQCQ0;
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.InternalCloseCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OQOQ0QCCQ0,OQCQ0QCCQ0);
+OQOC0QQCQ0:=False;
+finally
+OQQ00O00Q0(0,2);
+end;
+end;
+procedure TTDS7Command.O0CC0QQCQ0(OOCC0QQCQ0,OQCC0QQCQ0:Integer);
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'Code',pdInput,dtInteger,OOCC0QQCQ0);
+OC000O00Q0(3,'Value',pdInput,dtInteger,OQCC0QQCQ0);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.InternalCursorSetOption: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OOOQ0QCCQ0,OQCQ0QCCQ0);
+finally
+OQQ00O00Q0(0,4);
+end;
+end;
+function TTDS7Command.OCCC0QQCQ0(O0000QQCQ0:Integer;var OO000QQCQ0,OQ000QQCQ0:Integer):Integer;
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'FetchType',pdInput,dtInteger,O0000QQCQ0);
+if(O0000QQCQ0 and OC0O0QCCQ0)<>0 then
+OC000O00Q0(3,'RowNum',pdInputOutput,dtInteger,OO000QQCQ0)
+else
+OC000O00Q0(3,'RowNum',pdInput,dtInteger,OO000QQCQ0);
+if(O0000QQCQ0 and OC0O0QCCQ0)<>0 then
+OC000O00Q0(4,'NRows',pdInputOutput,dtInteger,OQ000QQCQ0)
+else
+OC000O00Q0(4,'NRows',pdInput,dtInteger,OQ000QQCQ0);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.FetchCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+Result:=O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(O0OQ0QCCQ0,O00C0QCCQ0);
+if(Result=0)and((O0000QQCQ0 and OC0O0QCCQ0)<>0)then begin
+OO000QQCQ0:=Params.FindParam('RowNum').Value;
+OQ000QQCQ0:=Params.FindParam('NRows').Value;
+end;
+if Result=OQQOOQCCQ0 then
+raise Exception.Create(OOCQ0QCCQ0[O0OQ0QCCQ0]+' exception '+OOCOOQCCQ0[Result]);
+finally
+OQQ00O00Q0(0,5);
+end;
+end;
+procedure TTDS7Command.OCO00QQCQ0;
+var
+O0Q00QQCQ0:Integer;
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'optype',pdInput,dtInteger,OOCO0QCCQ0 or OOQO0QCCQ0);
+OC000O00Q0(3,'RowNum',pdInput,dtInteger,1);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.DeleteCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q00QQCQ0:=O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OQCOOQCCQ0,O00C0QCCQ0);
+if O0Q00QQCQ0=OQQOOQCCQ0 then
+raise Exception.Create(OOCQ0QCCQ0[OQCOOQCCQ0]+' exception '+OOCOOQCCQ0[O0Q00QQCQ0]);
+finally
+OQQ00O00Q0(0,4);
+end;
+end;
+procedure TTDS7Command.OC000QQCQ0(const O0O00QQCQ0:string);
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'optype',pdInput,dtInteger,OQQO0QCCQ0);
+OC000O00Q0(3,'rownum',pdInput,dtInteger,0);
+OC000O00Q0(4,'tablename',pdInput,dtWideString,WideString(O0O00QQCQ0));
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.InsertCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OQCOOQCCQ0,O00C0QCCQ0,5);
+finally
+OQQ00O00Q0(0,5);
+end;
+end;
+procedure TTDS7Command.OOO00QQCQ0(const OQO00QQCQ0:string);
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'optype',pdInput,dtInteger,OOCO0QCCQ0 or O0QO0QCCQ0);
+OC000O00Q0(3,'rownum',pdInput,dtInteger,1);
+OC000O00Q0(4,'tablename',pdInput,dtWideString,WideString(OQO00QQCQ0));
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.UpdateCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OQCOOQCCQ0,O00C0QCCQ0,5);
+finally
+OQQ00O00Q0(0,5);
+end;
+end;
+procedure TTDS7Command.OOQ00QQCQ0;
+begin
+try
+OC000O00Q0(0,'RETURN_VALUE',pdResult,dtInteger,Unassigned);
+OC000O00Q0(1,'CursorHandle',pdInput,dtInteger,OOOC0QQCQ0);
+OC000O00Q0(2,'optype',pdInput,dtInteger,OOCO0QCCQ0 or OCQO0QCCQ0);
+OC000O00Q0(3,'rownum',pdInput,dtInteger,1);
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+AddToLog(Format('TDS7Command.RefreshCursor: TDS7Command %p, Protocol %p, CmdContext %p',[Pointer(Self),Pointer(GetProtocol),Pointer(OQCQ0O00Q0)]));
+{$ENDIF}
+O0Q0O0CCQ0(OQCQ0O00Q0).OQQCOCQCQ0(OQCOOQCCQ0,O00C0QCCQ0,4);
+finally
+OQQ00O00Q0(0,4);
+end;
+end;
+procedure TTDS7Command.O0QO0O00Q0;
+var
+OQ0O0QQCQ0,OC0O0QQCQ0:boolean;
+O0OO0QQCQ0:string;
+OOOO0QQCQ0:integer;
+begin
+if OQ0C0O00Q0 then
+O0Q0O0CCQ0(OQCQ0O00Q0).O0OCOCQCQ0(O0CQ0QQCQ0,OOCQ0QQCQ0,OQCQ0QQCQ0)
+else
+if FIsSProc and(O00C0O00Q0<>'')then
+OQCQ0O00Q0.OOQC0OQOQ0(O00C0O00Q0)
+else
+if(Params.Count>0)and OO0C0O00Q0 then begin
+O0OO0QQCQ0:=OQCQCO00Q0(FSQL,OQ0O0QQCQ0);
+if OQ0O0QQCQ0 then begin
+if O0OO0QQCQ0='' then
+raise Exception.Create('spName is empty');
+OQCQ0O00Q0.O0QO0OQOQ0:=False;
+OQCQ0O00Q0.OOQC0OQOQ0(O0OO0QQCQ0);
+end
+else begin
+O0OO0QQCQ0:=FSQL;
+OQCQ0O00Q0.O0QO0OQOQ0:=True;
+OQCQ0O00Q0.OCOC0OQOQ0(OOCQ0O00Q0);
+end;
+end
+else
+if OCCQ0O00Q0 and not OO0C0O00Q0 then
+OQCQ0O00Q0.OCQC0OQOQ0(OOQQ0QCCQ0,O0CQ0O00Q0)
+else begin
+if OQOC0QQCQ0 then
+OCQC0QQCQ0;
+OQCQ0O00Q0.OQC00OQOQ0:=FSQL;
+if O0OC0QQCQ0=ctDefaultResultSet then begin
+OC0O0QQCQ0:=False;
+for OOOO0QQCQ0:=0 to Params.Count-1 do
+if Params[OOOO0QQCQ0].GetDataType=dtUnknown then begin
+OC0O0QQCQ0:=True;
+Break;
+end;
+if OC0O0QQCQ0 then begin
+OQQO0O00Q0(False);
+OQCO0O00Q0;
+end;
+OQCQ0O00Q0.OCOC0OQOQ0(OOCQ0O00Q0);
+end
+else begin
+OCOC0QQCQ0;
+O0CC0QQCQ0(3,0);
+end;
+end;
 end;
 procedure TTDS7Command.Close;
 begin
-if OCCOOCO0Q0 then
-OC00OCO0Q0;
-O0O0Q0Q0Q0.OCQQQ0COQ0;
-end;
-function TTDS7Command.GetPrepared:Boolean;
-begin
-Result:=OQ0OOCO0Q0;
-end;
-procedure TTDS7Command.Prepare;
-begin
-if OQ0OOCO0Q0 then
-Exit;
-OO0Q0CO0Q0;
-{$IFDEF AUTOTEST}
-Inc(__ServerPrepareCount);
-{$ENDIF}
+if OQOC0QQCQ0 then
+OCQC0QQCQ0;
 inherited;
-if FIsSProc then
-OOO0Q0Q0Q0:=0
-else
-OOO0Q0Q0Q0:=-1;
-O0Q0Q0Q0Q0;
-OQ0Q0CO0Q0.OC0QQ0Q0Q0(O0O0Q0Q0Q0,OCOQQCQ0Q0,OOO0Q0Q0Q0);
-OQ0OOCO0Q0:=True;
 end;
-procedure TTDS7Command.Unprepare;
-begin
-if not OQ0OOCO0Q0 then
-Exit;
-O0O0Q0Q0Q0.OCQQQ0COQ0;
-inherited;
-OQ0OOCO0Q0:=False;
-OQ0Q0CO0Q0.OC0QQ0Q0Q0(O0O0Q0Q0Q0,OCQQQCQ0Q0,OOO0Q0Q0Q0);
-end;
-function TTDS7Command.HasNextResult:boolean;
-begin
-Result:=O0O0Q0Q0Q0.OCQCQ0COQ0;
-end;
-function TTDS7Command.CheckNextResult:boolean;
-begin
-O0O0Q0Q0Q0.OCQQQ0COQ0;
-O0O0Q0Q0Q0.OCQCQ0COQ0:=False;
-O0O0Q0Q0Q0.O0QCQ0COQ0:=False;
-OQ0Q0CO0Q0.OQC0QCQOQ0(O0O0Q0Q0Q0);
-Result:=IsQuery and(O0O0Q0Q0Q0.OOOQQ0COQ0<>nil);
-if Result then
-SetCursorState(csExecuted);
-end;
-procedure TTDS7Command.OO0Q0CO0Q0;
+procedure TTDS7Command.OCOO0O00Q0;
 begin
 {$IFDEF AUTOTEST}
-if not OC0OOCO0Q0 then
+if not OQ0C0O00Q0 then
 Inc(__SetCommandPropCount);
 {$ENDIF}
 end;
-function TTDS7Command.GetProp(O0CCCCO0Q0:Integer;out OOCCCCO0Q0:variant):Boolean;
+class function TTDS7Command.InternalGetBatchSQL(const OCCQCQQCQ0:string;O00CCQQCQ0:TParsedSQLType;
+OO0CCQQCQ0:TDAParamsInfo;OQ0CCQQCQ0:integer):string;
 begin
-Result:=True;
-case O0CCCCO0Q0 of
-prRowsProcessed:
-if CmdContext.OQOCQ0COQ0=-1 then
-OOCCCCO0Q0:=0
-else
-OOCCCCO0Q0:=CmdContext.OQOCQ0COQ0;
-prCanReadParams:
-OOCCCCO0Q0:=OCQOOCO0Q0;
-else
-Result:=inherited GetProp(O0CCCCO0Q0,OOCCCCO0Q0);
+Result:=TMSSQLCommandHelper.GetBatchSQL(OCCQCQQCQ0,O00CCQQCQ0,OO0CCQQCQ0,OQ0CCQQCQ0);
 end;
-end;
-function TTDS7Command.SetProp(OQCCCCO0Q0:Integer;const OCCCCCO0Q0:variant):Boolean;
-begin
-Result:=True;
-case OQCCCCO0Q0 of
-prCanReadParams:
-OCQOOCO0Q0:=OCCCCCO0Q0;
-prNotification:
-OQOOOCO0Q0:=OCCCCCO0Q0;
-prNotificationMessage:
-OCOOOCO0Q0:=OCCCCCO0Q0;
-prNotificationService:
-O0QOOCO0Q0:=OCCCCCO0Q0;
-prNotificationTimeout:
-OOQOOCO0Q0:=OCCCCCO0Q0;
-prOutputStream:
-raise Exception.Create(Format(SPropertyNotImplemented,['OutputStream']));
-else
-Result:=inherited SetProp(OQCCCCO0Q0,OCCCCCO0Q0);
-end;
-end;
-function TTDS7Command.OC0Q0CO0Q0:Boolean;
-begin
-Result:=(O0O0Q0Q0Q0.OCOCQ0COQ0 or O0O0Q0Q0Q0.O0QCQ0COQ0)
-and(O0O0Q0Q0Q0.OOOQQ0COQ0<>nil);
-end;
-procedure TTDS7Command.InternalExecuteBatch(OOOQ0CO0Q0,OQOQ0CO0Q0:integer);
+procedure TTDS7Command.O00OOQQCQ0(OO0OOQQCQ0:boolean;out OQ0OOQQCQ0:string);
 var
-OCOQ0CO0Q0,
-O0QQ0CO0Q0:integer;
-OOQQ0CO0Q0,OQQQ0CO0Q0:integer;
-OCQQ0CO0Q0:TTDS7Command;
+OC0OOQQCQ0:TTDS7RecordSet;
+function O0OOOQQCQ0(const OOOOOQQCQ0:TFieldDesc;OQOOOQQCQ0:IntPtr):string;
 begin
-OCQQ0CO0Q0:=TTDS7Command(GetBatchCommand);
-Assert(OCQQ0CO0Q0<>nil);
-if FParamsInfo.Count>0 then
-OCOQ0CO0Q0:=2000 div FParamsInfo.Count
-else
-OCOQ0CO0Q0:=2000;
-if OCOQ0CO0Q0>OOOQ0CO0Q0 then
-OCOQ0CO0Q0:=OOOQ0CO0Q0;
-O0O0Q0Q0Q0.OQOCQ0COQ0:=0;
-if OCOQ0CO0Q0<=1 then begin
-for OOQQ0CO0Q0:=0 to OOOQ0CO0Q0-1 do begin
-inherited InternalExecuteBatch(1,OQOQ0CO0Q0+OOQQ0CO0Q0);
-O0O0Q0Q0Q0.OQOCQ0COQ0:=O0O0Q0Q0Q0.OQOCQ0COQ0+1;
-end;
-end
+if OC0OOQQCQ0.GetNull(OOOOOQQCQ0,OQOOOQQCQ0)then
+Result:=''
 else begin
-OQQQ0CO0Q0:=0;
-O0QQ0CO0Q0:=0;
-FParamsProcessed:=0;
-while OQQQ0CO0Q0<OOOQ0CO0Q0 do begin
-if OQQQ0CO0Q0+OCOQ0CO0Q0>OOOQ0CO0Q0 then
-OCOQ0CO0Q0:=OOOQ0CO0Q0-OQQQ0CO0Q0;
-if O0QQ0CO0Q0<>OCOQ0CO0Q0 then
-OCQQ0CO0Q0.SetSQL(GetBatchSQL(OCOQ0CO0Q0));
-OCQQ0CO0Q0.FBatchIters:=OCOQ0CO0Q0;
-OCQQ0CO0Q0.FBatchOffset:=OQOQ0CO0Q0+OQQQ0CO0Q0;
-OCQQ0CO0Q0.Execute;
-O0O0Q0Q0Q0.OQOCQ0COQ0:=O0O0Q0Q0Q0.OQOCQ0COQ0+OCQQ0CO0Q0.O0O0Q0Q0Q0.OQOCQ0COQ0;
-inc(FParamsProcessed,OCOQ0CO0Q0);
-Inc(OQQQ0CO0Q0,OCOQ0CO0Q0);
-O0QQ0CO0Q0:=OCOQ0CO0Q0;
+if OOOOOQQCQ0.DataType in[dtWideString,dtWideMemo]then
+Result:=string(Marshal.PtrToStringUni(PtrOffset(OQOOOQQCQ0,OOOOOQQCQ0.Offset)))
+else
+Result:=string(Marshal.PtrToStringAnsi(PtrOffset(OQOOOQQCQ0,OOOOOQQCQ0.Offset)));
 end;
 end;
-end;
-function OQQOOOO0Q0(OCQOOOO0Q0:TParamDesc):boolean;{$IFDEF USE_INLINE}inline;{$ENDIF}
-begin
-Result:=(OCQOOOO0Q0.GetDataType in[dtBlob,dtMemo,dtWideMemo])and
-(OCQOOOO0Q0.GetParamType in[pdResult,pdOutput,pdInputOutput]);
-end;
-function O0COOOO0Q0(OOCOOOO0Q0:integer):boolean;{$IFDEF USE_INLINE}inline;{$ENDIF}
-begin
-Result:=OOCOOOO0Q0>=9;
-end;
-function OQCOOOO0Q0(const OCCOOOO0Q0:string;O00Q0OO0Q0:TTDS7RecordSet):integer;
+procedure OCOOOQQCQ0;
 var
-OO0Q0OO0Q0:integer;
-begin
-for OO0Q0OO0Q0:=0 to O00Q0OO0Q0.Fields.Count-1 do
-if O00Q0OO0Q0.Fields[OO0Q0OO0Q0].Name=OCCOOOO0Q0 then begin
-Result:=O00Q0OO0Q0.Fields[OO0Q0OO0Q0].Offset;
-Exit;
-end;
-Result:=-MaxInt;
-Assert(False,'Unknown field name '+OCCOOOO0Q0);
-end;
-function TTDS7Command.CreateProcCall(const OCCC0CO0Q0:string;O0000CO0Q0,OO000CO0Q0:Boolean):string;
-procedure OQ000CO0Q0(var OC000CO0Q0:string;out O0O00CO0Q0:string);
-var
-OOO00CO0Q0:integer;
-begin
-O0O00CO0Q0:='';
-OOO00CO0Q0:=Pos(';',OC000CO0Q0);
-if OOO00CO0Q0>0 then begin
-OOO00CO0Q0:=Length(OC000CO0Q0);
-while CharInSet(OC000CO0Q0[OOO00CO0Q0],['0'..'9'])do
-Dec(OOO00CO0Q0);
-if OC000CO0Q0[OOO00CO0Q0]=';'then begin
-O0O00CO0Q0:=Copy(OC000CO0Q0,OOO00CO0Q0+1,Length(OC000CO0Q0)-OOO00CO0Q0);
-OC000CO0Q0:=Copy(OC000CO0Q0,1,OOO00CO0Q0-1);
-end;
-end;
-end;
-procedure OQO00CO0Q0(const OCO00CO0Q0:Boolean;out O0Q00CO0Q0:string);
-var
-OOQ00CO0Q0:TTDS7RecordSet;
-procedure OQQ00CO0Q0;
-var
-OCQ00CO0Q0,O0C00CO0Q0,OOC00CO0Q0,OQC00CO0Q0,OCC00CO0Q0,O00O0CO0Q0,OO0O0CO0Q0,OQ0O0CO0Q0:integer;
-OC0O0CO0Q0:TMSParamDesc;
-O0OO0CO0Q0:TParamDirection;
-OOOO0CO0Q0,OQOO0CO0Q0:string;
-OCOO0CO0Q0:word;
-O0QO0CO0Q0:Boolean;
-OOQO0CO0Q0:IntPtr;
-OQQO0CO0Q0:WideString;
-OCQO0CO0Q0:word;
-O0CO0CO0Q0:integer;
+O0QOOQQCQ0,OOQOOQQCQ0,OQQOOQQCQ0,OCQOOQQCQ0,O0COOQQCQ0:integer;
+OOCOOQQCQ0:OO0QQOQCQ0;
+OQCOOQQCQ0:TParamDirection;
+OCCOOQQCQ0,O00Q0QQCQ0,OO0Q0QQCQ0:string;
+OQ0Q0QQCQ0:word;
+OC0Q0QQCQ0:Boolean;
+O0OQ0QQCQ0:IntPtr;
+OOOQ0QQCQ0:word;
+OQOQ0QQCQ0:integer;
 begin
 FParams.Clear;
-OCQ00CO0Q0:=OQCOOOO0Q0('PARAMETER_NAME',OOQ00CO0Q0);
-O0C00CO0Q0:=OQCOOOO0Q0('TYPE_NAME',OOQ00CO0Q0);
-OOC00CO0Q0:=OQCOOOO0Q0('PARAMETER_TYPE',OOQ00CO0Q0);
-OQC00CO0Q0:=OQCOOOO0Q0('PARAMETER_HASDEFAULT',OOQ00CO0Q0);
-OCC00CO0Q0:=OQCOOOO0Q0('PARAMETER_DEFAULT',OOQ00CO0Q0);
-O00O0CO0Q0:=OQCOOOO0Q0('DATA_TYPE',OOQ00CO0Q0);
-OO0O0CO0Q0:=OQCOOOO0Q0('CHARACTER_OCTET_LENGTH',OOQ00CO0Q0);
-OQ0O0CO0Q0:=OQCOOOO0Q0('CHARACTER_MAXIMUM_LENGTH',OOQ00CO0Q0);
-OOQO0CO0Q0:=nil;
-OOQ00CO0Q0.AllocRecBuf(OOQO0CO0Q0);
+O0QOOQQCQ0:=OC0OOQQCQ0.GetFieldOffsetByName('PARAMETER_TYPE');
+OOQOOQQCQ0:=OC0OOQQCQ0.GetFieldOffsetByName('PARAMETER_HASDEFAULT');
+OQQOOQQCQ0:=OC0OOQQCQ0.GetFieldOffsetByName('DATA_TYPE');
+OCQOOQQCQ0:=OC0OOQQCQ0.GetFieldOffsetByName('CHARACTER_OCTET_LENGTH');
+O0COOQQCQ0:=OC0OOQQCQ0.GetFieldOffsetByName('CHARACTER_MAXIMUM_LENGTH');
+OC0OOQQCQ0.AllocRecBuf(O0OQ0QQCQ0);
 try
 while True do begin
-OOQ00CO0Q0.GetNextRecord(OOQO0CO0Q0);
-if OOQ00CO0Q0.Eof then
+OC0OOQQCQ0.GetNextRecord(O0OQ0QQCQ0);
+if OC0OOQQCQ0.Eof then
 Break;
-O0CO0CO0Q0:=Marshal.ReadInt32(OOQO0CO0Q0,OO0O0CO0Q0);
-O0QO0CO0Q0:=(O0CO0CO0Q0>=OQO0OQQ0Q0-1)or(O0CO0CO0Q0=0);
-OCQO0CO0Q0:=word(Marshal.ReadInt16(OOQO0CO0Q0,O00O0CO0Q0));
-OOOO0CO0Q0:=string(Marshal.PtrToStringUni(PtrOffset(OOQO0CO0Q0,O0C00CO0Q0)));
-if ConvertOLEDBTypeToInternalFormat(OCQO0CO0Q0,O0QO0CO0Q0,OOOO0CO0Q0<>'varbinary',
+OQOQ0QQCQ0:=Marshal.ReadInt32(O0OQ0QQCQ0,OCQOOQQCQ0);
+OC0Q0QQCQ0:=(OQOQ0QQCQ0>=OOO0CQCCQ0-1)or(OQOQ0QQCQ0=0);
+OOOQ0QQCQ0:=word(Marshal.ReadInt16(O0OQ0QQCQ0,OQQOOQQCQ0));
+OCCOOQQCQ0:=O0OOOQQCQ0(OC0OOQQCQ0.FieldByName('TYPE_NAME'),O0OQ0QQCQ0);
+if ConvertOLEDBTypeToInternalFormat(OOOQ0QQCQ0,OC0Q0QQCQ0,OCCOOQQCQ0<>'varbinary',
 CalcEnableBCD,CalcEnableFMTBCD,False,{$IFDEF LITE}0,0,{$ENDIF} 0,0,
-True,FConnection.Options.WideMemos,True,OCOO0CO0Q0,prDirect)
+True,TMSSQLConnection(FConnection).Options.WideMemos,True,OQ0Q0QQCQ0,prDirect)
 then begin
-O0OO0CO0Q0:=ConvertOLEDBParamTypeToCR(Marshal.ReadInt16(OOQO0CO0Q0,OOC00CO0Q0));
-OC0O0CO0Q0:=TMSParamDesc.Create;
-FParams.Add(OC0O0CO0Q0);
-OC0O0CO0Q0.SetParamType(O0OO0CO0Q0);
-OC0O0CO0Q0.SetDataType(OCOO0CO0Q0);
-if OCOO0CO0Q0=dtTable then
-OC0O0CO0Q0.TableTypeName:=OOOO0CO0Q0;
-OQOO0CO0Q0:=GetParamNameWODog(string(Marshal.PtrToStringUni(PtrOffset(OOQO0CO0Q0,OCQ00CO0Q0))));
-OC0O0CO0Q0.SetName(OQOO0CO0Q0);
-if Marshal.ReadByte(OOQO0CO0Q0,OQC00CO0Q0)<>0 then begin
-OQQO0CO0Q0:=Marshal.PtrToStringUni(PtrOffset(OOQO0CO0Q0,OCC00CO0Q0));
-OC0O0CO0Q0.SetValue(OQQO0CO0Q0);
+OQCOOQQCQ0:=ConvertOLEDBParamTypeToCR(Marshal.ReadInt16(O0OQ0QQCQ0,O0QOOQQCQ0));
+OOCOOQQCQ0:=OO0QQOQCQ0.Create;
+FParams.Add(OOCOOQQCQ0);
+OOCOOQQCQ0.SetParamType(OQCOOQQCQ0);
+OOCOOQQCQ0.SetDataType(OQ0Q0QQCQ0);
+if OQ0Q0QQCQ0=dtTable then
+OOCOOQQCQ0.TableTypeName:=OCCOOQQCQ0;
+O00Q0QQCQ0:=GetParamNameWODog(O0OOOQQCQ0(OC0OOQQCQ0.FieldByName('PARAMETER_NAME'),O0OQ0QQCQ0));
+OOCOOQQCQ0.SetName(O00Q0QQCQ0);
+if Marshal.ReadByte(O0OQ0QQCQ0,OOQOOQQCQ0)<>0 then begin
+OO0Q0QQCQ0:=O0OOOQQCQ0(OC0OOQQCQ0.FieldByName('PARAMETER_HASDEFAULT'),O0OQ0QQCQ0);
+OOCOOQQCQ0.SetValue(OO0Q0QQCQ0);
 end;
-if OQQOOOO0Q0(OC0O0CO0Q0)and not O0COOOO0Q0(FConnection.ServerMajorVer)then
-OC0O0CO0Q0.SetParamType(pdInput);
-OC0O0CO0Q0.SetSize(Marshal.ReadInt32(OOQO0CO0Q0,OQ0O0CO0Q0));
+if OC0C0O00Q0(OOCOOQQCQ0)and not TTDS7Connector(FConnection.GetConnector).OO0QOQQCQ0 then
+OOCOOQQCQ0.SetParamType(pdInput);
+OOCOOQQCQ0.SetSize(Marshal.ReadInt32(O0OQ0QQCQ0,O0COOQQCQ0));
 end
 else
-DatabaseErrorFmt(SBadFieldType,[OOOO0CO0Q0,OCQO0CO0Q0]);
+DatabaseErrorFmt(SBadFieldType,[OCCOOQQCQ0,OOOQ0QQCQ0]);
 end;
 finally
-if OOQO0CO0Q0<>nil then
-OOQ00CO0Q0.FreeRecBuf(OOQO0CO0Q0);
+if O0OQ0QQCQ0<>nil then
+OC0OOQQCQ0.FreeRecBuf(O0OQ0QQCQ0);
 end;
-end;
-procedure OOCO0CO0Q0(out OQCO0CO0Q0:string;out OCCO0CO0Q0:string;out O00QCCO0Q0:string;out OO0QCCO0Q0:Integer);
-var
-OQ0QCCO0Q0:Integer;
-begin
-MSSQLInfo.SplitObjectName(OCCC0CO0Q0,O0Q00CO0Q0,OCCO0CO0Q0,O00QCCO0Q0);
-OCCO0CO0Q0:=SQLInfo.NormalizeName(OCCO0CO0Q0,False,True);
-O00QCCO0Q0:=SQLInfo.NormalizeName(O00QCCO0Q0,False,True);
-OQ0QCCO0Q0:=Pos(';',O00QCCO0Q0);
-if OQ0QCCO0Q0>0 then begin
-OO0QCCO0Q0:=StrToInt(Copy(O00QCCO0Q0,OQ0QCCO0Q0+1,Length(O00QCCO0Q0)));
-O00QCCO0Q0:=Copy(O00QCCO0Q0,1,OQ0QCCO0Q0-1);
-end
-else
-OO0QCCO0Q0:=1;
-if O0Q00CO0Q0<>''then
-OQCO0CO0Q0:=SQLInfo.NormalizeName(O0Q00CO0Q0,False,True)
-else
-if not OCO00CO0Q0 then
-OQCO0CO0Q0:=FConnection.Database
-else
-OQCO0CO0Q0:=DefaultSDACDatabase;
 end;
 var
-OC0QCCO0Q0,O0OQCCO0Q0,OOOQCCO0Q0,OQOQCCO0Q0:string;
-OCOQCCO0Q0:Integer;
+OCOQ0QQCQ0,O0QQ0QQCQ0,OOQQ0QQCQ0,OQQQ0QQCQ0:string;
+OCQQ0QQCQ0:Integer;
 begin
-OOCO0CO0Q0(OC0QCCO0Q0,O0OQCCO0Q0,OOOQCCO0Q0,OCOQCCO0Q0);
-OOQ00CO0Q0:=TTDS7RecordSet.Create;
+O00QCO00Q0(OO0OOQQCQ0,OQ0OOQQCQ0,OCOQ0QQCQ0,O0QQ0QQCQ0,OOQQ0QQCQ0,OCQQ0QQCQ0);
+OC0OOQQCQ0:=TTDS7RecordSet.Create;
 try
-OOQ00CO0Q0.SetConnection(FConnection);
-OOQ00CO0Q0.SetProp(prFetchAll,True);
-if(Length(OOOQCCO0Q0)>1)and(OOOQCCO0Q0[1]='#')then
-OQOQCCO0Q0:='tempdb'
+OC0OOQQCQ0.SetConnection(FConnection);
+OC0OOQQCQ0.SetProp(prFetchAll,True);
+if(Length(OOQQ0QQCQ0)>1)and(OOQQ0QQCQ0[1]='#')then
+OQQQ0QQCQ0:='tempdb'
 else
-OQOQCCO0Q0:=OC0QCCO0Q0;
-if FConnection.IsSQLAzureEdition then
-OOQ00CO0Q0.OO00QCO0Q0.SQL:='sys.sp_procedure_params_managed'
-else if OQ0Q0CO0Q0.OQ0COQQOQ0>=O0Q0CCCOQ0 then
-OOQ00CO0Q0.OO00QCO0Q0.SQL:=Format('[%s].[%s].[%s]',[OQOQCCO0Q0,'sys','sp_procedure_params_rowset'])
+OQQQ0QQCQ0:=OCOQ0QQCQ0;
+if TMSSQLConnection(FConnection).IsSQLAzureEdition then
+OC0OOQQCQ0.OCO0CO00Q0.SQL:='sys.sp_procedure_params_managed'
+else if GetProtocol.O0QQ0QQOQ0>=O0Q0CCCOQ0 then
+OC0OOQQCQ0.OCO0CO00Q0.SQL:=Format('[%s].[%s].[%s]',[OQQQ0QQCQ0,'sys','sp_procedure_params_rowset'])
 else
-OOQ00CO0Q0.OO00QCO0Q0.SQL:=Format('[%s]..%s',[OQOQCCO0Q0,'sp_procedure_params_rowset']);
-TTDS7Command(OOQ00CO0Q0.GetCommand).SpParamsSetProcedureName:=OOOQCCO0Q0;
-TTDS7Command(OOQ00CO0Q0.GetCommand).SpParamsSetOveroladNum:=OCOQCCO0Q0;
-TTDS7Command(OOQ00CO0Q0.GetCommand).SpParams:=True;
-OOQ00CO0Q0.Open;
-OQQ00CO0Q0;
+OC0OOQQCQ0.OCO0CO00Q0.SQL:=Format('[%s]..%s',[OQQQ0QQCQ0,'sp_procedure_params_rowset']);
+TTDS7Command(OC0OOQQCQ0.GetCommand).O0CQ0QQCQ0:=O0QQ0QQCQ0;
+TTDS7Command(OC0OOQQCQ0.GetCommand).OOCQ0QQCQ0:=OOQQ0QQCQ0;
+TTDS7Command(OC0OOQQCQ0.GetCommand).OQCQ0QQCQ0:=OCQQ0QQCQ0;
+TTDS7Command(OC0OOQQCQ0.GetCommand).OQ0C0O00Q0:=True;
+OC0OOQQCQ0.Open;
+OCOOOQQCQ0;
 finally
-TTDS7Command(OOQ00CO0Q0.GetCommand).SpParams:=False;
-OOQ00CO0Q0.Close;
-OOQ00CO0Q0.Free;
+TTDS7Command(OC0OOQQCQ0.GetCommand).OQ0C0O00Q0:=False;
+OC0OOQQCQ0.Close;
+OC0OOQQCQ0.Free;
 end;
 end;
-procedure O0QQCCO0Q0(const OOQQCCO0Q0:string;var OQQQCCO0Q0,OCQQCCO0Q0:string;var O0CQCCO0Q0:integer);
+function TTDS7Command.CreateProcCall(const OC0CCQQCQ0:string;O0OCCQQCQ0,OOOCCQQCQ0:Boolean):string;
+procedure OQOCCQQCQ0(const OCOCCQQCQ0:string;var O0QCCQQCQ0,OOQCCQQCQ0:string;var OQQCCQQCQ0:integer);
 var
-OOCQCCO0Q0:string;
+OCQCCQQCQ0:string;
 begin
-OOCQCCO0Q0:='%s';
-if O0CQCCO0Q0<>0 then
-OOCQCCO0Q0:=OOCQCCO0Q0+', ';
-OOCQCCO0Q0:=OOCQCCO0Q0+'%s%s';
-OQQQCCO0Q0:=Format(OOCQCCO0Q0,[OQQQCCO0Q0,'@',OOQQCCO0Q0]);
-OCQQCCO0Q0:=Format(OOCQCCO0Q0,[OCQQCCO0Q0,':',OOQQCCO0Q0]);
-Inc(O0CQCCO0Q0);
+OCQCCQQCQ0:='%s';
+if OQQCCQQCQ0<>0 then
+OCQCCQQCQ0:=OCQCCQQCQ0+', ';
+OCQCCQQCQ0:=OCQCCQQCQ0+'%s%s';
+O0QCCQQCQ0:=Format(OCQCCQQCQ0,[O0QCCQQCQ0,'@',OCOCCQQCQ0]);
+OOQCCQQCQ0:=Format(OCQCCQQCQ0,[OOQCCQQCQ0,':',OCOCCQQCQ0]);
+Inc(OQQCCQQCQ0);
 end;
 var
-OQCQCCO0Q0,OCCQCCO0Q0,O00CCCO0Q0,OO0CCCO0Q0:integer;
-OQ0CCCO0Q0,OC0CCCO0Q0,O0OCCCO0Q0,OOOCCCO0Q0,OQOCCCO0Q0,
-OCOCCCO0Q0,O0QCCCO0Q0,OOQCCCO0Q0,OQQCCCO0Q0:string;
-OCQCCCO0Q0:string;
+O0CCCQQCQ0,OOCCCQQCQ0,OQCCCQQCQ0,OCCCCQQCQ0:integer;
+O000CQQCQ0,OO00CQQCQ0,OQ00CQQCQ0,OC00CQQCQ0,O0O0CQQCQ0,
+OOO0CQQCQ0,OQO0CQQCQ0,OCO0CQQCQ0,O0Q0CQQCQ0:string;
+OOQ0CQQCQ0:string;
 begin
-OCO0Q0Q0Q0:=OCCC0CO0Q0;
 if FConnection=nil then
 DatabaseError(SConnectionNotDefined);
+O00C0O00Q0:=OC0CCQQCQ0;
 FConnection.Connect('');
-if O0000CO0Q0 then begin
-OQO00CO0Q0(False,OQ0CCCO0Q0);
-if(FParams.Count=0)and(OQ0CCCO0Q0='')then begin
-OOOCCCO0Q0:=LowerCase(Copy(OCCC0CO0Q0,1,3));
-if(OOOCCCO0Q0='sp_')or(OOOCCCO0Q0='xp_')then
-OQO00CO0Q0(True,OQ0CCCO0Q0);
+if O0OCCQQCQ0 then begin
+O00OOQQCQ0(False,O000CQQCQ0);
+if(FParams.Count=0)and(O000CQQCQ0='')then begin
+OC00CQQCQ0:=LowerCase(Copy(OC0CCQQCQ0,1,3));
+if(OC00CQQCQ0='sp_')or(OC00CQQCQ0='xp_')then
+O00OOQQCQ0(True,O000CQQCQ0);
 end;
 end;
-OC0CCCO0Q0:=OCCC0CO0Q0;
-OQ000CO0Q0(OC0CCCO0Q0,O0OCCCO0Q0);
-OQOCCCO0Q0:=SQLInfo.NormalizeName(OC0CCCO0Q0,'[',']');
-if O0OCCCO0Q0<>''then
-OQOCCCO0Q0:=OQOCCCO0Q0+';'+O0OCCCO0Q0;
-O00CCCO0Q0:=0;
-OO0CCCO0Q0:=0;
-OCOCCCO0Q0:='';
-O0QCCCO0Q0:='';
-OOQCCCO0Q0:='';
-OQQCCCO0Q0:='';
-O0O0Q0Q0Q0.OOOQQ0COQ0:=nil;
-OCCQCCO0Q0:=1;
-for OQCQCCO0Q0:=0 to FParams.Count-1 do begin
-OCQCCCO0Q0:=FParams[OQCQCCO0Q0].GetName;
-if OCQCCCO0Q0=''then begin
-OCQCCCO0Q0:=Format('p%d',[OCCQCCO0Q0]);
-Inc(OCCQCCO0Q0);
+OO00CQQCQ0:=OC0CCQQCQ0;
+ParseProcName(OO00CQQCQ0,OQ00CQQCQ0);
+O0O0CQQCQ0:=SQLInfo.NormalizeName(OO00CQQCQ0,'[',']');
+if OQ00CQQCQ0<>'' then
+O0O0CQQCQ0:=O0O0CQQCQ0+';'+OQ00CQQCQ0;
+OQCCCQQCQ0:=0;
+OCCCCQQCQ0:=0;
+OOO0CQQCQ0:='';
+OQO0CQQCQ0:='';
+OCO0CQQCQ0:='';
+O0Q0CQQCQ0:='';
+OQCQ0O00Q0.OO00QQQOQ0:=nil;
+OOCCCQQCQ0:=1;
+for O0CCCQQCQ0:=0 to FParams.Count-1 do begin
+OOQ0CQQCQ0:=FParams[O0CCCQQCQ0].GetName;
+if OOQ0CQQCQ0='' then begin
+OOQ0CQQCQ0:=Format('p%d',[OOCCCQQCQ0]);
+Inc(OOCCCQQCQ0);
 end;
-if FParams[OQCQCCO0Q0].GetParamType=pdResult then
-O0QQCCO0Q0(OCQCCCO0Q0,O0QCCCO0Q0,OQQCCCO0Q0,OO0CCCO0Q0)
+if FParams[O0CCCQQCQ0].GetParamType=pdResult then
+OQOCCQQCQ0(OOQ0CQQCQ0,OQO0CQQCQ0,O0Q0CQQCQ0,OCCCCQQCQ0)
 else
-O0QQCCO0Q0(OCQCCCO0Q0,OCOCCCO0Q0,OOQCCCO0Q0,O00CCCO0Q0);
+OQOCCQQCQ0(OOQ0CQQCQ0,OOO0CQQCQ0,OCO0CQQCQ0,OQCCCQQCQ0);
 end;
-if O0QCCCO0Q0<>''then begin
-FSQL:=Format('EXEC %s = %s %s',[O0QCCCO0Q0,OQOCCCO0Q0,OCOCCCO0Q0]);
-Result:=Format('EXEC %s = %s %s',[OQQCCCO0Q0,OQOCCCO0Q0,OOQCCCO0Q0]);
+if OQO0CQQCQ0<>'' then begin
+FSQL:=Format('EXEC %s = %s %s',[OQO0CQQCQ0,O0O0CQQCQ0,OOO0CQQCQ0]);
+Result:=Format('EXEC %s = %s %s',[O0Q0CQQCQ0,O0O0CQQCQ0,OCO0CQQCQ0]);
 end
 else begin
-FSQL:=Format('EXEC %s %s',[OQOCCCO0Q0,OCOCCCO0Q0]);
-Result:=Format('EXEC %s %s',[OQOCCCO0Q0,OOQCCCO0Q0]);
+FSQL:=Format('EXEC %s %s',[O0O0CQQCQ0,OOO0CQQCQ0]);
+Result:=Format('EXEC %s %s',[O0O0CQQCQ0,OCO0CQQCQ0]);
 end;
 FUserSQL:=Result;
 {$IFDEF LOG_PACKETS}
@@ -1634,274 +1223,419 @@ AddToLog('CreateProcCall FSQL "'+FSQL+'"');
 AddToLog('CreateProcCall Result "'+Result+'"');
 {$ENDIF}
 end;
+procedure TTDS7Command.OQQO0O00Q0(OQOO0QQCQ0:boolean);
+var
+OCOO0QQCQ0:TTDS7RecordSet;
+procedure O0QO0QQCQ0;
+var
+OOQO0QQCQ0,OQQO0QQCQ0,OQQOOQQCQ0,OCQO0QQCQ0,O0CO0QQCQ0,O0COOQQCQ0,
+OOCO0QQCQ0,OQCO0QQCQ0:integer;
+OOCOOQQCQ0:OO0QQOQCQ0;
+OQCOOQQCQ0:TParamDirection;
+O00Q0QQCQ0:string;
+OQ0Q0QQCQ0,OCCO0QQCQ0:Word;
+O00QCQQCQ0:Byte;
+OO0QCQQCQ0:integer;
+O0OQ0QQCQ0:IntPtr;
+OQ0QCQQCQ0:integer;
+begin
+if OQOO0QQCQ0 then
+FParams.Clear;
+OOQO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('name');
+OQQO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_system_type_name');
+OQQOOQQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_tds_type_id');
+OCQO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_is_input');
+O0CO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_is_output');
+O0COOQQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_tds_length');
+OOCO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_scale');
+OQCO0QQCQ0:=OCOO0QQCQ0.GetFieldOffsetByName('suggested_tds_length');
+OQ0QCQQCQ0:=0;
+O0OQ0QQCQ0:=nil;
+OCOO0QQCQ0.AllocRecBuf(O0OQ0QQCQ0);
+try
+while True do begin
+OCOO0QQCQ0.GetNextRecord(O0OQ0QQCQ0);
+if OCOO0QQCQ0.Eof then
+Break;
+OCCO0QQCQ0:=Word(Marshal.ReadInt16(O0OQ0QQCQ0,OQQOOQQCQ0));
+OQ0Q0QQCQ0:=O0CCQOQCQ0[OCCO0QQCQ0];
+O00QCQQCQ0:=Marshal.ReadByte(O0OQ0QQCQ0,OOCO0QQCQ0);
+OO0QCQQCQ0:=Marshal.ReadInt32(O0OQ0QQCQ0,OQCO0QQCQ0);
+if Marshal.ReadInt16(O0OQ0QQCQ0,O0CO0QQCQ0)<>0 then
+OQCOOQQCQ0:=pdInputOutput
+else
+if Marshal.ReadInt16(O0OQ0QQCQ0,OCQO0QQCQ0)<>0 then
+OQCOOQQCQ0:=pdInput
+else
+OQCOOQQCQ0:=pdUnknown;
+if OQOO0QQCQ0 then begin
+OOCOOQQCQ0:=OO0QQOQCQ0.Create;
+FParams.Add(OOCOOQQCQ0);
+end
+else begin
+if OQ0QCQQCQ0>=FParams.Count then
+raise Exception.CreateFmt('Params.Count %d <> Fields.Count %d',[FParams.Count,OQ0QCQQCQ0]);
+OOCOOQQCQ0:=OO0QQOQCQ0(FParams[OQ0QCQQCQ0]);
+Inc(OQ0QCQQCQ0);
+if OOCOOQQCQ0.GetDataType<>dtUnknown then
+Continue;
+end;
+OOCOOQQCQ0.SetParamType(OQCOOQQCQ0);
+OOCOOQQCQ0.SetDataType(OQ0Q0QQCQ0);
+OOCOOQQCQ0.SetScale(O00QCQQCQ0);
+if(OCCO0QQCQ0=O0QQOQCOQ0)and(OO0QCQQCQ0=4)then
+OOCOOQQCQ0.OC0QQOQCQ0:=OC00OQCOQ0;
+if OQ0Q0QQCQ0=dtTable then
+OOCOOQQCQ0.TableTypeName:=string(Marshal.PtrToStringUni(PtrOffset(O0OQ0QQCQ0,OQQO0QQCQ0)));
+if OC0C0O00Q0(OOCOOQQCQ0)then begin
+if not TTDS7Connector(FConnection.GetConnector).OO0QOQQCQ0 then
+OOCOOQQCQ0.SetParamType(pdInput);
+end
+else
+OOCOOQQCQ0.SetSize(Marshal.ReadInt32(O0OQ0QQCQ0,O0COOQQCQ0));
+if OQOO0QQCQ0 then begin
+O00Q0QQCQ0:=GetParamNameWODog(string(Marshal.PtrToStringUni(PtrOffset(O0OQ0QQCQ0,OOQO0QQCQ0))));
+OOCOOQQCQ0.SetName(O00Q0QQCQ0);
+end;
+end;
+finally
+if O0OQ0QQCQ0<>nil then
+OCOO0QQCQ0.FreeRecBuf(O0OQ0QQCQ0);
+end;
+end;
+function OC0QCQQCQ0(const O0OQCQQCQ0:string):string;
+var
+OOOQCQQCQ0:TSQLParser;
+OQOQCQQCQ0:Integer;
+OCOQCQQCQ0:string;
+O0QQCQQCQ0,OOQQCQQCQ0:Boolean;
+begin
+Assert(O0OQCQQCQ0<>'');
+Result:='';
+OOOQCQQCQ0:=GetParserClass.Create(O0OQCQQCQ0);
+try
+O0QQCQQCQ0:=False;
+OOQQCQQCQ0:=False;
+OOOQCQQCQ0.OmitBlank:=True;
+OOOQCQQCQ0.OmitComment:=True;
+OOOQCQQCQ0.QuotedString:=True;
+OOOQCQQCQ0.DecSeparator:='.';
+OOOQCQQCQ0.ToBegin;
+repeat
+OQOQCQQCQ0:=OOOQCQQCQ0.GetNext(OCOQCQQCQ0);
+case OQOQCQQCQ0 of
+lxINSERT:
+OOQQCQQCQ0:=True;
+lxINTO:
+if OOQQCQQCQ0 then
+O0QQCQQCQ0:=True;
+lxFROM,lxUPDATE:
+O0QQCQQCQ0:=True;
+lcIdent:
+if O0QQCQQCQ0 then begin
+Result:=OCOQCQQCQ0;
+Break;
+end;
+else
+if O0QQCQQCQ0 then
+Break;
+end;
+until(OQOQCQQCQ0=lcEnd);
+finally
+OOOQCQQCQ0.Free;
+end;
+end;
+var
+OQQQCQQCQ0:integer;
+OCQQCQQCQ0:string;
+O0CQCQQCQ0:OO0QQOQCQ0;
+OOCQCQQCQ0:O0Q0QQCOQ0;
+begin
+if FParams.Count=0 then
+Exit;
+OCOO0QQCQ0:=TTDS7RecordSet.Create;
+try
+OCOO0QQCQ0.SetConnection(FConnection);
+if TMSSQLConnection(FConnection).IsSQLAzureEdition or(GetProtocol.O0QQ0QQOQ0>=OCQ0CCCOQ0)then begin
+OCOO0QQCQ0.SetProp(prFetchAll,True);
+OCOO0QQCQ0.OCO0CO00Q0.SQL:='EXEC sys.sp_describe_undeclared_parameters';
+TTDS7Command(OCOO0QQCQ0.GetCommand).FIsSProc:=True;
+OQCO0O00Q0;
+{$IFDEF LOG_PACKETS}
+{$ENDIF}
+TTDS7Command(OCOO0QQCQ0.GetCommand).OC000O00Q0(0,'tsql',pdInput,dtWideString,OQCQ0O00Q0.OQCC0OQOQ0(FSQL));
+OCOO0QQCQ0.Open;
+O0QO0QQCQ0;
+end
+else begin
+OCQQCQQCQ0:='SELECT ';
+for OQQQCQQCQ0:=0 to FParams.Count-1 do begin
+O0CQCQQCQ0:=OO0QQOQCQ0(FParams[OQQQCQQCQ0]);
+OCQQCQQCQ0:=OCQQCQQCQ0+O0CQCQQCQ0.GetName;
+if OQQQCQQCQ0<(FParams.Count-1)then
+OCQQCQQCQ0:=OCQQCQQCQ0+',';
+end;
+OCQQCQQCQ0:=OCQQCQQCQ0+' FROM '+OC0QCQQCQ0(FSQL)+' WHERE 1=2';
+OCOO0QQCQ0.OCO0CO00Q0.SQL:='SET FMTONLY ON '+OCQQCQQCQ0+' SET FMTONLY OFF';
+OCOO0QQCQ0.OCO0CO00Q0.Execute;
+if FParams.Count>Length(OCOO0QQCQ0.OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0)then
+raise Exception.CreateFmt('Params.Count %d <> Fields.Count %d',[FParams.Count,Length(OCOO0QQCQ0.OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0)]);
+for OQQQCQQCQ0:=0 to FParams.Count-1 do begin
+O0CQCQQCQ0:=OO0QQOQCQ0(FParams[OQQQCQQCQ0]);
+OOCQCQQCQ0:=OCOO0QQCQ0.OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0[OQQQCQQCQ0];
+O0CQCQQCQ0.FDataType:=O0CCQOQCQ0[OOCQCQQCQ0.OC0OQQCOQ0];
+if OOCQCQQCQ0.O0C0QQCOQ0<>0 then
+O0CQCQQCQ0.FSize:=OOCQCQQCQ0.O0C0QQCOQ0
+else
+if not(O0CQCQQCQ0.FDataType in[dtBoolean,
+dtInt8,dtInt16,dtInt32,dtInt64,dtUInt8,dtUInt16,dtUInt32,dtUInt64,
+dtMemo,dtWideMemo,dtXML,dtBlob])then
+O0CQCQQCQ0.FSize:=Word(OOCQCQQCQ0.OCQ0QQCOQ0);
+O0CQCQQCQ0.FScale:=OOCQCQQCQ0.OOC0QQCOQ0;
+if OOCQCQQCQ0.OC0OQQCOQ0 in[OO0QOQCOQ0,O0QQOQCOQ0]then
+O0CQCQQCQ0.FScale:=3;
+if O0CQCQQCQ0.FDataType in[dtWideString,dtExtWideString]then
+O0CQCQQCQ0.FSize:=O0CQCQQCQ0.FSize div 2;
+end;
+end;
+finally
+OCOO0QQCQ0.Free;
+end;
+end;
+function TTDS7Command.O0CO0O00Q0:integer;
+begin
+Result:=O0QQ0QCCQ0;
+end;
+function TTDS7Command.OOCO0O00Q0:integer;
+begin
+Result:=O0CQ0QCCQ0;
+end;
+function TTDS7Command.GetProp(OQQ0CQQCQ0:Integer;out OCQ0CQQCQ0:variant):Boolean;
+begin
+Result:=True;
+case OQQ0CQQCQ0 of
+prDelayedSubsciption:
+OCQ0CQQCQ0:=OCCQ0QQCQ0;
+else
+Result:=inherited GetProp(OQQ0CQQCQ0,OCQ0CQQCQ0);
+end;
+end;
+function TTDS7Command.SetProp(O0C0CQQCQ0:Integer;const OOC0CQQCQ0:variant):Boolean;
+begin
+Result:=True;
+case O0C0CQQCQ0 of
+prNotification:
+O00C0QQCQ0:=OOC0CQQCQ0;
+prNotificationMessage:
+OO0C0QQCQ0:=OOC0CQQCQ0;
+prNotificationService:
+OQ0C0QQCQ0:=OOC0CQQCQ0;
+prNotificationTimeout:
+OC0C0QQCQ0:=OOC0CQQCQ0;
+prOutputStream:
+raise Exception.CreateFmt(SPropertyNotImplemented,['OutputStream']);
+else
+Result:=inherited SetProp(O0C0CQQCQ0,OOC0CQQCQ0);
+end;
+end;
 constructor TTDS7RecordSet.Create;
 begin
 inherited;
-O000QCO0Q0:=True;
+OQC0CQQCQ0:=True;
+OCC0CQQCQ0:=True;
+O00OCQQCQ0:=ctDefaultResultSet;
 end;
-destructor TTDS7RecordSet.Destroy;
+function TTDS7RecordSet.GetFieldDescType:TFieldDescClass;
 begin
-if OO00QCO0Q0.FNonBlocking and not OO00QCO0Q0.O0COOCO0Q0 then
-BreakFetch;
-inherited;
+Result:=TMSFieldDesc;
 end;
-function TTDS7RecordSet.CanDisconnect:Boolean;
+function TTDS7RecordSet.IsWideField(OQCOCQQCQ0:TFieldDesc):boolean;
 begin
-Result:=inherited CanDisconnect
-and not OO00QCO0Q0.CmdContext.OCQCQ0COQ0
-and not OO00QCO0Q0.IsQuery;
+Result:=(OQCOCQQCQ0.SubDataType and sdtWide)<>0;
 end;
-function TTDS7RecordSet.RowsReturn:Boolean;
+function TTDS7RecordSet.OQ0OCQQCQ0:boolean;
 begin
-if OO00QCO0Q0.CommandType<>ctUnknown then
-Result:=inherited RowsReturn
+if(OCO0CO00Q0<>nil)and(OCO0CO00Q0.GetConnection<>nil)then
+Result:=TMSSQLConnection(OCO0CO00Q0.GetConnection).Options.WideMemos
 else
-Result:=OO00QCO0Q0.IsQuery;
+Result:=OCC0CQQCQ0;
 end;
-procedure TTDS7RecordSet.CreateCommand;
-var
-O0O0QCO0Q0:TTDS7Command;
+function TTDS7RecordSet.OOQOCQQCQ0:TMSCursorType;
 begin
-O0O0QCO0Q0:=TTDS7Command.Create;
-O0O0QCO0Q0.O0COOCO0Q0:=True;
-SetCommand(O0O0QCO0Q0);
+if(O00OCQQCQ0=ctBaseTable)and not FReadOnly and FCursorUpdate then
+Result:=ctDynamic
+else
+Result:=OCO0CO00Q0.O0OC0QQCQ0;
 end;
-procedure TTDS7RecordSet.SetCommand(OQO0QCO0Q0:TCRCommand);
+function TTDS7RecordSet.NeedGetRecordAfterGotoBookmark:boolean;
+begin
+Result:=IsServerCursor;
+end;
+function TTDS7RecordSet.IsServerCursor:boolean;
+begin
+Result:=OOQOCQQCQ0 in ServerCursorTypes;
+end;
+function TTDS7RecordSet.IsStaticCursor:boolean;
+begin
+Result:=OOQOCQQCQ0 in[ctStatic,ctKeyset];
+end;
+function TTDS7RecordSet.IsDynamicCursor:boolean;
+begin
+Result:=OOQOCQQCQ0=ctDynamic;
+end;
+function TTDS7RecordSet.GetCommandClass:TSqlCommandClass;
+begin
+Result:=TTDS7Command;
+end;
+procedure TTDS7RecordSet.SetCommand(O00QQQQCQ0:TCRCommand);
 begin
 inherited;
-OO00QCO0Q0:=TTDS7Command(OQO0QCO0Q0);
+OCO0CO00Q0:=TTDS7Command(O00QQQQCQ0);
 end;
-function TTDS7RecordSet.OO0COQO0Q0(OQ0COQO0Q0:TFieldDesc;OC0COQO0Q0,O0OCOQO0Q0:IntPtr):boolean;
-begin
-if OQ0COQO0Q0.IsBlob then
-Result:=TBlob(GetObject(OQ0COQO0Q0,O0OCOQO0Q0)).CanRollback
-else
-Result:=CompareFields(OC0COQO0Q0,O0OCOQO0Q0,OQ0COQO0Q0,[coOrdinalCompare],False)<>0;
-end;
-procedure TTDS7RecordSet.OOOCOQO0Q0;
+procedure TTDS7RecordSet.OC0OCO00Q0;
 begin
 {$IFDEF AUTOTEST}
-if not OO00QCO0Q0.OC0OOCO0Q0 then
+if not OCO0CO00Q0.OQ0C0O00Q0 then
 Inc(__SetRecordSetCommandPropCount);
 {$ENDIF}
-OO00QCO0Q0.OOCOOCO0Q0:=FCursorType;
-if FCursorType in ServerCursorTypes then begin
+OCO0CO00Q0.O0OC0QQCQ0:=O00OCQQCQ0;
+OCO0CO00Q0.OCCQ0QQCQ0:=not(O00OCQQCQ0 in ServerCursorTypes);
+if O00OCQQCQ0 in ServerCursorTypes then begin
 if DisconnectedMode then
 DatabaseError(SDMandServerCursors);
 FFetchRows:=1;
 FFetchAll:=False;
-OO00QCO0Q0.O00Q0CO0Q0:=False;
-end
-else
-OO00QCO0Q0.O00Q0CO0Q0:=not FDisableMultipleResults;
 end;
-procedure TTDS7RecordSet.AssignToNextResult(O0QCOQO0Q0:TMSSQLRecordSet);
-begin
-raise Exception.Create('Not implemented yet');
 end;
-procedure TTDS7RecordSet.Disconnect;
+procedure TTDS7RecordSet.InitFetchedBlock(OCQQQQQCQ0:PBlockHeader;O0CQQQQCQ0:Integer;OOCQQQQCQ0:boolean);
 begin
-Assert(OO00QCO0Q0<>nil);
-OO00QCO0Q0.CmdContext.OCQQQ0COQ0;
-OO00QCO0Q0.CmdContext.OCQCQ0COQ0:=False;
-OO00QCO0Q0.CmdContext.O0QCQ0COQ0:=False;
-inherited;
-if((OO00QCO0Q0.GetCursorState=csFetching)or(OO00QCO0Q0.GetCursorState=csFetchingAll))then
-OO00QCO0Q0.SetCursorState(csFetched);
-end;
-procedure TTDS7RecordSet.Reopen;
-begin
-O000CCO0Q0:=False;
-inherited;
-end;
-procedure TTDS7RecordSet.ExecCommand(OQOCOQO0Q0:Integer=1;OCOCOQO0Q0:Integer=0);
-begin
-if not O000QCO0Q0 then
-Exit;
-if not Prepared and not OO00QCO0Q0.IsQuery then
-OOOCOQO0Q0;
-inherited;
-if OO00QCO0Q0.IsQuery then
-OO00QCO0Q0.CommandType:=ctCursor
-else
-OO00QCO0Q0.CommandType:=ctStatement;
-if OO00QCO0Q0.CommandType<>ctCursor then
-OO00QCO0Q0.SetCursorState(csInactive);
-end;
-procedure TTDS7RecordSet.InitFetchedBlock(OQ0OQCO0Q0:PBlockHeader;OC0OQCO0Q0:Integer;O0OOQCO0Q0:boolean);
-begin
-case OO00QCO0Q0.OOCOOCO0Q0 of
+case OCO0CO00Q0.O0OC0QQCQ0 of
 ctDefaultResultSet:
 inherited;
 ctStatic,ctKeySet:begin
 FBookmarkSize:=SizeOf(Integer);
-FBookmarkValue:=OQ00CCO0Q0;
+FBookmarkValue:=OO0OCQQCQ0;
 LastItem.Order:=FBookmarkValue;
 end;
 ctDynamic:
-if FCursorType=ctBaseTable then
+if O00OCQQCQ0=ctBaseTable then
 inherited
 else
 LastItem.Order:=0;
 end;
 end;
-procedure TTDS7RecordSet.ProcessNoResult(OO0QOQO0Q0:Boolean);
+procedure TTDS7RecordSet.ProcessNoResult(OQCQQQQCQ0:Boolean);
 begin
-case OO00QCO0Q0.OOCOOCO0Q0 of
-ctDefaultResultSet:begin
-if not OO00QCO0Q0.CmdContext.OOQCQ0COQ0 or OO00QCO0Q0.CmdContext.OCQCQ0COQ0 then begin
-OO00QCO0Q0.CanReadParams:=True;
-if Assigned(OO00QCO0Q0.ReadParams)then
-OO00QCO0Q0.ReadParams;
-OO00QCO0Q0.CmdContext.OCQQQ0COQ0;
-OO00QCO0Q0.SetCursorState(csFetched);
+case OCO0CO00Q0.O0OC0QQCQ0 of
+ctDefaultResultSet:
+inherited;
 end;
 end;
+function TTDS7RecordSet.OQQQO000Q0:boolean;
+begin
+Result:=((OOQOCQQCQ0 in ServerCursorTypes)and not OCO0CO00Q0.OQOC0QQCQ0)or
+((O00OCQQCQ0=ctKeySet)and not FCursorUpdate and(FBookmarkValue=-1));
 end;
-end;
-function TTDS7RecordSet.FetchingAccessible(OQOOQCO0Q0:Boolean):Boolean;
+function TTDS7RecordSet.OCCQO000Q0(OQ0QQQQCQ0:integer;OC0QQQQCQ0:boolean):NativeUInt;
 var
-OCOOQCO0Q0:TMSFieldDesc;
-O0QOQCO0Q0:integer;
+O0OQQQQCQ0,OOOQQQQCQ0,OQOQQQQCQ0:integer;
+OCOQQQQCQ0:boolean;
+O0QQQQQCQ0:TMSFieldDesc;
+OOQQQQQCQ0:integer;
 begin
-if not O000CCO0Q0 then begin
-O000CCO0Q0:=True;
-OC00CCO0Q0:=False;
-AllocFetchBuffer;
-BlockMan.DefaultItemCount:=FFetchRows;
-FLastFetchBack:=False;
-if OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes then
-FNoCountData:=True;
-if OO00QCO0Q0.OOCOOCO0Q0=ctDynamic then begin
-FRecordCount:=-1;
-FRowsFetched:=-1;
-end
-else
-if OO00QCO0Q0.OOCOOCO0Q0 in[ctStatic,ctKeySet]then begin
-FRecordCount:=OO00QCO0Q0.CmdContext.OQOCQ0COQ0;
-FFetchFromBookmark:=True;
+if not(OOQOCQQCQ0 in ServerCursorTypes)then begin
+Result:=inherited OCCQO000Q0(OQ0QQQQCQ0,OC0QQQQCQ0);
+Exit;
 end;
-FBookmarkValue:=Integer(DBBMK_FIRST);
-FBookmarkSize:=sizeof(FBookmarkValue);
-for O0QOQCO0Q0:=0 to FFields.Count-1 do begin
-OCOOQCO0Q0:=TMSFieldDesc(FFields[O0QOQCO0Q0]);
-if OCOOQCO0Q0.IsTimestamp and(OCOOQCO0Q0.TableInfo<>nil)then
-TMSTableInfo(OCOOQCO0Q0.TableInfo).MaxTimestamp:=0;
-end;
-end;
-begin
-SetLength(OO00CCO0Q0,1);
-SetLength(OO00CCO0Q0[0],Length(OO00QCO0Q0.CmdContext.OOOQQ0COQ0));
-end;
-if((OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes)and not OO00QCO0Q0.CursorIsOpen)or
-((FCursorType=ctKeySet)and not FCursorUpdate and(FBookmarkValue=-1))then
-Result:=False
-else
-Result:=OO0OCCO0Q0(FFetchRows,OQOOQCO0Q0)>0;
-end;
-function TTDS7RecordSet.OO0OCCO0Q0(OQ0OCCO0Q0:Integer;OC0OCCO0Q0:Boolean):NativeUInt;
-var
-O0OOCCO0Q0,OOOOCCO0Q0,OQOOCCO0Q0:Integer;
-OCOOCCO0Q0:Boolean;
-O0QOCCO0Q0:TMSFieldDesc;
-OOQOCCO0Q0:integer;
-begin
 try
-if OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes then begin
-case OO00QCO0Q0.OOCOOCO0Q0 of
+case OOQOCQQCQ0 of
 ctKeyset,ctStatic:begin
-OOOOCCO0Q0:=OCC0QCQ0Q0;
+OOOQQQQCQ0:=O00O0QCCQ0;
 if not FFetchFromBookmark then begin
-if OC0OCCO0Q0 then
-Dec(OQ00CCO0Q0)
+if OC0QQQQCQ0 then
+Dec(OO0OCQQCQ0)
 else
-Inc(OQ00CCO0Q0);
+Inc(OO0OCQQCQ0);
 end
 else begin
 if FBookmarkSize=SizeOf(Byte)then begin
 case FBookmarkValue of
 DBBMK_FIRST:
-OQ00CCO0Q0:=1;
+OO0OCQQCQ0:=1;
 DBBMK_LAST:
-OO00QCO0Q0.FetchCursor(OQ0OQCQ0Q0,O0OOCCO0Q0,OQ00CCO0Q0);
+OCO0CO00Q0.OCCC0QQCQ0(OC0O0QCCQ0,O0OQQQQCQ0,OO0OCQQCQ0);
 end;
 end
 else
-OQ00CCO0Q0:=FBookmarkValue;
+OO0OCQQCQ0:=FBookmarkValue;
 end;
-OCOOCCO0Q0:=(OQ00CCO0Q0<1);
-if not OCOOCCO0Q0 then begin
-OQOOCCO0Q0:=OO00QCO0Q0.FetchCursor(OOOOCCO0Q0,OQ00CCO0Q0,OQ0OCCO0Q0);
-OCOOCCO0Q0:=not OO00QCO0Q0.CmdContext.O0QCQ0COQ0;
+OCOQQQQCQ0:=(OO0OCQQCQ0<1);
+if not OCOQQQQCQ0 then begin
+OQOQQQQCQ0:=OCO0CO00Q0.OCCC0QQCQ0(OOOQQQQCQ0,OO0OCQQCQ0,OQ0QQQQCQ0);
+OCOQQQQCQ0:=not OCO0CO00Q0.OQCQ0O00Q0.OC0O0OQOQ0;
 end
 else
-OQOOCCO0Q0:=OOQOCCQ0Q0;
+OQOQQQQCQ0:=OQQOOQCCQ0;
 end;
 ctDynamic:begin
-if not OC00CCO0Q0 then begin
-OC00CCO0Q0:=True;
-OOOOCCO0Q0:=O00OQCQ0Q0;
-O0OOCCO0Q0:=1;
+if not OO0OCO00Q0 then begin
+OO0OCO00Q0:=True;
+OOOQQQQCQ0:=OO0O0QCCQ0;
+O0OQQQQCQ0:=1;
 end
 else
 if FFetchFromBookmark then begin
-OOOOCCO0Q0:=OO0OQCQ0Q0;
-O0OOCCO0Q0:=0;
+OOOQQQQCQ0:=OQ0O0QCCQ0;
+O0OQQQQCQ0:=0;
 end
 else begin
-if OC0OCCO0Q0 then
-OOOOCCO0Q0:=OC0OQCQ0Q0
+if OC0QQQQCQ0 then
+OOOQQQQCQ0:=O0OO0QCCQ0
 else
-OOOOCCO0Q0:=O0C0QCQ0Q0 or O0OOQCQ0Q0;
-O0OOCCO0Q0:=0;
+OOOQQQQCQ0:=OOC00QCCQ0 or OOOO0QCCQ0;
+O0OQQQQCQ0:=0;
 end;
-OQOOCCO0Q0:=OO00QCO0Q0.FetchCursor(OOOOCCO0Q0,O0OOCCO0Q0,OQ0OCCO0Q0);
-OCOOCCO0Q0:=not OO00QCO0Q0.CmdContext.O0QCQ0COQ0;
+OQOQQQQCQ0:=OCO0CO00Q0.OCCC0QQCQ0(OOOQQQQCQ0,O0OQQQQCQ0,OQ0QQQQCQ0);
+OCOQQQQCQ0:=not OCO0CO00Q0.OQCQ0O00Q0.OC0O0OQOQ0;
 end;
 else
-raise Exception.Create(Format('Not allowed cursor type %d',[Integer(OO00QCO0Q0.OOCOOCO0Q0)]));
+raise Exception.CreateFmt('Not allowed cursor type %d',[Integer(OCO0CO00Q0.O0OC0QQCQ0)]);
 end;
 FFetchFromBookmark:=False;
-FLastFetchBack:=OC0OCCO0Q0;
-if(OQOOCCO0Q0<>O0QOCCQ0Q0)or OCOOCCO0Q0 then
+FLastFetchBack:=OC0QQQQCQ0;
+if(OQOQQQQCQ0<>OOQOOQCCQ0)or OCOQQQQCQ0 then
 Result:=0
 else
-if OO00QCO0Q0.OQ0Q0CO0Q0.OQCC00Q0Q0(OO00QCO0Q0.CmdContext,OO00CCO0Q0[0])then begin
-Result:=OQ0OCCO0Q0;
-O0QOCCO0Q0:=TMSFieldDesc(FFields[FFields.Count-1]);
-if UpperCase(O0QOCCO0Q0.Name)='ROWSTAT'then begin
-if not OO00CCO0Q0[0][O0QOCCO0Q0.ActualFieldNo].OOQCQQCOQ0 then begin
-Assert(OO00CCO0Q0[0][O0QOCCO0Q0.ActualFieldNo].OCQCQQCOQ0>=SizeOf(Integer));
-OOQOCCO0Q0:=PInteger(OO00CCO0Q0[0][O0QOCCO0Q0.ActualFieldNo].OQQCQQCOQ0)^;
-if OOQOCCO0Q0=OQOOQCQ0Q0 then
-Result:=OO0OCCO0Q0(1,OC0OCCO0Q0);
+if(OCO0CO00Q0.GetProtocol<>nil)and OCO0CO00Q0.OQCQ0O00Q0.O0OC0OQOQ0(OQ0OCO00Q0[0])then begin
+Result:=OQ0QQQQCQ0;
+O0QQQQQCQ0:=TMSFieldDesc(FFields[FFields.Count-1]);
+if UpperCase(O0QQQQQCQ0.Name)='ROWSTAT' then begin
+if not OQ0OCO00Q0[0][O0QQQQQCQ0.ActualFieldNo].OC00QQCOQ0 then begin
+Assert(Length(OQ0OCO00Q0[0][O0QQQQQCQ0.ActualFieldNo].OOO0QQCOQ0)>=SizeOf(Integer));
+OOQQQQQCQ0:=PInteger(@OQ0OCO00Q0[0][O0QQQQQCQ0.ActualFieldNo].OOO0QQCOQ0[0])^;
+if OOQQQQQCQ0=OCOO0QCCQ0 then
+Result:=OCCQO000Q0(1,OC0QQQQCQ0);
 end;
 end;
 end
-else
-Result:=0;
-end
-else
-if OO00QCO0Q0.OQ0Q0CO0Q0.OQCC00Q0Q0(OO00QCO0Q0.CmdContext,OO00CCO0Q0[0])then
-Result:=OQ0OCCO0Q0
 else
 Result:=0;
 if Result=0 then
-case CursorTypeForFetching of
+case OOQOCQQCQ0 of
 ctDynamic:begin
-if OC0OCCO0Q0 then begin
+if OC0QQQQCQ0 then begin
 FBof:=True;
-OOOOCCO0Q0:=O0C0QCQ0Q0 or O0OOQCQ0Q0;
+OOOQQQQCQ0:=OOC00QCCQ0 or OOOO0QCCQ0;
 end
 else begin
 FEof:=True;
-OOOOCCO0Q0:=OC0OQCQ0Q0;
+OOOQQQQCQ0:=O0OO0QCCQ0;
 end;
-O0OOCCO0Q0:=0;
-OO00QCO0Q0.FetchCursor(OOOOCCO0Q0,O0OOCCO0Q0,OQ0OCCO0Q0);
-if O0OOCCO0Q0>0 then begin
+O0OQQQQCQ0:=0;
+OCO0CO00Q0.OCCC0QQCQ0(OOOQQQQCQ0,O0OQQQQCQ0,OQ0QQQQCQ0);
+if O0OQQQQCQ0>0 then begin
 if FirstItem=nil then
-Result:=O0OOCCO0Q0;
+Result:=O0OQQQQCQ0;
 end
 else begin
 CurrentItem:=nil;
@@ -1911,7 +1645,7 @@ FLastFetchBack:=False;
 end;
 end;
 else
-ProcessNoResult(OC0OCCO0Q0);
+ProcessNoResult(OC0QQQQCQ0);
 end;
 except
 on E:Exception do begin
@@ -1920,270 +1654,11 @@ raise;
 end;
 end;
 end;
-procedure TTDS7RecordSet.OQQOCCO0Q0(OCQOCCO0Q0:TMSFieldDesc;O0COCCO0Q0:IntPtr;OOCOCCO0Q0:integer);
-var
-OQCOCCO0Q0:OQCCQQCOQ0;
-OCCOCCO0Q0:Integer;
-O00QQCO0Q0,OO0QQCO0Q0:Pointer;
-OQ0QQCO0Q0:Integer;
-procedure OC0QQCO0Q0;
-var
-O0OQQCO0Q0:AnsiString;
-OOOQQCO0Q0:WideString;
-begin
-if(OCQOCCO0Q0.SubDataType and sdtWide)=0 then begin
-OO00QCO0Q0.OQ0Q0CO0Q0.O0QQ00Q0Q0(OQCOCCO0Q0^,O00QQCO0Q0,OO0QQCO0Q0,OQ0QQCO0Q0,OCQOCCO0Q0.Length,OO00QCO0Q0.CmdContext.OC0CQ0COQ0);
-end
-else begin
-OQ0QQCO0Q0:=OQ0QQCO0Q0 div 2;
-if OQ0QQCO0Q0>0 then begin
-SetLength(OOOQQCO0Q0,OQ0QQCO0Q0);
-Move(O00QQCO0Q0^,PWideChar(OOOQQCO0Q0)^,OQ0QQCO0Q0*2);
-O0OQQCO0Q0:=AnsiString(OOOQQCO0Q0);
-Move(PAnsiChar(O0OQQCO0Q0)^,OO0QQCO0Q0^,OQ0QQCO0Q0);
-end;
-Marshal.WriteByte(OO0QQCO0Q0,OQ0QQCO0Q0,0);
-end;
-end;
-procedure OQOQQCO0Q0;
-var
-OCOQQCO0Q0:AnsiString;
-O0QQQCO0Q0:WideString;
-begin
-if(OCQOCCO0Q0.SubDataType and sdtWide)<>0 then begin
-if OQ0QQCO0Q0>0 then
-Move(O00QQCO0Q0^,OO0QQCO0Q0^,OQ0QQCO0Q0);
-Marshal.WriteInt16(OO0QQCO0Q0,OQ0QQCO0Q0,0);
-end
-else begin
-if OQ0QQCO0Q0>0 then begin
-SetLengthA(OCOQQCO0Q0,OQ0QQCO0Q0);
-Move(O00QQCO0Q0^,PAnsiChar(OCOQQCO0Q0)^,OQ0QQCO0Q0);
-O0QQQCO0Q0:=WideString(OCOQQCO0Q0);
-OQ0QQCO0Q0:=OQ0QQCO0Q0*2;
-Move(PWideChar(O0QQQCO0Q0)^,OO0QQCO0Q0^,OQ0QQCO0Q0);
-end;
-Marshal.WriteInt16(OO0QQCO0Q0,OQ0QQCO0Q0,0);
-end;
-end;
-procedure OOQQQCO0Q0;
-var
-OQQQQCO0Q0:AnsiString;
-OCQQQCO0Q0:WideString;
-O0CQQCO0Q0:IntPtr;
-begin
-if(OCQOCCO0Q0.SubDataType and sdtWide)=0 then begin
-O0CQQCO0Q0:=FStringHeap.NewBuf(OQ0QQCO0Q0+1);
-Marshal.WriteIntPtr(OO0QQCO0Q0,O0CQQCO0Q0);
-OO00QCO0Q0.OQ0Q0CO0Q0.O0QQ00Q0Q0(OQCOCCO0Q0^,O00QQCO0Q0,O0CQQCO0Q0,OQ0QQCO0Q0,OQ0QQCO0Q0,OO00QCO0Q0.CmdContext.OC0CQ0COQ0);
-end
-else begin
-OQ0QQCO0Q0:=OQ0QQCO0Q0 div 2;
-O0CQQCO0Q0:=FStringHeap.NewBuf(OQ0QQCO0Q0+1);
-if OQ0QQCO0Q0>0 then begin
-SetLength(OCQQQCO0Q0,OQ0QQCO0Q0);
-Move(O00QQCO0Q0^,PWideChar(OCQQQCO0Q0)^,OQ0QQCO0Q0*2);
-OQQQQCO0Q0:=AnsiString(OCQQQCO0Q0);
-Move(PAnsiChar(OQQQQCO0Q0)^,O0CQQCO0Q0^,OQ0QQCO0Q0);
-end;
-Marshal.WriteByte(O0CQQCO0Q0,OQ0QQCO0Q0,0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,O0CQQCO0Q0);
-end;
-end;
-procedure OOCQQCO0Q0;
-var
-OQCQQCO0Q0:AnsiString;
-OCCQQCO0Q0:WideString;
-O00CQCO0Q0:IntPtr;
-begin
-if(OCQOCCO0Q0.SubDataType and sdtWide)<>0 then begin
-O00CQCO0Q0:=FStringHeap.NewBuf(OQ0QQCO0Q0+SizeOf(WideChar));
-if OQ0QQCO0Q0>0 then
-Move(O00QQCO0Q0^,O00CQCO0Q0^,OQ0QQCO0Q0);
-Marshal.WriteInt16(O00CQCO0Q0,OQ0QQCO0Q0,0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,O00CQCO0Q0);
-end
-else begin
-O00CQCO0Q0:=FStringHeap.NewBuf((OQ0QQCO0Q0*2)+SizeOf(WideChar));
-if OQ0QQCO0Q0>0 then begin
-SetLengthA(OQCQQCO0Q0,OQ0QQCO0Q0);
-Move(O00QQCO0Q0^,PAnsiChar(OQCQQCO0Q0)^,OQ0QQCO0Q0);
-OCCQQCO0Q0:=WideString(OQCQQCO0Q0);
-OQ0QQCO0Q0:=OQ0QQCO0Q0*2;
-Move(PWideChar(OCCQQCO0Q0)^,O00CQCO0Q0^,OQ0QQCO0Q0);
-end;
-Marshal.WriteInt16(O00CQCO0Q0,OQ0QQCO0Q0,0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,O00CQCO0Q0);
-end;
-end;
-procedure OO0CQCO0Q0;
-begin
-CopyBuffer(O00QQCO0Q0,OO0QQCO0Q0,OQ0QQCO0Q0);
-end;
-procedure OQ0CQCO0Q0;
-begin
-CopyBuffer(O00QQCO0Q0,PtrOffset(OO0QQCO0Q0,SizeOf(Word)),OQ0QQCO0Q0);
-Marshal.WriteInt16(OO0QQCO0Q0,OQ0QQCO0Q0);
-end;
-procedure OC0CQCO0Q0;
-var
-O0OCQCO0Q0:IntPtr;
-begin
-O0OCQCO0Q0:=FStringHeap.NewBuf(OQ0QQCO0Q0+SizeOf(Word));
-CopyBuffer(O00QQCO0Q0,PtrOffset(O0OCQCO0Q0,SizeOf(Word)),OQ0QQCO0Q0);
-Marshal.WriteInt16(O0OCQCO0Q0,OQ0QQCO0Q0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,O0OCQCO0Q0);
-end;
-var
-OOOCQCO0Q0:TBlob;
-OQOCQCO0Q0:TVariantObject;
-OCOCQCO0Q0:Int64;
-O0QCQCO0Q0:double;
-OOQCQCO0Q0:variant;
-begin
-OCCOCCO0Q0:=OCQOCCO0Q0.ActualFieldNo;
-Assert(OCCOCCO0Q0<Length(OO00QCO0Q0.CmdContext.OOOQQ0COQ0));
-O00QQCO0Q0:=OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0].OQQCQQCOQ0;
-OQ0QQCO0Q0:=OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0].OCQCQQCOQ0;
-SetNull(OCQOCCO0Q0,O0COCCO0Q0,OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0].OOQCQQCOQ0);
-OQCOCCO0Q0:=@OO00QCO0Q0.CmdContext.OOOQQ0COQ0[OCCOCCO0Q0];
-OO0QQCO0Q0:=PtrOffset(O0COCCO0Q0,OCQOCCO0Q0.Offset);
-if not OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0].OOQCQQCOQ0 then begin
-if OCQOCCO0Q0.IsTimestamp and(OCQOCCO0Q0.TableInfo<>nil)then begin
-Assert((O00QQCO0Q0<>nil)and(OQ0QQCO0Q0=8));
-OCOCQCO0Q0:=Int64(O00QQCO0Q0^);
-Reverse8(@OCOCQCO0Q0);
-if {$IFDEF VER7P}UInt64{$ENDIF}(TMSTableInfo(OCQOCCO0Q0.TableInfo).MaxTimestamp)<{$IFDEF VER7P}UInt64{$ENDIF}(OCOCQCO0Q0)then
-TMSTableInfo(OCQOCCO0Q0.TableInfo).MaxTimestamp:=OCOCQCO0Q0;
-end;
-case OCQOCCO0Q0.DataType of
-dtInt8,dtUInt8:
-Marshal.WriteByte(OO0QQCO0Q0,PByte(O00QQCO0Q0)^);
-dtInt16:
-Marshal.WriteInt16(OO0QQCO0Q0,PSmallInt(O00QQCO0Q0)^);
-dtInt32:
-Marshal.WriteInt32(OO0QQCO0Q0,PInteger(O00QQCO0Q0)^);
-dtInt64:
-Marshal.WriteInt64(OO0QQCO0Q0,Int64(O00QQCO0Q0^));
-dtSingle:
-Marshal.WriteInt32(OO0QQCO0Q0,PInteger(O00QQCO0Q0)^);
-dtFloat:begin
-if(OCQOCCO0Q0.SubDataType and sdtNumeric)<>0 then begin
-O0QCQCO0Q0:=OOOCOOQ0Q0.OOQ0CCQOQ0(OQCOCCO0Q0.OC00QQCOQ0,OQCOCCO0Q0.O0O0QQCOQ0,O00QQCO0Q0,OQ0QQCO0Q0);
-Marshal.WriteInt64(OO0QQCO0Q0,PInt64(@O0QCQCO0Q0)^);
-end
-else begin
-if OQ0QQCO0Q0>=SizeOf(Double)then
-Marshal.WriteInt64(OO0QQCO0Q0,Int64(O00QQCO0Q0^))
-else
-Marshal.WriteInt64(OO0QQCO0Q0,Int64(PInteger(O00QQCO0Q0)^));
-end;
-end;
-dtCurrency:
-Marshal.WriteInt64(OO0QQCO0Q0,OOOCOOQ0Q0.OCQQCCQOQ0(O00QQCO0Q0,OQ0QQCO0Q0));
-dtDate,dtTime,dtDateTime:
-Marshal.WriteInt64(OO0QQCO0Q0,BitConverter.DoubleToInt64Bits(Double(OOOCOOQ0Q0.OOOCCCQOQ0(OQCOCCO0Q0.OQQ0QQCOQ0,OQCOCCO0Q0.O0O0QQCOQ0,O00QQCO0Q0,OQ0QQCO0Q0))));
-dtSQLTimeStamp:
-OOOCOOQ0Q0.OCQOCCQOQ0(OQCOCCO0Q0.OQQ0QQCOQ0,OQCOCCO0Q0.O0O0QQCOQ0,OQ0QQCO0Q0,O00QQCO0Q0,OO0QQCO0Q0);
-dtSQLTimeStampOffset:
-OOOCOOQ0Q0.O0CQQCQOQ0(OQCOCCO0Q0.O0O0QQCOQ0,OQ0QQCO0Q0,O00QQCO0Q0,OO0QQCO0Q0);
-dtBoolean:
-Marshal.WriteInt16(OO0QQCO0Q0,smallint(WordBool(Boolean(PByte(O00QQCO0Q0)^))));
-dtGuid:
-StrCopy(PAChar(OO0QQCO0Q0),PAChar(AnsiString(GUIDToString(PGUID(O00QQCO0Q0)^))));
-dtString:
-OC0QQCO0Q0;
-dtExtString:begin
-OOQQQCO0Q0;
-end;
-dtWideString:
-OQOQQCO0Q0;
-dtExtWideString:begin
-OOCQQCO0Q0;
-end;
-dtBytes:
-OO0CQCO0Q0;
-dtVarBytes:begin
-OQ0CQCO0Q0;
-end;
-dtExtVarBytes:begin
-OC0CQCO0Q0;
-end;
-dtMemo,dtWideMemo,dtBlob,dtXML:begin
-OOOCQCO0Q0:=CreateBlob(OCQOCCO0Q0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,OOOCQCO0Q0.GCHandle);
-OOOCQCO0Q0.RollbackEnabled:=False;
-OO00QCO0Q0.OQ0Q0CO0Q0.O0O00CQOQ0(OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0],OOOCQCO0Q0,OO00QCO0Q0.CmdContext.OC0CQ0COQ0,OQCOCCO0Q0.OOOOQQCOQ0.OCOQQQCOQ0,OCQOCCO0Q0.DataType=dtMemo);
-OOOCQCO0Q0.RollbackEnabled:=True;
-end;
-dtVariant:begin
-OQOCQCO0Q0:=TVariantObject.Create;
-Marshal.WriteIntPtr(OO0QQCO0Q0,OQOCQCO0Q0.GCHandle);
-OOQCQCO0Q0:=OO00QCO0Q0.OQ0Q0CO0Q0.OCQCQCQOQ0(OO00CCO0Q0[OOCOCCO0Q0][OCCOCCO0Q0],OO00QCO0Q0.CmdContext.OC0CQ0COQ0);
-if VarIsEmpty(OOQCQCO0Q0)or VarIsNull(OOQCQCO0Q0)then
-SetNull(OCQOCCO0Q0,O0COCCO0Q0,True)
-else
-OQOCQCO0Q0.Value:=OOQCQCO0Q0;
-end;
-dtBCD:
-Marshal.WriteInt64(OO0QQCO0Q0,OOOCOOQ0Q0.OQ00CCQOQ0(OQCOCCO0Q0.OC00QQCOQ0,OQCOCCO0Q0.O0O0QQCOQ0,O00QQCO0Q0,OQ0QQCO0Q0));
-dtFMTBCD:
-PBcd(OO0QQCO0Q0)^:=OOOCOOQ0Q0.OCC0CCQOQ0(OQCOCCO0Q0.OC00QQCOQ0,OQCOCCO0Q0.O0O0QQCOQ0,O00QQCO0Q0,OQ0QQCO0Q0);
-else
-Assert(False);
-end;
-end
-else begin
-case OCQOCCO0Q0.DataType of
-dtExtString,dtExtWideString,dtExtVarBytes:
-Marshal.WriteIntPtr(OO0QQCO0Q0,nil);
-dtMemo,dtWideMemo,dtBlob:begin
-OOOCQCO0Q0:=CreateBlob(OCQOCCO0Q0);
-Marshal.WriteIntPtr(OO0QQCO0Q0,OOOCQCO0Q0.GCHandle);
-end;
-dtVariant:begin
-OQOCQCO0Q0:=TVariantObject.Create;
-Marshal.WriteIntPtr(OO0QQCO0Q0,OQOCQCO0Q0.GCHandle);
-end;
-end;
-end;
-end;
-procedure TTDS7RecordSet.OQQCQCO0Q0(OCQCQCO0Q0:IntPtr;O0CCQCO0Q0:integer);
-var
-OOCCQCO0Q0:TMSFieldDesc;
-OQCCQCO0Q0:Integer;
-begin
-for OQCCQCO0Q0:=0 to FFields.Count-1 do begin
-OOCCQCO0Q0:=TMSFieldDesc(FFields[OQCCQCO0Q0]);
-if(OOCCQCO0Q0.FieldDescKind<>fdkData)or(OOCCQCO0Q0.ActualFieldNo=-1)then
-Continue;
-OQQOCCO0Q0(OOCCQCO0Q0,OCQCQCO0Q0,O0CCQCO0Q0);
-end;
-end;
-procedure TTDS7RecordSet.FetchBlock(OQQOQCO0Q0:PBlockHeader;OCQOQCO0Q0:Boolean;out O0COQCO0Q0:Integer);
-var
-OOCOQCO0Q0:IntPtr;
-OQCOQCO0Q0:integer;
-OCCOQCO0Q0:integer;
-begin
-O0COQCO0Q0:=0;
-OOCOQCO0Q0:=PtrOffset(OQQOQCO0Q0,SizeOf(TBlockHeader)+SizeOf(TItemHeader));
-for OCCOQCO0Q0:=0 to FFetchRows-1 do begin
-OQCOQCO0Q0:=0;
-if OCCOQCO0Q0>0 then
-OO00QCO0Q0.OQ0Q0CO0Q0.OQCC00Q0Q0(OO00QCO0Q0.CmdContext,OO00CCO0Q0[OQCOQCO0Q0]);
-OQQCQCO0Q0(OOCOQCO0Q0,OQCOQCO0Q0);
-Inc(O0COQCO0Q0);
-if not OO00QCO0Q0.CmdContext.OOQCQ0COQ0 or OO00QCO0Q0.CmdContext.OCQCQ0COQ0 then
-Break;
-OOCOQCO0Q0:=PtrOffset(OOCOQCO0Q0,SizeOf(TItemHeader)+RecordSize);
-end;
-end;
 {$IFNDEF LITE}
-class function TTDS7RecordSet.OCQ0CCO0Q0(O0C0CCO0Q0:Word;OOC0CCO0Q0,OQC0CCO0Q0,OCC0CCO0Q0:Boolean;
-O00OCCO0Q0:Integer):Word;
+class function TTDS7RecordSet.OC0OCQQCQ0(O0OOCQQCQ0:Word;OOOOCQQCQ0,OQOOCQQCQ0,OCOOCQQCQ0:Boolean;
+O0QOCQQCQ0:Integer):Word;
 begin
-case O0C0CCO0Q0 of
+case O0OOCQQCQ0 of
 dtBoolean:
 Result:=msBit;
 dtUInt8:
@@ -2201,15 +1676,15 @@ Result:=msReal;
 dtFloat:
 Result:=msFloat;
 dtCurrency:
-if O00OCCO0Q0<=10 then
+if O0QOCQQCQ0<=10 then
 Result:=msSmallmoney
 else
 Result:=msMoney;
 dtDateTime:
-if O00OCCO0Q0<8 then
+if O0QOCQQCQ0<8 then
 Result:=msSmalldatetime
 else
-if O00OCCO0Q0<24 then
+if O0QOCQQCQ0<24 then
 Result:=msDatetime
 else
 Result:=msDatetime2;
@@ -2222,31 +1697,31 @@ Result:=msDatetime2;
 dtSQLTimeStampOffset:
 Result:=msDatetimeoffset;
 dtString:
-if OQC0CCO0Q0 then
+if OQOOCQQCQ0 then
 Result:=msChar
 else
 Result:=msVarchar;
 dtWideString:
-if OQC0CCO0Q0 then
+if OQOOCQQCQ0 then
 Result:=msNChar
 else
 Result:=msNVarchar;
 dtExtString,dtMemo:
-if OOC0CCO0Q0 then
+if OOOOCQQCQ0 then
 Result:=msText
-else if OQC0CCO0Q0 then
+else if OQOOCQQCQ0 then
 Result:=msChar
 else
 Result:=msVarchar;
 dtExtWideString,dtWideMemo:
-if OOC0CCO0Q0 then
+if OOOOCQQCQ0 then
 Result:=msNText
-else if OQC0CCO0Q0 then
+else if OQOOCQQCQ0 then
 Result:=msNChar
 else
 Result:=msNVarchar;
 dtBytes,dtVarBytes,dtExtVarBytes:
-if OCC0CCO0Q0 then
+if OCOOCQQCQ0 then
 Result:=msTimestamp
 else
 Result:=msVarBinary;
@@ -2263,314 +1738,285 @@ Result:=0;
 end;
 end;
 {$ENDIF}
-procedure TTDS7RecordSet.O0O0CCO0Q0(var OOO0CCO0Q0:TMSFieldDesc;OQO0CCO0Q0:Integer);
+procedure TTDS7RecordSet.O0OCO000Q0(var OCCQQQQCQ0:TSqlFieldDesc;O00CQQQCQ0:integer);
+const
+OO0CQQQCQ0='.';
 var
-OCO0CCO0Q0:Word;
-O0Q0CCO0Q0:OCCCQQCOQ0;
-OOQ0CCO0Q0:TCRTableInfo;
+OQ0CQQQCQ0:Word;
+OC0CQQQCQ0:O0Q0QQCOQ0;
+O0OCQQQCQ0:TSqlTableInfo;
+OOOCQQQCQ0:TStringArray;
 {$IFNDEF LITE}
-OQQ0CCO0Q0:TFetchConverter;
+OQOCQQQCQ0:TFetchConverter;
+{$IFDEF IS_UTF8}
+OCQQCOOCQ0:Word;
+{$ENDIF}
 {$ENDIF}
 begin
-Assert(Length(OO00QCO0Q0.CmdContext.OOOQQ0COQ0)>OQO0CCO0Q0);
-O0Q0CCO0Q0:=OO00QCO0Q0.CmdContext.OOOQQ0COQ0[OQO0CCO0Q0];
+Assert(Length(OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0)>O00CQQQCQ0);
+OC0CQQQCQ0:=OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0[O00CQQQCQ0];
 {$IFDEF LITE}
-if O0Q0CCO0Q0.OQC0QQCOQ0 then begin
-OOO0CCO0Q0.Free;
-OOO0CCO0Q0:=nil;
+if OC0CQQQCQ0.OCOOQQCOQ0 then begin
+OCCQQQQCQ0.Free;
+OCCQQQQCQ0:=nil;
 Exit;
 end;
 {$ENDIF}
-OCO0CCO0Q0:=OQOOOOO0Q0[O0Q0CCO0Q0.OQQ0QQCOQ0];
-OOO0CCO0Q0.SubDataType:=0;
-OOO0CCO0Q0.FieldNo:=FFields.Count+1;
-OOO0CCO0Q0.ActualFieldNo:=O0Q0CCO0Q0.OCO0QQCOQ0;
-OOO0CCO0Q0.Name:=O0Q0CCO0Q0.O000QQCOQ0;
-if O0Q0CCO0Q0.OO00QQCOQ0<>''then
-OOO0CCO0Q0.ActualName:=O0Q0CCO0Q0.OO00QQCOQ0
+OQ0CQQQCQ0:=O0CCQOQCQ0[OC0CQQQCQ0.OC0OQQCOQ0];
+OCCQQQQCQ0.SubDataType:=0;
+OCCQQQQCQ0.FieldNo:=FFields.Count+1;
+OCCQQQQCQ0.ActualFieldNo:=OC0CQQQCQ0.O00OQQCOQ0;
+OCCQQQQCQ0.Name:=OC0CQQQCQ0.OOQ0QQCOQ0;
+if OC0CQQQCQ0.OQQ0QQCOQ0<>'' then
+OCCQQQQCQ0.ActualName:=OC0CQQQCQ0.OQQ0QQCOQ0
 else
-OOO0CCO0Q0.ActualName:=O0Q0CCO0Q0.O000QQCOQ0;
-if O0Q0CCO0Q0.OQO0QQCOQ0>0 then begin
-O0Q0CCO0Q0.O0Q0QQCOQ0:=OO00QCO0Q0.CmdContext.OQOQQ0COQ0[O0Q0CCO0Q0.OQO0QQCOQ0-1];
-OOQ0CCO0Q0:=FTablesInfo.FindByName(O0Q0CCO0Q0.O0Q0QQCOQ0);
-if OOQ0CCO0Q0=nil then begin
-OOQ0CCO0Q0:=FTablesInfo.Add;
-OOQ0CCO0Q0.TableName:=O0Q0CCO0Q0.O0Q0QQCOQ0;
-OOQ0CCO0Q0.TableAlias:='';
-OOQ0CCO0Q0.IsView:=True;
+OCCQQQQCQ0.ActualName:=OC0CQQQCQ0.OOQ0QQCOQ0;
+if OC0CQQQCQ0.OCC0QQCOQ0>0 then begin
+OC0CQQQCQ0.OO0OQQCOQ0:=OCO0CO00Q0.OQCQ0O00Q0.OQ00QQQOQ0[OC0CQQQCQ0.OCC0QQCOQ0-1];
+if Pos(OO0CQQQCQ0,OC0CQQQCQ0.OO0OQQCOQ0)>0 then begin
+SetLength(OOOCQQQCQ0,0);
+OOOCQQQCQ0:=SplitString(OC0CQQQCQ0.OO0OQQCOQ0,OO0CQQQCQ0);
+case Length(OOOCQQQCQ0)of
+2:begin
+OCCQQQQCQ0.BaseSchemaName:=OOOCQQQCQ0[0];
+OCCQQQQCQ0.BaseTableName:=OOOCQQQCQ0[1];
 end;
-OOO0CCO0Q0.TableInfo:=OOQ0CCO0Q0;
+3:begin
+OCCQQQQCQ0.BaseCatalogName:=OOOCQQQCQ0[0];
+OCCQQQQCQ0.BaseSchemaName:=OOOCQQQCQ0[1];
+OCCQQQQCQ0.BaseTableName:=OOOCQQQCQ0[2];
 end;
-if O0Q0CCO0Q0.OC00QQCOQ0<>0 then
-OOO0CCO0Q0.Length:=O0Q0CCO0Q0.OC00QQCOQ0
 else
-if not(OCO0CCO0Q0 in[dtBoolean,
+raise Exception.CreateFmt('Wronf amount of parameters %d in TableName %s',[Length(OOOCQQQCQ0),OC0CQQQCQ0.OO0OQQCOQ0]);
+end;
+end
+else
+OCCQQQQCQ0.BaseTableName:=OC0CQQQCQ0.OO0OQQCOQ0;
+O0OCQQQCQ0:=TSqlTableInfo(FTablesInfo.FindByName(OC0CQQQCQ0.OO0OQQCOQ0));
+if O0OCQQQCQ0=nil then begin
+O0OCQQQCQ0:=TSqlTableInfo(FTablesInfo.Add);
+O0OCQQQCQ0.TableName:=OC0CQQQCQ0.OO0OQQCOQ0;
+O0OCQQQCQ0.BaseTableName:=OCCQQQQCQ0.BaseTableName;
+O0OCQQQCQ0.TableAlias:='';
+O0OCQQQCQ0.IsView:=True;
+end;
+OCCQQQQCQ0.TableInfo:=O0OCQQQCQ0;
+end;
+if OC0CQQQCQ0.O0C0QQCOQ0<>0 then
+OCCQQQQCQ0.Length:=OC0CQQQCQ0.O0C0QQCOQ0
+else
+if OQ0CQQQCQ0=dtCurrency then
+OCCQQQQCQ0.Length:=19
+else
+if not(OQ0CQQQCQ0 in[dtBoolean,
 dtInt8,dtInt16,dtInt32,dtInt64,dtUInt8,dtUInt16,dtUInt32,dtUInt64,
 dtMemo,dtWideMemo,dtXML,dtBlob])then
-OOO0CCO0Q0.Length:=Word(O0Q0CCO0Q0.OQ00QQCOQ0);
-OOO0CCO0Q0.Scale:=O0Q0CCO0Q0.O0O0QQCOQ0;
-if OCO0CCO0Q0 in[dtWideString,dtExtWideString]then
-OOO0CCO0Q0.Length:=OOO0CCO0Q0.Length div 2;
-OOO0CCO0Q0.ReadOnly:=(((O0Q0CCO0Q0.OOC0QQCOQ0 and OC0C0QQ0Q0)shr 2)=0)or O0Q0CCO0Q0.O00OQQCOQ0;
-OOO0CCO0Q0.Required:=(O0Q0CCO0Q0.OOC0QQCOQ0 and O00C0QQ0Q0)=0;
-OOO0CCO0Q0.IsAutoIncrement:=(O0Q0CCO0Q0.OOC0QQCOQ0 and O0OC0QQ0Q0)<>0;
-OOO0CCO0Q0.Hidden:=O0Q0CCO0Q0.OQC0QQCOQ0;
-OOO0CCO0Q0.IsKey:=O0Q0CCO0Q0.OCC0QQCOQ0;
-if OO00QCO0Q0.OQ0Q0CO0Q0.OQ0COQQOQ0>=O0Q0CCCOQ0 then begin
-OOO0CCO0Q0.Hidden:=OOO0CCO0Q0.Hidden or((O0Q0CCO0Q0.OOC0QQCOQ0 and OCQC0QQ0Q0)<>0);
-OOO0CCO0Q0.IsKey:=OOO0CCO0Q0.IsKey or((O0Q0CCO0Q0.OOC0QQCOQ0 and O0CC0QQ0Q0)<>0);
-end;
-OOO0CCO0Q0.FieldDescKind:=O0Q0CCO0Q0.OOQ0QQCOQ0;
-OOO0CCO0Q0.IsTimestamp:=O0Q0CCO0Q0.OO0OQQCOQ0;
-OOO0CCO0Q0.Fixed:=O0Q0CCO0Q0.O0C0QQCOQ0.O0CCCQCOQ0;
-OOO0CCO0Q0.DataType:=OCO0CCO0Q0;
-if OO00QCO0Q0.OQ0Q0CO0Q0.O0OOO0Q0Q0 and O0Q0CCO0Q0.O0C0QQCOQ0.OOOCCQCOQ0 and(O0Q0CCO0Q0.OQ00QQCOQ0=OQ0OOQQ0Q0)then begin
-OOO0CCO0Q0.Length:=0;
-case O0Q0CCO0Q0.OQQ0QQCOQ0 of
-OOOQCCQ0Q0:
-OOO0CCO0Q0.DataType:=dtBlob;
-OQOQCCQ0Q0:
-OOO0CCO0Q0.DataType:=dtMemo;
-OOQQCCQ0Q0:
-OOO0CCO0Q0.DataType:=dtWideMemo;
-end;
-end;
-if(OOO0CCO0Q0.DataType=dtWideString)and not FWideStrings then
-OOO0CCO0Q0.DataType:=dtString
-else
-if(OOO0CCO0Q0.DataType=dtWideMemo)and not(FWideStrings and GetWideMemos)then
-OOO0CCO0Q0.DataType:=dtMemo;
+OCCQQQQCQ0.Length:=Word(OC0CQQQCQ0.OCQ0QQCOQ0);
+OCCQQQQCQ0.Scale:=OC0CQQQCQ0.OOC0QQCOQ0;
+if OQ0CQQQCQ0 in[dtWideString,dtExtWideString]then
+OCCQQQQCQ0.Length:=OCCQQQQCQ0.Length div 2;
+{$IFDEF IS_UTF8}
 {$IFNDEF LITE}
-OOO0CCO0Q0.DBLength:=OOO0CCO0Q0.Length;
-OOO0CCO0Q0.DBScale:=OOO0CCO0Q0.Scale;
-OOO0CCO0Q0.DBType:=OCQ0CCO0Q0(OCO0CCO0Q0,O0Q0CCO0Q0.O0C0QQCOQ0.OCQQCQCOQ0=O0COOQCOQ0,O0Q0CCO0Q0.O0C0QQCOQ0.O0CCCQCOQ0,OOO0CCO0Q0.IsTimestamp,OOO0CCO0Q0.DBLength);
-OQQ0CCO0Q0:=GetMapFetchConverter(OOO0CCO0Q0.Name,OOO0CCO0Q0.DBType,OOO0CCO0Q0.DBLength,OOO0CCO0Q0.DBScale);
-if OQQ0CCO0Q0<>nil then
-OOO0CCO0Q0.DataType:=OQQ0CCO0Q0.InternalDataType;
+OCQQCOOCQ0:=OCCQQQQCQ0.Length;
 {$ENDIF}
-if OOO0CCO0Q0.DataType in[dtFMTBCD]then begin
-if(OOO0CCO0Q0.Length>38)or(OOO0CCO0Q0.Length<=0)then
-OOO0CCO0Q0.Length:=38;
-if OOO0CCO0Q0.Scale>OOO0CCO0Q0.Length then
-OOO0CCO0Q0.Scale:=OOO0CCO0Q0.Length;
+case OQ0CQQQCQ0 of
+dtString,dtExtString:
+OCCQQQQCQ0.Length:=OCCQQQQCQ0.Length*MaxSizeClientCharset;
+end;
+{$ENDIF}
+OCCQQQQCQ0.ReadOnly:=(((OC0CQQQCQ0.OQOOQQCOQ0 and OQ0CQQCCQ0)shr 2)=0)or OC0CQQQCQ0.OOQOQQCOQ0;
+OCCQQQQCQ0.Required:=(OC0CQQQCQ0.OQOOQQCOQ0 and OCCQQQCCQ0)=0;
+OCCQQQQCQ0.IsAutoIncrement:=(OC0CQQQCQ0.OQOOQQCOQ0 and OC0CQQCCQ0)<>0;
+OCCQQQQCQ0.Hidden:=OC0CQQQCQ0.OCOOQQCOQ0;
+OCCQQQQCQ0.IsKey:=OC0CQQQCQ0.O0QOQQCOQ0;
+if OCO0CO00Q0.GetProtocol.O0QQ0QQOQ0>=O0Q0CCCOQ0 then begin
+OCCQQQQCQ0.Hidden:=OCCQQQQCQ0.Hidden or((OC0CQQQCQ0.OQOOQQCOQ0 and OQQCQQCCQ0)<>0);
+OCCQQQQCQ0.IsKey:=OCCQQQQCQ0.IsKey or((OC0CQQQCQ0.OQOOQQCOQ0 and OCQCQQCCQ0)<>0);
+end;
+OCCQQQQCQ0.FieldDescKind:=OC0CQQQCQ0.OQ0OQQCOQ0;
+OCCQQQQCQ0.IsTimestamp:=OC0CQQQCQ0.OQQOQQCOQ0;
+OCCQQQQCQ0.Fixed:=OC0CQQQCQ0.OOOOQQCOQ0.OQO0CQCOQ0;
+OCCQQQQCQ0.DataType:=OQ0CQQQCQ0;
+if O0Q0O0CCQ0(OCO0CO00Q0.CmdContext).OQC0Q0CCQ0 and OC0CQQQCQ0.OOOOQQCOQ0.OCCCCQCOQ0 and(OC0CQQQCQ0.OCQ0QQCOQ0=OO0OCQCCQ0)then begin
+OCCQQQQCQ0.Length:=0;
+case OC0CQQQCQ0.OC0OQQCOQ0 of
+OCOQOQCCQ0:
+OCCQQQQCQ0.DataType:=dtBlob;
+O0QQOQCCQ0:
+OCCQQQQCQ0.DataType:=dtMemo;
+OCQQOQCCQ0:
+OCCQQQQCQ0.DataType:=dtWideMemo;
+end;
+end;
+if(OCCQQQQCQ0.DataType=dtWideString)and not OQC0CQQCQ0 then
+OCCQQQQCQ0.DataType:=dtString
+else
+if(OCCQQQQCQ0.DataType=dtWideMemo)and not(OQC0CQQCQ0 and OQ0OCQQCQ0)then
+OCCQQQQCQ0.DataType:=dtMemo;
+{$IFNDEF LITE}
+{$IFDEF IS_UTF8}
+if OQ0CQQQCQ0 in[dtString,dtExtString]then
+OCCQQQQCQ0.DBLength:=OCQQCOOCQ0
+else
+{$ENDIF}
+OCCQQQQCQ0.DBLength:=OCCQQQQCQ0.Length;
+OCCQQQQCQ0.DBScale:=OCCQQQQCQ0.Scale;
+OCCQQQQCQ0.DBType:=OC0OCQQCQ0(OQ0CQQQCQ0,OC0CQQQCQ0.OOOOQQCOQ0.OOOCCQCOQ0=OQOQ0QCOQ0,OC0CQQQCQ0.OOOOQQCOQ0.OQO0CQCOQ0,OCCQQQQCQ0.IsTimestamp,OCCQQQQCQ0.DBLength);
+OQOCQQQCQ0:=GetMapFetchConverter(OCCQQQQCQ0.Name,OCCQQQQCQ0.DBType,OCCQQQQCQ0.DBLength,OCCQQQQCQ0.DBScale);
+if OQOCQQQCQ0<>nil then
+OCCQQQQCQ0.DataType:=OQOCQQQCQ0.InternalDataType;
+{$ENDIF}
+if OCCQQQQCQ0.DataType in[dtFMTBCD]then begin
+if(OCCQQQQCQ0.Length>38)or(OCCQQQQCQ0.Length<=0)then
+OCCQQQQCQ0.Length:=38;
+if OCCQQQQCQ0.Scale>OCCQQQQCQ0.Length then
+OCCQQQQCQ0.Scale:=OCCQQQQCQ0.Length;
 end
 else
-if OOO0CCO0Q0.DataType=dtBCD then begin
-if(OOO0CCO0Q0.Length>MaxBcdPrecision)or(OOO0CCO0Q0.Length<=0)then
-OOO0CCO0Q0.Length:=MaxBcdPrecision
+if OCCQQQQCQ0.DataType=dtBCD then begin
+if(OCCQQQQCQ0.Length>MaxBcdPrecision)or(OCCQQQQCQ0.Length<=0)then
+OCCQQQQCQ0.Length:=MaxBcdPrecision
 else
-OOO0CCO0Q0.Length:=OOO0CCO0Q0.Length;
-if OOO0CCO0Q0.Scale>MaxBcdScale then
-OOO0CCO0Q0.Scale:=MaxBcdScale
+OCCQQQQCQ0.Length:=OCCQQQQCQ0.Length;
+if OCCQQQQCQ0.Scale>MaxBcdScale then
+OCCQQQQCQ0.Scale:=MaxBcdScale
 else
-OOO0CCO0Q0.Scale:=OOO0CCO0Q0.Scale;
+OCCQQQQCQ0.Scale:=OCCQQQQCQ0.Scale;
 end
 else
-if OOO0CCO0Q0.DataType in[dtString,dtWideString,dtVarBytes]then begin
-if not FFlatBuffers and(OOO0CCO0Q0.Length>=FlatBufferLimit)then
-case OOO0CCO0Q0.DataType of
+if OCCQQQQCQ0.DataType in[dtString,dtWideString,dtVarBytes]then begin
+if not FFlatBuffers and(OCCQQQQCQ0.Length>=FlatBufferLimit)then
+case OCCQQQQCQ0.DataType of
 dtString:
-OOO0CCO0Q0.DataType:=dtExtString;
+OCCQQQQCQ0.DataType:=dtExtString;
 dtWideString:
-OOO0CCO0Q0.DataType:=dtExtWideString;
+OCCQQQQCQ0.DataType:=dtExtWideString;
 dtVarBytes:
-OOO0CCO0Q0.DataType:=dtExtVarBytes;
+OCCQQQQCQ0.DataType:=dtExtVarBytes;
 end;
 end;
-case OOO0CCO0Q0.DataType of
+case OCCQQQQCQ0.DataType of
 dtBCD,dtFmtBCD:begin
-OOO0CCO0Q0.SubDataType:=sdtNumeric;
-if OO00QCO0Q0.FSensibleBCDMapping and OO00QCO0Q0.CalcEnableBCD and(O0Q0CCO0Q0.OC00QQCOQ0<=MaxBCDPrecision-MaxBCDScale+1)and(O0Q0CCO0Q0.O0O0QQCOQ0<=MaxBCDScale)then
-OOO0CCO0Q0.DataType:=dtBCD
+OCCQQQQCQ0.SubDataType:=sdtNumeric;
+if OCO0CO00Q0.FSensibleBCDMapping and OCO0CO00Q0.CalcEnableBCD and(OC0CQQQCQ0.O0C0QQCOQ0<=MaxBCDPrecision-MaxBCDScale+1)and(OC0CQQQCQ0.OOC0QQCOQ0<=MaxBCDScale)then
+OCCQQQQCQ0.DataType:=dtBCD
 else
-if OO00QCO0Q0.CalcEnableFMTBCD then
-OOO0CCO0Q0.DataType:=dtFmtBCD
+if OCO0CO00Q0.CalcEnableFMTBCD then
+OCCQQQQCQ0.DataType:=dtFmtBCD
 else
-if not OO00QCO0Q0.FSensibleBCDMapping and OO00QCO0Q0.CalcEnableBCD then
-OOO0CCO0Q0.DataType:=dtBCD
+if not OCO0CO00Q0.FSensibleBCDMapping and OCO0CO00Q0.CalcEnableBCD then
+OCCQQQQCQ0.DataType:=dtBCD
 else
-OOO0CCO0Q0.DataType:=dtFloat;
+OCCQQQQCQ0.DataType:=dtFloat;
 end;
 dtString,dtWideString,dtExtString,dtExtWideString,dtMemo,dtWideMemo:begin
-if O0Q0CCO0Q0.O0C0QQCOQ0.OO0CCQCOQ0 then
-OOO0CCO0Q0.SubDataType:=sdtWide;
-if O0Q0CCO0Q0.O0C0QQCOQ0.O0CCCQCOQ0 then
-OOO0CCO0Q0.SubDataType:=OOO0CCO0Q0.SubDataType or dtFixedChar;
+if OC0CQQQCQ0.OOOOQQCOQ0.OCQCCQCOQ0 then
+OCCQQQQCQ0.SubDataType:=sdtWide;
+if OC0CQQQCQ0.OOOOQQCOQ0.OQO0CQCOQ0 then
+OCCQQQQCQ0.SubDataType:=OCCQQQQCQ0.SubDataType or dtFixedChar;
 end;
 dtSQLTimeStamp:begin
-OOO0CCO0Q0.Length:=OQCOCQQ0Q0[O0Q0CCO0Q0.OQQ0QQCOQ0].OOCQCQCOQ0;
-OOO0CCO0Q0.Scale:=OQCOCQQ0Q0[O0Q0CCO0Q0.OQQ0QQCOQ0].OQCQCQCOQ0;
+OCCQQQQCQ0.Length:=OO0Q0OCCQ0[OC0CQQQCQ0.OC0OQQCOQ0].OCOCCQCOQ0;
+if not(OC0CQQQCQ0.OC0OQQCOQ0 in[OC0OQCCOQ0,O0OOQCCOQ0,OOOOQCCOQ0])then
+OCCQQQQCQ0.Scale:=OO0Q0OCCQ0[OC0CQQQCQ0.OC0OQQCOQ0].O0QCCQCOQ0;
 end;
 dtBlob:
-if O0Q0CCO0Q0.O0C0QQCOQ0.OC0CCQCOQ0 then begin
-OOO0CCO0Q0.SubDataType:=sdtMSUDT;
-OOO0CCO0Q0.UDTCatalogname:=O0Q0CCO0Q0.OC0OQQCOQ0.O00CQQCOQ0;
-OOO0CCO0Q0.UDTSchemaname:=O0Q0CCO0Q0.OC0OQQCOQ0.OO0CQQCOQ0;
-OOO0CCO0Q0.UDTName:=O0Q0CCO0Q0.OC0OQQCOQ0.OQ0CQQCOQ0;
-OOO0CCO0Q0.AssemblyTypename:=O0Q0CCO0Q0.OC0OQQCOQ0.OC0CQQCOQ0;
-OOO0CCO0Q0.Length:=Word(O0Q0CCO0Q0.OQ00QQCOQ0);
+if OC0CQQQCQ0.OOOOQQCOQ0.OOCCCQCOQ0 then begin
+OCCQQQQCQ0.SubDataType:=sdtMSUDT;
+TMSFieldDesc(OCCQQQQCQ0).UDTCatalogname:=OC0CQQQCQ0.O0COQQCOQ0.OQQCQQCOQ0;
+TMSFieldDesc(OCCQQQQCQ0).UDTSchemaname:=OC0CQQQCQ0.O0COQQCOQ0.OCQCQQCOQ0;
+TMSFieldDesc(OCCQQQQCQ0).UDTName:=OC0CQQQCQ0.O0COQQCOQ0.O0CCQQCOQ0;
+TMSFieldDesc(OCCQQQQCQ0).AssemblyTypename:=OC0CQQQCQ0.O0COQQCOQ0.OOCCQQCOQ0;
+OCCQQQQCQ0.Length:=Word(OC0CQQQCQ0.OCQ0QQCOQ0);
 {$IFNDEF LITE}
 {$IFDEF MSWINDOWS}
-if(OOO0CCO0Q0.UDTName<>'')and(OOO0CCO0Q0.AssemblyTypename<>'')then
-OOO0CCO0Q0.UDTDispatcher:=TUDTDispatcher.Create;
+if(TMSFieldDesc(OCCQQQQCQ0).UDTName<>'')and(TMSFieldDesc(OCCQQQQCQ0).AssemblyTypename<>'')then
+TMSFieldDesc(OCCQQQQCQ0).UDTDispatcher:=TUDTDispatcher.Create;
 {$ENDIF}
 {$ENDIF}
 end;
 dtXml:begin
-OOO0CCO0Q0.XMLSchemaCollectionCatalogName:=O0Q0CCO0Q0.O0OOQQCOQ0.OOOCQQCOQ0;
-OOO0CCO0Q0.XMLSchemaCollectionSchemaName:=O0Q0CCO0Q0.O0OOQQCOQ0.OQOCQQCOQ0;
-OOO0CCO0Q0.XMLSchemaCollectionName:=O0Q0CCO0Q0.O0OOQQCOQ0.OCOCQQCOQ0;
-OOO0CCO0Q0.SubDataType:=sdtWide;
+OCCQQQQCQ0.XMLSchemaCollectionCatalogName:=OC0CQQQCQ0.OOCOQQCOQ0.OCCCQQCOQ0;
+OCCQQQQCQ0.XMLSchemaCollectionSchemaName:=OC0CQQQCQ0.OOCOQQCOQ0.O000QQCOQ0;
+OCCQQQQCQ0.XMLSchemaCollectionName:=OC0CQQQCQ0.OOCOQQCOQ0.OO00QQCOQ0;
+OCCQQQQCQ0.SubDataType:=sdtWide;
 end;
 dtGuid:
-OOO0CCO0Q0.Length:=38;
+OCCQQQQCQ0.Length:=38;
 end;
-OOO0CCO0Q0.Size:=GetBufferSize(OOO0CCO0Q0.DataType,OOO0CCO0Q0.Length);
+OCCQQQQCQ0.Size:=GetBufferSize(OCCQQQQCQ0.DataType,OCCQQQQCQ0.Length);
 end;
-procedure TTDS7RecordSet.CreateFieldDescs;
-procedure OOC0QCO0Q0;
-var
-OQC0QCO0Q0:TMSFieldDesc;
-OCC0QCO0Q0:Integer;
-begin
-FTablesInfo.BeginUpdate;
-try
-for OCC0QCO0Q0:=0 to High(OO00QCO0Q0.CmdContext.OOOQQ0COQ0)do begin
-OQC0QCO0Q0:=TMSFieldDesc(CreateFieldDesc);
-O0O0CCO0Q0(OQC0QCO0Q0,OCC0QCO0Q0);
-if OQC0QCO0Q0<>nil then
-FFields.Add(OQC0QCO0Q0);
-end;
-if FFields.Count=0 then
-DatabaseError(SNotRows,nil);
-finally
-FTablesInfo.EndUpdate;
-end;
-FillTablesAliases;
-end;
-begin
-if not O000QCO0Q0 then
-OO00QCO0Q0.CommandType:=ctCursor;
-if(OO00QCO0Q0.CommandType=ctUnknown)or(OO00QCO0Q0.FIsSProc and(OO00QCO0Q0.FCursorState<csExecuted))then begin
-try
-OO00QCO0Q0.FieldUpdateOnly:=True;
-ExecCommand;
-finally
-OO00QCO0Q0.FieldUpdateOnly:=False;
-OO00QCO0Q0.SetCursorState(csInactive);
-end;
-OOC0QCO0Q0;
-OO00QCO0Q0.CmdContext.OCQQQ0COQ0;
-Exit;
-end;
-if O000QCO0Q0 then
-OOC0QCO0Q0;
-end;
-procedure TTDS7RecordSet.InternalOpen(OCQ0QCO0Q0:Boolean);
+procedure TTDS7RecordSet.InternalOpen(OO0QQQQCQ0:Boolean=False);
 begin
 {$IFNDEF LITE}
-if(FCursorType in ServerCursorTypes)and(FSmartFetchState<>sfNone)then
+if IsServerCursor and(FSmartFetchState<>sfNone)then
 DatabaseError(SSFAndServerCursors);
 {$ENDIF}
-if FCursorType=ctBaseTable then
+if O00OCQQCQ0=ctBaseTable then
 if not FReadOnly and FCursorUpdate then begin
 FFlatBuffers:=True;
 FFetchAll:=False;
 FFetchRows:=1;
 end;
-if TMSSQLConnection(OO00QCO0Q0.GetConnection).IsSQLAzureEdition then begin
-TMSSQLConnection(OO00QCO0Q0.GetConnection).Connector.SetBrowseMode;
-{$IFDEF AUTOTEST}
-Dec(__ServerExecuteCount);
-Dec(__SetCommandPropCount);
-{$ENDIF}
-end;
 inherited;
 end;
-procedure TTDS7RecordSet.InternalClose;
-begin
-if(OO00QCO0Q0<>nil)and OO00QCO0Q0.FNonBlocking and not OO00QCO0Q0.O0COOCO0Q0 then
-BreakFetch;
-FreeFetchBuffer;
-FreeData;
-if OO00QCO0Q0<>nil then begin
-OO00QCO0Q0.FCursorState:=csInactive;
-if not Prepared then
-OO00QCO0Q0.CommandType:=ctUnknown;
-OCCCQCO0Q0;
-OO00QCO0Q0.CmdContext.OCQQQ0COQ0;
-OO00QCO0Q0.Close;
-end;
-O000CCO0Q0:=False;
-inherited;
-end;
-procedure TTDS7RecordSet.OCCCQCO0Q0;
-begin
-if(OO00QCO0Q0.FConnection<>nil)then begin
-if OO00QCO0Q0.CmdContext.OOQCQ0COQ0 then begin
-SetLength(OO00CCO0Q0,1);
-SetLength(OO00CCO0Q0[0],Length(OO00QCO0Q0.CmdContext.OOOQQ0COQ0));
-while OO00QCO0Q0.OQ0Q0CO0Q0.OQCC00Q0Q0(OO00QCO0Q0.CmdContext,OO00CCO0Q0[0])do;
-end;
-end;
-end;
-procedure TTDS7RecordSet.InternalAppend(O0OQOQO0Q0:IntPtr);
+procedure TTDS7RecordSet.InternalAppend(O0QCQQQCQ0:IntPtr);
 var
-OOOQOQO0Q0,OQOQOQO0Q0:Integer;
-OCOQOQO0Q0:TFieldDesc;
-O0QQOQO0Q0:Variant;
+OOQCQQQCQ0,OQQCQQQCQ0:Integer;
+OCQCQQQCQ0:TFieldDesc;
+O0CCQQQCQ0:Variant;
 begin
-if(OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes)and FCursorUpdate then begin
-OQOQOQO0Q0:=0;
+if(OCO0CO00Q0.O0OC0QQCQ0 in ServerCursorTypes)and FCursorUpdate then begin
+OQQCQQQCQ0:=0;
 try
-for OOOQOQO0Q0:=0 to FFields.Count-1 do begin
-OCOQOQO0Q0:=FFields[OOOQOQO0Q0];
-GetFieldAsVariant(OCOQOQO0Q0,O0OQOQO0Q0,O0QQOQO0Q0);
-if(not VarIsEmpty(O0QQOQO0Q0)and not VarIsNull(O0QQOQO0Q0))or OCOQOQO0Q0.IsBlob then begin
-OO00QCO0Q0.OCO0OCO0Q0(OQOQOQO0Q0,OCOQOQO0Q0.Name,pdInput,OCOQOQO0Q0.DataType,O0QQOQO0Q0);
-Inc(OQOQOQO0Q0);
+for OOQCQQQCQ0:=0 to FFields.Count-1 do begin
+OCQCQQQCQ0:=FFields[OOQCQQQCQ0];
+GetFieldAsVariant(OCQCQQQCQ0,O0QCQQQCQ0,O0CCQQQCQ0);
+if(not VarIsEmpty(O0CCQQQCQ0)and not VarIsNull(O0CCQQQCQ0))or OCQCQQQCQ0.IsBlob then begin
+OCO0CO00Q0.OC000O00Q0(OQQCQQQCQ0,OCQCQQQCQ0.Name,pdInput,OCQCQQQCQ0.DataType,O0CCQQQCQ0);
+Inc(OQQCQQQCQ0);
 end;
 end;
 Assert(FFields.Count>0);
-OO00QCO0Q0.InsertCursor(TMSFieldDesc(FFields[0]).TableInfo.TableName);
+OCO0CO00Q0.OC000QQCQ0(TMSFieldDesc(FFields[0]).TableInfo.TableName);
 finally
-for OOOQOQO0Q0:=0 to OQOQOQO0Q0-1 do
-OO00QCO0Q0.Params.Delete(0);
+for OOQCQQQCQ0:=0 to OQQCQQQCQ0-1 do
+OCO0CO00Q0.Params.Delete(0);
 end;
 end
 else
 inherited;
-if OO00QCO0Q0.OOCOOCO0Q0=ctKeySet then
+if OCO0CO00Q0.O0OC0QQCQ0=ctKeySet then
 Inc(FRecordCount);
 end;
-procedure TTDS7RecordSet.InternalUpdate(OCQQOQO0Q0:IntPtr);
+procedure TTDS7RecordSet.InternalUpdate(OCCCQQQCQ0:IntPtr);
 var
-O0CQOQO0Q0,OOCQOQO0Q0:Integer;
-OQCQOQO0Q0:TFieldDesc;
-OCCQOQO0Q0:Variant;
-O00COQO0Q0:IntPtr;
+O000QQQCQ0,OO00QQQCQ0:Integer;
+OQ00QQQCQ0:TFieldDesc;
+OC00QQQCQ0:Variant;
+O0O0QQQCQ0:IntPtr;
 begin
-if(OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes)and FCursorUpdate then begin
-OOCQOQO0Q0:=0;
-AllocRecBuf(O00COQO0Q0);
-GetRecord(O00COQO0Q0);
-if(OO00QCO0Q0.OQ0Q0CO0Q0.OQ0COQQOQ0<O0Q0CCCOQ0)and(OO00QCO0Q0.OOCOOCO0Q0 in[ctDynamic,ctBaseTable])then
-OO00QCO0Q0.RefreshCursor;
+if(OCO0CO00Q0.O0OC0QQCQ0 in ServerCursorTypes)and FCursorUpdate then begin
+OO00QQQCQ0:=0;
+AllocRecBuf(O0O0QQQCQ0);
+GetRecord(O0O0QQQCQ0);
+if(OCO0CO00Q0.GetProtocol.O0QQ0QQOQ0<O0Q0CCCOQ0)and(OCO0CO00Q0.O0OC0QQCQ0 in[ctDynamic,ctBaseTable])then
+OCO0CO00Q0.OOQ00QQCQ0;
 try
-for O0CQOQO0Q0:=0 to FFields.Count-1 do begin
-OQCQOQO0Q0:=FFields[O0CQOQO0Q0];
-if OO0COQO0Q0(OQCQOQO0Q0,O00COQO0Q0,OCQQOQO0Q0)or OQCQOQO0Q0.IsBlob then begin
-GetFieldAsVariant(OQCQOQO0Q0,OCQQOQO0Q0,OCCQOQO0Q0);
-OO00QCO0Q0.OCO0OCO0Q0(OOCQOQO0Q0,OQCQOQO0Q0.Name,pdInput,OQCQOQO0Q0.DataType,OCCQOQO0Q0);
-Inc(OOCQOQO0Q0);
+for O000QQQCQ0:=0 to FFields.Count-1 do begin
+OQ00QQQCQ0:=FFields[O000QQQCQ0];
+if OQOOCO00Q0(OQ00QQQCQ0,O0O0QQQCQ0,OCCCQQQCQ0)or OQ00QQQCQ0.IsBlob then begin
+GetFieldAsVariant(OQ00QQQCQ0,OCCCQQQCQ0,OC00QQQCQ0);
+OCO0CO00Q0.OC000O00Q0(OO00QQQCQ0,OQ00QQQCQ0.Name,pdInput,OQ00QQQCQ0.DataType,OC00QQQCQ0);
+Inc(OO00QQQCQ0);
 end;
 end;
 Assert(FFields.Count>0);
-OO00QCO0Q0.UpdateCursor(TMSFieldDesc(FFields[0]).TableInfo.TableName);
+OCO0CO00Q0.OOO00QQCQ0(TMSFieldDesc(FFields[0]).TableInfo.TableName);
 finally
-for O0CQOQO0Q0:=0 to OOCQOQO0Q0-1 do
-OO00QCO0Q0.Params.Delete(0);
-FreeRecBuf(O00COQO0Q0);
+for O000QQQCQ0:=0 to OO00QQQCQ0-1 do
+OCO0CO00Q0.Params.Delete(0);
+FreeRecBuf(O0O0QQQCQ0);
 end;
 end
 else
@@ -2578,82 +2024,77 @@ inherited;
 end;
 procedure TTDS7RecordSet.InternalDelete;
 begin
-if(OO00QCO0Q0.OOCOOCO0Q0 in ServerCursorTypes)and FCursorUpdate then begin
-if(OO00QCO0Q0.OQ0Q0CO0Q0.OQ0COQQOQ0<O0Q0CCCOQ0)and(OO00QCO0Q0.OOCOOCO0Q0 in[ctDynamic,ctBaseTable])then
-OO00QCO0Q0.RefreshCursor;
-OO00QCO0Q0.DeleteCursor;
+if(OCO0CO00Q0.O0OC0QQCQ0 in ServerCursorTypes)and FCursorUpdate then begin
+if(OCO0CO00Q0.GetProtocol.O0QQ0QQOQ0<O0Q0CCCOQ0)and(OCO0CO00Q0.O0OC0QQCQ0 in[ctDynamic,ctBaseTable])then
+OCO0CO00Q0.OOQ00QQCQ0;
+OCO0CO00Q0.OCO00QQCQ0;
 end
 else
 inherited;
 end;
-procedure TTDS7RecordSet.InternalPrepare;
-var
-O0Q0QCO0Q0:Cardinal;
-begin
-try
-OOOCOQO0Q0;
-inherited;
-if O000QCO0Q0 then begin
-O0Q0QCO0Q0:=Length(OO00QCO0Q0.CmdContext.OOOQQ0COQ0);
-if O0Q0QCO0Q0>0 then
-OO00QCO0Q0.CommandType:=ctCursor
-else
-OO00QCO0Q0.CommandType:=ctStatement;
-end;
-except
-InternalUnPrepare;
-raise;
-end;
-end;
-procedure TTDS7RecordSet.InternalUnPrepare;
-begin
-try
-inherited;
-finally
-OO00QCO0Q0.SetCursorState(csInactive);
-OO00QCO0Q0.CommandType:=ctUnknown;
-OO00QCO0Q0.CmdContext.OCQQQ0COQ0;
-OO00QCO0Q0.CmdContext.OCQCQ0COQ0:=False;
-end;
-end;
-function TTDS7RecordSet.GetProp(O0CCCCO0Q0:Integer;out OOCCCCO0Q0:variant):Boolean;
+function TTDS7RecordSet.GetProp(OQQ0CQQCQ0:integer;out OCQ0CQQCQ0:variant):boolean;
 begin
 Result:=True;
-case O0CCCCO0Q0 of
-prLockClearMultipleResults:;
+case OQQ0CQQCQ0 of
+prCursorType:
+OCQ0CQQCQ0:=Variant(O00OCQQCQ0);
+prDisableMultipleResults:
+OCQ0CQQCQ0:=False;
+prUniqueRecords:
+OCQ0CQQCQ0:={$IFNDEF LITE}True{$ELSE}False{$ENDIF};
+prWideMemos:
+OCQ0CQQCQ0:=OCC0CQQCQ0;
+prWideStrings:
+OCQ0CQQCQ0:=OQC0CQQCQ0;
+prBulkExecuting:;
 else
-Result:=inherited GetProp(O0CCCCO0Q0,OOCCCCO0Q0);
+Result:=inherited GetProp(OQQ0CQQCQ0,OCQ0CQQCQ0);
 end;
 end;
-function TTDS7RecordSet.SetProp(OQCCCCO0Q0:Integer;const OCCCCCO0Q0:variant):Boolean;
+function TTDS7RecordSet.SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;
 begin
 Result:=True;
-case OQCCCCO0Q0 of
+case O0C0CQQCQ0 of
+prBaseTableName:;
+prCursorType:begin
+O00OCQQCQ0:=TMSCursorType(OOC0CQQCQ0);
+if O00OCQQCQ0 in ServerCursorTypes then begin
+FFetchAll:=False;
+if(FIndexFieldNames<>'')and not CachedUpdates then
+DatabaseError(SLocalSortingServerCursor);
+end;
+end;
+prDisableMultipleResults:;
+prHideSystemUniqueFields:;
+prNotificationMessage:
+OCO0CO00Q0.SetProp(prNotificationMessage,OOC0CQQCQ0);
+prNotificationService:
+OCO0CO00Q0.SetProp(prNotificationService,OOC0CQQCQ0);
+prNotificationTimeout:
+OCO0CO00Q0.SetProp(prNotificationTimeout,OOC0CQQCQ0);
+prUniqueRecords:;
+prWideMemos:
+OCC0CQQCQ0:=OOC0CQQCQ0;
+prWideStrings:
+OQC0CQQCQ0:=OOC0CQQCQ0;
 prRequestSQLObjects:;
-prLockClearMultipleResults:;
+prBulkExecuting:;
 else
-Result:=inherited SetProp(OQCCCCO0Q0,OCCCCCO0Q0);
+Result:=inherited SetProp(O0C0CQQCQ0,OOC0CQQCQ0);
 end;
 end;
-function TTDS7RecordSet.CursorTypeForFetching:TMSCursorType;
+function OQ00QOQCQ0(OC00QOQCQ0:IntPtr;O0O0QOQCQ0:TTDS7RecordSet;OOO0QOQCQ0:integer):Boolean;
 begin
-if(FCursorType=ctBaseTable)and not FReadOnly and FCursorUpdate then
-Result:=ctDynamic
-else
-Result:=OO00QCO0Q0.OOCOOCO0Q0;
+Result:=(Cardinal(Marshal.ReadByte(OC00QOQCQ0,O0O0QOQCQ0.DataSize+OOO0QOQCQ0))and 1)<>0;
 end;
-function TTDSTableTypeRecordSet.ServerCursorUsed:boolean;
+function TTDSTableTypeRecordSet.IsFullReopen:boolean;
 begin
-Result:=True;
-end;
-function OQ0Q0OO0Q0(OC0Q0OO0Q0:IntPtr;O0OQ0OO0Q0:TTDS7RecordSet;OOOQ0OO0Q0:integer):Boolean;
-begin
-Result:=(Cardinal(Marshal.ReadByte(OC0Q0OO0Q0,O0OQ0OO0Q0.DataSize+OOOQ0OO0Q0))and 1)<>0;
+Result:=False;
 end;
 procedure TTDSTableTypeRecordSet.CreateFieldDescs;
-function OC000QO0Q0(O0O00QO0Q0:Word):Integer;
+function OQO0QQQCQ0(OCO0QQQCQ0:Word):Integer;
 begin
-case O0O00QO0Q0 of
+case OCO0QQQCQ0 of
 dtUnknown:
 Result:=SizeOf_OleVariant;
 dtInt8,dtUInt8:
@@ -2698,298 +2139,465 @@ else
 raise Exception.Create('Size should be provided by CHARACTER_OCTET_LENGTH');
 end;
 end;
-function OOO00QO0Q0(OQO00QO0Q0:Integer):Integer;
+function O0Q0QQQCQ0(OOQ0QQQCQ0:Integer):Integer;
 const
-OCO00QO0Q0:array[OQCO0QCOQ0..OCO00QCOQ0]of Integer=(
+OQQ0QQQCQ0:array[O0QQCQCOQ0..OO0O0QCOQ0]of Integer=(
 DBTYPE_GUID,DBTYPE_WSTR,DBTYPE_WSTR,DBTYPE_WSTR,DBTYPE_BOOL,DBTYPE_UI1,DBTYPE_I8,DBTYPE_BYTES,DBTYPE_BYTES,DBTYPE_BYTES,DBTYPE_STR,
 DBTYPE_EMPTY,
 DBTYPE_STR,DBTYPE_NUMERIC,DBTYPE_CY,DBTYPE_I4,DBTYPE_I2,DBTYPE_R8,DBTYPE_R4,DBTYPE_R8,DBTYPE_DATE,DBTYPE_DBTIME,DBTYPE_DBTIMESTAMP,DBTYPE_STR
 );
 begin
-if(OQO00QO0Q0>=Low(OCO00QO0Q0))and(OQO00QO0Q0<=High(OCO00QO0Q0))then
-Result:=OCO00QO0Q0[OQO00QO0Q0]
+if(OOQ0QQQCQ0>=Low(OQQ0QQQCQ0))and(OOQ0QQQCQ0<=High(OQQ0QQQCQ0))then
+Result:=OQQ0QQQCQ0[OOQ0QQQCQ0]
 else
 Result:=0;
 end;
 var
-O0Q00QO0Q0:TTDS7RecordSet;
-OOQ00QO0Q0:IntPtr;
-OQQ00QO0Q0,OCQ00QO0Q0,O0C00QO0Q0,OOC00QO0Q0,OQC00QO0Q0,OCC00QO0Q0,
-O00O0QO0Q0,OO0O0QO0Q0,OQ0O0QO0Q0,OC0O0QO0Q0:integer;
-O0OO0QO0Q0:integer;
-OOOO0QO0Q0:TMSFieldDesc;
-OQOO0QO0Q0:SmallInt;
-OCOO0QO0Q0:Word;
-O0QO0QO0Q0:OQCCQQCOQ0;
-OOQO0QO0Q0,OQQO0QO0Q0,OCQO0QO0Q0:boolean;
-O0CO0QO0Q0,OOCO0QO0Q0,OQCO0QO0Q0:string;
-OCCO0QO0Q0:integer;
+OCQ0QQQCQ0:TTDS7RecordSet;
+O0C0QQQCQ0:IntPtr;
+OOC0QQQCQ0,OQC0QQQCQ0,OCC0QQQCQ0,O00OQQQCQ0,OO0OQQQCQ0,OQ0OQQQCQ0,
+OC0OQQQCQ0,O0OOQQQCQ0,OOOOQQQCQ0,OQOOQQQCQ0:integer;
+OCOOQQQCQ0:integer;
+O0QOQQQCQ0:TSqlFieldDesc;
+OOQOQQQCQ0:SmallInt;
+OQQOQQQCQ0:Word;
+OCQOQQQCQ0:OCO0QQCOQ0;
+O0COQQQCQ0,OOCOQQQCQ0,OQCOQQQCQ0:boolean;
+OCCOQQQCQ0,O00QOOQCQ0,OO0QOOQCQ0:string;
+OQ0QOOQCQ0:integer;
 const
-O00QCQO0Q0:array[-11..12]of Boolean=(
+OC0QOOQCQ0:array[-11..12]of Boolean=(
 False,False,False,False,True,True,True,False,False,False,False,
 False,
 False,True,True,True,True,True,True,False,False,False,False,False
 );
 begin
-MSSQLInfo.SplitObjectName(OO000QO0Q0,O0CO0QO0Q0,OOCO0QO0Q0,OQCO0QO0Q0);
-if OOCO0QO0Q0=''then
-OOCO0QO0Q0:=DefaultSDACSchema;
-if O0CO0QO0Q0=''then
-O0CO0QO0Q0:=OO00QCO0Q0.FConnection.Database;
-O0Q00QO0Q0:=TTDS7RecordSet.Create;
+MSSQLInfo.SplitObjectName(OOO0QQQCQ0,OCCOQQQCQ0,O00QOOQCQ0,OO0QOOQCQ0);
+if O00QOOQCQ0='' then
+O00QOOQCQ0:=DefaultSDACSchema;
+if OCCOQQQCQ0='' then
+OCCOQQQCQ0:=OCO0CO00Q0.FConnection.Database;
+OCQ0QQQCQ0:=TTDS7RecordSet.Create;
 try
-O0Q00QO0Q0.SetConnection(OO00QCO0Q0.FConnection);
-O0Q00QO0Q0.SetProp(prFetchAll,True);
-O0Q00QO0Q0.OO00QCO0Q0.OCO0Q0Q0Q0:=Format('[%s].[sys].sp_table_type_columns_100',[O0CO0QO0Q0]);
-O0Q00QO0Q0.OO00QCO0Q0.FIsSProc:=True;
-O0Q00QO0Q0.OO00QCO0Q0.OCO0OCO0Q0(0,'table_name',pdInput,dtWideString,OQCO0QO0Q0);
-O0Q00QO0Q0.OO00QCO0Q0.OCO0OCO0Q0(1,'table_owner',pdInput,dtWideString,OOCO0QO0Q0);
-O0Q00QO0Q0.Open;
-OQQ00QO0Q0:=OQCOOOO0Q0('ORDINAL_POSITION',O0Q00QO0Q0);
-OCQ00QO0Q0:=OQCOOOO0Q0('COLUMN_NAME',O0Q00QO0Q0);
-O0C00QO0Q0:=OQCOOOO0Q0('DATA_TYPE',O0Q00QO0Q0);
-OOC00QO0Q0:=OQCOOOO0Q0('CHAR_OCTET_LENGTH',O0Q00QO0Q0);
-OQC00QO0Q0:=OQCOOOO0Q0('LENGTH',O0Q00QO0Q0);
-OCC00QO0Q0:=OQCOOOO0Q0('PRECISION',O0Q00QO0Q0);
-O00O0QO0Q0:=OQCOOOO0Q0('SCALE',O0Q00QO0Q0);
-OO0O0QO0Q0:=OQCOOOO0Q0('TABLE_NAME',O0Q00QO0Q0);
-OQ0O0QO0Q0:=OQCOOOO0Q0('NULLABLE',O0Q00QO0Q0);
-OC0O0QO0Q0:=OQCOOOO0Q0('SS_DATA_TYPE',O0Q00QO0Q0);
-OO00QCO0Q0.CmdContext.OOOQQ0COQ0:=nil;
-OOQ00QO0Q0:=nil;
-O0Q00QO0Q0.AllocRecBuf(OOQ00QO0Q0);
-O0OO0QO0Q0:=0;
+OCQ0QQQCQ0.SetConnection(OCO0CO00Q0.FConnection);
+OCQ0QQQCQ0.SetProp(prFetchAll,True);
+OCQ0QQQCQ0.OCO0CO00Q0.O00C0O00Q0:=Format('[%s].[sys].sp_table_type_columns_100',[OCCOQQQCQ0]);
+OCQ0QQQCQ0.OCO0CO00Q0.FIsSProc:=True;
+OCQ0QQQCQ0.OCO0CO00Q0.OC000O00Q0(0,'table_name',pdInput,dtWideString,OO0QOOQCQ0);
+OCQ0QQQCQ0.OCO0CO00Q0.OC000O00Q0(1,'table_owner',pdInput,dtWideString,O00QOOQCQ0);
+OCQ0QQQCQ0.Open;
+OOC0QQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('ORDINAL_POSITION');
+OQC0QQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('COLUMN_NAME');
+OCC0QQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('DATA_TYPE');
+O00OQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('CHAR_OCTET_LENGTH');
+OO0OQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('LENGTH');
+OQ0OQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('PRECISION');
+OC0OQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('SCALE');
+O0OOQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('TABLE_NAME');
+OOOOQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('NULLABLE');
+OQOOQQQCQ0:=OCQ0QQQCQ0.GetFieldOffsetByName('SS_DATA_TYPE');
+OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0:=nil;
+O0C0QQQCQ0:=nil;
+OCQ0QQQCQ0.AllocRecBuf(O0C0QQQCQ0);
+OCOOQQQCQ0:=0;
 try
 while True do begin
-O0Q00QO0Q0.GetNextRecord(OOQ00QO0Q0);
-if O0Q00QO0Q0.Eof then
+OCQ0QQQCQ0.GetNextRecord(O0C0QQQCQ0);
+if OCQ0QQQCQ0.Eof then
 Break;
-SetLength(OO00QCO0Q0.CmdContext.OOOQQ0COQ0,O0OO0QO0Q0+1);
-O0QO0QO0Q0:=@OO00QCO0Q0.CmdContext.OOOQQ0COQ0[O0OO0QO0Q0];
-O0QO0QO0Q0.OOQ0QQCOQ0:=fdkData;
-O0QO0QO0Q0.OOO0QQCOQ0:=Marshal.ReadInt32(OOQ00QO0Q0,OQQ00QO0Q0);
-O0QO0QO0Q0.OCO0QQCOQ0:=O0QO0QO0Q0.OOO0QQCOQ0;
-O0QO0QO0Q0.O000QQCOQ0:=string(Marshal.PtrToStringUni(PtrOffset(OOQ00QO0Q0,OCQ00QO0Q0)));
-O0QO0QO0Q0.OO00QQCOQ0:=O0QO0QO0Q0.O000QQCOQ0;
-OCQO0QO0Q0:=Marshal.ReadByte(OOQ00QO0Q0,OQ0O0QO0Q0)<>0;
-O0QO0QO0Q0.OC00QQCOQ0:=0;
-O0QO0QO0Q0.O0O0QQCOQ0:=0;
-O0QO0QO0Q0.OQQ0QQCOQ0:=Marshal.ReadByte(OOQ00QO0Q0,OC0O0QO0Q0);
-OQOO0QO0Q0:=Marshal.ReadInt16(OOQ00QO0Q0,O0C00QO0Q0);
-OOQO0QO0Q0:=O0QO0QO0Q0.OQQ0QQCOQ0 in[O0C0QCCOQ0,OOC0QCCOQ0,O0OQCCQ0Q0];
-OQQO0QO0Q0:=(OQOO0QO0Q0=O00C0QCOQ0)or(OQOO0QO0Q0=OO0C0QCOQ0);
-if O0QO0QO0Q0.OQQ0QQCOQ0=OCCOQCCOQ0 then
-OQOO0QO0Q0:=OQ000QCOQ0;
-if(OQOO0QO0Q0>=Low(O00QCQO0Q0))and(OQOO0QO0Q0<=High(O00QCQO0Q0))and O00QCQO0Q0[OQOO0QO0Q0]then begin
-if not OQ0Q0OO0Q0(OOQ00QO0Q0,O0Q00QO0Q0,6)then
-O0QO0QO0Q0.OC00QQCOQ0:=Word(Marshal.ReadInt32(OOQ00QO0Q0,OCC00QO0Q0));
-if not OQ0Q0OO0Q0(OOQ00QO0Q0,O0Q00QO0Q0,8)then
-O0QO0QO0Q0.O0O0QQCOQ0:=Marshal.ReadInt16(OOQ00QO0Q0,O00O0QO0Q0);
+SetLength(OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0,OCOOQQQCQ0+1);
+OCQOQQQCQ0:=@OCO0CO00Q0.OQCQ0O00Q0.OO00QQQOQ0[OCOOQQQCQ0];
+OCQOQQQCQ0.OQ0OQQCOQ0:=fdkData;
+OCQOQQQCQ0.OQC0QQCOQ0:=Marshal.ReadInt32(O0C0QQQCQ0,OOC0QQQCQ0);
+OCQOQQQCQ0.O00OQQCOQ0:=OCQOQQQCQ0.OQC0QQCOQ0;
+OCQOQQQCQ0.OOQ0QQCOQ0:=string(Marshal.PtrToStringUni(PtrOffset(O0C0QQQCQ0,OQC0QQQCQ0)));
+OCQOQQQCQ0.OQQ0QQCOQ0:=OCQOQQQCQ0.OOQ0QQCOQ0;
+OQCOQQQCQ0:=Marshal.ReadByte(O0C0QQQCQ0,OOOOQQQCQ0)<>0;
+OCQOQQQCQ0.O0C0QQCOQ0:=0;
+OCQOQQQCQ0.OOC0QQCOQ0:=0;
+OCQOQQQCQ0.OC0OQQCOQ0:=Marshal.ReadByte(O0C0QQQCQ0,OQOOQQQCQ0);
+OOQOQQQCQ0:=Marshal.ReadInt16(O0C0QQQCQ0,OCC0QQQCQ0);
+O0COQQQCQ0:=OCQOQQQCQ0.OC0OQQCOQ0 in[O0C0QCCOQ0,OOC0QCCOQ0,OQOQOQCCQ0];
+OOCOQQQCQ0:=(OOQOQQQCQ0=OQQC0QCOQ0)or(OOQOQQQCQ0=OCQC0QCOQ0);
+if OCQOQQQCQ0.OC0OQQCOQ0=O0OQOQCOQ0 then
+OOQOQQQCQ0:=O0C00QCOQ0;
+if(OOQOQQQCQ0>=Low(OC0QOOQCQ0))and(OOQOQQQCQ0<=High(OC0QOOQCQ0))and OC0QOOQCQ0[OOQOQQQCQ0]then begin
+if not OQ00QOQCQ0(O0C0QQQCQ0,OCQ0QQQCQ0,6)then
+OCQOQQQCQ0.O0C0QQCOQ0:=Word(Marshal.ReadInt32(O0C0QQQCQ0,OQ0OQQQCQ0));
+if not OQ00QOQCQ0(O0C0QQQCQ0,OCQ0QQQCQ0,8)then
+OCQOQQQCQ0.OOC0QQCOQ0:=Marshal.ReadInt16(O0C0QQQCQ0,OC0OQQQCQ0);
 end;
-if not ConvertOLEDBTypeToInternalFormat(OOO00QO0Q0(OQOO0QO0Q0),OOQO0QO0Q0,OQQO0QO0Q0,
-OO00QCO0Q0.CalcEnableBCD,OO00QCO0Q0.CalcEnableFMTBCD,False,
-{$IFDEF LITE}0,0,{$ENDIF} O0QO0QO0Q0.OC00QQCOQ0,O0QO0QO0Q0.O0O0QQCOQ0,
-True,OO00QCO0Q0.FConnection.Options.WideMemos,True,OCOO0QO0Q0,prDirect)then
-raise Exception.Create(Format('Cannot convert OLEDB type %d to internal format',[O0Q00QO0Q0.FieldByName('DATA_TYPE')]));
-case O0QO0QO0Q0.OQQ0QQCOQ0 of
-OCC0QCCOQ0:
-case OQOO0QO0Q0 of
-O0OO0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOOOQCCOQ0;
-OQC00QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OCOOQCCOQ0;
-OCC00QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=O0QOQCCOQ0;
-OOOO0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOCQCCQ0Q0;
-end;
-OO0QOQCOQ0:
-if OQOO0QO0Q0=OOOC0QCOQ0 then
-O0QO0QO0Q0.OQQ0QQCOQ0:=OQQOQCCOQ0
-else
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOCOQCCOQ0;
-O00QOQCOQ0:
-if OQOO0QO0Q0=OOOO0QCOQ0 then
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOCQCCQ0Q0
-else
-O0QO0QO0Q0.OQQ0QQCOQ0:=OCCOQCCOQ0;
-OQOOQCCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OQCOQCCOQ0;
+if not ConvertOLEDBTypeToInternalFormat(O0Q0QQQCQ0(OOQOQQQCQ0),O0COQQQCQ0,OOCOQQQCQ0,
+OCO0CO00Q0.CalcEnableBCD,OCO0CO00Q0.CalcEnableFMTBCD,False,
+{$IFDEF LITE}0,0,{$ENDIF} OCQOQQQCQ0.O0C0QQCOQ0,OCQOQQQCQ0.OOC0QQCOQ0,
+True,TMSSQLConnection(OCO0CO00Q0.FConnection).Options.WideMemos,True,OQQOQQQCQ0,prDirect)then
+raise Exception.CreateFmt('Cannot convert OLEDB type %d to internal format',[OCQ0QQQCQ0.FieldByName('DATA_TYPE')]);
+case OCQOQQQCQ0.OC0OQQCOQ0 of
 O00OQCCOQ0:
-case OQOO0QO0Q0 of
-O00C0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=O0QQCCQ0Q0;
-OCO00QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OQOQCCQ0Q0;
-OO0C0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OQQQCCQ0Q0;
-OQQ00QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOQQCCQ0Q0;
+case OOQOQQQCQ0 of
+OQCO0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=O0QOQCCOQ0;
+O0QO0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=O0COQCCOQ0;
+OOQO0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OOCOQCCOQ0;
+OCCO0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OCQQOQCOQ0;
+end;
+OQOQOQCOQ0:
+if OOQOQQQCQ0=OCCC0QCOQ0 then
+OCQOQQQCQ0.OC0OQQCOQ0:=OCCOQCCOQ0
+else
+OCQOQQQCQ0.OC0OQQCOQ0:=OQ0QOQCOQ0;
+OOOQOQCOQ0:
+if OOQOQQQCQ0=OCCO0QCOQ0 then
+OCQOQQQCQ0.OC0OQQCOQ0:=OCQQOQCOQ0
+else
+OCQOQQQCQ0.OC0OQQCOQ0:=O0OQOQCOQ0;
+OCQOQCCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OC0QOQCOQ0;
+OO0OQCCOQ0:
+case OOQOQQQCQ0 of
+OQQC0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OQQQOQCCQ0;
+OO0O0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=O0QQOQCCQ0;
+OCQC0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=O0CQOQCCQ0;
+O0OO0QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OCQQOQCCQ0;
 end;
 OOC0QCCOQ0:
-if OQOO0QO0Q0=OCQ00QCOQ0 then
-O0QO0QO0Q0.OQQ0QQCOQ0:=O0OQCCQ0Q0;
-OQC0QCCOQ0:
-case OQOO0QO0Q0 of
-OCQC0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OCOQCCQ0Q0;
-OCOO0QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OOOQCCQ0Q0;
-OC000QCOQ0:
-O0QO0QO0Q0.OQQ0QQCOQ0:=OC0QCCQ0Q0;
+if OOQOQQQCQ0=OOOO0QCOQ0 then
+OCQOQQQCQ0.OC0OQQCOQ0:=OQOQOQCCQ0;
+OCC0QCCOQ0:
+case OOQOQQQCQ0 of
+OOO00QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OOQQOQCCQ0;
+OO0QCQCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OCOQOQCCQ0;
+OOC00QCOQ0:
+OCQOQQQCQ0.OC0OQQCOQ0:=OQC0QCCOQ0;
 end;
 end;
-if OQ0Q0OO0Q0(OOQ00QO0Q0,O0Q00QO0Q0,15)then begin
-if not OQ0Q0OO0Q0(OOQ00QO0Q0,O0Q00QO0Q0,7)and(O0QO0QO0Q0.OQQ0QQCOQ0 in[OCC0QCCOQ0,OQCOQCCOQ0])then begin
-OCCO0QO0Q0:=Marshal.ReadInt32(OOQ00QO0Q0,OQC00QO0Q0);
-if OCCO0QO0Q0<0 then
+if OQ00QOQCQ0(O0C0QQQCQ0,OCQ0QQQCQ0,15)then begin
+if not OQ00QOQCQ0(O0C0QQQCQ0,OCQ0QQQCQ0,7)and(OCQOQQQCQ0.OC0OQQCOQ0 in[O00OQCCOQ0,OC0QOQCOQ0])then begin
+OQ0QOOQCQ0:=Marshal.ReadInt32(O0C0QQQCQ0,OO0OQQQCQ0);
+if OQ0QOOQCQ0<0 then
 raise Exception.Create('pFieldInfo.Size < 0')
 else
-if OCCO0QO0Q0=0 then
-OCCO0QO0Q0:=OC000QO0Q0(OCOO0QO0Q0);
-O0QO0QO0Q0.OQ00QQCOQ0:=Word(OCCO0QO0Q0);
+if OQ0QOOQCQ0=0 then
+OQ0QOOQCQ0:=OQO0QQQCQ0(OQQOQQQCQ0);
+OCQOQQQCQ0.OCQ0QQCOQ0:=Word(OQ0QOOQCQ0);
 end
 else
-O0QO0QO0Q0.OQ00QQCOQ0:=OC000QO0Q0(OCOO0QO0Q0)
+OCQOQQQCQ0.OCQ0QQCOQ0:=OQO0QQQCQ0(OQQOQQQCQ0)
 end
 else begin
-OCCO0QO0Q0:=Marshal.ReadInt32(OOQ00QO0Q0,OOC00QO0Q0);
-if OCCO0QO0Q0<0 then
+OQ0QOOQCQ0:=Marshal.ReadInt32(O0C0QQQCQ0,O00OQQQCQ0);
+if OQ0QOOQCQ0<0 then
 raise Exception.Create('pFieldInfo.Size < 0')
 else
-if OCCO0QO0Q0=0 then
-OCCO0QO0Q0:=OC000QO0Q0(OCOO0QO0Q0);
-O0QO0QO0Q0.OQ00QQCOQ0:=Cardinal(OCCO0QO0Q0);
+if OQ0QOOQCQ0=0 then
+OQ0QOOQCQ0:=OQO0QQQCQ0(OQQOQQQCQ0);
+OCQOQQQCQ0.OCQ0QQCOQ0:=Cardinal(OQ0QOOQCQ0);
 end;
-if not OQ0Q0OO0Q0(OOQ00QO0Q0,O0Q00QO0Q0,2)then begin
-SetLength(OO00QCO0Q0.CmdContext.OQOQQ0COQ0,Length(OO00QCO0Q0.CmdContext.OQOQQ0COQ0)+1);
-OO00QCO0Q0.CmdContext.OQOQQ0COQ0[High(OO00QCO0Q0.CmdContext.OQOQQ0COQ0)]:=string(Marshal.PtrToStringUni(PtrOffset(OOQ00QO0Q0,OO0O0QO0Q0)));
+if not OQ00QOQCQ0(O0C0QQQCQ0,OCQ0QQQCQ0,2)then begin
+SetLength(OCO0CO00Q0.OQCQ0O00Q0.OQ00QQQOQ0,Length(OCO0CO00Q0.OQCQ0O00Q0.OQ00QQQOQ0)+1);
+OCO0CO00Q0.OQCQ0O00Q0.OQ00QQQOQ0[High(OCO0CO00Q0.OQCQ0O00Q0.OQ00QQQOQ0)]:=string(Marshal.PtrToStringUni(PtrOffset(O0C0QQQCQ0,O0OOQQQCQ0)));
 end;
-O0QO0QO0Q0.OOC0QQCOQ0:=0;
-O0QO0QO0Q0.OOC0QQCOQ0:=O0QO0QO0Q0.OOC0QQCOQ0 or OC0C0QQ0Q0;
-if OCQO0QO0Q0 then
-O0QO0QO0Q0.OOC0QQCOQ0:=O0QO0QO0Q0.OOC0QQCOQ0 or O00C0QQ0Q0;
-O0QO0QO0Q0.O0C0QQCOQ0:=@OQCOCQQ0Q0[O0QO0QO0Q0.OQQ0QQCOQ0];
-Assert(O0QO0QO0Q0.O0C0QQCOQ0.O0QQCQCOQ0<>'');
-OOOO0QO0Q0:=TMSFieldDesc(CreateFieldDesc);
-OOOO0QO0Q0.IsLong:=OOQO0QO0Q0;
-O0O0CCO0Q0(OOOO0QO0Q0,O0OO0QO0Q0);
-if OOOO0QO0Q0<>nil then
-FFields.Add(OOOO0QO0Q0);
-Inc(O0OO0QO0Q0);
-end;
-finally
-O0Q00QO0Q0.FreeRecBuf(OOQ00QO0Q0);
+OCQOQQQCQ0.OQOOQQCOQ0:=0;
+OCQOQQQCQ0.OQOOQQCOQ0:=OCQOQQQCQ0.OQOOQQCOQ0 or OQ0CQQCCQ0;
+if OQCOQQQCQ0 then
+OCQOQQQCQ0.OQOOQQCOQ0:=OCQOQQQCQ0.OQOOQQCOQ0 or OCCQQQCCQ0;
+OCQOQQQCQ0.OOOOQQCOQ0:=@OO0Q0OCCQ0[OCQOQQQCQ0.OC0OQQCOQ0];
+Assert(OCQOQQQCQ0.OOOOQQCOQ0.OQ0CCQCOQ0<>'');
+O0QOQQQCQ0:=TSqlFieldDesc(CreateFieldDesc);
+O0QOQQQCQ0.IsLong:=O0COQQQCQ0;
+O0OCO000Q0(O0QOQQQCQ0,OCOOQQQCQ0);
+if O0QOQQQCQ0<>nil then
+FFields.Add(O0QOQQQCQ0);
+Inc(OCOOQQQCQ0);
 end;
 finally
-O0Q00QO0Q0.Free;
+OCQ0QQQCQ0.FreeRecBuf(O0C0QQQCQ0);
+end;
+finally
+OCQ0QQQCQ0.Free;
 end;
 if FFields.Count=0 then
 raise Exception.Create(STableTypeNotSupported);
 end;
-procedure TTDSTableTypeRecordSet.OO0QCQO0Q0;
+procedure TTDSTableTypeRecordSet.O0OQOOQCQ0;
 begin
-O000QCO0Q0:=False;
+OCC0CO00Q0:=False;
 FFlatBuffers:=True;
 FFetchAll:=False;
 FFetchRows:=1;
-OO00QCO0Q0.FCursorState:=csExecuted;
+OCO0CO00Q0.FCursorState:=csExecuted;
+OCO0CO00Q0.CmdContext.OOC00OQOQ0:=OCO0CO00Q0.GetProtocol;
 end;
-procedure TTDSTableTypeRecordSet.InternalOpen(OCQ0QCO0Q0:boolean=False);
+procedure TTDSTableTypeRecordSet.InternalOpen(OO0QQQQCQ0:boolean=False);
 begin
-OO0QCQO0Q0;
-OO00QCO0Q0.CommandType:=ctUnknown;
-FCursorType:=ctDefaultResultSet;
+O0OQOOQCQ0;
+OCO0CO00Q0.CommandType:=ctUnknown;
+O00OCQQCQ0:=ctDefaultResultSet;
 CachedUpdates:=True;
 LocalUpdate:=True;
 inherited;
 end;
 procedure TTDSTableTypeRecordSet.ExplicitInitFields;
 var
-OC0QCQO0Q0:boolean;
+OCOQOOQCQ0:boolean;
 begin
-if OO00QCO0Q0.CommandType=ctUnknown then begin
-OO0QCQO0Q0;
-FCursorType:=ctDefaultResultSet;
-OC0QCQO0Q0:=True;
+if OCO0CO00Q0.CommandType=ctUnknown then begin
+O0OQOOQCQ0;
+O00OCQQCQ0:=ctDefaultResultSet;
+OCOQOOQCQ0:=True;
 end
 else
-OC0QCQO0Q0:=False;
+OCOQOOQCQ0:=False;
 try
 inherited;
 finally
-if OC0QCQO0Q0 then begin
-OO00QCO0Q0.FCursorState:=csInactive;
-OO00QCO0Q0.CommandType:=ctUnknown;
+if OCOQOOQCQ0 then begin
+OCO0CO00Q0.FCursorState:=csInactive;
+OCO0CO00Q0.CommandType:=ctUnknown;
 end;
 end;
 end;
 procedure TTDSTableTypeRecordSet.InternalPrepare;
 begin
 end;
-function TTDSTableTypeRecordSet.FetchingAccessible(OQOOQCO0Q0:boolean):boolean;
+function TTDSTableTypeRecordSet.FetchingAccessible(OQOQOOQCQ0:boolean):boolean;
 begin
 Result:=False;
 end;
-function TTDSTableTypeRecordSet.OQ0QCQO0Q0:TTDS7RecordSet;
+function TTDSTableTypeRecordSet.OOOQOOQCQ0:TTDS7RecordSet;
 begin
-OO0QCQO0Q0;
-FCursorType:=TMSCursorType(ctTableType);
+O0OQOOQCQ0;
+O00OCQQCQ0:=TMSCursorType(ctTableType);
 Result:=Self as TTDS7RecordSet;
 end;
-function TTDSTableTypeRecordSet.SetProp(OQCCCCO0Q0:integer;const OCCCCCO0Q0:variant):boolean;
+function TTDSTableTypeRecordSet.SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;
 begin
 Result:=True;
-case OQCCCCO0Q0 of
+case O0C0CQQCQ0 of
 prTableTypeName:
-OO000QO0Q0:=OCCCCCO0Q0;
+OOO0QQQCQ0:=OOC0CQQCQ0;
 else
-Result:=inherited SetProp(OQCCCCO0Q0,OCCCCCO0Q0);
+Result:=inherited SetProp(O0C0CQQCQ0,OOC0CQQCQ0);
 end;
 end;
 {$IFNDEF LITE}
+constructor TTDS7MetaData.Create;
+begin
+inherited;
+O0QQOOQCQ0:='sys';
+end;
+function TTDS7MetaData.OOQQOOQCQ0(const OQQQOOQCQ0:string):string;
+begin
+Result:=Trim(OQQQOOQCQ0);
+if Result='' then
+Result:='NULL'
+else
+Result:=''''+Result+'''';
+end;
+procedure TTDS7MetaData.OCQQOOQCQ0;
+begin
+FMemDataHelper.AllocBuffer;
+FRecordSetHelper.AllocBuffer;
+while FRecordSetHelper.NextRecord do begin
+FMemDataHelper.InitRecord;
+OQ0Q0OQCQ0;
+FMemDataHelper.AppendRecord;
+end;
+end;
 function TTDS7MetaData.CreateRecordSet:TCRRecordSet;
 begin
 FRecordSet:=TTDS7RecordSet.Create;
 Result:=FRecordSet;
 end;
-function TTDS7MetaData.O0OQCQO0Q0(const OOOQCQO0Q0:string):string;
-begin
-Result:=Trim(OOOQCQO0Q0);
-if Result=''then
-Result:='NULL'
-else
-Result:=''''+Result+'''';
-end;
-function TTDS7MetaData.GetColumns(O000CQO0Q0:TStrings):TData;
+function TTDS7MetaData.O0CQOOQCQ0(OOCQOOQCQ0:TStrings;const OQCQOOQCQ0,OCCQOOQCQ0:string):TData;
 var
-OO00CQO0Q0,OQ00CQO0Q0,OC00CQO0Q0:string;
-const
-O0O0CQO0Q0='exec sys.sp_columns_rowset %s, %s, %s';
-OOO0CQO0Q0=1;
-OQO0CQO0Q0=2;
-OCO0CQO0Q0=3;
-O0Q0CQO0Q0=4;
-OOQ0CQO0Q0=7;
-OQQ0CQO0Q0=12;
-OCQ0CQO0Q0=14;
-O0C0CQO0Q0=15;
-OOC0CQO0Q0=16;
-OQC0CQO0Q0=17;
-OCC0CQO0Q0=1;
-O00OCQO0Q0=2;
-OO0OCQO0Q0=3;
-OQ0OCQO0Q0=4;
-OC0OCQO0Q0=5;
-O0OOCQO0Q0=6;
-OOOOCQO0Q0=7;
-OQOOCQO0Q0=8;
-OCOOCQO0Q0=9;
+O00COOQCQ0,OO0COOQCQ0,OQ0COOQCQ0,OC0COOQCQ0,O0OCOOQCQ0:string;
+OOOCOOQCQ0:TStringList;
+OQOCOOQCQ0:integer;
 begin
-OO00CQO0Q0:=O0OQCQO0Q0(O000CQO0Q0.Values['TABLE_SCHEMA']);
-OQ00CQO0Q0:=O0OQCQO0Q0(O000CQO0Q0.Values['TABLE_NAME']);
-OC00CQO0Q0:=O0OQCQO0Q0(O000CQO0Q0.Values['COLUMN_NAME']);
-FRecordSet.SetSQL(Format(O0O0CQO0Q0,[OQ00CQO0Q0,OO00CQO0Q0,OC00CQO0Q0]));
+O00COOQCQ0:=OOQQOOQCQ0(OOCQOOQCQ0.Values['TABLE_SCHEMA']);
+OQ0COOQCQ0:=UpperCase(Trim(OOCQOOQCQ0.Values['SCOPE']));
+OO0COOQCQ0:=Trim(OOCQOOQCQ0.Values['TABLE_TYPE']);
+if(OO0COOQCQ0='')and(OQ0COOQCQ0='LOCAL')then
+OO0COOQCQ0:='TABLE,VIEW';
+OOOCOOQCQ0:=TStringList.Create;
+try
+ParseTypes(OO0COOQCQ0,OOOCOOQCQ0);
+CreateTablesFields;
+FMemData.Open;
+for OQOCOOQCQ0:=0 to OOOCOOQCQ0.Count-1 do begin
+O0OCOOQCQ0:=OOOCOOQCQ0[OQOCOOQCQ0];
+OC0COOQCQ0:=Format(OQCQOOQCQ0,[O00COOQCQ0]);
+if O0OCOOQCQ0<>'' then
+OC0COOQCQ0:=Format(OCCQOOQCQ0,[OC0COOQCQ0,O0OCOOQCQ0]);
+FRecordSet.SetSQL(OC0COOQCQ0);
+FRecordSet.Open;
+OCQQOOQCQ0;
+FRecordSet.Close;
+end;
+finally
+OOOCOOQCQ0.Free;
+end;
+FMemData.SetToBegin;
+Result:=FMemData;
+end;
+function TTDS7MetaData.OCOCOOQCQ0(O0QCOOQCQ0:array of Integer):TData;
+const
+OOQCOOQCQ0=1;
+OQQCOOQCQ0=2;
+OCQCOOQCQ0=3;
+O0CCOOQCQ0=4;
+OOCCOOQCQ0=5;
+OQCCOOQCQ0=6;
+OCCCOOQCQ0=7;
+O000OOQCQ0=8;
+OO00OOQCQ0=9;
+OQ00OOQCQ0=10;
+var
+OC00OOQCQ0,
+O0O0OOQCQ0,
+OOO0OOQCQ0,
+OQO0OOQCQ0,
+OCO0OOQCQ0,
+O0Q0OOQCQ0,
+OOQ0OOQCQ0,
+OQQ0OOQCQ0,
+OCQ0OOQCQ0:Integer;
+begin
+OC00OOQCQ0:=O0QCOOQCQ0[0];
+O0O0OOQCQ0:=O0QCOOQCQ0[1];
+OOO0OOQCQ0:=O0QCOOQCQ0[2];
+OQO0OOQCQ0:=O0QCOOQCQ0[3];
+OCO0OOQCQ0:=O0QCOOQCQ0[4];
+O0Q0OOQCQ0:=O0QCOOQCQ0[5];
+OOQ0OOQCQ0:=O0QCOOQCQ0[6];
+OQQ0OOQCQ0:=O0QCOOQCQ0[7];
+OCQ0OOQCQ0:=O0QCOOQCQ0[8];
+CreateProcedureParametersFields;
+FMemData.Open;
+FMemDataHelper.AllocBuffer;
+FRecordSetHelper.AllocBuffer;
+while FRecordSetHelper.NextRecord do
+if not VarIsNull(FRecordSetHelper.FieldValues[OQO0OOQCQ0])then begin
+FMemDataHelper.InitRecord;
+CopyRecord(
+[OC00OOQCQ0,O0O0OOQCQ0,OOO0OOQCQ0,OQO0OOQCQ0,OCO0OOQCQ0,O0Q0OOQCQ0,OOQ0OOQCQ0,OQQ0OOQCQ0,OCQ0OOQCQ0],
+[OOQCOOQCQ0,OQQCOOQCQ0,OCQCOOQCQ0,O0CCOOQCQ0,OOCCOOQCQ0,OCCCOOQCQ0,O000OOQCQ0,OO00OOQCQ0,OQ00OOQCQ0]);
+FMemDataHelper.FieldValues[OQCCOOQCQ0]:='';
+FMemDataHelper.AppendRecord;
+end;
+FRecordSet.Close;
+FMemData.SetToBegin;
+Result:=FMemData;
+end;
+function TTDS7MetaData.O0C0OOQCQ0(OOC0OOQCQ0:TStrings;
+const OQC0OOQCQ0:string;OCC0OOQCQ0:array of Integer):TData;
+const
+O00OOOQCQ0=1;
+OO0OOOQCQ0=2;
+OQ0OOOQCQ0=3;
+OC0OOOQCQ0=4;
+O0OOOOQCQ0=5;
+OOOOOOQCQ0=6;
+OQOOOOQCQ0=7;
+var
+OCOOOOQCQ0,O0QOOOQCQ0,OOQOOOQCQ0,OQQOOOQCQ0:string;
+OCQOOOQCQ0:boolean;
+O0COOOQCQ0:TStringArray;
+OOCOOOQCQ0,
+OQCOOOQCQ0,
+OCCOOOQCQ0,
+O00Q0OQCQ0,
+OO0Q0OQCQ0:Integer;
+begin
+OOCOOOQCQ0:=OCC0OOQCQ0[0];
+OQCOOOQCQ0:=OCC0OOQCQ0[1];
+OCCOOOQCQ0:=OCC0OOQCQ0[2];
+O00Q0OQCQ0:=OCC0OOQCQ0[6];
+OO0Q0OQCQ0:=OCC0OOQCQ0[7];
+OCOOOOQCQ0:=OOC0OOQCQ0.Values['TABLE_SCHEMA'];
+O0QOOOQCQ0:=UpperCase(Trim(OOC0OOQCQ0.Values['SCOPE']));
+OCQOOOQCQ0:=O0QOOOQCQ0='LOCAL';
+SetLength(O0COOOQCQ0,0);
+if Trim(OCOOOOQCQ0)='' then
+OCOOOOQCQ0:='null';
+FRecordSet.SetSQL(Format(OQC0OOQCQ0,[OCOOOOQCQ0]));
+FRecordSet.Open;
+CreateProceduresFields;
+FMemData.Open;
+FMemDataHelper.AllocBuffer;
+FRecordSetHelper.AllocBuffer;
+while FRecordSetHelper.NextRecord do begin
+OOQOOOQCQ0:=VarToStr(FRecordSetHelper.FieldValues[OQCOOOQCQ0]);
+if not OCQOOOQCQ0 or(OOQOOOQCQ0<>'sys')then begin
+FMemDataHelper.InitRecord;
+FMemDataHelper.FieldValues[O00OOOQCQ0]:=FRecordSetHelper.FieldValues[OOCOOOQCQ0];
+FMemDataHelper.FieldValues[OO0OOOQCQ0]:=OOQOOOQCQ0;
+OQQOOOQCQ0:=VarToStr(FRecordSetHelper.FieldValues[OCCOOOQCQ0]);
+O0COOOQCQ0:=SplitString(OQQOOOQCQ0,';');
+if Length(O0COOOQCQ0)>0 then
+FMemDataHelper.FieldValues[OQ0OOOQCQ0]:=O0COOOQCQ0[0]
+else
+FMemDataHelper.FieldValues[OQ0OOOQCQ0]:=OQQOOOQCQ0;
+FMemDataHelper.FieldValues[OC0OOOQCQ0]:='PROCEDURE';
+if O00Q0OQCQ0>=0 then
+FMemDataHelper.FieldValues[O0OOOOQCQ0]:=FRecordSetHelper.FieldValues[O00Q0OQCQ0];
+if OO0Q0OQCQ0>=0 then
+FMemDataHelper.FieldValues[OOOOOOQCQ0]:=FRecordSetHelper.FieldValues[OO0Q0OQCQ0];
+if Length(O0COOOQCQ0)>1 then
+FMemDataHelper.FieldValues[OQOOOOQCQ0]:=StrToInt(O0COOOQCQ0[1])
+else
+FMemDataHelper.FieldValues[OQOOOOQCQ0]:=1;
+FMemDataHelper.AppendRecord;
+end;
+end;
+FRecordSet.Close;
+FMemData.SetToBegin;
+Result:=FMemData;
+end;
+function TTDS7MetaData.GetColumns(OOOC0OQCQ0:TStrings):TData;
+var
+OQOC0OQCQ0,OCOC0OQCQ0,O0QC0OQCQ0:string;
+OOQC0OQCQ0:Variant;
+const
+OQQC0OQCQ0='exec %s.sp_columns_rowset %s, %s, %s';
+OCQC0OQCQ0=1;
+O0CC0OQCQ0=2;
+OOCC0OQCQ0=3;
+OQCC0OQCQ0=4;
+OCCC0OQCQ0=7;
+O0000OQCQ0=12;
+OO000OQCQ0=14;
+OQ000OQCQ0=15;
+OC000OQCQ0=16;
+O0O00OQCQ0=17;
+OOO00OQCQ0=11;
+OQO00OQCQ0=9;
+OCO00OQCQ0=1;
+O0Q00OQCQ0=2;
+OOQ00OQCQ0=3;
+OQQ00OQCQ0=4;
+OCQ00OQCQ0=5;
+O0C00OQCQ0=6;
+OOC00OQCQ0=7;
+OQC00OQCQ0=8;
+OCC00OQCQ0=9;
+O00O0OQCQ0=10;
+OO0O0OQCQ0=11;
+begin
+OQOC0OQCQ0:=OOQQOOQCQ0(OOOC0OQCQ0.Values['TABLE_SCHEMA']);
+OCOC0OQCQ0:=OOQQOOQCQ0(OOOC0OQCQ0.Values['TABLE_NAME']);
+O0QC0OQCQ0:=OOQQOOQCQ0(OOOC0OQCQ0.Values['COLUMN_NAME']);
+FRecordSet.SetSQL(Format(OQQC0OQCQ0,[O00OCOQCQ0,OCOC0OQCQ0,OQOC0OQCQ0,O0QC0OQCQ0]));
 FRecordSet.Open;
 CreateColumnsFields;
 FMemData.Open;
@@ -2997,592 +2605,569 @@ FMemDataHelper.AllocBuffer;
 FRecordSetHelper.AllocBuffer;
 while FRecordSetHelper.NextRecord do begin
 FMemDataHelper.InitRecord;
-CopyRecord([OOO0CQO0Q0,OQO0CQO0Q0,OCO0CQO0Q0,O0Q0CQO0Q0,OOQ0CQO0Q0,OQQ0CQO0Q0,OCQ0CQO0Q0,OOC0CQO0Q0,OQC0CQO0Q0],
-[OCC0CQO0Q0,O00OCQO0Q0,OO0OCQO0Q0,OQ0OCQO0Q0,OC0OCQO0Q0,O0OOCQO0Q0,OOOOCQO0Q0,OQOOCQO0Q0,OCOOCQO0Q0]);
+CopyRecord([OCQC0OQCQ0,O0CC0OQCQ0,OOCC0OQCQ0,OQCC0OQCQ0,OCCC0OQCQ0,O0000OQCQ0,OO000OQCQ0,OC000OQCQ0,O0O00OQCQ0],
+[OCO00OQCQ0,O0Q00OQCQ0,OOQ00OQCQ0,OQQ00OQCQ0,OCQ00OQCQ0,O0C00OQCQ0,OOC00OQCQ0,OQC00OQCQ0,OCC00OQCQ0]);
+OOQC0OQCQ0:=FRecordSetHelper.FieldValues[OOO00OQCQ0];
+if Boolean(OOQC0OQCQ0)then
+FMemDataHelper.FieldValues[O00O0OQCQ0]:=1
+else
+FMemDataHelper.FieldValues[O00O0OQCQ0]:=0;
+FMemDataHelper.FieldValues[OO0O0OQCQ0]:=FRecordSetHelper.FieldValues[OQO00OQCQ0];
 FMemDataHelper.AppendRecord;
 end;
 FRecordSet.Close;
 FMemData.SetToBegin;
 Result:=FMemData;
 end;
-function TTDS7MetaData.GetConstraints(O0OQOOO0Q0:TStrings):TData;
+function TTDS7MetaData.GetConstraints(OCO0COQCQ0:TStrings):TData;
 var
-OOOQOOO0Q0,OQOQOOO0Q0,OCOQOOO0Q0,O0QQOOO0Q0,OOQQOOO0Q0:string;
+O0Q0COQCQ0,OOQ0COQCQ0,OQQ0COQCQ0,OCQ0COQCQ0,O0C0COQCQ0:string;
 const
-OQQQOOO0Q0='exec sys.sp_table_constraints_rowset %s, %s, %s, %s, %s, %s, %s';
+OOC0COQCQ0='exec %s.sp_table_constraints_rowset %s, %s, %s, %s, %s, %s, %s';
 begin
-OOOQOOO0Q0:=O0OQCQO0Q0(O0OQOOO0Q0.Values['TABLE_CATALOG']);
-OQOQOOO0Q0:=O0OQCQO0Q0(O0OQOOO0Q0.Values['TABLE_SCHEMA']);
-OCOQOOO0Q0:=O0OQCQO0Q0(O0OQOOO0Q0.Values['TABLE_NAME']);
-O0QQOOO0Q0:=O0OQCQO0Q0(O0OQOOO0Q0.Values['CONSTRAINT_NAME']);
-OOQQOOO0Q0:=trim(O0OQOOO0Q0.Values['CONSTRAINT_TYPE']);
-if OOQQOOO0Q0=''then
-OOQQOOO0Q0:='NULL'
+O0Q0COQCQ0:=OOQQOOQCQ0(OCO0COQCQ0.Values['TABLE_CATALOG']);
+OOQ0COQCQ0:=OOQQOOQCQ0(OCO0COQCQ0.Values['TABLE_SCHEMA']);
+OQQ0COQCQ0:=OOQQOOQCQ0(OCO0COQCQ0.Values['TABLE_NAME']);
+OCQ0COQCQ0:=OOQQOOQCQ0(OCO0COQCQ0.Values['CONSTRAINT_NAME']);
+O0C0COQCQ0:=trim(OCO0COQCQ0.Values['CONSTRAINT_TYPE']);
+if O0C0COQCQ0='' then
+O0C0COQCQ0:='NULL'
 else
-OOQQOOO0Q0:=''''+UpperCase(StringReplace(OOQQOOO0Q0,',',' ',[rfReplaceAll]))+'''';
-FRecordSet.SetSQL(Format(OQQQOOO0Q0,[OCOQOOO0Q0,OQOQOOO0Q0,OOOQOOO0Q0,O0QQOOO0Q0,'NULL','NULL',OOQQOOO0Q0]));
+O0C0COQCQ0:=''''+UpperCase(StringReplace(O0C0COQCQ0,',',' ',[rfReplaceAll]))+'''';
+FRecordSet.SetSQL(Format(OOC0COQCQ0,[O00OCOQCQ0,OQQ0COQCQ0,OOQ0COQCQ0,O0Q0COQCQ0,OCQ0COQCQ0,'NULL','NULL',O0C0COQCQ0]));
 FRecordSet.Open;
 Result:=FRecordSet;
 end;
-function TTDS7MetaData.GetDatabases(O0CQOOO0Q0:TStrings):TData;
+function TTDS7MetaData.GetDatabases(OCC0COQCQ0:TStrings):TData;
 begin
-FRecordSet.SetSQL('EXEC sys.sp_databases');
+FRecordSet.SetSQL(Format('EXEC %s.sp_databases',[O00OCOQCQ0]));
 FRecordSet.Open;
 Result:=FRecordSet;
 end;
-function TTDS7MetaData.GetIndexColumns(O0C0QQO0Q0:TStrings):TData;
+function TTDS7MetaData.GetIndexColumns(OCCQCOQCQ0:TStrings):TData;
 const
-OOC0QQO0Q0='exec sys.sp_indexes_rowset %s, %s, %s';
-OQC0QQO0Q0=1;
-OCC0QQO0Q0=2;
-O00OQQO0Q0=3;
-OO0OQQO0Q0=8;
-OQ0OQQO0Q0=6;
-OC0OQQO0Q0=17;
-O0OOQQO0Q0=18;
-OOOOQQO0Q0=14;
-OQOOQQO0Q0=1;
-OCOOQQO0Q0=2;
-O0QOQQO0Q0=3;
-OOQOQQO0Q0=4;
-OQQOQQO0Q0=5;
-OCQOQQO0Q0=6;
-O0COQQO0Q0=7;
-OOCOQQO0Q0=8;
-OQCOQQO0Q0=9;
+O00CCOQCQ0='exec %s.sp_indexes_rowset %s, %s, %s';
+OO0CCOQCQ0=1;
+OQ0CCOQCQ0=2;
+OC0CCOQCQ0=3;
+O0OCCOQCQ0=8;
+OOOCCOQCQ0=6;
+OQOCCOQCQ0=17;
+OCOCCOQCQ0=18;
+O0QCCOQCQ0=14;
+OOQCCOQCQ0=1;
+OQQCCOQCQ0=2;
+OCQCCOQCQ0=3;
+O0CCCOQCQ0=4;
+OOCCCOQCQ0=5;
+OQCCCOQCQ0=6;
+OCCCCOQCQ0=7;
+O000COQCQ0=8;
+OO00COQCQ0=9;
 var
-OCCOQQO0Q0,O00QOOO0Q0,OO0QOOO0Q0,OQ0QOOO0Q0:string;
+OQ00COQCQ0,OC00COQCQ0,O0O0COQCQ0,OOO0COQCQ0:string;
 begin
-OCCOQQO0Q0:=O0OQCQO0Q0(O0C0QQO0Q0.Values['TABLE_SCHEMA']);
-O00QOOO0Q0:=Trim(O0C0QQO0Q0.Values['TABLE_NAME']);
-if O00QOOO0Q0=''then
+OQ00COQCQ0:=OOQQOOQCQ0(OCCQCOQCQ0.Values['TABLE_SCHEMA']);
+OC00COQCQ0:=Trim(OCCQCOQCQ0.Values['TABLE_NAME']);
+if OC00COQCQ0='' then
 raise Exception.CreateFmt(SRestrictionMustBeSet,['TABLE_NAME']);
-OO0QOOO0Q0:=O0OQCQO0Q0(O0C0QQO0Q0.Values['INDEX_NAME']);
-FRecordSet.SetSQL(Format(OOC0QQO0Q0,[O00QOOO0Q0,OO0QOOO0Q0,OCCOQQO0Q0]));
+O0O0COQCQ0:=OOQQOOQCQ0(OCCQCOQCQ0.Values['INDEX_NAME']);
+FRecordSet.SetSQL(Format(O00CCOQCQ0,[O00OCOQCQ0,OC00COQCQ0,O0O0COQCQ0,OQ00COQCQ0]));
 FRecordSet.Open;
 CreateIndexColumnsFields;
 FMemData.Open;
 FMemDataHelper.AllocBuffer;
 FRecordSetHelper.AllocBuffer;
 while FRecordSetHelper.NextRecord do
-if not VarIsNull(FRecordSetHelper.FieldValues[OQ0OQQO0Q0])then begin
+if not VarIsNull(FRecordSetHelper.FieldValues[OOOCCOQCQ0])then begin
 FMemDataHelper.InitRecord;
 CopyRecord(
-[OQC0QQO0Q0,OCC0QQO0Q0,O00OQQO0Q0,OQC0QQO0Q0,OCC0QQO0Q0,OQ0OQQO0Q0,O0OOQQO0Q0,OC0OQQO0Q0],
-[OQOOQQO0Q0,OCOOQQO0Q0,O0QOQQO0Q0,OOQOQQO0Q0,OQQOQQO0Q0,OCQOQQO0Q0,O0COQQO0Q0,OOCOQQO0Q0]);
-OQ0QOOO0Q0:=FRecordSetHelper.FieldValues[OOOOQQO0Q0];
-if OQ0QOOO0Q0='0'then
-OQ0QOOO0Q0:='ASC'
+[OO0CCOQCQ0,OQ0CCOQCQ0,OC0CCOQCQ0,OO0CCOQCQ0,OQ0CCOQCQ0,OOOCCOQCQ0,OCOCCOQCQ0,OQOCCOQCQ0],
+[OOQCCOQCQ0,OQQCCOQCQ0,OCQCCOQCQ0,O0CCCOQCQ0,OOCCCOQCQ0,OQCCCOQCQ0,OCCCCOQCQ0,O000COQCQ0]);
+OOO0COQCQ0:=FRecordSetHelper.FieldValues[O0QCCOQCQ0];
+if OOO0COQCQ0='0' then
+OOO0COQCQ0:='ASC'
 else
-OQ0QOOO0Q0:='DESC';
-FMemDataHelper.FieldValues[OQCOQQO0Q0]:=OQ0QOOO0Q0;
+OOO0COQCQ0:='DESC';
+FMemDataHelper.FieldValues[OO00COQCQ0]:=OOO0COQCQ0;
 FMemDataHelper.AppendRecord;
 end;
 FRecordSet.Close;
 FMemData.SetToBegin;
 Result:=FMemData;
 end;
-function TTDS7MetaData.GetTables(OQOCCQO0Q0:TStrings):TData;
+function TTDS7MetaData.GetTables(OO0C0OQCQ0:TStrings):TData;
+const
+OQ0C0OQCQ0='exec sys.sp_tables_rowset2 %s';
+OC0C0OQCQ0='%s, ''%s''';
+begin
+Result:=O0CQOOQCQ0(OO0C0OQCQ0,OQ0C0OQCQ0,OC0C0OQCQ0);
+end;
+function TTDS7MetaData.GetProcedures(OC0O0OQCQ0:TStrings):TData;
+const
+O0OO0OQCQ0='exec sys.sp_procedures_rowset2 %s';
+OOOO0OQCQ0=1;
+OQOO0OQCQ0=2;
+OCOO0OQCQ0=3;
+O0QO0OQCQ0=4;
+OOQO0OQCQ0=5;
+OQQO0OQCQ0=6;
+OCQO0OQCQ0=7;
+O0CO0OQCQ0=8;
+begin
+Result:=O0C0OOQCQ0(OC0O0OQCQ0,O0OO0OQCQ0,
+[OOOO0OQCQ0,OQOO0OQCQ0,OCOO0OQCQ0,O0QO0OQCQ0,OOQO0OQCQ0,OQQO0OQCQ0,OCQO0OQCQ0,O0CO0OQCQ0]);
+end;
+function TTDS7MetaData.GetProcedureParameters(OQCO0OQCQ0:TStrings):TData;
+const
+OCCO0OQCQ0='exec sys.sp_procedure_params_managed %s, NULL, %s, %s';
+O00QCOQCQ0='exec sys.sp_procedure_params_100_rowset2 %s, %s';
+OO0QCOQCQ0=1;
+OQ0QCOQCQ0=2;
+OC0QCOQCQ0=3;
+O0OQCOQCQ0=4;
+OOOQCOQCQ0=5;
+OQOQCOQCQ0=10;
+OCOQCOQCQ0=12;
+O0QQCOQCQ0=13;
+OOQQCOQCQ0=14;
 var
-OCOCCQO0Q0,O0QCCQO0Q0,OOQCCQO0Q0,OQQCCQO0Q0,OCQCCQO0Q0:string;
-O0CCCQO0Q0:TStringList;
-OOCCCQO0Q0:integer;
-const
-OQCCCQO0Q0='exec sys.sp_tables_rowset2 %s';
+OQQQCOQCQ0,OCQQCOQCQ0,O0CQCOQCQ0:string;
+OOCQCOQCQ0:TStringArray;
 begin
-OCOCCQO0Q0:=O0OQCQO0Q0(OQOCCQO0Q0.Values['TABLE_SCHEMA']);
-OOQCCQO0Q0:=UpperCase(Trim(OQOCCQO0Q0.Values['SCOPE']));
-O0QCCQO0Q0:=Trim(OQOCCQO0Q0.Values['TABLE_TYPE']);
-if(O0QCCQO0Q0='')and(OOQCCQO0Q0='LOCAL')then
-O0QCCQO0Q0:='TABLE,VIEW';
-O0CCCQO0Q0:=TStringList.Create;
-try
-ParseTypes(O0QCCQO0Q0,O0CCCQO0Q0);
-CreateTablesFields;
-FMemData.Open;
-for OOCCCQO0Q0:=0 to O0CCCQO0Q0.Count-1 do begin
-OQQCCQO0Q0:=Format(OQCCCQO0Q0,[OCOCCQO0Q0]);
-OCQCCQO0Q0:=O0CCCQO0Q0[OOCCCQO0Q0];
-if OCQCCQO0Q0<>''then
-OQQCCQO0Q0:=Format('%s, ''%s''',[OQQCCQO0Q0,OCQCCQO0Q0]);
-FRecordSet.SetSQL(OQQCCQO0Q0);
+OQQQCOQCQ0:=OOQQOOQCQ0(OQCO0OQCQ0.Values['PROCEDURE_SCHEMA']);
+OCQQCOQCQ0:=OQCO0OQCQ0.Values['PROCEDURE_NAME'];
+O0CQCOQCQ0:=OOQQOOQCQ0(OQCO0OQCQ0.Values['PARAMETER_NAME']);
+OOCQCOQCQ0:=SplitString(OCQQCOQCQ0,';');
+if Length(OOCQCOQCQ0)>0 then
+OCQQCOQCQ0:=OOQQOOQCQ0(OOCQCOQCQ0[0]);
+if OCQQCOQCQ0='' then
+FRecordSet.SetSQL(Format(O00QCOQCQ0,[OQQQCOQCQ0,O0CQCOQCQ0]))
+else
+FRecordSet.SetSQL(Format(OCCO0OQCQ0,[OCQQCOQCQ0,OQQQCOQCQ0,O0CQCOQCQ0]));
 FRecordSet.Open;
-OQOQCQO0Q0(OQOCCQO0Q0);
-FRecordSet.Close;
+Result:=OCOCOOQCQ0([OO0QCOQCQ0,OQ0QCOQCQ0,OC0QCOQCQ0,O0OQCOQCQ0,OOOQCOQCQ0,
+OQOQCOQCQ0,OCOQCOQCQ0,O0QQCOQCQ0,OOQQCOQCQ0]);
 end;
-finally
-O0CCCQO0Q0.Free;
-end;
-FMemData.SetToBegin;
-Result:=FMemData;
-end;
-function TTDS7MetaData.GetProcedures(OOQOCQO0Q0:TStrings):TData;
+procedure TTDS7MetaData.OQ0Q0OQCQ0;
 const
-OQQOCQO0Q0='exec sys.sp_procedures_rowset2 %s';
-OCQOCQO0Q0=1;
-O0COCQO0Q0=2;
-OOCOCQO0Q0=3;
-OQCOCQO0Q0=4;
-OCCOCQO0Q0=5;
-O00QQQO0Q0=6;
-OO0QQQO0Q0=7;
-OQ0QQQO0Q0=8;
-OC0QQQO0Q0=1;
-O0OQQQO0Q0=2;
-OOOQQQO0Q0=3;
-OQOQQQO0Q0=4;
-OCOQQQO0Q0=5;
-O0QQQQO0Q0=6;
-OOQQQQO0Q0=7;
+OC0Q0OQCQ0=1;
+O0OQ0OQCQ0=2;
+OOOQ0OQCQ0=3;
+OQOQ0OQCQ0=4;
+OCOQ0OQCQ0=8;
+O0QQ0OQCQ0=9;
+OOQQ0OQCQ0=1;
+OQQQ0OQCQ0=2;
+OCQQ0OQCQ0=3;
+O0CQ0OQCQ0=4;
+OOCQ0OQCQ0=5;
+OQCQ0OQCQ0=6;
+begin
+CopyRecord([OC0Q0OQCQ0,O0OQ0OQCQ0,OOOQ0OQCQ0,OQOQ0OQCQ0,OCOQ0OQCQ0,O0QQ0OQCQ0],
+[OOQQ0OQCQ0,OQQQ0OQCQ0,OCQQ0OQCQ0,O0CQ0OQCQ0,OOCQ0OQCQ0,OQCQ0OQCQ0]);
+end;
+constructor TTDS7MetaData2000.Create;
+begin
+inherited;
+O0QQOOQCQ0:='dbo';
+end;
+procedure TTDS7MetaData2000.OQ0Q0OQCQ0;
+const
+OC0Q0OQCQ0=1;
+O0OQ0OQCQ0=2;
+OOOQ0OQCQ0=3;
+OQOQ0OQCQ0=4;
+OOQQ0OQCQ0=1;
+OQQQ0OQCQ0=2;
+OCQQ0OQCQ0=3;
+O0CQ0OQCQ0=4;
+OOCQ0OQCQ0=5;
+OQCQ0OQCQ0=6;
+begin
+CopyRecord([OC0Q0OQCQ0,O0OQ0OQCQ0,OOOQ0OQCQ0,OQOQ0OQCQ0],
+[OOQQ0OQCQ0,OQQQ0OQCQ0,OCQQ0OQCQ0,O0CQ0OQCQ0]);
+FMemDataHelper.FieldValues[OOCQ0OQCQ0]:=Null;
+FMemDataHelper.FieldValues[OQCQ0OQCQ0]:=Null;
+end;
+function TTDS7MetaData2000.GetTables(OO0C0OQCQ0:TStrings):TData;
+const
+OQ0C0OQCQ0='exec dbo.sp_tables null, %s';
+OC0C0OQCQ0='%s, null, "''%s''"';
+begin
+Result:=O0CQOOQCQ0(OO0C0OQCQ0,OQ0C0OQCQ0,OC0C0OQCQ0);
+end;
+function TTDS7MetaData2000.GetProcedures(OC0O0OQCQ0:TStrings):TData;
+const
+O0OO0OQCQ0='exec dbo.sp_stored_procedures null, %s';
+OOOO0OQCQ0=1;
+OQOO0OQCQ0=2;
+OCOO0OQCQ0=3;
+O0QO0OQCQ0=4;
+OOQO0OQCQ0=5;
+OQQO0OQCQ0=6;
+OCQO0OQCQ0=-1;
+O0CO0OQCQ0=-1;
+begin
+Result:=O0C0OOQCQ0(OC0O0OQCQ0,O0OO0OQCQ0,
+[OOOO0OQCQ0,OQOO0OQCQ0,OCOO0OQCQ0,O0QO0OQCQ0,OOQO0OQCQ0,OQQO0OQCQ0,OCQO0OQCQ0,O0CO0OQCQ0]);
+end;
+function TTDS7MetaData2000.GetProcedureParameters(OQCO0OQCQ0:TStrings):TData;
+const
+OCCO0OQCQ0='exec dbo.sp_sproc_columns %s, %s, NULL, %s';
+OO0QCOQCQ0=1;
+OQ0QCOQCQ0=2;
+OC0QCOQCQ0=3;
+O0OQCOQCQ0=4;
+OOOQCOQCQ0=5;
+OQOQCOQCQ0=18;
+OCOQCOQCQ0=9;
+O0QQCOQCQ0=8;
+OOQQCOQCQ0=10;
 var
-OQQQQQO0Q0,OCQQQQO0Q0,O0CQQQO0Q0,OOCQQQO0Q0:string;
-OQCQQQO0Q0:boolean;
-OCCQQQO0Q0:TStringArray;
+OQQQCOQCQ0,OCQQCOQCQ0,O0CQCOQCQ0:string;
+OOCQCOQCQ0:TStringArray;
 begin
-OQQQQQO0Q0:=OOQOCQO0Q0.Values['TABLE_SCHEMA'];
-OCQQQQO0Q0:=UpperCase(Trim(OOQOCQO0Q0.Values['SCOPE']));
-OQCQQQO0Q0:=OCQQQQO0Q0='LOCAL';
-SetLength(OCCQQQO0Q0,0);
-FRecordSet.SetSQL(Format(OQQOCQO0Q0,[OQQQQQO0Q0]));
+OQQQCOQCQ0:=OOQQOOQCQ0(OQCO0OQCQ0.Values['PROCEDURE_SCHEMA']);
+OCQQCOQCQ0:=OQCO0OQCQ0.Values['PROCEDURE_NAME'];
+O0CQCOQCQ0:=OOQQOOQCQ0(OQCO0OQCQ0.Values['PARAMETER_NAME']);
+OOCQCOQCQ0:=SplitString(OCQQCOQCQ0,';');
+if Length(OOCQCOQCQ0)>0 then
+OCQQCOQCQ0:=OOQQOOQCQ0(OOCQCOQCQ0[0]);
+if Trim(OQQQCOQCQ0)='' then
+OCQQCOQCQ0:='NULL';
+if Trim(OCQQCOQCQ0)='' then
+OCQQCOQCQ0:='NULL';
+FRecordSet.SetSQL(Format(OCCO0OQCQ0,[OCQQCOQCQ0,OQQQCOQCQ0,O0CQCOQCQ0]));
 FRecordSet.Open;
-CreateProceduresFields;
-FMemData.Open;
-FMemDataHelper.AllocBuffer;
-FRecordSetHelper.AllocBuffer;
-while FRecordSetHelper.NextRecord do begin
-O0CQQQO0Q0:=VarToStr(FRecordSetHelper.FieldValues[O0COCQO0Q0]);
-if not OQCQQQO0Q0 or(O0CQQQO0Q0<>'sys')then begin
-FMemDataHelper.InitRecord;
-FMemDataHelper.FieldValues[OC0QQQO0Q0]:=FRecordSetHelper.FieldValues[OCQOCQO0Q0];
-FMemDataHelper.FieldValues[O0OQQQO0Q0]:=O0CQQQO0Q0;
-OOCQQQO0Q0:=VarToStr(FRecordSetHelper.FieldValues[OOCOCQO0Q0]);
-OCCQQQO0Q0:=SplitString(OOCQQQO0Q0,';');
-if Length(OCCQQQO0Q0)>0 then
-FMemDataHelper.FieldValues[OOOQQQO0Q0]:=OCCQQQO0Q0[0]
-else
-FMemDataHelper.FieldValues[OOOQQQO0Q0]:=OOCQQQO0Q0;
-FMemDataHelper.FieldValues[OQOQQQO0Q0]:='PROCEDURE';
-FMemDataHelper.FieldValues[OCOQQQO0Q0]:=FRecordSetHelper.FieldValues[OO0QQQO0Q0];
-FMemDataHelper.FieldValues[O0QQQQO0Q0]:=FRecordSetHelper.FieldValues[OQ0QQQO0Q0];
-if Length(OCCQQQO0Q0)>1 then
-FMemDataHelper.FieldValues[OOQQQQO0Q0]:=StrToInt(OCCQQQO0Q0[1])
-else
-FMemDataHelper.FieldValues[OOQQQQO0Q0]:=1;
-FMemDataHelper.AppendRecord;
-end;
-end;
-FRecordSet.Close;
-FMemData.SetToBegin;
-Result:=FMemData;
-end;
-function TTDS7MetaData.GetProcedureParameters(OO0CQQO0Q0:TStrings):TData;
-const
-OQ0CQQO0Q0='exec sys.sp_procedure_params_managed %s, NULL, %s, %s';
-OC0CQQO0Q0='exec sys.sp_procedure_params_100_rowset2 %s, %s';
-O0OCQQO0Q0=1;
-OOOCQQO0Q0=2;
-OQOCQQO0Q0=3;
-OCOCQQO0Q0=4;
-O0QCQQO0Q0=5;
-OOQCQQO0Q0=10;
-OQQCQQO0Q0=12;
-OCQCQQO0Q0=13;
-O0CCQQO0Q0=14;
-OOCCQQO0Q0=1;
-OQCCQQO0Q0=2;
-OCCCQQO0Q0=3;
-O000QQO0Q0=4;
-OO00QQO0Q0=5;
-OQ00QQO0Q0=6;
-OC00QQO0Q0=7;
-O0O0QQO0Q0=8;
-OOO0QQO0Q0=9;
-OQO0QQO0Q0=10;
-var
-OCO0QQO0Q0,O0Q0QQO0Q0,OOQ0QQO0Q0:string;
-OQQ0QQO0Q0:TStringArray;
-begin
-OCO0QQO0Q0:=O0OQCQO0Q0(OO0CQQO0Q0.Values['PROCEDURE_SCHEMA']);
-O0Q0QQO0Q0:=OO0CQQO0Q0.Values['PROCEDURE_NAME'];
-OOQ0QQO0Q0:=O0OQCQO0Q0(OO0CQQO0Q0.Values['PARAMETER_NAME']);
-OQQ0QQO0Q0:=SplitString(O0Q0QQO0Q0,';');
-if Length(OQQ0QQO0Q0)>0 then
-O0Q0QQO0Q0:=O0OQCQO0Q0(OQQ0QQO0Q0[0]);
-if O0Q0QQO0Q0=''then
-FRecordSet.SetSQL(Format(OC0CQQO0Q0,[OCO0QQO0Q0,OOQ0QQO0Q0]))
-else
-FRecordSet.SetSQL(Format(OQ0CQQO0Q0,[O0Q0QQO0Q0,OCO0QQO0Q0,OOQ0QQO0Q0]));
-FRecordSet.Open;
-CreateProcedureParametersFields;
-FMemData.Open;
-FMemDataHelper.AllocBuffer;
-FRecordSetHelper.AllocBuffer;
-while FRecordSetHelper.NextRecord do
-if not VarIsNull(FRecordSetHelper.FieldValues[OCOCQQO0Q0])then begin
-FMemDataHelper.InitRecord;
-CopyRecord(
-[O0OCQQO0Q0,OOOCQQO0Q0,OQOCQQO0Q0,OCOCQQO0Q0,O0QCQQO0Q0,OOQCQQO0Q0,OQQCQQO0Q0,OCQCQQO0Q0,O0CCQQO0Q0],
-[OOCCQQO0Q0,OQCCQQO0Q0,OCCCQQO0Q0,O000QQO0Q0,OO00QQO0Q0,OC00QQO0Q0,O0O0QQO0Q0,OOO0QQO0Q0,OQO0QQO0Q0]);
-FMemDataHelper.FieldValues[OQ00QQO0Q0]:='';
-FMemDataHelper.AppendRecord;
-end;
-FRecordSet.Close;
-FMemData.SetToBegin;
-Result:=FMemData;
-end;
-procedure TTDS7MetaData.OQOQCQO0Q0(OCOQCQO0Q0:TStrings);
-const
-O0QQCQO0Q0=1;
-OOQQCQO0Q0=2;
-OQQQCQO0Q0=3;
-OCQQCQO0Q0=4;
-O0CQCQO0Q0=8;
-OOCQCQO0Q0=9;
-OQCQCQO0Q0=1;
-OCCQCQO0Q0=2;
-O00CCQO0Q0=3;
-OO0CCQO0Q0=4;
-OQ0CCQO0Q0=5;
-OC0CCQO0Q0=6;
-begin
-FMemDataHelper.AllocBuffer;
-FRecordSetHelper.AllocBuffer;
-while FRecordSetHelper.NextRecord do begin
-FMemDataHelper.InitRecord;
-CopyRecord([O0QQCQO0Q0,OOQQCQO0Q0,OQQQCQO0Q0,OCQQCQO0Q0,O0CQCQO0Q0,OOCQCQO0Q0],
-[OQCQCQO0Q0,OCCQCQO0Q0,O00CCQO0Q0,OO0CCQO0Q0,OQ0CCQO0Q0,OC0CCQO0Q0]);
-FMemDataHelper.AppendRecord;
-end;
+Result:=OCOCOOQCQ0([OO0QCOQCQ0,OQ0QCOQCQ0,OC0QCOQCQ0,O0OQCOQCQ0,OOOQCOQCQ0,
+OQOQCOQCQ0,OCOQCOQCQ0,O0QQCOQCQ0,OOQQCOQCQ0]);
 end;
 {$ENDIF LITE}
-constructor TTDS7Loader.Create;
-begin
-inherited;
-FSkipReadOnlyFieldDescs:=False;
-end;
-destructor TTDS7Loader.Destroy;
-begin
-inherited;
-end;
-function TTDS7Loader.SetProp(OQCCCCO0Q0:integer;const OCCCCCO0Q0:variant):boolean;
+function TTDS7Loader.SetProp(O0C0CQQCQ0:integer;const OOC0CQQCQ0:variant):boolean;
 begin
 Result:=True;
-case OQCCCCO0Q0 of
+case O0C0CQQCQ0 of
 prKeepIdentity:
-OQOCOOO0Q0:=OCCCCCO0Q0;
+OO0OCOQCQ0:=OOC0CQQCQ0;
 prKeepNulls:
-OCOCOOO0Q0:=OCCCCCO0Q0;
+OQ0OCOQCQ0:=OOC0CQQCQ0;
 prRowsPerBatch:
-O0QCOOO0Q0:=OCCCCCO0Q0;
+OQCCO000Q0:=OOC0CQQCQ0;
 prKilobytesPerBatch:
-OOQCOOO0Q0:=OCCCCCO0Q0;
+OC0OCOQCQ0:=OOC0CQQCQ0;
 prLockTable:
-OQQCOOO0Q0:=OCCCCCO0Q0;
+O0OOCOQCQ0:=OOC0CQQCQ0;
 prCheckConstraints:
-OCQCOOO0Q0:=OCCCCCO0Q0;
+OOOOCOQCQ0:=OOC0CQQCQ0;
 prFireTrigger:
-O0CCOOO0Q0:=OCCCCCO0Q0;
+OQOOCOQCQ0:=OOC0CQQCQ0;
 else
-Result:=inherited SetProp(OQCCCCO0Q0,OCCCCCO0Q0);
+Result:=inherited SetProp(O0C0CQQCQ0,OOC0CQQCQ0);
 end;
 end;
-function TTDS7Loader.GetProp(O0CCCCO0Q0:integer;var OOCCCCO0Q0:variant):boolean;
+function TTDS7Loader.GetProp(OQQ0CQQCQ0:integer;var OCQ0CQQCQ0:variant):boolean;
 begin
 Result:=True;
-case O0CCCCO0Q0 of
+case OQQ0CQQCQ0 of
 prKeepIdentity:
-OOCCCCO0Q0:=OQOCOOO0Q0;
+OCQ0CQQCQ0:=OO0OCOQCQ0;
 prKeepNulls:
-OOCCCCO0Q0:=OCOCOOO0Q0;
+OCQ0CQQCQ0:=OQ0OCOQCQ0;
 prRowsPerBatch:
-OOCCCCO0Q0:=O0QCOOO0Q0;
+OCQ0CQQCQ0:=OQCCO000Q0;
 prKilobytesPerBatch:
-OOCCCCO0Q0:=OOQCOOO0Q0;
+OCQ0CQQCQ0:=OC0OCOQCQ0;
 prLockTable:
-OOCCCCO0Q0:=OQQCOOO0Q0;
+OCQ0CQQCQ0:=O0OOCOQCQ0;
 prCheckConstraints:
-OOCCCCO0Q0:=OCQCOOO0Q0;
+OCQ0CQQCQ0:=OOOOCOQCQ0;
 prFireTrigger:
-OOCCCCO0Q0:=O0CCOOO0Q0;
+OCQ0CQQCQ0:=OQOOCOQCQ0;
 else
-Result:=inherited GetProp(O0CCCCO0Q0,OOCCCCO0Q0);
+Result:=inherited GetProp(OQQ0CQQCQ0,OCQ0CQQCQ0);
 end;
 end;
 class function TTDS7Loader.GetColumnClass:TCRLoaderColumnClass;
 begin
 Result:=TMSLoaderColumn;
 end;
+function TTDS7Loader.OC00O000Q0(O0QOCOQCQ0:TSqlFieldDesc;OOQOCOQCQ0:TParamDesc):boolean;
+begin
+OO0QQOQCQ0(OOQOCOQCQ0).OQ0QQOQCQ0:=(O0QOCOQCQ0.IsAutoIncrement and not OO0OCOQCQ0)or(FSkipReadOnlyFieldDescs and O0QOCOQCQ0.ReadOnly)or O0QOCOQCQ0.IsTimestamp;
+Result:=OO0QQOQCQ0(OOQOCOQCQ0).OQ0QQOQCQ0;
+end;
 procedure TTDS7Loader.Prepare;
 var
-O0Q0OOO0Q0:variant;
-OOQ0OOO0Q0:integer;
-OQQ0OOO0Q0:TMSFieldDesc;
-OCQ0OOO0Q0:TMSParamDesc;
-O0C0OOO0Q0:string;
-OOC0OOO0Q0,OQC0OOO0Q0,OCC0OOO0Q0:string;
+O00QQOQCQ0:variant;
 begin
-inherited;
-OOCQOOO0Q0.GetProp(prProvider,O0Q0OOO0Q0);
-if TMSProvider(O0Q0OOO0Q0)<>prDirect then
+FConnection.GetProp(prProvider,O00QQOQCQ0);
+if TMSProvider(O00QQOQCQ0)<>prDirect then
 raise Exception.Create('Only Direct supported');
-Assert(O0OCOOO0Q0=nil);
-O0OCOOO0Q0:=TTDS7RecordSet.Create;
-O0OCOOO0Q0.SetConnection(OOCQOOO0Q0);
-O0OCOOO0Q0.SetProp(prFetchAll,True);
-MSSQLInfo.SplitObjectName(TableName,OOC0OOO0Q0,OQC0OOO0Q0,OCC0OOO0Q0);
-OOOCOOO0Q0:=GenerateTableName(OOC0OOO0Q0,OQC0OOO0Q0,OCC0OOO0Q0,OOCQOOO0Q0.Database);
-O0OCOOO0Q0.OO00QCO0Q0.SQL:='select top 0 * from '+OOOCOOO0Q0;
-O0OCOOO0Q0.Open;
-if O0OCOOO0Q0.Fields.Count<Columns.Count then
-raise Exception.Create('Table fields count < Columns.Count');
-Assert(OQ0COOO0Q0=nil);
-OQ0COOO0Q0:=TTDS7Command.Create;
-OQ0COOO0Q0.SetConnection(OOCQOOO0Q0);
-OQCQOOO0Q0:=TParamDescs.Create;
-OCCQOOO0Q0:=TCRObjectList.Create;
-O00COOO0Q0:='';
-O0C0OOO0Q0:='';
-for OOQ0OOO0Q0:=0 to Columns.Count-1 do begin
-OQQ0OOO0Q0:=TMSFieldDesc(O0OCOOO0Q0.FieldByName(Columns[OOQ0OOO0Q0].Name));
-OCQ0OOO0Q0:=TMSParamDesc.Create;
-OCQ0OOO0Q0.SetName(Columns[OOQ0OOO0Q0].Name);
-OCQ0OOO0Q0.SetDataType(Columns[OOQ0OOO0Q0].DataType);
-OCQ0OOO0Q0.SetParamType(pdInput);
-Columns[OOQ0OOO0Q0].ActualFieldNo:=OQQ0OOO0Q0.ActualFieldNo;
-OCQ0OOO0Q0.SetSize(OQQ0OOO0Q0.Size);
-OQCQOOO0Q0.Add(OCQ0OOO0Q0);
-if(FSkipReadOnlyFieldDescs and OQQ0OOO0Q0.ReadOnly)or OQQ0OOO0Q0.IsTimestamp then
+inherited;
+end;
+procedure TTDS7Loader.OQO0O000Q0;
+var
+OQQOCOQCQ0:string;
+begin
+OQ00O000Q0.DetectIdentityField;
+if OQ00O000Q0.IdentityField<>nil then begin
+Assert(OCOOCOQCQ0=nil);
+OCOOCOQCQ0:=TTDS7Command.Create;
+try
+OQQOCOQCQ0:='SET IDENTITY_INSERT '+OOCCO000Q0;
+if OO0OCOQCQ0 then
+OQQOCOQCQ0:=OQQOCOQCQ0+' ON'
+else
+OQQOCOQCQ0:=OQQOCOQCQ0+' OFF';
+OCOOCOQCQ0.SQL:=OQQOCOQCQ0;
+OCOOCOQCQ0.SetConnection(FConnection);
+OCOOCOQCQ0.CmdContext.OOC00OQOQ0:=OCOOCOQCQ0.GetProtocol;
+TTDS7Command(OCOOCOQCQ0).OQCO0O00Q0;
+if not OCOOCOQCQ0.GetProtocol.OQOQ0QQOQ0 then
+raise Exception.Create(SConnectionIsBusy);
+OCOOCOQCQ0.CmdContext.OCOC0OQOQ0(False);
+except
+FreeAndNil(OCOOCOQCQ0);
+end;
+end;
+end;
+procedure TTDS7Loader.OCO0O000Q0;
+begin
+if not OO0OCOQCQ0 and(OCOOCOQCQ0<>nil)then begin
+try
+try
+OCOOCOQCQ0.SQL:='SET IDENTITY_INSERT '+OOCCO000Q0+' OFF';
+TTDS7Command(OCOOCOQCQ0).OQCO0O00Q0;
+if not OCOOCOQCQ0.GetProtocol.OQOQ0QQOQ0 then
+raise Exception.Create(SConnectionIsBusy);
+OCOOCOQCQ0.CmdContext.OCOC0OQOQ0(False);
+finally
+FreeAndNil(OCOOCOQCQ0);
+end;
+except
+end;
+end;
+end;
+procedure TTDS7Loader.FillColumn(O0COCOQCQ0:TCRLoaderColumn;OOCOCOQCQ0:TFieldDesc);
+begin
+inherited;
+TMSLoaderColumn(O0COCOQCQ0).IsWide:=(OOCOCOQCQ0.SubDataType and sdtWide)<>0;
+end;
+function TTDS7Loader.OO0OO000Q0(const OQCOCOQCQ0:TParamDesc):string;
+begin
+Result:='?';
+end;
+function TTDS7Loader.OC0OO000Q0(const OCCOCOQCQ0:TParamDesc):Boolean;
+begin
+Result:=(OCCOCOQCQ0 is OO0QQOQCQ0)and OO0QQOQCQ0(OCCOCOQCQ0).O0OQQOQCQ0;
+end;
+{$IFDEF MSWINDOWS}
+constructor OOOQQOQCQ0.Create;
+begin
+OQOQQOQCQ0:=nil;
+OOQQQOQCQ0;
+end;
+destructor OOOQQOQCQ0.Destroy;
+begin
+if OQOQQOQCQ0<>nil then
+OQOQQOQCQ0.Free;
+inherited;
+end;
+procedure OOOQQOQCQ0.OOQQQOQCQ0;
+begin
+OCOQQOQCQ0:='';
+O0QQQOQCQ0:=0;
+end;
+procedure OOOQQOQCQ0.OQQQQOQCQ0;
+const
+OCQQQOQCQ0='SOFTWARE\Microsoft\MSSQLServer\Client\ConnectTo';
+O0CQQOQCQ0='DBMSSOCN';
+var
+OOCQQOQCQ0:TRegistry;
+OQCQQOQCQ0:Integer;
+OCCQQOQCQ0:string;
+begin
+if Assigned(OQOQQOQCQ0)then
+Exit;
+OQOQQOQCQ0:=TStringList.Create;
+OOCQQOQCQ0:=TRegistry.Create;
+try
+OOCQQOQCQ0.RootKey:=HKEY_LOCAL_MACHINE;
+if not OOCQQOQCQ0.OpenKeyReadOnly(OCQQQOQCQ0)then
+Exit;
+try
+OOCQQOQCQ0.GetValueNames(OQOQQOQCQ0);
+for OQCQQOQCQ0:=OQOQQOQCQ0.Count-1 downto 0 do begin
+OCCQQOQCQ0:=OOCQQOQCQ0.ReadString(OQOQQOQCQ0[OQCQQOQCQ0]);
+if not(Copy(OCCQQOQCQ0,1,Length(O0CQQOQCQ0))=O0CQQOQCQ0)then begin
+OQOQQOQCQ0.Delete(OQCQQOQCQ0);
 Continue;
-if O00COOO0Q0=''then
-O00COOO0Q0:='INSERT INTO '+TableName+' ('
-else
-O00COOO0Q0:=O00COOO0Q0+', ';
-O00COOO0Q0:=O00COOO0Q0+Columns[OOQ0OOO0Q0].Name;
-if O0C0OOO0Q0=''then
-O0C0OOO0Q0:=' VALUES ('
-else
-O0C0OOO0Q0:=O0C0OOO0Q0+', ';
-O0C0OOO0Q0:=O0C0OOO0Q0+'@'+Columns[OOQ0OOO0Q0].Name;
 end;
-OQ0COOO0Q0.SQL:=O00COOO0Q0+')'+O0C0OOO0Q0+')';
-{$IFNDEF AUTOREFCOUNT}
-OQ0COOO0Q0.Params.Free;
-{$ENDIF}
-OQ0COOO0Q0.Params:=OQCQOOO0Q0;
-if not OQOCOOO0Q0 then begin
-try
-Assert(OO0COOO0Q0=nil);
-OO0COOO0Q0:=TTDS7Command.Create;
-OO0COOO0Q0.SetConnection(OOCQOOO0Q0);
-OO0COOO0Q0.SQL:='SET IDENTITY_INSERT '+OOOCOOO0Q0+' ON';
-OO0COOO0Q0.O0Q0Q0Q0Q0;
-TTDS7Connector(OOCQOOO0Q0.Connector).Protocol.O0COQCQOQ0(OO0COOO0Q0.O0O0Q0Q0Q0,False);
-except
-FreeAndNil(OO0COOO0Q0);
+Delete(OCCQQOQCQ0,1,Length(O0CQQOQCQ0)+1);
+OQOQQOQCQ0[OQCQQOQCQ0]:=UpperCase(Trim(OQOQQOQCQ0[OQCQQOQCQ0]))+'='+Trim(OCCQQOQCQ0);
+end;
+finally
+OOCQQOQCQ0.CloseKey;
+end;
+finally
+OOCQQOQCQ0.Free;
 end;
 end;
-Assert(OC0COOO0Q0=nil);
-OC0COOO0Q0:=TTDS7Transaction.Create;
-OC0COOO0Q0.AddConnection(OOCQOOO0Q0);
-OC0COOO0Q0.StartTransaction;
-end;
-procedure TTDS7Loader.OQ00OOO0Q0;
+procedure OOOQQOQCQ0.O00CQOQCQ0(const OO0CQOQCQ0:string);
 var
-OC00OOO0Q0:TTDS7Connector;
-O0O0OOO0Q0:OOOCOOQ0Q0;
+OQ0CQOQCQ0:Integer;
+OC0CQOQCQ0:string;
 begin
-OC00OOO0Q0:=TTDS7Connector(OOCQOOO0Q0.Connector);
-O0O0OOO0Q0:=OC00OOO0Q0.Protocol;
-OQ0COOO0Q0.O0Q0Q0Q0Q0;
-O0O0OOO0Q0.O0COQCQOQ0(OQ0COOO0Q0.O0O0Q0Q0Q0,False);
-Inc(FLoadedRows);
-OOO0OOO0Q0;
-end;
-procedure TTDS7Loader.OOO0OOO0Q0;
-var
-OQO0OOO0Q0:Integer;
-begin
-if FObjectReleaseNeeded then
-for OQO0OOO0Q0:=0 to OQCQOOO0Q0.Count-1 do
-DoReleaseObjectRef(OQCQOOO0Q0[OQO0OOO0Q0].Value);
-end;
-procedure TTDS7Loader.DoLoad;
-begin
-if FLastRow>=FLoadedRows then
-OQ00OOO0Q0;
-end;
-function TTDS7Loader.IsPutColumnDataAllowed:boolean;
-begin
-Result:=OQCQOOO0Q0<>nil;
-end;
-procedure TTDS7Loader.PutColumnData(O00OOOO0Q0:integer;OO0OOOO0Q0:integer;const OQ0OOOO0Q0:variant);
-var
-OC0OOOO0Q0:TParamDesc;
-O0OOOOO0Q0:MemData.TBlob;
-begin
-if(FLastRow<>-1)and(OO0OOOO0Q0>FLastRow+1)then
-OQ00OOO0Q0;
-inherited;
-OC0OOOO0Q0:=OQCQOOO0Q0.Items[O00OOOO0Q0];
-if(Columns[O00OOOO0Q0].DataType=dtBlob)and VarIsStr(OQ0OOOO0Q0)then begin
-{$IFDEF HAVE_COMPRESS}
-O0OOOOO0Q0:=TCompressedBlob.Create;
-{$ELSE}
-O0OOOOO0Q0:=MemData.TBlob.Create;
-{$ENDIF}
-OCCQOOO0Q0.Add(O0OOOOO0Q0);
-O0OOOOO0Q0.AsString:=OQ0OOOO0Q0;
-OC0OOOO0Q0.SetObject(O0OOOOO0Q0);
-OC0OOOO0Q0.SetNull(IntPtr(O0OOOOO0Q0.FirstPiece)=nil);
-end
+O0QQQOQCQ0:=0;
+OQ0CQOQCQ0:=Pos(',',OO0CQOQCQ0);
+if OQ0CQOQCQ0=0 then
+OCOQQOQCQ0:=OO0CQOQCQ0
 else begin
-OC0OOOO0Q0.SetValue(Unassigned);
-DoAddObjectRef(OQ0OOOO0Q0);
-OC0OOOO0Q0.SetValue(OQ0OOOO0Q0);
+OCOQQOQCQ0:=Copy(OO0CQOQCQ0,1,OQ0CQOQCQ0-1);
+OC0CQOQCQ0:=Copy(OO0CQOQCQ0,OQ0CQOQCQ0+1,Length(OO0CQOQCQ0)-OQ0CQOQCQ0);
+if OC0CQOQCQ0<>'' then
+TryStrToInt(OC0CQOQCQ0,O0QQQOQCQ0);
 end;
 end;
-procedure TTDS7Loader.Finish;
+function OOOQQOQCQ0.OQOCQOQCQ0(const OCOCQOQCQ0:string):Boolean;
+var
+O0QCQOQCQ0:Integer;
+OOQCQOQCQ0:string;
 begin
-inherited;
-OC0COOO0Q0.Commit;
-FreeAndNil(OC0COOO0Q0);
-if not OQOCOOO0Q0 and(OO0COOO0Q0<>nil)then begin
-try
-OO0COOO0Q0.SQL:='SET IDENTITY_INSERT '+OOOCOOO0Q0+' OFF';
-OO0COOO0Q0.O0Q0Q0Q0Q0;
-TTDS7Connector(OOCQOOO0Q0.Connector).Protocol.O0COQCQOQ0(OO0COOO0Q0.O0O0Q0Q0Q0,False);
-except
+Result:=False;
+OOQQQOQCQ0;
+OQQQQOQCQ0;
+for O0QCQOQCQ0:=0 to OQOQQOQCQ0.Count-1 do begin
+OOQCQOQCQ0:=OQOQQOQCQ0.Names[O0QCQOQCQ0];
+if OOQCQOQCQ0=UpperCase(OCOCQOQCQ0)then begin
+O00CQOQCQ0(OQOQQOQCQ0.Values[OOQCQOQCQ0]);
+Result:=True;
+Break;
 end;
 end;
-FreeAndNil(O0OCOOO0Q0);
-FreeAndNil(OQ0COOO0Q0);
-FreeAndNil(OO0COOO0Q0);
-OCCQOOO0Q0.Free;
-Reset;
 end;
-procedure TTDS7Loader.SetConnection(OQCCOOO0Q0:TCRConnection);
-begin
-inherited;
-OOCQOOO0Q0:=TMSSQLConnection(OQCCOOO0Q0);
-end;
-procedure TTDS7Loader.FillColumn(O000OOO0Q0:TCRLoaderColumn;OO00OOO0Q0:TFieldDesc);
-begin
-inherited;
-TMSLoaderColumn(O000OOO0Q0).IsWide:=(OO00OOO0Q0.SubDataType and sdtWide)<>0;
-end;
+{$ENDIF}
 initialization
-OOOOOOO0Q0:=Unassigned;
-FillChar(@OQOOOOO0Q0[0],SizeOf(OQOOOOO0Q0),0);
-OQOOOOO0Q0[OCQ0QCCOQ0]:=dtUnknown;
-OQOOOOO0Q0[O0C0QCCOQ0]:=dtBlob;
-OQOOOOO0Q0[OOC0QCCOQ0]:=dtMemo;
-OQOOOOO0Q0[OQC0QCCOQ0]:=dtVarBytes;
-OQOOOOO0Q0[OCC0QCCOQ0]:=dtInt64;
-OQOOOOO0Q0[O00OQCCOQ0]:=dtString;
-OQOOOOO0Q0[OO0OQCCOQ0]:=dtDate;
-OQOOOOO0Q0[OQ0OQCCOQ0]:=dtTime;
-OQOOOOO0Q0[OOQOQCCOQ0]:=dtDateTime;
-OQOOOOO0Q0[O0COQCCOQ0]:=dtDateTime;
-OQOOOOO0Q0[OC0QOQCOQ0]:=dtDateTime;
-OQOOOOO0Q0[OQOOQCCOQ0]:=dtBoolean;
-OQOOOOO0Q0[OCCOQCCOQ0]:=dtFmtBCD;
-OQOOOOO0Q0[O00QOQCOQ0]:=dtFmtBCD;
-OQOOOOO0Q0[OC0OQCCOQ0]:=dtBytes;
-OQOOOOO0Q0[O0OOQCCOQ0]:=dtString;
-OQOOOOO0Q0[OOOOQCCOQ0]:=dtUInt8;
-OQOOOOO0Q0[OCOOQCCOQ0]:=dtInt16;
-OQOOOOO0Q0[O0QOQCCOQ0]:=dtInt32;
-OQOOOOO0Q0[OQQOQCCOQ0]:=dtSingle;
-OQOOOOO0Q0[OOCOQCCOQ0]:=dtFloat;
-OQOOOOO0Q0[OQCOQCCOQ0]:=dtBoolean;
-OQOOOOO0Q0[OO0QOQCOQ0]:=dtFloat;
-OQOOOOO0Q0[OCQOQCCOQ0]:=dtCurrency;
-OQOOOOO0Q0[OQ0QOQCOQ0]:=dtCurrency;
-OQOOOOO0Q0[O0OQOQCOQ0]:=dtCurrency;
-OQOOOOO0Q0[OC0QCCQ0Q0]:=dtGuid;
-OQOOOOO0Q0[O00CCCQ0Q0]:={$IFNDEF FPC}dtSQLTimeStamp{$ELSE}dtDateTime{$ENDIF};
-OQOOOOO0Q0[OO0CCCQ0Q0]:={$IFNDEF FPC}dtSQLTimeStampOffset{$ELSE}dtDateTime{$ENDIF};
-OQOOOOO0Q0[O0CQCCQ0Q0]:=dtVariant;
-OQOOOOO0Q0[O0OQCCQ0Q0]:=dtWideMemo;
-OQOOOOO0Q0[OOCQCCQ0Q0]:=dtInt64;
-OQOOOOO0Q0[OOOQCCQ0Q0]:=dtVarBytes;
-OQOOOOO0Q0[OQOQCCQ0Q0]:=dtString;
-OQOOOOO0Q0[OCOQCCQ0Q0]:=dtBytes;
-OQOOOOO0Q0[O0QQCCQ0Q0]:=dtString;
-OQOOOOO0Q0[OOQQCCQ0Q0]:=dtWideString;
-OQOOOOO0Q0[OQQQCCQ0Q0]:=dtWideString;
-OQOOOOO0Q0[OCQQCCQ0Q0]:=dtBlob;
-OQOOOOO0Q0[OQCQCCQ0Q0]:=dtXML;
-OQOOOOO0Q0[OCCQCCQ0Q0]:=dtTable;
-FillChar(@OCOOOOO0Q0[dtUnknown],sizeof(OCOOOOO0Q0),0);
-OCOOOOO0Q0[dtUnknown]:=OCQ0QCCOQ0;
-OCOOOOO0Q0[dtInt8]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtUInt8]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtInt16]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtUInt16]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtWord]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtSmallint]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtInt32]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtInteger]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtInt64]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtLargeint]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtUInt32]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtLongWord]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtUInt64]:=OCC0QCCOQ0;
-OCOOOOO0Q0[dtBoolean]:=OQCOQCCOQ0;
-OCOOOOO0Q0[dtFloat]:=OO0QOQCOQ0;
-OCOOOOO0Q0[dtSingle]:=OO0QOQCOQ0;
-OCOOOOO0Q0[dtCurrency]:=OQ0QOQCOQ0;
-OCOOOOO0Q0[dtDate]:=OC0QOQCOQ0;
-OCOOOOO0Q0[dtTime]:=OC0QOQCOQ0;
-OCOOOOO0Q0[dtDateTime]:=OC0QOQCOQ0;
-OCOOOOO0Q0[dtVariant]:=OOQQCCQ0Q0;
-OCOOOOO0Q0[dtBlob]:=O0C0QCCOQ0;
-OCOOOOO0Q0[dtArray]:=OOOQCCQ0Q0;
-OCOOOOO0Q0[dtBytes]:=OOOQCCQ0Q0;
-OCOOOOO0Q0[dtVarBytes]:=OOOQCCQ0Q0;
-OCOOOOO0Q0[dtExtVarBytes]:=OOOQCCQ0Q0;
-OCOOOOO0Q0[dtTable]:=OCCQCCQ0Q0;
-OCOOOOO0Q0[dtMemo]:=OOC0QCCOQ0;
-OCOOOOO0Q0[dtString]:=OQOQCCQ0Q0;
-OCOOOOO0Q0[dtExtString]:=OQOQCCQ0Q0;
-OCOOOOO0Q0[dtWideString]:=OOQQCCQ0Q0;
-OCOOOOO0Q0[dtExtWideString]:=OOQQCCQ0Q0;
-OCOOOOO0Q0[dtBCD]:=OO0QOQCOQ0;
-OCOOOOO0Q0[dtFMTBCD]:=O00QOQCOQ0;
-OCOOOOO0Q0[dtGuid]:=OC0QCCQ0Q0;
-OCOOOOO0Q0[dtWideMemo]:=O0OQCCQ0Q0;
-OCOOOOO0Q0[dtSQLTimeStamp]:=OC0QOQCOQ0;
-OCOOOOO0Q0[dtExtended]:=OO0QOQCOQ0;
-OCOOOOO0Q0[dtXML]:=OOQQCCQ0Q0;
-Move(OCOOOOO0Q0[0],O0QOOOO0Q0[0],SizeOf(OCOOOOO0Q0));
-O0QOOOO0Q0[dtBlob]:=OOOQCCQ0Q0;
-O0QOOOO0Q0[dtString]:=OQOQCCQ0Q0;
-O0QOOOO0Q0[dtVariant]:=O0CQCCQ0Q0;
-O0QOOOO0Q0[dtMemo]:=OQOQCCQ0Q0;
-O0QOOOO0Q0[dtExtString]:=OQOQCCQ0Q0;
-O0QOOOO0Q0[dtWideString]:=OOQQCCQ0Q0;
-O0QOOOO0Q0[dtExtWideString]:=OOQQCCQ0Q0;
-O0QOOOO0Q0[dtWideMemo]:=OOQQCCQ0Q0;
-O0QOOOO0Q0[dtSQLTimeStamp]:=O00CCCQ0Q0;
-O0QOOOO0Q0[dtSQLTimeStampOffset]:=OO0CCCQ0Q0;
-FillChar(@OOQOOOO0Q0[dtUnknown],sizeof(OOQOOOO0Q0),0);
-OOQOOOO0Q0[dtInt8]:=OOQQOQCOQ0;
-OOQOOOO0Q0[dtUInt8]:=OOQQOQCOQ0;
-OOQOOOO0Q0[dtBoolean]:=OC0COQCOQ0;
-OOQOOOO0Q0[dtInt16]:=OQQQOQCOQ0;
-OOQOOOO0Q0[dtUInt16]:=OOQ0OQCOQ0;
-OOQOOOO0Q0[dtInt32]:=OCQQOQCOQ0;
-OOQOOOO0Q0[dtUInt32]:=O00OOQCOQ0;
-OOQOOOO0Q0[dtInt64]:=O0Q0OQCOQ0;
-OOQOOOO0Q0[dtUInt64]:=OCQ0OQCOQ0;
-OOQOOOO0Q0[dtSingle]:=OQQCOQCOQ0;
-OOQOOOO0Q0[dtFloat]:=O0CQOQCOQ0;
-OOQOOOO0Q0[dtExtended]:=O0CQOQCOQ0;
-OOQOOOO0Q0[dtDate]:=OC00OQCOQ0;
-OOQOOOO0Q0[dtTime]:=O0O0OQCOQ0;
-OOQOOOO0Q0[dtDateTime]:=OCCQOQCOQ0;
-OOQOOOO0Q0[dtCurrency]:=OQCQOQCOQ0;
-OOQOOOO0Q0[dtBCD]:=OOCCOQCOQ0;
-OOQOOOO0Q0[dtFMTBCD]:=OOCCOQCOQ0;
+FillChar(@O0CCQOQCQ0[0],SizeOf(O0CCQOQCQ0),0);
+O0CCQOQCQ0[OCQ0QCCOQ0]:=dtUnknown;
+O0CCQOQCQ0[O0C0QCCOQ0]:=dtBlob;
+O0CCQOQCQ0[OOC0QCCOQ0]:=dtMemo;
+O0CCQOQCQ0[OCC0QCCOQ0]:=dtVarBytes;
+O0CCQOQCQ0[O00OQCCOQ0]:=dtInt64;
+O0CCQOQCQ0[OO0OQCCOQ0]:=dtString;
+O0CCQOQCQ0[OQ0OQCCOQ0]:=dtDate;
+O0CCQOQCQ0[OC0OQCCOQ0]:=dtTime;
+O0CCQOQCQ0[OQCOQCCOQ0]:=dtDateTime;
+O0CCQOQCQ0[OO0QOQCOQ0]:=dtDateTime;
+O0CCQOQCQ0[O0QQOQCOQ0]:=dtDateTime;
+O0CCQOQCQ0[OCQOQCCOQ0]:=dtBoolean;
+O0CCQOQCQ0[O0OQOQCOQ0]:=dtFmtBCD;
+O0CCQOQCQ0[OOOQOQCOQ0]:=dtFmtBCD;
+O0CCQOQCQ0[OQOOQCCOQ0]:=dtBytes;
+O0CCQOQCQ0[OCOOQCCOQ0]:=dtString;
+O0CCQOQCQ0[O0QOQCCOQ0]:=dtUInt8;
+O0CCQOQCQ0[O0COQCCOQ0]:=dtInt16;
+O0CCQOQCQ0[OOCOQCCOQ0]:=dtInt32;
+O0CCQOQCQ0[OCCOQCCOQ0]:=dtSingle;
+O0CCQOQCQ0[OQ0QOQCOQ0]:=dtFloat;
+O0CCQOQCQ0[OC0QOQCOQ0]:=dtBoolean;
+O0CCQOQCQ0[OQOQOQCOQ0]:=dtFloat;
+O0CCQOQCQ0[O00QOQCOQ0]:=dtCurrency;
+O0CCQOQCQ0[OCOQOQCOQ0]:=dtCurrency;
+O0CCQOQCQ0[OOQQOQCOQ0]:=dtCurrency;
+O0CCQOQCQ0[OQC0QCCOQ0]:=dtGuid;
+O0CCQOQCQ0[O0OOQCCOQ0]:={$IFNDEF FPC}dtSQLTimeStamp{$ELSE}dtDateTime{$ENDIF};
+O0CCQOQCQ0[OOOOQCCOQ0]:={$IFNDEF FPC}dtSQLTimeStampOffset{$ELSE}dtDateTime{$ENDIF};
+O0CCQOQCQ0[OQCQOQCCQ0]:=dtVariant;
+O0CCQOQCQ0[OQOQOQCCQ0]:=dtWideMemo;
+O0CCQOQCQ0[OCQQOQCOQ0]:=dtInt64;
+O0CCQOQCQ0[OCOQOQCCQ0]:=dtVarBytes;
+O0CCQOQCQ0[O0QQOQCCQ0]:=dtString;
+O0CCQOQCQ0[OOQQOQCCQ0]:=dtBytes;
+O0CCQOQCQ0[OQQQOQCCQ0]:=dtString;
+O0CCQOQCQ0[OCQQOQCCQ0]:=dtWideString;
+O0CCQOQCQ0[O0CQOQCCQ0]:=dtWideString;
+O0CCQOQCQ0[OOCQOQCCQ0]:=dtBlob;
+O0CCQOQCQ0[OCCQOQCCQ0]:=dtXML;
+O0CCQOQCQ0[O00COQCCQ0]:=dtTable;
+FillChar(@OOCCQOQCQ0[dtUnknown],sizeof(OOCCQOQCQ0),0);
+OOCCQOQCQ0[dtUnknown]:=OCQ0QCCOQ0;
+OOCCQOQCQ0[dtInt8]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtUInt8]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtInt16]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtUInt16]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtWord]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtSmallint]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtInt32]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtInteger]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtInt64]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtLargeint]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtUInt32]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtLongWord]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtUInt64]:=O00OQCCOQ0;
+OOCCQOQCQ0[dtBoolean]:=OC0QOQCOQ0;
+OOCCQOQCQ0[dtFloat]:=OQOQOQCOQ0;
+OOCCQOQCQ0[dtSingle]:=OQOQOQCOQ0;
+OOCCQOQCQ0[dtCurrency]:=OCOQOQCOQ0;
+OOCCQOQCQ0[dtDate]:=O0QQOQCOQ0;
+OOCCQOQCQ0[dtTime]:=O0QQOQCOQ0;
+OOCCQOQCQ0[dtDateTime]:=O0QQOQCOQ0;
+OOCCQOQCQ0[dtVariant]:=OCQQOQCCQ0;
+OOCCQOQCQ0[dtBlob]:=O0C0QCCOQ0;
+OOCCQOQCQ0[dtArray]:=OCOQOQCCQ0;
+OOCCQOQCQ0[dtBytes]:=OCOQOQCCQ0;
+OOCCQOQCQ0[dtVarBytes]:=OCOQOQCCQ0;
+OOCCQOQCQ0[dtExtVarBytes]:=OCOQOQCCQ0;
+OOCCQOQCQ0[dtTable]:=O00COQCCQ0;
+OOCCQOQCQ0[dtMemo]:=OOC0QCCOQ0;
+OOCCQOQCQ0[dtString]:=O0QQOQCCQ0;
+OOCCQOQCQ0[dtExtString]:=O0QQOQCCQ0;
+OOCCQOQCQ0[dtWideString]:=OCQQOQCCQ0;
+OOCCQOQCQ0[dtExtWideString]:=OCQQOQCCQ0;
+OOCCQOQCQ0[dtBCD]:=OQOQOQCOQ0;
+OOCCQOQCQ0[dtFMTBCD]:=OOOQOQCOQ0;
+OOCCQOQCQ0[dtGuid]:=OQC0QCCOQ0;
+OOCCQOQCQ0[dtWideMemo]:=OQOQOQCCQ0;
+OOCCQOQCQ0[dtSQLTimeStamp]:=O0QQOQCOQ0;
+OOCCQOQCQ0[dtExtended]:=OQOQOQCOQ0;
+OOCCQOQCQ0[dtXML]:=OCQQOQCCQ0;
+Move(OOCCQOQCQ0[0],OQCCQOQCQ0[0],SizeOf(OOCCQOQCQ0));
+OQCCQOQCQ0[dtBlob]:=OCOQOQCCQ0;
+OQCCQOQCQ0[dtString]:=O0QQOQCCQ0;
+OQCCQOQCQ0[dtVariant]:=OQCQOQCCQ0;
+OQCCQOQCQ0[dtMemo]:=O0QQOQCCQ0;
+OQCCQOQCQ0[dtExtString]:=O0QQOQCCQ0;
+OQCCQOQCQ0[dtWideString]:=OCQQOQCCQ0;
+OQCCQOQCQ0[dtExtWideString]:=OCQQOQCCQ0;
+OQCCQOQCQ0[dtWideMemo]:=OCQQOQCCQ0;
+OQCCQOQCQ0[dtSQLTimeStamp]:=O0OOQCCOQ0;
+OQCCQOQCQ0[dtSQLTimeStampOffset]:=OOOOQCCOQ0;
+Move(OQCCQOQCQ0[0],OCCCQOQCQ0[0],SizeOf(OQCCQOQCQ0));
+OCCCQOQCQ0[dtDate]:=OQ0OQCCOQ0;
+OCCCQOQCQ0[dtTime]:=OC0OQCCOQ0;
+FillChar(@O000QOQCQ0[dtUnknown],sizeof(O000QOQCQ0),0);
+O000QOQCQ0[dtInt8]:=OC0COQCOQ0;
+O000QOQCQ0[dtUInt8]:=OC0COQCOQ0;
+O000QOQCQ0[dtBoolean]:=OOCCOQCOQ0;
+O000QOQCQ0[dtInt16]:=O0OCOQCOQ0;
+O000QOQCQ0[dtUInt16]:=OC0OOQCOQ0;
+O000QOQCQ0[dtInt32]:=OOOCOQCOQ0;
+O000QOQCQ0[dtUInt32]:=OQ0OOQCOQ0;
+O000QOQCQ0[dtInt64]:=OQ0OOQCOQ0;
+O000QOQCQ0[dtUInt64]:=OOOOOQCOQ0;
+O000QOQCQ0[dtSingle]:=O0O0OQCOQ0;
+O000QOQCQ0[dtFloat]:=OQOCOQCOQ0;
+O000QOQCQ0[dtExtended]:=OQOCOQCOQ0;
+O000QOQCQ0[dtDate]:=OOC0OQCOQ0;
+O000QOQCQ0[dtTime]:=OQC0OQCOQ0;
+O000QOQCQ0[dtDateTime]:=OOQCOQCOQ0;
+O000QOQCQ0[dtCurrency]:=O0QCOQCOQ0;
+O000QOQCQ0[dtBCD]:=OCO0OQCOQ0;
+O000QOQCQ0[dtFMTBCD]:=OCO0OQCOQ0;
+{$IFDEF MSWINDOWS}
+OO00QOQCQ0:=OOOQQOQCQ0.Create;
+finalization
+OO00QOQCQ0.Free;
+{$ENDIF}
 end.

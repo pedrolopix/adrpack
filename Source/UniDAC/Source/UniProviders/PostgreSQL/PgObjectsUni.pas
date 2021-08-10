@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -432,6 +432,26 @@ type
     property Radius: Double read FRadius write SetRadius;
   end;
 
+  TPgLine = class(TPgGeometric)
+  private
+    FC: Double;
+    FB: Double;
+    FA: Double;
+
+    procedure SetA(const Value: Double);
+    procedure SetB(const Value: Double);
+    procedure SetC(const Value: Double);
+  protected
+    function GetAsString: string; override;
+    procedure SetAsString(const Value: string); override;
+  public
+    procedure Assign(Source: TPgGeometric); override;
+
+    property A: Double read FA write SetA;
+    property B: Double read FB write SetB;
+    property C: Double read FC write SetC;
+  end;
+
 { TPgAttribute }
 
   TPgAttribute = class (TAttribute)
@@ -448,17 +468,21 @@ type
     FTypeOID,
     FBaseTypeOID: Integer;
     FTableOID: Integer;
+    FIsDescribed: boolean;
   protected
     function TypeCodeChar: string; virtual;
 
     function InternalDescribe(Connection: TPgSQLConnection; const Restrictions: string): boolean; virtual;
   public
+    constructor Create(ATypeOID: integer); overload;
+
     function Describe(Connection: TPgSQLConnection; const TypeName: string): boolean; overload; virtual;
     function Describe(Connection: TPgSQLConnection; TypeOID: integer): boolean; overload; virtual;
 
     property TypeOID: Integer read FTypeOID;
     property BaseTypeOID: Integer read FBaseTypeOID;
     property TableOID: Integer read FTableOID;
+    property IsDescribed: boolean read FIsDescribed;
   end;
 
 { TPgDomainType }
@@ -541,6 +565,8 @@ type
     procedure SetAsPgPolygon(const Name: string; Value: TPgPolygon);
     function GetAsPgCircle(const Name: string): TPgCircle;
     procedure SetAsPgCircle(const Name: string; Value: TPgCircle);
+    function GetAsPgLine(const Name: string): TPgLine;
+    procedure SetAsPgLine(const Name: string; Value: TPgLine);
     function GetAsPgCursor(const Name: string): TPgCursor;
     procedure SetAsPgCursor(const Name: string; Value: TPgCursor);
     function GetAsPgRow(const Name: string): TPgRow;
@@ -578,6 +604,7 @@ type
     property AttrAsPgPath[const Name: string]: TPgPath read GetAsPgPath write SetAsPgPath;
     property AttrAsPgPolygon[const Name: string]: TPgPolygon read GetAsPgPolygon write SetAsPgPolygon;
     property AttrAsPgCircle[const Name: string]: TPgCircle read GetAsPgCircle write SetAsPgCircle;
+    property AttrAsPgLine[const Name: string]: TPgLine read GetAsPgLine write SetAsPgLine;
     property AttrAsPgCursor[const Name: string]: TPgCursor read GetAsPgCursor write SetAsPgCursor;
     property AttrAsPgRow[const Name: string]: TPgRow read GetAsPgRow write SetAsPgRow;
 
@@ -592,13 +619,10 @@ type
     class procedure LargeObjectResetOldOID(Obj: TPgSQLLargeObject);
   end;
 
-{$IFNDEF UNIX}
 function GetUTCOffsetByUTCTime(Time: TDateTime): integer; // seconds
 function GetUTCOffset(Time: TDateTime): integer;
-{$ENDIF}
 function AddTimeSpan(Value: TDateTime; Span: double): TDateTime; overload;
 procedure AddTimeSpan(var Days: integer; var Ticks: int64; Span: int64); overload;
-{$IFNDEF UNIX}
 function UTCTimeToLocalTime(UTCTime: TDateTime): TDateTime; overload;
 function LocalTimeToUTCTime(LocalTime: TDateTime): TDateTime; overload;
 procedure UTCTimeToLocalTime(var Days: integer; var Ticks: int64); overload;
@@ -606,9 +630,8 @@ procedure UTCTimeToLocalTime(var Days: integer; var Ticks: int64; Offset: Intege
 procedure LocalTimeToUTCTime(var Days: integer; var Ticks: int64); overload;
 procedure LocalTimeToUTCTime(var Days: integer; var Ticks: int64; Offset: Integer); overload;
 procedure ServerTimeToLocalTime(var Days: integer; var Ticks: int64; var Offset: integer); overload;
-{$ENDIF}
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 var
   PgTimeZoneInformation: TTimeZoneInformation;
 {$ENDIF}
@@ -616,13 +639,16 @@ var
 implementation
 
 uses
+{$IFDEF UNIX}
+  unixutil,
+{$ENDIF}
   Math, DateUtils, FMTBcd,
   MemUtils, DAConsts, CRFunctions,
 {$IFNDEF UNIDACPRO}
-  PgConsts
+  PgConsts;
 {$ELSE}
-  PgConstsUni
-{$ENDIF};
+  PgConstsUni;
+{$ENDIF}
 
 { TPgRefCursor }
 
@@ -964,7 +990,25 @@ end;
 
 { TCustomPgTimeStamp }
 
-{$IFDEF MSWINDOWS}
+{$IFDEF POSIX}
+
+function GetUTCOffsetByUTCTime(Time: TDateTime): integer; // seconds
+begin
+  if YearOf(Time) = 1899 then
+    Time := RecodeDate(Time, 1999, 12, 30);
+
+  Result := TTimeZone.Local.GetUtcOffset(Time).Hours * SecsPerHour + TTimeZone.Local.GetUtcOffset(Time).Minutes * SecsPerMin;
+end;
+
+function GetUTCOffset(Time: TDateTime): integer;
+begin
+  if YearOf(Time) = 1899 then
+    Time := RecodeDate(Time, 1999, 12, 30);
+  Result := TTimeZone.Local.GetUtcOffset(Time).Hours * SecsPerHour + TTimeZone.Local.GetUtcOffset(Time).Minutes * SecsPerMin;
+end;
+
+{$ELSE}
+
 function GetDayOfWeek(year, month, targetDayOfWeek, numberOfSunday, hour, minute,
   second, millisecond: integer): TDateTime;
 var
@@ -991,6 +1035,7 @@ begin
   Result := time;
 end;
 
+{$IFNDEF UNIX}
 procedure GetDaylightChanges(AYear: integer; var StartTime, EndTime: TDateTime);
 begin
   if PgTimeZoneInformation.DaylightDate.wMonth = 0 then begin
@@ -1006,12 +1051,16 @@ begin
         wHour, wMinute, wSecond, wMilliseconds);
   end;
 end;
+{$ENDIF}
 
 function GetUTCOffsetByUTCTime(Time: TDateTime): integer; // seconds
+{$IFNDEF UNIX}
 var
   Offset: integer;
   StartTime, EndTime, time1, time2: TDateTime;
+{$ENDIF}
 begin
+{$IFNDEF UNIX}
   Offset := -PgTimeZoneInformation.Bias;
   GetDaylightChanges(YearOf(Time), StartTime, EndTime);
 
@@ -1026,13 +1075,19 @@ begin
   end;
 
   Result := Offset * SecsPerMin;
+{$ELSE}
+  Result := Tzseconds;
+{$ENDIF}
 end;
 
 function GetUTCOffset(Time: TDateTime): integer;
+{$IFNDEF UNIX}
 var
   Offset: integer;
   StartTime, EndTime, time1: TDateTime;
+{$ENDIF}
 begin
+{$IFNDEF UNIX}
   Offset := -PgTimeZoneInformation.Bias;
   GetDaylightChanges(YearOf(Time), StartTime, EndTime);
 
@@ -1046,24 +1101,11 @@ begin
   end;
 
   Result := Offset * SecsPerMin;
-end;
+{$ELSE}
+  Result := Tzseconds;
 {$ENDIF}
-
-{$IFDEF POSIX}
-function GetUTCOffsetByUTCTime(Time: TDateTime): integer; // seconds
-begin
-  if YearOf(Time) = 1899 then
-    Time := RecodeDate(Time, 1999, 12, 30);
-
-  Result := TTimeZone.Local.GetUtcOffset(Time).Hours * SecsPerHour + TTimeZone.Local.GetUtcOffset(Time).Minutes * SecsPerMin;
 end;
 
-function GetUTCOffset(Time: TDateTime): integer;
-begin
-  if YearOf(Time) = 1899 then
-    Time := RecodeDate(Time, 1999, 12, 30);
-  Result := TTimeZone.Local.GetUtcOffset(Time).Hours * SecsPerHour + TTimeZone.Local.GetUtcOffset(Time).Minutes * SecsPerMin;
-end;
 {$ENDIF}
 
 function AddTimeSpan(Value: TDateTime; Span: double): TDateTime; overload;
@@ -1109,7 +1151,6 @@ begin
   end;
 end;
 
-{$IFNDEF UNIX}
 function UTCTimeToLocalTime(UTCTime: TDateTime): TDateTime; overload;
 var
   Offset: double;
@@ -1162,7 +1203,6 @@ begin
   Offset := GetUTCOffsetByUTCTime(TPgTimeStamp.ToDateTime(Days, Ticks));
   UTCTimeToLocalTime(Days, Ticks, Offset);
 end;
-{$ENDIF}
 
 constructor TCustomPgTimeStamp.Create;
 begin
@@ -1334,11 +1374,9 @@ end;
 
 function TCustomPgTimeStamp.GetTimeZoneOffset: integer;
 begin
-{$IFNDEF UNIX}
   if FHasTimeZone then
     Result := GetUTCOffset(AsDateTime)
   else
-{$ENDIF}
     Result := 0;
 end;
 
@@ -1816,10 +1854,6 @@ var
   CenturyBase: Integer;
 begin
   Result := False;
-  Year := 0;
-  Month := 0;
-  Day := 0;
-  YearLen := 0;
 
   if not ScanNumber(S, Pos, N1, L1) then
     Exit;
@@ -1843,7 +1877,9 @@ begin
     doMDY: begin Year := N3; YearLen := L3; Month := N1; Day := N2; end;
     doDMY: begin Year := N3; YearLen := L3; Month := N2; Day := N1; end;
     doYMD: begin Year := N1; YearLen := L1; Month := N2; Day := N3; end;
+    else   begin Year :=  0; YearLen :=  0; Month :=  0; Day :=  0; end;
   end;
+
   if (YearLen <= 2) then
   begin
     CenturyBase := CurrentYear - {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TwoDigitYearCenturyWindow;
@@ -2067,13 +2103,13 @@ var
 begin
   Days := Trunc(Value) - Trunc(PostgresBaseDate);
   DateUtils.DecodeDateTime(Value, y, m, d, h, n, s, ms);
-  Ticks := h * McSecsPerHour + n * McSecsPerMin + s * McSecsPerSec + ms * 1000;
+  Ticks := Int64(h) * McSecsPerHour + Int64(n) * McSecsPerMin + Int64(s) * McSecsPerSec + Int64(ms) * 1000;
 end;
 
 class procedure TPgTimeStamp.FromSQLTimeStamp(const Value: TSQLTimeStamp; var Days: integer; var Ticks: int64);
 begin
   InternalEncodeDateTime(Days, Ticks, Value.Year, Value.Month, Value.Day,
-    Value.Hour, Value.Minute, Value.Second, Value.Fractions * 1000);
+    Value.Hour, Value.Minute, Value.Second, Value.Fractions);
 end;
 
 class procedure TPgTimeStamp.ToSQLTimeStamp(Days: integer; Ticks: int64; var Value: TSQLTimeStamp);
@@ -2101,17 +2137,13 @@ class procedure TPgTimeStamp.FromString(const Value: string; var Days: integer; 
   ForcePostgreFormat: boolean);
 var
   TZOffset: integer;
-{$IFNDEF UNIX}
   CurOffset: integer;
-{$ENDIF}
 begin
   inherited FromString(Value, Days, Ticks, TZOffset, True, True, ForcePostgreFormat);
-{$IFNDEF UNIX}
   if TZOffset <> MaxInt then begin
     CurOffset := GetUTCOffset(ToDateTime(Days, Ticks));
     AddTimeSpan(Days, Ticks, Int64(CurOffset - TZOffset) * McSecsPerSec);
   end;
-{$ENDIF}
 end;
 
 function TPgTimeStamp.Compare(Value: TCustomPgTimeStamp): integer;
@@ -2371,11 +2403,7 @@ begin
   if (TZOffset <> MaxInt) or ForcePostgreFormat then
     TimeZoneOffset := TZOffset
   else
-  {$IFNDEF UNIX}
     TimeZoneOffset := GetUTCOffset(Now);
-  {$ELSE}
-    TimeZoneOffset := 0;
-  {$ENDIF}
 end;
 
 procedure TPgTime.Assign(Source: TCustomPgTimeStamp);
@@ -2442,11 +2470,9 @@ end;
 
 function TPgTime.GetTimeZoneOffset: integer;
 begin
-{$IFNDEF UNIX}
   if FHasTimeZone then
     Result := GetUTCOffset(Now)
   else
-{$ENDIF}
     Result := 0;
 end;
 
@@ -2807,18 +2833,16 @@ end;
 
 procedure TPgPoint.SetX(const Value: Double);
 begin
-  if Value <> FX then begin
+  if Value <> FX then
     FX := Value;
-    FIsNull := False;
-  end;
+  FIsNull := False;
 end;
 
 procedure TPgPoint.SetY(const Value: Double);
 begin
-  if Value <> FY then begin
+  if Value <> FY then
     FY := Value;
-    FIsNull := False;
-  end;
+  FIsNull := False;
 end;
 
 function TPgPoint.GetAsString: string;
@@ -3106,10 +3130,9 @@ end;
 
 procedure TPgCircle.SetRadius(const Value: Double);
 begin
-  if FRadius <> Value then begin
+  if FRadius <> Value then
     FRadius := Value;
-    FIsNull := False;
-  end;
+  FIsNull := False;
 end;
 
 function TPgCircle.GetAsString;
@@ -3187,6 +3210,104 @@ begin
     end
 end;
 
+{ TPgLine }
+
+procedure TPgLine.SetA(const Value: Double);
+begin
+  if FA <> Value then
+    FA := Value;
+  FIsNull := False;
+end;
+
+procedure TPgLine.SetB(const Value: Double);
+begin
+  if FB <> Value then
+    FB := Value;
+  FIsNull := False;
+end;
+
+procedure TPgLine.SetC(const Value: Double);
+begin
+  if FC <> Value then
+    FC := Value;
+  FIsNull := False;
+end;
+
+function TPgLine.GetAsString: string;
+var
+  a, b, c: string;
+{$IFDEF VER7P}
+  FmtSet: TFormatSettings;
+{$ENDIF}
+begin
+{$IFDEF VER7P}
+  FmtSet.DecimalSeparator := '.';
+  a := FloatToStr(FA, FmtSet);
+  b := FloatToStr(FB, FmtSet);
+  c := FloatToStr(FC, FmtSet);
+{$ELSE}
+  a := FloatToStr(FA);
+  b := FloatToStr(FB);
+  c := FloatToStr(FC);
+  if DecimalSeparator <> '.' then begin
+    a := StringReplace(a, DecimalSeparator, '.', []);
+    b := StringReplace(b, DecimalSeparator, '.', []);
+    c := StringReplace(c, DecimalSeparator, '.', []);
+  end;
+{$ENDIF}
+  Result := '{' + a + ',' + b + ',' + c + '}';
+end;
+
+procedure TPgLine.SetAsString(const Value: string);
+var
+  i: integer;
+  ArgNo: byte;
+  StartPos: integer;
+  s: string;
+{$IFDEF VER7P}
+  FmtSet: TFormatSettings;
+{$ENDIF}
+begin
+  inherited;
+
+{$IFDEF VER7P}
+  FmtSet.DecimalSeparator := '.';
+{$ENDIF}
+  ArgNo := 1;
+  StartPos := 0;
+  for i := 1 to Length(Value) do
+    if Value[i] = '{' then
+      StartPos := i + 1
+    else if (Value[i] = ',') or (Value[i] = '}') then begin
+      if StartPos > 0 then begin
+        s := Trim(Copy(Value, StartPos, i - StartPos));
+      {$IFNDEF VER7P}
+        if DecimalSeparator <> '.' then
+          s := StringReplace(s, '.', DecimalSeparator, []);
+      {$ENDIF}
+        case ArgNo of
+          1: A := StrToFloat(s {$IFDEF VER7P}, FmtSet{$ENDIF});
+          2: B := StrToFloat(s {$IFDEF VER7P}, FmtSet{$ENDIF});
+          3: C := StrToFloat(s {$IFDEF VER7P}, FmtSet{$ENDIF});
+        end;
+      end;
+      StartPos := i + 1;
+      Inc(ArgNo);
+    end;
+end;
+
+procedure TPgLine.Assign(Source: TPgGeometric);
+begin
+  if not (Source is TPgLine) then
+    Exit;
+
+  inherited;
+
+  FA := TPgLine(Source).FA;
+  FB := TPgLine(Source).FB;
+  FC := TPgLine(Source).FC;
+end;
+
 { TPgType }
 
 function TPgType.TypeCodeChar: string;
@@ -3216,9 +3337,11 @@ begin
       Restr.Free;
     end;
     if Data.RecordCount = 0 then begin
+      FIsDescribed := False;
       Result := False;
       Exit;
     end;
+
     Data.AllocRecBuf(RecBuf);
     try
       Data.GetNextRecord(RecBuf);
@@ -3245,12 +3368,21 @@ begin
 
       FName := PgSQLInfo.NormalizeName(SchemaName) + '.' +
         PgSQLInfo.NormalizeName(TypeName);
+
+      FIsDescribed := True;
     finally
       Data.FreeRecBuf(RecBuf);
     end;
   finally
     Md.Free;
   end;
+end;
+
+constructor TPgType.Create(ATypeOID: integer);
+begin
+  inherited Create;
+
+  FTypeOID := ATypeOID;
 end;
 
 function TPgType.Describe(Connection: TPgSQLConnection; const TypeName: string): boolean;
@@ -3458,7 +3590,7 @@ begin
         TCustomPgTimeStamp(GetGCHandleTarget(DestPtr)).Assign(TCustomPgTimeStamp(GetGCHandleTarget(SrcPtr)));
       dtPgInterval:
         TPgInterval(GetGCHandleTarget(DestPtr)).Assign(TPgInterval(GetGCHandleTarget(SrcPtr)));
-      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
         TPgGeometric(GetGCHandleTarget(DestPtr)).Assign(TPgGeometric(GetGCHandleTarget(SrcPtr)));
       dtObject:
         TPgRow(GetGCHandleTarget(DestPtr)).Assign(TPgRow(GetGCHandleTarget(SrcPtr)));
@@ -3545,7 +3677,7 @@ begin
       dtBlob, dtMemo, dtWideMemo,
       dtPgLargeObject,
       dtPgDate, dtPgTime, dtPgTimeStamp, dtPgInterval,
-      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle,
+      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine,
       dtCursor, dtObject: begin
         Obj := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(FBuffer, Attr.Offset)));
         Obj.Free;
@@ -3870,7 +4002,7 @@ begin
     exit;
   end;
 
-  Attr := ObjectType.AttributeByName(Name);
+  Attr := ObjectType.GetAttribute(Name);
   case Attr.DataType of
     dtString:
       Result := Marshal.PtrToStringAnsi(AttrBuf);
@@ -3910,12 +4042,12 @@ begin
             if TBlob(Obj).IsUnicode then
               Result := TBlob(Obj).AsWideString
             else
-              Result := TBlob(Obj).AsAnsiString;
+              Result := TBlob(Obj).AsString;
           dtPgDate, dtPgTime, dtPgTimeStamp:
             Result := TCustomPgTimeStamp(Obj).AsString;
           dtPgInterval:
             Result := TPgInterval(Obj).AsString;
-          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
             Result := TPgGeometric(Obj).AsString;
           dtObject:
             Result := TPgRow(Obj).AsString;
@@ -3959,12 +4091,12 @@ begin
         if TBlob(Obj).IsUnicode then
           TBlob(Obj).AsWideString := Value
         else
-          TBlob(Obj).AsAnsiString := AnsiString(Value);
+          TBlob(Obj).AsString := string(Value);
       dtPgDate, dtPgTime, dtPgTimeStamp:
         TCustomPgTimeStamp(Obj).AsString := Value;
       dtPgInterval:
         TPgInterval(Obj).AsString := Value;
-      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
         TPgGeometric(Obj).AsString := Value;
       dtObject:
         TPgRow(Obj).AsString := Value;
@@ -4184,6 +4316,16 @@ begin
   SetAsObject(Name, dtPgCircle, Value);
 end;
 
+function TPgRow.GetAsPgLine(const Name: string): TPgLine;
+begin
+  Result := GetAsObject(Name, dtPgLine) as TPgLine;
+end;
+
+procedure TPgRow.SetAsPgLine(const Name: string; Value: TPgLine);
+begin
+  SetAsObject(Name, dtPgLine, Value);
+end;
+
 function TPgRow.GetAsPgCursor(const Name: string): TPgCursor;
 begin
   Result := GetAsObject(Name, dtCursor) as TPgCursor;
@@ -4269,7 +4411,7 @@ begin
       Attr := ObjectType.Attributes[i];
       Value := AttrValue[Attr.Name];
       if not VarIsNull(Value) then begin
-        s := TPgTextConverter.ValueToText(Value, Attr.DataType, Attr.SubDataType, True, False, False, False);
+        s := TPgTextConverter.ValueToText(Value, Attr.DataType, Attr.SubDataType, True, False, False, False, False);
         EscapeValue(s, sb);
       end;
     end;
@@ -4412,7 +4554,7 @@ begin
 end;
 
 initialization
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   GetTimeZoneInformation(PgTimeZoneInformation);
 {$ENDIF}
 

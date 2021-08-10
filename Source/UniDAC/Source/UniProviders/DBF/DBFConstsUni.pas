@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -11,9 +11,7 @@ interface
 
 uses
   Classes,
-{$IFDEF NEXTGEN}
   CRTypes,
-{$ENDIF}
 {$IFNDEF UNIDACPRO}
   {$IFDEF ODBC_PROVIDER}ODBCDataTypeMap,{$ENDIF}
   DBFDataTypeMap;
@@ -23,12 +21,25 @@ uses
 {$ENDIF}
 
 type
-  TDBFFormat = (dfdBaseIII, dfdBaseIV, dfdBaseVII, dfFoxPro2, dfVisualFoxPro); // dfxBase,
+  TDBFFormat = (dfAuto, dfdBaseIII, dfdBaseIV, dfdBaseV, dfdBaseVII, dfFoxPro2, dfVisualFoxPro, dfHiPerSix, dfCodebase, dfClipper);
+  TDBFConnectMode = (cmShared, cmExclusive, cmUnsafe);
+  TDBFIndexKind = (ikNative, ikLocal);
+  TDBFIdentifierCase = (icOriginal, icLower, icUpper);
 
 const
   SInvalidPath = '"%s" is not a valid path';
   SDirectNotSupported    = 'Direct Mode is not supported';
   SNonDirectNotSupported = 'Non-Direct Mode is not supported';
+  STableExists = 'Table "%s" already exists';
+  STableNotFound = 'Table "%s" not found';
+  SMemoOpenError = 'Error opening memo file'#13#10'%s';
+
+  DBF_EXT = '.DBF';
+  DBT_EXT = '.DBT';
+  FPT_EXT = '.FPT';
+  SMT_EXT = '.SMT';
+  MDX_EXT = '.MDX';
+  CDX_EXT = '.CDX';
 
   {DBF_VER_FOXBASE         = $02; // FoxBASE
   DBF_VER_FOXBASEP        = $03; // FoxBASE+/Dbase III plus, no memo
@@ -73,9 +84,9 @@ const
   DBF_SECTION_END         = $0D;
   DBF_RECORD_EOF: AnsiChar = {$IFNDEF NEXTGEN}#$1A{$ELSE}$1A{$ENDIF};
 
-  DBF_TYPE_CHAR           = {$IFDEF NEXTGEN}Ord{$ENDIF}('C');
+  DBF_TYPE_CHAR           = {$IFDEF NEXTGEN}Ord{$ENDIF}('C'); // 1 to 254
   DBF_TYPE_CURRENCY       = {$IFDEF NEXTGEN}Ord{$ENDIF}('Y');
-  DBF_TYPE_NUMERIC        = {$IFDEF NEXTGEN}Ord{$ENDIF}('N');
+  DBF_TYPE_NUMERIC        = {$IFDEF NEXTGEN}Ord{$ENDIF}('N'); // 1 to 32
   DBF_TYPE_FLOAT          = {$IFDEF NEXTGEN}Ord{$ENDIF}('F');
   DBF_TYPE_DATE           = {$IFDEF NEXTGEN}Ord{$ENDIF}('D'); // string YYYYMMDD like 20021201
   DBF_TYPE_TIME           = {$IFDEF NEXTGEN}Ord{$ENDIF}('T'); // DateTime, binary
@@ -87,13 +98,14 @@ const
   DBF_TYPE_GENERAL        = {$IFDEF NEXTGEN}Ord{$ENDIF}('G'); // General (Reference to an OLE object)
   DBF_TYPE_PICTURE        = {$IFDEF NEXTGEN}Ord{$ENDIF}('P'); // Pictupe, FoxPro
   DBF_TYPE_AUTOINC        = {$IFDEF NEXTGEN}Ord{$ENDIF}('+');
-  //DBF_TYPE_DOUBLE         = 'O'; // dBASE 7
+  DBF_DB7_TYPE_DOUBLE     = {$IFDEF NEXTGEN}Ord{$ENDIF}('O'); // dBASE 7
+  DBF_VFP_TYPE_DOUBLE     = {$IFDEF NEXTGEN}Ord{$ENDIF}('B'); // VFP
   DBF_TYPE_OLEBLOB        = {$IFDEF NEXTGEN}Ord{$ENDIF}('O'); // dBASE for Win, VisDBase
   DBF_TYPE_BLOB           = {$IFDEF NEXTGEN}Ord{$ENDIF}('W'); // Blob: MS Visual FoxPro
   DBF_TYPE_NULLFLAGS      = {$IFDEF NEXTGEN}Ord{$ENDIF}('0'); // hidden, bitmask
   // FoxPro 9
-  DBF_TYPE_VARBINARY      = {$IFDEF NEXTGEN}Ord{$ENDIF}('Q'); // Varbinary: MS Visual FoxPro 9
-  DBF_TYPE_VARCHAR        = {$IFDEF NEXTGEN}Ord{$ENDIF}('V'); // Varchar: MS Visual FoxPro 9
+  DBF_TYPE_VARBINARY      = {$IFDEF NEXTGEN}Ord{$ENDIF}('Q'); // Varbinary: MS Visual FoxPro, 1 to 254
+  DBF_TYPE_VARCHAR        = {$IFDEF NEXTGEN}Ord{$ENDIF}('V'); // Varchar: MS Visual FoxPro, 1 to 254
 
   DBF_CHARNULL            = $80;
 
@@ -133,107 +145,308 @@ const
   CDX_NODETYPE_ROOT       = 1;
   CDX_NODETYPE_LEAF       = 2;
 
+  { VisualFoxPro }
+
+  VFP_NULLFLAGS_NAME      = '_NullFlags';
+  VFP_NULLFLAGS_TYPE      = 'NULLFLAGS';
+
+
+const
+  DefLanguageDriverName = 'DBWINUS0';
+
+type
+  TDBFCodePage = (
+    dpDefault,
+    dpUnitedStatesOEM,            { $01 - 437 }
+    dpGreekDOS437G,               { $6A - 737 }
+    dpWesternEuropeanDOS,         { $02 - 850 }
+    dpCentralEuropeanDOS,         { $64 - 852 }
+    dpTurkishDOS,                 { $6B - 857 }
+    dpPortugueseDOS,              { $24 - 860 }
+    dpIcelandicDOS,               { $67 - 861 }
+    dpFrenchCanadianDOS,          { $6C - 863 }
+    dpNordicDOS,                  { $66 - 865 }
+    dpCyrillicDOS,                { $65 - 866 }
+    dpThai,                       { $7C - 874 }
+    dpJapanese,                   { $7B - 932 }
+    dpChineseSimplified,          { $7A - 936 }
+    dpChineseTraditional,         { $78 - 950 }
+    dpKorean,                     { $79 - 949 }
+    dpCentralEuropeanANSI,        { $C8 - 1250 }
+    dpCyrillicANSI,               { $C9 - 1251 }
+    dpWindowsANSILatin1,          { $03 - 1252 }
+    dpGreekANSI,                  { $CB - 1253 }
+    dpTurkishANSI,                { $CA - 1254 }
+    dpHebrewANSI,                 { $7D - 1255 }
+    dpArabicANSI,                 { $7E - 1256 }
+    dpBalticANSI,                 { $CC - 1257 }
+    dpStandartMacintosh,          { $04 - 10000 }
+    dpDanishDOS,                  { $08 - 865 }
+    dpDutchDOS,                   { $09 - 437 }
+    dpDutchDOSInternational,      { $0A - 850 }
+    dpFinnishDOS,                 { $0B - 437 }
+    dpFrenchDOS,                  { $0D - 437 }
+    dpFrenchDOSInternational,     { $0E - 850 }
+    dpGermanDOS,                  { $0F - 437 }
+    dpGermanDOSInternational,     { $10 - 850 }
+    dpItalianDOS,                 { $11 - 437 }
+    dpItalianDOSInternational,    { $12 - 850 }
+    dpJapaneseShiftJIS,           { $13 - 932 }
+    dpSpanishDOSInternational,    { $14 - 850 }
+    dpSwedishDOS,                 { $15 - 437 }
+    dpSwedishDOSInternational,    { $16 - 850 }
+    dpNorwegianDOS,               { $17 - 865 }
+    dpSpanishDOS,                 { $18 - 437 }
+    dpEnglishDOSGreatBritain,     { $19 - 437 }
+    dpEnglishDOSGreatBritainInt,  { $1A - 850 }
+    dpEnglishDOSUnitedStates,     { $1B - 437 }
+    dpFrenchDOSCanada,            { $1C - 863 }
+    dpFrenchDOSCanadaInt,         { $1D - 850 }
+    dpCzechDOS,                   { $1F - 852 }
+    dpHungarianDOS,               { $22 - 852 }
+    dpPolishDOS,                  { $23 - 852 }
+    dpPortugueseDOSInternational, { $25 - 850 }
+    dpRussianDOS,                 { $26 - 866 }
+    dpEnglishDOSUnitedStatesInt,  { $37 - 850 }
+    dpRomanianDOS,                { $40 - 852 }
+    dpChineseGBK,                 { $4D - 936 }
+    dpKoreanANSI,                 { $4E - 949 }
+    dpChineseBig5,                { $4F - 950 }
+    dpThaiANSI,                   { $50 - 874 }
+    dpWesternEuropeanANSI,        { $58 - 1252 }
+    dpSpanishANSI,                { $59 - 1252 }
+    dpKamenickyCzechDOS,          { $68 - 895 }
+    dpMazoviaPolishDOS,           { $69 - 620 }
+    dpGreekDOS,                   { $86 - 737 }
+    dpSlovenianDOS,               { $87 - 852 }
+    dpTurkishOEM,                 { $88 - 857 }
+    dpRussianMacintosh,           { $96 - 10007 }
+    dpEasternEuropianMacintosh,   { $97 - 10029 }
+    dpGreekMacintosh              { $98 - 10006 }
+  );
+
+const
+  LanguageDriverID: array[TDBFCodePage] of byte = (
+    0,   { dpDefault }
+    $01, { dpUnitedStatesOEM }
+    $6A, { dpGreekDOS }
+    $02, { dpWesternEuropeanDOS }
+    $64, { dpCentralEuropeanDOS }
+    $6B, { dpTurkishDOS }
+    $24, { dpPortugueseDOS }
+    $67, { dpIcelandicDOS }
+    $6C, { dpFrenchCanadianDOS }
+    $66, { dpNordicDOS }
+    $65, { dpCyrillicDOS }
+    $7C, { dpThai }
+    $7B, { dpJapanese }
+    $7A, { dpChineseSimplified }
+    $78, { dpChineseTraditional }
+    $79, { dpKorean }
+    $C8, { dpCentralEuropeanANSI }
+    $C9, { dpCyrillicANSI }
+    $03, { dpWesternEuropeanANSI }
+    $CB, { dpGreekANSI }
+    $CA, { dpTurkishANSI }
+    $7D, { dpHebrewANSI }
+    $7E, { dpArabicANSI }
+    $CC, { dpBalticANSI }
+    $04, { dpStandartMacintosh }
+    $08, { dpDanishDOS }
+    $09, { dpDutchDOS }
+    $0A, { dpDutchDOSInternational }
+    $0B, { dpFinnishDOS }
+    $0D, { dpFrenchDOS }
+    $0E, { dpFrenchDOSInternational }
+    $0F, { dpGermanDOS }
+    $10, { dpGermanDOSInternational }
+    $11, { dpItalianDOS }
+    $12, { dpItalianDOSInternational }
+    $13, { dpJapaneseShiftJIS }
+    $14, { dpSpanishDOSInternational }
+    $15, { dpSwedishDOS }
+    $16, { dpSwedishDOSInternational }
+    $17, { dpNorwegianDOS }
+    $18, { dpSpanishDOS }
+    $19, { dpEnglishDOSGreatBritain }
+    $1A, { dpEnglishDOSGreatBritainInt }
+    $1B, { dpEnglishDOSUnitedStates }
+    $1C, { dpFrenchDOSCanada }
+    $1D, { dpFrenchDOSCanadaInt }
+    $1F, { dpCzechDOS }
+    $22, { dpHungarianDOS }
+    $23, { dpPolishDOS }
+    $25, { dpPortugueseDOSInternational }
+    $26, { dpRussianDOS }
+    $37, { dpEnglishDOSUnitedStatesInt }
+    $40, { dpRomanianDOS }
+    $4D, { dpChineseGBK }
+    $4E, { dpKoreanANSI }
+    $4F, { dpChineseBig5 }
+    $50, { dpThaiANSI }
+    $58, { dpWesternEuropeanANSI }
+    $59, { dpSpanishANSI }
+    $68, { dpKamenickyCzechDOS }
+    $69, { dpMazoviaPolishDOS }
+    $86, { dpGreekDOS }
+    $87, { dpSlovenianDOS }
+    $88, { dpTurkishOEM }
+    $96, { dpRussianMacintosh }
+    $97, { dpEasternEuropianMacintosh }
+    $98  { dpGreekMacintosh }
+  );
+
+  CodePageLocale: array[TDBFCodePage] of Cardinal = (
+    0,     { dpDefault }
+    437,   { dpUnitedStatesOEM }
+    737,   { dpGreekDOS }
+    850,   { dpWesternEuropeanDOS }
+    852,   { dpCentralEuropeanDOS }
+    857,   { dpTurkishDOS }
+    860,   { dpPortugueseDOS }
+    861,   { dpIcelandicDOS }
+    863,   { dpFrenchCanadianDOS }
+    865,   { dpNordicDOS }
+    866,   { dpCyrillicDOS }
+    874,   { dpThai }
+    932,   { dpJapanese }
+    936,   { dpChineseSimplified }
+    950,   { dpChineseTraditional }
+    949,   { dpKorean }
+    1250,  { dpCentralEuropeanANSI }
+    1251,  { dpCyrillicANSI }
+    1252,  { dpWesternEuropeanANSI }
+    1253,  { dpGreekANSI }
+    1254,  { dpTurkishANSI }
+    1255,  { dpHebrewANSI }
+    1256,  { dpArabicANSI }
+    1257,  { dpBalticANSI }
+    10000, { dpStandartMacintosh }
+    865,   { dpDanishDOS }
+    437,   { dpDutchDOS }
+    850,   { dpDutchDOSInternational }
+    437,   { dpFinnishDOS }
+    437,   { dpFrenchDOS }
+    850,   { dpFrenchDOSInternational }
+    437,   { dpGermanDOS }
+    850,   { dpGermanDOSInternational }
+    437,   { dpItalianDOS }
+    850,   { dpItalianDOSInternational }
+    932,   { dpJapaneseShiftJIS }
+    850,   { dpSpanishDOSInternational }
+    437,   { dpSwedishDOS }
+    850,   { dpSwedishDOSInternational }
+    865,   { dpNorwegianDOS }
+    437,   { dpSpanishDOS }
+    437,   { dpEnglishDOSGreatBritain }
+    850,   { dpEnglishDOSGreatBritainInt }
+    437,   { dpEnglishDOSUnitedStates }
+    863,   { dpFrenchDOSCanada }
+    850,   { dpFrenchDOSCanadaInt }
+    852,   { dpCzechDOS }
+    852,   { dpHungarianDOS }
+    852,   { dpPolishDOS }
+    850,   { dpPortugueseDOSInternational }
+    866,   { dpRussianDOS }
+    850,   { dpEnglishDOSUnitedStatesInt }
+    852,   { dpRomanianDOS }
+    936,   { dpChineseGBK }
+    949,   { dpKoreanANSI }
+    950,   { dpChineseBig5 }
+    874,   { dpThaiANSI }
+    1252,  { dpWesternEuropeanANSI }
+    1252,  { dpSpanishANSI }
+    895,   { dpKamenickyCzechDOS }
+    620,   { dpMazoviaPolishDOS }
+    737,   { dpGreekDOS }
+    852,   { dpSlovenianDOS }
+    857,   { dpTurkishOEM }
+    10007, { dpRussianMacintosh }
+    10029, { dpEasternEuropianMacintosh }
+    10006  { dpGreekMacintosh }
+  );
+
+  CodePageString: array[TDBFCodePage] of string = (
+    '',    { dpDefault }
+    'US0', { dpUnitedStatesOEM }
+    'GR0', { dpGreekDOS }
+    'UK0', { dpWesternEuropeanDOS }
+    'CZ0', { dpCentralEuropeanDOS }
+    'TR0', { dpTurkishDOS }
+    'PT0', { dpPortugueseDOS }
+    'IC0', { dpIcelandicDOS }
+    '',    { dpFrenchCanadianDOS }
+    'NO',  { dpNordicDOS }
+    'RU0', { dpCyrillicDOS }
+    'TH0', { dpThai }
+    'JP0', { dpJapanese }
+    'CS0', { dpChineseSimplified }
+    'CH0', { dpChineseTraditional }
+    'KO0', { dpKorean }
+    'CZ0', { dpCentralEuropeanANSI }
+    'RU0', { dpCyrillicANSI }
+    'UK0', { dpWesternEuropeanANSI }
+    'GR0', { dpGreekANSI }
+    'TR0', { dpTurkishANSI }
+    'REW', { dpHebrewANSI }
+    'AR0', { dpArabicANSI }
+    '',    { dpBalticANSI }
+    'UK0', { dpStandartMacintosh }
+    'DA0', { dpDanishDOS }
+    'NL0', { dpDutchDOS }
+    'NL0', { dpDutchDOSInternational }
+    'FI0', { dpFinnishDOS }
+    'FR0', { dpFrenchDOS }
+    'FR0', { dpFrenchDOSInternational }
+    'DE0', { dpGermanDOS }
+    'DE0', { dpGermanDOSInternational }
+    'IT0', { dpItalianDOS }
+    'IT1', { dpItalianDOSInternational }
+    'JP0', { dpJapaneseShiftJIS }
+    'ES0', { dpSpanishDOSInternational }
+    'SV0', { dpSwedishDOS }
+    'SV1', { dpSwedishDOSInternational }
+    'NO0', { dpNorwegianDOS }
+    'ES1', { dpSpanishDOS }
+    'UK0', { dpEnglishDOSGreatBritain }
+    'UK0', { dpEnglishDOSGreatBritainInt }
+    'US0', { dpEnglishDOSUnitedStates }
+    'CF1', { dpFrenchDOSCanada }
+    'CF1', { dpFrenchDOSCanadaInt }
+    'CZ0', { dpCzechDOS }
+    'HDC', { dpHungarianDOS }
+    'PO0', { dpPolishDOS }
+    'PT0', { dpPortugueseDOSInternational }
+    'RU0', { dpRussianDOS }
+    'US0', { dpEnglishDOSUnitedStatesInt }
+    '',    { dpRomanianDOS }
+    'CN0', { dpChineseGBK }
+    'KO0', { dpKoreanANSI }
+    'TW0', { dpChineseBig5 }
+    'TH0', { dpThaiANSI }
+    'WE0', { dpWesternEuropeanANSI }
+    'ES0', { dpSpanishANSI }
+    'CZ0', { dpKamenickyCzechDOS }
+    'PO1', { dpMazoviaPolishDOS }
+    'GR0', { dpGreekDOS }
+    'SL0', { dpSlovenianDOS }
+    'TR0', { dpTurkishOEM }
+    'RU0', { dpRussianMacintosh }
+    'CZ0', { dpEasternEuropianMacintosh }
+    'GR0'  { dpGreekMacintosh }
+  );
+
 var
-  DbfCharTypeToDbfType, Dbf7CharTypeToDbfType, FoxProCharTypeToDbfType: array[0 .. 255] of Word;
-  DbfAllowedFieldsDB3, DbfAllowedFieldsDB4, DbfAllowedFieldsDbForWin,
-    DbfAllowedFieldsFoxPro, DbfAllowedFieldsDB7: array[0 .. 255] of boolean;
-  DbfAllowedIndexesDB3, DbfAllowedIndexesDB4, DbfAllowedIndexesDbForWin,
-    DbfAllowedIndexesFoxPro, DbfAllowedIndexesDB7: array[0 .. 255] of boolean;
   DbfPropTypeToDbfType: array[DBF7_PROPTYPE_NONE .. DBF7_PROPTYPE_AUTOINC] of AnsiChar;
   DbfFieldTypeToFieldLen, DbfIndexTypeToLen: array[0 .. 255] of integer;
-  Dbf4FieldTypeToIndexType, Dbf7FieldTypeToIndexType: array[0 .. 255] of AnsiChar;
-  SqlTypeToDbfType: TStringList;
+  Dbf4FieldTypeToIndexType, Dbf7FieldTypeToIndexType, VfpFieldTypeToIndexType: array[0 .. 255] of AnsiChar;
+  SqlTypeToDbfType: TIntValueStringList;
+
+  SuppressIndexOpenErrors: boolean = False;
 
 implementation
 
 initialization
-
-  FillChar(DbfCharTypeToDbfType, SizeOf(DbfCharTypeToDbfType), 0);
-
-  DbfCharTypeToDbfType[Byte('C')] := dbfChar; // Character/(binary)
-{$IFDEF DBFENGINE}
-  DbfCharTypeToDbfType[Byte('Y')] := dbfCurrency; // Currency
-{$ENDIF}
-  DbfCharTypeToDbfType[Byte('N')] := dbfNumeric; // Numeric
-  DbfCharTypeToDbfType[Byte('F')] := dbfDouble; // Float
-  DbfCharTypeToDbfType[Byte('D')] := dbfDate; // Date
-  DbfCharTypeToDbfType[Byte('T')] := dbfTime; // DateTime
-  DbfCharTypeToDbfType[Byte('B')] := dbfBlob; // Binary todo Double: MS Visual FoxPro
-  DbfCharTypeToDbfType[Byte('I')] := dbfInteger; // Integer
-  DbfCharTypeToDbfType[Byte('L')] := dbfLogical; // Logical
-  DbfCharTypeToDbfType[Byte('M')] := dbfMemo; // Memo/(binary)
-  DbfCharTypeToDbfType[Byte('G')] := dbfBlob; // OLE object
-  DbfCharTypeToDbfType[Byte('P')] := dbfBlob; // Picture
-  DbfCharTypeToDbfType[Byte('O')] := dbfBlob; // BLOB OLE Object
-  DbfCharTypeToDbfType[Byte('Q')] := dbfBlob; // dbfVarBinary; not suppoertd by TSQLiteVirtualTableCursor.GetFieldValue
-  DbfCharTypeToDbfType[Byte('V')] := dbfVarChar;
-  DbfCharTypeToDbfType[Byte('W')] := dbfBlob;
-
-  Move(DbfCharTypeToDbfType, Dbf7CharTypeToDbfType, SizeOf(DbfCharTypeToDbfType));
-  Dbf7CharTypeToDbfType[Byte('@')] := dbfTime; // dbfTimeStamp; // Timestamp (dBase Level 7)
-  Dbf7CharTypeToDbfType[Byte('O')] := dbfDouble; // Double (dBase Level 7)
-{$IFDEF DBFENGINE}
-  Dbf7CharTypeToDbfType[Byte('+')] := dbfAutoincrement; // Autoincrement (dBase Level 7)
-{$ENDIF}
-
-  Move(DbfCharTypeToDbfType, FoxProCharTypeToDbfType, SizeOf(DbfCharTypeToDbfType));
-  FoxProCharTypeToDbfType[Byte('B')] := dbfDouble; // Double: MS Visual FoxPro
-  //FoxProCharTypeToDbfType[Byte('G')] := dbfBlob; // OLE object
-  FoxProCharTypeToDbfType[Byte('0')] := dbfVarBinary;
-
-  FillChar(DbfAllowedFieldsDB3, SizeOf(DbfAllowedFieldsDB3), 0);
-
-  DbfAllowedFieldsDB3[Byte('N')] := True;
-  DbfAllowedFieldsDB3[Byte('C')] := True;
-  DbfAllowedFieldsDB3[Byte('D')] := True;
-  DbfAllowedFieldsDB3[Byte('L')] := True;
-  DbfAllowedFieldsDB3[Byte('M')] := True;
-
-  DbfAllowedIndexesDB3[Byte('N')] := True;
-  DbfAllowedIndexesDB3[Byte('C')] := True;
-  DbfAllowedIndexesDB3[Byte('D')] := True;
-
-  Move(DbfAllowedFieldsDB3[0], DbfAllowedFieldsDB4[0], SizeOf(DbfAllowedFieldsDB3));
-  Move(DbfAllowedIndexesDB3[0], DbfAllowedIndexesDB4[0], SizeOf(DbfAllowedIndexesDB3));
-
-  Move(DbfAllowedFieldsDB3[0], DbfAllowedFieldsDbForWin[0], SizeOf(DbfAllowedFieldsDB3));
-  Move(DbfAllowedIndexesDB3[0], DbfAllowedIndexesDbForWin[0], SizeOf(DbfAllowedIndexesDB3));
-
-  DbfAllowedFieldsDbForWin[Byte('F')] := True;
-  DbfAllowedFieldsDbForWin[Byte('O')] := True;
-  DbfAllowedFieldsDbForWin[Byte('B')] := True;
-
-  Move(DbfAllowedFieldsDB3[0], DbfAllowedFieldsFoxPro[0], SizeOf(DbfAllowedFieldsDB3));
-  Move(DbfAllowedIndexesDB3[0], DbfAllowedIndexesFoxPro[0], SizeOf(DbfAllowedIndexesDB3));
-
-  DbfAllowedFieldsFoxPro[Byte('Y')] := True;
-  DbfAllowedFieldsFoxPro[Byte('F')] := True;
-  DbfAllowedFieldsFoxPro[Byte('T')] := True;
-  DbfAllowedFieldsFoxPro[Byte('B')] := True;
-  DbfAllowedFieldsFoxPro[Byte('I')] := True;
-  DbfAllowedFieldsFoxPro[Byte('G')] := True;
-
-  DbfAllowedIndexesFoxPro[Byte('Y')] := True;
-  DbfAllowedIndexesFoxPro[Byte('F')] := True;
-  DbfAllowedIndexesFoxPro[Byte('T')] := True;
-  DbfAllowedIndexesFoxPro[Byte('I')] := True;
-
-  Move(DbfAllowedFieldsDB3[0], DbfAllowedFieldsDB7[0], SizeOf(DbfAllowedFieldsDB3));
-  Move(DbfAllowedIndexesDB3[0], DbfAllowedIndexesDB7[0], SizeOf(DbfAllowedIndexesDB3));
-
-  DbfAllowedFieldsDB7[Byte('+')] := True;
-  DbfAllowedFieldsDB7[Byte('F')] := True;
-  DbfAllowedFieldsDB7[Byte('G')] := True;
-  DbfAllowedFieldsDB7[Byte('B')] := True;
-  DbfAllowedFieldsDB7[Byte('I')] := True;
-  DbfAllowedFieldsDB7[Byte('@')] := True;
-  DbfAllowedFieldsDB7[Byte('O')] := True;
-
-  DbfAllowedIndexesDB7[Byte('+')] := True;
-  DbfAllowedIndexesDB7[Byte('F')] := True;
-  DbfAllowedIndexesDB7[Byte('I')] := True;
-  DbfAllowedIndexesDB7[Byte('@')] := True;
-  DbfAllowedIndexesDB7[Byte('O')] := True; // double
 
   FillChar(DbfPropTypeToDbfType, SizeOf(DbfPropTypeToDbfType), {$IFDEF NEXTGEN}0{$ELSE}#0{$ENDIF});
   DbfPropTypeToDbfType[DBF7_PROPTYPE_NONE]      := {$IFDEF NEXTGEN}0{$ELSE}#0{$ENDIF};    // 00 No type - constraint
@@ -264,6 +477,9 @@ initialization
   DbfFieldTypeToFieldLen[Byte(DBF_TYPE_INTEGER)] := 4;
   DbfFieldTypeToFieldLen[Byte(DBF_TYPE_AUTOINC)] := 4;
   DbfFieldTypeToFieldLen[Byte(DBF_TYPE_OLEBLOB)] := 8; // double dBaseVII
+  DbfFieldTypeToFieldLen[Byte(DBF_TYPE_CURRENCY)] := 8;
+  DbfFieldTypeToFieldLen[Byte(DBF_TYPE_TIME)] := 8;
+  DbfFieldTypeToFieldLen[Byte(DBF_DB7_TYPE_DOUBLE)] := 8;
 
   FillChar(DbfIndexTypeToLen, SizeOf(DbfIndexTypeToLen), 0);
   DbfIndexTypeToLen[Byte(DBF_TYPE_NUMERIC)] := 12;
@@ -273,6 +489,8 @@ initialization
   DbfIndexTypeToLen[Byte(DBF_TYPE_INTEGER)] := 4;
   DbfIndexTypeToLen[Byte(DBF_TYPE_AUTOINC)] := 4;
   DbfIndexTypeToLen[Byte(DBF_TYPE_OLEBLOB)] := 8; // double dBaseVII
+  DbfIndexTypeToLen[Byte(DBF_VFP_TYPE_DOUBLE)] := 8;
+  DbfIndexTypeToLen[Byte(DBF_TYPE_FLOAT)] := 4;
 
   FillChar(Dbf4FieldTypeToIndexType, SizeOf(Dbf4FieldTypeToIndexType), 0);
   Dbf4FieldTypeToIndexType[Byte(DBF_TYPE_CHAR)] := DBF_TYPE_CHAR;
@@ -289,27 +507,44 @@ initialization
   Dbf7FieldTypeToIndexType[Byte(DBF_TYPE_AUTOINC)] := DBF_TYPE_AUTOINC;
   Dbf7FieldTypeToIndexType[Byte(DBF_TYPE_OLEBLOB)] := DBF_TYPE_OLEBLOB; // double
 
-  SqlTypeToDbfType := TStringList.Create;
-  SqlTypeToDbfType.AddObject('CHAR', TObject(Byte(DBF_TYPE_CHAR)));
-  //SqlTypeToDbfType.AddObject('CURRENCY', TObject(Byte(DBF_TYPE_CURRENCY))); FoxPro
-  SqlTypeToDbfType.AddObject('NUMBER', TObject(Byte(DBF_TYPE_NUMERIC)));
-  SqlTypeToDbfType.AddObject('NUMERIC', TObject(Byte(DBF_TYPE_NUMERIC)));
-  SqlTypeToDbfType.AddObject('FLOAT', TObject(Byte(DBF_TYPE_FLOAT)));
-  SqlTypeToDbfType.AddObject('DATE', TObject(Byte(DBF_TYPE_DATE)));
-  SqlTypeToDbfType.AddObject('TIME', TObject(Byte(DBF_TYPE_TIME)));
-  SqlTypeToDbfType.AddObject('TIMESTAMP', TObject(Byte(DBF_TYPE_TIMESTAMP)));
-  SqlTypeToDbfType.AddObject('BINARY', TObject(Byte(DBF_TYPE_BINARY)));
-  SqlTypeToDbfType.AddObject('INT', TObject(Byte(DBF_TYPE_INTEGER)));
-  SqlTypeToDbfType.AddObject('INTEGER', TObject(Byte(DBF_TYPE_INTEGER)));
-  SqlTypeToDbfType.AddObject('LOGICAL', TObject(Byte(DBF_TYPE_LOGICAL)));
-  SqlTypeToDbfType.AddObject('MEMO', TObject(Byte(DBF_TYPE_MEMO)));
-  SqlTypeToDbfType.AddObject('GENERAL', TObject(Byte(DBF_TYPE_GENERAL)));
-  SqlTypeToDbfType.AddObject('PICTURE', TObject(Byte(DBF_TYPE_PICTURE)));
-  SqlTypeToDbfType.AddObject('AUTOINC', TObject(Byte(DBF_TYPE_AUTOINC)));
-  SqlTypeToDbfType.AddObject('DOUBLE', TObject(Byte(DBF_TYPE_OLEBLOB))); //DBF_TYPE_DOUBLE = 'O'; // dBASE 7
-  SqlTypeToDbfType.AddObject('BLOB', TObject(Byte(DBF_TYPE_BLOB)));
-  SqlTypeToDbfType.AddObject('VARBINARY', TObject(Byte(DBF_TYPE_VARBINARY)));
-  SqlTypeToDbfType.AddObject('VARCHAR', TObject(Byte(DBF_TYPE_VARCHAR)));
+  FillChar(VfpFieldTypeToIndexType, SizeOf(VfpFieldTypeToIndexType), 0);
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_CHAR)] := DBF_TYPE_CHAR;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_NUMERIC)] := DBF_TYPE_NUMERIC; // data stored as DBF_VFP_TYPE_DOUBLE in index
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_DATE)] := DBF_TYPE_DATE;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_CURRENCY)] := DBF_TYPE_CURRENCY;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_FLOAT)] := DBF_TYPE_FLOAT;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_TIME)] := DBF_TYPE_TIME;
+  VfpFieldTypeToIndexType[Byte(DBF_VFP_TYPE_DOUBLE)] := DBF_VFP_TYPE_DOUBLE;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_INTEGER)] := DBF_TYPE_INTEGER;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_GENERAL)] := DBF_TYPE_INTEGER;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_PICTURE)] := DBF_TYPE_INTEGER;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_BLOB)] := DBF_TYPE_INTEGER;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_VARBINARY)] := DBF_TYPE_VARBINARY;
+  VfpFieldTypeToIndexType[Byte(DBF_TYPE_VARCHAR)] := DBF_TYPE_VARCHAR;
+
+  SqlTypeToDbfType := TIntValueStringList.Create;
+  SqlTypeToDbfType.Add('CHAR', byte(DBF_TYPE_CHAR));
+  SqlTypeToDbfType.Add('CURRENCY', byte(DBF_TYPE_CURRENCY)); // FoxPro
+  SqlTypeToDbfType.Add('NUMBER', byte(DBF_TYPE_NUMERIC));
+  SqlTypeToDbfType.Add('NUMERIC', byte(DBF_TYPE_NUMERIC));
+  SqlTypeToDbfType.Add('FLOAT', byte(DBF_TYPE_FLOAT));
+  SqlTypeToDbfType.Add('DATE', byte(DBF_TYPE_DATE));
+  SqlTypeToDbfType.Add('TIME', byte(DBF_TYPE_TIME)); // FoxPro
+  SqlTypeToDbfType.Add('DATETIME', byte(DBF_TYPE_TIME)); // FoxPro
+  SqlTypeToDbfType.Add('TIMESTAMP', byte(DBF_TYPE_TIMESTAMP));
+  SqlTypeToDbfType.Add('BINARY', byte(DBF_TYPE_BINARY));
+  SqlTypeToDbfType.Add('INT', byte(DBF_TYPE_INTEGER));
+  SqlTypeToDbfType.Add('INTEGER', byte(DBF_TYPE_INTEGER));
+  SqlTypeToDbfType.Add('LOGICAL', byte(DBF_TYPE_LOGICAL));
+  SqlTypeToDbfType.Add('MEMO', byte(DBF_TYPE_MEMO));
+  SqlTypeToDbfType.Add('GENERAL', byte(DBF_TYPE_GENERAL));
+  SqlTypeToDbfType.Add('PICTURE', byte(DBF_TYPE_PICTURE));
+  SqlTypeToDbfType.Add('AUTOINC', byte(DBF_TYPE_AUTOINC));
+  SqlTypeToDbfType.Add('DOUBLE', byte(DBF_TYPE_OLEBLOB)); //DBF_TYPE_DOUBLE = 'O'; // dBASE 7, VFP Double is DBF_TYPE_BINARY
+  SqlTypeToDbfType.Add('BLOB', byte(DBF_TYPE_BLOB));
+  SqlTypeToDbfType.Add('VARBINARY', byte(DBF_TYPE_VARBINARY));
+  SqlTypeToDbfType.Add('VARCHAR', byte(DBF_TYPE_VARCHAR));
+  SqlTypeToDbfType.Add(VFP_NULLFLAGS_TYPE, byte(DBF_TYPE_NULLFLAGS));
 
 finalization
 

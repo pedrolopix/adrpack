@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -21,7 +21,18 @@ uses
   Uni, UniProvider;
 
 type
+{$IFDEF VER16P}
+  [ComponentPlatformsAttribute(pidWin32 or pidWin64)]
+{$ENDIF}
   TNexusDBUniProvider = class(TUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+  {$ENDIF}
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -45,13 +56,6 @@ type
     function GetFieldTypeMapClass: TDAFieldTypeMapClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
-  {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; override;
-  {$ENDIF}
   end;
 
   TNexusConnectDialogService = class(TConnectDialogService)
@@ -155,7 +159,9 @@ begin
   Result := TNexusConnection;
 {$ELSE}
   raise Exception.Create(SNeedRecompileNexusDB);
+{$IFDEF FPC}
   Result := TCRConnection;
+{$ENDIF}
 {$ENDIF}
 end;
 
@@ -223,25 +229,26 @@ begin
   Result := TNexusConverterManager;
 end;
 
-function TNexusDBUniProvider.GetConnectionOptions: TOptionsList;
+procedure TNexusDBUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
-  {$IFNDEF DUMMY}
+{$IFNDEF DUMMY}
+  {$IFNDEF NEXUS_EMBEDDED}
+    FConnectionOptions.Add(TEnumeratorOption.Create('Protocol', prProtocol, [TNexusConnection, TNexusConnectionParameters], Variant(npTCP), TypeInfo(TNexusProtocol)));
+    FConnectionOptions.Add(TStringOption.Create('SecretKey', prSecretKey, [TNexusConnection, TNexusConnectionParameters], ''));
+  {$ENDIF}
     FConnectionOptions.Add(TIntegerOption.Create('ConnectionTimeout', prConnectionTimeout, [TNexusConnection, TNexusConnectionParameters], 15));
     FConnectionOptions.Add(TIntegerOption.Create('HeartbeatInterval', prHeartbeatInterval, [TNexusConnection, TNexusConnectionParameters], 10));
     FConnectionOptions.Add(TIntegerOption.Create('LostConnectionTimeout', prLostConnectionTimeout, [TNexusConnection, TNexusConnectionParameters], 10));
     FConnectionOptions.Add(TIntegerOption.Create('WatchdogInterval', prWatchdogInterval, [TNexusConnection, TNexusConnectionParameters], 10));
     FConnectionOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TNexusConnection, TNexusConnectionParameters], 15));
     FConnectionOptions.Add(TBooleanOption.Create('DatabaseReadOnly', prDatabaseReadOnly, [TNexusConnection, TNexusConnectionParameters], False));
-  {$ELSE}
-    raise Exception.Create(SNeedRecompileNexusDB);
-  {$ENDIF}
+{$ENDIF}
   end;
-  Result := FConnectionOptions;
 end;
 
-function TNexusDBUniProvider.GetSQLOptions: TOptionsList;
+procedure TNexusDBUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
@@ -250,10 +257,9 @@ begin
     FSQLOptions.Add(TBooleanOption.Create('ReadOnly', prCommandReadOnly, [TNexusCommand], False));
   {$ENDIF}
   end;
-  Result := FSQLOptions;
 end;
 
-function TNexusDBUniProvider.GetDataSetOptions: TOptionsList;
+procedure TNexusDBUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -266,11 +272,10 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ReadOnly', prCommandReadOnly, [TNexusCommand], False));
   {$ENDIF}
   end;
-  Result := FDataSetOptions;
 end;
 
 {$IFNDEF STD}
-function TNexusDBUniProvider.GetLoaderOptions: TOptionsList;
+procedure TNexusDBUniProvider.CreateLoaderOptions;
 begin
   if FLoaderOptions = nil then begin
     FLoaderOptions := TOptionsList.Create(GetProviderName);
@@ -278,7 +283,6 @@ begin
     FLoaderOptions.Add(TBooleanOption.Create('DirectLoad', prDirectLoad, [TNexusLoader], True));
   {$ENDIF}
   end;
-  Result := FLoaderOptions;
 end;
 {$ENDIF}
 
@@ -321,6 +325,8 @@ initialization
   NexusFunctions.Add('TRIM', 'TRIM(%s)');
   //NexusFunctions.Add('TRUNCATE', 'TRUNC(%s, %s)');
   //NexusFunctions.Add('CEILING', 'CEILING(%s)');
+  NexusFunctions.Add('UPPER',        'UPPER(%s)');
+  NexusFunctions.Add('LOWER',        'LOWER(%s)');
   // Date-time
   NexusFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   //NexusFunctions.Add('YEAR', 'EXTRACT(YEAR FROM %s)');
@@ -329,9 +335,9 @@ initialization
   NexusFunctions.Add('DATEADD', 'DATE(%2:s, ''%1:s %0:s'')');
   //NexusFunctions.Add('DATEDIFF', 'EXTRACT(%s FROM (%2:s - %1:s))');
   // Date-time literals
-  NexusFunctions.Add('__DATE_TIME_LITERAL', '%s');
-  NexusFunctions.Add('__DATE_LITERAL', '%s');
-  NexusFunctions.Add('__TIME_LITERAL', '%s');
+  NexusFunctions.Add('__DATE_TIME_LITERAL', 'TIMESTAMP%s');
+  NexusFunctions.Add('__DATE_LITERAL', 'DATE%s');
+  NexusFunctions.Add('__TIME_LITERAL', 'TIME%s');
   // CONVERT functions
   NexusFunctions.Add('TODATE', 'CAST(%s AS VARCHAR)');
   NexusFunctions.Add('TONUMBER', 'CAST(%s AS DOUBLE)');

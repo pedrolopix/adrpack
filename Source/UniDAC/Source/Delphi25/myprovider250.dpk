@@ -48,6 +48,7 @@ contains
   MySqlBindUni in '..\UniProviders\MySQL\MySqlBindUni.pas',
   MySqlErrorsUni in '..\UniProviders\MySQL\MySqlErrorsUni.pas',
   MySqlNetUni in '..\UniProviders\MySQL\MySqlNetUni.pas',
+  MyRSAKeyUni in '..\UniProviders\MySQL\MyRSAKeyUni.pas',
   MySqlResultSetUni in '..\UniProviders\MySQL\MySqlResultSetUni.pas',
   MySqlSessionUni in '..\UniProviders\MySQL\MySqlSessionUni.pas',
   MySqlStmtUni in '..\UniProviders\MySQL\MySqlStmtUni.pas',

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 2006-2016 Devart. All right reserved.
+//  Copyright © 2006-2020 Devart. All right reserved.
 //  InterBase Call Interface
 //////////////////////////////////////////////////
 
@@ -42,6 +42,11 @@ const
   FB_CANCEL_ENABLE  = 2;
   FB_CANCEL_RAISE   = 3;
   FB_CANCEL_ABORT   = 4;
+
+{$IFNDEF CB6}
+  CP_NONE = 0;
+{$EXTERNALSYM CP_NONE}
+{$ENDIF}
 
 var
   CANCEL_OPTION: Word = FB_CANCEL_RAISE;
@@ -115,6 +120,14 @@ type
 
   PStr = Pointer;
 
+  TClientVersion = packed record
+    IsFirebird: boolean;
+    PlatformCode: string;
+    Distribution: Char;
+    VersionStr: string;
+    Version: Currency;
+    Major, Minor, MinorMinor, Build: integer;
+  end;
 
 const
   SizeOf_IntPtr = SizeOf(IntPtr);
@@ -570,7 +583,10 @@ type
   Tisc_dsql_free_statement = function (status_vector : PISC_STATUS; stmt_handle : PISC_STMT_HANDLE; options : UShort): ISC_STATUS; {$IFDEF MSWINDOWS}stdcall;{$ELSE}cdecl;{$ENDIF}
 
 
-  Tfb_cancel_operation = function (status_vector : PISC_STATUS; stmt_handle : PISC_STMT_HANDLE; options : UShort): ISC_STATUS; {$IFDEF MSWINDOWS}stdcall;{$ELSE}cdecl;{$ENDIF}
+  Tfb_cancel_operation = function (status_vector : PISC_STATUS; db_handle: PISC_DB_HANDLE; options : UShort): ISC_STATUS; {$IFDEF MSWINDOWS}stdcall;{$ELSE}cdecl;{$ENDIF}
+//  https://firebirdsql.org/rlsnotesh/rnfb25-apiods-api.html
+//  ISC_STATUS fb_cancel_operation(ISC_STATUS* status_vector, isc_db_handle* db_handle, ISC_USHORT option);
+
 
   Tfb_shutdown = function (timeout: UInt; reason: Int): ISC_STATUS; {$IFDEF MSWINDOWS}stdcall;{$ELSE}cdecl;{$ENDIF}
 
@@ -1222,21 +1238,52 @@ const
   isc_dpb_set_db_SQL_dialect     =         65;
   isc_dpb_gfix_attach		         =         66;
   isc_dpb_gstat_attach      		 =         67;
-//  isc_dpb_last_dpb_constant      =         isc_dpb_gstat_attach;
+
+//IB 2007
   isc_dpb_gbak_ods_version       =         68;
   isc_dpb_gbak_ods_minor_version =         69;
   isc_dpb_set_group_commit	     =         70;
   isc_dpb_gbak_validate          =         71;
   isc_dpb_client_interbase_var	 =         72;
-  isc_dpb_no_db_triggers         =         72;
   isc_dpb_admin_option           =         73;
-  isc_dpb_trusted_auth           =         73;
   isc_dpb_flush_interval         =         74;
-  isc_dpb_process_name           =         74;
   isc_dpb_instance_name	  	     =         75;
   isc_dpb_old_overwrite          =         76;
-  isc_dpb_utf8_filename          =         77;
-  isc_dpb_last_dpb_constant      =         isc_dpb_utf8_filename;
+  isc_dpb_archive_database       =         77;
+  isc_dpb_archive_journals       =         78;
+  isc_dpb_archive_sweep          =         79;
+  isc_dpb_archive_dumps          =         80;
+  isc_dpb_archive_recover        =         81;
+  isc_dpb_recover_until          =         82;
+  isc_dpb_force                  =         83;
+  isc_dpb_preallocate            =         84;
+  isc_dpb_sys_encrypt_password   =         85;
+
+//FB2.5
+  isc_dpb_set_db_charset         =         68;
+  isc_dpb_gsec_attach            =         69;
+  isc_dpb_address_path           =         70;
+  isc_dpb_process_id             =         71;
+  isc_dpb_no_db_triggers         =         72;
+  isc_dpb_trusted_auth	       	 =         73;
+  isc_dpb_process_name           =         74;
+  isc_dpb_trusted_role	     	   =         75;
+  isc_dpb_org_filename		       =         76;
+  isc_dpb_utf8_filename	      	 =         77;
+  isc_dpb_ext_call_depth	       =         78;
+  isc_dpb_auth_block				     =         79;
+  isc_dpb_client_version			   =         80;
+  isc_dpb_remote_protocol			   =         81;
+  isc_dpb_host_name				       =         82;
+  isc_dpb_os_user					       =         83;
+  isc_dpb_specific_auth_data		 =         84;
+  isc_dpb_auth_plugin_list		   =         85;
+  isc_dpb_auth_plugin_name		   =         86;
+  isc_dpb_config					       =         87;
+  isc_dpb_nolinger				       =         88;
+  isc_dpb_reset_icu				       =         89;
+  isc_dpb_map_attach             =         90;
+  isc_dpb_last_dpb_constant      =         isc_dpb_map_attach;
 
 { isc_dpb_verify specific flags }
 
@@ -1318,7 +1365,8 @@ const
   isc_spb_dummy_packet_interval  =          11;
   isc_spb_sql_role_name          =          12;
   isc_spb_instance_name          =          13;
-  isc_spb_last_spb_constant      =          isc_spb_instance_name;
+  isc_spb_config                 =          14;
+  isc_spb_last_spb_constant      =          isc_spb_config;
 
   isc_spb_version1                                = 1;
   isc_spb_current_version                         = 2;
@@ -1338,6 +1386,7 @@ const
   isc_spb_dummy_packet_interval_mapped_to_server  = isc_dpb_dummy_packet_interval;
   isc_spb_sql_role_name_mapped_to_server          = isc_dpb_sql_role_name;
   isc_spb_instance_name_mapped_to_server          = isc_dpb_instance_name;
+  isc_spb_config_mapped_to_server                 = 123;
 
 { Information call declarations }
 
@@ -1623,7 +1672,7 @@ const
   isc_spb_sec_firstname           = 10;
   isc_spb_sec_middlename          = 11;
   isc_spb_sec_lastname            = 12;
-
+  isc_spb_sec_admin               = 13; //FB 2.5
 { Parameters for isc_action_{add|delete|display)_db_alias }
 
   isc_spb_sec_db_alias_name       = 20;
@@ -1642,6 +1691,7 @@ const
   isc_spb_bkp_file                = 5;
   isc_spb_bkp_factor              = 6;
   isc_spb_bkp_length              = 7;
+  isc_spb_bkp_skip_data           = 8;
   isc_spb_bkp_ignore_checksums    = $01;
   isc_spb_bkp_ignore_limbo        = $02;
   isc_spb_bkp_metadata_only       = $04;
@@ -1722,6 +1772,7 @@ const
 { Parameters for isc_action_svc_restore }
 
   isc_spb_res_metadata_only    = isc_spb_bkp_metadata_only;
+  isc_spb_res_skip_data        = isc_spb_bkp_skip_data;
   isc_spb_res_buffers		       = 9;
   isc_spb_res_page_size		     = 10;
   isc_spb_res_length		       = 11;
@@ -2288,6 +2339,7 @@ const
   isc_deadlock              = 335544336;
   isc_lock_conflict         = 335544345;
   isc_segment               = 335544366;
+  isc_segstr_eof      			= 335544367;
   isc_field_not_defined     = 335544396;
 
 { fatal error codes }
@@ -2297,6 +2349,7 @@ const
   isc_net_read_err          = 335544726;
   isc_net_write_err         = 335544727;
   isc_conn_shutdown_err     = 335544856;
+  isc_db_shutdown_err       = 335544528;
 
 { user_password error }
   isc_invalid_user_password = 335544472;
@@ -2304,6 +2357,9 @@ const
 { backup/restore error }
   isc_gbak_open_bkup_error  = 336330817;
   isc_gbak_db_exists        = 336330766;
+
+{ for GDS.fb_cancel_operation }
+  gds_nothing_to_cancel     = 335544933;
 
 type
   TSPBBuffer = PAnsiChar;
@@ -2316,6 +2372,10 @@ var
 const
 {$IFDEF MSWINDOWS}
   GDSDLLName = 'gds32.dll';
+{$IFDEF WIN64}
+  GDSDLLName64 = 'ibclient64.dll';
+  IBXMLDLLName64 = 'ibxml64.dll';
+{$ENDIF}
   FBClientDLLName = 'fbclient.dll';
   IBXMLDLLName = 'ibxml.dll';
 {$ELSE}
@@ -2349,312 +2409,317 @@ const
 {$ENDIF}
   LibSTDC = 'stdc++';
 {$ELSE}
+{$IFDEF IBTOGO_USE_ABI}
+  LibSTDC = '';
+  LibCPP = 'c++_static';
+  LibCPP_ABI = 'c++abi';
+{$ELSE}
 {$IFDEF VER20P}
   LibSTDC = 'gnustl_static';
 {$ELSE}
   LibSTDC = 'stlport_static';
 {$ENDIF}
 {$ENDIF}
-
+{$ENDIF}
 
   function _isc_sqlcode(status_vector: PISC_STATUS): ISC_LONG; cdecl;
-                        external 'libibtogo.a' name PU + 'isc_sqlcode' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                        external 'libibtogo.a' name PU + 'isc_sqlcode' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_sql_interprete(sqlcode: Short; buffer: IntPtr; buffer_length: Short);  cdecl;
-                                external 'libibtogo.a' name PU + 'isc_sql_interprete' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_sql_interprete' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_interprete(buffer: IntPtr; status_vector: PPISC_STATUS): ISC_STATUS; cdecl;
-                           external 'libibtogo.a' name PU + 'isc_interprete' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                           external 'libibtogo.a' name PU + 'isc_interprete' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_info(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE;
                           item_list_buffer_length: Short; item_list_buffer: IntPtr;
                           result_buffer_length: Short; result_buffer: IntPtr): ISC_STATUS; cdecl;
-                          external 'libibtogo.a' name PU + 'isc_blob_info' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                          external 'libibtogo.a' name PU + 'isc_blob_info' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_open_blob2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                            tran_handle: PISC_TR_HANDLE; blob_handle: PISC_BLOB_HANDLE;
                            blob_id: PISC_QUAD; bpb_length: Short; bpb_buffer: TBytes): ISC_STATUS; cdecl;
-                           external 'libibtogo.a' name PU + 'isc_open_blob2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                           external 'libibtogo.a' name PU + 'isc_open_blob2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_close_blob(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE): ISC_STATUS; cdecl;
-                           external 'libibtogo.a' name PU + 'isc_close_blob' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                           external 'libibtogo.a' name PU + 'isc_close_blob' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_seek_blob(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE;
                           mode: Short; offset: ISC_LONG; actual_offset: PISC_LONG): ISC_STATUS; cdecl;
-                          external 'libibtogo.a' name PU + 'isc_seek_blob' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                          external 'libibtogo.a' name PU + 'isc_seek_blob' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_create_blob2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                              tran_handle: PISC_TR_HANDLE; blob_handle: PISC_BLOB_HANDLE;
                              blob_id: PISC_QUAD; bpb_length: Short; bpb_address: TBytes): ISC_STATUS; cdecl;
-                             external 'libibtogo.a' name PU + 'isc_create_blob2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_create_blob2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_cancel_blob(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE): ISC_STATUS; cdecl;
-                            external 'libibtogo.a' name PU + 'isc_cancel_blob' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                            external 'libibtogo.a' name PU + 'isc_cancel_blob' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_get_segment(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE;
                             actual_seg_length: PUShort; seg_buffer_length: UShort;
                             seg_buffer: IntPtr): ISC_STATUS; cdecl;
-                            external 'libibtogo.a' name PU + 'isc_get_segment' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                            external 'libibtogo.a' name PU + 'isc_get_segment' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_put_segment(status_vector: PISC_STATUS; blob_handle: PISC_BLOB_HANDLE;
                             seg_buffer_len: UShort; seg_buffer: IntPtr): ISC_STATUS; cdecl;
-                            external 'libibtogo.a' name PU + 'isc_put_segment' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                            external 'libibtogo.a' name PU + 'isc_put_segment' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_blob_default_desc(descriptor: PISC_BLOB_DESC; table_name: PUChar;
                                    column_name : PUChar); cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_blob_default_desc' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_blob_default_desc' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_gen_bpb(status_vector: PISC_STATUS; to_descriptor, from_descriptor: PISC_BLOB_DESC;
                              bpb_buffer_length: UShort; bpb_buffer: PUChar;
                              bpb_length: PUShort): ISC_STATUS; cdecl;
-                             external 'libibtogo.a' name PU + 'isc_blob_gen_bpb' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_blob_gen_bpb' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_lookup_desc(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                  trans_handle: PISC_TR_HANDLE; table_name, column_name: PStr;
                                  descriptor: PISC_BLOB_DESC; global: PUChar): ISC_STATUS; cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_blob_lookup_desc' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_blob_lookup_desc' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_set_desc(status_vector: PISC_STATUS; table_name, column_name: IntPtr;
                               subtype, charset, segment_size: Short; descriptor: PISC_BLOB_DESC): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_blob_set_desc' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_blob_set_desc' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_decode_date(ib_date: PISC_QUAD; var tm_date: TCTimeStructure); cdecl;
-                             external 'libibtogo.a' name PU + 'isc_decode_date' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_decode_date' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_encode_date(var tm_date : TCTimeStructure; ib_date : PISC_QUAD); cdecl;
-                             external 'libibtogo.a' name PU + 'isc_encode_date' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_encode_date' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_free_statement(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                                     options: UShort): ISC_STATUS; cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_dsql_free_statement' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_dsql_free_statement' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_execute2(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                               stmt_handle: PISC_STMT_HANDLE; dialect: UShort;
                               in_xsqlda, out_xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_dsql_execute2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_dsql_execute2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_execute(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                              stmt_handle: PISC_STMT_HANDLE; dialect: UShort;
                              xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                             external 'libibtogo.a' name PU + 'isc_dsql_execute' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_dsql_execute' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_set_cursor_name(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                                      cursor_name: IntPtr; _type: UShort): ISC_STATUS; cdecl;
-                                     external 'libibtogo.a' name PU + 'isc_dsql_set_cursor_name' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                     external 'libibtogo.a' name PU + 'isc_dsql_set_cursor_name' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_fetch(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                            dialect: UShort; xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                           external 'libibtogo.a' name PU + 'isc_dsql_fetch' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                           external 'libibtogo.a' name PU + 'isc_dsql_fetch' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_sql_info(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                               item_length: Short; items: IntPtr; buffer_length: Short;
                               buffer: IntPtr): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_dsql_sql_info' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_dsql_sql_info' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_alloc_statement2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                       stmt_handle: PISC_STMT_HANDLE): ISC_STATUS; cdecl;
-                                      external 'libibtogo.a' name PU + 'isc_dsql_alloc_statement2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                      external 'libibtogo.a' name PU + 'isc_dsql_alloc_statement2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_prepare(status_vector: PISC_STATUS; tran_handle : PISC_TR_HANDLE;
                              stmt_handle: PISC_STMT_HANDLE; length: UShort;
                              statement: PStr; dialect: UShort;
                              xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                             external 'libibtogo.a' name PU + 'isc_dsql_prepare' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                             external 'libibtogo.a' name PU + 'isc_dsql_prepare' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_describe_bind(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                                    dialect: UShort; xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_dsql_describe_bind' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_dsql_describe_bind' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_describe(status_vector: PISC_STATUS; stmt_handle: PISC_STMT_HANDLE;
                               dialect: UShort; xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_dsql_describe' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_dsql_describe' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_execute_immediate(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                        tran_handle: PISC_TR_HANDLE; length: UShort;
                                        statement: IntPtr; dialect: UShort;
                                        xsqlda: PXSQLDA): ISC_STATUS; cdecl;
-                                       external 'libibtogo.a' name PU + 'isc_dsql_execute_immediate' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                       external 'libibtogo.a' name PU + 'isc_dsql_execute_immediate' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_drop_database(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_drop_database' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_drop_database' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_detach_database(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_detach_database' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_detach_database' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_attach_database(status_vector: PISC_STATUS; db_name_length: Short;
                                 db_name: IntPtr; db_handle: PISC_DB_HANDLE;
                                 parm_buffer_length: Short; parm_buffer: TBytes): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_attach_database' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_attach_database' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_database_info(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                               item_list_buffer_length: Short; item_list_buffer: IntPtr;
                               result_buffer_length: Short; result_buffer: IntPtr): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_database_info' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_database_info' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_start_multiple(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                               db_handle_count: Short; teb_vector_address: PISC_TEB): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_start_multiple' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_start_multiple' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_commit_transaction(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE): ISC_STATUS; cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_commit_transaction' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_commit_transaction' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_commit_retaining(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE): ISC_STATUS; cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_commit_retaining' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_commit_retaining' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_rollback_transaction(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE): ISC_STATUS; cdecl;
-                                     external 'libibtogo.a' name PU + 'isc_rollback_transaction' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                     external 'libibtogo.a' name PU + 'isc_rollback_transaction' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_prepare_transaction(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE): ISC_STATUS; cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_prepare_transaction' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_prepare_transaction' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_prepare_transaction2(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                      msg_length: Short; msg: IntPtr): ISC_STATUS; cdecl;
-                                     external 'libibtogo.a' name PU + 'isc_prepare_transaction2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                     external 'libibtogo.a' name PU + 'isc_prepare_transaction2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_transaction_info(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                  item_list_buffer_length: Short; item_list_buffer: IntPtr;
                                  result_buffer_length: Short; result_buffer: IntPtr): ISC_STATUS; cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_transaction_info' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_transaction_info' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_que_events(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                            event_id: PISC_LONG; length: Short; event_buffer: IntPtr;
                            event_function: IntPtr; event_function_arg: IntPtr): ISC_STATUS; cdecl;
-                           external 'libibtogo.a' name PU + 'isc_que_events' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                           external 'libibtogo.a' name PU + 'isc_que_events' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_event_counts(status_vector: PISC_STATUS; buffer_length: Short;
                               event_buffer: IntPtr; result_buffer: IntPtr); cdecl;
-                              external 'libibtogo.a' name PU + 'isc_event_counts' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_event_counts' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_cancel_events(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                               event_id: PISC_LONG): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_cancel_events' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_cancel_events' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_event_block(var event_buffer: IntPtr; var result_buffer: IntPtr; id_count: UShort;
                             event_1, event_2, event_3, event_4, event_5, event_6, event_7, event_8, event_9,
                             event_10, event_11, event_12, event_13, event_14, event_15: IntPtr): ISC_LONG; cdecl;
-                            external 'libibtogo.a' name PU + 'isc_event_block' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                            external 'libibtogo.a' name PU + 'isc_event_block' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_free(isc_arg1: IntPtr): ISC_LONG; cdecl;
-                     external 'libibtogo.a' name PU + 'isc_free' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                     external 'libibtogo.a' name PU + 'isc_free' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_rollback_retaining(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE): ISC_STATUS; cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_rollback_retaining' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_rollback_retaining' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_decode_sql_date(ib_date: PISC_DATE; var tm_date: TCTimeStructure); cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_decode_sql_date' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_decode_sql_date' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_decode_sql_time(ib_time: PISC_TIME; var tm_date: TCTimeStructure); cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_decode_sql_time' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_decode_sql_time' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_encode_sql_date(var tm_date: TCTimeStructure; ib_date: PISC_DATE); cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_encode_sql_date' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_encode_sql_date' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_encode_sql_time(var tm_date: TCTimeStructure; ib_time: PISC_TIME); cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_encode_sql_time' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_encode_sql_time' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_get_client_version(buffer: IntPtr); cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_get_client_version' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_get_client_version' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_get_client_major_version: Integer; cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_get_client_major_version' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_get_client_major_version' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_get_client_minor_version: Integer; cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_get_client_minor_version' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_get_client_minor_version' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_gen_sdl2(status_vector: PISC_STATUS; isc_array_desc: PISC_ARRAY_DESC_V2;
                                isc_arg3: PShort; isc_arg4: IntPtr; isc_arg5: PShort): ISC_STATUS; cdecl;
-                               external 'libibtogo.a' name PU + 'isc_array_gen_sdl2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                               external 'libibtogo.a' name PU + 'isc_array_gen_sdl2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_get_slice2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                  trans_handle: PISC_TR_HANDLE; array_id: PISC_QUAD;
                                  descriptor: PISC_ARRAY_DESC_V2; dest_array: PVoid; slice_length: PISC_LONG): ISC_STATUS; cdecl;
-                                 external 'libibtogo.a' name PU + 'isc_array_get_slice2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 external 'libibtogo.a' name PU + 'isc_array_get_slice2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_lookup_bounds2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                     trans_handle: PISC_TR_HANDLE; table_name, column_name: IntPtr;
                                     descriptor: PISC_ARRAY_DESC_V2): ISC_STATUS; cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_array_lookup_bounds' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_array_lookup_bounds' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_lookup_desc2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                   trans_handle: PISC_TR_HANDLE; table_name, column_name: IntPtr;
                                   descriptor: PISC_ARRAY_DESC_V2): ISC_STATUS; cdecl;
-                                  external 'libibtogo.a' name PU + 'isc_array_lookup_desc' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                  external 'libibtogo.a' name PU + 'isc_array_lookup_desc' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_set_desc2(status_vector: PISC_STATUS; table_name: IntPtr;
                                column_name: IntPtr; sql_dtype, sql_length, sql_dimensions: PShort;
                                descriptor: PISC_ARRAY_DESC_V2): ISC_STATUS; cdecl;
-                               external 'libibtogo.a' name PU + 'isc_array_set_desc' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                               external 'libibtogo.a' name PU + 'isc_array_set_desc' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_array_put_slice2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                 trans_handle: PISC_TR_HANDLE; array_id: PISC_QUAD;
                                 descriptor: PISC_ARRAY_DESC_V2; source_array: IntPtr;
                                 slice_length: PISC_LONG): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_array_put_slice' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_array_put_slice' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   procedure _isc_blob_default_desc2(descriptor: PISC_BLOB_DESC_V2; table_name: PUChar;
                                     column_name: PUChar); cdecl;
-                                    external 'libibtogo.a' name PU + 'isc_blob_default_desc2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                    external 'libibtogo.a' name PU + 'isc_blob_default_desc2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_gen_bpb2(status_vector: PISC_STATUS; to_descriptor, from_descriptor: PISC_BLOB_DESC_V2;
                               bpb_buffer_length: UShort; bpb_buffer: PUChar;
                               bpb_length: PUShort): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_blob_gen_bpb2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_blob_gen_bpb2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_lookup_desc2(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                  trans_handle: PISC_TR_HANDLE; table_name, column_name: IntPtr;
-                                 descriptor: PISC_BLOB_DESC_v2; global : PUChar): ISC_STATUS; cdecl; external 'libibtogo.a' name PU + 'isc_blob_lookup_desc2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                 descriptor: PISC_BLOB_DESC_v2; global : PUChar): ISC_STATUS; cdecl; external 'libibtogo.a' name PU + 'isc_blob_lookup_desc2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_blob_set_desc2(status_vector : PISC_STATUS; table_name, column_name: IntPtr;
                               subtype, charset, segment_size: Short;
-                              descriptor: PISC_BLOB_DESC_V2): ISC_STATUS; cdecl; external 'libibtogo.a' name PU + 'isc_blob_set_desc2' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              descriptor: PISC_BLOB_DESC_V2): ISC_STATUS; cdecl; external 'libibtogo.a' name PU + 'isc_blob_set_desc2' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_release_savepoint(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                   tran_name: IntPtr): ISC_STATUS; cdecl;
-                                  external 'libibtogo.a' name PU + 'isc_put_segment' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                  external 'libibtogo.a' name PU + 'isc_put_segment' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_rollback_savepoint(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                    tran_name: IntPtr; Option: UShort) : ISC_STATUS; cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_rollback_savepoint' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_rollback_savepoint' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_start_savepoint(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                 tran_name: IntPtr): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_start_savepoint' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_start_savepoint' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_batch_execute_immed(status_vector: PISC_STATUS; db_handle: PISC_DB_HANDLE;
                                          tran_handle: PISC_TR_HANDLE; dialect: integer; number_of_sql: Cardinal;
                                          sql: IntPtr; rows_affected: IntPtr) : ISC_STATUS; cdecl;
-                                         external 'libibtogo.a' name PU + 'isc_dsql_batch_execute_immed' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                         external 'libibtogo.a' name PU + 'isc_dsql_batch_execute_immed' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_dsql_batch_execute(status_vector: PISC_STATUS; tran_handle: PISC_TR_HANDLE;
                                    stmt_handle: PISC_STMT_HANDLE; dialect: integer;
                                    insqlda: PXSQLDA; no_of_rows: Cardinal;
                                    batch_vars: PXSQLVAR; rows_affected: IntPtr) : ISC_STATUS; cdecl;
-                                   external 'libibtogo.a' name PU + 'isc_dsql_batch_execute' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                   external 'libibtogo.a' name PU + 'isc_dsql_batch_execute' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_service_attach (status_vector: PISC_STATUS;
                                 isc_arg2: UShort; isc_arg3: IntPtr;
                                 service_handle: PISC_SVC_HANDLE;
                                 isc_arg5: UShort; isc_arg6: TBytes): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_service_attach' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_service_attach' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_service_detach(status_vector: PISC_STATUS; service_handle: PISC_SVC_HANDLE): ISC_STATUS; cdecl;
-                               external 'libibtogo.a' name PU + 'isc_service_detach' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                               external 'libibtogo.a' name PU + 'isc_service_detach' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_service_query  (status_vector: PISC_STATUS;
                                 service_handle: PISC_SVC_HANDLE; recv_handle: PISC_SVC_HANDLE;
                                 isc_arg4: UShort; isc_arg5: TBytes;
                                 isc_arg6: UShort; isc_arg7: TBytes;
                                 isc_arg8: UShort; isc_arg9: IntPtr): ISC_STATUS; cdecl;
-                                external 'libibtogo.a' name PU + 'isc_service_query' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                                external 'libibtogo.a' name PU + 'isc_service_query' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_service_start (status_vector: PISC_STATUS; service_handle: PISC_SVC_HANDLE;
                               recv_handle: PISC_SVC_HANDLE;
                               isc_arg4: UShort; isc_arg5: TBytes): ISC_STATUS; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_service_start' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_service_start' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
   function _isc_vax_integer (buffer: IntPtr;
                              length: UShort): ISC_LONG; cdecl;
-                              external 'libibtogo.a' name PU + 'isc_vax_integer' dependency {$IFDEF VER21P}LibCPP,{$ENDIF}LibSTDC;
+                              external 'libibtogo.a' name PU + 'isc_vax_integer' dependency {$IFDEF VER21P}LibCPP,{$IFDEF IBTOGO_USE_ABI} LibCPP_ABI, {$ENDIF}{$ENDIF}LibSTDC;
 
 {$ENDIF IBTOGO_STATIC}
 
@@ -2688,19 +2753,22 @@ type
   {$ENDIF}
     FAlerterFatalError: boolean;
     FNotifications: TList;
+    FClientVersion: TClientVersion;
 
     procedure LoadGDS;
     procedure FreeGDS;
     function GetProc(const Name: string): IntPtr;
     function GetXMLProc(const Name: string): IntPtr;
+    function GetClientVersion(const ClientVersion: string): TClientVersion;
     procedure InitFunctions;
+  {$IFDEF IBTOGO_STATIC}
+    procedure InitIBToGoFunctions;
+  {$ENDIF}
 
   public
     GDSDLL: string;
     IBXMLDLL: string;
     IsClientLibraryThreadSafe: boolean;
-    VersionSt: string;
-    Version: Currency;
 
     isc_attach_database : Tisc_attach_database;
     isc_array_gen_sdl : Tisc_array_gen_sdl;
@@ -2818,6 +2886,7 @@ type
 //    function putbx(x: AnsiChar; p: PBSTREAM): Int;
 
     property AlerterFatalError: boolean read FAlerterFatalError write FAlerterFatalError;
+    property ClientVersion: TClientVersion read FClientVersion;
   end;
 
   TGDSList = class(TThreadList)
@@ -2833,6 +2902,92 @@ var
   ThreadSafetyClientLibrary: boolean = True;
   ForceThreadSafety: boolean = False;
   ForceUnloadClientLibrary: boolean = False;
+
+type
+  TCharsetMap = record
+    CharsetID: word;
+    CharSetName: string;
+    CharSetWidth: integer;
+    FBCodePage: word;
+    IBCodePage: word;
+  end;
+
+const
+  CharSetMap: array [0..70] of TCharsetMap = (
+  (CharsetID: 0; CharSetName: 'NONE'; CharSetWidth: 1; FBCodePage: CP_ACP; IBCodePage: CP_ACP),
+  (CharsetID: 1; CharSetName: 'OCTETS'; CharSetWidth: 1; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 2; CharSetName: 'ASCII'; CharSetWidth: 1; FBCodePage: 20127; IBCodePage: 20127),
+  (CharsetID: 3; CharSetName: 'UNICODE_FSS'; CharSetWidth: 3; FBCodePage: CP_UTF8; IBCodePage: CP_UTF8),
+  (CharsetID: 4; CharSetName: 'UTF8'; CharSetWidth: 4; FBCodePage: CP_UTF8; IBCodePage: CP_UTF8), //InterBase does not have this charset
+  (CharsetID: 5; CharSetName: 'SJIS_0208'; CharSetWidth: 2; FBCodePage: 20932; IBCodePage: 20932),
+  (CharsetID: 6; CharSetName: 'EUCJ_0208'; CharSetWidth: 2; FBCodePage: 20932; IBCodePage: 20932),
+  (CharsetID: 7; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 8; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_UTF8), //InterBase UNICODE_BE
+  (CharsetID: 9; CharSetName: 'DOS737'; CharSetWidth: 1; FBCodePage: 737; IBCodePage: 737),
+  (CharsetID: 10; CharSetName: 'DOS437'; CharSetWidth: 1; FBCodePage: 437; IBCodePage: 437),
+  (CharsetID: 11; CharSetName: 'DOS850'; CharSetWidth: 1; FBCodePage: 850; IBCodePage: 850),
+  (CharsetID: 12; CharSetName: 'DOS865'; CharSetWidth: 1; FBCodePage: 865; IBCodePage: 865),
+  (CharsetID: 13; CharSetName: 'DOS860'; CharSetWidth: 1; FBCodePage: 860; IBCodePage: 860),
+  (CharsetID: 14; CharSetName: 'DOS863'; CharSetWidth: 1; FBCodePage: 863; IBCodePage: 863),
+  (CharsetID: 15; CharSetName: 'DOS775'; CharSetWidth: 1; FBCodePage: 775; IBCodePage: 775),
+  (CharsetID: 16; CharSetName: 'DOS858'; CharSetWidth: 1; FBCodePage: 858; IBCodePage: 858),
+  (CharsetID: 17; CharSetName: 'DOS862'; CharSetWidth: 1; FBCodePage: 862; IBCodePage: 862),
+  (CharsetID: 18; CharSetName: 'DOS864'; CharSetWidth: 1; FBCodePage: 864; IBCodePage: 864),
+  (CharsetID: 19; CharSetName: 'NEXT'; CharSetWidth: 1; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 20; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 21; CharSetName: 'ISO8859_1'; CharSetWidth: 1; FBCodePage: 28591; IBCodePage: 28591),
+  (CharsetID: 22; CharSetName: 'ISO8859_2'; CharSetWidth: 1; FBCodePage: 28592; IBCodePage: 28592),
+  (CharsetID: 23; CharSetName: 'ISO8859_3'; CharSetWidth: 1; FBCodePage: 28593; IBCodePage: 28593),
+  (CharsetID: 24; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 25; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 26; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 27; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 28; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 29; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 30; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 31; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 32; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 33; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 34; CharSetName: 'ISO8859_4'; CharSetWidth: 1; FBCodePage: 28594; IBCodePage: 28594),
+  (CharsetID: 35; CharSetName: 'ISO8859_5'; CharSetWidth: 1; FBCodePage: 28595; IBCodePage: 28595),
+  (CharsetID: 36; CharSetName: 'ISO8859_6'; CharSetWidth: 1; FBCodePage: 28596; IBCodePage: 28596),
+  (CharsetID: 37; CharSetName: 'ISO8859_7'; CharSetWidth: 1; FBCodePage: 28597; IBCodePage: 28597),
+  (CharsetID: 38; CharSetName: 'ISO8859_8'; CharSetWidth: 1; FBCodePage: 28598; IBCodePage: 28598),
+  (CharsetID: 39; CharSetName: 'ISO8859_9'; CharSetWidth: 1; FBCodePage: 28599; IBCodePage: 28605), //InterBase ISO8859_15
+  (CharsetID: 40; CharSetName: 'ISO8859_13'; CharSetWidth: 1; FBCodePage: 28603; IBCodePage: 28603),
+  (CharsetID: 41; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 42; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 43; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 44; CharSetName: 'KSC_5601'; CharSetWidth: 2; FBCodePage: 949; IBCodePage: 949),
+  (CharsetID: 45; CharSetName: 'DOS852'; CharSetWidth: 1; FBCodePage: 852; IBCodePage: 852),
+  (CharsetID: 46; CharSetName: 'DOS857'; CharSetWidth: 1; FBCodePage: 857; IBCodePage: 857),
+  (CharsetID: 47; CharSetName: 'DOS861'; CharSetWidth: 1; FBCodePage: 861; IBCodePage: 861),
+  (CharsetID: 48; CharSetName: 'DOS866'; CharSetWidth: 1; FBCodePage: 866; IBCodePage: 866),
+  (CharsetID: 49; CharSetName: 'DOS869'; CharSetWidth: 1; FBCodePage: 869; IBCodePage: 869),
+  (CharsetID: 50; CharSetName: 'CYRL'; CharSetWidth: 1; FBCodePage: 1251; IBCodePage: 1251),
+  (CharsetID: 51; CharSetName: 'WIN1250'; CharSetWidth: 1; FBCodePage: 1250; IBCodePage: 1250),
+  (CharsetID: 52; CharSetName: 'WIN1251'; CharSetWidth: 1; FBCodePage: 1251; IBCodePage: 1251),
+  (CharsetID: 53; CharSetName: 'WIN1252'; CharSetWidth: 1; FBCodePage: 1252; IBCodePage: 1252),
+  (CharsetID: 54; CharSetName: 'WIN1253'; CharSetWidth: 1; FBCodePage: 1253; IBCodePage: 1253),
+  (CharsetID: 55; CharSetName: 'WIN1254'; CharSetWidth: 1; FBCodePage: 1254; IBCodePage: 1254),
+  (CharsetID: 56; CharSetName: 'BIG_5'; CharSetWidth: 2; FBCodePage: 950; IBCodePage: 950),
+  (CharsetID: 57; CharSetName: 'GB_2312'; CharSetWidth: 2; FBCodePage: 936; IBCodePage: 936),
+  (CharsetID: 58; CharSetName: 'WIN1255'; CharSetWidth: 1; FBCodePage: 1255; IBCodePage: 20866), //InterBase KOI8R
+  (CharsetID: 59; CharSetName: 'WIN1256'; CharSetWidth: 1; FBCodePage: 1256; IBCodePage: CP_UTF8), //InterBase UTF8
+  (CharsetID: 60; CharSetName: 'WIN1257'; CharSetWidth: 1; FBCodePage: 1257; IBCodePage: 1257),
+  (CharsetID: 61; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 62; CharSetName: 'Unknown'; CharSetWidth: 0; FBCodePage: CP_NONE; IBCodePage: CP_NONE),
+  (CharsetID: 63; CharSetName: 'KOI8R'; CharSetWidth: 1; FBCodePage: 20866; IBCodePage: 20866),
+  (CharsetID: 64; CharSetName: 'KOI8U'; CharSetWidth: 1; FBCodePage: 21866; IBCodePage: CP_UTF8), //InterBase UNICODE_LE
+  (CharsetID: 65; CharSetName: 'WIN1258'; CharSetWidth: 1; FBCodePage: 1258; IBCodePage: 1258),
+  (CharsetID: 66; CharSetName: 'TIS620'; CharSetWidth: 1; FBCodePage: 874; IBCodePage: 874),
+  (CharsetID: 67; CharSetName: 'GBK'; CharSetWidth: 2; FBCodePage: 936; IBCodePage: 936),
+  (CharsetID: 68; CharSetName: 'CP943C'; CharSetWidth: 2; FBCodePage: 943; IBCodePage: 943),
+  (CharsetID: 69; CharSetName: 'GB18030'; CharSetWidth: 4; FBCodePage: 54936; IBCodePage: 54936),
+  (CharsetID: 70; CharSetName: 'BASE64 '; CharSetWidth: 1; FBCodePage: CP_NONE; IBCodePage: CP_NONE) //Firebird does not have this charset
+);
+
+function CharSetIDToCodePage(CharSetID: integer; var CodePage: word; IsFirebird: boolean): boolean;
 
 {Unicode support routines}
 
@@ -2886,16 +3041,12 @@ end;
 procedure TGDSList.Clear;
 var
   List: TList;
-{$IFNDEF NEXTGEN}
   i: integer;
-{$ENDIF}
 begin
   List := LockList;
   try
-  {$IFNDEF NEXTGEN}
     for i := 0 to List.Count - 1 do
-      TGDS(List[i]).Free;
-  {$ENDIF}
+      TGDS(List[i]){$IFNDEF AUTOREFCOUNT}.Free{$ELSE}.DisposeOf{$ENDIF};
 
     List.Clear;
   finally
@@ -2988,6 +3139,20 @@ begin
 
   FNotifications := TList.Create;
 
+{$IFDEF MSWINDOWS}
+  hIBCLib := 0;
+  hXMLLib := 0;
+{$ENDIF}
+{$IFDEF UNIX}
+  hIBCCrypt := nil;
+  hIBCLib := nil;
+  hXMLLib := nil;
+{$ENDIF}
+{$IFDEF POSIX}
+  hIBCLib := 0;
+  hXMLLib := 0;
+{$ENDIF}
+
   GDSDLL := Trim(LibFile);
   LoadGDS;
 end;
@@ -3000,11 +3165,12 @@ var
 begin
   GDSNotificationSection.Enter;
   try
-    for i := 0 to FNotifications.Count - 1 do begin
+    for i := FNotifications.Count - 1 downto 0 do begin
       pEvent := PNotificationRec(FNotifications[i]);
       TMethod(NotificationEvent).Code := pEvent^.Code;
       TMethod(NotificationEvent).Data := pEvent^.Data;
       NotificationEvent;
+      UnRegisterNotification(NotificationEvent);
     end;
   finally
     GDSNotificationSection.Leave;
@@ -3037,72 +3203,99 @@ begin
 end;
 
 procedure TGDS.LoadGDS;
-{$IFNDEF IBTOGO_STATIC}
-{$IFNDEF LINUX}
 const
-  ClientLibs: array[Boolean] of string = (GDSDLLName, FBClientDLLName);
-{$ENDIF}
+  ClientLibs: array[boolean] of string = (GDSDLLName, FBClientDLLName);
 var
-  NeedLoadGDS: boolean;
-{$ENDIF}
+  NeedLoadLibrary: boolean;
 begin
-{$IFNDEF IBTOGO_STATIC}
-  NeedLoadGDS := True;
+{$IFDEF IBTOGO_STATIC}
+{$IFNDEF ANDROID}
+  InitIBToGoFunctions;
+  IsClientLibraryThreadSafe := True;
+  Exit;
+{$ELSE}
+  if Pos(UpperCase(FBClientDLLName), UpperCase(GDSDLL)) <= 0 then begin
+    InitIBToGoFunctions;
+    IsClientLibraryThreadSafe := True;
+    Exit;
+  end;
+{$ENDIF}
+{$ENDIF}
+
+  NeedLoadLibrary := True;
 {$IFDEF MSWINDOWS}
   if GDSDLL = '' then begin
-    GDSDLL := ClientLibs[FirebirdDatabaseDetected];
-    hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
-    if hIBCLib = 0 then begin
-      GDSDLL := ClientLibs[not FirebirdDatabaseDetected];
+    hIBCLib := 0;
+  {$IFDEF WIN64}
+    if not FirebirdDatabaseDetected then begin
+      GDSDLL := GDSDLLName64;
       hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
-      if hIBCLib = 0 then
-        GDSDLL := '';
     end;
-    NeedLoadGDS := False;
+  {$ENDIF}
+    if hIBCLib = 0 then begin
+      GDSDLL := ClientLibs[FirebirdDatabaseDetected];
+      hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+      if hIBCLib = 0 then begin
+        GDSDLL := ClientLibs[not FirebirdDatabaseDetected];
+        hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+      {$IFDEF WIN64}
+        if (hIBCLib = 0) and FirebirdDatabaseDetected then begin
+          GDSDLL := GDSDLLName64;
+          hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
+        end;
+      {$ENDIF}
+        if hIBCLib = 0 then
+          GDSDLL := '';
+      end;
+    end;
+    NeedLoadLibrary := False;
   end;
 {$ENDIF}
 {$IFDEF POSIX}
   if GDSDLL = '' then begin
     GDSDLL := ClientLibs[FirebirdDatabaseDetected];
-    hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), {RTLD_GLOBAL}RTLD_LAZY);
+    hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), RTLD_LAZY);
     if hIBCLib = 0 then begin
       GDSDLL := ClientLibs[not FirebirdDatabaseDetected];
-      hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), {RTLD_GLOBAL}RTLD_LAZY);
+      hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), RTLD_LAZY);
       if hIBCLib = 0 then
         GDSDLL := '';
     end;
-    NeedLoadGDS := False;
+    NeedLoadLibrary := False;
   end;
 {$ENDIF}
 {$IFDEF UNIX}
   if GDSDLL = '' then
-    GDSDLL := FBClientDLLName;
+    GDSDLL := ClientLibs[True];
 {$ENDIF}
 
-{$IFNDEF UNIX}
+{$IFDEF MSWINDOWS}
+  if IBXMLDLL = '' then begin
+    IBXMLDLL := {$IFDEF WIN64}IBXMLDLLName64{$ELSE}IBXMLDLLName{$ENDIF};
+    IBXMLDLL := ExtractFilePath(GDSDLL) + IBXMLDLL;
+  end;
+{$ELSE}
+{$IFDEF MACOS}
   if IBXMLDLL = '' then begin
     IBXMLDLL := IBXMLDLLName;
     IBXMLDLL := ExtractFilePath(GDSDLL) + IBXMLDLL;
   end;
 {$ENDIF}
-
-  //GDSFileVersionSt := '1'; //GetFileVersion(GDSDLL);
-  //GDSFileVersion := 0; //VersionStrToWord(GDSFileVersionSt);
-
-  //if GDSFileVersionSt = '' then
-  //  RaiseError;
+{$ENDIF}
 
 {$IFDEF LINUX}
-  hIBCCrypt := dlopen('libcrypt.so', {RTLD_GLOBAL}RTLD_LAZY);
+{$IFDEF FPC}
+  hIBCCrypt := dlopen('libcrypt.so', RTLD_LAZY);
   if hIBCCrypt = nil then
     raise Exception.Create('Cannot load library: libcrypt.so');
 {$ENDIF}
+{$ENDIF}
 
-  if NeedLoadGDS then
+  if NeedLoadLibrary then
   {$IFDEF MSWINDOWS}
     hIBCLib := LoadLibraryEx(PChar(GDSDLL), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
   {$ELSE}
-    hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), {RTLD_GLOBAL}RTLD_LAZY);
+    hIBCLib := dlopen(PAnsiChar(AnsiString(GDSDLL)), RTLD_LAZY);
   {$ENDIF}
 
 {$IFDEF MSWINDOWS}
@@ -3120,24 +3313,25 @@ begin
       raise Exception.Create('Cannot load client library: ' + GDSDLL);
 
 {$IFDEF MSWINDOWS}
-  if Pos('GDS32', GDSDLL) = 0 then
+  if (Pos('GDS32', AnsiUpperCase(GDSDLL)) = 0)
+    {$IFDEF WIN64}and (Pos('IBCLIENT64', AnsiUpperCase(GDSDLL)) = 0){$ENDIF} then
     hXMLLib := 0
   else
     hXMLLib := LoadLibrary(PChar(IBXMLDLL));
 {$ENDIF}
 {$IFDEF UNIX}
   hXMLLib := nil;
-{$ENDIF}
+{$ELSE}
 {$IFDEF MACOS}
-  if Pos('libibtogo.dylib', GDSDLL) <= 0 then
+  if Pos('LIBIBTOGO.DYLIB', AnsiUpperCase(GDSDLL)) <= 0 then
     hXMLLib := 0
   else
-    hXMLLib := dlopen(PAnsiChar(AnsiString(IBXMLDLL)), {RTLD_GLOBAL}RTLD_LAZY);
+    hXMLLib := dlopen(PAnsiChar(AnsiString(IBXMLDLL)), RTLD_LAZY);
 {$ENDIF}
 {$ENDIF}
 
   InitFunctions;
-  IsClientLibraryThreadSafe := not((Version < 2.5) or ((Version >= 6) and (Version < 9)));
+  IsClientLibraryThreadSafe := not ((ClientVersion.Version < 2.5) or ((ClientVersion.Version >= 6) and (ClientVersion.Version < 9)));
 end;
 
 function NotLink: integer;
@@ -3169,27 +3363,36 @@ begin
   end;
 {$ENDIF}
 {$IFDEF UNIX}
- if hIBCLib <> nil then begin
-    // dlclose(hIBCLib); // BUG: SIGSEGV on close application
-    hIBCLib := nil;
- end;
- if hIBCCrypt <> nil then
-   hIBCCrypt := nil;
- if hXMLLib <> nil then
-   hXMLLib := nil;
+  if hIBCLib <> nil then begin
+     // dlclose(hIBCLib); // BUG: SIGSEGV on close application
+     hIBCLib := nil;
+  end;
+  if hIBCCrypt <> nil then
+    hIBCCrypt := nil;
+  if hXMLLib <> nil then
+    hXMLLib := nil;
 {$ENDIF}
 {$IFDEF POSIX}
- if hIBCLib <> 0 then begin
+  if hIBCLib <> 0 then begin
+  {$IFNDEF LINUX}
+    dlclose(hIBCLib); // BUG: SIGSEGV on close application
+  {$ENDIF}
+    hIBCLib := 0;
+  end;
+  if hXMLLib <> 0 then
+    hXMLLib := 0;
+{$ENDIF}
+{$ELSE}
+{$IFDEF ANDROID}
+  if hIBCLib <> 0 then begin
     dlclose(hIBCLib); // BUG: SIGSEGV on close application
     hIBCLib := 0;
- end;
- if hXMLLib <> 0 then
-   hXMLLib := 0;
+  end;
 {$ENDIF}
 {$ENDIF}
 
-  VersionSt := '';
-  Version := 0;
+  FClientVersion.VersionStr := '';
+  FClientVersion.Version := 0;
 end;
 
 function TGDS.GetProc(const Name: string): IntPtr;
@@ -3214,14 +3417,72 @@ begin
     Result := @NotLink;
 end;
 
+function TGDS.GetClientVersion(const ClientVersion: string): TClientVersion;
+var
+  i, j: integer;
+  len: integer;
+  VerStr: string;
+  ver: array[0..3] of string;
+begin
+  i := 0;
+  j := 1;
+  Result.PlatformCode := Copy(ClientVersion, 0, 2);
+  Result.Distribution := ClientVersion[4];
+  VerStr := Copy(ClientVersion, 5, Length(ClientVersion) - 5);
+  len := Length(VerStr);
+  ver[0] := '';
+  ver[1] := '';
+  ver[2] := '';
+
+  while (j <= len) and (i < 4) and (VerStr[j] <> '''') do begin
+    if CharInSet(VerStr[j], ['0'..'9']) then
+      ver[i] := ver[i] + VerStr[j]
+    else
+      Inc(i);
+    Inc(j);
+  end;
+
+  if ver[0] <> '' then
+    Result.Major := StrToInt(ver[0])
+  else
+    Result.Major := 0;
+  if ver[1] <> '' then
+    Result.Minor := StrToInt(ver[1])
+  else
+    Result.Minor := 0;
+  if ver[2] <> '' then
+    Result.MinorMinor := StrToInt(ver[2])
+  else
+    Result.MinorMinor := 0;
+  if ver[3] <> '' then
+    Result.Build := StrToInt(ver[3])
+  else
+    Result.Build := 0;
+
+  j := Pos('firebird', VerStr);
+  if j > 0 then begin
+    Result.IsFirebird :=  True;
+
+    j := j + Length('firebird');
+    if VerStr[j] = ' ' then
+      Inc(j);
+    i := j;
+    while (i <= Length(VerStr)) and (VerStr[i] <> ' ') and (VerStr[i] <> #0) do
+      Inc(i);
+
+    Result.VersionStr := Copy(VerStr, j, i - j);
+    Result.Version := StrToFloat(StringReplace(Result.VersionStr, '.', {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []));
+  end
+  else begin
+    Result.VersionStr := IntToStr(isc_get_client_major_version) + '.' + IntToStr(isc_get_client_minor_version);
+    Result.Version := isc_get_client_major_version + (isc_get_client_minor_version / 10);
+  end;
+end;
+
 procedure TGDS.InitFunctions;
-{$IFNDEF IBTOGO_STATIC}
 var
   s: AnsiString;
-  p1, p2: Integer;
-{$ENDIF}
 begin
-{$IFNDEF IBTOGO_STATIC}
 //  BLOB_open := GetProc('BLOB_open');
 //  BLOB_put := GetProc('BLOB_put');
 //  BLOB_get := GetProc('BLOB_get');
@@ -3303,16 +3564,16 @@ begin
 
   isc_rollback_retaining := GetProc('isc_rollback_retaining');
   if @isc_rollback_retaining <> @NotLink then begin
-    Version := 6;
-    VersionSt := '6';
+    FClientVersion.Version := 6;
+    FClientVersion.VersionStr := '6';
     isc_decode_sql_date := GetProc('isc_decode_sql_date');
     isc_decode_sql_time := GetProc('isc_decode_sql_time');
     isc_encode_sql_date := GetProc('isc_encode_sql_date');
     isc_encode_sql_time := GetProc('isc_encode_sql_time');
   end
   else begin
-    Version := 5;
-    VersionSt := '5';
+    FClientVersion.Version := 5;
+    FClientVersion.VersionStr := '5';
     isc_decode_sql_date := @NotLink;
     isc_decode_sql_time := @NotLink;
     isc_encode_sql_date := @NotLink;
@@ -3328,29 +3589,15 @@ begin
     FillChar(PAnsiChar(s), Length(s), 0);
     isc_get_client_version(PAnsiChar(s));
     s := AnsiString(LowerCase(string(s)));
-    p1 := Pos('firebird', string(s));
-    if p1 > 0 then begin
-      p1 := p1 + Length('firebird');
-      if s[p1] = ' ' then
-        Inc(p1);
-      p2 := p1;
-      while (p2 <= Length(s)) and (s[p2] <> ' ') and (s[p2] <> #0) do
-        Inc(p2);
 
-      VersionSt := Copy(string(s), p1, p2 - p1);
-      Version := StrToFloat(StringReplace(VersionSt, '.', {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []));
-    end
-    else begin
-      VersionSt := IntToStr(isc_get_client_major_version) + '.' + IntToStr(isc_get_client_minor_version);
-      Version := isc_get_client_major_version + (isc_get_client_minor_version / 10);
-    end;
+    FClientVersion := GetClientVersion(string(s));
   end
   else begin
     isc_get_client_major_version := @NotLink;
     isc_get_client_minor_version := @NotLink;
   end;
 
-  if Version >= 7 then begin
+  if ClientVersion.Version >= 7 then begin
     isc_array_gen_sdl := GetProc('isc_array_gen_sdl2');
     isc_array_get_slice := GetProc('isc_array_get_slice2');
     isc_array_lookup_bounds := GetProc('isc_array_lookup_bounds2');
@@ -3361,7 +3608,7 @@ begin
     isc_blob_gen_bpb2 := GetProc('isc_blob_gen_bpb2');
     isc_blob_lookup_desc2 := GetProc('isc_blob_lookup_desc2');
     isc_blob_set_desc2 := GetProc('isc_blob_set_desc2');
-    if Version >= 7.1 then begin
+    if ClientVersion.Version >= 7.1 then begin
       isc_release_savepoint := GetProc('isc_release_savepoint');
       isc_rollback_savepoint := GetProc('isc_rollback_savepoint');
       isc_start_savepoint := GetProc('isc_start_savepoint');
@@ -3378,7 +3625,7 @@ begin
     isc_blob_lookup_desc2 := @NotLink;
     isc_blob_set_desc2 := @NotLink;
   end;
-  if Version >= 9 then begin
+  if ClientVersion.Version >= 9 then begin
     isc_dsql_batch_execute_immed := GetProc('isc_dsql_batch_execute_immed');
     isc_dsql_batch_execute := GetProc('isc_dsql_batch_execute');
   end
@@ -3412,7 +3659,11 @@ begin
   end;
 
   isc_vax_integer := GetProc('isc_vax_integer');
-{$ELSE}
+end;
+
+{$IFDEF IBTOGO_STATIC}
+procedure TGDS.InitIBToGoFunctions;
+begin
 //  BLOB_open := GetProc('BLOB_open');
 //  BLOB_put := GetProc('BLOB_put');
 //  BLOB_get := GetProc('BLOB_get');
@@ -3496,8 +3747,8 @@ begin
   isc_get_client_version := _isc_get_client_version;
   isc_get_client_major_version := _isc_get_client_major_version;
   isc_get_client_minor_version := _isc_get_client_minor_version;
-  VersionSt := IntToStr(isc_get_client_major_version) + '.' + IntToStr(isc_get_client_minor_version);
-  Version := isc_get_client_major_version + (isc_get_client_minor_version / 10);
+  FClientVersion.VersionStr := IntToStr(isc_get_client_major_version) + '.' + IntToStr(isc_get_client_minor_version);
+  FClientVersion.Version := isc_get_client_major_version + (isc_get_client_minor_version / 10);
 
   isc_blob_default_desc2 := _isc_blob_default_desc2;
   isc_blob_gen_bpb2 := _isc_blob_gen_bpb2;
@@ -3520,8 +3771,8 @@ begin
   isc_dsql_xml_buffer_fetch := @NotLink;
 
   isc_vax_integer := _isc_vax_integer;
-{$ENDIF}
 end;
+{$ENDIF}
 
 procedure TGDS.RegisterNotification(const Event: TGDSNotificationEvent);
 var
@@ -3659,14 +3910,50 @@ end;
 //{$ENDIF}
 //end;
 
+function CharSetIDToCodePage(CharSetID: integer; var CodePage: word; IsFirebird: boolean): boolean;
+begin
+  Result := (CharSetID >= Low(CharSetMap)) and (CharSetID <= High(CharSetMap))
+    and (CharSetMap[CharSetID].CharSetID = CharSetID);
+  if Result then begin
+    if IsFirebird then
+      CodePage := CharSetMap[CharSetID].FBCodePage
+    else
+      CodePage := CharSetMap[CharSetID].IBCodePage;
+    Result := true;
+    Exit;
+  end;
+end;
+
+
 {Unicode support routines}
 
 // Convert Utf8 buffer to WideString buffer with or without null terminator.
-{$IFDEF MSWINDOWS}
 // should work starting with Windows 98
-function Utf8ToWs(Source: IntPtr; SourceBytes: integer;
+function Utf8ToWsNew(Source: IntPtr; SourceBytes: integer;
   Dest: IntPtr; MaxDestBytes{w/wo #0}: integer;
   AddNull: boolean = True): integer{bytes w/wo #0};
+
+  function Utf8ToWideChar(CodePage, Flags: Cardinal; LocaleStr: IntPtr;
+    LocaleStrLen: Integer; UnicodeStr: IntPtr; UnicodeStrLen: Integer): Integer;
+  begin
+  {$IFDEF FPC}
+  {$IFNDEF MSWINDOWS}
+    Result := 0;
+  {$ENDIF}
+  {$ENDIF}
+  {$IFDEF POSIX}
+    Result := UnicodeFromLocaleChars(CodePage, Flags, LocaleStr, LocaleStrLen, UnicodeStr, UnicodeStrLen);
+  {$ELSE}
+  {$IFDEF FPC}
+  {$IFDEF MSWINDOWS}
+    Result := MultibyteToWideChar(CodePage, Flags, LocaleStr, LocaleStrLen, UnicodeStr, UnicodeStrLen);
+  {$ENDIF}
+  {$ELSE}
+    Result := MultibyteToWideChar(CodePage, Flags, LocaleStr, LocaleStrLen, UnicodeStr, UnicodeStrLen);
+  {$ENDIF}
+  {$ENDIF}
+  end;
+
 var
   MaxDestChars: integer;
   Buf, TempBuf: IntPtr;
@@ -3676,7 +3963,7 @@ begin
 
   MaxDestChars := MaxDestBytes div 2;
 
-  Result := MultibyteToWideChar(CP_UTF8, 0, Source, SourceBytes, nil, 0);
+  Result := Utf8ToWideChar(CP_UTF8, 0, Source, SourceBytes, nil, 0);
 
   if Result > MaxDestChars then begin
     TempBuf := Marshal.AllocHGlobal(Result * 2);
@@ -3687,7 +3974,7 @@ begin
     Buf := Dest;
   end;
 
-  Result := MultibyteToWideChar(CP_UTF8, 0, Source, SourceBytes,
+  Result := Utf8ToWideChar(CP_UTF8, 0, Source, SourceBytes,
     Buf, Result);
 
   if Buf = TempBuf then begin
@@ -3707,10 +3994,10 @@ begin
     Inc(Result, SizeOf(WideChar));
   end;
 end;
-{$ELSE}
+
 // Old code (does not support Unicode surrogate pairs)
 // Nearly copied from System.Utf8ToUnicode
-function Utf8ToWs(Source: IntPtr; SourceBytes: integer;
+function Utf8ToWsOld(Source: IntPtr; SourceBytes: integer;
   Dest: IntPtr; MaxDestBytes{w/wo #0}: integer;
   AddNull: boolean = True): integer{bytes w/wo #0};
 var
@@ -3756,7 +4043,25 @@ begin
     Inc(Result, SizeOf(WideChar));
   end;
 end;
-{$ENDIF}
+
+function Utf8ToWs(Source: IntPtr; SourceBytes: integer;
+  Dest: IntPtr; MaxDestBytes{w/wo #0}: integer;
+  AddNull: boolean = True): integer{bytes w/wo #0};
+begin
+  {$IFDEF FPC}
+  {$IFDEF MSWINDOWS}
+    Result := Utf8ToWsNew(Source, SourceBytes, Dest, MaxDestBytes, AddNull);
+  {$ELSE}
+    Result := Utf8ToWsOld(Source, SourceBytes, Dest, MaxDestBytes, AddNull); // To-Do FPC Posix: widestringmanager.Ansi2UnicodeMoveProc
+  {$ENDIF}
+  {$ELSE}
+  {$IFNDEF LINUX}
+    Result := Utf8ToWsNew(Source, SourceBytes, Dest, MaxDestBytes, AddNull);
+  {$ELSE}
+    Result := Utf8ToWsOld(Source, SourceBytes, Dest, MaxDestBytes, AddNull);
+  {$ENDIF}
+  {$ENDIF}
+end;
 
 function Utf8ToAnsi(Source: IntPtr; SrcLen: integer; Dest: IntPtr; DestLen: integer): integer;
 var

@@ -1,19 +1,20 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 2006-2016 Devart. All right reserved.
+//  Copyright © 2006-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I IbDac.inc}
 unit IBCDataTypeMapUni;
-{$ENDIF}
 
 interface
 
 uses
   Classes,
-  DB, CRDataTypeMap,
+  DB,
+{$IFNDEF LITE}
+  CRDataTypeMap,
+{$ENDIF}
 {$IFNDEF UNIDACPRO}
   IBCCall;
 {$ELSE}
@@ -43,6 +44,8 @@ const
   ibcArray      = ibcBase + 18;
 
 type
+
+{$IFNDEF LITE}
   TIBCMapRule = class(TCRMapRule)
   private
     FCharsetID: integer;
@@ -69,12 +72,15 @@ type
       IgnoreErrors: boolean; const Format: string): TCRMapRule;
     function DetectDBTypeMapRule(DBType, DBLength, DBScale, CharsetID: integer): TCRMapRule;
   end;
+{$ENDIF}
 
-  TIBCConverterManager = class(TConverterManager)
+  TIBCConverterManager = class{$IFNDEF LITE}(TConverterManager){$ENDIF}
   public
+  {$IFNDEF LITE}
     constructor Create;
 
     class function GetDBProvider: Word; override;
+  {$ENDIF}
     class function GetDBType(SQLType: Word; const SQLSubType: integer): Word;
   end;
 
@@ -87,6 +93,8 @@ uses
 {$ELSE}
   IBCClassesUni;
 {$ENDIF}
+
+{$IFNDEF LITE}
 
 var
   IBCConverterManager: TIBCConverterManager;
@@ -206,7 +214,9 @@ begin
   AddFetchConverter(ibcNumeric, -1, -1, -1, -1, dtFmtBCD);
 
   AddFetchConverter(ibcChar, dtString);
+  AddFetchConverter(ibcChar, dtFixedChar, dtString);
   AddFetchConverter(ibcChar, dtWideString);
+  AddFetchConverter(ibcChar, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(ibcVarchar, dtString);
   AddFetchConverter(ibcVarchar, dtWideString);
@@ -226,6 +236,8 @@ class function TIBCConverterManager.GetDBProvider: Word;
 begin
   Result := ibcBase;
 end;
+
+{$ENDIF}
 
 class function TIBCConverterManager.GetDBType(SQLType: Word;
   const SQLSubType: integer): Word;
@@ -290,11 +302,15 @@ begin
   end;
 end;
 
+{$IFNDEF LITE}
+
 initialization
   InitIBCTypes;
   IBCConverterManager := TIBCConverterManager.Create;
 
 finalization
   IBCConverterManager.Free;
+
+{$ENDIF}
 
 end.

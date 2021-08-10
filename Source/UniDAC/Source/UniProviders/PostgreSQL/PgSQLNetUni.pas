@@ -1,26 +1,17 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
-
-{$IFNDEF CLR}
 
 {$I PgDac.inc}
 unit PgSQLNetUni;
-
-{$ENDIF}
 
 interface
 
 uses
   Classes, SysUtils,
-{$IFDEF CLR}
-  System.IO, System.Runtime.InteropServices, System.Text,
-{$ELSE}
-  CLRClasses,
-{$ENDIF}
-  CRTypes, CRVio;
+  CRTypes, CLRClasses, CRVio;
 
 const
   OffsetStackDelta = 25;
@@ -46,7 +37,7 @@ type
 
     procedure UpdateReadBuffer;
     procedure CheckReadBuffer;
-    function VioRead({$IFDEF CLR}var{$ENDIF} Buffer: TValueArr; Offset, Count: integer): integer;
+    function VioRead(Buffer: TValueArr; Offset, Count: integer): integer;
     procedure VioWrite(const Buffer: TValueArr; Offset, Count: integer);
   public
     constructor Create;
@@ -54,11 +45,8 @@ type
 
     function FlushSend: Boolean;
 
-    procedure WriteBytes({$IFDEF CLR}const{$ENDIF} Buffer: TBytes); overload;
-    procedure WriteBytes({$IFDEF CLR}const{$ENDIF} Buffer: TValueArr; Offset, Count: integer); overload;
-  {$IFDEF CLR}
-    procedure WriteBytes(Buffer: IntPtr; Offset, Count: integer); overload;
-  {$ENDIF}
+    procedure WriteBytes(Buffer: TBytes); overload;
+    procedure WriteBytes(Buffer: TValueArr; Offset, Count: integer); overload;
     procedure WriteByte(Value: Byte);
     procedure WriteWord(Value: Word);
     procedure WriteInt16(Value: Smallint);
@@ -70,14 +58,11 @@ type
     procedure WriteAnsiChar(Value: AnsiChar);
     procedure WriteAnsiString(const Value: AnsiString); overload;
     procedure WriteString(const Value: string);
-    procedure WriteStringAsBytes({$IFDEF CLR}const{$ENDIF} Buffer: TBytes); overload;
+    procedure WriteStringAsBytes(Buffer: TBytes); overload;
 
     procedure FlushReceive(Count: integer);
 
-    procedure ReadBytes({$IFDEF CLR}var{$ENDIF} Buffer: TValueArr; Offset, Count: integer); overload;
-  {$IFDEF CLR}
-    procedure ReadBytes(Buffer: IntPtr; Offset, Count: integer); overload;
-  {$ENDIF}
+    procedure ReadBytes(Buffer: TValueArr; Offset, Count: integer); overload;
     function ReadByte: Byte;
     function ReadWord: word;
     function ReadInt16: Smallint;
@@ -88,7 +73,7 @@ type
     function ReadAnsiChar: AnsiChar;
     function ReadAnsiString: AnsiString; overload;
     function ReadAnsiString(Count: integer): AnsiString; overload;
-    procedure ReadAnsiString(Buffer: IntPtr; Count: integer; AddNull: boolean = True); overload;
+    function ReadAnsiString(Buffer: IntPtr; Count: integer; AddNull: boolean = True): integer; overload;
     function ReadWideString: WideString; overload;
     function ReadWideString(Count: integer): WideString; overload;
     function ReadWideString(Buffer: IntPtr; Count: integer; AddNull: boolean = True): integer; overload;
@@ -145,7 +130,7 @@ begin
   FVio := Value;
 end;
 
-function TPgSQLNet.VioRead({$IFDEF CLR}var{$ENDIF} Buffer: TValueArr; Offset, Count: integer): integer;
+function TPgSQLNet.VioRead(Buffer: TValueArr; Offset, Count: integer): integer;
 begin
   Result := FVio.ReadNoWait(Buffer, Offset, Count);
   if Result = 0 then
@@ -201,25 +186,15 @@ begin
   end;
 end;
 
-procedure TPgSQLNet.WriteBytes({$IFDEF CLR}const{$ENDIF} Buffer: TBytes);
+procedure TPgSQLNet.WriteBytes(Buffer: TBytes);
 begin
   FWriteBuffer.Write(Buffer, 0, Length(Buffer));
 end;
 
-procedure TPgSQLNet.WriteBytes({$IFDEF CLR}const{$ENDIF} Buffer: TValueArr; Offset, Count: integer);
+procedure TPgSQLNet.WriteBytes(Buffer: TValueArr; Offset, Count: integer);
 begin
   FWriteBuffer.Write(Buffer, Offset, Count);
 end;
-
-{$IFDEF CLR}
-procedure TPgSQLNet.WriteBytes(Buffer: IntPtr; Offset, Count: integer);
-var
-  Bytes: TBytes;
-begin
-  Marshal.Copy(Buffer, Bytes, 0, Count);
-  FWriteBuffer.Write(Bytes, Offset, Count);
-end;
-{$ENDIF}
 
 procedure TPgSQLNet.WriteByte(Value: Byte);
 begin
@@ -262,37 +237,17 @@ end;
 procedure TPgSQLNet.WriteInt64(Value: Int64);
 var
   i: integer;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
-{$IFDEF CLR}
-  b := BitConverter.GetBytes(Value);
-{$ENDIF}
   for i := 0 to 7 do
-  {$IFNDEF CLR}
     WriteByte(PByte(PtrOffset(@Value, 7 - i))^);
-  {$ELSE}
-    WriteByte(b[7 - i]);
-  {$ENDIF}
 end;
 
 procedure TPgSQLNet.WriteDouble(Value: Double);
 var
   i: integer;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
-{$IFDEF CLR}
-  b := BitConverter.GetBytes(Value);
-{$ENDIF}
   for i := 0 to 7 do
-  {$IFNDEF CLR}
     WriteByte(PByte(PtrOffset(@Value, 7 - i))^);
-  {$ELSE}
-    WriteByte(b[7 - i]);
-  {$ENDIF}
 end;
 
 procedure TPgSQLNet.WriteSingle(Value: Single);
@@ -326,7 +281,7 @@ begin
   WriteStringAsBytes(Buffer);
 end;
 
-procedure TPgSQLNet.WriteStringAsBytes({$IFDEF CLR}const{$ENDIF} Buffer: TBytes);
+procedure TPgSQLNet.WriteStringAsBytes(Buffer: TBytes);
 begin
   WriteBytes(Buffer);
   WriteByte(0);
@@ -357,7 +312,7 @@ begin
   end;
 end;
 
-procedure TPgSQLNet.ReadBytes({$IFDEF CLR}var{$ENDIF} Buffer: TValueArr; Offset, Count: integer);
+procedure TPgSQLNet.ReadBytes(Buffer: TValueArr; Offset, Count: integer);
 var
   ReadCount: integer;
   PieceLen: integer;
@@ -374,17 +329,6 @@ begin
     ReadCount := ReadCount + PieceLen;
   end;
 end;
-
-{$IFDEF CLR}
-procedure TPgSQLNet.ReadBytes(Buffer: IntPtr; Offset, Count: integer);
-var
-  Buf: TValueArr;
-begin
-  SetLength(Buf, Count);
-  ReadBytes(Buf, Offset, Count);
-  Marshal.Copy(Buf, 0, Buffer, Count);
-end;
-{$ENDIF}
 
 function TPgSQLNet.ReadByte: Byte;
 begin
@@ -474,20 +418,35 @@ var
 begin
   Buf := ReadStringAsBytes(Count);
   if Count > 0 then
-    {$IFDEF CLR}
-      Result := Encoding.Default.GetString(Buf, Count)
+    if FUseUnicode then
+    {$IFDEF NEXTGEN}
+      Result := AnsiString(Encoding.UTF8.GetString(Buf, 0, Count))
     {$ELSE}
-      Result := Marshal.PtrToStringAnsi(Buf, Count)
+      Result := Encoding.UTF8.GetAnsiString(Buf, 0, Count)
     {$ENDIF}
+    else
+      Result := Marshal.PtrToStringAnsi(Buf, Count)
   else
     Result := '';
 end;
 
-procedure TPgSQLNet.ReadAnsiString(Buffer: IntPtr; Count: integer; AddNull: boolean = True);
+function TPgSQLNet.ReadAnsiString(Buffer: IntPtr; Count: integer; AddNull: boolean = True): integer;
+var
+  sa: AnsiString;
 begin
-  ReadBytes(Buffer, 0, Count);
+  if FUseUnicode then begin
+    sa := ReadAnsiString(Count);
+    Result := Length(sa);
+    if Result > 0 then
+      Move(sa[1]{$IFDEF NEXTGEN}^{$ENDIF}, Buffer^, Result);
+  end
+  else begin
+    ReadBytes(Buffer, 0, Count);
+    Result := Count;
+  end;
+
   if AddNull then
-    Marshal.WriteByte(Buffer, Count, 0);
+    Marshal.WriteByte(Buffer, Result, 0);
 end;
 
 function TPgSQLNet.ReadWideString: WideString;
@@ -513,20 +472,12 @@ end;
 function TPgSQLNet.ReadWideString(Buffer: IntPtr; Count: integer; AddNull: boolean = True): integer;
 var
   s: WideString;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
   s := ReadWideString(Count);
-
   Result := Length(s) * sizeof(WideChar);
-{$IFDEF CLR}
-  b := Encoding.Unicode.GetBytes(s);
-  Marshal.Copy(b, 0, Buffer, Result);
-{$ELSE}
   if s <> '' then
     Move(s[1], Buffer^, Result);
-{$ENDIF}
+
   if AddNull then
     Marshal.WriteInt16(Buffer, Result, 0);
 end;
@@ -536,7 +487,6 @@ var
   i, p, Len: integer;
   Buf: TValueArr;
   Stream: MemoryStream;
-
 begin
   Len := 0;
 

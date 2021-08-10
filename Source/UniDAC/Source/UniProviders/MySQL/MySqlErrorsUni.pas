@@ -1,21 +1,16 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I MyDac.inc}
 unit MySqlErrorsUni;
-{$ENDIF}
 
 interface
 
 uses
-{$IFDEF VER6P}
-  Variants,
-{$ENDIF}
-  SysUtils,
+  Variants, SysUtils,
   {$IFNDEF UNIDACPRO}MyCall{$ELSE}MyCallUni{$ENDIF};
 
 const
@@ -128,12 +123,15 @@ type
   EMySqlException = class(Exception)
   protected
     FErrorCode: integer;
+    FIsServerError: Boolean;
 
   public
     constructor Create(ErrorCode: integer); overload;
     constructor Create(ErrorCode: integer; Msg: string); overload;
+    constructor Create(ErrorCode: integer; Msg: string; IsServerError: boolean); overload;
     constructor Create(ErrorCode: integer; const Args: array of const; Msg: string); overload;
 
+    property IsServerError: Boolean read FIsServerError;
     property ErrorCode: integer read FErrorCode;
   end;
 
@@ -166,12 +164,8 @@ end;
 
 constructor EMySqlException.Create(ErrorCode: integer);
 begin
-{$IFDEF CLR}
-  inherited Create(GetError(ErrorCode));
-{$ELSE}
   inherited
   Message := GetError(ErrorCode);
-{$ENDIF}
 
   FErrorCode := ErrorCode;
 end;
@@ -181,24 +175,28 @@ begin
   Create(ErrorCode, [], Msg);
 end;
 
+constructor EMySqlException.Create(ErrorCode: integer; Msg: string; IsServerError: boolean);
+begin
+  FIsServerError := IsServerError;
+  Create(ErrorCode, [], Msg);
+end;
+
 constructor EMySqlException.Create(ErrorCode: integer; const Args: array of const; Msg: string);
 var
   s: string;
 begin
   s := GetError(ErrorCode);
-  s := Format(s, Args);
+  if Length(Args) > 0 then
+    s := Format(s, Args);
+
   if Msg <> '' then
-    if ErrorCode = CR_CONN_HOST_ERROR then
+    if (ErrorCode = CR_CONN_HOST_ERROR) or (s = '') then
       s := Msg
     else
       s := s + #$D#$A + Msg;
 
-{$IFDEF CLR}
-  inherited Create(s);
-{$ELSE}
   inherited
   Message := s;
-{$ENDIF}
   FErrorCode := ErrorCode;
 end;
 

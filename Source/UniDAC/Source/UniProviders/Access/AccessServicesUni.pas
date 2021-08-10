@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MS Access Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -32,7 +32,7 @@ type
 
   TCustomAccessDataSetUpdater = class(TCustomODBCDataSetUpdater)
   protected
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
   end;
 
 { TCustomAccessDataSetService }
@@ -46,7 +46,7 @@ implementation
 
 { TCustomAccessDataSetUpdater }
 
-function TCustomAccessDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomAccessDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Value := SelectDBValue('Get identity value', 'SELECT @@IDENTITY');
   Result := True;

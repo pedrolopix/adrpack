@@ -1,14 +1,12 @@
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  ODBC ConnectionString
-//  Created:            07.08.14
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I ODBCDac.inc}
 unit ODBCConnectionStringUni;
-{$ENDIF}
+
 interface
 
 uses
@@ -67,7 +65,7 @@ begin
 
   AddParam(ppHighest, 'DSN Type', ['DSNType'], prDSNType, varEnum, ntAuto, TypeInfo(TDSNType));
 
-  AddParam(ppNormal, 'DetectFieldsOnPrepare', [], prDetectFieldsOnPrepare, varBoolean, DefValUseUnicode);
+  AddParam(ppNormal, 'DetectFieldsOnPrepare', [], prDetectFieldsOnPrepare, varBoolean, True);
   AddParam(ppNormal, 'VarBinaryAsBlob', [], prVarBinaryAsBlob, varBoolean, False);
   AddParam(ppNormal, 'LongVarBinaryAsBlob', [], prLongVarBinaryAsBlob, varBoolean, True);
 end;

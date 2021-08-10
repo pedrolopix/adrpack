@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Advantage Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -40,7 +40,7 @@ type
 
   TCustomADSDataSetUpdater = class(TCustomODBCDataSetUpdater)
   protected
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
   end;
 
 { TCustomADSDataSetService }
@@ -72,7 +72,7 @@ end;
 
 { TCustomADSDataSetUpdater }
 
-function TCustomADSDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomADSDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Value := SelectDBValue('Get identity value', 'SELECT LASTAUTOINC(CONNECTION) FROM system.iota');
   Result := True;

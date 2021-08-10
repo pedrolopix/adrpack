@@ -1,9 +1,8 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  DB2 Properties
-//  Created:            04.06.15
 //////////////////////////////////////////////////
 
 

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 2006-2016 Devart. All right reserved.
+//  Copyright © 2006-2020 Devart. All right reserved.
 //  InterBase Arrays
 //////////////////////////////////////////////////
 
@@ -94,6 +94,7 @@ type
     FArrayLowBounds: array of integer;
 
     FModified: boolean;
+    FNeedFree: boolean;
 
     procedure AllocBuffer;
     procedure FreeBuffer;
@@ -187,7 +188,7 @@ type
   public
     constructor Create(DbHandle: TISC_DB_HANDLE; TrHandle: TISC_TR_HANDLE); overload;
     constructor Create(DbHandle: TISC_DB_HANDLE; TrHandle: TISC_TR_HANDLE; const TableName, ColumnName: string); overload;
-    constructor Create(Connection: TGDSConnection; Transaction: TGDSTransaction); overload;
+    constructor Create(Connection: TGDSConnection; Transaction: TGDSTransaction; NeedFree: boolean = False); overload;
     constructor Create(Connection: TGDSConnection; Transaction: TGDSTransaction; const TableName, ColumnName: string); overload;
     destructor Destroy; override;
 
@@ -228,6 +229,7 @@ type
 
     property Cached: boolean read FCached write SetCached;
     property IsNull: boolean read GetIsNull write SetIsNull;
+    property NeedFree: boolean read FNeedFree;
 
     property CachedDimensions: integer read GetCachedDimensions;
     property CachedLowBound[Dimension: integer]: integer read GetCachedLowBound;
@@ -839,9 +841,11 @@ begin
   Init(DbHandle, TrHandle);
 end;
 
-constructor TCustomIBCArray.Create(Connection: TGDSConnection; Transaction: TGDSTransaction);
+constructor TCustomIBCArray.Create(Connection: TGDSConnection; Transaction: TGDSTransaction; NeedFree: boolean);
 begin
   inherited Create;
+
+  FNeedFree := NeedFree;
 
   FConnection := Connection;
   FTransaction := Transaction;
@@ -890,7 +894,7 @@ procedure TCustomIBCArray.Init(DbHandle: TISC_DB_HANDLE; TrHandle: TISC_TR_HANDL
 var
   ADType: TARRAYDESCType;
 begin
-  if GDS.Version >= 7 then
+  if GDS.ClientVersion.Version >= 7 then
     ADType := adGDS7
   else
     ADType := adGDS;
@@ -1259,7 +1263,7 @@ begin
   if FCached then begin
     CheckBounds(Bounds);
 
-    if GDS.Version >= 7 then
+    if GDS.ClientVersion.Version >= 7 then
       ADType := adGDS7
     else
       ADType := adGDS;
@@ -1815,7 +1819,7 @@ begin
   TempDesc := nil;
   ADType := adGDS7;
   if not FCached then begin
-    if GDS.Version >= 7 then
+    if GDS.ClientVersion.Version >= 7 then
       ADType := adGDS7
     else
       ADType := adGDS;
@@ -1961,7 +1965,7 @@ end;
 procedure TIBCArrayType.Init(DbHandle: TISC_DB_HANDLE; TrHandle: TISC_TR_HANDLE;
   TableName, ColumnName: string; NeedDescribe: boolean = True);
 begin
-  if GDS.Version >= 7 then
+  if GDS.ClientVersion.Version >= 7 then
     FADType := adGDS7
   else
     FADType := adGDS;

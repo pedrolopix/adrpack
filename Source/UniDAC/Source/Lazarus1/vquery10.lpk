@@ -35,7 +35,7 @@
     </CompilerOptions>
     <Description Value="Devart Virtual Data Acess Components"/>
     <Version Major="8" Minor="5" Release="6" Build="0"/>
-    <Files Count="13">
+    <Files Count="15">
       <Item1>
         <Filename Value="../CRVirtualConsts.pas"/>
         <UnitName Value="CRVirtualConsts"/>
@@ -88,6 +88,14 @@
         <Filename Value="../LitePropsVirtual.pas"/>
         <UnitName Value="LitePropsVirtual"/>
       </Item13>
+      <Item14>
+        <Filename Value="../LiteFunctionVirtual.pas"/>
+        <UnitName Value="LiteFunctionVirtual"/>
+      </Item14>
+      <Item15>
+        <Filename Value="../LiteCollationVirtual.pas"/>
+        <UnitName Value="LiteCollationVirtual"/>
+      </Item15>
     </Files>
     <RequiredPkgs Count="2">
       <Item1>

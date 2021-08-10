@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I VirtualQuery.inc}
@@ -12,7 +12,7 @@ interface
 
 uses
 {$IFDEF MSWINDOWS}
-  Windows, Registry, DAConsts,
+  Windows, Registry, 
 {$ENDIF}
   Classes, SysUtils, SyncObjs,
 {$IFDEF POSIX}
@@ -23,6 +23,7 @@ uses
 {$ENDIF}
   CLRClasses,
   CRTypes,
+  DAConsts,
 {$IFDEF VIRTUAL_QUERY}
   LiteConstsVirtual;
 {$ELSE}
@@ -89,37 +90,38 @@ const
 
   // extended error codes
 
-  SQLITE_IOERR_READ              = SQLITE_IOERR + 256;
-  SQLITE_IOERR_SHORT_READ        = SQLITE_IOERR + 2*256;
-  SQLITE_IOERR_WRITE             = SQLITE_IOERR + 3*256;
-  SQLITE_IOERR_FSYNC             = SQLITE_IOERR + 4*256;
-  SQLITE_IOERR_DIR_FSYNC         = SQLITE_IOERR + 5*256;
-  SQLITE_IOERR_TRUNCATE          = SQLITE_IOERR + 6*256;
-  SQLITE_IOERR_FSTAT             = SQLITE_IOERR + 7*256;
-  SQLITE_IOERR_UNLOCK            = SQLITE_IOERR + 8*256;
-  SQLITE_IOERR_RDLOCK            = SQLITE_IOERR + 9*256;
-  SQLITE_IOERR_DELETE            = SQLITE_IOERR + 10*256;
-  SQLITE_IOERR_BLOCKED           = SQLITE_IOERR + 11*256;
-  SQLITE_IOERR_NOMEM             = SQLITE_IOERR + 12*256;
-  SQLITE_IOERR_ACCESS            = SQLITE_IOERR + 13*256;
-  SQLITE_IOERR_CHECKRESERVEDLOCK = SQLITE_IOERR + 14*256;
-  SQLITE_IOERR_LOCK              = SQLITE_IOERR + 15*256;
-  SQLITE_IOERR_CLOSE             = SQLITE_IOERR + 16*256;
-  SQLITE_IOERR_DIR_CLOSE         = SQLITE_IOERR + 17*256;
-  SQLITE_IOERR_SHMOPEN           = SQLITE_IOERR + 18*256;
-  SQLITE_IOERR_SHMSIZE           = SQLITE_IOERR + 19*256;
-  SQLITE_IOERR_SHMLOCK           = SQLITE_IOERR + 20*256;
-  SQLITE_IOERR_SHMMAP            = SQLITE_IOERR + 21*256;
-  SQLITE_IOERR_SEEK              = SQLITE_IOERR + 22*256;
-  SQLITE_IOERR_DELETE_NOENT      = SQLITE_IOERR + 23*256;
-  SQLITE_LOCKED_SHAREDCACHE      = SQLITE_LOCKED + 256;
-  SQLITE_BUSY_RECOVERY           = SQLITE_BUSY + 256;
-  SQLITE_CANTOPEN_NOTEMPDIR      = SQLITE_CANTOPEN + 256;
-  SQLITE_CANTOPEN_ISDIR          = SQLITE_CANTOPEN + 2*256;
-  SQLITE_CORRUPT_VTAB            = SQLITE_CORRUPT + 256;
-  SQLITE_READONLY_RECOVERY       = SQLITE_READONLY + 256;
-  SQLITE_READONLY_CANTLOCK       = SQLITE_READONLY + 2*256;
-  SQLITE_ABORT_ROLLBACK          = SQLITE_ABORT + 2*256;
+  SQLITE_BUSY_RECOVERY           = SQLITE_BUSY + 256;        // 261
+  SQLITE_LOCKED_SHAREDCACHE      = SQLITE_LOCKED + 256;      // 262
+  SQLITE_READONLY_RECOVERY       = SQLITE_READONLY + 256;    // 264
+  SQLITE_IOERR_READ              = SQLITE_IOERR + 256;       // 266
+  SQLITE_CORRUPT_VTAB            = SQLITE_CORRUPT + 256;     // 267
+  SQLITE_CANTOPEN_NOTEMPDIR      = SQLITE_CANTOPEN + 256;    // 270
+  SQLITE_ABORT_ROLLBACK          = SQLITE_ABORT + 2*256;     // 516
+  SQLITE_BUSY_SNAPSHOT           = SQLITE_BUSY + 2*256;      // 517
+  SQLITE_READONLY_CANTLOCK       = SQLITE_READONLY + 2*256;  // 520
+  SQLITE_CANTOPEN_ISDIR          = SQLITE_CANTOPEN + 2*256;  // 526
+  SQLITE_IOERR_SHORT_READ        = SQLITE_IOERR + 2*256;     // 522
+  SQLITE_IOERR_WRITE             = SQLITE_IOERR + 3*256;     // 778
+  SQLITE_IOERR_FSYNC             = SQLITE_IOERR + 4*256;     // 1034
+  SQLITE_IOERR_DIR_FSYNC         = SQLITE_IOERR + 5*256;     // 1290
+  SQLITE_IOERR_TRUNCATE          = SQLITE_IOERR + 6*256;     // 1546
+  SQLITE_IOERR_FSTAT             = SQLITE_IOERR + 7*256;     // 1802
+  SQLITE_IOERR_UNLOCK            = SQLITE_IOERR + 8*256;     // 2058
+  SQLITE_IOERR_RDLOCK            = SQLITE_IOERR + 9*256;     // 2314
+  SQLITE_IOERR_DELETE            = SQLITE_IOERR + 10*256;    // 2570
+  SQLITE_IOERR_BLOCKED           = SQLITE_IOERR + 11*256;    // 2826
+  SQLITE_IOERR_NOMEM             = SQLITE_IOERR + 12*256;    // 3082
+  SQLITE_IOERR_ACCESS            = SQLITE_IOERR + 13*256;    // 3338
+  SQLITE_IOERR_CHECKRESERVEDLOCK = SQLITE_IOERR + 14*256;    // 3594
+  SQLITE_IOERR_LOCK              = SQLITE_IOERR + 15*256;    // 3850
+  SQLITE_IOERR_CLOSE             = SQLITE_IOERR + 16*256;    // 4106
+  SQLITE_IOERR_DIR_CLOSE         = SQLITE_IOERR + 17*256;    // 4362
+  SQLITE_IOERR_SHMOPEN           = SQLITE_IOERR + 18*256;    // 4618
+  SQLITE_IOERR_SHMSIZE           = SQLITE_IOERR + 19*256;    // 4874
+  SQLITE_IOERR_SHMLOCK           = SQLITE_IOERR + 20*256;    // 5130
+  SQLITE_IOERR_SHMMAP            = SQLITE_IOERR + 21*256;    // 5386
+  SQLITE_IOERR_SEEK              = SQLITE_IOERR + 22*256;    // 5642
+  SQLITE_IOERR_DELETE_NOENT      = SQLITE_IOERR + 23*256;    // 5898
 
   // Fundamental Datatypes
   SQLITE_INTEGER = 1;
@@ -223,6 +225,11 @@ const
   SQLITE_DEFAULT_SECTOR_SIZE = 4096;
   SQLITE_ANDROID_SECTOR_SIZE = SQLITE_DEFAULT_SECTOR_SIZE;
 
+  SQLITE_SHM_UNLOCK    = 1;
+  SQLITE_SHM_LOCK      = 2;
+  SQLITE_SHM_SHARED    = 4;
+  SQLITE_SHM_EXCLUSIVE = 8;
+
   //for sqlite3_limit
   SQLITE_LIMIT_LENGTH              = 0;
   SQLITE_LIMIT_SQL_LENGTH          = 1;
@@ -252,12 +259,33 @@ const
   SQLITE_INDEX_CONSTRAINT_REGEXP = 67;
   SQLITE_INDEX_SCAN_UNIQUE       = 1;
 
+  CP_SJIS         = 932;
+  CP_GBK          = 936;
+  CP_UHC          = 949;
+  CP_BIG5         = 950;
+  CP_JOHAB        = 1361;
+  CP_EUC_JIS_2004 = 20932;
+  CP_EUC_JP       = 51932;
+  CP_EUC_CN       = 51936;
+  CP_EUC_KR       = 51949;
+  CP_EUC_TW       = 51950;
+  CP_GB18030      = 54936;
+  CP_UTF_8        = 65001;
+
 type
   u8                  = byte;
+  i8                  = ShortInt;
   u16                 = word;
   u32                 = Cardinal;
   i16                 = SmallInt;
   i64                 = Int64;
+
+{$IFDEF LINUX_FPC}
+  pInt = pointer;
+{$ENDIF}
+{$IFDEF DARWIN_FPC}
+  pInt = pointer;
+{$ENDIF}
 
   pFuncDef = ^TFuncDef;
   TFuncDef = record
@@ -265,13 +293,16 @@ type
     iPrefEnc: u8;         // Preferred text encoding (SQLITE_UTF8, 16LE, 16BE) */
     flags: u8;            // Some combination of SQLITE_FUNC_* */
     pUserData: IntPtr;    // User data parameter */
-    pNext: IntPtr;        // Next function with same name */
-    xFunc: IntPtr;        // Regular function */
-    xStep: IntPtr;        // Aggregate step */
-    xFinalize: IntPtr;    // Aggregate finalizer */
-    zName: IntPtr;        // SQL name of the function. */
-    pHash: IntPtr;        // Next with a different name but the same hash */
-    pDestructor: IntPtr;  // Reference counted destructor function */
+  end;
+
+  pFuncDef3250 = ^TFuncDef3250;
+  TFuncDef3250 = packed record
+    nArg: i8;             // Number of arguments.  -1 means unlimited */
+    padding1: u8;
+    padding2: u8;
+    padding3: u8;
+    funcFlags: u32;       // Some combination of SQLITE_FUNC_* */
+    pUserData: IntPtr;    // User data parameter */
   end;
 
   pSQLite3Db = ^TSQLite3Db;
@@ -293,25 +324,11 @@ type
 
   TSQLite3Context = record
     pFunc: pFuncDef;         // Pointer to function information */
-//    Mem s;                /* The return value is stored here */
-//    Mem *pMem;            /* Memory cell used to store aggregate context */
-//    CollSeq *pColl;       /* Collating sequence */
-//    Vdbe *pVdbe;          /* The VM that owns this context */
-//    int iOp;              /* Instruction number of OP_Function */
-//    int isError;          /* Error code returned by the function. */
-//    u8 skipFlag;          /* Skip skip accumulator loading if true */
-//    u8 fErrorOrAux;       /* isError!=0 or pVdbe->pAuxData modified */
   end;
 
   TSQLite3Context387 = record
     pOut: IntPtr;            // The return value is stored here */
     pFunc: pFuncDef;         // Pointer to function information */
-    pMem: IntPtr;            // Memory cell used to store aggregate context */
-    pVdbe: IntPtr;           // The VM that owns this context */
-    iOp: int;                // Instruction number of OP_Function */
-    isError: int;            // Error code returned by the function. */
-    skipFlag: u8;            // Skip accumulator loading if true */
-    fErrorOrAux: u8;         // isError!=0 or pVdbe->pAuxData modified */
   end;
 
   pSQLite3 = IntPtr;
@@ -346,6 +363,9 @@ type
   psqlite3_customfile = ^sqlite3_customfile;
   psqlite3_io_methods = ^sqlite3_io_methods;
   psqlite3_vfs = ^sqlite3_vfs;
+  psqlite3_shm_node = ^sqlite3_shm_node;
+  psqlite3_shm = ^sqlite3_shm;
+  ppsqlite3_shm = ^psqlite3_shm;
 
   sqlite3_file = record
     pMethods: psqlite3_io_methods;
@@ -360,6 +380,8 @@ type
     DeleteOnClose: boolean;
     LastErrno: integer;
     FileType: integer;
+    Shm: psqlite3_shm;
+    ShmNode: psqlite3_shm_node;
   end;
 
   sqlite3_io_methods = record
@@ -408,9 +430,44 @@ type
     xGetSystemCall: function (pVfs: psqlite3_vfs; zName: PAnsiChar): pointer; cdecl;
     xNextSystemCall: function (pVfs: psqlite3_vfs; zName: PAnsiChar): PAnsiChar; cdecl;
   end;
+
+  sqlite3_shm_node = record
+//    unixInodeInfo *pInode;
+//    sqlite3_mutex *mutex;
+//    char *zFilename;
+//    int h;
+    szRegion: integer;
+    nRegion: u16;
+    isReadonly: u8;
+    apRegion: array of pointer;
+    nRef: integer;
+    pFirst: psqlite3_shm;
+  end;
+
+  sqlite3_shm = record
+    pShmNode: psqlite3_shm_node;
+    pNext: psqlite3_shm;
+    hasMutex: u8;
+    id: u8;
+    sharedMask: u16;
+    exclMask: u16;
+  end;
 {$ENDIF}
 
 {$IFDEF CODEC}
+  ptm = ^stm;
+  stm = packed record
+    tm_sec: integer;
+    tm_min: integer;
+    tm_hour: integer;
+    tm_mday: integer;
+    tm_mon: integer;
+    tm_year: integer;
+    tm_wday: integer;
+    tm_yday: integer;
+    tm_isdst: integer;
+  end;
+
   psqlite3_codec = ^sqlite3_codec;
 
   sqlite3_codec = record
@@ -419,7 +476,10 @@ type
     xActivateSee: procedure (zPassPhrase: PAnsiChar); cdecl;
     xCodecAttach: function (pSQLite: pSQLite3; nDb: integer; key: PAnsiChar; size: Integer; Algorithm: TLiteEncryptionAlgorithm = DefaultEncryptionAlgorithm): integer; cdecl;
     xCodecGetKey: procedure (pSQLite: pSQLite3; nDb: integer; var key: pointer; var size: {$IFDEF POSIX}pointer{$ELSE}pInt{$ENDIF}); cdecl;
-    xCustomPragma: function(pSQLite: pSQLite3; nDb: Integer; Left: PAnsiChar; Right: PAnsiChar): integer;cdecl;
+    xCustomPragma: function(pSQLite: pSQLite3; nDb: Integer; Left: PAnsiChar; Right: PAnsiChar): integer; cdecl;
+  {$IFDEF USE_CUSTOM_LOCALTIME}
+    xCustomLocaltime: function(timer: pointer): ptm; cdecl;
+  {$ENDIF}
   end;
 {$ENDIF}
 
@@ -720,6 +780,10 @@ type
     pSQLite: pSQLite3; zFunctionName: PWideChar; nArg: Integer; eTextRep: Integer; pApp: IntPtr; xFunc: IntPtr; xStep: IntPtr; xFinal: IntPtr
   ): Integer; cdecl;
 
+  Tsqlite3_create_function_v2 = function(
+    pSQLite: pSQLite3; zFunctionName: PAnsiChar; nArg: Integer; eTextRep: Integer; pApp: IntPtr; xFunc: IntPtr; xStep: IntPtr; xFinal: IntPtr; xDestroy: IntPtr
+  ): Integer; cdecl;
+
   Tsqlite3_overload_function = function(
     pSQLite: pSQLite3; zFunctionName: PAnsiChar; nArg: Integer
   ): Integer; cdecl;
@@ -812,7 +876,11 @@ type
     zParam: PAnsiChar
   ): PAnsiChar; cdecl;
 
-  TSQLite3API = class
+  Tsqlite3_interrupt = procedure(
+    pDb: pSQLite3
+  ); cdecl;
+
+  TCustomSQLite3API = class
   private
   {$IFDEF MSWINDOWS}
     hLiteLib: HMODULE;
@@ -832,8 +900,6 @@ type
     procedure UnLoadClientLibrary;
 
   public
-    SQLite: pSQLite3;
-
     sqlite3_malloc: Tsqlite3_malloc;
     sqlite3_open: Tsqlite3_open;
     sqlite3_open16: Tsqlite3_open16;
@@ -926,6 +992,7 @@ type
     sqlite3_db_readonly: Tsqlite3_db_readonly;
     sqlite3_limit: Tsqlite3_limit;
     sqlite3_uri_parameter: Tsqlite3_uri_parameter;
+    sqlite3_interrupt: Tsqlite3_interrupt;
 
     constructor Create;
     destructor Destroy; override;
@@ -933,19 +1000,29 @@ type
     procedure Initialize;
     procedure UnInitialize;
 
-    procedure GetLiteErrorCode(var ErrorCode: integer);
-    procedure GetLiteErrorMsg(var ErrorMsg: string);
+    procedure GetLiteErrorCode(SQLite: pSQLite3; var ErrorCode: integer);
+    procedure GetLiteErrorMsg(SQLite: pSQLite3; var ErrorMsg: string);
     procedure GetPredefinedErrorMsg(ErrorCode: integer; var ErrorMsg: string);
     function IsMetaDataAPIAvailable: boolean;
 
     function GetProc(const Name: string; NotLinkPtr: IntPtr): IntPtr; overload;
     function GetProc(const Name: string): IntPtr; overload;
 
-    procedure Assign(Source: TSQLite3API); virtual;
+    procedure Assign(Source: TCustomSQLite3API); virtual;
 
     property ClientLibrary: string read FClientLibrary write FClientLibrary;
     property Initialized: boolean read FInitialized;
     property Direct: boolean read FDirect write FDirect;
+  end;
+
+  TSQLite3API = class (TCustomSQLite3API)
+  public
+    SQLite: pSQLite3;
+
+    procedure Assign(Source: TCustomSQLite3API); override;
+
+    procedure GetLiteErrorCode(var ErrorCode: integer);
+    procedure GetLiteErrorMsg(var ErrorMsg: string);
   end;
 
 var
@@ -979,7 +1056,7 @@ begin
                          'Please download a new DLL or recompile the existing one with encryption support. ');
 end;
 
-procedure InitFunctions(const API: TSQLite3API);
+procedure InitFunctions(const API: TCustomSQLite3API);
 begin
   API.sqlite3_malloc := API.GetProc('sqlite3_malloc');
   API.sqlite3_open := API.GetProc('sqlite3_open');
@@ -1073,14 +1150,13 @@ begin
   API.sqlite3_db_readonly := API.GetProc('sqlite3_db_readonly');
   API.sqlite3_limit := API.GetProc('sqlite3_limit');
   API.sqlite3_uri_parameter := API.GetProc('sqlite3_uri_parameter');
+  API.sqlite3_interrupt := API.GetProc('sqlite3_interrupt');
 end;
 
-{ TSQLite3API }
+{ TCustomSQLite3API }
 
-procedure TSQLite3API.Assign(Source: TSQLite3API);
+procedure TCustomSQLite3API.Assign(Source: TCustomSQLite3API);
 begin
-  SQLite := Source.SQLite;
-
   sqlite3_malloc := Source.sqlite3_malloc;
   sqlite3_open := Source.sqlite3_open;
   sqlite3_open16 := Source.sqlite3_open16;
@@ -1175,9 +1251,10 @@ begin
   sqlite3_db_readonly := Source.sqlite3_db_readonly;
   sqlite3_limit := Source.sqlite3_limit;
   sqlite3_uri_parameter := Source.sqlite3_uri_parameter;
+  sqlite3_interrupt := Source.sqlite3_interrupt;
 end;
 
-constructor TSQLite3API.Create;
+constructor TCustomSQLite3API.Create;
 begin
   inherited;
 
@@ -1279,19 +1356,20 @@ begin
   sqlite3_db_readonly := @NotLink;
   sqlite3_limit := @NotLink;
   sqlite3_uri_parameter := @NotLink;
+  sqlite3_interrupt := @NotLink;
 
   FInitialized := False;
   FDirect := False;
 end;
 
-destructor TSQLite3API.Destroy;
+destructor TCustomSQLite3API.Destroy;
 begin
   if FInitialized then
     UnInitialize;
   inherited;
 end;
 
-procedure TSQLite3API.GetLiteErrorCode(var ErrorCode: integer);
+procedure TCustomSQLite3API.GetLiteErrorCode(SQLite: pSQLite3; var ErrorCode: integer);
 begin
   if (SQLite <> nil) and (@sqlite3_extended_errcode <> @NotLink) then
     ErrorCode := sqlite3_extended_errcode(SQLite)
@@ -1300,12 +1378,12 @@ begin
     ErrorCode := 0;
 end;
 
-procedure TSQLite3API.GetLiteErrorMsg(var ErrorMsg: string);
+procedure TCustomSQLite3API.GetLiteErrorMsg(SQLite: pSQLite3; var ErrorMsg: string);
 begin
   ErrorMsg := string(CRFunctions.UTF8Decode(Marshal.PtrToStringAnsi(sqlite3_errmsg(SQLite))));
 end;
 
-procedure TSQLite3API.GetPredefinedErrorMsg(ErrorCode: integer;
+procedure TCustomSQLite3API.GetPredefinedErrorMsg(ErrorCode: integer;
   var ErrorMsg: string);
 begin
   case ErrorCode of
@@ -1374,7 +1452,7 @@ begin
   end;
 end;
 
-procedure TSQLite3API.Initialize;
+procedure TCustomSQLite3API.Initialize;
 begin
   if Assigned(LockInit) then
     LockInit.Enter;
@@ -1385,7 +1463,7 @@ begin
 
     if FDirect then begin
     {$IFNDEF NOSTATIC}
-      if not InitStaticFunction(Self) then
+      if not InitStaticFunction(pointer(Self)) then
         raise Exception.Create(SDirectIsDisabled);
     {$ENDIF}
     end
@@ -1410,14 +1488,14 @@ begin
   end;
 end;
 
-function TSQLite3API.IsMetaDataAPIAvailable: boolean;
+function TCustomSQLite3API.IsMetaDataAPIAvailable: boolean;
 begin
   Result := (@sqlite3_column_origin_name <> @NotLink) and
             (@sqlite3_column_table_name <> @NotLink) and
             (@sqlite3_column_database_name <> @NotLink);
 end;
 
-procedure TSQLite3API.UnInitialize;
+procedure TCustomSQLite3API.UnInitialize;
 begin
   if Assigned(LockInit) then
     LockInit.Enter;
@@ -1443,7 +1521,7 @@ begin
   end;
 end;
 
-procedure TSQLite3API.LoadClientLibrary;
+procedure TCustomSQLite3API.LoadClientLibrary;
 begin
 {$IFDEF MSWINDOWS}
   hLiteLib := LoadLibraryEx(PChar(FClientLibrary), 0, LOAD_WITH_ALTERED_SEARCH_PATH);
@@ -1452,7 +1530,7 @@ begin
 {$ENDIF}
 end;
 
-procedure TSQLite3API.UnloadClientLibrary;
+procedure TCustomSQLite3API.UnloadClientLibrary;
 begin
 {$IFDEF MSWINDOWS}
   FreeLibrary(hLiteLib);
@@ -1469,7 +1547,7 @@ begin
 
 end;
 
-function TSQLite3API.GetProc(const Name: string; NotLinkPtr: IntPtr): IntPtr;
+function TCustomSQLite3API.GetProc(const Name: string; NotLinkPtr: IntPtr): IntPtr;
 begin
 {$IFDEF MSWINDOWS}
   Result := GetProcAddress(hLiteLib, PChar(Name));
@@ -1480,9 +1558,33 @@ begin
     Result := NotLinkPtr;
 end;
 
-function TSQLite3API.GetProc(const Name: string): IntPtr;
+function TCustomSQLite3API.GetProc(const Name: string): IntPtr;
 begin
   Result := GetProc(Name, @NotLink);
+end;
+
+{ TSQLite3API }
+
+procedure TSQLite3API.Assign(Source: TCustomSQLite3API);
+begin
+  if Source is TSQLite3API then
+    SQLite := TSQLite3API(Source).SQLite;
+
+  inherited;
+end;
+
+procedure TSQLite3API.GetLiteErrorCode(var ErrorCode: integer);
+begin
+  if (SQLite <> nil) and (@sqlite3_extended_errcode <> @NotLink) then
+    ErrorCode := sqlite3_extended_errcode(SQLite)
+  else
+  // for CheckExtended
+    ErrorCode := 0;
+end;
+
+procedure TSQLite3API.GetLiteErrorMsg(var ErrorMsg: string);
+begin
+  ErrorMsg := string(CRFunctions.UTF8Decode(Marshal.PtrToStringAnsi(sqlite3_errmsg(SQLite))));
 end;
 
 initialization
@@ -1492,4 +1594,3 @@ finalization
   FreeAndNil(LockInit);
 
 end.
-

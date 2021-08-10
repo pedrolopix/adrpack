@@ -1333,6 +1333,7 @@ OOOCCCCOQ0:array[0..255,0..3,0..7]of ShortInt=(
 ));
 constructor OQ0QOCCOQ0.Create;
 begin
+inherited;
 SetLength(O0OQOCCOQ0,4);
 end;
 procedure OQ0QOCCOQ0.OOOQOCCOQ0(OQOQOCCOQ0,OCOQOCCOQ0,O0QQOCCOQ0:TBytes);

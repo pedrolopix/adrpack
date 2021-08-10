@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  TDALoader
 //////////////////////////////////////////////////
 
@@ -13,6 +13,9 @@ interface
 
 uses
   Classes, SysUtils, DB, Variants,
+{$IFDEF VER26P}
+  Generics.Collections,
+{$ENDIF}
   MemData, {$IFDEF FPC}MemDataSet{$ELSE}MemDS{$ENDIF},
   CRTypes, CRAccess, DBAccess;
 
@@ -68,8 +71,10 @@ type
   TDALoaderOptions = class(TPersistent)
   private
     FQuoteNames: boolean;
+    FUseBlankValues: boolean;
 
     procedure SetQuoteNames(Value: boolean);
+    procedure SetUseBlankValues(Value: boolean);
   protected
   {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FOwner: TDALoader;
@@ -77,9 +82,10 @@ type
     procedure AssignTo(Dest: TPersistent); override;
     function GetInternalLoader: TCRLoader;
   public
-    constructor Create(Owner: TDALoader);
+    constructor Create(Owner: TDALoader); virtual;
 
     property QuoteNames: boolean read FQuoteNames write SetQuoteNames default False;
+    property UseBlankValues: boolean read FUseBlankValues write SetUseBlankValues default True;
   end;
 
   TDALoader = class (TComponent)
@@ -207,7 +213,8 @@ end;
 function TDAColumn.GetDataType: TDAColumnDataType;
 begin
   case FieldType of
-    ftString, ftMemo, ftFmtMemo, ftFixedChar, ftWideString, ftGuid {$IFDEF VER6P}, ftTimeStamp{$ENDIF}{$IFDEF VER10P}, ftWideMemo{$ENDIF}:
+    ftString, ftMemo, ftFmtMemo, ftFixedChar, ftWideString, ftGuid {$IFDEF VER6P}, ftTimeStamp{$ENDIF}
+    {$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}:
       Result := ctString;
     ftSmallint, ftInteger, ftWord, ftAutoInc:
       Result := ctInteger;
@@ -304,8 +311,8 @@ begin
     FILoader := Value;
     if FILoader <> nil then begin
       FILoader.TableName := FTableName;
-      if Options <> nil then
-        FILoader.SetProp(prQuoteNames, Options.QuoteNames);
+      FILoader.SetProp(prQuoteNames, Options.QuoteNames);
+      FILoader.SetProp(prUseBlankValues, Options.UseBlankValues);
     end;
   end;
 end;
@@ -434,6 +441,8 @@ begin
     EOF := False;
     while not EOF do begin
       for i := 0 to FColumns.Count - 1 do begin
+        if FOptions.FUseBlankValues then
+          Value := Unassigned;
         FOnGetColumnData(Self, FColumns[i], Row, Value, EOF);
         if not EOF then
           FILoader.PutColumnData(i, Row, Value)
@@ -544,15 +553,15 @@ end;
 procedure TDALoader.WriteColumns;
 var
   i: integer;
-  Col: TCRLoaderColumn;
+  Column: TCRLoaderColumn;
   ColumnIndex: Integer;
 begin
   if not NeedRecreateColumns then begin
     FILoader.Columns.Clear;
     for i := 0 to Columns.Count - 1 do begin
-      Col := FILoader.GetColumnClass.Create;
-      WriteColumn(Columns[i], Col);
-      FILoader.Columns.Add(Col);
+      Column := FILoader.GetColumnClass.Create;
+      WriteColumn(Columns[i], Column);
+      FILoader.Columns.Add(Column);
     end;
   end
   else begin
@@ -563,16 +572,16 @@ begin
       // Find column in the CR level by name from DA level
       ColumnIndex := FILoader.Columns.GetColumnIndexByName(Columns[i].Name);
       if ColumnIndex <> -1 then begin
-        Col := FILoader.Columns.Items[ColumnIndex];
+        Column := FILoader.Columns.Items[ColumnIndex];
         if not FColumns.FCreatedFromFields then
-          WriteColumn(Columns[i], Col);
+          WriteColumn(Columns[i], Column);
       end
       else begin
         // If column hasn't been found in the CR level then add
-        Col := FILoader.GetColumnClass.Create;
-        ColumnIndex := FILoader.Columns.Add(Col);
+        Column := FILoader.GetColumnClass.Create;
+        ColumnIndex := FILoader.Columns.Add(Column);
         // Write CR column from DA level
-        WriteColumn(Columns[i], Col);
+        WriteColumn(Columns[i], Column);
       end;
 
       // If column has invalid order then move it
@@ -731,12 +740,12 @@ var
   Field: TField;
   FieldDesc: TFieldDesc;
   RecordSet: TCRRecordSet;
-  ObjRef: TSharedObject;
   IsBlank: boolean;
+  Blob: TBlob;
   AValue: variant;
   Bookmark: TBookmark;
   RecCount: integer;
-  Prepared: boolean;
+  IsUniDirectional, Prepared: boolean;
 
   procedure FillColumsNumber;
   var
@@ -761,14 +770,17 @@ begin
     if DataSet = nil then
       raise Exception.Create(SDataSetNotDefined);
 
+    IsUniDirectional := (DataSet is TCustomDADataSet) and (DataSet as TCustomDADataSet).UniDirectional;
     OldActive := DataSet.Active;
     Bookmark := nil;
     try
       DataSet.DisableControls;
-      Bookmark := DataSet.GetBookmark;
+      if not IsUniDirectional then
+        Bookmark := DataSet.GetBookmark;
 
       DataSet.Open;
-      DataSet.First;
+      if not IsUniDirectional then
+        DataSet.First;
 
       SetLength(ColNo, DataSet.FieldCount);
 
@@ -785,7 +797,8 @@ begin
       Prepared := False;
       StartWait;
       try
-        DataSet.First;
+        if not IsUniDirectional then
+          DataSet.First;
         RecCount := DataSet.RecordCount;
         FILoader.Prepare(RecCount);
         Prepared := True;
@@ -802,13 +815,13 @@ begin
                     RecordSet := TDBAccessUtils.GetIRecordSet(TCustomDADataSet(DataSet));
                     if FieldDesc.IsBlob then begin
                       IsBlank := RecordSet.GetNull(FieldDesc, IntPtr(ActiveBuffer));
-                      ObjRef := RecordSet.GetObject(FieldDesc, IntPtr(ActiveBuffer));
                       if IsBlank then
                         AValue := Null
                       else begin
                         AValue := Unassigned;
+                        Blob := RecordSet.GetBlob(FieldDesc, IntPtr(ActiveBuffer));
                         TVarData(AValue).VType := varSharedObject;
-                        TVarData(AValue).VPointer := ObjRef;
+                        TVarData(AValue).VPointer := Blob;
                       end;
                       FILoader.PutColumnData(ColNo[col], row, AValue);
                       Continue;
@@ -817,7 +830,10 @@ begin
                 end;
               // To avoid memory leak
               AValue := Unassigned;
-              AValue := Field.Value;
+              if not Field.IsNull then
+                AValue := Field.Value
+              else
+                AValue := null;
               PutColumnData(ColNo[col], row, AValue);
             end;
 
@@ -835,8 +851,11 @@ begin
       end;
     finally
       DataSet.Active := OldActive;
-      DataSet.GotoBookmark(Bookmark);
-      DataSet.FreeBookmark(Bookmark);
+
+      if not IsUniDirectional then begin
+        DataSet.GotoBookmark(Bookmark);
+        DataSet.FreeBookmark(Bookmark);
+      end;
       DataSet.EnableControls;
     end;
   finally
@@ -899,6 +918,7 @@ begin
 
   FOwner := Owner;
   FQuoteNames := False;
+  FUseBlankValues := True;
 end;
 
 function TDALoaderOptions.GetInternalLoader: TCRLoader;
@@ -917,10 +937,20 @@ begin
   end;
 end;
 
+procedure TDALoaderOptions.SetUseBlankValues(Value: boolean);
+begin
+  if Value <> FUseBlankValues then begin
+    FUseBlankValues := Value;
+    if (FOwner <> nil) and (FOwner.FILoader <> nil) then
+      FOwner.FILoader.SetProp(prUseBlankValues, Value);
+  end;
+end;
+
 procedure TDALoaderOptions.AssignTo(Dest: TPersistent);
 begin
   if Dest is TDALoaderOptions then begin
     TDALoaderOptions(Dest).QuoteNames := QuoteNames;
+    TDALoaderOptions(Dest).UseBlankValues := UseBlankValues;
   end
   else
     inherited;

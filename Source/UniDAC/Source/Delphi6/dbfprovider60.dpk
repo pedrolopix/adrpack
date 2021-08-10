@@ -45,7 +45,12 @@ contains
   DBFDataTypeMapUni in '..\UniProviders\DBF\DBFDataTypeMapUni.pas',
   DBFServicesUni in '..\UniProviders\DBF\DBFServicesUni.pas',
   DBFParserUni in '..\UniProviders\DBF\DBFParserUni.pas',
+  DBFFunctionUni in '..\UniProviders\DBF\DBFFunctionUni.pas',
   DBFUtilsUni in '..\UniProviders\DBF\DBFUtilsUni.pas',
+  DBFMemosUni in '..\UniProviders\DBF\DBFMemosUni.pas',
+  DBFDBaseUni in '..\UniProviders\DBF\DBFDBaseUni.pas',
+  DBFFoxProUni in '..\UniProviders\DBF\DBFFoxProUni.pas',
+  DBFHiPerSixUni in '..\UniProviders\DBF\DBFHiPerSixUni.pas',
   DBFConnectionStringUni in '..\UniProviders\DBF\DBFConnectionStringUni.pas';
 
 end.

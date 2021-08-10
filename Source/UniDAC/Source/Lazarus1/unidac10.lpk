@@ -34,7 +34,7 @@
       </Other>
     </CompilerOptions>
     <Description Value="Universal Data Access Components"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
     <Files Count="9">
       <Item1>
         <Filename Value="../UniProvider.pas"/>

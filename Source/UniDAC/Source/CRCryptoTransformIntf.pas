@@ -15,7 +15,7 @@ type
     procedure TransformBlock(const Data: TBytes; Offset, Count: Integer); overload;
     function TransformBlock(const InputBuffer: TValueArr; InputOffset, InputCount: Integer; const OutputBuffer: TValueArr; OutputOffset: Integer): Integer; overload;
     procedure TransformFinalBlock(const InputBuffer: TBytes; InputOffset, InputCount: Integer);
-    procedure SetIV(const Value: TValueArr; Offset, Count: integer);
+    procedure SetIV(Value: TValueArr; Offset, Count: integer);
 
     function Get_OutputBlockSize: Integer;
     property OutputBlockSize: Integer read get_OutputBlockSize;

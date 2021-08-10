@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -50,7 +50,9 @@ type
     FReceiveBuffer: integer;
     FIPVersion: TIPVersion;
 
+    hLockSd: TCriticalSection;
     FSd: NativeInt;
+    FAborted: boolean;
 
     procedure SetBindAddress(const Value: string);
     procedure SetHost(const Value: string);
@@ -78,10 +80,11 @@ type
     procedure CloseSocket; virtual;
 
   public
-    constructor Create; overload;
-    constructor Create(const Hostname: string; Port: integer; IPVersion: TIPVersion = ivIPv4); overload;
+    constructor Create; overload; virtual;
+    constructor Create(const Hostname: string; Port: integer; IPVersion: TIPVersion = ivIPv4); overload; virtual;
+    destructor Destroy; override;
 
-    function WaitForData(Timeout: integer = -1): boolean; override;
+    function WaitForData(MillisecondsTimeout: integer = -1): boolean; override;
 
     function GetSocket: NativeInt; virtual;
     property SendBuffer: integer read FSendBuffer write SetSendBuffer;
@@ -129,7 +132,6 @@ constructor TCRVioSocket.Create;
 begin
   inherited Create;
 
-  FBindAddress := '';
   FHostName := '';
   FPort := 0;
   FIPVersion := ivIPv4;
@@ -148,14 +150,25 @@ begin
   Init;
 end;
 
+destructor TCRVioSocket.Destroy;
+begin
+  inherited;
+
+  hLockSd.Free;
+end;
+
 procedure TCRVioSocket.Init;
 begin
   FSd := SOCKET_ERROR;
+  FBindAddress := '';
   FConnectionTimeout := 0;
   FReceiveTimeout := DefaultTimeOut;
   FSendTimeout := 0;
   FSendBuffer := DefaultBuffer;
   FReceiveBuffer := DefaultBuffer;
+  FAborted := False;
+
+  hLockSd := TCriticalSection.Create;
 end;
 
 function TCRVioSocket.GetConnected: boolean;
@@ -273,20 +286,27 @@ procedure TCRVioSocket.CloseSocket;
 var
   Sd: NativeInt;
 begin
-  if FSd <> SOCKET_ERROR then begin
-    Sd := FSd;
-    FSd := SOCKET_ERROR; // do not raise exception in the WaitForData method
-    SocketClose(Sd);
+  hLockSd.Acquire;
+  try
+    FAborted := True;
+
+    if FSd <> SOCKET_ERROR then begin
+      Sd := FSd;
+      FSd := SOCKET_ERROR; // do not raise exception in the WaitForData method
+      SocketClose(Sd);
+    end;
+  finally
+    hLockSd.Release;
   end;
 end;
 
-function TCRVioSocket.WaitForData(Timeout: integer = -1): boolean;
+function TCRVioSocket.WaitForData(MillisecondsTimeout: integer = -1): boolean;
 begin
   if FSd = SOCKET_ERROR then
     raise SocketException.Create(SSocketNotConnected);
 
   FLastError := '';
-  Result := SocketWaitForData(FSd, Timeout * 1000, FLastErrorCode);
+  Result := SocketWaitForData(FSd, MillisecondsTimeout, FLastErrorCode);
 
   if FLastErrorCode <> 0 then begin
     if FSd <> SOCKET_ERROR then begin
@@ -310,8 +330,8 @@ initialization
 
 finalization
   Cleanup;
-  hLockWsaData.Free;
   FreeWS2_32Lib;
+  hLockWsaData.Free;
 {$ENDIF}
 
 end.

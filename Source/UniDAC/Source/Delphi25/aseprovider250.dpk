@@ -32,13 +32,18 @@ requires
   rtl,
   dac250,
   tdsprovider250,
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
   odbcprovider250,
+{$ENDIF}
 {$ENDIF}
   unidac250;
 
 contains
-{$IFDEF NEXTGEN}
+{$IFDEF IOS}
+  ODBCUniProvider in '..\UniProviders\ODBC\ODBCUniProvider.pas',
+{$ENDIF}
+{$IFDEF ANDROID}
   ODBCUniProvider in '..\UniProviders\ODBC\ODBCUniProvider.pas',
 {$ENDIF}
   ASEUniProvider in '..\UniProviders\ASE\ASEUniProvider.pas',
@@ -50,8 +55,10 @@ contains
   ASEConstsUni in '..\UniProviders\ASE\ASEConstsUni.pas',
   ASEParserUni in '..\UniProviders\ASE\ASEParserUni.pas',
   ASEConnectionUni in '..\UniProviders\ASE\ASEConnectionUni.pas',
-{$IFNDEF NEXTGEN}
+{$IFNDEF IOS}
+{$IFNDEF ANDROID}
   ASEClassesUni in '..\UniProviders\ASE\ASEClassesUni.pas',
+{$ENDIF}
 {$ENDIF}
   ASEPropsUni in '..\UniProviders\ASE\ASEPropsUni.pas',
   ASEDataTypeMapUni in '..\UniProviders\ASE\ASEDataTypeMapUni.pas',

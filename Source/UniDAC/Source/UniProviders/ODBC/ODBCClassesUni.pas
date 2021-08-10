@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -16,10 +16,10 @@ uses
 {$ENDIF}
   CLRClasses,
   Classes, SysUtils, Variants, SyncObjs, FMTBcd,
-{$IFDEF VER12P}
+{$IFDEF VER12P}{$IFNDEF NEXTGEN}
   AnsiStrings,
-{$ENDIF}
-  CRTypes, CRAccess, CRParser, CRDataTypeMap, MemData,
+{$ENDIF}{$ENDIF}
+  CRTypes, CRFunctions, CRAccess, CRParser, CRDataTypeMap, MemData,
 {$IFNDEF UNIDACPRO}
   ODBCCall, ODBCError, ODBCParser;
 {$ELSE}
@@ -62,7 +62,6 @@ type
     procedure ObtainDriverInfo;
 
   protected
-    FRecordSet: TODBCRecordSet;
     FCachedCatalog: string;
     FCachedSchema: string;
 
@@ -79,7 +78,6 @@ type
     function IsBlockFetchAllowed: boolean; virtual;
     function IsReturnValueAllowed: boolean; virtual;
     function OutParamIsInOut: boolean; virtual;
-    procedure CheckRecordSet;
     function IsDriverPresent(const Name: string): boolean;
 
     property EnableBCD;
@@ -120,7 +118,6 @@ type
     function GetCachedCatalog: string; virtual;
     function GetCurrentSchema: string; virtual;
     function GetCachedSchema: string; virtual;
-    procedure ExecSQL(const SQL: string);
 
     property Cli: TODBCCliAPI read GetCli;
     property SQLHDbc: TSQLHDbc read FSQLHDbc;
@@ -154,12 +151,16 @@ type
     procedure FreeBuffer; override;
     procedure WriteBuffer(Iters, Offset: integer; AllowDataAtExec, AllowEmptyString: boolean; var DataAtExec: boolean;
       var Precision, Scale: integer);
-    function WriteAnsiString(Buf: IntPtr; const Value: variant): integer;
-    function WriteWideString(Buf: IntPtr; const Value: variant): integer;
+    function WriteAnsiString(Buf: IntPtr; const Value: AnsiString): integer;
+    function WritePAnsiString(Buf: IntPtr; pValue: PAnsiChar; Len: Integer): integer;
+    function WriteWideString(Buf: IntPtr; const Value: WideString): integer;
+    function WritePWideString(Buf: IntPtr; pValue: PWideChar; Len: Integer): integer;
     function WriteBytes(Buf: IntPtr; const Value: variant): integer;
     procedure ReadBuffer(Iters, Offset: integer);
     function ReadAnsiString(Buf: IntPtr; Len: integer): AnsiString;
+    function ReadPAnsiString(Buf: IntPtr; Len: integer): TBytes;
     function ReadWideString(Buf: IntPtr; Len: integer): WideString;
+    function ReadPWideString(Buf: IntPtr; Len: integer): TBytes;
     function ReadBytes(Buf: IntPtr; Len: integer): variant;
   public
     constructor Create; override;
@@ -176,6 +177,7 @@ type
 
   TODBCSQLInfo = class(TSQLInfo)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TODBCConnection;
   public
     constructor Create(ParserClass: TSQLParserClass); override;
@@ -205,7 +207,6 @@ type
     FCursorState: TCursorState;
     FRowsAffected: integer;
     FRecordSetExec: boolean;
-
     FCommandTimeout: integer;
 
     FBatchSupported: boolean;
@@ -224,6 +225,7 @@ type
     function RemoveComments(const Value: string): string;
 
   protected
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TODBCConnection;
 
     procedure Check(ErrorCode: smallint);
@@ -235,17 +237,15 @@ type
     function GetSQLDataType(DataType, SubDataType: word): smallint; virtual;
     procedure SetSpecificParamPrec(Param: TODBCParamDesc; var Prec, Scale: integer); virtual;
     function GetBlobSize(SQLLength: Cardinal): Integer; virtual;
+    function GetInternalType(SQLDataType: smallint; Unsigned: boolean): Word; virtual;
     procedure DetectDataType(SQLDataType: smallint; SQLLength: Cardinal; SQLScale: smallint;
-      out DataType, SubDataType: word; out Length, Scale: integer;
-      out Fixed: boolean; Unsigned, LongStrings, FlatBuffers, FieldsAsString: boolean);
+      FetchConverter: TFetchConverter; out DataType, SubDataType: word; out Length, Scale: integer;
+      out Fixed: boolean; Unsigned, LongStrings, FlatBuffers, FieldsAsString, UnknownAsString: boolean); virtual;
     function DetectSpecificType(const TypeName: string; var SQLLength: Integer; var SQLScale: Smallint): integer; virtual;
 
     procedure CreateBatchCommand; override;
     function NeedBatchTransaction: boolean; override;
     procedure InternalExecuteBatch(Iters, Offset: integer); override;
-
-    property EnableBCD;
-    property EnableFMTBCD;
 
   public
     constructor Create; override;
@@ -265,11 +265,16 @@ type
     procedure Unprepare; override;
     function GetPrepared: boolean; override;
     procedure Execute; override;
+    procedure Close; override;
     procedure InitProcParams(const Name: string);
     function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; override;
+    function CheckMoreResults: boolean;
 
     function GetCursorState: TCursorState; override;
     procedure SetCursorState(Value: TCursorState); override;
+
+    property EnableBCD;
+    property EnableFMTBCD;
 
     property SQLHStmt: TSQLHStmt read FStmt;
   end;
@@ -291,6 +296,9 @@ type
     FFetchBufferDataSize: Integer;
     FFetchBufferRowSize: Integer;
     FFieldsAsString: boolean;
+    FUnknownAsString: boolean;
+    FHasMoreResults: boolean;
+    FOpenNext: Boolean;
 
     function Cli: TODBCCliAPI;
     procedure DescribeFieldDesc(Field: TCRFieldDesc; Index: integer);
@@ -317,7 +325,7 @@ type
 
     function GetFieldFetchBlockSize(Field: TFieldDesc): integer; virtual;
     function GetFieldBindSize(Field: TFieldDesc): integer; virtual;
-    function ReadFetchBlockField(Field: TFieldDesc; Source, Dest: IntPtr; Len: integer; ConvertCopy: boolean; var SharedPiece: PPieceHeader): boolean; virtual;
+    function ReadFetchBlockField(Field: TFieldDesc; Source, Dest: IntPtr; Size: integer; ConvertCopy: boolean; var SharedPiece: PPieceHeader): boolean; virtual;
 
     procedure InitBlock(Block: PBlockHeader); override;
     procedure AllocFetchBuffer; override;
@@ -334,8 +342,11 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; override;
 
     class function GetBufferSize(DataType: Word; LengthInChars: integer): integer; override;
+
+    function CheckNextResult: Boolean;
     procedure ExecCommand(Iters: integer = 1; Offset: integer = 0); override;
     procedure SetToEnd; override;
+
     function GetNull(Field: TFieldDesc; RecBuf: IntPtr): boolean; override;
     procedure SetNull(Field: TFieldDesc; RecBuf: IntPtr; Value: boolean); override;
   end;
@@ -449,7 +460,7 @@ type
 implementation
 
 uses
-  Math, StrUtils, CRProps, CRFunctions, MemUtils, DAConsts,
+  Math, StrUtils, CRProps, MemUtils, DAConsts,
 {$IFNDEF UNIDACPRO}
   ODBCConsts, ODBCProps, ODBCDataTypeMap;
 {$ELSE}
@@ -471,15 +482,11 @@ begin
 
   FDetectFieldsOnPrepare := True;
   FColumnWiseBinding := False;
-
-  CheckRecordSet;
 end;
 
 destructor TODBCConnection.Destroy;
 begin
   Disconnect;
-
-  FRecordSet.Free;
 
   FODBCEnv := nil;
 
@@ -493,10 +500,14 @@ var
   Buf: IntPtr;
   Len: smallint;
 begin
-  Buf := Marshal.AllocHGlobal(BufSize * SizeOf(char));
+  Buf := Marshal.AllocHGlobal(BufSize * ODBCCharSize);
   try
-    Check(Cli.SQLGetInfoStr(FSQLHDbc, InfoType, Buf, BufSize, Len));
-    Result := PtrToXString(Buf);
+  {$IFDEF USE_UNICODE_DRIVER}
+    Check(Cli.SQLGetInfoW(FSQLHDbc, InfoType, Buf, BufSize, Len));
+  {$ELSE}
+    Check(Cli.SQLGetInfoA(FSQLHDbc, InfoType, Buf, BufSize, Len));
+  {$ENDIF}
+    Result := FromODBCString(Buf);
   finally
     Marshal.FreeHGlobal(Buf);
   end;
@@ -639,6 +650,9 @@ end;
 procedure TODBCConnection.Connect(const ConnectString: string);
 var
   ConStr: string;
+{$IFNDEF USE_UNICODE_DRIVER}
+  ConStrA: AnsiString;
+{$ENDIF}
   Len: smallint;
 begin
   if FConnected then
@@ -647,8 +661,7 @@ begin
   if FODBCEnv = nil then
     FODBCEnv := GetODBCEnv;
 
-  if not FODBCEnv.IsInited then
-    FODBCEnv.InitEnvironment;
+  FODBCEnv.InitEnvironment;
 
   Check(Cli.SQLAllocHandle(SQL_HANDLE_DBC, Cli.SQLHEnv, FSQLHDbc));
   try
@@ -657,8 +670,14 @@ begin
 
     ConStr := GetConnectionString;
 
-    Check(Cli.SQLDriverConnect(FSQLHDbc, 0, PChar(ConStr), Length(ConStr),
+  {$IFDEF USE_UNICODE_DRIVER}
+    Check(Cli.SQLDriverConnectW(FSQLHDbc, 0, PWideChar(ConStr), Length(ConStr),
       nil, 0, Len, SQL_DRIVER_NOPROMPT));
+  {$ELSE}
+    ConStrA := ToODBCString(ConStr);
+    Check(Cli.SQLDriverConnectA(FSQLHDbc, 0, PAnsiChar(ConStrA), Length(ConStrA),
+      nil, 0, Len, SQL_DRIVER_NOPROMPT));
+  {$ENDIF}
 
     FConnected := True;
     FNativeConnection := True;
@@ -685,14 +704,17 @@ end;
 procedure TODBCConnection.Disconnect;
 begin
   if not FConnected then
-    exit;
+    Exit;
 
   FConnected := False;
   try
     if FNativeConnection then
-      Check(Cli.SQLDisconnect(FSQLHDbc));
+      try
+        Check(Cli.SQLDisconnect(FSQLHDbc));
+      finally
+        Cli.SQLFreeHandle(SQL_HANDLE_DBC, FSQLHDbc);
+      end;
   finally
-    Cli.SQLFreeHandle(SQL_HANDLE_DBC, FSQLHDbc);
     FSQLHDbc := nil;
     FNativeConnection := True;
     FCachedCatalog := '';
@@ -763,7 +785,7 @@ begin
 
       FInternalTransaction.AssignConnect(Src.FInternalTransaction);
 
-      FConnected := True;
+      FConnected := FSQLHDbc <> nil;
       FNativeConnection := False;
     end;
   end;
@@ -818,14 +840,6 @@ begin
     FCachedSchema := GetCurrentSchema;
 
   Result := FCachedSchema;
-end;
-
-procedure TODBCConnection.ExecSQL(const SQL: string);
-begin
-  CheckRecordSet;
-
-  FRecordSet.SetSQL(SQL);
-  FRecordSet.ExecCommand;
 end;
 
 function TODBCConnection.GetCommandClass: TCRCommandClass;
@@ -924,14 +938,6 @@ begin
   Result := False;
 end;
 
-procedure TODBCConnection.CheckRecordSet;
-begin
-  if FRecordSet = nil then begin
-    FRecordSet := TODBCRecordSet(GetRecordSetClass.Create);
-    FRecordSet.SetConnection(Self);
-  end;
-end;
-
 function TODBCConnection.IsDriverPresent(const Name: string): boolean;
 const
   BufSize = 256;
@@ -942,18 +948,26 @@ var
 begin
   Result := False;
 
-  Buf := Marshal.AllocHGlobal(BufSize * SizeOf(char));
+  Buf := Marshal.AllocHGlobal(BufSize * ODBCCharSize);
   try
-    Res := Cli.SQLDrivers(Cli.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$IFDEF USE_UNICODE_DRIVER}
+    Res := Cli.SQLDriversW(Cli.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$ELSE}
+    Res := Cli.SQLDriversA(Cli.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$ENDIF}
     repeat
       if Res = SQL_NO_DATA then
         break;
-      s := PtrToXString(Buf);
+      s := FromODBCString(Buf);
       if SameText(s, Name) then begin
         Result := True;
-        exit;
+        Exit;
       end;
-      Res := Cli.SQLDrivers(Cli.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$IFDEF USE_UNICODE_DRIVER}
+      Res := Cli.SQLDriversW(Cli.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$ELSE}
+      Res := Cli.SQLDriversA(Cli.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$ENDIF}
     until False;
   finally
     Marshal.FreeHGlobal(Buf);
@@ -1036,7 +1050,7 @@ begin
   CheckActive;
 
   Connection := TODBCConnection(FConnections[0]);
-  Connection.ExecSQL('SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('SAVEPOINT ' + Name);
 end;
 
 procedure TODBCTransaction.ReleaseSavepoint(const Name: string);
@@ -1046,7 +1060,7 @@ begin
   CheckActive;
 
   Connection := TODBCConnection(FConnections[0]);
-  Connection.ExecSQL('RELEASE SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('RELEASE SAVEPOINT ' + Name);
 end;
 
 procedure TODBCTransaction.RollbackToSavepoint(const Name: string);
@@ -1056,7 +1070,7 @@ begin
   CheckActive;
 
   Connection := TODBCConnection(FConnections[0]);
-  Connection.ExecSQL('ROLLBACK TO SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('ROLLBACK TO SAVEPOINT ' + Name);
 end;
 
 { TODBCParamDesc }
@@ -1114,13 +1128,13 @@ end;
 function TODBCParamDesc.GetBlob(Index: integer): TBlob;
 var
   Obj: TObject;
-  ValuePtr: PVariant;
+  ValuePtr: PVarData;
 begin
-  ValuePtr := GetItemPtr(Index);
+  ValuePtr := PVarData(GetItemPtr(Index));
 
-  case VarType(ValuePtr^) of
+  case ValuePtr.VType of
     varSharedObject: begin
-      Obj := TObject(TVarData(ValuePtr^).VPointer);
+      Obj := TObject(ValuePtr.VPointer);
       if not (Obj is TBlob) then
         raise Exception.Create(SCannotConvertType);
       Result := TBlob(Obj);
@@ -1143,7 +1157,7 @@ begin
     end;
 
   if (FBufferSize >= 0) or (FDataType = dtUnknown) then
-    exit;
+    Exit;
 
   case FDataType of
     dtFixedChar, dtString, dtBytes, dtVarBytes:
@@ -1193,6 +1207,8 @@ end;
 
 procedure TODBCParamDesc.FreeBuffer;
 begin
+  inherited;
+
   if FIndicator <> nil then begin
     Marshal.FreeHGlobal(FIndicator);
     FIndicator := nil;
@@ -1243,9 +1259,9 @@ begin
     Len := 0;
     case FDataType of
       dtFixedChar, dtString:
-        Len := WriteAnsiString(BufferPtr, ValuePtr^);
+        Len := WriteAnsiString(BufferPtr, AnsiString(ValuePtr^));
       dtFixedWideChar, dtWideString:
-        Len := WriteWideString(BufferPtr, ValuePtr^);
+        Len := WriteWideString(BufferPtr, WideString(ValuePtr^));
       dtBytes, dtVarBytes:
         Len := WriteBytes(BufferPtr, ValuePtr^);
       dtInt8, dtUInt8:
@@ -1307,7 +1323,7 @@ begin
         TSQLTimeStampStruct(BufferPtr^) := TsRec;
       end;
       dtGuid:
-        Len := WriteAnsiString(BufferPtr, ValuePtr^);
+        Len := WriteAnsiString(BufferPtr, AnsiString(ValuePtr^));
       dtBlob, dtMemo, dtWideMemo: begin
         Blob := GetBlob(Offset + i);
         if Blob <> nil then
@@ -1336,51 +1352,94 @@ begin
   end;
 end;
 
-function TODBCParamDesc.WriteAnsiString(Buf: IntPtr; const Value: variant): integer;
+function TODBCParamDesc.WriteAnsiString(Buf: IntPtr; const Value: AnsiString): integer;
 var
-  AStr: AnsiString;
   Len: integer;
-  SPtr: IntPtr;
+  pValue: PAnsiChar;
+{$IFDEF MSWINDOWS}
+  {$IFDEF IS_UTF8}
+  AStr: AnsiString;
+  {$ENDIF}
+{$ELSE}
+  {$IFNDEF IS_UTF8}
+  AStr: AnsiString;
+  {$ENDIF}
+{$ENDIF}
 begin
-  AStr := AnsiString(Value);
+{$IFDEF MSWINDOWS}
+  {$IFDEF IS_UTF8}
+  AStr := CRFunctions.Utf8ToAnsi(Value);
+  pValue := PAnsiChar(AStr);
   Len := Length(AStr);
-  if Len > FBufferSize then
-    Len := FBufferSize;
+  {$ELSE}
+  pValue := PAnsiChar(Value);
+  Len := Length(Value);
+  {$ENDIF}
+{$ELSE}
+  {$IFDEF IS_UTF8}
+  pValue := PAnsiChar(Value);
+  Len := Length(Value);
+  {$ELSE}
+  AStr := CRFunctions.AnsiToUtf8(Value);
+  pValue := PAnsiChar(AStr);
+  Len := Length(AStr);
+  {$ENDIF}
+{$ENDIF}
 
-  SPtr := Marshal.StringToHGlobalAnsi(AStr);
-  try
-    if FConvertEOL then
-      Len := RemoveCRString(SPtr, Buf, Len, Length(AStr))
-    else begin
-      CopyBuffer(SPtr, Buf, Len);
-    end;
-  finally
-    FreeString(SPtr);
-  end;
+  Result := WritePAnsiString(Buf, pValue, Len);
+end;
+
+function TODBCParamDesc.WritePAnsiString(Buf: IntPtr; pValue: PAnsiChar; Len: Integer): integer;
+var
+  DestLen: Integer;
+begin
+  if Len < FBufferSize then
+    DestLen := Len
+  else
+    DestLen := FBufferSize;
+
+  if FConvertEOL then
+    Len := RemoveCRString(pValue, Len, Buf, DestLen)
+  else
+    CopyBuffer(pValue, Buf, DestLen);
 
   Result := Len;
 end;
 
-function TODBCParamDesc.WriteWideString(Buf: IntPtr; const Value: variant): integer;
+function TODBCParamDesc.WriteWideString(Buf: IntPtr; const Value: WideString): integer;
 var
-  WStr: WideString;
-  Len: integer;
-  SPtr: IntPtr;
+{$IFNDEF MACOS}
+  pValue: PWideChar;
+{$ELSE}
+  DestBuf: TBytes;
+{$ENDIF}
 begin
-  WStr := WideString(Value);
-  Len := Length(WStr);
-  if Len * 2 > FBufferSize then
-    Len := FBufferSize div 2;
+{$IFNDEF MACOS}
+  pValue := PWideChar(Value);
+  Result := Length(Value);
+  if Result > 0 then
+    Result := WritePWideString(Buf, pValue, Result);
+{$ELSE}
+  DestBuf := Encoding.UTF8.GetBytes(Value);
+  Result := Length(DestBuf);
+  if Result > 0 then
+    Result := WritePAnsiString(Buf, @DestBuf[0], Result);
+{$ENDIF}
+end;
 
-  SPtr := Marshal.StringToHGlobalUni(WStr);
-  try
-    if FConvertEOL then
-      Len := RemoveCRUnicode(SPtr, Buf, Len, Length(WStr))
-    else
-      CopyBuffer(SPtr, Buf, Len * 2);
-  finally
-    FreeString(SPtr);
-  end;
+function TODBCParamDesc.WritePWideString(Buf: IntPtr; pValue: PWideChar; Len: Integer): integer;
+var
+  DestLen: Integer;
+begin
+  if Len * 2 < FBufferSize then
+    DestLen := Len
+  else
+    DestLen := FBufferSize div 2;
+
+  if FConvertEOL then
+    Len := RemoveCRUnicode(pValue, Len, Buf, DestLen)
+  else
+    CopyBuffer(pValue, Buf, DestLen * 2);
 
   Result := Len * 2;
 end;
@@ -1389,18 +1448,21 @@ function TODBCParamDesc.WriteBytes(Buf: IntPtr; const Value: variant): integer;
 var
   Len: integer;
   Bytes: TBytes;
+  SafeArray: PVarArray;
 begin
 {$IFNDEF VER9P}
   SetLength(Bytes, 0); // anti-warning
 {$ENDIF}
 
   if TVarData(Value).VType = varArray + varByte then begin
-    Len := TVarData(Value).VArray.Bounds[0].ElementCount;
+    SafeArray := VarArrayAsPSafeArray(Value);
+
+    Len := SafeArray.Bounds[0].ElementCount;
     if Len > FBufferSize then
       Len := FBufferSize;
 
     if Len > 0 then
-      Move(TVarData(Value).VArray.Data^, Buf^, Len);
+      Move(SafeArray.Data^, Buf^, Len);
   end
   else begin
     Bytes := Encoding.Default.GetBytes(VarToStr(Value));
@@ -1438,7 +1500,7 @@ begin
     Len := Marshal.ReadInt32(IndicatorPtr);
     if Len = SQL_NULL_DATA then begin
       Value := Null;
-      exit;
+      Exit;
     end;
 
     case FDataType of
@@ -1520,49 +1582,73 @@ end;
 
 function TODBCParamDesc.ReadAnsiString(Buf: IntPtr; Len: integer): AnsiString;
 var
-  Ptr: IntPtr;
+  SourceBuf: TBytes;
+begin
+  SourceBuf := ReadPAnsiString(Buf, Len);
+{$IFDEF MSWINDOWS}
+  Result := Encoding.ANSI.GetAnsiString(SourceBuf);
+{$ELSE}
+  {$IFDEF NEXTGEN}
+  Result := AnsiString(Encoding.UTF8.GetString(SourceBuf))
+  {$ELSE}
+  Result := Encoding.UTF8.GetAnsiString(SourceBuf)
+  {$ENDIF}
+{$ENDIF}
+end;
+
+function TODBCParamDesc.ReadPAnsiString(Buf: IntPtr; Len: integer): TBytes;
 begin
   if FConvertEOL then begin
-    Ptr := Marshal.AllocHGlobal(FSize * 4);
-    try
-      Len := AddCRString(Buf, Ptr, FSize);
-      Result := Marshal.PtrToStringAnsi(Ptr, Len);
-    finally
-      Marshal.FreeHGlobal(Ptr);
+    SetLength(Result, FSize * 2);
+    if FSize > 0 then begin
+      Len := AddCRString(Buf, Len, @Result[0], FSize * 2);
+      SetLength(Result, Len);
     end;
   end
-  else
-    Result := Marshal.PtrToStringAnsi(Buf, Len);
+  else begin
+    SetLength(Result, Len);
+    if Len > 0 then
+      Move(Buf^, Result[0], Len);
+  end;
 end;
 
 function TODBCParamDesc.ReadWideString(Buf: IntPtr; Len: integer): WideString;
 var
-  Ptr: IntPtr;
+  SourceBuf: TBytes;
+begin
+  SourceBuf := ReadPWideString(Buf, Len);
+{$IFDEF MACOS}
+  Result := Encoding.UTF8.GetWideString(SourceBuf);
+{$ELSE}
+  {$IFDEF NEXTGEN}
+  Result := Encoding.Unicode.GetString(SourceBuf);
+  {$ELSE}
+  Result := Encoding.Unicode.GetWideString(SourceBuf);
+  {$ENDIF}
+{$ENDIF}
+end;
+
+function TODBCParamDesc.ReadPWideString(Buf: IntPtr; Len: integer): TBytes;
 begin
   if FConvertEOL then begin
-    Ptr := Marshal.AllocHGlobal(FSize * 4);
-    try
-      Len := AddCRUnicode(Buf, Ptr, FSize);
-      Result := Marshal.PtrToStringUni(Ptr, Len);
-    finally
-      Marshal.FreeHGlobal(Ptr);
+    SetLength(Result, FSize * 4);
+    if FSize > 0 then begin
+      Len := AddCRUnicode(Buf, FSize, @Result[0], FSize * 2);
+      SetLength(Result, Len);
     end;
   end
-  else
-    Result := Marshal.PtrToStringUni(Buf, Len div 2);
+  else begin
+    SetLength(Result, Len);
+    if Len > 0 then
+      Move(Buf^, Result[0], Len);
+  end;
 end;
 
 function TODBCParamDesc.ReadBytes(Buf: IntPtr; Len: integer): variant;
-var
-  Ptr: IntPtr;
 begin
   Result := VarArrayCreate([0, Len - 1], varByte);
-  Ptr := VarArrayLock(Result);
-  try
-    CopyBuffer(Buf, Ptr, Len);
-  finally
-    VarArrayUnlock(Result);
-  end;
+  if Len > 0 then
+    Move(Buf^, TVarData(Result).VArray.Data^, Len);
 end;
 
 { TODBCSQLInfo }
@@ -1706,7 +1792,9 @@ begin
   try
     NeedPrepare := not GetPrepared;
     if NeedPrepare then
-      Prepare;
+      Prepare
+    else
+      Close; // try to close statement that wasn't unprepared before
 
     try
       if (FBatchIters = 1) and (FBatchOffset = 0) then
@@ -1744,7 +1832,7 @@ begin
     end;
 
     if not FRecordSetExec and not NeedPrepare then
-      Cli.SQLCloseCursor(FStmt);
+      Close;
 
   except
     if not FRecordSetExec and Assigned(FAfterExecute) then
@@ -1753,6 +1841,14 @@ begin
   end;
   if not FRecordSetExec and Assigned(FAfterExecute) then
     FAfterExecute(True);
+end;
+
+procedure TODBCCommand.Close;
+begin
+  if FStmt = nil then
+    Exit;
+
+  Cli.SQLCloseCursor(FStmt);
 end;
 
 procedure TODBCCommand.InitProcParams(const Name: string);
@@ -1866,8 +1962,8 @@ begin
         else
           SQLDataType := v;
 
-        DetectDataType(SQLDataType, SQLLength, SQLScale,
-          DataType, SubDataType, Len, Scale, Fixed, False, True, True, False);
+        DetectDataType(SQLDataType, SQLLength, SQLScale, nil,
+          DataType, SubDataType, Len, Scale, Fixed, False, True, True, False, False);
 
         Param.SetDataType(DataType);
         Param.SetSubDataType(SubDataType);
@@ -1919,6 +2015,26 @@ begin
   Result := s;
 end;
 
+function TODBCCommand.CheckMoreResults: boolean;
+var
+  Res: Smallint;
+begin
+  Result := False;
+
+  if FStmt = nil then
+    Exit;
+
+  Cli.SQLFreeStmt(FStmt, SQL_UNBIND);
+
+  Res := Cli.SQLMoreResults(FStmt);
+  if Res = SQL_NO_DATA then
+    Exit
+  else
+    Check(Res);
+
+  Result := True;
+end;
+
 function TODBCCommand.GetCursorState: TCursorState;
 begin
   Result := FCursorState;
@@ -1926,11 +2042,8 @@ end;
 
 procedure TODBCCommand.SetCursorState(Value: TCursorState);
 begin
-  if Value <> FCursorState then begin
-    if FCursorState = csFetching then
-      Cli.SQLCloseCursor(FStmt);
+  if Value <> FCursorState then
     FCursorState := Value;
-  end;
 end;
 
 procedure TODBCCommand.Check(ErrorCode: smallint);
@@ -1954,6 +2067,9 @@ end;
 procedure TODBCCommand.InternalPrepare;
 var
   SQL: string;
+{$IFNDEF USE_UNICODE_DRIVER}
+  SQLA: AnsiString;
+{$ENDIF}
 begin
   if Trim(FSQL) = '' then
     raise Exception.Create(SEmptySQLStatement);
@@ -1963,7 +2079,12 @@ begin
   else
     SQL := FSQL;
 
-  Check(Cli.SQLPrepare(FStmt, PChar(SQL), Length(SQL)));
+{$IFDEF USE_UNICODE_DRIVER}
+  Check(Cli.SQLPrepareW(FStmt, PWideChar(SQL), Length(SQL)));
+{$ELSE}
+  SQLA := ToODBCString(SQL);
+  Check(Cli.SQLPrepareA(FStmt, PAnsiChar(SQLA), Length(SQLA)));
+{$ENDIF}
 end;
 
 procedure TODBCCommand.InternalExecute;
@@ -2057,15 +2178,19 @@ begin
 
     DataType := Param.GetDataType;
     DataSize := Param.GetSize;
-    Scale := 0;
+    Scale := Param.GetScale;
     case Param.GetDataType of
       dtBCD: begin
-        DataSize := 18;
-        Scale := 4;
+        if DataSize < 18 then
+          DataSize := 18;
+        if Scale < 4 then
+          Scale := 4;
       end;
       dtFMTBCD: begin
-        DataSize := ValPrec;
-        Scale := ValScale;
+        if DataSize < ValPrec then
+          DataSize := ValPrec;
+        if Scale < ValScale then
+          Scale := ValScale;
       end;
       dtBlob, dtMemo, dtWideMemo:
         if (FBatchIters > 1) or (FBatchOffset > 0) then
@@ -2097,8 +2222,11 @@ begin
             DataType := dtMemo
         end;
 
-        if (Blob <> nil) and (integer(Blob.Size) > DataSize) then
-          DataSize := Blob.Size;
+        if Blob <> nil then begin
+          BufSize := Blob.Size;
+          if BufSize > DataSize then
+            DataSize := BufSize;
+        end;
 
         if not DataAtExec then begin
           if Param.GetParamType = pdInput then begin
@@ -2182,7 +2310,11 @@ begin
     dtFixedChar, dtString, dtExtString, dtMemo:
       Result := SQL_C_CHAR;
     dtFixedWideChar, dtWideString, dtExtWideString, dtWideMemo:
+    {$IFDEF MACOS}
+      Result := SQL_C_CHAR;
+    {$ELSE}
       Result := SQL_C_WCHAR;
+    {$ENDIF}
     dtBytes, dtVarBytes, dtExtVarBytes, dtBlob:
       Result := SQL_C_BINARY;
     dtUInt8:
@@ -2291,211 +2423,313 @@ begin
     Result := Integer(SQLLength);
 end;
 
+function TODBCCommand.GetInternalType(SQLDataType: smallint; Unsigned: boolean): Word;
+begin
+  case SQLDataType of
+    SQL_CHAR:
+      Result := dtFixedChar;
+    SQL_VARCHAR:
+      Result := dtString;
+    SQL_WCHAR, SQL_GRAPHIC:
+      Result := dtFixedWideChar;
+    SQL_WVARCHAR, SQL_VARGRAPHIC:
+      Result := dtWideString;
+    SQL_LONGVARCHAR:
+      Result := dtMemo;
+    SQL_WLONGVARCHAR, SQL_LONGVARGRAPHIC:
+      Result := dtWideMemo;
+    SQL_CLOB:
+      Result := dtClobLocator;
+    SQL_DBCLOB:
+      Result := dtDBClobLocator;
+    SQL_BIT:
+      Result := dtBoolean;
+    SQL_TINYINT:
+      if Unsigned then
+        Result := dtUInt8
+      else
+        Result := dtInt8;
+    SQL_SMALLINT:
+      if Unsigned then
+        Result := dtWord
+      else
+        Result := dtSmallint;
+    SQL_INTEGER:
+      if Unsigned then
+        Result := dtUInt32
+      else
+        Result := dtInteger;
+    SQL_BIGINT:
+      if Unsigned then
+        Result := dtUInt64
+      else
+        Result := dtLargeint;
+    SQL_REAL:
+      Result := dtSingle;
+    SQL_FLOAT, SQL_DOUBLE:
+      Result := dtFloat;
+    SQL_DECIMAL, SQL_NUMERIC:
+      Result := dtNumeric;
+    SQL_DECFLOAT:
+      Result := dtFMTBCD;
+    SQL_BINARY:
+      Result := dtBytes;
+    SQL_VARBINARY:
+      Result := dtVarBytes;
+    SQL_LONGVARBINARY:
+      Result := dtBlob;
+    SQL_BLOB, SQL_XML, SQL_XML_DB2, SQL_VARIANT:
+      Result := dtBlobLocator;
+    SQL_TYPE_DATE, SQL_DATE:
+      Result := dtDate;
+    SQL_TYPE_TIME, SQL_TIME:
+      Result := dtTime;
+    SQL_TYPE_TIMESTAMP, SQL_TIMESTAMP:
+      Result := dtDateTime;
+    SQL_GUID:
+      Result := dtGuid;
+  else
+    Result := dtUnknown;
+  end;
+end;
+
 procedure TODBCCommand.DetectDataType(SQLDataType: smallint; SQLLength: Cardinal; SQLScale: smallint;
-  out DataType, SubDataType: word; out Length, Scale: integer;
-  out Fixed: boolean; Unsigned, LongStrings, FlatBuffers, FieldsAsString: boolean);
+  FetchConverter: TFetchConverter; out DataType, SubDataType: word; out Length, Scale: integer;
+  out Fixed: boolean; Unsigned, LongStrings, FlatBuffers, FieldsAsString, UnknownAsString: boolean);
 const
   MaxBCDIntPrec = MaxBcdPrecision - MaxBcdScale;
 var
   IntPrec: integer;
 begin
-  Fixed := False;
   Length := 0;
   Scale := 0;
-  SubDataType := 0;
 
-  if FieldsAsString then begin
+  SubDataType := GetInternalType(SQLDataType, Unsigned);
+
+  if FetchConverter <> nil then
+    DataType := FetchConverter.InternalDataType
+  else begin
+    if FieldsAsString then begin
+      case SQLDataType of
+        SQL_CHAR, SQL_VARCHAR, SQL_LONGVARCHAR, SQL_CLOB,
+        SQL_WCHAR, SQL_WVARCHAR, SQL_GRAPHIC, SQL_VARGRAPHIC,
+        SQL_WLONGVARCHAR, SQL_LONGVARGRAPHIC, SQL_DBCLOB: ;
+      else
+        SQLDataType := SQL_VARCHAR;
+        SQLLength := 255;
+      end;
+    end else if SubDataType = dtUnknown then
+      if UnknownAsString then begin
+        SQLDataType := SQL_VARCHAR;
+        SQLLength := 255;
+      end
+      else
+        SQLDataType := SQL_LONGVARCHAR;
+
     case SQLDataType of
-      SQL_CHAR, SQL_VARCHAR, SQL_LONGVARCHAR, SQL_CLOB,
-      SQL_WCHAR, SQL_WVARCHAR, SQL_GRAPHIC, SQL_VARGRAPHIC,
-      SQL_WLONGVARCHAR, SQL_LONGVARGRAPHIC, SQL_DBCLOB: ;
-    else
-      SQLDataType := SQL_VARCHAR;
-      SQLLength := 255;
-    end;
-  end;
-
-  case SQLDataType of
-    SQL_CHAR, SQL_VARCHAR: begin
-      if (SQLLength < 255) or
-         (LongStrings and (SQLLength <= DefaultStrFieldLength))
-      then begin
-        if SQLDataType = SQL_CHAR then
+      SQL_CHAR, SQL_VARCHAR: begin
+        if (SQLLength > 0) and ((SQLLength < 255) or
+           (LongStrings and (SQLLength <= DefaultStrFieldLength)))
+        then
           DataType := dtString
-        else if (SQLLength >= FlatBufferLimit) and not FlatBuffers then
-          DataType := dtExtString
         else
-          DataType := dtString;
-      end
-      else
-        DataType := dtMemo;
+          DataType := dtMemo;
 
-      if SQLDataType = SQL_CHAR then begin
-        Fixed := True;
-        SubDataType := dtFixedChar;
+        Length := SQLLength;
+      {$IFDEF MSWINDOWS}{$IFDEF IS_UTF8}
+        Length := Length * 4;
+      {$ENDIF}{$ENDIF}
       end;
-      Length := SQLLength;
-    end;
-    SQL_LONGVARCHAR:
-      DataType := dtMemo;
-    SQL_CLOB: begin
-      DataType := dtMemo;
-      SubDataType := dtClobLocator;
-    end;
-    SQL_WCHAR, SQL_WVARCHAR, SQL_GRAPHIC, SQL_VARGRAPHIC: begin
-      if (SQLLength < 255) or
-        (LongStrings and (SQLLength <= DefaultStrFieldLength))
-      then begin
-        if SQLDataType = SQL_WCHAR then
+      SQL_WCHAR, SQL_WVARCHAR, SQL_GRAPHIC, SQL_VARGRAPHIC: begin
+        if (SQLLength > 0) and ((SQLLength < 255) or
+            (LongStrings and (SQLLength <= DefaultStrFieldLength)))
+        then
           DataType := dtWideString
-        else if (SQLLength >= FlatBufferLimit) and not FlatBuffers then
-          DataType := dtExtWideString
         else
-          DataType := dtWideString;
-      end
-      else
-        DataType := dtWideMemo;
+          DataType := dtWideMemo;
 
-      if (SQLDataType = SQL_WCHAR) or (SQLDataType = SQL_GRAPHIC) then begin
-        Fixed := True;
-        SubDataType := dtFixedWideChar;
+        Length := SQLLength;
       end;
-      Length := SQLLength;
-    end;
-    SQL_WLONGVARCHAR, SQL_LONGVARGRAPHIC:
-      DataType := dtWideMemo;
-    SQL_DBCLOB: begin
-      DataType := dtWideMemo;
-      SubDataType := dtDBClobLocator;
-    end;
-    SQL_DECIMAL, SQL_NUMERIC: begin
-      if EnableFMTBCD or FConnection.EnableFMTBCD then begin
-        DataType := dtFMTBCD;
-        if (SQLLength > MaxFMTBcdDigits) or (SQLLength <= 0) then
-          Length := MaxFMTBcdDigits
+      SQL_LONGVARCHAR:
+        DataType := dtMemo;
+      SQL_WLONGVARCHAR, SQL_LONGVARGRAPHIC:
+        DataType := dtWideMemo;
+      SQL_CLOB:
+        DataType := dtMemo;
+      SQL_DBCLOB:
+        DataType := dtWideMemo;
+      SQL_BIT: begin
+        DataType := dtBoolean;
+        Length := SQLLength;
+      end;
+      SQL_TINYINT: begin
+        if Unsigned then
+          DataType := dtUInt8
         else
-          Length := SQLLength;
-        if Word(SQLScale) > Length then // if length was reduced
-          Scale := Length
+          DataType := dtInt8;
+        Length := SQLLength;
+      end;
+      SQL_SMALLINT: begin
+        if Unsigned then
+          DataType := dtWord
         else
-          Scale := SQLScale;
-      end
-      else
-      if EnableBCD or FConnection.EnableBCD then begin
-        DataType := dtBCD;
-        if SQLScale > MaxBcdScale then
-          Scale := MaxBcdScale
+          DataType := dtSmallint;
+        Length := SQLLength;
+      end;
+      SQL_INTEGER: begin
+        if Unsigned then
+          DataType := dtUInt32
         else
-          Scale := SQLScale;
-
-        IntPrec := Integer(SQLLength) - SQLScale;
-        if IntPrec > MaxBCDIntPrec then
-          Length := MaxBCDIntPrec + Scale
-        else
-          Length := IntPrec + Scale;
-      end
-      else begin
+          DataType := dtInteger;
+        Length := SQLLength;
+      end;
+      SQL_BIGINT: begin
+        DataType := dtLargeint;
+        Length := SQLLength;
+      end;
+      SQL_REAL: begin
         DataType := dtFloat;
         Length := SQLLength;
         Scale := SQLScale;
       end;
-      SubDataType := dtNumeric;
-    end;
-    SQL_SMALLINT: begin
-      if Unsigned then
-        DataType := dtWord
-      else
-        DataType := dtSmallint;
-      Length := SQLLength;
-    end;
-    SQL_INTEGER: begin
-      if Unsigned then
-        DataType := dtUInt32
-      else
-        DataType := dtInteger;
-      Length := SQLLength;
-    end;
-    SQL_REAL: begin
-      DataType := dtFloat;
-      SubDataType := dtSingle;
-      Length := SQLLength;
-      Scale := SQLScale;
-    end;
-    SQL_FLOAT, SQL_DOUBLE: begin
-      DataType := dtFloat;
-      SubDataType := dtFloat;
-      Length := SQLLength;
-      Scale := SQLScale;
-    end;
-    SQL_BIT: begin
-      DataType := dtBoolean;
-      Length := SQLLength;
-    end;
-    SQL_TINYINT: begin
-      if Unsigned then
-        DataType := dtUInt8
-      else
-        DataType := dtInt8;
-      Length := SQLLength;
-    end;
-    SQL_BIGINT: begin
-      DataType := dtLargeint;
-      Length := SQLLength;
-    end;
-    SQL_BINARY: begin
-      DataType := dtBytes;
-      Length := SQLLength;
-    end;
-    SQL_VARBINARY, SQL_LONGVARBINARY: begin
-      if (SQLLength <> 0) and (SQLLength <= DefaultStrFieldLength) then begin
-        if (SQLLength >= FlatBufferLimit) and not FlatBuffers then
-          DataType := dtExtVarBytes
-        else
-          DataType := dtVarBytes;
-      end
-      else
-        DataType := dtBlob;
-
-      if SQLDataType = SQL_LONGVARBINARY then
-        Length := GetBlobSize(SQLLength)
-      else
+      SQL_FLOAT, SQL_DOUBLE: begin
+        DataType := dtFloat;
         Length := SQLLength;
+        Scale := SQLScale;
+      end;
+      SQL_DECIMAL, SQL_NUMERIC: begin
+        if EnableFMTBCD or FConnection.EnableFMTBCD then begin
+          DataType := dtFMTBCD;
+          if (SQLLength > MaxFMTBcdDigits) or (SQLLength <= 0) then
+            Length := MaxFMTBcdDigits
+          else
+            Length := SQLLength;
+          if Word(SQLScale) > Length then // if length was reduced
+            Scale := Length
+          else
+            Scale := SQLScale;
+        end
+        else
+        if EnableBCD or FConnection.EnableBCD then begin
+          DataType := dtBCD;
+          if SQLScale > MaxBcdScale then
+            Scale := MaxBcdScale
+          else
+            Scale := SQLScale;
+
+          IntPrec := Integer(SQLLength) - SQLScale;
+          if IntPrec > MaxBCDIntPrec then
+            Length := MaxBCDIntPrec + Scale
+          else
+            Length := IntPrec + Scale;
+        end
+        else begin
+          DataType := dtFloat;
+          Length := SQLLength;
+          Scale := SQLScale;
+        end;
+      end;
+      SQL_DECFLOAT: begin
+        if EnableFMTBCD or FConnection.EnableFMTBCD then begin
+          DataType := dtFMTBCD;
+          // DECFLOAT34
+          if (SQLLength = 34) and (SQLScale = 0) then begin
+            Length := 32;
+            Scale := 8;
+          end
+          // DECFLOAT16
+          else if (SQLLength = 16) and (SQLScale = 0) then begin
+            Length := 24;
+            Scale := 8;
+          end
+          else begin
+            if (SQLLength > MaxFMTBcdDigits) or (SQLLength <= 0) then
+              Length := MaxFMTBcdDigits
+            else
+              Length := SQLLength;
+            if SQLScale <= 0 then
+              Scale := 8 // for TClientDataSet compatibility
+            else begin
+              Scale := SQLScale;
+              if Scale > Length then // if length was reduced
+                Scale := Length;
+            end;
+          end;
+        end
+        else begin
+          DataType := dtString;
+          if SQLLength <= 16 then
+            Length := 64
+          else if SQLLength <= 34 then
+            Length := 129
+          else
+            Length := 255;
+        end;
+      end;
+      SQL_BINARY: begin
+        DataType := dtBytes;
+        Length := SQLLength;
+      end;
+      SQL_VARBINARY, SQL_LONGVARBINARY: begin
+        if (SQLLength <> 0) and (SQLLength <= DefaultStrFieldLength) then
+          DataType := dtVarBytes
+        else
+          DataType := dtBlob;
+
+        if SQLDataType = SQL_LONGVARBINARY then
+          Length := GetBlobSize(SQLLength)
+        else
+          Length := SQLLength;
+      end;
+      SQL_BLOB, SQL_XML, SQL_XML_DB2, SQL_VARIANT:
+        DataType := dtBlob;
+      SQL_TYPE_DATE, SQL_DATE:
+        DataType := dtDate;
+      SQL_TYPE_TIME, SQL_TIME:
+        DataType := dtTime;
+      SQL_TYPE_TIMESTAMP, SQL_TIMESTAMP:
+        DataType := dtDateTime;
+      SQL_GUID: begin
+        DataType := dtGuid;
+        Length := GuidStrSize;
+      end;
+    else
+      raise Exception.Create(SDataTypeNotSupported);
     end;
-    SQL_BLOB, SQL_XML, SQL_XML_DB2, SQL_VARIANT: begin
-      DataType := dtBlob;
-      SubDataType := dtBlobLocator;
-    end;
-    SQL_TYPE_DATE, SQL_DATE:
-      DataType := dtDate;
-    SQL_TYPE_TIME, SQL_TIME:
-      DataType := dtTime;
-    SQL_TYPE_TIMESTAMP, SQL_TIMESTAMP:
-      DataType := dtDateTime;
-    SQL_GUID: begin
-      DataType := dtGuid;
-      Length := GuidStrSize;
-    end;
-  else
-    raise Exception.Create(SDataTypeNotSupported);
+
+    if FConnection.FUseUnicode then
+      case DataType of
+        dtFixedChar:
+          DataType := dtFixedWideChar;
+        dtString:
+          DataType := dtWideString;
+        dtMemo:
+          DataType := dtWideMemo;
+      end;
   end;
 
-  if FConnection.FUseUnicode then
-    case DataType of
+  if DataType in [dtFixedWideChar, dtWideString, dtWideMemo] then
+    case SubDataType of
       dtFixedChar:
-        DataType := dtFixedWideChar;
-      dtString: begin
-        DataType := dtWideString;
-
-        if SubDataType = dtExtString then
-          SubDataType := dtExtWideString
-        else if SubDataType = dtFixedChar then
-          SubDataType := dtFixedWideChar;
-      end;
-      dtExtString:
-        DataType := dtExtWideString;
+        SubDataType := dtFixedWideChar;
+      dtString:
+        SubDataType := dtWideString;
       dtMemo:
-        DataType := dtWideMemo;
+        SubDataType := dtWideMemo;
     end;
+
+  if SubDataType in [dtFixedChar, dtFixedWideChar] then
+    Fixed := True
+  else
+    Fixed := False;
+
+  if not FlatBuffers and not Fixed and (Length >= FlatBufferLimit) then
+    if DataType = dtString then
+      DataType := dtExtString
+    else if DataType = dtWideString then
+      DataType := dtExtWideString
+    else if DataType = dtVarBytes then
+      DataType := dtExtVarBytes;
 end;
 
 function TODBCCommand.DetectSpecificType(const TypeName: string; var SQLLength: Integer; var SQLScale: SmallInt): integer;
@@ -2555,7 +2789,7 @@ begin
     else
     if Result <> SQL_NEED_DATA then begin
       Check(Result);
-      exit;
+      Exit;
     end;
 
     Param := TODBCParamDesc(Params[FDataAtExecParams[ParamIndex]]);
@@ -2759,6 +2993,10 @@ begin
       FCommand.FCommandTimeout := Value;
     prFieldsAsString:
       FFieldsAsString := Value;
+    prOpenNext:
+      FOpenNext := Value;
+    prUnknownAsString:
+      FFieldsAsString := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -2772,8 +3010,46 @@ begin
       Value := FCommand.FCommandTimeout;
     prFieldsAsString:
       Value := FFieldsAsString;
+    prOpenNext:
+      Value := FOpenNext;
+    prUnknownAsString:
+      Value := FUnknownAsString;
   else
     Result := inherited GetProp(Prop, Value);
+  end;
+end;
+
+function TODBCRecordSet.CheckNextResult: Boolean;
+var
+  Res: Smallint;
+begin
+  Result := False;
+  try
+    if FCommand.FStmt = nil then
+      Exit;
+
+    if not FHasMoreResults then begin
+      Cli.SQLFreeStmt(FCommand.FStmt, SQL_UNBIND);
+
+      Res := Cli.SQLMoreResults(FCommand.FStmt);
+      if Res = SQL_NO_DATA then
+        Exit
+      else
+        Check(Res);
+    end;
+    FHasMoreResults := False;
+
+    FCommand.DetectCommandType;
+    if FCommand.CommandType = ctCursor then begin
+      FCommand.SetCursorState(csExecuted); // to prevent endless loop, just let it Fetch below
+      Result := True;
+    end;
+
+  finally
+    if Result = False then begin
+      FOpenNext := False;
+      InternalClose;
+    end;
   end;
 end;
 
@@ -2783,6 +3059,8 @@ var
 begin
   FCommand.FRecordSetExec := True;
   try
+    FHasMoreResults := False;
+
     NeedPrepare := not Prepared;
     if NeedPrepare then
       InternalPrepare;
@@ -2879,6 +3157,8 @@ begin
   inherited;
 
   try
+    FHasMoreResults := False;
+
     if FCommand.FConnection.FDetectFieldsOnPrepare then
       FCommand.DetectCommandType;
   except
@@ -2889,6 +3169,11 @@ end;
 
 procedure TODBCRecordSet.InternalUnPrepare;
 begin
+  if FOpenNext then
+    Exit;
+
+  FHasMoreResults := False;
+
   inherited;
 
   FCommand.CommandType := ctUnknown;
@@ -2902,7 +3187,7 @@ end;
 class function TODBCRecordSet.GetBufferSize(DataType: Word; LengthInChars: integer): integer;
 begin
   case DataType of
-    dtInt8:
+    dtInt8, dtUint8:
       Result := SizeOf(Byte);
     dtBytes:
       Result := LengthInChars;
@@ -2916,21 +3201,30 @@ const
   BufSize = 256;
 var
   Buf: IntPtr;
-  NameSize, SQLDataType, SQLScale, Nullable: smallint;
+  ValueSize: smallint;
+  SQLDataType: smallint;
+  SQLScale: smallint;
+  Nullable: smallint;
   ValueUNInt: NativeUInt;
   ValueNInt: NativeInt;
   SQLLength: Cardinal;
   DataType, SubDataType: word;
   Len, Scale: integer;
   Fixed, Unsigned: boolean;
+  FetchConverter: TFetchConverter;
 begin
   Field.FieldNo := Index + 1;
   Field.ActualFieldNo := Index + 1;
 
-  Buf := Marshal.AllocHGlobal(BufSize * SizeOf(char));
+  Buf := Marshal.AllocHGlobal(BufSize * ODBCCharSize);
   try
-    Check(Cli.SQLDescribeCol(FCommand.FStmt, Index + 1, Buf, BufSize, NameSize,
+  {$IFDEF USE_UNICODE_DRIVER}
+    Check(Cli.SQLDescribeColW(FCommand.FStmt, Index + 1, Buf, BufSize, ValueSize,
       SQLDataType, ValueUNInt, SQLScale, Nullable));
+  {$ELSE}
+    Check(Cli.SQLDescribeColA(FCommand.FStmt, Index + 1, Buf, BufSize, ValueSize,
+      SQLDataType, ValueUNInt, SQLScale, Nullable));
+  {$ENDIF}
 
     if FCommand.FConnection.FVarBinaryAsBlob and (SQLDataType = SQL_VARBINARY) then
       SQLLength := 0
@@ -2939,7 +3233,7 @@ begin
     else
       SQLLength := ValueUNInt;
 
-    Field.Name := PtrToXString(Buf);
+    Field.Name := FromODBCString(Buf);
     Field.ActualName := Field.Name;
   finally
     Marshal.FreeHGlobal(Buf);
@@ -2948,7 +3242,7 @@ begin
   Field.Required := Nullable = SQL_NO_NULLS;
 
   Check(Cli.SQLColAttributeInt(FCommand.FStmt, Index + 1, SQL_DESC_AUTO_UNIQUE_VALUE,
-    nil, 0, NameSize, ValueNInt));
+    nil, 0, ValueSize, ValueNInt));
 
   if ValueNInt = SQL_TRUE then begin
     Field.IsAutoIncrement := True;
@@ -2956,22 +3250,24 @@ begin
   end;
 
   Check(Cli.SQLColAttributeInt(FCommand.FStmt, Index + 1, SQL_DESC_UPDATABLE,
-    nil, 0, NameSize, ValueNInt));
+    nil, 0, ValueSize, ValueNInt));
 
   if ValueNInt = SQL_ATTR_READONLY then
     Field.ReadOnly := True;
 
   Check(Cli.SQLColAttributeInt(FCommand.FStmt, Index + 1, SQL_DESC_UNSIGNED,
-    nil, 0, NameSize, ValueNInt));
+    nil, 0, ValueSize, ValueNInt));
   Unsigned := ValueNInt = SQL_TRUE;
 
-  Field.DBType := TODBCConverterManager(DataTypeMap.GetConverterManager).GetDBType(SQLDataType);
+  Field.DBType := TODBCConverterManager(DataTypeMap.GetConverterManager).GetDBType(SQLDataType, Unsigned);
   Field.DBLength := SQLLength;
   Field.DBScale := SQLScale;
 
-  FCommand.DetectDataType(SQLDataType, SQLLength, SQLScale,
+  FetchConverter := GetMapFetchConverter(Field.Name, Field.DBType, Field.DBLength, Field.DBScale);
+
+  FCommand.DetectDataType(SQLDataType, SQLLength, SQLScale, FetchConverter,
     DataType, SubDataType, Len, Scale, Fixed, Unsigned, FLongStrings, FFlatBuffers,
-    FFieldsAsString);
+    FFieldsAsString, FUnknownAsString);
 
   Field.DataType := DataType;
   Field.SubDataType := SubDataType;
@@ -3030,6 +3326,13 @@ end;
 
 procedure TODBCRecordSet.InternalClose;
 begin
+  if FOpenNext then
+    Exit;
+
+  FCommand.Close;
+
+  FHasMoreResults := False;
+
   if FCommand.GetCursorState > csPrepared then
     FCommand.SetCursorState(csPrepared);
 
@@ -3110,13 +3413,21 @@ begin
       Marshal.FreeHGlobal(SharedPiece);
   end;
 
-  if RowsObtained < FFetchRows then
+{$IFNDEF LITE}
+  if FSmartFetchState = sfDataByKey then
+    FCommand.SetCursorState(csFetched)
+  else
+{$ENDIF}
+  if RowsObtained < FFetchRows then begin
     FCommand.SetCursorState(csFetched);
+    FHasMoreResults := FCommand.CheckMoreResults;
+  end;
 end;
 
 function TODBCRecordSet.NeedUnPrepareAfterFetch: boolean;
 begin
-  Result := not Prepared;
+  Result := (FSmartFetchState = sfDataByKey) or
+            (not Prepared and not FHasMoreResults);
 end;
 
 function TODBCRecordSet.ExtFieldsInfoIsInternal: boolean;
@@ -3151,7 +3462,7 @@ var
         (IdentCase = icMixed) and SameText(VarToStr(v), Value)
       then begin
         Result := True;
-        exit;
+        Exit;
       end;
     end;
     Result := False;
@@ -3160,7 +3471,7 @@ var
 begin
   for i := 0 to High(Tables) do
     with Tables[i] do begin
-      if FFieldsOrigin or (i = FUpdatingTableInfoIdx) then
+      if (FFieldOrigins <> foNone) or (i = FUpdatingTableInfoIdx) then
         Flag := 1
       else
         Flag := 0; // don't query fields for this table
@@ -3256,6 +3567,21 @@ end;
 class function TODBCRecordSet.IsConvertedFieldType(DataType: word): boolean;
 begin
   case DataType of
+  {$IFDEF MSWINDOWS}
+    {$IFDEF IS_UTF8}
+    dtFixedChar, dtString, dtExtString:
+      Result := True;
+    {$ENDIF}
+  {$ELSE}
+    {$IFNDEF IS_UTF8}
+    dtFixedChar, dtString, dtExtString:
+      Result := True;
+    {$ENDIF}
+  {$ENDIF}
+  {$IFDEF MACOS}
+    dtFixedWideChar, dtWideString, dtExtWideString:
+      Result := True;
+  {$ENDIF}
     dtVarBytes, dtDate, dtTime, dtDateTime, dtGuid, dtBCD, dtFMTBCD:
       Result := True;
   else
@@ -3264,20 +3590,31 @@ begin
 end;
 
 function TODBCRecordSet.GetFieldFetchBlockSize(Field: TFieldDesc): integer;
+
+  function GetAnsiStringBufferSize: Integer;
+  begin
+    Result := Field.Length + 1;
+  end;
+
+  function GetWideStringBufferSize: Integer;
+  begin
+    Result := (Field.Length + 1) * 2;
+  end;
+
 begin
   case Field.DataType of
-    dtExtString:
-      Result := Field.Length + 1;
+    dtFixedChar, dtString, dtExtString:
+      Result := GetAnsiStringBufferSize;
+    dtFixedWideChar, dtWideString, dtExtWideString:
+      Result := GetWideStringBufferSize;
     dtMemo:
       if Field.Length <> 0 then
-        Result := Field.Length + 1
+        Result := GetAnsiStringBufferSize
       else
         Result := 0;
-    dtExtWideString:
-       Result := (Field.Length + 1) * 2;
     dtWideMemo:
       if Field.Length <> 0 then
-        Result := (Field.Length + 1) * 2
+        Result := GetWideStringBufferSize
       else
         Result := 0;
     dtVarBytes, dtExtVarBytes:
@@ -3305,20 +3642,31 @@ begin
 end;
 
 function TODBCRecordSet.GetFieldBindSize(Field: TFieldDesc): integer;
+
+  function GetAnsiStringBufferSize: Integer;
+  begin
+    Result := Field.Length + 1;
+  end;
+
+  function GetWideStringBufferSize: Integer;
+  begin
+    Result := (Field.Length + 1) * 2;
+  end;
+
 begin
   case Field.DataType of
     dtFixedChar, dtString, dtExtString:
-      Result := Field.Length + 1;
+      Result := GetAnsiStringBufferSize;
     dtFixedWideChar, dtWideString, dtExtWideString:
-      Result := (Field.Length + 1) * 2;
+      Result := GetWideStringBufferSize;
     dtMemo:
       if Field.Length <> 0 then
-        Result := Field.Length + 1
+        Result := GetAnsiStringBufferSize
       else
         Result := -1;
     dtWideMemo:
       if Field.Length <> 0 then
-        Result := (Field.Length + 1) * 2
+        Result := GetWideStringBufferSize
       else
         Result := -1;
     dtBytes, dtVarBytes, dtExtVarBytes:
@@ -3462,11 +3810,156 @@ begin
   end;
 end;
 
-function TODBCRecordSet.ReadFetchBlockField(Field: TFieldDesc; Source, Dest: IntPtr; Len: integer; ConvertCopy: boolean; var SharedPiece: PPieceHeader): boolean;
+function TODBCRecordSet.ReadFetchBlockField(Field: TFieldDesc; Source, Dest: IntPtr; Size: integer; ConvertCopy: boolean; var SharedPiece: PPieceHeader): boolean;
+
+  function ReadAnsiString(Source: IntPtr; Size: integer): AnsiString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  {$IFDEF MSWINDOWS}
+  {$IFDEF IS_UTF8}
+  var
+    buf: TBytes;
+  {$ENDIF}
+  {$ELSE}
+  {$IFNDEF IS_UTF8}
+  var
+    buf: TBytes;
+  {$ENDIF}
+  {$ENDIF}
+  begin
+  {$IFDEF MSWINDOWS}
+    {$IFDEF IS_UTF8}
+    buf := BytesOf(Source, Size);
+    Result := Encoding.ANSI.GetAnsiString(buf);
+    {$ELSE}
+    SetLengthA(Result, Size);
+    if Size > 0 then
+      Move(Source^, PAnsiChar(Result)^, Size);
+    {$ENDIF}
+  {$ELSE}
+    {$IFDEF IS_UTF8}
+    SetLengthA(Result, Size);
+    if Size > 0 then
+      Move(Source^, PAnsiChar(Result)^, Size);
+    {$ELSE}
+    buf := BytesOf(Source, Size);
+    Result := Encoding.UTF8.GetAnsiString(buf);
+    {$ENDIF}
+  {$ENDIF}
+  end;
+
+  function ReadWideString(Source: IntPtr; Size: integer): WideString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  var
+  {$IFDEF MACOS}
+    Buf: TBytes;
+  {$ELSE}
+    Len: Integer;
+  {$ENDIF}
+  begin
+  {$IFDEF MACOS}
+    Buf := BytesOf(Source, Size);
+    Result := Encoding.UTF8.GetWideString(Buf);
+  {$ELSE}
+    Len := Size div 2;
+    SetLength(Result, Len);
+    if Len > 0 then
+      Move(Source^, Result[1], Len * 2);
+  {$ENDIF}
+  end;
+
+  function ConvertAnsiString: Integer;
+  {$IFDEF MSWINDOWS}
+  {$IFDEF IS_UTF8}
+  var
+    AStr: AnsiString;
+  {$ENDIF}
+  {$ELSE}
+  {$IFNDEF IS_UTF8}
+  var
+    AStr: AnsiString;
+  {$ENDIF}
+  {$ENDIF}
+  begin
+  {$IFDEF MSWINDOWS}
+    {$IFDEF IS_UTF8}
+    AStr := ReadAnsiString(Source, Size);
+    Result := Length(AStr);
+    if Result > 0 then
+      Move(AStr[1], Dest^, Result);
+    {$ELSE}
+    Result := Size;
+    Move(Source^, Dest^, Result);
+    {$ENDIF}
+  {$ELSE}
+    {$IFDEF IS_UTF8}
+    Result := Size;
+    Move(Source^, Dest^, Result);
+    {$ELSE}
+    AStr := ReadAnsiString(Source, Size);
+    Result := Length(AStr);
+    if Result > 0 then
+      Move(AStr[1], Dest^, Result);
+    {$ENDIF}
+  {$ENDIF}
+  end;
+
+  function ConvertWideString: Integer;
+  {$IFDEF MACOS}
+  var
+    WStr: WideString;
+  {$ENDIF}
+  begin
+  {$IFDEF MACOS}
+    WStr := ReadWideString(Source, Size);
+    Result := Length(WStr) * 2;
+    if Result > 0 then
+      Move(WStr[1], Dest^, Result);
+  {$ELSE}
+    Result := Size;
+    Move(Source^, Dest^, Result);
+  {$ENDIF}
+  end;
+
+  procedure ReadBlob(Blob: TBlob);
+  var
+    Piece: PPieceHeader;
+  begin
+    if Field.Length = 0 then begin
+      if IntPtr(SharedPiece) = nil then
+        TBlob.AllocPiece(SharedPiece, DefaultPieceSize);
+      Result := FCommand.ReadBlob(Blob, Field.ActualFieldNo, Field.DataType, SharedPiece);
+    end
+    else if Size > 0 then begin
+      Blob.AllocPiece(Piece, Size);
+      Blob.AppendPiece(Piece);
+      CopyBuffer(Source, PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader)), Size);
+      Blob.FirstPiece.Used := Size;
+    end;
+  end;
+
+  procedure ReadMemo(Blob: TBlob);
+  begin
+    ReadBlob(Blob);
+  {$IFDEF MSWINDOWS}
+    {$IFDEF IS_UTF8}
+    Blob.AsAnsiString := Encoding.ANSI.GetAnsiString(Blob.AsBytes);
+    {$ENDIF}
+    {$ELSE}
+    {$IFNDEF IS_UTF8}
+    Blob.AsAnsiString := Encoding.UTF8.GetAnsiString(Blob.AsBytes);
+    {$ENDIF}
+  {$ENDIF}
+  end;
+
+  procedure ReadWideMemo(Blob: TBlob);
+  begin
+    ReadBlob(Blob);
+  {$IFDEF MACOS}
+    Blob.AsWideString := Encoding.UTF8.GetWideString(Blob.AsBytes);
+  {$ENDIF}
+  end;
+
 var
   Buf: IntPtr;
   Blob: TBlob;
-  Piece: PPieceHeader;
   Date: TDateTime;
   DateRec: TSQLDateStruct;
   TimeRec: TSQLTimeStruct;
@@ -3475,6 +3968,7 @@ var
   Cur: currency;
   i64: int64;
   AStr: AnsiString;
+  WStr: WideString;
   Bcd: TBcd;
 begin
   Result := True;
@@ -3482,75 +3976,60 @@ begin
   case Field.DataType of
     dtFixedChar, dtString: begin
       if ConvertCopy then
-        CopyBuffer(Source, Dest, Len);
-      Marshal.WriteByte(Dest, Len, 0);
+        Size := ConvertAnsiString;
+      if Field.Fixed and (Field.Size - Size > 1) then
+        FillChar(PtrOffset(Dest, Size), Field.Size - Size, 0)
+      else
+        Marshal.WriteByte(Dest, Size, 0);
     end;
     dtFixedWideChar, dtWideString: begin
       if ConvertCopy then
-        CopyBuffer(Source, Dest, Len);
-      Marshal.WriteInt16(Dest, Len, 0);
+        Size := ConvertWideString;
+      if Field.Fixed and (Field.Size - Size > 2) then
+        FillChar(PtrOffset(Dest, Size), Field.Size - Size, 0)
+      else
+        Marshal.WriteInt16(Dest, Size, 0);
     end;
-    dtExtString:
-      Marshal.WriteIntPtr(Dest, FStringHeap.AllocStr(Source, Field.Fixed and TrimFixedChar, Len));
-    dtExtWideString:
-      Marshal.WriteIntPtr(Dest, FStringHeap.AllocWideStr(Source, Field.Fixed and TrimFixedChar, Len div 2));
-    dtMemo: begin
-      if Field.Length = 0 then begin
-        if IntPtr(SharedPiece) = nil then
-          TBlob.AllocPiece(SharedPiece, DefaultPieceSize);
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Result := FCommand.ReadBlob(Blob, Field.ActualFieldNo, Field.DataType, SharedPiece);
+    dtExtString: begin
+      if ConvertCopy then begin
+        AStr := ReadAnsiString(Source, Size);
+        Buf := FStringHeap.AllocStr(PAnsiChar(AStr), Field.Fixed and TrimFixedChar, Length(AStr));
       end
       else
-      if Len > 0 then begin
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Blob.AllocPiece(Piece, Len);
-        Blob.AppendPiece(Piece);
-        CopyBuffer(Source, PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader)), Len);
-        Blob.FirstPiece.Used := Len;
-      end;
+        Buf := FStringHeap.AllocStr(Source, Field.Fixed and TrimFixedChar, Size);
+      Marshal.WriteIntPtr(Dest, Buf);
+    end;
+    dtExtWideString: begin
+      if ConvertCopy then begin
+        WStr := ReadWideString(Source, Size);
+        Buf := FStringHeap.AllocWideStr(PWideChar(WStr), Field.Fixed and TrimFixedChar, Length(WStr));
+      end
+      else
+        Buf := FStringHeap.AllocWideStr(Source, Field.Fixed and TrimFixedChar, Size div 2);
+      Marshal.WriteIntPtr(Dest, Buf);
+    end;
+    dtMemo: begin
+      Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
+      ReadMemo(Blob);
     end;
     dtWideMemo: begin
-      if Field.Length = 0 then begin
-        if IntPtr(SharedPiece) = nil then
-          TBlob.AllocPiece(SharedPiece, DefaultPieceSize);
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Result := FCommand.ReadBlob(Blob, Field.ActualFieldNo, Field.DataType, SharedPiece);
-      end
-      else
-      if Len > 0 then begin
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Blob.AllocPiece(Piece, Len);
-        Blob.AppendPiece(Piece);
-        CopyBuffer(Source, PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader)), Len);
-        Blob.FirstPiece.Used := Len;
-      end;
+      Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
+      ReadWideMemo(Blob);
     end;
     dtVarBytes: begin
-      Marshal.WriteInt16(Dest, Word(Len));
-      CopyBuffer(Source, PtrOffset(Dest, SizeOf(Word)), Len);
+      Marshal.WriteInt16(Dest, Word(Size));
+      CopyBuffer(Source, PtrOffset(Dest, SizeOf(Word)), Size);
     end;
     dtExtVarBytes: begin
-      Buf := FStringHeap.NewBuf(Len + SizeOf(Word));
+      Buf := FStringHeap.NewBuf(Size + SizeOf(Word));
       Marshal.WriteIntPtr(Dest, Buf);
-      Marshal.WriteInt16(Buf, Word(Len));
-      CopyBuffer(Source, PtrOffset(Buf, SizeOf(Word)), Len);
+      Marshal.WriteInt16(Buf, Word(Size));
+      CopyBuffer(Source, PtrOffset(Buf, SizeOf(Word)), Size);
     end;
-    dtBlob:
-      if Field.Length = 0 then begin
-        if IntPtr(SharedPiece) = nil then
-          TBlob.AllocPiece(SharedPiece, DefaultPieceSize);
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Result := FCommand.ReadBlob(Blob, Field.ActualFieldNo, Field.DataType, SharedPiece);
-      end
-      else
-      if Len > 0 then begin
-        Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-        Blob.AllocPiece(Piece, Len);
-        Blob.AppendPiece(Piece);
-        CopyBuffer(Source, PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader)), Len);
-        Blob.FirstPiece.Used := Len;
-      end;
+    dtBlob: begin
+      Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
+      ReadBlob(Blob);
+    end;
     dtDate: begin
       DateRec := TSQLDateStruct(Source^);
       if not TryEncodeDate(DateRec.Year, DateRec.Month, DateRec.Day, Date) then
@@ -3604,14 +4083,14 @@ begin
     dtGuid: begin
       AStr := Marshal.PtrToStringAnsi(Source);
       if (AStr <> '') and (AStr[1] <> '{') then
-        AStr := '{' + AStr + '}';
-      Len := Length(AStr);
-      if Len > 0 then begin
-        if Len > GuidStrSize then
-          Len := GuidStrSize;
-        Move(AStr[1], Dest^, Len);
+        AStr := '{' + {$IFDEF NEXTGEN}string{$ENDIF}(AStr) + '}';
+      Size := Length(AStr);
+      if Size > 0 then begin
+        if Size > GuidStrSize then
+          Size := GuidStrSize;
+        Move({$IFNDEF NEXTGEN}AStr[1]{$ELSE}AStr.Ptr^{$ENDIF}, Dest^, Size);
       end;
-      Marshal.WriteByte(Dest, Len, 0);
+      Marshal.WriteByte(Dest, Size, 0);
     end;
     else begin
       if ConvertCopy then
@@ -3632,14 +4111,14 @@ begin
     Result := Cli.SQLSetStmtAttrInt(FCommand.FStmt, SQL_ATTR_ROW_BIND_TYPE, RecordSize + SizeOf(TItemHeader), 0);
 
   if IsODBCError(Result) then
-    exit;
+    Exit;
 
   Result := Cli.SQLSetStmtAttrPtr(FCommand.FStmt, SQL_ATTR_ROWS_FETCHED_PTR, FRowsObtainedBuf, 0);
 end;
 
 procedure TODBCRecordSet.BindColumns(RecBuf: IntPtr; FetchRows: integer);
 var
-  i, Len: Integer;
+  i: Integer;
   ComplexFieldOffset: integer;
   Field: TODBCFieldDesc;
   CDataType: smallint;
@@ -3649,8 +4128,7 @@ begin
   for i := 0 to FFields.Count - 1 do begin
     Field := TODBCFieldDesc(Fields[i]);
     if (Field.FieldDescKind = fdkData) and (Field.ActualFieldNo > -1) {KeyOnly SmartFetchState} then begin
-      Len := Field.BindFieldSize;
-      if Len = -1 then begin
+      if Field.BindFieldSize = -1 then begin
         if FFetchMode.OneByOne then begin
           Ind := PtrOffset(RecBuf, DataSize + SizeOf(IntPtr) * i);
           Marshal.WriteIntPtr(Ind, nil);
@@ -3686,7 +4164,7 @@ begin
         Ind := PtrOffset(RecBuf, DataSize + SizeOf(IntPtr) * i);
       end;
 
-      Check(Cli.SQLBindCol(FCommand.FStmt, Field.ActualFieldNo, CDataType, ValueBuf, Len, Ind));
+      Check(Cli.SQLBindCol(FCommand.FStmt, Field.ActualFieldNo, CDataType, ValueBuf, Field.FetchFieldSize, Ind));
     end;
   end;
 end;
@@ -3719,58 +4197,180 @@ end;
 
 procedure TODBCMetaDataCommand.InternalExecute;
 var
-  Catalog, Schema: PChar;
+  CatalogLen: Integer;
+  SchemaLen: Integer;
+{$IFDEF USE_UNICODE_DRIVER}
+  pCatalog: PWideChar;
+  pSchema: PWideChar;
+{$ELSE}
+  pCatalog: PAnsiChar;
+  pSchema: PAnsiChar;
+  CatalogA: AnsiString;
+  SchemaA: AnsiString;
+  ObjectNameA: AnsiString;
+  ObjectTypeA: AnsiString;
+  ColumnNameA: AnsiString;
+{$ENDIF}
 begin
   with FMetaDataArgs do begin
-    if CatalogName <> '' then
-      Catalog := PChar(CatalogName)
-    else
-      Catalog := nil;
-    if SchemaName <> '' then
-      Schema := PChar(SchemaName)
-    else
-      Schema := nil;
+    if CatalogName <> '' then begin
+    {$IFDEF USE_UNICODE_DRIVER}
+      pCatalog := PWideChar(CatalogName);
+      CatalogLen := Length(CatalogName);
+    {$ELSE}
+      CatalogA := ToODBCString(CatalogName);
+      pCatalog := PAnsiChar(CatalogA);
+      CatalogLen := LengthA(CatalogA);
+    {$ENDIF}
+    end
+    else begin
+      pCatalog := nil;
+      CatalogLen := 0;
+    end;
+
+    if SchemaName <> '' then begin
+    {$IFDEF USE_UNICODE_DRIVER}
+      pSchema := PWideChar(SchemaName);
+      SchemaLen := Length(SchemaName);
+    {$ELSE}
+      SchemaA := ToODBCString(SchemaName);
+      pSchema := PAnsiChar(SchemaA);
+      SchemaLen := LengthA(SchemaA);
+    {$ENDIF}
+    end
+    else begin
+      pSchema := nil;
+      SchemaLen := 0;
+    end;
 
     case FMetaDataKind of
-      mkTables:
-        Check(Cli.SQLTables(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName),
-          PChar(ObjectType), Length(ObjectType)));
-      mkColumns:
-        Check(Cli.SQLColumns(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName),
-          PChar(ColumnName), Length(ColumnName)));
-      mkProcedures:
-        Check(Cli.SQLProcedures(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName)));
-      mkProcedureColumns:
-        Check(Cli.SQLProcedureColumns(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName),
-          PChar(ColumnName), Length(ColumnName)));
-      mkStatistics:
-        Check(Cli.SQLStatistics(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName),
+      mkTables: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLTablesW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName),
+          PWideChar(ObjectType), Length(ObjectType)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        ObjectTypeA := ToODBCString(ObjectType);
+        Check(Cli.SQLTablesA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA),
+          PAnsiChar(ObjectTypeA), Length(ObjectTypeA)));
+      {$ENDIF}
+      end;
+      mkColumns: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLColumnsW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName),
+          PWideChar(ColumnName), Length(ColumnName)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        ColumnNameA := ToODBCString(ColumnName);
+        Check(Cli.SQLColumnsA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA),
+          PAnsiChar(ColumnNameA), Length(ColumnNameA)));
+      {$ENDIF}
+      end;
+      mkProcedures: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLProceduresW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        Check(Cli.SQLProceduresA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA)));
+      {$ENDIF}
+      end;
+      mkProcedureColumns: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLProcedureColumnsW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName),
+          PWideChar(ColumnName), Length(ColumnName)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        ColumnNameA := ToODBCString(ColumnName);
+        Check(Cli.SQLProcedureColumnsA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA),
+          PAnsiChar(ColumnNameA), Length(ColumnNameA)));
+      {$ENDIF}
+      end;
+      mkStatistics: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLStatisticsW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName),
           Param1, Param2));
-      mkSpecialColumns:
-        Check(Cli.SQLSpecialColumns(FStmt, Param1, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName),
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        Check(Cli.SQLStatisticsA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA),
+          Param1, Param2));
+      {$ENDIF}
+      end;
+      mkSpecialColumns: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLSpecialColumnsW(FStmt, Param1,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName),
           Param2, Param3));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        Check(Cli.SQLSpecialColumnsA(FStmt, Param1,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA),
+          Param2, Param3));
+      {$ENDIF}
+      end;
       mkTypeInfo:
         Check(Cli.SQLGetTypeInfo(FStmt, Param1));
-      mkPrimaryKey:
-        Check(Cli.SQLPrimaryKeys(FStmt, Catalog, Length(CatalogName),
-          Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName)));
-      mkForeignKeys:
-        Check(Cli.SQLForeignKeys(FStmt, nil, 0, nil, 0, nil, 0,
-        Catalog, Length(CatalogName), Schema, Length(SchemaName),
-          PChar(ObjectName), Length(ObjectName)))
+      mkPrimaryKey: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLPrimaryKeysW(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        Check(Cli.SQLPrimaryKeysA(FStmt,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA)));
+      {$ENDIF}
+      end;
+      mkForeignKeys: begin
+      {$IFDEF USE_UNICODE_DRIVER}
+        Check(Cli.SQLForeignKeysW(FStmt, nil, 0, nil, 0, nil, 0,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PWideChar(ObjectName), Length(ObjectName)));
+      {$ELSE}
+        ObjectNameA := ToODBCString(ObjectName);
+        Check(Cli.SQLForeignKeysA(FStmt, nil, 0, nil, 0, nil, 0,
+          pCatalog, CatalogLen,
+          pSchema, SchemaLen,
+          PAnsiChar(ObjectNameA), Length(ObjectNameA)));
+     {$ENDIF}
+      end
     else
       Assert(False);
     end;
@@ -3876,7 +4476,7 @@ begin
       CreateTablesFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -3942,7 +4542,7 @@ begin
       CreateColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4032,7 +4632,7 @@ begin
       CreateProceduresFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4108,7 +4708,7 @@ begin
       CreateProcedureParametersFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4203,7 +4803,7 @@ begin
       CreateIndexesFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4297,7 +4897,7 @@ begin
       CreateIndexColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4334,6 +4934,7 @@ const
   dnSORT_ORDER      = 9;
 var
   s: string;
+  v: variant;
   i: integer;
 begin
   FMemDataHelper.AllocBuffer;
@@ -4348,12 +4949,17 @@ begin
       [snTABLE_CATALOG, snTABLE_SCHEMA, snTABLE_NAME, snTABLE_CATALOG, snTABLE_SCHEMA, snINDEX_NAME, snCOLUMN_NAME, snPOSITION],
       [dnTABLE_CATALOG, dnTABLE_SCHEMA, dnTABLE_NAME, dnINDEX_CATALOG, dnINDEX_SCHEMA, dnINDEX_NAME, dnCOLUMN_NAME, dnPOSITION]);
 
-    s := FRecordSetHelper.FieldValues[snSORT_ORDER];
-    if s = 'D' then
-      s := 'DESC'
+    v := FRecordSetHelper.FieldValues[snSORT_ORDER];
+    if not VarIsNull(v) then begin
+      s := VarToStr(v);
+      if s = 'D' then
+        s := 'DESC'
+      else
+        s := 'ASC';
+      FMemDataHelper.FieldValues[dnSORT_ORDER] := s;
+    end
     else
-      s := 'ASC';
-    FMemDataHelper.FieldValues[dnSORT_ORDER] := s;
+      FMemDataHelper.FieldValues[dnSORT_ORDER] := v;
 
     FMemDataHelper.AppendRecord;
   end;
@@ -4384,7 +4990,7 @@ begin
       CreateConstraintsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4403,7 +5009,7 @@ begin
       CreateConstraintsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4425,7 +5031,7 @@ begin
       CreateConstraintsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4575,7 +5181,7 @@ begin
       CreateConstraintColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4594,7 +5200,7 @@ begin
       CreateConstraintColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4616,7 +5222,7 @@ begin
       CreateConstraintColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4783,7 +5389,7 @@ begin
       CreateSpecialColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 
@@ -4860,7 +5466,7 @@ begin
       CreateSpecialColumnsFields;
       FMemData.Open;
       Result := FMemData;
-      exit;
+      Exit;
     end;
   end;
 

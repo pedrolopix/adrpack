@@ -22,6 +22,7 @@ const
   ST_DISCONNECT = ST_SQLPLUS + 3;  // SQL*Plus command DISCONNECT
   ST_DEFINE     = ST_SQLPLUS + 4;  // SQL*Plus command DEFINE
   ST_EXECUTE    = ST_SQLPLUS + 5;  // SQL*Plus command EXECUTE
+  ST_PRIVILEGES = ST_SQLPLUS + 6;  // GRANT or REVOKE command
 
 type
   TCustomOraScriptProcessor = class (TDAScriptProcessor)
@@ -86,7 +87,7 @@ begin
 
   //Analize and set StatementType
   if (Code <> lcBlank) and (Code <> lcComment) then begin
-    if StatementType = ST_UNKNOWN then
+    if StatementType in [ST_UNKNOWN, ST_STATEMENT] then
       for i := 0 to HighCodeIndex - 1 do
         FCodes[i] := 0
     else
@@ -96,13 +97,15 @@ begin
     FCodes[HighCodeIndex] := Code;
 
     case StatementType of
-      ST_UNKNOWN:
+      ST_UNKNOWN, ST_STATEMENT:
         case Code of
           lxBEGIN, lxDECLARE:
             StatementType := ST_SPECIFIC_SQL;
+          lxGRANT, lxREVOKE:
+            StatementType := ST_PRIVILEGES;
 
           // check SQL*Plus commands
-          lxEXIT, lxPAUSE, lxPROMPT, lxQUIT, lxREMARK, lxREM, lxUNDEFINE:
+          lxEXIT, lxPAUSE, lxPROMPT, lxQUIT, lxREMARK, lxREM, lxUNDEFINE, lxACCEPT:
             StatementType := ST_IGNORED;
           lxCONNECT:
             StatementType := ST_CONNECT;
@@ -118,11 +121,25 @@ begin
       ST_NORMAL:
         case Code of
           lxPROCEDURE, lxFUNCTION, lxPACKAGE, lxTRIGGER:
-            if (FCodes[HighCodeIndex - 1] = lxCREATE)  and (FCodes[HighCodeIndex - 2] = 0) or
-               (FCodes[HighCodeIndex - 1] = lxREPLACE) and (FCodes[HighCodeIndex - 2] = lxOR) or
-               (FCodes[HighCodeIndex - 1] = lxWITH)
-            then
-              StatementType := ST_SPECIFIC_SQL;
+            case FCodes[HighCodeIndex - 1] of
+              lxWITH:
+                StatementType := ST_SPECIFIC_SQL;
+              lxCREATE:
+                StatementType := ST_SPECIFIC_SQL;
+              lxREPLACE:
+                if FCodes[HighCodeIndex - 2] = lxOR then
+                  StatementType := ST_SPECIFIC_SQL;
+              lxEDITIONABLE:
+                if (FCodes[HighCodeIndex - 2] = lxCREATE) or
+                   (FCodes[HighCodeIndex - 2] = lxREPLACE)
+                then
+                  StatementType := ST_SPECIFIC_SQL;
+              lxNONEDITIONABLE:
+                if (FCodes[HighCodeIndex - 2] = lxCREATE) or
+                   (FCodes[HighCodeIndex - 2] = lxREPLACE)
+                then
+                  StatementType := ST_SPECIFIC_SQL;
+            end;
           lxBODY:
             if FCodes[HighCodeIndex - 1] = lxTYPE then
               StatementType := ST_SPECIFIC_SQL;
@@ -133,6 +150,12 @@ begin
           lxDEFINE:
             if (FCodes[HighCodeIndex - 1] = lxSET) and (FCodes[HighCodeIndex - 2] = 0) then
               StatementType := ST_IGNORED;
+        end;
+      ST_SPECIFIC_SQL:
+        case Code of
+          lxSOURCE, lxRESOURCE, lxCLASS:
+            if FCodes[HighCodeIndex - 1] = lxJAVA then
+              StatementType := ST_NORMAL;
         end;
     end;
   end;
@@ -151,7 +174,7 @@ begin
     FInWrapped := True;
     Result := False;
   end
-  else if (FStatementType and ST_SQLPLUS <> 0) and ((Pos(#13, FSt) > 0) or (Pos(#10, FSt) > 0)) then
+  else if (FStatementType and ST_SQLPLUS <> 0) and (FStatementType<>ST_PRIVILEGES) and ((Pos(#13, FSt) > 0) or (Pos(#10, FSt) > 0)) then
     Result := True
   else
     Result := False;
@@ -185,7 +208,7 @@ begin
 
   if Omit then
     Exit;
-    
+
   case StatementType of
     ST_IGNORED:
       Omit := True;
@@ -268,15 +291,13 @@ begin
 
     ST_EXECUTE: begin
       SQLParser := GetSQLParser(SQL);
-
-      code := SQLParser.GetNext(St);
-      if Code = lxEXECUTE then
-        Delete(SQL, 1, 7)
-      else
-        Delete(SQL, 1, 5);
+      Code := SQLParser.GetNext(St);
+      if Code = lcBlank then
+        BypassBlanks;
+      if (Code = lxEXEC) or (Code = lxEXECUTE) then
+        SQL := Copy(SQL, SQLParser.CurrPos + 1, Length(SQL) - SQLParser.CurrPos);
       if SQL[Length(SQL)] <> ';' then
         SQL := SQL + ';';
-
       SQL := 'BEGIN'#13#10 + SQL + #13#10'END;';
     end;
   end;

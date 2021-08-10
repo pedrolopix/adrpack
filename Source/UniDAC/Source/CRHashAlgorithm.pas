@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  HashAlgorithm
 //////////////////////////////////////////////////
 
@@ -36,7 +36,8 @@ type
     procedure Initialize; virtual; abstract;
     procedure TransformBlock(const Data: TBytes; Offset, Count: Integer); overload;
     function TransformBlock(const InputBuffer: TValueArr; InputOffset, InputCount: Integer; const OutputBuffer: TValueArr; OutputOffset: Integer): Integer; overload;
-    procedure TransformFinalBlock(const InputBuffer: TBytes; InputOffset, InputCount: Integer);
+    procedure TransformFinalBlock(const InputBuffer: TBytes; InputOffset, InputCount: Integer); overload;
+    procedure TransformFinalBlock(const InputBuffer: TValueArr; InputCount: Integer); overload;
     function ComputeHash(const Buffer: TValueArr; Offset, Count: Integer): TBytes; overload;
     function ComputeHash(const Buffer: TBytes): TBytes; overload;
     class function GetHashSize: Integer; virtual;
@@ -88,6 +89,13 @@ end;
 procedure THashAlgorithm.TransformFinalBlock(const InputBuffer: TBytes; InputOffset, InputCount: Integer);
 begin
   HashCore(TValueArr(InputBuffer), InputOffset, InputCount);
+  FHashBlock := HashFinal;
+  FState := 0;
+end;
+
+procedure THashAlgorithm.TransformFinalBlock(const InputBuffer: TValueArr; InputCount: Integer);
+begin
+  HashCore(InputBuffer, 0, InputCount);
   FHashBlock := HashFinal;
   FState := 0;
 end;

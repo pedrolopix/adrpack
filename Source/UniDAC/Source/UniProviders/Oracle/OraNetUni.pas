@@ -1,286 +1,29 @@
 //////////////////////////////////////////////////
 //  Oracle Data Access Components Net
-//  Copyright (c) 1998-2016 Devart. All right reserved.
+//  Copyright (c) 1998-2019 Devart. All right reserved.
 //  OraNet (OCI Lite)
 //////////////////////////////////////////////////
 {$I Odac.inc}
 unit OraNetUni;
+{$IFDEF NONET}
+Error
+{$ENDIF}
 interface
 {$IFDEF ODAC}
 {$A+,C-,D-,G+,J-,L-,M-,O+,Y-,Z1}
 {$ENDIF}
 {$Q-,R-,W+}
-{$IFDEF NET}
 uses
 {$IFDEF UNIX}
 cwstring,
 {$ENDIF}
-Classes,SysUtils,DateUtils,
-{$IFDEF MSWINDOWS}
-Windows,WinSock,RTLConsts,
-{$IFNDEF FPC}ScktComp,{$ELSE}Messages,SyncObjs,{$ENDIF}
-{$ENDIF}
-CRTypes,CRFunctions,CLRClasses,CRParser,
-CRVio,CRVioSocket,CRVioTcp,
-CRRNG,CRSymmetricAlgorithm,CRHashAlgorithm,CRCipher,CRHash,CRBigInteger,
-MemUtils,
+Classes,Types,SysUtils,
+CRTypes,CRFunctions,CLRClasses,MemUtils,
 {$IFNDEF UNIDACPRO}
-OraCall,OraError,OraParser,OraNumber,OraDateTime,OraInterval;
+OraCall,OraNumber,OraDateTime,OraInterval;
 {$ELSE}
-OraCallUni,OraErrorUni,OraParserUni,OraNumberUni,OraDateTimeUni,OraIntervalUni;
+OraCallUni,OraNumberUni,OraDateTimeUni,OraIntervalUni;
 {$ENDIF}
-type
-OracleIntArrayEncoding=class(Encoding)
-private
-private O00QOCCOQ0:boolean;
-protected
-function OO0QOCCOQ0(OQ0QOCCOQ0:PWideChar;OC0QOCCOQ0,O0OQOCCOQ0:Integer;var OOOQOCCOQ0:TBytes;OQOQOCCOQ0,OCOQOCCOQ0:Integer):Integer;
-function OOCQOCCOQ0(const OQCQOCCOQ0:TBytes;OCCQOCCOQ0,O00COCCOQ0:Integer;OO0COCCOQ0:PWideChar;OQ0COCCOQ0,OC0COCCOQ0:Integer):Integer;
-{$IFDEF NEXTGEN}
-strict protected
-function GetByteCount(OOQCOCCOQ0:PChar;OOCQCQ0OQ0:Integer):Integer;overload;override;
-function GetBytes(O0O0OCCOQ0:PChar;OQO0OCCOQ0:Integer;OCO0OCCOQ0:PByte;OCCQCQ0OQ0:Integer):Integer;overload;override;
-function GetCharCount(OCCCOCCOQ0:PByte;OO0CCQ0OQ0:Integer):Integer;overload;override;
-function GetChars(OC0CCQ0OQ0:PByte;O0OCCQ0OQ0:Integer;OOOCCQ0OQ0:PChar;OQOCCQ0OQ0:Integer):Integer;overload;override;
-{$ENDIF}
-public
-constructor Create;
-function GetMaxByteCount(OCOCOCCOQ0:Integer):Integer;override;
-function GetMaxCharCount(O0QCOCCOQ0:Integer):Integer;override;
-{$IFNDEF NEXTGEN}
-function GetByteCount(const OOQCOCCOQ0:array of char;OQQCOCCOQ0:Integer;OCQCOCCOQ0:Integer):Integer;
-function GetCharCount(const OCCCOCCOQ0:TBytes;O000OCCOQ0:Integer;OO00OCCOQ0:Integer):Integer;
-{$ELSE}
-function GetPreamble:TBytes;override;
-{$ENDIF}
-{$IFNDEF NEXTGEN}
-function GetBytes(const O0O0OCCOQ0:AnsiString):TBytes;overload;override;
-function GetBytes(const O0O0OCCOQ0:AnsiString;OOO0OCCOQ0,OQO0OCCOQ0:Integer;var OCO0OCCOQ0:TBytes;O0Q0OCCOQ0:Integer):Integer;overload;override;
-function GetBytes(const O0O0OCCOQ0:WideString):TBytes;overload;override;
-function GetBytes(const O0O0OCCOQ0:WideString;OOO0OCCOQ0,OQO0OCCOQ0:Integer;var OCO0OCCOQ0:TBytes;O0Q0OCCOQ0:Integer):Integer;overload;override;
-function GetWideString(const OQQ0OCCOQ0:TBytes;OCQ0OCCOQ0:integer;O0C0OCCOQ0:integer):WideString;overload;override;
-{$ENDIF}
-class function GetInstance:OracleIntArrayEncoding;
-end;
-function OCIAttrGet_(OQC0OCCOQ0:pOCIHandle;OCC0OCCOQ0:ub4;O00OOCCOQ0:IntPtr;
-OO0OOCCOQ0:pub4;OQ0OOCCOQ0:ub4;OC0OOCCOQ0:pOCIError):sword;cdecl;
-function OCIAttrGet2_(O0OOOCCOQ0:pOCIHandle;OOOOOCCOQ0:ub4;var OQOOOCCOQ0:Integer;
-OCOOOCCOQ0:pub4;O0QOOCCOQ0:ub4;OOQOOCCOQ0:pOCIError):sword;cdecl;
-function OCIAttrSet_(OCQOOCCOQ0:pOCIHandle;O0COOCCOQ0:ub4;OOCOOCCOQ0:IntPtr;
-OQCOOCCOQ0:ub4;OCCOOCCOQ0:ub4;O00Q0CCOQ0:pOCIError):sword;cdecl;
-function OCIAttrSet2_(OO0Q0CCOQ0:pOCIHandle;OQ0Q0CCOQ0:ub4;var OC0Q0CCOQ0:Integer;
-O0OQ0CCOQ0:ub4;OOOQ0CCOQ0:ub4;OQOQ0CCOQ0:pOCIError):sword;cdecl;
-function OCIBindArrayOfStruct_(O0QQ0CCOQ0:pOCIBind;OOQQ0CCOQ0:pOCIError;OQQQ0CCOQ0:ub4;
-OCQQ0CCOQ0:ub4;O0CQ0CCOQ0:ub4;OOCQ0CCOQ0:ub4):sword;cdecl;
-function OCIBindByName_(OQCQ0CCOQ0:pOCIStmt;var OCCQ0CCOQ0:pOCIBind;O00C0CCOQ0:pOCIError;
-OO0C0CCOQ0:IntPtr;OQ0C0CCOQ0:sb4;OC0C0CCOQ0:IntPtr;O0OC0CCOQ0:sb4;OOOC0CCOQ0:ub2;
-OQOC0CCOQ0:IntPtr;OCOC0CCOQ0:pub2;O0QC0CCOQ0:pub2;OOQC0CCOQ0:ub4;OQQC0CCOQ0:pub4;OCQC0CCOQ0:ub4):sword;cdecl;
-function OCIBindDynamic_(O0CC0CCOQ0:pOCIBind;OOCC0CCOQ0:pOCIError;OQCC0CCOQ0:IntPtr;OCCC0CCOQ0:IntPtr;
-O0000CCOQ0:IntPtr;OO000CCOQ0:IntPtr):sword;cdecl;
-function OCIBindByPos_(OQ000CCOQ0:pOCIStmt;var OC000CCOQ0:pOCIBind;O0O00CCOQ0:pOCIError;
-OOO00CCOQ0:ub4;OQO00CCOQ0:IntPtr;OCO00CCOQ0:sb4;O0Q00CCOQ0:ub2;OOQ00CCOQ0:IntPtr;
-OQQ00CCOQ0:pub2;OCQ00CCOQ0:pub2;O0C00CCOQ0:ub4;OOC00CCOQ0:pub4;OQC00CCOQ0:ub4):sword;cdecl;
-function OCIBreak_(OCC00CCOQ0:pOCIHandle;O00O0CCOQ0:pOCIError):sword;cdecl;
-function OCIDefineArrayOfStruct_(OO0O0CCOQ0:pOCIDefine;OQ0O0CCOQ0:pOCIError;OC0O0CCOQ0:ub4;
-O0OO0CCOQ0:ub4;OOOO0CCOQ0:ub4;OQOO0CCOQ0:ub4):sword;cdecl;
-function OCIDefineByPos_(OCOO0CCOQ0:pOCIStmt;var O0QO0CCOQ0:pOCIDefine;OOQO0CCOQ0:pOCIError;
-OQQO0CCOQ0:ub4;OCQO0CCOQ0:IntPtr;O0CO0CCOQ0:sb4;OOCO0CCOQ0:ub2;OQCO0CCOQ0:IntPtr;OCCO0CCOQ0:pub2;
-O00QCCCOQ0:pub2;OO0QCCCOQ0:ub4):sword;cdecl;
-function OCIDefineDynamic_(OQ0QCCCOQ0:pOCIDefine;OC0QCCCOQ0:pOCIError;O0OQCCCOQ0:IntPtr;OOOQCCCOQ0:IntPtr):sword;cdecl;
-function OCIDescriptorAlloc_(OQOQCCCOQ0:IntPtr;var OCOQCCCOQ0:pOCIDescriptor;O0QQCCCOQ0:ub4;
-OOQQCCCOQ0:NativeUInt;OQQQCCCOQ0:IntPtr):sword;cdecl;
-function OCIDescriptorFree_(OCQQCCCOQ0:pOCIDescriptor;O0CQCCCOQ0:ub4):sword;cdecl;
-function OCIEnvCreate_(var OQCQCCCOQ0:pOCIEnv;OCCQCCCOQ0:ub4;const O00CCCCOQ0:IntPtr;
-const OO0CCCCOQ0:IntPtr;const OQ0CCCCOQ0:IntPtr;const OC0CCCCOQ0:IntPtr;
-O0OCCCCOQ0:NativeUInt;OOOCCCCOQ0:IntPtr):sword;cdecl;
-function OCIErrorGet_(OQOCCCCOQ0:pOCIHandle;OCOCCCCOQ0:ub4;O0QCCCCOQ0:IntPtr;var OOQCCCCOQ0:sb4;
-OQQCCCCOQ0:IntPtr;OCQCCCCOQ0:ub4;O0CCCCCOQ0:ub4):sword;cdecl;
-function OCIHandleAlloc_(OO00CCCOQ0:IntPtr;var OQ00CCCOQ0:pOCIHandle;OC00CCCOQ0:ub4;
-O0O0CCCOQ0:NativeUInt;OOO0CCCOQ0:IntPtr):sword;cdecl;
-function OCIHandleFree_(OQO0CCCOQ0:pOCIHandle;OCO0CCCOQ0:ub4):sword;cdecl;
-function OCIParamGet_(OOQ0CCCOQ0:pOCIHandle;OQQ0CCCOQ0:ub4;OCQ0CCCOQ0:pOCIError;
-var O0C0CCCOQ0:pOCIParam;OOC0CCCOQ0:ub4):sword;cdecl;
-function OCIPasswordChange_(OQC0CCCOQ0:pOCISvcCtx;OCC0CCCOQ0:pOCIError;const O00OCCCOQ0:IntPtr;
-OO0OCCCOQ0:ub4;const OQ0OCCCOQ0:IntPtr;OC0OCCCOQ0:ub4;
-const O0OOCCCOQ0:IntPtr;OOOOCCCOQ0:sb4;OQOOCCCOQ0:ub4):sword;cdecl;
-function OCIServerAttach_(OCOOCCCOQ0:pOCIServer;O0QOCCCOQ0:pOCIError;OOQOCCCOQ0:IntPtr;
-OQQOCCCOQ0:sb4;OCQOCCCOQ0:ub4):sword;cdecl;
-function OCIServerDetach_(OOCOCCCOQ0:pOCIServer;OQCOCCCOQ0:pOCIError;OCCOCCCOQ0:ub4):sword;cdecl;
-function OCIServerVersion_(O00QQCCOQ0:IntPtr;OO0QQCCOQ0:pOCIError;OQ0QQCCOQ0:IntPtr;OC0QQCCOQ0:ub4;
-O0OQQCCOQ0:ub1):sword;cdecl;
-function OCISessionBegin_(OOOQQCCOQ0:pOCISvcCtx;OQOQQCCOQ0:pOCIError;OCOQQCCOQ0:pOCISession;
-O0QQQCCOQ0:ub4;OOQQQCCOQ0:ub4):sword;cdecl;
-function OCISessionEnd_(OQQQQCCOQ0:pOCISvcCtx;OCQQQCCOQ0:pOCIError;O0CQQCCOQ0:pOCISession;
-OOCQQCCOQ0:ub4):sword;cdecl;
-function OCIStmtExecute_(OQCQQCCOQ0:pOCISvcCtx;OCCQQCCOQ0:pOCIStmt;O00CQCCOQ0:pOCIError;
-OO0CQCCOQ0:ub4;OQ0CQCCOQ0:ub4;OC0CQCCOQ0:pOCISnapshot;O0OCQCCOQ0:pOCISnapshot;
-OOOCQCCOQ0:ub4):sword;cdecl;
-function OCIStmtFetch_(OCOCQCCOQ0:pOCIStmt;O0QCQCCOQ0:pOCIError;OOQCQCCOQ0:ub4;OQQCQCCOQ0:ub2;
-OCQCQCCOQ0:ub4):sword;cdecl;
-function OCIStmtPrepare_(OOCCQCCOQ0:pOCIStmt;OQCCQCCOQ0:pOCIError;OCCCQCCOQ0:IntPtr;O000QCCOQ0:ub4;
-OO00QCCOQ0:ub4;OQ00QCCOQ0:ub4):sword;cdecl;
-function OCIStmtPrepare2_(O0O0QCCOQ0:pOCISvcCtx;var OOO0QCCOQ0:pOCIStmt;OQO0QCCOQ0:pOCIError;
-OCO0QCCOQ0:IntPtr;O0Q0QCCOQ0:ub4;OOQ0QCCOQ0:IntPtr;OQQ0QCCOQ0:ub4;OCQ0QCCOQ0:ub4;
-O0C0QCCOQ0:ub4):sword;cdecl;
-function OCIStmtPrepare3_(OQC0QCCOQ0:pOCISvcCtx;OCC0QCCOQ0:pOCIStmt;O00OQCCOQ0:pOCIError;
-OO0OQCCOQ0:IntPtr;OQ0OQCCOQ0:ub4;OC0OQCCOQ0:ub4;O0OOQCCOQ0:ub4):sword;cdecl;
-function OCITransCommit_(OQOOQCCOQ0:pOCISvcCtx;OCOOQCCOQ0:pOCIError;O0QOQCCOQ0:ub4):sword;cdecl;
-function OCITransRollback_(OOQOQCCOQ0:pOCISvcCtx;OQQOQCCOQ0:pOCIError;OCQOQCCOQ0:ub4):sword;cdecl;
-function OCILobCharSetForm_(O0COQCCOQ0:pOCIEnv;OOCOQCCOQ0:pOCIError;const OQCOQCCOQ0:pOCILobLocator;
-var OCCOQCCOQ0:ub1):sword;cdecl;
-function OCILobGetLength_(O00QOQCOQ0:pOCISvcCtx;OO0QOQCOQ0:pOCIError;OQ0QOQCOQ0:pOCILobLocator;
-var OC0QOQCOQ0:ub4):sword;cdecl;
-function OCILobCreateTemporary_(O0OQOQCOQ0:pOCISvcCtx;OOOQOQCOQ0:pOCIError;OQOQOQCOQ0:pOCILobLocator;
-OCOQOQCOQ0:ub2;O0QQOQCOQ0:ub1;OOQQOQCOQ0:ub1;OQQQOQCOQ0:tbool;OCQQOQCOQ0:OCIDuration):sword;cdecl;
-function OCILobFreeTemporary_(O0CQOQCOQ0:pOCISvcCtx;OOCQOQCOQ0:pOCIError;OQCQOQCOQ0:pOCILobLocator):sword;cdecl;
-function OCILobIsTemporary_(OCCQOQCOQ0:pOCIEnv;O00COQCOQ0:pOCIError;OO0COQCOQ0:pOCILobLocator;
-var OQ0COQCOQ0:LongBool):sword;cdecl;
-function OCILobLocatorIsInit_(OC0COQCOQ0:pOCIEnv;O0OCOQCOQ0:pOCIError;const OOOCOQCOQ0:pOCILobLocator;
-var OQOCOQCOQ0:tbool):sword;cdecl;
-function OCILobRead_(OCOCOQCOQ0:pOCISvcCtx;O0QCOQCOQ0:pOCIError;OOQCOQCOQ0:pOCILobLocator;
-var OQQCOQCOQ0:ub4;OCQCOQCOQ0:ub4;O0CCOQCOQ0:IntPtr;OOCCOQCOQ0:ub4;OQCCOQCOQ0:IntPtr;
-OCCCOQCOQ0:IntPtr;O000OQCOQ0:ub2;OO00OQCOQ0:ub1):sword;cdecl;
-function OCILobTrim_(OQ00OQCOQ0:pOCISvcCtx;OC00OQCOQ0:pOCIError;O0O0OQCOQ0:pOCILobLocator;
-OOO0OQCOQ0:ub4):sword;cdecl;
-function OCILobWrite_(OQO0OQCOQ0:pOCISvcCtx;OCO0OQCOQ0:pOCIError;O0Q0OQCOQ0:pOCILobLocator;
-var OOQ0OQCOQ0:ub4;OQQ0OQCOQ0:ub4;OCQ0OQCOQ0:IntPtr;O0C0OQCOQ0:ub4;OOC0OQCOQ0:ub1;
-OQC0OQCOQ0:IntPtr;OCC0OQCOQ0:IntPtr;O00OOQCOQ0:ub2;OO0OOQCOQ0:ub1):sword;cdecl;
-function OCINumberAssign_(OQ0OOQCOQ0:pOCIError;const OC0OOQCOQ0:pOCINumber;O0OOOQCOQ0:pOCINumber):sword;cdecl;
-function OCINumberCmp_(OQOOOQCOQ0:pOCIError;const OCOOOQCOQ0:pOCINumber;const O0QOOQCOQ0:pOCINumber;
-var OOQOOQCOQ0:sword):sword;cdecl;
-function OCINumberFromInt_(O0COOQCOQ0:pOCIError;var OOCOOQCOQ0:int64;OQCOOQCOQ0:uword;
-OCCOOQCOQ0:uword;O00Q0QCOQ0:pOCINumber):sword;cdecl;
-function OCINumberFromReal_(OQ0Q0QCOQ0:pOCIError;var OC0Q0QCOQ0:double;O0OQ0QCOQ0:uword;
-OOOQ0QCOQ0:pOCINumber):sword;cdecl;
-function OCINumberFromText_(OCOQ0QCOQ0:pOCIError;const O0QQ0QCOQ0:IntPtr;OOQQ0QCOQ0:ub4;
-const OQQQ0QCOQ0:IntPtr;OCQQ0QCOQ0:ub4;const O0CQ0QCOQ0:IntPtr;OOCQ0QCOQ0:ub4;
-OQCQ0QCOQ0:pOCINumber):sword;cdecl;
-function OCINumberToInt_(OC0C0QCOQ0:pOCIError;O0OC0QCOQ0:pOCINumber;OOOC0QCOQ0:uword;
-OQOC0QCOQ0:uword;var OCOC0QCOQ0:int64):sword;cdecl;
-function OCINumberToReal_(OOQC0QCOQ0:pOCIError;const OQQC0QCOQ0:pOCINumber;OCQC0QCOQ0:uword;
-var O0CC0QCOQ0:double):sword;cdecl;
-function OCINumberToText_(OQCC0QCOQ0:pOCIError;OCCC0QCOQ0:pOCINumber;const O0000QCOQ0:IntPtr;
-OO000QCOQ0:ub4;const OQ000QCOQ0:IntPtr;OC000QCOQ0:ub4;var O0O00QCOQ0:ub4;
-OOO00QCOQ0:IntPtr):sword;cdecl;
-function OCINumberFromBCD_(OQQ00QCOQ0:pOCIError;const OCQ00QCOQ0:TBytes;O0C00QCOQ0:uword;
-OOC00QCOQ0:pOCINumber):sword;cdecl;
-function OCINumberToBCD_(OCC00QCOQ0:pOCIError;const O00O0QCOQ0:pOCINumber;OO0O0QCOQ0:uword;
-var OQ0O0QCOQ0):sword;cdecl;
-function OCIDateTimeAssign_(O0OO0QCOQ0:IntPtr;OOOO0QCOQ0:pOCIError;OQOO0QCOQ0:pOCIDateTime;
-OCOO0QCOQ0:pOCIDateTime):sword;cdecl;
-function OCIDateTimeCheck_(OQQO0QCOQ0:IntPtr;OCQO0QCOQ0:pOCIError;O0CO0QCOQ0:pOCIDateTime;
-var OOCO0QCOQ0:ub4):sword;cdecl;
-function OCIDateTimeCompare_(OCCO0QCOQ0:IntPtr;O00QCQCOQ0:pOCIError;const OO0QCQCOQ0:pOCIDateTime;
-const OQ0QCQCOQ0:pOCIDateTime;var OC0QCQCOQ0:sword):sword;cdecl;
-function OCIDateTimeConstruct_(OQOQCQCOQ0:IntPtr;OCOQCQCOQ0:pOCIError;O0QQCQCOQ0:pOCIDateTime;
-OOQQCQCOQ0:sb2;OQQQCQCOQ0,OCQQCQCOQ0,O0CQCQCOQ0,OOCQCQCOQ0,OQCQCQCOQ0:ub1;OCCQCQCOQ0:ub4;O00CCQCOQ0:IntPtr;
-OO0CCQCOQ0:integer):sword;cdecl;
-function OCIDateTimeFromText_(OOOCCQCOQ0:IntPtr;OQOCCQCOQ0:pOCIError;OCOCCQCOQ0:IntPtr;
-O0QCCQCOQ0:integer;OOQCCQCOQ0:IntPtr;OQQCCQCOQ0:ub1;OCQCCQCOQ0:IntPtr;
-O0CCCQCOQ0:integer;OOCCCQCOQ0:pOCIDateTime):sword;cdecl;
-function OCIDateTimeToText_(OQ00CQCOQ0:IntPtr;OC00CQCOQ0:pOCIError;O0O0CQCOQ0:pOCIDateTime;OOO0CQCOQ0:IntPtr;
-OQO0CQCOQ0,OCO0CQCOQ0:ub1;O0Q0CQCOQ0:IntPtr;OOQ0CQCOQ0:integer;var OQQ0CQCOQ0:ub4;
-OCQ0CQCOQ0:IntPtr):sword;cdecl;
-function OCIDateTimeGetDate_(O00OCQCOQ0:IntPtr;OO0OCQCOQ0:pOCIError;OQ0OCQCOQ0:pOCIDateTime;
-var OC0OCQCOQ0:sb2;var O0OOCQCOQ0:ub1;var OOOOCQCOQ0:ub1):sword;cdecl;
-function OCIDateTimeGetTime_(OCOOCQCOQ0:IntPtr;O0QOCQCOQ0:pOCIError;OOQOCQCOQ0:pOCIDateTime;
-var OQQOCQCOQ0:ub1;var OCQOCQCOQ0:ub1;var O0COCQCOQ0:ub1;var OOCOCQCOQ0:ub4):sword;cdecl;
-function OCIDateTimeGetTimeZoneOffset_(OCCOCQCOQ0:IntPtr;O00QQQCOQ0:pOCIError;OO0QQQCOQ0:pOCIDateTime;
-var OQ0QQQCOQ0:sb1;var OC0QQQCOQ0:sb1):sword;cdecl;
-function OCIDateTimeGetTimeZoneName_(OOOQQQCOQ0:IntPtr;OQOQQQCOQ0:pOCIError;OCOQQQCOQ0:pOCIDateTime;
-O0QQQQCOQ0:pub1;var OOQQQQCOQ0:ub4):sword;cdecl;
-function OCIIntervalAssign_(O0CQQQCOQ0:IntPtr;OOCQQQCOQ0:pOCIError;OQCQQQCOQ0:pOCIInterval;
-OCCQQQCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalCheck_(OQ0CQQCOQ0:IntPtr;OC0CQQCOQ0:pOCIError;O0OCQQCOQ0:pOCIInterval;
-var OOOCQQCOQ0:ub4):sword;cdecl;
-function OCIIntervalCompare_(OCOCQQCOQ0:IntPtr;O0QCQQCOQ0:pOCIError;OOQCQQCOQ0:pOCIInterval;
-OQQCQQCOQ0:pOCIInterval;var OCQCQQCOQ0:sword):sword;cdecl;
-function OCIIntervalFromText_(OQCCQQCOQ0:IntPtr;OCCCQQCOQ0:pOCIError;O000QQCOQ0:IntPtr;
-OO00QQCOQ0:integer;OQ00QQCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalToText_(OQO0QQCOQ0:IntPtr;OCO0QQCOQ0:pOCIError;O0Q0QQCOQ0:pOCIInterval;
-OOQ0QQCOQ0,OQQ0QQCOQ0:ub1;OCQ0QQCOQ0:IntPtr;O0C0QQCOQ0:NativeUInt;var OOC0QQCOQ0:NativeUInt):sword;cdecl;
-function OCIIntervalSetYearMonth_(O00OQQCOQ0:IntPtr;OO0OQQCOQ0:pOCIError;OQ0OQQCOQ0,OC0OQQCOQ0:sb4;
-O0OOQQCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalGetYearMonth_(OQOOQQCOQ0:IntPtr;OCOOQQCOQ0:pOCIError;var O0QOQQCOQ0:sb4;var OOQOQQCOQ0:sb4;
-OQQOQQCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalSetDaySecond_(O0COQQCOQ0:IntPtr;OOCOQQCOQ0:pOCIError;OQCOQQCOQ0,OCCOQQCOQ0,
-O00QOOCOQ0,OO0QOOCOQ0,OQ0QOOCOQ0:sb4;OC0QOOCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalGetDaySecond_(OOOQOOCOQ0:IntPtr;OQOQOOCOQ0:pOCIError;var OCOQOOCOQ0:sb4;var O0QQOOCOQ0:sb4;
-var OOQQOOCOQ0:sb4;var OQQQOOCOQ0:sb4;var OCQQOOCOQ0:sb4;O0CQOOCOQ0:pOCIInterval):sword;cdecl;
-function OCIIntervalFromNumber_(OQCQOOCOQ0:IntPtr;OCCQOOCOQ0:pOCIError;O00COOCOQ0:pOCIInterval;
-OO0COOCOQ0:pOCINumber):sword;cdecl;
-function OCIRowidToChar_(OC0COOCOQ0:IntPtr;O0OCOOCOQ0:IntPtr;var OOOCOOCOQ0:ub2;
-OQOCOOCOQ0:pOCIError):sword;cdecl;
-function OCIStringAllocSize_(OCOCOOCOQ0:pOCIEnv;O0QCOOCOQ0:pOCIError;const OOQCOOCOQ0:pOCIString;OQQCOOCOQ0:pub4):sword;cdecl;
-function OCIStringAssign_(O0CCOOCOQ0:pOCIEnv;OOCCOOCOQ0:pOCIError;const OQCCOOCOQ0:pOCIString;
-OCCCOOCOQ0:ppOCIString):sword;cdecl;
-function OCIStringAssignText_(OQ00OOCOQ0:pOCIEnv;OC00OOCOQ0:pOCIError;const O0O0OOCOQ0:IntPtr;
-OOO0OOCOQ0:ub4;OQO0OOCOQ0:ppOCIString):sword;cdecl;
-function OCIStringPtr_(OOQ0OOCOQ0:pOCIEnv;const OQQ0OOCOQ0:pOCIString):IntPtr;cdecl;
-function OCIStringResize_(O0C0OOCOQ0:pOCIEnv;OOC0OOCOQ0:pOCIError;OQC0OOCOQ0:ub4;OCC0OOCOQ0:ppOCIString):sword;cdecl;
-function OCIStringSize_(OO0OOOCOQ0:pOCIEnv;const OQ0OOOCOQ0:pOCIString):ub4;cdecl;
-function OCIDescribeAny_(O0OOOOCOQ0:pOCISvcCtx;OOOOOOCOQ0:pOCIError;OQOOOOCOQ0:IntPtr;
-OCOOOOCOQ0:ub4;O0QOOOCOQ0:ub1;OOQOOOCOQ0:ub1;OQQOOOCOQ0:ub1;
-OCQOOOCOQ0:pOCIDescribe):sword;cdecl;
-function OCITypeByName_(OCCOOOCOQ0:pOCIEnv;O00Q0OCOQ0:pOCIError;const OO0Q0OCOQ0:pOCISvcCtx;
-const OQ0Q0OCOQ0:IntPtr;OC0Q0OCOQ0:ub4;const O0OQ0OCOQ0:IntPtr;
-OOOQ0OCOQ0:ub4;OQOQ0OCOQ0:IntPtr;OCOQ0OCOQ0:ub4;O0QQ0OCOQ0:OCIDuration;
-OOQQ0OCOQ0:OCITypeGetOpt;var OQQQ0OCOQ0:pOCIType):sword;cdecl;
-function OCIObjectNew_(OCCQ0OCOQ0:pOCIEnv;O00C0OCOQ0:pOCIError;const OO0C0OCOQ0:pOCISvcCtx;
-OQ0C0OCOQ0:OCITypeCode;OC0C0OCOQ0:pOCIType;O0OC0OCOQ0:IntPtr;
-OOOC0OCOQ0:OCIDuration;OQOC0OCOQ0:tbool;var OCOC0OCOQ0:IntPtr):sword;cdecl;
-function OCIObjectCopy_(OCQC0OCOQ0:pOCIEnv;O0CC0OCOQ0:pOCIError;const OOCC0OCOQ0:pOCISvcCtx;
-OQCC0OCOQ0:IntPtr;OCCC0OCOQ0:IntPtr;O0000OCOQ0:IntPtr;
-OO000OCOQ0:IntPtr;OQ000OCOQ0:pOCIType;OC000OCOQ0:OCIDuration;
-O0O00OCOQ0:ub1):sword;cdecl;
-function OCIObjectFree_(OCO00OCOQ0:pOCIEnv;O0Q00OCOQ0:pOCIError;OOQ00OCOQ0:IntPtr;
-OQQ00OCOQ0:ub2):sword;cdecl;
-function OCIObjectPtr_(O0C00OCOQ0:pOCIEnv;OOC00OCOQ0:pOCIError;OQC00OCOQ0:IntPtr):IntPtr;cdecl;
-function OCIObjectGetInd_(O00O0OCOQ0:pOCIEnv;OO0O0OCOQ0:pOCIError;OQ0O0OCOQ0:IntPtr;
-OC0O0OCOQ0:IntPtr):sword;cdecl;
-function OCIObjectSetAttr_(OOOO0OCOQ0:pOCIEnv;OQOO0OCOQ0:pOCIError;OCOO0OCOQ0:IntPtr;
-O0QO0OCOQ0:IntPtr;OOQO0OCOQ0:pOCIType;OQQO0OCOQ0:IntPtr;
-const OCQO0OCOQ0:pub4;const O0CO0OCOQ0:ub4;const OOCO0OCOQ0:pub4;
-const OQCO0OCOQ0:ub4;const OCCO0OCOQ0:OCIInd;
-const O00QCOCOQ0:IntPtr;const OO0QCOCOQ0:IntPtr):sword;cdecl;
-function OCIObjectGetAttr_(OQQQCOCOQ0:pOCIEnv;OCQQCOCOQ0:pOCIError;O0CQCOCOQ0:IntPtr;
-OOCQCOCOQ0:IntPtr;OQCQCOCOQ0:pOCIType;OCCQCOCOQ0:IntPtr;
-const O00CCOCOQ0:pub4;const OO0CCOCOQ0:ub4;const OQ0CCOCOQ0:pub4;
-const OC0CCOCOQ0:ub4;O0OCCOCOQ0:pOCIInd;
-OOOCCOCOQ0:IntPtr;OQOCCOCOQ0:IntPtr;OCOCCOCOQ0:ppOCIType):sword;cdecl;
-function OCIDefineObject_(O000COCOQ0:pOCIDefine;OO00COCOQ0:pOCIError;const OQ00COCOQ0:pOCIType;
-OC00COCOQ0:IntPtr;O0O0COCOQ0:pub4;OOO0COCOQ0:IntPtr;OQO0COCOQ0:pub4):sword;cdecl;
-function OCIBindObject_(OCO0COCOQ0:pOCIBind;O0Q0COCOQ0:pOCIError;const OOQ0COCOQ0:pOCIType;
-OQQ0COCOQ0:IntPtr;OCQ0COCOQ0:pub4;O0C0COCOQ0:IntPtr;OOC0COCOQ0:pub4):sword;cdecl;
-function OCIRefIsNull_(OQC0COCOQ0:pOCIEnv;const OCC0COCOQ0:pOCIRef):tbool;cdecl;
-function OCIObjectPin2_(OQ0OCOCOQ0:pOCIEnv;const OC0OCOCOQ0:pOCISvcCtx;O0OOCOCOQ0:pOCIError;OOOOCOCOQ0:pOCIRef;
-OQOOCOCOQ0:pOCIComplexObject;OCOOCOCOQ0:OCIPinOpt;O0QOCOCOQ0:OCIDuration;
-OOQOCOCOQ0:OCILockOpt;OQQOCOCOQ0:IntPtr):sword;cdecl;
-function OCITableSize_(OQCOCOCOQ0:pOCIEnv;OCCOCOCOQ0:pOCIError;const O00QQOCOQ0:pOCITable;
-var OO0QQOCOQ0:sb4):sword;cdecl;
-function OCITableNext_(OC0QQOCOQ0:pOCIEnv;O0OQQOCOQ0:pOCIError;OOOQQOCOQ0:sb4;const OQOQQOCOQ0:pOCITable;
-var OCOQQOCOQ0:sb4;var O0QQQOCOQ0:tbool):sword;cdecl;
-function OCITableDelete_(OQQQQOCOQ0:pOCIEnv;OCQQQOCOQ0:pOCIError;O0CQQOCOQ0:sb4;OOCQQOCOQ0:pOCITable):sword;cdecl;
-function OCICollSize_(OCCQQOCOQ0:pOCIEnv;O00CQOCOQ0:pOCIError;const OO0CQOCOQ0:pOCIColl;
-var OQ0CQOCOQ0:sb4):sword;cdecl;
-function OCICollAppend_(O0OCQOCOQ0:pOCIEnv;OOOCQOCOQ0:pOCIError;const OQOCQOCOQ0:IntPtr;
-const OCOCQOCOQ0:IntPtr;O0QCQOCOQ0:pOCIColl):sword;cdecl;
-function OCICollAssign_(OQCCQOCOQ0:pOCIEnv;OCCCQOCOQ0:pOCIError;const O000QOCOQ0:pOCIColl;
-OO00QOCOQ0:pOCIColl):sword;cdecl;
-function OCICollAssignElem_(O0O0QOCOQ0:pOCIEnv;OOO0QOCOQ0:pOCIError;OQO0QOCOQ0:sb4;
-const OCO0QOCOQ0:IntPtr;const O0Q0QOCOQ0:IntPtr;OOQ0QOCOQ0:pOCIColl):sword;cdecl;
-function OCICollGetElem_(OCC0QOCOQ0:pOCIEnv;O00OQOCOQ0:pOCIError;const OO0OQOCOQ0:pOCIColl;
-OQ0OQOCOQ0:sb4;var OC0OQOCOQ0:tbool;var O0OOQOCOQ0:IntPtr;var OOOOQOCOQ0:IntPtr):sword;cdecl;
-function OCIXMLTypeNew_(OOQOQOCOQ0:pOCISvcCtx;OQQOQOCOQ0:pOCIError;OCQOQOCOQ0:OCIDuration;
-O0COQOCOQ0:PAnsiChar;OOCOQOCOQ0:ub4;OQCOQOCOQ0:PAnsiChar;
-OCCOQOCOQ0:ub4;var O00QO0COQ0:pOCIXMLType):sword;cdecl;
-function OCIXMLTypeCreateFromSrc_(O0OQO0COQ0:pOCISvcCtx;OOOQO0COQ0:pOCIError;OQOQO0COQ0:OCIDuration;
-OCOQO0COQ0:ub1;O0QQO0COQ0:IntPtr;OOQQO0COQ0:sb4;var OQQQO0COQ0:pOCIXMLType):sword;cdecl;
-function OCIPStreamFromXMLType_(OO0CO0COQ0:pOCIError;OQ0CO0COQ0:IntPtr;
-OC0CO0COQ0:IntPtr;O0OCO0COQ0:integer):sword;cdecl;
-function OCIPStreamRead_(O0QCO0COQ0:pOCIError;OOQCO0COQ0:IntPtr;
-OQQCO0COQ0:IntPtr;var OCQCO0COQ0:int64;O0CCO0COQ0:integer):sword;cdecl;
-function OCIPStreamClose_(OO00O0COQ0:pOCIError;OQ00O0COQ0:IntPtr):sword;cdecl;
 type
 TSecurityLevel=(
 slAccepted=0,
@@ -290,12362 +33,308 @@ slRequired=3
 );
 var
 UseDirectLobs:Boolean;
+UseFastSelect:Boolean;
 AdvancedSecurity:Boolean;
 EncryptionLevel:TSecurityLevel;
 DataIntegrityLevel:TSecurityLevel;
 PacketSize:Integer;
 SDU:Integer;
 TDU:Integer;
-{$IFNDEF NETDIAG}
+OldAuthMode:Boolean;
+OldAlterMode:Boolean;
+OldRxdMode:Boolean;
+function OCIAttrGet_(OQCCCC0OQ0:pOCIHandle;OCCCCC0OQ0:ub4;O000CC0OQ0:IntPtr;
+OO00CC0OQ0:pub4;OQ00CC0OQ0:ub4;OC00CC0OQ0:pOCIError):sword;cdecl;
+function OCIAttrGet2_(O0O0CC0OQ0:pOCIHandle;OOO0CC0OQ0:ub4;var OQO0CC0OQ0:Integer;
+OCO0CC0OQ0:pub4;O0Q0CC0OQ0:ub4;OOQ0CC0OQ0:pOCIError):sword;cdecl;
+function OCIAttrSet_(OQQ0CC0OQ0:pOCIHandle;OCQ0CC0OQ0:ub4;O0C0CC0OQ0:IntPtr;
+OOC0CC0OQ0:ub4;OQC0CC0OQ0:ub4;OCC0CC0OQ0:pOCIError):sword;cdecl;
+function OCIAttrSet2_(O00OCC0OQ0:pOCIHandle;OO0OCC0OQ0:ub4;var OQ0OCC0OQ0:Integer;
+OC0OCC0OQ0:ub4;O0OOCC0OQ0:ub4;OOOOCC0OQ0:pOCIError):sword;cdecl;
+function OCIBindArrayOfStruct_(OQOOCC0OQ0:pOCIBind;OCOOCC0OQ0:pOCIError;O0QOCC0OQ0:ub4;
+OOQOCC0OQ0:ub4;OQQOCC0OQ0:ub4;OCQOCC0OQ0:ub4):sword;cdecl;
+function OCIBindByName_(O0COCC0OQ0:pOCIStmt;var OOCOCC0OQ0:pOCIBind;OQCOCC0OQ0:pOCIError;
+OCCOCC0OQ0:IntPtr;O00QQC0OQ0:sb4;OO0QQC0OQ0:IntPtr;OQ0QQC0OQ0:sb4;OC0QQC0OQ0:ub2;
+O0OQQC0OQ0:IntPtr;OOOQQC0OQ0:pub2;OQOQQC0OQ0:pub2;OCOQQC0OQ0:ub4;O0QQQC0OQ0:pub4;OOQQQC0OQ0:ub4):sword;cdecl;
+function OCIBindDynamic_(OQQQQC0OQ0:pOCIBind;OCQQQC0OQ0:pOCIError;O0CQQC0OQ0:IntPtr;OOCQQC0OQ0:IntPtr;
+OQCQQC0OQ0:IntPtr;OCCQQC0OQ0:IntPtr):sword;cdecl;
+function OCIBindByPos_(O00CQC0OQ0:pOCIStmt;var OO0CQC0OQ0:pOCIBind;OQ0CQC0OQ0:pOCIError;
+OC0CQC0OQ0:ub4;O0OCQC0OQ0:IntPtr;OOOCQC0OQ0:sb4;OQOCQC0OQ0:ub2;OCOCQC0OQ0:IntPtr;
+O0QCQC0OQ0:pub2;OOQCQC0OQ0:pub2;OQQCQC0OQ0:ub4;OCQCQC0OQ0:pub4;O0CCQC0OQ0:ub4):sword;cdecl;
+function OCIBreak_(OOCCQC0OQ0:pOCIHandle;OQCCQC0OQ0:pOCIError):sword;cdecl;
+function OCIDefineArrayOfStruct_(OCCCQC0OQ0:pOCIDefine;O000QC0OQ0:pOCIError;OO00QC0OQ0:ub4;
+OQ00QC0OQ0:ub4;OC00QC0OQ0:ub4;O0O0QC0OQ0:ub4):sword;cdecl;
+function OCIDefineByPos_(OOO0QC0OQ0:pOCIStmt;var OQO0QC0OQ0:pOCIDefine;OCO0QC0OQ0:pOCIError;
+O0Q0QC0OQ0:ub4;OOQ0QC0OQ0:IntPtr;OQQ0QC0OQ0:sb4;OCQ0QC0OQ0:ub2;O0C0QC0OQ0:IntPtr;OOC0QC0OQ0:pub2;
+OQC0QC0OQ0:pub2;OCC0QC0OQ0:ub4):sword;cdecl;
+function OCIDefineDynamic_(O00OQC0OQ0:pOCIDefine;OO0OQC0OQ0:pOCIError;OQ0OQC0OQ0:IntPtr;OC0OQC0OQ0:IntPtr):sword;cdecl;
+function OCIDescriptorAlloc_(O0OOQC0OQ0:IntPtr;var OOOOQC0OQ0:pOCIDescriptor;OQOOQC0OQ0:ub4;
+OCOOQC0OQ0:NativeUInt;O0QOQC0OQ0:IntPtr):sword;cdecl;
+function OCIDescriptorFree_(OOQOQC0OQ0:pOCIDescriptor;OQQOQC0OQ0:ub4):sword;cdecl;
+function OCIEnvCreate_(var O0COQC0OQ0:pOCIEnv;OOCOQC0OQ0:ub4;const OQCOQC0OQ0:IntPtr;
+const OCCOQC0OQ0:IntPtr;const O00QOQ0OQ0:IntPtr;const OO0QOQ0OQ0:IntPtr;
+OQ0QOQ0OQ0:NativeUInt;OC0QOQ0OQ0:IntPtr):sword;cdecl;
+function OCIErrorGet_(O0OQOQ0OQ0:pOCIHandle;OOOQOQ0OQ0:ub4;OQOQOQ0OQ0:IntPtr;var OCOQOQ0OQ0:sb4;
+O0QQOQ0OQ0:IntPtr;OOQQOQ0OQ0:ub4;OQQQOQ0OQ0:ub4):sword;cdecl;
+function OCIHandleAlloc_(OCCQOQ0OQ0:IntPtr;var O00COQ0OQ0:pOCIHandle;OO0COQ0OQ0:ub4;
+OQ0COQ0OQ0:NativeUInt;OC0COQ0OQ0:IntPtr):sword;cdecl;
+function OCIHandleFree_(O0OCOQ0OQ0:pOCIHandle;OOOCOQ0OQ0:ub4):sword;cdecl;
+function OCIParamGet_(OCOCOQ0OQ0:pOCIHandle;O0QCOQ0OQ0:ub4;OOQCOQ0OQ0:pOCIError;
+var OQQCOQ0OQ0:pOCIParam;OCQCOQ0OQ0:ub4):sword;cdecl;
+function OCIPasswordChange_(O0CCOQ0OQ0:pOCISvcCtx;OOCCOQ0OQ0:pOCIError;const OQCCOQ0OQ0:IntPtr;
+OCCCOQ0OQ0:ub4;const O000OQ0OQ0:IntPtr;OO00OQ0OQ0:ub4;
+const OQ00OQ0OQ0:IntPtr;OC00OQ0OQ0:sb4;O0O0OQ0OQ0:ub4):sword;cdecl;
+function OCIServerAttach_(OOO0OQ0OQ0:pOCIServer;OQO0OQ0OQ0:pOCIError;OCO0OQ0OQ0:IntPtr;
+O0Q0OQ0OQ0:sb4;OOQ0OQ0OQ0:ub4):sword;cdecl;
+function OCIServerDetach_(OCQ0OQ0OQ0:pOCIServer;O0C0OQ0OQ0:pOCIError;OOC0OQ0OQ0:ub4):sword;cdecl;
+function OCIServerVersion_(OQC0OQ0OQ0:IntPtr;OCC0OQ0OQ0:pOCIError;O00OOQ0OQ0:IntPtr;OO0OOQ0OQ0:ub4;
+OQ0OOQ0OQ0:ub1):sword;cdecl;
+function OCISessionBegin_(OC0OOQ0OQ0:pOCISvcCtx;O0OOOQ0OQ0:pOCIError;OOOOOQ0OQ0:pOCISession;
+OQOOOQ0OQ0:ub4;OCOOOQ0OQ0:ub4):sword;cdecl;
+function OCISessionEnd_(O0QOOQ0OQ0:pOCISvcCtx;OOQOOQ0OQ0:pOCIError;OQQOOQ0OQ0:pOCISession;
+OCQOOQ0OQ0:ub4):sword;cdecl;
+function OCIStmtExecute_(O0COOQ0OQ0:pOCISvcCtx;OOCOOQ0OQ0:pOCIStmt;OQCOOQ0OQ0:pOCIError;
+OCCOOQ0OQ0:ub4;O00Q0Q0OQ0:ub4;OO0Q0Q0OQ0:pOCISnapshot;OQ0Q0Q0OQ0:pOCISnapshot;
+OC0Q0Q0OQ0:ub4):sword;cdecl;
+function OCIStmtFetch_(OOOQ0Q0OQ0:pOCIStmt;OQOQ0Q0OQ0:pOCIError;OCOQ0Q0OQ0:ub4;O0QQ0Q0OQ0:ub2;
+OOQQ0Q0OQ0:ub4):sword;cdecl;
+function OCIStmtPrepare_(OCQQ0Q0OQ0:pOCIStmt;O0CQ0Q0OQ0:pOCIError;OOCQ0Q0OQ0:IntPtr;OQCQ0Q0OQ0:ub4;
+OCCQ0Q0OQ0:ub4;O00C0Q0OQ0:ub4):sword;cdecl;
+function OCIStmtPrepare2_(OQ0C0Q0OQ0:pOCISvcCtx;var OC0C0Q0OQ0:pOCIStmt;O0OC0Q0OQ0:pOCIError;
+OOOC0Q0OQ0:IntPtr;OQOC0Q0OQ0:ub4;OCOC0Q0OQ0:IntPtr;O0QC0Q0OQ0:ub4;OOQC0Q0OQ0:ub4;
+OQQC0Q0OQ0:ub4):sword;cdecl;
+function OCIStmtPrepare3_(O0CC0Q0OQ0:pOCISvcCtx;OOCC0Q0OQ0:pOCIStmt;OQCC0Q0OQ0:pOCIError;
+OCCC0Q0OQ0:IntPtr;O0000Q0OQ0:ub4;OO000Q0OQ0:ub4;OQ000Q0OQ0:ub4):sword;cdecl;
+function OCIStmtGetNextResult_(O0O00Q0OQ0:pOCIStmt;OOO00Q0OQ0:pOCIError;
+OQO00Q0OQ0:ppOCIStmt;out OCO00Q0OQ0:ub4;O0Q00Q0OQ0:ub4):sword;cdecl;
+function OCITransCommit_(OQQ00Q0OQ0:pOCISvcCtx;OCQ00Q0OQ0:pOCIError;O0C00Q0OQ0:ub4):sword;cdecl;
+function OCITransRollback_(OOC00Q0OQ0:pOCISvcCtx;OQC00Q0OQ0:pOCIError;OCC00Q0OQ0:ub4):sword;cdecl;
+function OCILobCharSetForm_(O00O0Q0OQ0:pOCIEnv;OO0O0Q0OQ0:pOCIError;const OQ0O0Q0OQ0:pOCILobLocator;
+var OC0O0Q0OQ0:ub1):sword;cdecl;
+function OCILobGetLength_(O0OO0Q0OQ0:pOCISvcCtx;OOOO0Q0OQ0:pOCIError;OQOO0Q0OQ0:pOCILobLocator;
+var OCOO0Q0OQ0:ub4):sword;cdecl;
+function OCILobCreateTemporary_(O0QO0Q0OQ0:pOCISvcCtx;OOQO0Q0OQ0:pOCIError;OQQO0Q0OQ0:pOCILobLocator;
+OCQO0Q0OQ0:ub2;O0CO0Q0OQ0:ub1;OOCO0Q0OQ0:ub1;OQCO0Q0OQ0:tbool;OCCO0Q0OQ0:OCIDuration):sword;cdecl;
+function OCILobFreeTemporary_(O00QCQ0OQ0:pOCISvcCtx;OO0QCQ0OQ0:pOCIError;OQ0QCQ0OQ0:pOCILobLocator):sword;cdecl;
+function OCILobIsTemporary_(OC0QCQ0OQ0:pOCIEnv;O0OQCQ0OQ0:pOCIError;OOOQCQ0OQ0:pOCILobLocator;
+var OQOQCQ0OQ0:LongBool):sword;cdecl;
+function OCILobLocatorIsInit_(OCOQCQ0OQ0:pOCIEnv;O0QQCQ0OQ0:pOCIError;const OOQQCQ0OQ0:pOCILobLocator;
+var OQQQCQ0OQ0:tbool):sword;cdecl;
+function OCILobRead_(OCQQCQ0OQ0:pOCISvcCtx;O0CQCQ0OQ0:pOCIError;OOCQCQ0OQ0:pOCILobLocator;
+var OQCQCQ0OQ0:ub4;OCCQCQ0OQ0:ub4;O00CCQ0OQ0:IntPtr;OO0CCQ0OQ0:ub4;OQ0CCQ0OQ0:IntPtr;
+OC0CCQ0OQ0:IntPtr;O0OCCQ0OQ0:ub2;OOOCCQ0OQ0:ub1):sword;cdecl;
+function OCILobTrim_(OQOCCQ0OQ0:pOCISvcCtx;OCOCCQ0OQ0:pOCIError;O0QCCQ0OQ0:pOCILobLocator;
+OOQCCQ0OQ0:ub4):sword;cdecl;
+function OCILobWrite_(OQQCCQ0OQ0:pOCISvcCtx;OCQCCQ0OQ0:pOCIError;O0CCCQ0OQ0:pOCILobLocator;
+var OOCCCQ0OQ0:ub4;OQCCCQ0OQ0:ub4;OCCCCQ0OQ0:IntPtr;O000CQ0OQ0:ub4;OO00CQ0OQ0:ub1;
+OQ00CQ0OQ0:IntPtr;OC00CQ0OQ0:IntPtr;O0O0CQ0OQ0:ub2;OOO0CQ0OQ0:ub1):sword;cdecl;
+function OCILobFileExists_(OQO0CQ0OQ0:pOCISvcCtx;OCO0CQ0OQ0:pOCIError;O0Q0CQ0OQ0:pOCILobLocator;
+var OOQ0CQ0OQ0:tbool):sword;cdecl;
+function OCILobFileIsOpen_(OQQ0CQ0OQ0:pOCISvcCtx;OCQ0CQ0OQ0:pOCIError;O0C0CQ0OQ0:pOCILobLocator;
+var OOC0CQ0OQ0:tbool):sword;cdecl;
+function OCILobFileOpen_(OQC0CQ0OQ0:pOCISvcCtx;OCC0CQ0OQ0:pOCIError;O00OCQ0OQ0:pOCILobLocator;
+OO0OCQ0OQ0:ub1):sword;cdecl;
+function OCILobFileClose_(OQ0OCQ0OQ0:pOCISvcCtx;OC0OCQ0OQ0:pOCIError;O0OOCQ0OQ0:pOCILobLocator):sword;cdecl;
+function OCILobFileGetName_(OOOOCQ0OQ0:pOCIEnv;OQOOCQ0OQ0:pOCIError;const OCOOCQ0OQ0:pOCILobLocator;
+O0QOCQ0OQ0:IntPtr;OOQOCQ0OQ0:pub2;OQQOCQ0OQ0:IntPtr;OCQOCQ0OQ0:pub2):sword;cdecl;
+function OCILobFileSetName_(O0COCQ0OQ0:pOCIEnv;OOCOCQ0OQ0:pOCIError;OQCOCQ0OQ0:ppOCILobLocator;
+const OCCOCQ0OQ0:IntPtr;O00QQQ0OQ0:ub2;const OO0QQQ0OQ0:IntPtr;
+OQ0QQQ0OQ0:ub2):sword;cdecl;
+function OCINumberAssign_(O0OQQQ0OQ0:pOCIError;const OOOQQQ0OQ0:pOCINumber;OQOQQQ0OQ0:pOCINumber):sword;cdecl;
+function OCINumberCmp_(O0QQQQ0OQ0:pOCIError;const OOQQQQ0OQ0:pOCINumber;const OQQQQQ0OQ0:pOCINumber;
+var OCQQQQ0OQ0:sword):sword;cdecl;
+function OCINumberFromInt_(OQCQQQ0OQ0:pOCIError;var OCCQQQ0OQ0:int64;O00CQQ0OQ0:uword;
+OO0CQQ0OQ0:uword;OQ0CQQ0OQ0:pOCINumber):sword;cdecl;
+function OCINumberFromReal_(O0OCQQ0OQ0:pOCIError;var OOOCQQ0OQ0:double;OQOCQQ0OQ0:uword;
+OCOCQQ0OQ0:pOCINumber):sword;cdecl;
+function OCINumberFromText_(OOQCQQ0OQ0:pOCIError;const OQQCQQ0OQ0:IntPtr;OCQCQQ0OQ0:ub4;
+const O0CCQQ0OQ0:IntPtr;OOCCQQ0OQ0:ub4;const OQCCQQ0OQ0:IntPtr;OCCCQQ0OQ0:ub4;
+O000QQ0OQ0:pOCINumber):sword;cdecl;
+function OCINumberToInt_(OOO0QQ0OQ0:pOCIError;OQO0QQ0OQ0:pOCINumber;OCO0QQ0OQ0:uword;
+O0Q0QQ0OQ0:uword;var OOQ0QQ0OQ0:int64):sword;cdecl;
+function OCINumberToReal_(OCQ0QQ0OQ0:pOCIError;const O0C0QQ0OQ0:pOCINumber;OOC0QQ0OQ0:uword;
+var OQC0QQ0OQ0:double):sword;cdecl;
+function OCINumberToText_(O00OQQ0OQ0:pOCIError;OO0OQQ0OQ0:pOCINumber;const OQ0OQQ0OQ0:IntPtr;
+OC0OQQ0OQ0:ub4;const O0OOQQ0OQ0:IntPtr;OOOOQQ0OQ0:ub4;var OQOOQQ0OQ0:ub4;
+OCOOQQ0OQ0:IntPtr):sword;cdecl;
+function OCINumberFromBCD_(O0COQQ0OQ0:pOCIError;const OOCOQQ0OQ0:TBytes;OQCOQQ0OQ0:uword;
+OCCOQQ0OQ0:pOCINumber):sword;cdecl;
+function OCINumberToBCD_(OO0QOO0OQ0:pOCIError;const OQ0QOO0OQ0:pOCINumber;OC0QOO0OQ0:uword;
+var O0OQOO0OQ0):sword;cdecl;
+function OCIDateTimeAssign_(OQOQOO0OQ0:IntPtr;OCOQOO0OQ0:pOCIError;O0QQOO0OQ0:pOCIDateTime;
+OOQQOO0OQ0:pOCIDateTime):sword;cdecl;
+function OCIDateTimeCheck_(O0CQOO0OQ0:IntPtr;OOCQOO0OQ0:pOCIError;OQCQOO0OQ0:pOCIDateTime;
+var OCCQOO0OQ0:ub4):sword;cdecl;
+function OCIDateTimeCompare_(OO0COO0OQ0:IntPtr;OQ0COO0OQ0:pOCIError;const OC0COO0OQ0:pOCIDateTime;
+const O0OCOO0OQ0:pOCIDateTime;var OOOCOO0OQ0:sword):sword;cdecl;
+function OCIDateTimeConstruct_(O0QCOO0OQ0:IntPtr;OOQCOO0OQ0:pOCIError;OQQCOO0OQ0:pOCIDateTime;
+OCQCOO0OQ0:sb2;O0CCOO0OQ0,OOCCOO0OQ0,OQCCOO0OQ0,OCCCOO0OQ0,O000OO0OQ0:ub1;OO00OO0OQ0:ub4;OQ00OO0OQ0:IntPtr;
+OC00OO0OQ0:integer):sword;cdecl;
+function OCIDateTimeFromText_(OCO0OO0OQ0:IntPtr;O0Q0OO0OQ0:pOCIError;OOQ0OO0OQ0:IntPtr;
+OQQ0OO0OQ0:integer;OCQ0OO0OQ0:IntPtr;O0C0OO0OQ0:ub1;OOC0OO0OQ0:IntPtr;
+OQC0OO0OQ0:integer;OCC0OO0OQ0:pOCIDateTime):sword;cdecl;
+function OCIDateTimeToText_(O0OOOO0OQ0:IntPtr;OOOOOO0OQ0:pOCIError;OQOOOO0OQ0:pOCIDateTime;OCOOOO0OQ0:IntPtr;
+O0QOOO0OQ0,OOQOOO0OQ0:ub1;OQQOOO0OQ0:IntPtr;OCQOOO0OQ0:integer;var O0COOO0OQ0:ub4;
+OOCOOO0OQ0:IntPtr):sword;cdecl;
+function OCIDateTimeGetDate_(OQ0Q0O0OQ0:IntPtr;OC0Q0O0OQ0:pOCIError;O0OQ0O0OQ0:pOCIDateTime;
+var OOOQ0O0OQ0:sb2;var OQOQ0O0OQ0:ub1;var OCOQ0O0OQ0:ub1):sword;cdecl;
+function OCIDateTimeGetTime_(OOQQ0O0OQ0:IntPtr;OQQQ0O0OQ0:pOCIError;OCQQ0O0OQ0:pOCIDateTime;
+var O0CQ0O0OQ0:ub1;var OOCQ0O0OQ0:ub1;var OQCQ0O0OQ0:ub1;var OCCQ0O0OQ0:ub4):sword;cdecl;
+function OCIDateTimeGetTimeZoneOffset_(OO0C0O0OQ0:IntPtr;OQ0C0O0OQ0:pOCIError;OC0C0O0OQ0:pOCIDateTime;
+var O0OC0O0OQ0:sb1;var OOOC0O0OQ0:sb1):sword;cdecl;
+function OCIDateTimeGetTimeZoneName_(OCOC0O0OQ0:IntPtr;O0QC0O0OQ0:pOCIError;OOQC0O0OQ0:pOCIDateTime;
+OQQC0O0OQ0:pub1;var OCQC0O0OQ0:ub4):sword;cdecl;
+function OCIIntervalAssign_(OQCC0O0OQ0:IntPtr;OCCC0O0OQ0:pOCIError;O0000O0OQ0:pOCIInterval;
+OO000O0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalCheck_(O0O00O0OQ0:IntPtr;OOO00O0OQ0:pOCIError;OQO00O0OQ0:pOCIInterval;
+var OCO00O0OQ0:ub4):sword;cdecl;
+function OCIIntervalCompare_(OOQ00O0OQ0:IntPtr;OQQ00O0OQ0:pOCIError;OCQ00O0OQ0:pOCIInterval;
+O0C00O0OQ0:pOCIInterval;var OOC00O0OQ0:sword):sword;cdecl;
+function OCIIntervalFromText_(O00O0O0OQ0:IntPtr;OO0O0O0OQ0:pOCIError;OQ0O0O0OQ0:IntPtr;
+OC0O0O0OQ0:integer;O0OO0O0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalToText_(O0QO0O0OQ0:IntPtr;OOQO0O0OQ0:pOCIError;OQQO0O0OQ0:pOCIInterval;
+OCQO0O0OQ0,O0CO0O0OQ0:ub1;OOCO0O0OQ0:IntPtr;OQCO0O0OQ0:NativeUInt;var OCCO0O0OQ0:NativeUInt):sword;cdecl;
+function OCIIntervalSetYearMonth_(OQ0QCO0OQ0:IntPtr;OC0QCO0OQ0:pOCIError;O0OQCO0OQ0,OOOQCO0OQ0:sb4;
+OQOQCO0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalGetYearMonth_(O0QQCO0OQ0:IntPtr;OOQQCO0OQ0:pOCIError;var OQQQCO0OQ0:sb4;var OCQQCO0OQ0:sb4;
+O0CQCO0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalSetDaySecond_(OQCQCO0OQ0:IntPtr;OCCQCO0OQ0:pOCIError;O00CCO0OQ0,OO0CCO0OQ0,
+OQ0CCO0OQ0,OC0CCO0OQ0,O0OCCO0OQ0:sb4;OOOCCO0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalGetDaySecond_(OCOCCO0OQ0:IntPtr;O0QCCO0OQ0:pOCIError;var OOQCCO0OQ0:sb4;var OQQCCO0OQ0:sb4;
+var OCQCCO0OQ0:sb4;var O0CCCO0OQ0:sb4;var OOCCCO0OQ0:sb4;OQCCCO0OQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalFromNumber_(O000CO0OQ0:IntPtr;OO00CO0OQ0:pOCIError;OQ00CO0OQ0:pOCIInterval;
+OC00CO0OQ0:pOCINumber):sword;cdecl;
+function OCIRowIdToChar_(OOO0CO0OQ0:IntPtr;OQO0CO0OQ0:IntPtr;var OCO0CO0OQ0:ub2;
+O0Q0CO0OQ0:pOCIError):sword;cdecl;
+function OCIStringAllocSize_(OOQ0CO0OQ0:pOCIEnv;OQQ0CO0OQ0:pOCIError;const OCQ0CO0OQ0:pOCIString;O0C0CO0OQ0:pub4):sword;cdecl;
+function OCIStringAssign_(OQC0CO0OQ0:pOCIEnv;OCC0CO0OQ0:pOCIError;const O00OCO0OQ0:pOCIString;
+OO0OCO0OQ0:ppOCIString):sword;cdecl;
+function OCIStringAssignText_(O0OOCO0OQ0:pOCIEnv;OOOOCO0OQ0:pOCIError;const OQOOCO0OQ0:IntPtr;
+OCOOCO0OQ0:ub4;O0QOCO0OQ0:ppOCIString):sword;cdecl;
+function OCIStringPtr_(OCQOCO0OQ0:pOCIEnv;const O0COCO0OQ0:pOCIString):IntPtr;cdecl;
+function OCIStringResize_(OQCOCO0OQ0:pOCIEnv;OCCOCO0OQ0:pOCIError;O00QQO0OQ0:ub4;OO0QQO0OQ0:ppOCIString):sword;cdecl;
+function OCIStringSize_(OC0QQO0OQ0:pOCIEnv;const O0OQQO0OQ0:pOCIString):ub4;cdecl;
+function OCIDescribeAny_(OQOQQO0OQ0:pOCISvcCtx;OCOQQO0OQ0:pOCIError;O0QQQO0OQ0:IntPtr;
+OOQQQO0OQ0:ub4;OQQQQO0OQ0:ub1;OCQQQO0OQ0:ub1;O0CQQO0OQ0:ub1;
+OOCQQO0OQ0:pOCIDescribe):sword;cdecl;
+function OCITypeByName_(OO0CQO0OQ0:pOCIEnv;OQ0CQO0OQ0:pOCIError;const OC0CQO0OQ0:pOCISvcCtx;
+const O0OCQO0OQ0:IntPtr;OOOCQO0OQ0:ub4;const OQOCQO0OQ0:IntPtr;
+OCOCQO0OQ0:ub4;O0QCQO0OQ0:IntPtr;OOQCQO0OQ0:ub4;OQQCQO0OQ0:OCIDuration;
+OCQCQO0OQ0:OCITypeGetOpt;var O0CCQO0OQ0:pOCIType):sword;cdecl;
+function OCIObjectNew_(OO00QO0OQ0:pOCIEnv;OQ00QO0OQ0:pOCIError;const OC00QO0OQ0:pOCISvcCtx;
+O0O0QO0OQ0:OCITypeCode;OOO0QO0OQ0:pOCIType;OQO0QO0OQ0:IntPtr;
+OCO0QO0OQ0:OCIDuration;O0Q0QO0OQ0:tbool;var OOQ0QO0OQ0:IntPtr):sword;cdecl;
+function OCIObjectCopy_(OOC0QO0OQ0:pOCIEnv;OQC0QO0OQ0:pOCIError;const OCC0QO0OQ0:pOCISvcCtx;
+O00OQO0OQ0:IntPtr;OO0OQO0OQ0:IntPtr;OQ0OQO0OQ0:IntPtr;
+OC0OQO0OQ0:IntPtr;O0OOQO0OQ0:pOCIType;OOOOQO0OQ0:OCIDuration;
+OQOOQO0OQ0:ub1):sword;cdecl;
+function OCIObjectFree_(OOQOQO0OQ0:pOCIEnv;OQQOQO0OQ0:pOCIError;OCQOQO0OQ0:IntPtr;
+O0COQO0OQ0:ub2):sword;cdecl;
+function OCIObjectPtr_(OQCOQO0OQ0:pOCIEnv;OCCOQO0OQ0:pOCIError;O00QO00OQ0:IntPtr):IntPtr;cdecl;
+function OCIObjectGetInd_(OC0QO00OQ0:pOCIEnv;O0OQO00OQ0:pOCIError;OOOQO00OQ0:IntPtr;
+OQOQO00OQ0:IntPtr):sword;cdecl;
+function OCIObjectSetAttr_(O0QQO00OQ0:pOCIEnv;OOQQO00OQ0:pOCIError;OQQQO00OQ0:IntPtr;
+OCQQO00OQ0:IntPtr;O0CQO00OQ0:pOCIType;OOCQO00OQ0:IntPtr;
+const OQCQO00OQ0:pub4;const OCCQO00OQ0:ub4;const O00CO00OQ0:pub4;
+const OO0CO00OQ0:ub4;const OQ0CO00OQ0:OCIInd;
+const OC0CO00OQ0:IntPtr;const O0OCO00OQ0:IntPtr):sword;cdecl;
+function OCIObjectGetAttr_(OOCCO00OQ0:pOCIEnv;OQCCO00OQ0:pOCIError;OCCCO00OQ0:IntPtr;
+O000O00OQ0:IntPtr;OO00O00OQ0:pOCIType;OQ00O00OQ0:IntPtr;
+const OC00O00OQ0:pub4;const O0O0O00OQ0:ub4;const OOO0O00OQ0:pub4;
+const OQO0O00OQ0:ub4;OCO0O00OQ0:pOCIInd;
+O0Q0O00OQ0:IntPtr;OOQ0O00OQ0:IntPtr;OQQ0O00OQ0:ppOCIType):sword;cdecl;
+function OCIDefineObject_(OC0OO00OQ0:pOCIDefine;O0OOO00OQ0:pOCIError;const OOOOO00OQ0:pOCIType;
+OQOOO00OQ0:IntPtr;OCOOO00OQ0:pub4;O0QOO00OQ0:IntPtr;OOQOO00OQ0:pub4):sword;cdecl;
+function OCIBindObject_(OQQOO00OQ0:pOCIBind;OCQOO00OQ0:pOCIError;const O0COO00OQ0:pOCIType;
+OOCOO00OQ0:IntPtr;OQCOO00OQ0:pub4;OCCOO00OQ0:IntPtr;O00Q000OQ0:pub4):sword;cdecl;
+function OCIRefIsNull_(OO0Q000OQ0:pOCIEnv;const OQ0Q000OQ0:pOCIRef):tbool;cdecl;
+function OCIObjectPin2_(OOOQ000OQ0:pOCIEnv;const OQOQ000OQ0:pOCISvcCtx;OCOQ000OQ0:pOCIError;O0QQ000OQ0:pOCIRef;
+OOQQ000OQ0:pOCIComplexObject;OQQQ000OQ0:OCIPinOpt;OCQQ000OQ0:OCIDuration;
+O0CQ000OQ0:OCILockOpt;OOCQ000OQ0:IntPtr):sword;cdecl;
+function OCITableSize_(OO0C000OQ0:pOCIEnv;OQ0C000OQ0:pOCIError;const OC0C000OQ0:pOCITable;
+var O0OC000OQ0:sb4):sword;cdecl;
+function OCITableNext_(OQOC000OQ0:pOCIEnv;OCOC000OQ0:pOCIError;O0QC000OQ0:sb4;const OOQC000OQ0:pOCITable;
+var OQQC000OQ0:sb4;var OCQC000OQ0:tbool):sword;cdecl;
+function OCITableDelete_(OOCC000OQ0:pOCIEnv;OQCC000OQ0:pOCIError;OCCC000OQ0:sb4;O000000OQ0:pOCITable):sword;cdecl;
+function OCICollSize_(OQ00000OQ0:pOCIEnv;OC00000OQ0:pOCIError;const O0O0000OQ0:pOCIColl;
+var OOO0000OQ0:sb4):sword;cdecl;
+function OCICollTrim_(OCO0000OQ0:pOCIEnv;O0Q0000OQ0:pOCIError;OOQ0000OQ0:sb4;OQQ0000OQ0:pOCIColl):sword;cdecl;
+function OCICollAppend_(OOC0000OQ0:pOCIEnv;OQC0000OQ0:pOCIError;const OCC0000OQ0:IntPtr;
+const O00O000OQ0:IntPtr;OO0O000OQ0:pOCIColl):sword;cdecl;
+function OCICollAssign_(OCOO000OQ0:pOCIEnv;O0QO000OQ0:pOCIError;const OOQO000OQ0:pOCIColl;
+OQQO000OQ0:pOCIColl):sword;cdecl;
+function OCICollAssignElem_(OOCO000OQ0:pOCIEnv;OQCO000OQ0:pOCIError;OCCO000OQ0:sb4;
+const O00QC00OQ0:IntPtr;const OO0QC00OQ0:IntPtr;OQ0QC00OQ0:pOCIColl):sword;cdecl;
+function OCICollGetElem_(O0QQC00OQ0:pOCIEnv;OOQQC00OQ0:pOCIError;const OQQQC00OQ0:pOCIColl;
+OCQQC00OQ0:sb4;var O0CQC00OQ0:tbool;var OOCQC00OQ0:IntPtr;var OQCQC00OQ0:IntPtr):sword;cdecl;
+function OCIXMLTypeNew_(OQ0CC00OQ0:pOCISvcCtx;OC0CC00OQ0:pOCIError;O0OCC00OQ0:OCIDuration;
+OOOCC00OQ0:PAnsiChar;OQOCC00OQ0:ub4;OCOCC00OQ0:PAnsiChar;
+O0QCC00OQ0:ub4;var OOQCC00OQ0:pOCIXMLType):sword;cdecl;
+function OCIXMLTypeCreateFromSrc_(OOCCC00OQ0:pOCISvcCtx;OQCCC00OQ0:pOCIError;OCCCC00OQ0:OCIDuration;
+O000C00OQ0:ub1;OO00C00OQ0:IntPtr;OQ00C00OQ0:sb4;var OC00C00OQ0:pOCIXMLType):sword;cdecl;
+function OCIPStreamFromXMLType_(OQQ0C00OQ0:pOCIError;OCQ0C00OQ0:IntPtr;
+O0C0C00OQ0:IntPtr;OOC0C00OQ0:integer):sword;cdecl;
+function OCIPStreamRead_(OC0OC00OQ0:pOCIError;O0OOC00OQ0:IntPtr;
+OOOOC00OQ0:IntPtr;var OQOOC00OQ0:int64;OCOOC00OQ0:integer):sword;cdecl;
+function OCIPStreamClose_(O0COC00OQ0:pOCIError;OOCOC00OQ0:IntPtr):sword;cdecl;
+function OCIAnyDataAccess_(OCCOC00OQ0:pOCISvcCtx;O00QQ00OQ0:pOCIError;OO0QQ00OQ0:pOCIAnyData;
+OQ0QQ00OQ0:OCITypeCode;OC0QQ00OQ0:pOCIType;O0OQQ00OQ0:IntPtr;
+out OOOQQ00OQ0:IntPtr;out OQOQQ00OQ0:ub4):sword;cdecl;
+function OCIAnyDataConvert_(OOQQQ00OQ0:pOCISvcCtx;OQQQQ00OQ0:pOCIError;OCQQQ00OQ0:OCITypeCode;
+O0CQQ00OQ0:pOCIType;OOCQQ00OQ0:OCIDuration;OQCQQ00OQ0:IntPtr;OCCQQ00OQ0:IntPtr;O00CQ00OQ0:ub4;
+OO0CQ00OQ0:IntPtr):sword;cdecl;
+function OCIAnyDataGetType_(OQOCQ00OQ0:pOCISvcCtx;OCOCQ00OQ0:pOCIError;O0QCQ00OQ0:pOCIAnyData;
+out OOQCQ00OQ0:OCITypeCode;out OQQCQ00OQ0:pOCIType):sword;cdecl;
 implementation
-{$ENDIF}
-const
-O0O0O0COQ0=1;
-OOO0O0COQ0=2;
-OQO0O0COQ0=3;
-OCO0O0COQ0=4;
-O0Q0O0COQ0=5;
-OOQ0O0COQ0=6;
-OQQ0O0COQ0=7;
-OCQ0O0COQ0=9;
-O0C0O0COQ0=11;
-OOC0O0COQ0=12;
-OQC0O0COQ0=13;
-OCC0O0COQ0=14;
-O00OO0COQ0=19;
-{$IFNDEF MSWINDOWS}
-WSABASEERR=10000;
-WSAEADDRNOTAVAIL=10049;
-WSAECONNRESET=10054;
-WSAETIMEDOUT=10060;
-WSAECONNREFUSED=111;
-{$ENDIF}
-OO0OO0COQ0:Byte=255;
-OQ0OO0COQ0:Byte=254;
-OC0OO0COQ0:Byte=253;
-O0OOO0COQ0:Byte=252;
-OOOOO0COQ0:Byte=245;
-OQOOO0COQ0:Byte=128;
-OCOOO0COQ0:Byte=16;
-O0QOO0COQ0:Byte=8;
-OOQOO0COQ0:Byte=4;
-OQQOO0COQ0:Byte=1;
-OCQOO0COQ0:Byte=1;
-type
-O0COO0COQ0=array of ShortInt;
-OOCOO0COQ0=array of Cardinal;
-OQCOO0COQ0=array of array of Byte;
-OCCOO0COQ0=array of array of Cardinal;
-O00Q00COQ0=^OO0Q00COQ0;
-OO0Q00COQ0=array[0..16383]of SmallInt;
-EInternalError=class(Exception)
-end;
-ENetError=class(Exception)
-private
-OQ0Q00COQ0:integer;
-public
-constructor Create(OC0Q00COQ0:integer;O0OQ00COQ0:string);
-property Code:integer read OQ0Q00COQ0 write OQ0Q00COQ0;
-end;
-EDBError=class(Exception)
-private
-OOOQ00COQ0:integer;
-public
-constructor Create(OC0Q00COQ0:integer;O0OQ00COQ0:string);
-property Code:integer read OOOQ00COQ0 write OOOQ00COQ0;
-end;
-{$IFDEF POSIX}
-ESocketError=class(Exception)
-end;
-{$ENDIF}
-OQOQ00COQ0=class
-private
-class function OCOQ00COQ0:TBytes;
-protected
-class function OOQQ00COQ0(const OQQQ00COQ0:string):string;
-class function O0CQ00COQ0(const OOCQ00COQ0:string;const OQCQ00COQ0:string;OCCQ00COQ0:boolean):TBytes;
-class function OQOC00COQ0(const OCOC00COQ0:TBytes):TBytes;
-class function OOQC00COQ0(const OQQC00COQ0:WideString;OCQC00COQ0:boolean):TBytes;
-class function O0CC00COQ0(const OOCC00COQ0:WideString;var OQCC00COQ0:TBytes;OCCC00COQ0:integer;O00000COQ0:boolean):Integer;
-public
-class function O0O000COQ0(OOO000COQ0:Byte):Byte;
-class function OQO000COQ0(OCO000COQ0:Byte):Byte;
-class function O0Q000COQ0(const OOQ000COQ0:TBytes):TBytes;
-class function O0C000COQ0(const OOC000COQ0:TBytes):TBytes;
-class function OCC000COQ0(const O00O00COQ0:string;const OO0O00COQ0:string;OQ0O00COQ0:boolean):TBytes;
-end;
-O0OO00COQ0=class(OQOQ00COQ0)
-protected
-class function OOOO00COQ0(const OQOO00COQ0:TBytes;const OCOO00COQ0:TBytes):TBytes;
-class function OOQO00COQ0(const OQQO00COQ0:TBytes;const OCQO00COQ0:TBytes):TBytes;
-public
-class function OOCO00COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;const OO0QC0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-end;
-OOQQC0COQ0=class(OQOQ00COQ0)
-private
-class function OQQQC0COQ0:TBytes;
-protected
-class function O0CQC0COQ0(const OOCQC0COQ0:TBytes;const OQCQC0COQ0:TBytes;OCCQC0COQ0:Integer):TBytes;
-class function OC0CC0COQ0(const O0OCC0COQ0:TBytes;const OOOCC0COQ0:TBytes;OQOCC0COQ0:Integer):TBytes;
-class function OQCCC0COQ0(const OCCCC0COQ0:TBytes;const O000C0COQ0:TBytes):TBytes;
-class function OQ00C0COQ0(const OC00C0COQ0:TBytes;const O0O0C0COQ0:TBytes):TBytes;
-public
-class function OQO0C0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;const OO0QC0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-end;
-OOC0C0COQ0=(OCQ0C0COQ0,O0C0C0COQ0);
-OQC0C0COQ0=class(OQOQ00COQ0)
-protected
-class function OCC0C0COQ0(O00OC0COQ0:OOC0C0COQ0;const OO0OC0COQ0:TBytes;const OQ0OC0COQ0:TBytes):TBytes;
-class function O0OOC0COQ0(OOOOC0COQ0:OOC0C0COQ0;const OQOOC0COQ0:TBytes;const OCOOC0COQ0:TBytes):TBytes;
-class function OQQOC0COQ0(OCQOC0COQ0:integer;const O0COC0COQ0:TBytes;OOCOC0COQ0:integer;const OQCOC0COQ0:TBytes;OCCOC0COQ0:integer):TBytes;
-public
-class function O0OQQ0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OOOQQ0COQ0:integer;const OQOQQ0COQ0:TBytes;const OCOQQ0COQ0:TBytes;var O0QQQ0COQ0:TBytes;out OOQQQ0COQ0:TBytes;out OQQQQ0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-end;
-OCOCQ0COQ0=class
-private
-O0QCQ0COQ0:string;
-OOQCQ0COQ0:string;
-OQQCQ0COQ0:string;
-OCQCQ0COQ0:string;
-O0CCQ0COQ0:string;
-OOCCQ0COQ0:string;
-function OQCCQ0COQ0:string;
-function OOO0Q0COQ0:string;
-function O0Q0Q0COQ0:string;
-function OCQ0Q0COQ0:string;
-public
-constructor Create;
-property OQC0Q0COQ0:string read OOQCQ0COQ0;
-property OCC0Q0COQ0:string read OQQCQ0COQ0;
-property O00OQ0COQ0:string read OCQCQ0COQ0;
-property OO0OQ0COQ0:string read O0CCQ0COQ0;
-property OQ0OQ0COQ0:string read OOCCQ0COQ0;
-end;
-OC0OQ0COQ0=class;
-OCOOOCQOQ0=class
-private
-O0QOOCQOQ0:TCRVioTcp;
-OOQOOCQOQ0:OCOCQ0COQ0;
-OQQOOCQOQ0:OC0OQ0COQ0;
-OCQOOCQOQ0:TIPVersion;
-O0COOCQOQ0:string;
-OOCOOCQOQ0:string;
-OQCOOCQOQ0:string;
-OCCOOCQOQ0:integer;
-O00Q0CQOQ0:string;
-OO0Q0CQOQ0:string;
-OQ0Q0CQOQ0:integer;
-OC0Q0CQOQ0:integer;
-O0OQ0CQOQ0:integer;
-OOOQ0CQOQ0:integer;
-OQOQ0CQOQ0:TBytes;
-OCOQ0CQOQ0:TBytes;
-O0QQ0CQOQ0:TBytes;
-OOQQ0CQOQ0:integer;
-OQQQ0CQOQ0:integer;
-OCQQ0CQOQ0:integer;
-O0CQ0CQOQ0:array[0..3]of byte;
-OOCQ0CQOQ0:byte;
-OQCQ0CQOQ0:boolean;
-OCCQ0CQOQ0:boolean;
-O00C0CQOQ0:boolean;
-protected
-procedure OO0C0CQOQ0;
-procedure OQ0C0CQOQ0(OC0C0CQOQ0:string;out O0OC0CQOQ0:string;out OOOC0CQOQ0:string;var OQOC0CQOQ0:string;var OCOC0CQOQ0:string);
-function OQQC0CQOQ0(const OCQC0CQOQ0:string;const O0CC0CQOQ0:Integer;const OOCC0CQOQ0,OQCC0CQOQ0:string;OCCC0CQOQ0:OCOCQ0COQ0):string;
-public
-constructor Create;
-destructor Destroy;override;
-procedure OQ000CQOQ0(const OC000CQOQ0,O0O00CQOQ0:string;const OOO00CQOQ0,OQO00CQOQ0:string;OCO00CQOQ0:integer);
-procedure OOCO0CQOQ0;
-function OQCO0CQOQ0:boolean;
-procedure OCCO0CQOQ0(const O00QCCQOQ0:TBytes;OO0QCCQOQ0:integer);
-procedure OQ0QCCQOQ0(const OC0QCCQOQ0:TBytes;O0OQCCQOQ0:integer);
-function OOOQCCQOQ0(var OQOQCCQOQ0:TBytes;OCOQCCQOQ0,O0QQCCQOQ0:integer):integer;
-procedure OCQQCCQOQ0(O0CQCCQOQ0,OOCQCCQOQ0,OQCQCCQOQ0:integer);
-function OCCQCCQOQ0(out O00CCCQOQ0,OO0CCCQOQ0:integer):integer;
-procedure OC0CCCQOQ0(O0OCCCQOQ0:integer);
-procedure OOOCCCQOQ0;
-procedure OQQCCCQOQ0;
-procedure OCQCCCQOQ0;
-procedure O0CCCCQOQ0(OOCCCCQOQ0:boolean);
-procedure OQCCCCQOQ0(const OCCCCCQOQ0:TBytes;O000CCQOQ0,OO00CCQOQ0:integer);
-function O0O0CCQOQ0(var OOO0CCQOQ0:TBytes;OQO0CCQOQ0,OCO0CCQOQ0:integer):integer;
-procedure OCQ0CCQOQ0(O0C0CCQOQ0:Byte);
-function OOC0CCQOQ0:Byte;
-function OQC0CCQOQ0:Byte;
-procedure OCC0CCQOQ0(O00OCCQOQ0:ShortInt);{$IFDEF USE_INLINE}inline;{$ENDIF}
-procedure OO0OCCQOQ0(OQ0OCCQOQ0:Byte);{$IFDEF USE_INLINE}inline;{$ENDIF}
-procedure OC0OCCQOQ0(O0OOCCQOQ0:SmallInt);{$IFDEF USE_INLINE}inline;{$ENDIF}
-procedure OOOOCCQOQ0(OQOOCCQOQ0:Word);
-procedure OCOOCCQOQ0(O0QOCCQOQ0:Integer);{$IFDEF USE_INLINE}inline;{$ENDIF}
-procedure OOQOCCQOQ0(OQQOCCQOQ0:Cardinal);
-procedure O0COCCQOQ0(OOCOCCQOQ0:Boolean);
-procedure OQCOCCQOQ0(const OCCOCCQOQ0:TBytes);
-procedure O00QQCQOQ0(const OO0QQCQOQ0:string);
-procedure OQ0QQCQOQ0(const OC0QQCQOQ0:TBytes);
-procedure OOOQQCQOQ0(const OQOQQCQOQ0:string);
-procedure OCOQQCQOQ0(const O0QQQCQOQ0:TBytes;OOQQQCQOQ0:integer);
-procedure OQQQQCQOQ0(const OCQQQCQOQ0:TBytes;O0CQQCQOQ0:integer;OOCQQCQOQ0:integer);
-procedure OCCQQCQOQ0(const O00CQCQOQ0:O0COO0COQ0);
-procedure OQ0CQCQOQ0(const OC0CQCQOQ0:TBytes);
-procedure OOOCQCQOQ0(const OQOCQCQOQ0:OOCOO0COQ0);
-procedure O0QCQCQOQ0(const OOQCQCQOQ0:TBytes);
-procedure OCQCQCQOQ0;
-procedure O0CCQCQOQ0;
-procedure OOCCQCQOQ0(const OQCCQCQOQ0:integer);
-function O000QCQOQ0:ShortInt;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OO00QCQOQ0:Byte;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OQ00QCQOQ0:SmallInt;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OC00QCQOQ0:Integer;
-function O0O0QCQOQ0:Word;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OOO0QCQOQ0:Integer;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OQO0QCQOQ0:Cardinal;{$IFDEF USE_INLINE}inline;{$ENDIF}
-function OCO0QCQOQ0(O0Q0QCQOQ0:integer):TBytes;
-function OOQ0QCQOQ0(OQQ0QCQOQ0:integer):TBytes;
-function O0C0QCQOQ0(OOC0QCQOQ0:integer):string;
-function OCC0QCQOQ0:TBytes;
-function OO0OQCQOQ0:string;
-function OC0OQCQOQ0:TBytes;overload;
-function OCOOQCQOQ0(O0QOQCQOQ0:Integer):TBytes;overload;
-function OOQOQCQOQ0(var OQQOQCQOQ0:TBytes;OCQOQCQOQ0:Integer;O0COQCQOQ0:Integer):Integer;overload;
-function OQ0QOQQOQ0:TBytes;
-function O0OQOQQOQ0(OOOQOQQOQ0:integer):TBytes;
-function O0QQOQQOQ0(OOQQOQQOQ0:integer):string;
-procedure OCQQOQQOQ0(O0CQOQQOQ0:integer);
-procedure OQCQOQQOQ0(var OCCQOQQOQ0,O00COQQOQ0:TBytes);
-procedure OQ0COQQOQ0(var OC0COQQOQ0,O0OCOQQOQ0:string);
-function OCOCOQQOQ0(O0QCOQQOQ0:byte):Integer;
-function O0CCOQQOQ0(OOCCOQQOQ0:integer;var OQCCOQQOQ0:TBytes;OCCCOQQOQ0:byte):byte;
-procedure OC00OQQOQ0(var O0O0OQQOQ0:TBytes;OOO0OQQOQ0:byte);
-procedure O0Q0OQQOQ0;
-procedure OOQ0OQQOQ0(const OQQ0OQQOQ0:string;const OCQ0OQQOQ0:Integer;const O0C0OQQOQ0,OOC0OQQOQ0:string;OQC0OQQOQ0:Boolean);
-procedure OC0OOQQOQ0;
-procedure O0OOOQQOQ0;
-procedure OCOOOQQOQ0(O0QOOQQOQ0:integer);
-procedure OQQOOQQOQ0;
-property OCQOOQQOQ0:boolean read O00C0CQOQ0 write O00C0CQOQ0;
-end;
-O0COOQQOQ0=class
-private
-{$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-OOCOOQQOQ0:OCOOOCQOQ0;
-{$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-OQCOOQQOQ0:OC0OQ0COQ0;
-OCCOOQQOQ0:TByteArr;
-O00Q0QQOQ0:Word;
-OO0Q0QQOQ0:Cardinal;
-OQ0Q0QQOQ0:TSecurityLevel;
-OC0Q0QQOQ0:Integer;
-protected
-function O0OQ0QQOQ0(const OOOQ0QQOQ0:string):Integer;
-function OQOQ0QQOQ0:Integer;
-procedure OCOQ0QQOQ0(PacketSize,O0QQ0QQOQ0:Word);
-procedure OOQQ0QQOQ0(PacketSize,OQQQ0QQOQ0,OCQQ0QQOQ0:Word);
-procedure O0CQ0QQOQ0(OOCQ0QQOQ0:Integer);
-procedure OQCQ0QQOQ0;virtual;
-function OCCQ0QQOQ0(const O00C0QQOQ0:TStringArray;const OO0C0QQOQ0:string):Byte;
-function OC0C0QQOQ0(const O0OC0QQOQ0:TStringArray;const OOOC0QQOQ0:TStringArray;OQOC0QQOQ0:boolean=true):TStringArray;
-procedure OOCC0QQOQ0;virtual;
-procedure OQCC0QQOQ0(OCCC0QQOQ0:Byte);
-function O0000QQOQ0:Byte;
-procedure OO000QQOQ0(OQ000QQOQ0:Word);
-function OC000QQOQ0:Word;
-procedure O0O00QQOQ0(OOO00QQOQ0:Cardinal);
-function OQO00QQOQ0:Cardinal;
-procedure OCO00QQOQ0(const O0Q00QQOQ0:string);
-function OQQ00QQOQ0:string;
-procedure O0C00QQOQ0(const OOC00QQOQ0:TWordArr);
-function OCC00QQOQ0:TWordArr;
-procedure O0OO0QQOQ0;
-function OOOO0QQOQ0:Cardinal;
-procedure OQOO0QQOQ0(const OCOO0QQOQ0:TBytes);
-function O0QO0QQOQ0:TBytes;
-procedure OQQO0QQOQ0(OCQO0QQOQ0:Word);
-function O0CO0QQOQ0:Word;
-procedure OOCO0QQOQ0(PacketSize,OQCO0QQOQ0:Word);
-function OCCO0QQOQ0(O00QCQQOQ0:Word):Word;
-procedure OQ0QCQQOQ0(OC0QCQQOQ0:Word);
-class function O0OQCQQOQ0(OOOQCQQOQ0:OCOOOCQOQ0):OOCOO0COQ0;
-function OQOQCQQOQ0:Integer;virtual;abstract;
-procedure OCOQCQQOQ0;virtual;abstract;
-procedure O0QQCQQOQ0(OOQQCQQOQ0:Integer);virtual;abstract;
-public
-constructor Create(OCQQCQQOQ0:OC0OQ0COQ0);
-class function O0CQCQQOQ0:Cardinal;
-function OOCQCQQOQ0:Integer;virtual;
-end;
-OQCQCQQOQ0=class(O0COOQQOQ0)
-private
-OCCQCQQOQ0:Integer;
-protected
-procedure OQCQ0QQOQ0;override;
-procedure OOCC0QQOQ0;override;
-function OQOQCQQOQ0:Integer;override;
-procedure OCOQCQQOQ0;override;
-procedure O0QQCQQOQ0(OOQQCQQOQ0:Integer);override;
-public
-function OOCQCQQOQ0:Integer;override;
-end;
-OQ0CCQQOQ0=class(O0COOQQOQ0)
-private
-OC0CCQQOQ0:Boolean;
-protected
-procedure OQCQ0QQOQ0;override;
-procedure OOCC0QQOQ0;override;
-function OQOQCQQOQ0:Integer;override;
-procedure OCOQCQQOQ0;override;
-procedure O0QQCQQOQ0(OOQQCQQOQ0:Integer);override;
-public
-function OOCQCQQOQ0:Integer;override;
-end;
-OQCCCQQOQ0=class(O0COOQQOQ0)
-private
-OCCCCQQOQ0:TBytes;
-O000CQQOQ0:TWordArr;
-OO00CQQOQ0:TWordArr;
-OQ00CQQOQ0:Integer;
-OC00CQQOQ0:Integer;
-protected
-procedure OOCC0QQOQ0;override;
-function OQOQCQQOQ0:Integer;override;
-procedure OCOQCQQOQ0;override;
-procedure O0QQCQQOQ0(OOQQCQQOQ0:Integer);override;
-function OCO0CQQOQ0:TByteArr;
-public
-constructor Create(OCQQCQQOQ0:OC0OQ0COQ0);
-function OOCQCQQOQ0:Integer;override;
-end;
-O0Q0CQQOQ0=class(O0COOQQOQ0)
-private
-OOQ0CQQOQ0:Boolean;
-OQQ0CQQOQ0:Word;
-OCQ0CQQOQ0:string;
-protected
-procedure OOCC0QQOQ0;override;
-function OQOQCQQOQ0:Integer;override;
-procedure OCOQCQQOQ0;override;
-procedure O0QQCQQOQ0(OOQQCQQOQ0:Integer);override;
-public
-function OOCQCQQOQ0:Integer;override;
-end;
-OC0OQ0COQ0=class
-private
-{$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-O0OOQ0COQ0:OCOOOCQOQ0;
-OOOOQ0COQ0:Word;
-OQOOQ0COQ0:Word;
-OCOOQ0COQ0:Word;
-O0QOQ0COQ0:Byte;
-OOQOQ0COQ0:Byte;
-OQQOQ0COQ0:Integer;
-OCQOQ0COQ0:TBytes;
-O0COQ0COQ0:TBytes;
-OOCOQ0COQ0:TBytes;
-OQCOQ0COQ0:boolean;
-OCCOQ0COQ0:TCRObjectList;
-O00QOCQOQ0:THashAlgorithm;
-OO0QOCQOQ0:TSymmetricAlgorithm;
-OQ0QOCQOQ0:TSymmetricAlgorithm;
-OC0QOCQOQ0:Boolean;
-O0OQOCQOQ0:Boolean;
-protected
-procedure OOOQOCQOQ0;
-procedure OCOQOCQOQ0(O0QQOCQOQ0:O0Q0CQQOQ0;const OOQQOCQOQ0,OQQQOCQOQ0:string);
-public
-constructor Create(O0CQOCQOQ0:OCOOOCQOQ0);
-destructor Destroy;override;
-procedure OQCQOCQOQ0;
-procedure OCQCOCQOQ0(const O0CCOCQOQ0:TBytes);
-procedure OOCCOCQOQ0(const OQCCOCQOQ0:TBytes);
-procedure OCCCOCQOQ0(const O000OCQOQ0:TBytes);
-procedure OO00OCQOQ0(const OQ00OCQOQ0:TBytes);
-function OOO0OCQOQ0:TBytes;
-function OQO0OCQOQ0:TBytes;
-procedure OCO0OCQOQ0(O0Q0OCQOQ0,OOQ0OCQOQ0:Word;OQQ0OCQOQ0:Byte);
-function OCQ0OCQOQ0:OOCOO0COQ0;
-function OOC0OCQOQ0(const OQC0OCQOQ0:TBytes;const OCC0OCQOQ0:Integer):Integer;
-function OO0OOCQOQ0(const OQ0OOCQOQ0:TBytes;const OC0OOCQOQ0:Integer):Integer;
-procedure OQOOOCQOQ0;
-end;
-const
-OOC0CQQOQ0=1;
-OQC0CQQOQ0=2;
-OCC0CQQOQ0=3;
-O00OCQQOQ0=4;
-OO0OCQQOQ0=6;
-OQ0OCQQOQ0=7;
-OC0OCQQOQ0=8;
-O0OOCQQOQ0=9;
-OOOOCQQOQ0=11;
-OQOOCQQOQ0=12;
-OCOOCQQOQ0=13;
-O0QOCQQOQ0=14;
-OOQOCQQOQ0=15;
-OQQOCQQOQ0=16;
-OCQOCQQOQ0=17;
-O0COCQQOQ0=19;
-OOCOCQQOQ0=21;
-OQCOCQQOQ0=23;
-OCCOCQQOQ0=27;
-O00QQQQOQ0=2;
-OO0QQQQOQ0=4;
-OQ0QQQQOQ0=5;
-OC0QQQQOQ0=8;
-O0OQQQQOQ0=9;
-OOOQQQQOQ0=12;
-OQOQQQQOQ0=13;
-OCOQQQQOQ0=14;
-O0QQQQQOQ0=15;
-OOQQQQQOQ0=20;
-OQQQQQQOQ0=43;
-OCQQQQQOQ0=58;
-O0CQQQQOQ0=59;
-OOCQQQQOQ0=67;
-OQCQQQQOQ0=71;
-OCCQQQQOQ0=74;
-O00CQQQOQ0=78;
-OO0CQQQOQ0=81;
-OQ0CQQQOQ0=82;
-OC0CQQQOQ0=92;
-O0OCQQQOQ0=94;
-OOOCQQQOQ0=96;
-OQOCQQQOQ0=98;
-OCOCQQQOQ0=103;
-O0QCQQQOQ0=104;
-OOQCQQQOQ0=105;
-OQQCQQQOQ0=107;
-OCQCQQQOQ0=115;
-O0CCQQQOQ0=118;
-OOCCQQQOQ0=120;
-OQCCQQQOQ0=125;
-OCCCQQQOQ0=135;
-O000QQQOQ0=147;
-OO00QQQOQ0=$01;
-OQ00QQQOQ0=$08;
-OC00QQQOQ0=$10;
-O0O0QQQOQ0=$20;
-OOO0QQQOQ0=$40;
-OQO0QQQOQ0=$80;
-OCO0QQQOQ0=$100;
-O0Q0QQQOQ0=$200;
-OOQ0QQQOQ0=$400;
-OQQ0QQQOQ0=$8000;
-OCQ0QQQOQ0=$80000;
-O0C0QQQOQ0=1;
-OOC0QQQOQ0=31;
-OQC0QQQOQ0=171;
-OCC0QQQOQ0=196;
-O00OQQQOQ0=870;
-OO0OQQQOQ0=871;
-OQ0OQQQOQ0=872;
-OC0OQQQOQ0=873;
-O0OOQQQOQ0=1000;
-OOOOQQQOQ0=2000;
-OQOOQQQOQ0=4;
-OCOOQQQOQ0=5;
-O0QOQQQOQ0=6;
-OOQOQQQOQ0=1;
-OQQOQQQOQ0=2;
-OCQOQQQOQ0=3;
-O0COQQQOQ0=4;
-OOCOQQQOQ0=5;
-OQCOQQQOQ0=6;
-OCCOQQQOQ0=7;
-O00QOOQOQ0=OCCOQQQOQ0;
-OO0QOOQOQ0=O0QOQQQOQ0+OOQOQQQOQ0;
-OQ0QOOQOQ0=O0QOQQQOQ0+OQQOQQQOQ0;
-OC0QOOQOQ0=O0QOQQQOQ0+OCQOQQQOQ0;
-O0OQOOQOQ0=O0QOQQQOQ0+O0COQQQOQ0;
-OOOQOOQOQ0=O0QOQQQOQ0+OOCOQQQOQ0;
-OQOQOOQOQ0=O0QOQQQOQ0+OQCOQQQOQ0;
-OCOQOOQOQ0=O0QOQQQOQ0+OCCOQQQOQ0;
-O0QQOOQOQ0=7;
-OOQQOOQOQ0=1;
-OQQQOOQOQ0=2;
-OCQQOOQOQ0=250;
-O0CQOOQOQ0=251;
-OOCQOOQOQ0=102;
-OQCQOOQOQ0=58;
-OCCQOOQOQ0=0;
-O00COOQOQ0=1;
-OO0COOQOQ0=8;
-OQ0COOQOQ0=10;
-OC0COOQOQ0=6;
-O0OCOOQOQ0=3;
-OOOCOOQOQ0=2;
-OQOCOOQOQ0=11;
-OCOCOOQOQ0=12;
-O0QCOOQOQ0=15;
-OOQCOOQOQ0=16;
-OQQCOOQOQ0=17;
-OCQCOOQOQ0:array[0..9]of byte=(
-OCCQOOQOQ0,
-O00COOQOQ0,
-OO0COOQOQ0,
-OQ0COOQOQ0,
-OC0COOQOQ0,
-OQOCOOQOQ0,
-OCOCOOQOQ0,
-O0QCOOQOQ0,
-OOQCOOQOQ0,
-OQQCOOQOQ0
-);
-O0CCOOQOQ0=0;
-OOCCOOQOQ0=1;
-OQCCOOQOQ0=3;
-OCCCOOQOQ0=4;
-O000OOQOQ0=5;
-OO00OOQOQ0=6;
-OQ00OOQOQ0:array[0..5]of byte=(
-O0CCOOQOQ0,
-OOCCOOQOQ0,
-OQCCOOQOQ0,
-OCCCOOQOQ0,
-O000OOQOQ0,
-OO00OOQOQ0
-);
-type
-OC00OOQOQ0=class;
-OOOQCQOOQ0=class;
-OCCC0OQOQ0=class;
-OOQ00OQOQ0=class;
-O0OO0OQOQ0=class;
-OOQO0OQOQ0=class;
-OOCO0OQOQ0=class;
-O00QCOQOQ0=class;
-O0COC0QOQ0=class;
-O00QQ0QOQ0=class;
-OOC0CCOOQ0=class;
-OQC0CCOOQ0=class;
-O0CCQQOOQ0=class;
-O00OCCOOQ0=class;
-OO0QQCOOQ0=class;
-OCQQQCOOQ0=class;
-O0Q00QOOQ0=class;
-OO0O0QOOQ0=class of O0Q00QOOQ0;
-OQ0O0QOOQ0=^pOCIHandle;
-OC0O0QOOQ0=^pOCIEnv;
-O0OO0QOOQ0=^pOCIBind;
-OOOO0QOOQ0=^pOCIDefine;
-OQOO0QOOQ0=^pOCIStmt;
-OCOO0QOOQ0=^pOCISvcCtx;
-O0QO0QOOQ0=^O0CCQQOOQ0;
-OOQO0QOOQ0=^pOCIDescriptor;
-OQQO0QOOQ0=^pOCILobLocator;
-OCQO0QOOQ0=class
-private
-O0CO0QOOQ0:integer;
-function OOCO0QOOQ0:boolean;
-public
-OQCO0QOOQ0:TObject;
-constructor Create(O00QCQOOQ0:TObject);
-procedure OO0QCQOOQ0;
-procedure OQ0QCQOOQ0;
-procedure OC0QCQOOQ0;
-property O0OQCQOOQ0:boolean read OOCO0QOOQ0;
-end;
-OC00OOQOQ0=class
-protected
-{$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-O0O0OOQOQ0:OC00OOQOQ0;
-OOO0OOQOQ0:IntPtr;
-OQO0OOQOQ0:TBytes;
-OCO0OOQOQ0:IntPtr;
-function O0Q0OOQOQ0:IntPtr;
-procedure OOQ0OOQOQ0;
-procedure OQQ0OOQOQ0(OCQ0OOQOQ0:O0OO0OQOQ0;O0C0OOQOQ0:IntPtr;OOC0OOQOQ0:pub4;OQC0OOQOQ0:string);
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0);
-destructor Destroy;override;
-procedure OQ0OOOQOQ0;
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;virtual;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;virtual;
-function OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;virtual;
-property OO0Q0OQOQ0:IntPtr read O0Q0OOQOQ0;
-end;
-OQ0Q0OQOQ0=class(OC00OOQOQ0)
-private
-OC0Q0OQOQ0:string;
-O0OQ0OQOQ0:ub2;
-OOOQ0OQOQ0:ub2;
-OQOQ0OQOQ0:ub2;
-OCOQ0OQOQ0:ub2;
-O0QQ0OQOQ0:sb2;
-OOQQ0OQOQ0:sb1;
-OQQQ0OQOQ0:sb2;
-OCQQ0OQOQ0:ub1;
-O0CQ0OQOQ0:IntPtr;
-OOCQ0OQOQ0:sb4;
-OQCQ0OQOQ0:IntPtr;
-OCCQ0OQOQ0:pub2;
-O00C0OQOQ0:ub4;
-OO0C0OQOQ0:ub4;
-OQ0C0OQOQ0:ub4;
-OC0C0OQOQ0:IntPtr;
-O0OC0OQOQ0:MulticastDelegate;
-OOOC0OQOQ0:IntPtr;
-OQOC0OQOQ0:MulticastDelegate;
-OCOC0OQOQ0:ub4;
-O0QC0OQOQ0:pub4;
-OOQC0OQOQ0:ub2;
-OQQC0OQOQ0:ub1;
-OCQC0OQOQ0:TBytes;
-O0CC0OQOQ0:OCQQQCOOQ0;
-public
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-end;
-OOOQCQOOQ0=class(OQ0Q0OQOQ0)
-public
-function OQOQCQOOQ0(OCOQCQOOQ0:pOCIError;O0QQCQOOQ0:ub4;OOQQCQOOQ0:ub4;OQQQCQOOQ0:ub4):sword;
-function OCQQCQOOQ0(O0CQCQOOQ0:pOCIError;OOCQCQOOQ0:IntPtr;OQCQCQOOQ0:IntPtr;OCCQCQOOQ0:IntPtr;
-O00CCQOOQ0:IntPtr):sword;
-end;
-OCCC0OQOQ0=class(OQ0Q0OQOQ0)
-public
-function O0000OQOQ0(OO000OQOQ0:pOCIError;OQ000OQOQ0:ub4;OC000OQOQ0:ub4;O0O00OQOQ0:ub4):sword;
-function OOO00OQOQ0(OQO00OQOQ0:pOCIError;OCO00OQOQ0:IntPtr;O0Q00OQOQ0:IntPtr):sword;
-end;
-OOQ00OQOQ0=class(OC00OOQOQ0)
-private
-OQQ00OQOQ0:OC00OOQOQ0;
-function OCQ00OQOQ0:O0OO0OQOQ0;
-public
-destructor Destroy;override;
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function O0C00OQOQ0(OOC00OQOQ0:O00QQ0QOQ0;const OQC00OQOQ0:string;OCC00OQOQ0:pOCIError):sword;
-property OC0O0OQOQ0:O0OO0OQOQ0 read OCQ00OQOQ0;
-end;
-O0OO0OQOQ0=class(OC00OOQOQ0)
-private
-OOOO0OQOQ0:ub1;
-function OQOO0OQOQ0:boolean;
-public
-constructor Create(OCOO0OQOQ0:Cardinal);
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-property O0QO0OQOQ0:boolean read OQOO0OQOQ0;
-end;
-OO0CCQOOQ0=class
-private
-OQ0CCQOOQ0:integer;
-OC0CCQOOQ0:integer;
-O0OCCQOOQ0:string;
-OOOCCQOOQ0:string;
-OQOCCQOOQ0:string;
-public
-constructor Create(O0QCCQOOQ0:integer;OC0Q00COQ0:integer;O0OQ00COQ0:string;OOQCCQOOQ0:string;OQQCCQOOQ0:string);
-end;
-OCQCCQOOQ0=class(TCRObjectList)
-private
-O0CCCQOOQ0:TCRObjectList;
-function OOCCCQOOQ0(OQCCCQOOQ0:integer):OO0CCQOOQ0;
-public
-property OCCCCQOOQ0[Index:integer]:OO0CCQOOQ0 read OOCCCQOOQ0;default;
-end;
-OOQO0OQOQ0=class(OC00OOQOQ0)
-private
-OQQO0OQOQ0:sword;
-OCQO0OQOQ0:string;
-O0CO0OQOQ0:OCQCCQOOQ0;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0);
-destructor Destroy;override;
-end;
-OOCO0OQOQ0=class(OC00OOQOQ0)
-private
-OQCO0OQOQ0:string;
-OCCO0OQOQ0:O0OO0OQOQ0;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0);
-end;
-O0COC0QOQ0=class(OC00OOQOQ0)
-private
-OOCOC0QOQ0:string;
-OQCOC0QOQ0:string;
-OCCOC0QOQ0:string;
-public
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-end;
-O00QCOQOQ0=class(OC00OOQOQ0)
-private
-OO0QCOQOQ0:O0OO0OQOQ0;
-OQ0QCOQOQ0:O00QQ0QOQ0;
-OC0QCOQOQ0:OCOOOCQOQ0;
-O0OQCOQOQ0:OCQO0QOOQ0;
-OOOQCOQOQ0:TCRObjectList;
-OQOQCOQOQ0:TCRObjectList;
-OCOQCOQOQ0:TCRList;
-O0QQCOQOQ0:TCRList;
-OOQQCOQOQ0:TCRObjectList;
-OQQQCOQOQ0:string;
-OCQQCOQOQ0:sword;
-O0CQCOQOQ0:ub2;
-OOCQCOQOQ0:ub2;
-OQCQCOQOQ0:ub4;
-OCCQCOQOQ0:sb2;
-O00CCOQOQ0:ub4;
-OO0CCOQOQ0:ub4;
-OQ0CCOQOQ0:ub4;
-OC0CCOQOQ0:cardinal;
-O0OCCOQOQ0:cardinal;
-OOOCCOQOQ0:TRowId81;
-OQOCCOQOQ0:boolean;
-OCOCCOQOQ0:ub4;
-O0QCCOQOQ0:boolean;
-OOQCCOQOQ0:boolean;
-function OQQCCOQOQ0:OCOOOCQOQ0;
-procedure OCQCCOQOQ0(O0CCCOQOQ0:sword);
-function OOCCCOQOQ0:boolean;
-property OQCCCOQOQ0:OCOOOCQOQ0 read OQQCCOQOQ0;
-protected
-function OCCCCOQOQ0(O000COQOQ0:pOCIError):sword;
-function OO00COQOQ0(OQ00COQOQ0:pOCIError;var OC00COQOQ0:integer):sword;
-procedure O0O0COQOQ0;
-function OOO0COQOQ0(OQO0COQOQ0:pOCIError):sword;
-procedure OOQ0COQOQ0;
-function OQQ0COQOQ0(OCQ0COQOQ0:pOCIError):sword;
-procedure OQC0COQOQ0(OCC0COQOQ0:OQ0Q0OQOQ0);
-function OCOOCOQOQ0(O0QOCOQOQ0:OQ0Q0OQOQ0):sword;
-procedure OCCOCOQOQ0(O00QQOQOQ0:TCRList;const OO0QQOQOQ0:TBytes);
-function OCQCQOQOQ0(O0CCQOQOQ0:TCRList;const OOCCQOQOQ0:TBytes):boolean;
-procedure OOQOQOQOQ0;
-procedure OOCOQOQOQ0(OQCOQOQOQ0:Integer;const OCCOQOQOQ0:string;O00QO0QOQ0:OOCOO0COQ0;
-OO0QO0QOQ0:OOCOO0COQ0;OQ0QO0QOQ0:word;OC0QO0QOQ0:word);
-procedure OQOQO0QOQ0(OCOQO0QOQ0:Integer;const O0QQO0QOQ0:string;OOQQO0QOQ0:OOCOO0COQ0;
-OQQQO0QOQ0:OOCOO0COQ0;OCQQO0QOQ0:word;O0CQO0QOQ0:word);
-function O00CO0QOQ0(OO0CO0QOQ0:pOCIError;OQ0CO0QOQ0:TCRObjectList;OC0CO0QOQ0:TCRList):sword;
-function OO00O0QOQ0(OQ00O0QOQ0:pOCIError;OC00O0QOQ0:TCRObjectList;O0O0O0QOQ0:TCRList):sword;
-function OOO0O0QOQ0(OQO0O0QOQ0:Integer;const OCO0O0QOQ0:string;O0Q0O0QOQ0:TCRObjectList;
-OOQ0O0QOQ0:TCRList;OQQ0O0QOQ0:pOCIError):sword;
-procedure OO0OO0QOQ0(const OQ0OO0QOQ0:string;OC0OO0QOQ0:word);
-function O0OOO0QOQ0(OOOOO0QOQ0:pOCIError;var OQOOO0QOQ0:word):sword;
-procedure OC0Q00QOQ0(const O0OQ00QOQ0:string);
-function OQOQ00QOQ0(OCOQ00QOQ0:pOCIError):sword;
-procedure OCCQ00QOQ0(const O00C00QOQ0:string);
-function OQ0C00QOQ0(OC0C00QOQ0:pOCIError):sword;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0);
-destructor Destroy;override;
-function OOOC00QOQ0(OQOC00QOQ0:pOCIError):sword;
-function OC0000QOQ0(O0O000QOQ0:pOCIError):sword;
-function OQO000QOQ0(var OCO000QOQ0:pOCIDefine;O0Q000QOQ0:pOCIError;OOQ000QOQ0:ub4;
-OQQ000QOQ0:IntPtr;OCQ000QOQ0:sb4;O0C000QOQ0:ub2;OOC000QOQ0:IntPtr;OQC000QOQ0:pub2):sword;
-class function O00O00QOQ0(OO0O00QOQ0:pOCIDefine;OQ0O00QOQ0:pOCIError;const OC0O00QOQ0:pOCIType;
-O0OO00QOQ0:IntPtr;OOOO00QOQ0:pub4;OQOO00QOQ0:IntPtr;OCOO00QOQ0:pub4):sword;
-function OQQO00QOQ0(var OCQO00QOQ0:pOCIBind;O0CO00QOQ0:pOCIError;OOCO00QOQ0:IntPtr;
-OQCO00QOQ0:sb4;OCCO00QOQ0:IntPtr;O00QC0QOQ0:sb4;OO0QC0QOQ0:ub2;OQ0QC0QOQ0:IntPtr;
-OC0QC0QOQ0:pub2;O0OQC0QOQ0:ub4;OOOQC0QOQ0:pub4):sword;
-function OQQQC0QOQ0(var OCQQC0QOQ0:pOCIBind;O0CQC0QOQ0:pOCIError;OOCQC0QOQ0:ub4;
-OQCQC0QOQ0:IntPtr;OCCQC0QOQ0:sb4;O00CC0QOQ0:ub2;OO0CC0QOQ0:IntPtr;OQ0CC0QOQ0:pub2;
-OC0CC0QOQ0:ub4;O0OCC0QOQ0:pub4):sword;
-class function OQOCC0QOQ0(OCOCC0QOQ0:pOCIBind;O0QCC0QOQ0:pOCIError;const OOQCC0QOQ0:pOCIType;
-OQQCC0QOQ0:IntPtr;OCQCC0QOQ0:pub4;O0CCC0QOQ0:IntPtr;OOCCC0QOQ0:pub4):sword;
-function OO00C0QOQ0(OQ00C0QOQ0:pOCIError;OC00C0QOQ0:ub4):sword;
-function O0O0C0QOQ0(OOO0C0QOQ0:pOCIError;OQO0C0QOQ0:ub4;OCO0C0QOQ0:ub4;O0Q0C0QOQ0:ub4):sword;
-function OQOOC0QOQ0(OCOOC0QOQ0:pOCIError):sword;
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-function OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;override;
-property OQQOC0QOQ0:O00QQ0QOQ0 read OQ0QCOQOQ0;
-property OCQOC0QOQ0:sword read OCQQCOQOQ0 write OCQCCOQOQ0;
-end;
-O000CQOOQ0=class
-private
-OO00CQOOQ0:O00QQ0QOQ0;
-OQ00CQOOQ0:OCOOOCQOQ0;
-protected
-OC00CQOOQ0:TBytes;
-function O0O0CQOOQ0(const OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OQ0QC0COQ0:boolean):TBytes;virtual;abstract;
-procedure OOO0CQOOQ0(OQO0CQOOQ0:Byte;OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0:string;OQQ0CQOOQ0:Cardinal);virtual;abstract;
-function OCQ0CQOOQ0(O0C0CQOOQ0:Byte;OOC0CQOOQ0:pOCIError):Integer;virtual;abstract;
-function OQC0CQOOQ0(O000COQOQ0:pOCIError;OQ0QOCOOQ0:O00QCOQOQ0=nil):sword;
-function OCC0CQOOQ0(O0QCOCOOQ0:pOCIError;OOQCOCOOQ0:O00QCOQOQ0=nil):sword;
-public
-constructor Create(OO0OCQOOQ0:O00QQ0QOQ0);
-procedure OQ0OCQOOQ0;virtual;
-procedure OC0OCQOOQ0(const O0OOCQOOQ0:string;OOOOCQOOQ0:Integer);virtual;abstract;
-function OQOOCQOOQ0(OCOOCQOOQ0:pOCIError):Integer;virtual;abstract;
-procedure O0QOCQOOQ0(const OOQOCQOOQ0,OQQOCQOOQ0:string;OCQOCQOOQ0:Integer);virtual;abstract;
-function O0COCQOOQ0(OOCOCQOOQ0:pOCIError):Integer;virtual;abstract;
-end;
-OQCOCQOOQ0=class(O000CQOOQ0)
-protected
-function O0O0CQOOQ0(const OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OQ0QC0COQ0:boolean):TBytes;override;
-procedure OOO0CQOOQ0(OQO0CQOOQ0:Byte;OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0:string;OQQ0CQOOQ0:Cardinal);override;
-function OCQ0CQOOQ0(O0C0CQOOQ0:Byte;OOC0CQOOQ0:pOCIError):Integer;override;
-public
-procedure OC0OCQOOQ0(const O0OOCQOOQ0:string;OOOOCQOOQ0:Integer);override;
-function OQOOCQOOQ0(OCOOCQOOQ0:pOCIError):Integer;override;
-procedure O0QOCQOOQ0(const OOQOCQOOQ0,OQQOCQOOQ0:string;OCQOCQOOQ0:Integer);override;
-function O0COCQOOQ0(OOCOCQOOQ0:pOCIError):Integer;override;
-end;
-OOOQQQOOQ0=class(O000CQOOQ0)
-protected
-OQOQQQOOQ0:TBytes;
-OCOQQQOOQ0:TBytes;
-O0QQQQOOQ0:TBytes;
-OOQQQQOOQ0:TBytes;
-OQQQQQOOQ0:Cardinal;
-function O0O0CQOOQ0(const OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OQ0QC0COQ0:boolean):TBytes;override;
-procedure OOO0CQOOQ0(OQO0CQOOQ0:Byte;OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0:string;OQQ0CQOOQ0:Cardinal);override;
-function OCQ0CQOOQ0(O0C0CQOOQ0:Byte;OOC0CQOOQ0:pOCIError):Integer;override;
-public
-procedure OQ0OCQOOQ0;override;
-procedure OC0OCQOOQ0(const O0OOCQOOQ0:string;OOOOCQOOQ0:Integer);override;
-function OQOOCQOOQ0(OCOOCQOOQ0:pOCIError):Integer;override;
-procedure O0QOCQOOQ0(const OOQOCQOOQ0,OQQOCQOOQ0:string;OCQOCQOOQ0:Integer);override;
-function O0COCQOOQ0(OOCOCQOOQ0:pOCIError):Integer;override;
-procedure OO0CQQOOQ0(const OQ0CQQOOQ0,OC0CQQOOQ0,O0OCQQOOQ0:string;OOOCQQOOQ0:Integer);virtual;
-function OQOCQQOOQ0(OCOCQQOOQ0:pOCIError):Integer;virtual;
-procedure O0QCQQOOQ0;virtual;
-function OOQCQQOOQ0(OQQCQQOOQ0:pOCIError):Integer;virtual;
-end;
-O00QQ0QOQ0=class(OC00OOQOQ0)
-private
-OO0QQ0QOQ0:OOCO0OQOQ0;
-OQ0QQ0QOQ0:O0COC0QOQ0;
-OC0QQ0QOQ0:OCOOOCQOQ0;
-O0OQQ0QOQ0:OCQO0QOOQ0;
-OOOQQ0QOQ0:O000CQOOQ0;
-OQOQQ0QOQ0:byte;
-OCOQQ0QOQ0:word;
-O0QQQ0QOQ0:string;
-OOQQQ0QOQ0:TBytes;
-OQQQQ0QOQ0:TBytes;
-OCQQQ0QOQ0:word;
-O0CQQ0QOQ0:word;
-OOCQQ0QOQ0:boolean;
-OQCQQ0QOQ0:integer;
-OCCQQ0QOQ0:integer;
-O00CQ0QOQ0:integer;
-OO0CQ0QOQ0:word;
-OQ0CQ0QOQ0:TThreadList;
-OC0CQ0QOQ0:TStringList;
-function O0OCQ0QOQ0:O0OO0OQOQ0;
-function OOOCQ0QOQ0:OCOOOCQOQ0;
-function OQOCQ0QOQ0:word;
-function OCOCQ0QOQ0:Encoding;
-property O0QCQ0QOQ0:OCOOOCQOQ0 read OOOCQ0QOQ0;
-protected
-OOQCQ0QOQ0:O00QCOQOQ0;
-OQQCQ0QOQ0:O00QCOQOQ0;
-procedure OCQCQ0QOQ0;
-procedure OCCCQ0QOQ0;
-procedure OCO0Q0QOQ0(O0Q0Q0QOQ0:boolean=false);
-procedure O00OQ0QOQ0;
-procedure OQ0OQ0QOQ0;
-procedure OC0OQ0QOQ0;
-procedure OQOOQ0QOQ0(OCOOQ0QOQ0:byte);
-function O0QOQ0QOQ0(OOQOQ0QOQ0:pOCIError):sword;
-function OCQOQ0QOQ0:TRowId81;
-function OO0QOCOOQ0(O000COQOQ0:pOCIError;OQ0QOCOOQ0:O00QCOQOQ0=nil):sword;
-function O0OQOCOOQ0(OQ00COQOQ0:pOCIError;var OC00COQOQ0:integer;OOOQOCOOQ0:O00QCOQOQ0=nil):sword;
-function OCOCOCOOQ0(O0QCOCOOQ0:pOCIError;OOQCOCOOQ0:O00QCOQOQ0=nil):sword;
-procedure OQCCOCOOQ0(OCCCOCOOQ0:pOCIError;O000OCOOQ0:boolean=false);
-procedure OC0Q0COOQ0;
-procedure O0OQ0COOQ0(OOOQ0COOQ0:pOCIError);
-function OO0C0COOQ0(OQ0C0COOQ0:TList;const OC0C0COOQ0:TBytes):OCQQQCOOQ0;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0);
-destructor Destroy;override;
-function OQOC0COOQ0(OCOC0COOQ0:pOCIError;O0QC0COOQ0:ub4;OOQC0COOQ0:ub4):sword;
-function OQQC0COOQ0(OCQC0COOQ0:pOCIError):sword;
-function O0CC0COOQ0(OOCC0COOQ0:pOCIError;const OQCC0COOQ0:IntPtr;OCCC0COOQ0:ub4;const O0000COOQ0:IntPtr;OO000COOQ0:ub4;const OQ000COOQ0:IntPtr;OC000COOQ0:sb4;O0O00COOQ0:ub4):sword;
-function OQQ00COOQ0(OCQ00COOQ0:pOCIError):integer;
-function OOQO0COOQ0(OQQO0COOQ0:pOCIError):sword;
-function OCQO0COOQ0(O0CO0COOQ0:pOCIError):sword;
-function OOCO0COOQ0(OQCO0COOQ0:pOCIError):sword;
-function OCCO0COOQ0(O00QCCOOQ0:pOCIError;OO0QCCOOQ0:IntPtr;OQ0QCCOOQ0:ub4;OC0QCCOOQ0:ub1):sword;
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-function OOQQCCOOQ0(OQQQCCOOQ0:Exception;OCQQCCOOQ0:pOCIError;O0CQCCOOQ0:O00QCOQOQ0=nil):sword;
-function O00CCCOOQ0(OO0CCCOOQ0:word):integer;
-function OQ0CCCOOQ0(OC0CCCOOQ0:sb4;O0OCCCOOQ0:Word):Word;
-function OOOCCCOOQ0:sb4;
-function OQOCCCOOQ0(OCOCCCOOQ0:word):Encoding;
-function O0QCCCOOQ0(const OOQCCCOOQ0:TBytes;OQQCCCOOQ0:pOCIError):OCQQQCOOQ0;
-function OOCCCCOOQ0(const OQCCCCOOQ0,OCCCCCOOQ0:string;O000CCOOQ0:pOCIError):OCQQQCOOQ0;
-procedure OOO0CCOOQ0;
-property O0Q0CCOOQ0:O0OO0OQOQ0 read O0OCQ0QOQ0;
-property OOQ0CCOOQ0:word read O0CQQ0QOQ0;
-property OQQ0CCOOQ0:word read OCQQQ0QOQ0;
-property OCQ0CCOOQ0:word read OO0CQ0QOQ0;
-property O0C0CCOOQ0:Encoding read OCOCQ0QOQ0;
-end;
-OOC0CCOOQ0=class(OC00OOQOQ0)
-end;
-OQC0CCOOQ0=class(OC00OOQOQ0)
-end;
-OCQCQQOOQ0=class(OQ0Q0OQOQ0)
-end;
-OCC0CCOOQ0=class(OC00OOQOQ0)
-end;
-O0CCQQOOQ0=class(OCC0CCOOQ0)
-end;
-OOCCQQOOQ0=class(OCC0CCOOQ0)
-end;
-OQCCQQOOQ0=class(OCC0CCOOQ0)
-private
-OCCCQQOOQ0:TBytes;
-function O000QQOOQ0:IntPtr;
-function OO00QQOOQ0:Integer;
-procedure OQ00QQOOQ0(const OC00QQOOQ0:Integer);
-function O0O0QQOOQ0:Integer;
-function OOO0QQOOQ0:TBytes;
-procedure OQO0QQOOQ0(const OCO0QQOOQ0:TBytes);
-function O0Q0QQOOQ0:AnsiString;
-procedure OOQ0QQOOQ0(const OQQ0QQOOQ0:AnsiString);
-function O0C0QQOOQ0:WideString;
-procedure OOC0QQOOQ0(const OQC0QQOOQ0:WideString);
-procedure O00OQQOOQ0;
-public
-procedure OQ0OQQOOQ0(OC0OQQOOQ0:OQCCQQOOQ0);
-function O0OOQQOOQ0(OOOOQQOOQ0:IntPtr):Integer;
-procedure OQOOQQOOQ0(OCOOQQOOQ0:IntPtr;O0QOQQOOQ0:Integer);
-property OOQOQQOOQ0:IntPtr read O000QQOOQ0;
-property OQQOQQOOQ0:Integer read OO00QQOOQ0 write OQ00QQOOQ0;
-property OCQOQQOOQ0:Integer read O0O0QQOOQ0;
-property O0COQQOOQ0:TBytes read OOO0QQOOQ0 write OQO0QQOOQ0;
-{$IFDEF IS_UNICODE}
-property OOCOQQOOQ0:WideString read O0C0QQOOQ0 write OOC0QQOOQ0;
+uses
+{$IFNDEF UNIDACPRO}
+OraNetClasses,OraNetObjects;
 {$ELSE}
-property OOCOQQOOQ0:AnsiString read O0Q0QQOOQ0 write OOQ0QQOOQ0;
+OraNetClassesUni,OraNetObjectsUni;
 {$ENDIF}
-property OQCOQQOOQ0:AnsiString read O0Q0QQOOQ0 write OOQ0QQOOQ0;
-property OCCOQQOOQ0:WideString read O0C0QQOOQ0 write OOC0QQOOQ0;
-end;
-O00OCCOOQ0=class(OCC0CCOOQ0)
-private
-OO0OCCOOQ0:TRowId81;
-public
-function OQ0OCCOOQ0:string;reintroduce;
-end;
-O00QOOOOQ0=class(OCC0CCOOQ0)
-private
-OO0QOOOOQ0:TBytes;
-OQ0QOOOOQ0:ub2;
-OC0QOOOOQ0:ub4;
-O0OQOOOOQ0:integer;
-OOOQOOOOQ0:boolean;
-OQOQOOOOQ0:boolean;
-OCOQOOOOQ0:ub1;
-O0QQOOOOQ0:ub4;
-OOQQOOOOQ0:TBytes;
-OQQQOOOOQ0:Cardinal;
-function OCQQOOOOQ0:Integer;
-function O0CQOOOOQ0(OOCQOOOOQ0:pOCISvcCtx;OQCQOOOOQ0:pOCIError;var OCCQOOOOQ0:ub4;O00COOOOQ0:IntPtr;OO0COOOOQ0:ub4;var OQ0COOOOQ0:ub4;OC0COOOOQ0:ub2;O0OCOOOOQ0:ub1):sword;
-function OQ00OOOOQ0(OC00OOOOQ0:pOCISvcCtx;O0O0OOOOQ0:pOCIError;var OOO0OOOOQ0:ub4;OQO0OOOOQ0:IntPtr;OCO0OOOOQ0:ub4;O0Q0OOOOQ0:integer;var OOQ0OOOOQ0:ub4;OQQ0OOOOQ0:ub2;OCQ0OOOOQ0:ub1):sword;
-function OQCOOOOOQ0(OCCOOOOOQ0:O00QQ0QOQ0;O00Q0OOOQ0:boolean;OO0Q0OOOQ0:ub2;OQ0Q0OOOQ0:ub1;var OC0Q0OOOQ0:boolean):Encoding;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0;OQOQ0OOOQ0:ub2;OCOQ0OOOQ0:boolean=False);overload;
-constructor Create(O00OOOQOQ0:OC00OOQOQ0;OQOQ0OOOQ0:ub2;O0QQ0OOOQ0:ub1;OCOQ0OOOQ0:boolean=False);overload;
-function OOQQ0OOOQ0(OQQQ0OOOQ0:pOCIError;var OCQQ0OOOQ0:tbool):sword;
-function O0CQ0OOOQ0(OOCQ0OOOQ0:pOCISvcCtx;OQCQ0OOOQ0:pOCIError;var OCCQ0OOOQ0:ub4):sword;
-function OQ0C0OOOQ0(OC0C0OOOQ0:pOCISvcCtx;O0OC0OOOQ0:pOCIError;var OOOC0OOOQ0:ub4;OQOC0OOOQ0:ub4;
-OCOC0OOOQ0:IntPtr;O0QC0OOOQ0:ub4;OOQC0OOOQ0:ub2;OQQC0OOOQ0:ub1):sword;
-function OCCC0OOOQ0(O0000OOOQ0:pOCISvcCtx;OO000OOOQ0:pOCIError;var OQ000OOOQ0:ub4;OC000OOOQ0:ub4;
-O0O00OOOQ0:IntPtr;OOO00OOOQ0:ub4;OQO00OOOQ0:ub1;OCO00OOOQ0:ub2;O0Q00OOOQ0:ub1):sword;
-function OOQ00OOOQ0(OQQ00OOOQ0:pOCISvcCtx;OCQ00OOOQ0:pOCIError;var O0C00OOOQ0:ub4;OOC00OOOQ0:ub4;
-OQC00OOOQ0:IntPtr;OCC00OOOQ0:ub4;O00O0OOOQ0:ub2):sword;
-function OQCQCOOOQ0(OCCQCOOOQ0:pOCISvcCtx;O00CCOOOQ0:pOCIError;var OO0CCOOOQ0:ub4;OQ0CCOOOQ0:ub4;
-OC0CCOOOQ0:IntPtr;O0OCCOOOQ0:ub4;OOOCCOOOQ0:ub1;OQOCCOOOQ0:ub2):sword;
-function OCOQQOOOQ0(O0QQQOOOQ0:pOCISvcCtx;OOQQQOOOQ0:pOCIError;OQQQQOOOQ0:ub4):sword;
-function OQOCQOOOQ0(OCOCQOOOQ0:pOCISvcCtx;O0QCQOOOQ0:pOCIError;OOQCQOOOQ0:ub2;OQQCQOOOQ0:ub1;OCQCQOOOQ0:ub1;O0CCQOOOQ0:tbool):sword;
-function OCCCQOOOQ0(O000QOOOQ0:pOCISvcCtx;OO00QOOOQ0:pOCIError;OQ00QOOOQ0:ub1;OC00QOOOQ0:ub1;O0O0QOOOQ0:tbool):sword;
-function OCC0QOOOQ0(O00OQOOOQ0:pOCISvcCtx;OO0OQOOOQ0:pOCIError):sword;
-function OOCOQOOOQ0(OQCOQOOOQ0:pOCIEnv;OCCOQOOOQ0:pOCIError;var O00QO0OOQ0:LongBool):sword;
-function O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;override;
-property OO0QO0OOQ0:ub1 read OCOQOOOOQ0 write OCOQOOOOQ0;
-end;
-OQ0QO0OOQ0=class
-private
-OC0QO0OOQ0:OCOOOCQOQ0;
-O0OQO0OOQ0:O00QQ0QOQ0;
-OOOQO0OOQ0:boolean;
-OQOQO0OOQ0:boolean;
-OCOQO0OOQ0:sb2;
-O0QQO0OOQ0:sb4;
-OOQQO0OOQ0:TBytes;
-OQQQO0OOQ0:sb4;
-OCQQO0OOQ0:sb2;
-O0CQO0OOQ0:Integer;
-OOCQO0OOQ0:sb4;
-OQCQO0OOQ0:TBytes;
-OCCQO0OOQ0:sb4;
-O00CO0OOQ0:sb4;
-OO0CO0OOQ0:Integer;
-OQ0CO0OOQ0:TBytes;
-OC0CO0OOQ0:sb4;
-O0OCO0OOQ0:sb4;
-function OOOCO0OOQ0(O000COQOQ0:pOCIError):sword;
-public
-constructor Create(O0CQOCQOQ0:OCOOOCQOQ0;OCOCO0OOQ0:O00QQ0QOQ0;O0QCO0OOQ0:Integer;const OOQCO0OOQ0:TBytes;OQQCO0OOQ0:Integer;OCQCO0OOQ0:Integer);
-procedure O0CCO0OOQ0;
-procedure OOCCO0OOQ0;
-function OQCCO0OOQ0(OCCCO0OOQ0:pOCIError):sword;
-procedure OQ00O0OOQ0(const OC00O0OOQ0:TBytes;O0O0O0OOQ0:integer;OOO0O0OOQ0:integer);
-property OQO0O0OOQ0:sb2 write OCOQO0OOQ0;
-property OCO0O0OOQ0:Integer write O0QQO0OOQ0;
-property O0Q0O0OOQ0:Integer write OQQQO0OOQ0;
-property OOQ0O0OOQ0:Integer read O0CQO0OOQ0 write O0CQO0OOQ0;
-property OQQ0O0OOQ0:Boolean write OQOQO0OOQ0;
-property OCQ0O0OOQ0:Boolean write OOOQO0OOQ0;
-property O0C0O0OOQ0:Integer write OO0CO0OOQ0;
-property OOC0O0OOQ0:Integer read O0OCO0OOQ0;
-property OQC0O0OOQ0:TBytes read OQ0CO0OOQ0;
-end;
-OCC0O0OOQ0=class
-public
-class function O00OO0OOQ0(const OO0OO0OOQ0:TBytes):Single;
-class function OC0OO0OOQ0(O0OOO0OOQ0:Single):TBytes;
-end;
-OQOOO0OOQ0=class
-public
-class function OCOOO0OOQ0(const O0QOO0OOQ0:TBytes):Double;
-class function OQQOO0OOQ0(OCQOO0OOQ0:Double):TBytes;
-end;
-OOCOO0OOQ0=class(OCC0CCOOQ0)
-private
-OQCOO0OOQ0:OCQQQCOOQ0;
-OCCOO0OOQ0:OCIDuration;
-O00Q00OOQ0:array of sb2;
-OO0Q00OOQ0:IntPtr;
-function OQ0Q00OOQ0:IntPtr;
-function OC0Q00OOQ0:IntPtr;
-procedure O0OQ00OOQ0(OOOQ00OOQ0:IntPtr);
-function OQOQ00OOQ0:sb2;
-procedure OCOQ00OOQ0(O0QQ00OOQ0:sb2);
-function OOQQ00OOQ0(OQQQ00OOQ0:Integer):sb2;
-procedure O0CQ00OOQ0(OOCQ00OOQ0:Integer;OQCQ00OOQ0:sb2);
-protected
-function O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;virtual;
-function OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;virtual;
-procedure O0OC00OOQ0;virtual;
-procedure OQOC00OOQ0(OCOC00OOQ0:OO0QQCOOQ0;O0QC00OOQ0:Integer);virtual;
-procedure O0CC00OOQ0(OOCC00OOQ0:OO0QQCOOQ0;OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0:IntPtr);virtual;
-procedure O0C000OOQ0;virtual;
-procedure OOC000OOQ0(OQC000OOQ0:OO0QQCOOQ0;OCC000OOQ0:Integer);virtual;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0;OQOO00OOQ0:OCQQQCOOQ0;OCOO00OOQ0:OCIDuration);
-destructor Destroy;override;
-procedure O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);virtual;abstract;
-property OOQO00OOQ0:OCQQQCOOQ0 read OQCOO0OOQ0;
-property OQQO00OOQ0:OCIDuration read OCCOO0OOQ0;
-property OCQO00OOQ0:IntPtr read OQ0Q00OOQ0;
-property O0CO00OOQ0:IntPtr read OC0Q00OOQ0 write O0OQ00OOQ0;
-property OOCO00OOQ0:sb2 read OQOQ00OOQ0 write OCOQ00OOQ0;
-property OQCO00OOQ0[Index:Integer]:IntPtr read O00C00OOQ0;
-property OCCO00OOQ0[Index:Integer]:sb2 read OOQQ00OOQ0 write O0CQ00OOQ0;
-property O00QC0OOQ0[Index:Integer]:IntPtr read OQ0C00OOQ0;
-end;
-OO0QC0OOQ0=class(OOCOO0OOQ0)
-private
-OQ0QC0OOQ0:TBytes;
-protected
-function O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;override;
-function OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;override;
-procedure O0OC00OOQ0;override;
-procedure O0C000OOQ0;override;
-public
-procedure O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);override;
-property OQCO00OOQ0[Index:Integer]:IntPtr read O00C00OOQ0;
-property OCCO00OOQ0[Index:Integer]:sb2 read OOQQ00OOQ0 write O0CQ00OOQ0;
-property O00QC0OOQ0[Index:Integer]:IntPtr read OQ0C00OOQ0;
-end;
-OOQQC0OOQ0=class(OOCOO0OOQ0)
-private
-OQQQC0OOQ0:TBytes;
-protected
-procedure O0OC00OOQ0;override;
-public
-procedure O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);override;
-property OCQQC0OOQ0:TBytes read OQQQC0OOQ0 write OQQQC0OOQ0;
-end;
-O0CQC0OOQ0=class(OOCOO0OOQ0)
-private
-OOCQC0OOQ0:TBytes;
-OQCQC0OOQ0:OO0QC0OOQ0;
-protected
-procedure O0OC00OOQ0;override;
-procedure O0C000OOQ0;override;
-public
-procedure O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);override;
-function OCCQC0OOQ0(O00CC0OOQ0:O00QQ0QOQ0;OO0CC0OOQ0:pOCIError):OO0QC0OOQ0;
-property OQQCC0OOQ0:TBytes read OOCQC0OOQ0 write OOCQC0OOQ0;
-end;
-OCQCC0OOQ0=class(OOCOO0OOQ0)
-protected
-procedure OQOC00OOQ0(OCOC00OOQ0:OO0QQCOOQ0;O0QC00OOQ0:Integer);override;
-procedure O0CC00OOQ0(OOCC00OOQ0:OO0QQCOOQ0;OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0:IntPtr);override;
-procedure OOC000OOQ0(OQC000OOQ0:OO0QQCOOQ0;OCC000OOQ0:Integer);override;
-function OO00C0OOQ0:Integer;virtual;abstract;
-public
-procedure O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);override;
-function OC00C0OOQ0:boolean;virtual;abstract;
-property O0O0C0OOQ0:integer read OO00C0OOQ0;
-end;
-OOO0C0OOQ0=class;
-OO0OC0OOQ0=record
-OQ0OC0OOQ0:sb2;
-OC0OC0OOQ0:TBytes;
-end;
-OOO0C0OOQ0=class(OCQCC0OOQ0)
-private
-OQO0C0OOQ0:array of OO0OC0OOQ0;
-OCO0C0OOQ0:Integer;
-protected
-function O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;override;
-function OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;override;
-procedure O0OC00OOQ0;override;
-procedure OOQ0C0OOQ0(var OQQ0C0OOQ0:OO0OC0OOQ0);
-procedure OCQ0C0OOQ0(var O0C0C0OOQ0:OO0OC0OOQ0);
-function OO00C0OOQ0:Integer;override;
-public
-function OC00C0OOQ0:boolean;override;
-procedure O0C000OOQ0;override;
-procedure OQC0C0OOQ0(OCC0C0OOQ0:Integer);
-end;
-O0OOC0OOQ0=^OOOOC0OOQ0;
-OOOOC0OOQ0=record
-OQOOC0OOQ0:O0OOC0OOQ0;
-OCOOC0OOQ0:sb2;
-O0QOC0OOQ0:TBytes;
-end;
-OOQOC0OOQ0=class(OCQCC0OOQ0)
-private
-OQQOC0OOQ0:O0OOC0OOQ0;
-protected
-function O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;override;
-function OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;override;
-procedure O0OC00OOQ0;override;
-procedure OOCOC0OOQ0(OQQ0C0OOQ0:O0OOC0OOQ0);
-procedure OQCOC0OOQ0(O0C0C0OOQ0:O0OOC0OOQ0);
-function OCCOC0OOQ0(O00QQ0OOQ0:Integer):O0OOC0OOQ0;
-function OO00C0OOQ0:Integer;override;
-public
-function OC00C0OOQ0:boolean;override;
-procedure OOOQQ0OOQ0(OQOQQ0OOQ0:Integer);
-procedure O0C000OOQ0;override;
-end;
-OQQQQ0OOQ0=^OCQQQ0OOQ0;
-OCQQQ0OOQ0=record
-O0CQQ0OOQ0:OCQQQCOOQ0;
-OOCQQ0OOQ0:OCIDuration;
-OQCQQ0OOQ0:boolean;
-OCCQQ0OOQ0:Integer;
-O00CQ0OOQ0:IntPtr;
-OO0CQ0OOQ0:PSmallInt;
-OQ0CQ0OOQ0:O00Q00COQ0;
-OC0CQ0OOQ0:IntPtr;
-end;
-O0OCQ0OOQ0=class
-private
-OOOCQ0OOQ0:TBytes;
-OQOCQ0OOQ0:integer;
-public
-constructor Create(const O0QCQ0OOQ0:TBytes);
-function OOQCQ0OOQ0:Byte;
-function OQQCQ0OOQ0:Byte;
-function OCQCQ0OOQ0:SmallInt;
-function O0CCQ0OOQ0:Integer;
-function OOCCQ0OOQ0(OQCCQ0OOQ0:integer):TBytes;
-procedure OCCCQ0OOQ0(O000Q0OOQ0:IntPtr;OO00Q0OOQ0:integer);
-property OQ00Q0OOQ0:Integer read OQOCQ0OOQ0 write OQOCQ0OOQ0;
-end;
-OC00Q0OOQ0=class
-private
-O0O0Q0OOQ0:TBytes;
-OOO0Q0OOQ0:integer;
-OQO0Q0OOQ0:integer;
-function OCO0Q0OOQ0:TBytes;
-public
-constructor Create;
-procedure OOQ0Q0OOQ0(OQQ0Q0OOQ0:Byte);
-procedure OCQ0Q0OOQ0(O0C0Q0OOQ0:SmallInt);
-procedure OOC0Q0OOQ0(OQC0Q0OOQ0:Integer);
-procedure OCC0Q0OOQ0(const O00OQ0OOQ0:TBytes);
-procedure OQ0OQ0OOQ0(OC0OQ0OOQ0:IntPtr;O0OOQ0OOQ0:Integer);
-property OQOOQ0OOQ0:integer read OOO0Q0OOQ0 write OOO0Q0OOQ0;
-property OCOOQ0OOQ0:TBytes read OCO0Q0OOQ0;
-end;
-OO0QQCOOQ0=class(OQ0Q0OQOQ0)
-private
-OQ0QQCOOQ0:integer;
-OC0QQCOOQ0:Integer;
-O0OQQCOOQ0:integer;
-OOOQQCOOQ0:Integer;
-OQOQQCOOQ0:boolean;
-function OCOQQCOOQ0:O0OO0OQOQ0;
-function O0QQQCOOQ0:O00QQ0QOQ0;
-public
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-property OOQQQCOOQ0:O0OO0OQOQ0 read OCOQQCOOQ0;
-property OQQQQCOOQ0:O00QQ0QOQ0 read O0QQQCOOQ0;
-end;
-OCQQQCOOQ0=class(OC00OOQOQ0)
-private
-O0CQQCOOQ0:string;
-OOCQQCOOQ0:string;
-OQCQQCOOQ0:string;
-OCCQQCOOQ0:string;
-O00CQCOOQ0:TBytes;
-OO0CQCOOQ0:integer;
-OQ0CQCOOQ0:integer;
-OC0CQCOOQ0:integer;
-O0OCQCOOQ0:TList;
-OOOCQCOOQ0:TCRObjectList;
-OQOCQCOOQ0:OO0QQCOOQ0;
-OCOCQCOOQ0:Integer;
-function O0QCQCOOQ0:O0OO0OQOQ0;
-function OOQCQCOOQ0:O00QQ0QOQ0;
-procedure OQQCQCOOQ0(const OCQCQCOOQ0:TBytes);
-procedure OC00QCOOQ0(O0O0QCOOQ0:O0OCQ0OOQ0;OOO0QCOOQ0:TList);
-procedure OCO0QCOOQ0(const O0Q0QCOOQ0:TBytes);
-procedure OQQ0QCOOQ0(OCQ0QCOOQ0:O0OCQ0OOQ0);
-procedure OCC0QCOOQ0(O00OQCOOQ0:pOCIError);
-procedure OQOQOQOOQ0(OCOQOQOOQ0:pOCIError);
-procedure O0CCOQOOQ0(OOCCOQOOQ0:pOCIError);
-function OCQOOQOOQ0(O0COOQOOQ0:O0OCQ0OOQ0;OOCOOQOOQ0:boolean):OO0QQCOOQ0;
-function O00Q0QOOQ0:OO0O0QOOQ0;
-public
-constructor Create(OO0Q0QOOQ0:O00QQ0QOQ0;const OQ0Q0QOOQ0,OC0Q0QOOQ0:string);overload;
-constructor Create(OO0Q0QOOQ0:O00QQ0QOQ0;const O0OQ0QOOQ0:TBytes);overload;
-destructor Destroy;override;
-procedure OOOQ0QOOQ0(O0O000QOQ0:pOCIError);
-procedure OCOC0QOOQ0(O0QC0QOOQ0:pOCIError);
-function OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;override;
-function OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;override;
-function OOQC0QOOQ0(const OQQC0QOOQ0:string):Integer;
-function OOCC0QOOQ0(OQCC0QOOQ0:OCIDuration):OOCOO0OOQ0;
-function OCCC0QOOQ0(O0000QOOQ0:OOCOO0OOQ0):TBytes;
-procedure OQ000QOOQ0(const OC000QOOQ0:Tbytes;O0O00QOOQ0:OOCOO0OOQ0);
-property OQO00QOOQ0:O0OO0OQOQ0 read O0QCQCOOQ0;
-property OCO00QOOQ0:O00QQ0QOQ0 read OOQCQCOOQ0;
-end;
-O0Q00QOOQ0=class
-public
-class procedure OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);virtual;abstract;
-class procedure OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);virtual;abstract;
-end;
-O0QOQ0OOQ0=class(O0Q00QOOQ0)
-public
-class function OOQOQ0OOQ0(OQQOQ0OOQ0:OCQQQCOOQ0):Boolean;
-class procedure OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);override;
-class procedure OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);override;
-class procedure OOCOQ0OOQ0(OQCOQ0OOQ0:OC00Q0OOQ0;OCCOQ0OOQ0:OCQQQCOOQ0);
-class function OQ0QOC0OQ0(OC0QOC0OQ0:O0OCQ0OOQ0;O0OQOC0OQ0:OCQQQCOOQ0):OCQQQCOOQ0;
-class procedure OOQQOC0OQ0(OQQQOC0OQ0:OC00Q0OOQ0;OCQQOC0OQ0:OCQQQCOOQ0;O0CQOC0OQ0:OO0QC0OOQ0;OOCQOC0OQ0:integer);
-class procedure OO0COC0OQ0(OQ0COC0OQ0:O0OCQ0OOQ0;OC0COC0OQ0:OCQQQCOOQ0;O0OCOC0OQ0:OO0QC0OOQ0);
-class procedure OOQCOC0OQ0(OQQCOC0OQ0:OC00Q0OOQ0;OCQCOC0OQ0:OCQQQCOOQ0;O0CCOC0OQ0:boolean);overload;
-class procedure OOQCOC0OQ0(OQQCOC0OQ0:OC00Q0OOQ0;OCQCOC0OQ0:OCQQQCOOQ0;OOCCOC0OQ0:Integer;O0CCOC0OQ0:boolean);overload;
-class procedure OQCCOC0OQ0(OCCCOC0OQ0:OC00Q0OOQ0;O000OC0OQ0:Integer);
-class function OO00OC0OQ0(OQ00OC0OQ0:O0OCQ0OOQ0):Integer;
-class procedure O0O0OC0OQ0(OOO0OC0OQ0:OC00Q0OOQ0;OQO0OC0OQ0:integer;OCO0OC0OQ0:integer);
-class function OOQ0OC0OQ0(OQQ0OC0OQ0:O0OCQ0OOQ0):TBytes;
-class procedure O0C0OC0OQ0(OOC0OC0OQ0:OC00Q0OOQ0;OQC0OC0OQ0:OCQQQCOOQ0;OCC0OC0OQ0:OO0QQCOOQ0;O00OOC0OQ0:IntPtr);
-class procedure OC0OOC0OQ0(O0OOOC0OQ0:O0OCQ0OOQ0;OOOOOC0OQ0:OCQQQCOOQ0;OQOOOC0OQ0:OO0QQCOOQ0;OCOOOC0OQ0,O0QOOC0OQ0:IntPtr);
-class procedure OCQOOC0OQ0(O0COOC0OQ0:OC00Q0OOQ0;OOCOOC0OQ0:IntPtr;OQCOOC0OQ0:OO0QQCOOQ0);
-class procedure OQOQ0C0OQ0(OCOQ0C0OQ0:O0OCQ0OOQ0;O0QQ0C0OQ0:IntPtr;OOQQ0C0OQ0:OO0QQCOOQ0;var OQQQ0C0OQ0:TBytes);
-end;
-OO0C0C0OQ0=class(O0QOQ0OOQ0)
-public
-class procedure OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);override;
-class procedure OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);override;
-class procedure OCOC0C0OQ0(O0QC0C0OQ0:OC00Q0OOQ0;OOQC0C0OQ0:Integer);
-end;
-OQQC0C0OQ0=class(O0QOQ0OOQ0)
-public
-class procedure OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);override;
-class procedure OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);override;
-class function OCCC0C0OQ0(O0000C0OQ0:O0OCQ0OOQ0):boolean;
-class procedure OC000C0OQ0(O0O00C0OQ0:O0OCQ0OOQ0;OOO00C0OQ0:OCQQQCOOQ0;OQO00C0OQ0:OCQCC0OOQ0);
-class procedure OOQ00C0OQ0(OQQ00C0OQ0:OC00Q0OOQ0;OCQ00C0OQ0:Integer);overload;
-class procedure OOQ00C0OQ0(OQQ00C0OQ0:OC00Q0OOQ0;O0C00C0OQ0,OCQ00C0OQ0:Integer);overload;
-end;
-const
-OOC00C0OQ0=',';
-var
-OQC00C0OQ0:TIntValueStringList;
-OCC00C0OQ0:OracleIntArrayEncoding;
-O00O0C0OQ0:TScRandomLFSR;
-{$IFDEF MSWINDOWS}
-OO0O0C0OQ0:HMODULE;
-{$ENDIF}
-{$IFDEF NETDIAG}
-type
-OQOQCQ0OQ0=procedure(const OCOQCQ0OQ0:TBytes;O0QQCQ0OQ0:integer);
-OOQQCQ0OQ0=procedure(var OQQQCQ0OQ0:TBytes;OCQQCQ0OQ0:integer);
-function OCCC0Q0OQ0(O0000Q0OQ0,OO000Q0OQ0:String):String;
-function OC000Q0OQ0(O0O00Q0OQ0,OOO00Q0OQ0,OQO00Q0OQ0:String):String;
-var
-NetWriteCallback:OQOQCQ0OQ0;
-NetReadCallback:OOQQCQ0OQ0;
-{$ENDIF}
-{$IFDEF NETDIAG}
-implementation
-{$ENDIF}
-{$I OraCrypt.inc}
-type
-OO0QOQ0OQ0=class(OCC0CCOOQ0)
-private
-OQ0QOQ0OQ0:TOCIDateTime;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0;OC0QOQ0OQ0:cardinal);
-destructor Destroy;override;
-end;
-O0OQOQ0OQ0=class(OCC0CCOOQ0)
-private
-OOOQOQ0OQ0:TOCIInterval;
-public
-constructor Create(O00OOOQOQ0:OC00OOQOQ0;OC0QOQ0OQ0:cardinal);
-destructor Destroy;override;
-end;
-OQOQOQ0OQ0=class(OCC0CCOOQ0)
-private
-OCOQOQ0OQ0:O00QQ0QOQ0;
-O0QQOQ0OQ0:O00QOOOOQ0;
-OOQQOQ0OQ0:ub4;
-OQQQOQ0OQ0:ub4;
-public
-destructor Destroy;override;
-procedure OCQQOQ0OQ0;
-class function O0CQOQ0OQ0(OOCQOQ0OQ0:O00QQ0QOQ0;const OQCQOQ0OQ0:string;OCCQOQ0OQ0:OOQQC0OOQ0;O00COQ0OQ0:pOCIError):sword;
-class function OQOCOQ0OQ0(OCOCOQ0OQ0:O00QQ0QOQ0;O0QCOQ0OQ0:O00QOOOOQ0;OOQCOQ0OQ0:OOQQC0OOQ0;OQQCOQ0OQ0:pOCIError):sword;
-class function OCCCOQ0OQ0(O000OQ0OQ0:O00QQ0QOQ0;OO00OQ0OQ0:OOQQC0OOQ0;var OQ00OQ0OQ0:string;OC00OQ0OQ0:pOCIError):sword;
-class function OOQ0OQ0OQ0(OQQ0OQ0OQ0:O00QQ0QOQ0;OCQ0OQ0OQ0:OOQQC0OOQ0;var O0C0OQ0OQ0:O00QOOOOQ0;OOC0OQ0OQ0:pOCIError):sword;
-end;
-function OQ0OOQ0OQ0(OC0OOQ0OQ0,O0OOOQ0OQ0:boolean;OOOOOQ0OQ0:IntPtr;OQOOOQ0OQ0:Integer):string;overload;
-begin
-if OC0OOQ0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Encoding.UTF8.GetString(BytesOf(OOOOOQ0OQ0,OQOOOQ0OQ0))
-{$ELSE}
-if O0OOOQ0OQ0 then
-Result:=Marshal.PtrToStringAnsi(OOOOOQ0OQ0,OQOOOQ0OQ0)
-else
-Result:=Encoding.UTF8.GetString(BytesOf(OOOOOQ0OQ0,OQOOOQ0OQ0))
-{$ENDIF}
-else
-Result:=string(Marshal.PtrToStringAnsi(OOOOOQ0OQ0,OQOOOQ0OQ0));
-end;
-function OQ0OOQ0OQ0(OC0OOQ0OQ0,O0OOOQ0OQ0:boolean;OOOOOQ0OQ0:IntPtr;OCOOOQ0OQ0:Integer;OQOOOQ0OQ0:Integer):string;overload;
-begin
-if OC0OOQ0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Encoding.UTF8.GetString(BytesOf(PtrOffset(OOOOOQ0OQ0,OCOOOQ0OQ0),OQOOOQ0OQ0))
-{$ELSE}
-if O0OOOQ0OQ0 then
-Result:=Marshal.PtrToStringAnsi(PtrOffset(OOOOOQ0OQ0,OCOOOQ0OQ0),OQOOOQ0OQ0)
-else
-Result:=Encoding.UTF8.GetString(BytesOf(PtrOffset(OOOOOQ0OQ0,OCOOOQ0OQ0),OQOOOQ0OQ0))
-{$ENDIF}
-else
-Result:=string(Marshal.PtrToStringAnsi(PtrOffset(OOOOOQ0OQ0,OCOOOQ0OQ0),OQOOOQ0OQ0));
-end;
-function O0QOOQ0OQ0(OOQOOQ0OQ0:boolean;OQQOOQ0OQ0:IntPtr):string;overload;
-begin
-if OOQOOQ0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Marshal.PtrToStringUni(OQQOOQ0OQ0)
-{$ELSE}
-Result:=UTF8Encode(Marshal.PtrToStringUni(OQQOOQ0OQ0))
-{$ENDIF}
-else
-Result:=string(Marshal.PtrToStringAnsi(OQQOOQ0OQ0));
-end;
-function O0QOOQ0OQ0(OOQOOQ0OQ0:boolean;OQQOOQ0OQ0:IntPtr;OCQOOQ0OQ0:Integer):string;overload;
-begin
-if OOQOOQ0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Marshal.PtrToStringUni(OQQOOQ0OQ0,OCQOOQ0OQ0 div 2)
-{$ELSE}
-Result:=UTF8Encode(Marshal.PtrToStringUni(OQQOOQ0OQ0,OCQOOQ0OQ0 div 2))
-{$ENDIF}
-else
-Result:=string(Marshal.PtrToStringAnsi(OQQOOQ0OQ0,OCQOOQ0OQ0));
-end;
-function O0COOQ0OQ0(OOCOOQ0OQ0:boolean;OQCOOQ0OQ0:IntPtr;OCCOOQ0OQ0:Integer;O00Q0Q0OQ0:Integer):string;overload;
-begin
-if OOCOOQ0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Marshal.PtrToStringUni(PtrOffset(OQCOOQ0OQ0,OCCOOQ0OQ0),O00Q0Q0OQ0 div 2)
-{$ELSE}
-Result:=UTF8Encode(Marshal.PtrToStringUni(PtrOffset(OQCOOQ0OQ0,OCCOOQ0OQ0),O00Q0Q0OQ0 div 2))
-{$ENDIF}
-else
-Result:=string(Marshal.PtrToStringAnsi(PtrOffset(OQCOOQ0OQ0,OCCOOQ0OQ0),O00Q0Q0OQ0));
-end;
-function OO0Q0Q0OQ0(OQ0Q0Q0OQ0,OC0Q0Q0OQ0:boolean;O0OQ0Q0OQ0:string):TBytes;
-begin
-if OC0Q0Q0OQ0 then
-{$IFDEF IS_UNICODE}
-Result:=Encoding.UTF8.GetBytes(O0OQ0Q0OQ0)
-{$ELSE}
-if OQ0Q0Q0OQ0 then begin
-SetLength(Result,Length(O0OQ0Q0OQ0));
-Move(PAnsiChar(O0OQ0Q0OQ0)^,Pointer(Result)^,Length(O0OQ0Q0OQ0));
-end
-else
-Result:=Encoding.UTF8.GetBytes(O0OQ0Q0OQ0)
-{$ENDIF}
-else
-{$IFDEF IS_UNICODE}
-Result:=Encoding.Default.GetBytes(O0OQ0Q0OQ0);
-{$ELSE}
-if OQ0Q0Q0OQ0 then begin
-Result:=Encoding.UTF8.GetBytes(O0OQ0Q0OQ0);
-Result:=Encoding.Convert(Encoding.UTF8,Encoding.Default,Result);
-end
-else begin
-SetLength(Result,Length(O0OQ0Q0OQ0));
-Move(PAnsiChar(O0OQ0Q0OQ0)^,Pointer(Result)^,Length(O0OQ0Q0OQ0));
-end;
-{$ENDIF}
-end;
-procedure OOOQ0Q0OQ0(const OQOQ0Q0OQ0:string;out OCOQ0Q0OQ0,O0QQ0Q0OQ0,OOQQ0Q0OQ0:string);
-var
-OQQQ0Q0OQ0,OCQQ0Q0OQ0,O0CQ0Q0OQ0:integer;
-OOCQ0Q0OQ0:boolean;
-begin
-O0QQ0Q0OQ0:='';
-OCOQ0Q0OQ0:='';
-OOQQ0Q0OQ0:='';
-O0CQ0Q0OQ0:=Length(OQOQ0Q0OQ0);
-OCQQ0Q0OQ0:=1;
-OOCQ0Q0OQ0:=False;
-for OQQQ0Q0OQ0:=1 to O0CQ0Q0OQ0+1 do begin
-if(OQQQ0Q0OQ0<=O0CQ0Q0OQ0)and(OQOQ0Q0OQ0[OQQQ0Q0OQ0]='"')then
-OOCQ0Q0OQ0:=not OOCQ0Q0OQ0;
-if(OQQQ0Q0OQ0=O0CQ0Q0OQ0+1)or(not OOCQ0Q0OQ0 and(OQOQ0Q0OQ0[OQQQ0Q0OQ0]='.'))then begin
-if OCQQ0Q0OQ0>1 then
-OCOQ0Q0OQ0:=O0QQ0Q0OQ0;
-O0QQ0Q0OQ0:=Copy(OQOQ0Q0OQ0,OCQQ0Q0OQ0,OQQQ0Q0OQ0-OCQQ0Q0OQ0);
-OCQQ0Q0OQ0:=OQQQ0Q0OQ0+1;
-end;
-if(OQQQ0Q0OQ0<=O0CQ0Q0OQ0)and not OOCQ0Q0OQ0 and(OQOQ0Q0OQ0[OQQQ0Q0OQ0]='@')then begin
-if OCQQ0Q0OQ0>1 then
-OCOQ0Q0OQ0:=O0QQ0Q0OQ0;
-O0QQ0Q0OQ0:=Copy(OQOQ0Q0OQ0,OCQQ0Q0OQ0,OQQQ0Q0OQ0-OCQQ0Q0OQ0);
-OOQQ0Q0OQ0:=Copy(OQOQ0Q0OQ0,OQQQ0Q0OQ0+1,MaxInt);
-break;
-end;
-end;
-end;
-function OQCQ0Q0OQ0(OCCQ0Q0OQ0:string):string;
-var
-O00C0Q0OQ0:Integer;
-begin
-O00C0Q0OQ0:=Length(OCCQ0Q0OQ0);
-if(O00C0Q0OQ0>1)and(OCCQ0Q0OQ0[1]='"')and(OCCQ0Q0OQ0[O00C0Q0OQ0]='"')then
-Result:=Copy(OCCQ0Q0OQ0,2,O00C0Q0OQ0-2)
-else
-Result:=UpperCase(OCCQ0Q0OQ0);
-end;
-procedure OO0C0Q0OQ0(OQ0C0Q0OQ0:sword;OC0C0Q0OQ0:boolean;O0OC0Q0OQ0:pOCIError);
-begin
-if OQ0C0Q0OQ0<>OCI_SUCCESS then
-TOraError.DoOraError(@OCIErrorGet_,OQ0C0Q0OQ0,OC0C0Q0OQ0,O0OC0Q0OQ0);
-end;
-procedure OOOC0Q0OQ0(OQOC0Q0OQ0:string);
-begin
-raise Exception.Create(OQOC0Q0OQ0);
-end;
-procedure OCOC0Q0OQ0(O0QC0Q0OQ0:Integer;OOQC0Q0OQ0:string);
-begin
-raise EDBError.Create(O0QC0Q0OQ0,OOQC0Q0OQ0);
-end;
-procedure OQQC0Q0OQ0(OCQC0Q0OQ0:integer);
-begin
-raise ENetError.Create(OCQC0Q0OQ0,'Net error '+IntToStr(OCQC0Q0OQ0));
-end;
-procedure O0CC0Q0OQ0(OOCC0Q0OQ0:integer);
-begin
-raise EDBError.Create(OOCC0Q0OQ0,'Unknown error '+IntToStr(OOCC0Q0OQ0));
-end;
-function OQCC0Q0OQ0:sword;
-begin
-OOOC0Q0OQ0('Function is not supported');
-Result:=0;
-end;
-function OCQO0QOOQ0.OOCO0QOOQ0:boolean;
-begin
-Result:=OQCO0QOOQ0<>nil;
-end;
-constructor OCQO0QOOQ0.Create(O00QCQOOQ0:TObject);
-begin
-inherited Create;
-O0CO0QOOQ0:=1;
-OQCO0QOOQ0:=O00QCQOOQ0;
-end;
-procedure OCQO0QOOQ0.OO0QCQOOQ0;
-begin
-if(Self<>nil)and(O0CO0QOOQ0>0)then begin
-Dec(O0CO0QOOQ0);
-if O0CO0QOOQ0=0 then begin
-if OQCO0QOOQ0<>nil then begin
-OQCO0QOOQ0.Free;
-OQCO0QOOQ0:=nil;
-end;
-inherited Free;
-end;
-end;
-end;
-procedure OCQO0QOOQ0.OQ0QCQOOQ0;
-begin
-if(Self<>nil)and(O0CO0QOOQ0>0)then begin
-if OQCO0QOOQ0<>nil then begin
-OQCO0QOOQ0.Free;
-OQCO0QOOQ0:=nil;
-end;
-Dec(O0CO0QOOQ0);
-if O0CO0QOOQ0=0 then
-inherited Free;
-end;
-end;
-procedure OCQO0QOOQ0.OC0QCQOOQ0;
-begin
-Inc(O0CO0QOOQ0);
-end;
-function OCCC0Q0OQ0(O0000Q0OQ0,OO000Q0OQ0:String):String;
-var
-OQ000Q0OQ0:integer;
-begin
-Result:='';
-OQ000Q0OQ0:=Pos(OO000Q0OQ0,O0000Q0OQ0);
-if OQ000Q0OQ0=0 then
-Exit;
-OQ000Q0OQ0:=OQ000Q0OQ0+Length(OO000Q0OQ0);
-if O0000Q0OQ0[OQ000Q0OQ0]='='then begin
-Inc(OQ000Q0OQ0);
-while not((O0000Q0OQ0[OQ000Q0OQ0]=')')or(O0000Q0OQ0[OQ000Q0OQ0]=#0))do begin
-Result:=Result+O0000Q0OQ0[OQ000Q0OQ0];
-Inc(OQ000Q0OQ0);
-end;
-end;
-end;
-function OC000Q0OQ0(O0O00Q0OQ0,OOO00Q0OQ0,OQO00Q0OQ0:String):String;
-var
-OCO00Q0OQ0,O0Q00Q0OQ0:integer;
-begin
-OCO00Q0OQ0:=Pos(OOO00Q0OQ0,O0O00Q0OQ0);
-if OCO00Q0OQ0=0 then
-OOOC0Q0OQ0(OOO00Q0OQ0+' not found');
-OCO00Q0OQ0:=OCO00Q0OQ0+Length(OOO00Q0OQ0);
-if O0O00Q0OQ0[OCO00Q0OQ0]='='then begin
-Inc(OCO00Q0OQ0);
-O0Q00Q0OQ0:=OCO00Q0OQ0;
-while not((O0O00Q0OQ0[O0Q00Q0OQ0]=')')or(O0O00Q0OQ0[O0Q00Q0OQ0]=#0))do
-Inc(O0Q00Q0OQ0);
-Delete(O0O00Q0OQ0,OCO00Q0OQ0,O0Q00Q0OQ0-OCO00Q0OQ0);
-Insert(OQO00Q0OQ0,O0O00Q0OQ0,OCO00Q0OQ0);
-end;
-Result:=O0O00Q0OQ0;
-end;
-function OOQ00Q0OQ0(OQQ00Q0OQ0:word):boolean;
-begin
-if(OQQ00Q0OQ0>=O00OQQQOQ0)and(OQQ00Q0OQ0<=OC0OQQQOQ0)then
-Result:=True
-else
-Result:=False;
-end;
-function OCQ00Q0OQ0(O0C00Q0OQ0:word):word;
-begin
-if O0C00Q0OQ0>=9000 then
-Result:=OC0OQQQOQ0
-else if O0C00Q0OQ0>=8000 then
-Result:=OO0OQQQOQ0
-else
-Result:=O00OQQQOQ0;
-end;
-constructor OO0QOQ0OQ0.Create(O00OOOQOQ0:OC00OOQOQ0;OC0QOQ0OQ0:cardinal);
-begin
-inherited Create(O00OOOQOQ0);
-OQ0QOQ0OQ0:=TOCIDateTime.Create(OC0QOQ0OQ0);
-end;
-destructor OO0QOQ0OQ0.Destroy;
-begin
-OQ0QOQ0OQ0.Free;
-inherited;
-end;
-constructor O0OQOQ0OQ0.Create(O00OOOQOQ0:OC00OOQOQ0;OC0QOQ0OQ0:cardinal);
-begin
-inherited Create(O00OOOQOQ0);
-case OC0QOQ0OQ0 of
-OCI_DTYPE_INTERVAL_DS:
-OOOQOQ0OQ0:=TOCIIntervalDS.Create;
-OCI_DTYPE_INTERVAL_YM:
-OOOQOQ0OQ0:=TOCIIntervalYM.Create;
-else
-Assert(False);
-end;
-end;
-destructor O0OQOQ0OQ0.Destroy;
-begin
-OOOQOQ0OQ0.Free;
-inherited;
-end;
-destructor OQOQOQ0OQ0.Destroy;
-begin
-OCQQOQ0OQ0;
-inherited;
-end;
-procedure OQOQOQ0OQ0.OCQQOQ0OQ0;
-begin
-OCOQOQ0OQ0:=nil;
-FreeAndNil(O0QQOQ0OQ0);
-end;
-class function OQOQOQ0OQ0.O0CQOQ0OQ0(OOCQOQ0OQ0:O00QQ0QOQ0;const OQCQOQ0OQ0:string;OCCQOQ0OQ0:OOQQC0OOQ0;O00COQ0OQ0:pOCIError):sword;
-var
-OO0COQ0OQ0:O00QCOQOQ0;
-OQ0COQ0OQ0:OOOQCQOOQ0;
-OC0COQ0OQ0,O0OCOQ0OQ0:sb2;
-OOOCOQ0OQ0:TBytes;
-begin
-OC0COQ0OQ0:=-1;
-O0OCOQ0OQ0:=0;
-OO0COQ0OQ0:=O00QCOQOQ0.Create(OOCQOQ0OQ0.O0Q0CCOOQ0);
-try
-OO0COQ0OQ0.OQ0QCOQOQ0:=OOCQOQ0OQ0;
-OO0COQ0OQ0.OQQQCOQOQ0:='DECLARE VAL VARCHAR2(4000) := :1; BEGIN :2 := XMLTYPE(VAL); END;';
-OO0COQ0OQ0.O0CQCOQOQ0:=OCI_STMT_DECLARE;
-OOOCOQ0OQ0:=OO0Q0Q0OQ0(OOCQOQ0OQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OOCQOQ0OQ0.OOQ0CCOOQ0),OQCQOQ0OQ0);
-OQ0COQ0OQ0:=OOOQCQOOQ0.Create(OO0COQ0OQ0);
-OQ0COQ0OQ0.OC0Q0OQOQ0:='1';
-OQ0COQ0OQ0.O0OQ0OQOQ0:=SQLT_CHR;
-if Length(OOOCOQ0OQ0)<>0 then begin
-OQ0COQ0OQ0.O0CQ0OQOQ0:=@OOOCOQ0OQ0[0];
-OQ0COQ0OQ0.OOCQ0OQOQ0:=Length(OOOCOQ0OQ0);
-OQ0COQ0OQ0.OQCQ0OQOQ0:=@O0OCOQ0OQ0;
-if OOCQOQ0OQ0.O0Q0CCOOQ0.O0QO0OQOQ0 then
-OQ0COQ0OQ0.OOQC0OQOQ0:=OCQ00Q0OQ0(OOCQOQ0OQ0.OCOQQ0QOQ0);
-end
-else begin
-OQ0COQ0OQ0.O0CQ0OQOQ0:=nil;
-OQ0COQ0OQ0.OOCQ0OQOQ0:=0;
-OQ0COQ0OQ0.OQCQ0OQOQ0:=@OC0COQ0OQ0
-end;
-OO0COQ0OQ0.OQOQCOQOQ0.Add(OQ0COQ0OQ0);
-OQ0COQ0OQ0:=OOOQCQOOQ0.Create(OO0COQ0OQ0);
-OQ0COQ0OQ0.OC0Q0OQOQ0:='2';
-OQ0COQ0OQ0.O0OQ0OQOQ0:=SQLT_NTY;
-OQ0COQ0OQ0.O0CC0OQOQ0:=OCCQOQ0OQ0.OOQO00OOQ0;
-OQ0COQ0OQ0.O0CQ0OQOQ0:=OCCQOQ0OQ0.OO0Q0OQOQ0;
-OQ0COQ0OQ0.OOCQ0OQOQ0:=0;
-OQ0COQ0OQ0.OQCQ0OQOQ0:=OCCQOQ0OQ0.O0CO00OOQ0;
-OO0COQ0OQ0.OQOQCOQOQ0.Add(OQ0COQ0OQ0);
-Result:=OO0COQ0OQ0.O0O0C0QOQ0(O00COQ0OQ0,1,0,OCI_DEFAULT);
-finally
-OO0COQ0OQ0.Free;
-end;
-end;
-class function OQOQOQ0OQ0.OQOCOQ0OQ0(OCOCOQ0OQ0:O00QQ0QOQ0;O0QCOQ0OQ0:O00QOOOOQ0;OOQCOQ0OQ0:OOQQC0OOQ0;OQQCOQ0OQ0:pOCIError):sword;
-var
-OCQCOQ0OQ0:O00QCOQOQ0;
-O0CCOQ0OQ0:OOOQCQOOQ0;
-OOCCOQ0OQ0:IntPtr;
-OQCCOQ0OQ0:sb2;
-begin
-OQCCOQ0OQ0:=0;
-OCQCOQ0OQ0:=O00QCOQOQ0.Create(OCOCOQ0OQ0.O0Q0CCOOQ0);
-try
-OCQCOQ0OQ0.OQ0QCOQOQ0:=OCOCOQ0OQ0;
-OCQCOQ0OQ0.OQQQCOQOQ0:='DECLARE VAL CLOB := :1; BEGIN :2 := XMLTYPE(VAL); END;';
-OCQCOQ0OQ0.O0CQCOQOQ0:=OCI_STMT_DECLARE;
-OOCCOQ0OQ0:=O0QCOQ0OQ0.O0Q0OOQOQ0;
-O0CCOQ0OQ0:=OOOQCQOOQ0.Create(OCQCOQ0OQ0);
-O0CCOQ0OQ0.OC0Q0OQOQ0:='1';
-O0CCOQ0OQ0.O0OQ0OQOQ0:=SQLT_CLOB;
-O0CCOQ0OQ0.O0CQ0OQOQ0:=@OOCCOQ0OQ0;
-O0CCOQ0OQ0.OOCQ0OQOQ0:=0;
-O0CCOQ0OQ0.OQCQ0OQOQ0:=@OQCCOQ0OQ0;
-OCQCOQ0OQ0.OQOQCOQOQ0.Add(O0CCOQ0OQ0);
-O0CCOQ0OQ0:=OOOQCQOOQ0.Create(OCQCOQ0OQ0);
-O0CCOQ0OQ0.OC0Q0OQOQ0:='2';
-O0CCOQ0OQ0.O0OQ0OQOQ0:=SQLT_NTY;
-O0CCOQ0OQ0.O0CC0OQOQ0:=OOQCOQ0OQ0.OOQO00OOQ0;
-O0CCOQ0OQ0.O0CQ0OQOQ0:=OOQCOQ0OQ0.OO0Q0OQOQ0;
-O0CCOQ0OQ0.OOCQ0OQOQ0:=0;
-O0CCOQ0OQ0.OQCQ0OQOQ0:=OOQCOQ0OQ0.O0CO00OOQ0;
-OCQCOQ0OQ0.OQOQCOQOQ0.Add(O0CCOQ0OQ0);
-Result:=OCQCOQ0OQ0.O0O0C0QOQ0(OQQCOQ0OQ0,1,0,OCI_DEFAULT);
-finally
-OCQCOQ0OQ0.Free;
-end;
-end;
-class function OQOQOQ0OQ0.OCCCOQ0OQ0(O000OQ0OQ0:O00QQ0QOQ0;OO00OQ0OQ0:OOQQC0OOQ0;var OQ00OQ0OQ0:string;OC00OQ0OQ0:pOCIError):sword;
-var
-O0O0OQ0OQ0:O00QCOQOQ0;
-OOO0OQ0OQ0:OOOQCQOOQ0;
-OQO0OQ0OQ0:TBytes;
-OCO0OQ0OQ0:sb2;
-O0Q0OQ0OQ0:sb2;
-begin
-O0O0OQ0OQ0:=O00QCOQOQ0.Create(O000OQ0OQ0.O0Q0CCOOQ0);
-try
-O0O0OQ0OQ0.OQ0QCOQOQ0:=O000OQ0OQ0;
-O0O0OQ0OQ0.OQQQCOQOQ0:='DECLARE XML SYS.XMLTYPE := :1; BEGIN :2 := XML.GetStringVal; END;';
-O0O0OQ0OQ0.O0CQCOQOQ0:=OCI_STMT_DECLARE;
-OOO0OQ0OQ0:=OOOQCQOOQ0.Create(O0O0OQ0OQ0);
-OOO0OQ0OQ0.OC0Q0OQOQ0:='1';
-OOO0OQ0OQ0.O0OQ0OQOQ0:=SQLT_NTY;
-OOO0OQ0OQ0.O0CC0OQOQ0:=OO00OQ0OQ0.OOQO00OOQ0;
-OOO0OQ0OQ0.O0CQ0OQOQ0:=OO00OQ0OQ0.OO0Q0OQOQ0;
-OOO0OQ0OQ0.OOCQ0OQOQ0:=0;
-OOO0OQ0OQ0.OQCQ0OQOQ0:=OO00OQ0OQ0.O0CO00OOQ0;
-O0O0OQ0OQ0.OQOQCOQOQ0.Add(OOO0OQ0OQ0);
-O0Q0OQ0OQ0:=-1;
-SetLength(OQO0OQ0OQ0,16384);
-OOO0OQ0OQ0:=OOOQCQOOQ0.Create(O0O0OQ0OQ0);
-OOO0OQ0OQ0.OC0Q0OQOQ0:='2';
-OOO0OQ0OQ0.O0OQ0OQOQ0:=SQLT_CHR;
-OOO0OQ0OQ0.O0CQ0OQOQ0:=@OQO0OQ0OQ0[0];
-OOO0OQ0OQ0.OOCQ0OQOQ0:=Length(OQO0OQ0OQ0);
-OOO0OQ0OQ0.OCCQ0OQOQ0:=@OCO0OQ0OQ0;
-OOO0OQ0OQ0.OQCQ0OQOQ0:=@O0Q0OQ0OQ0;
-if O000OQ0OQ0.O0Q0CCOOQ0.O0QO0OQOQ0 then
-OOO0OQ0OQ0.OOQC0OQOQ0:=OCQ00Q0OQ0(O000OQ0OQ0.OCOQQ0QOQ0);
-O0O0OQ0OQ0.OQOQCOQOQ0.Add(OOO0OQ0OQ0);
-Result:=O0O0OQ0OQ0.O0O0C0QOQ0(OC00OQ0OQ0,1,0,OCI_DEFAULT);
-if(Result=0)and(O0Q0OQ0OQ0=OCI_IND_NULL)then
-Result:=OCI_NO_DATA;
-if Result=0 then
-if O000OQ0OQ0.O0Q0CCOOQ0.O0QO0OQOQ0 then
-OQ00OQ0OQ0:=Encoding.UTF8.GetString(OQO0OQ0OQ0,0,OCO0OQ0OQ0)
-else
-OQ00OQ0OQ0:=Encoding.Default.GetString(OQO0OQ0OQ0,0,OCO0OQ0OQ0)
-else
-OQ00OQ0OQ0:='';
-finally
-O0O0OQ0OQ0.Free;
-end;
-end;
-class function OQOQOQ0OQ0.OOQ0OQ0OQ0(OQQ0OQ0OQ0:O00QQ0QOQ0;OCQ0OQ0OQ0:OOQQC0OOQ0;var O0C0OQ0OQ0:O00QOOOOQ0;OOC0OQ0OQ0:pOCIError):sword;
-var
-OQC0OQ0OQ0:O00QCOQOQ0;
-OCC0OQ0OQ0:OOOQCQOOQ0;
-O00OOQ0OQ0:IntPtr;
-OO0OOQ0OQ0:sb2;
-begin
-OQC0OQ0OQ0:=O00QCOQOQ0.Create(OQQ0OQ0OQ0.O0Q0CCOOQ0);
-try
-OQC0OQ0OQ0.OQ0QCOQOQ0:=OQQ0OQ0OQ0;
-OQC0OQ0OQ0.OQQQCOQOQ0:='DECLARE XML SYS.XMLTYPE := :1; BEGIN :2 := XML.GetClobVal; END;';
-OQC0OQ0OQ0.O0CQCOQOQ0:=OCI_STMT_DECLARE;
-OCC0OQ0OQ0:=OOOQCQOOQ0.Create(OQC0OQ0OQ0);
-OCC0OQ0OQ0.OC0Q0OQOQ0:='1';
-OCC0OQ0OQ0.O0OQ0OQOQ0:=SQLT_NTY;
-OCC0OQ0OQ0.O0CC0OQOQ0:=OCQ0OQ0OQ0.OOQO00OOQ0;
-OCC0OQ0OQ0.O0CQ0OQOQ0:=OCQ0OQ0OQ0.OO0Q0OQOQ0;
-OCC0OQ0OQ0.OOCQ0OQOQ0:=0;
-OCC0OQ0OQ0.OQCQ0OQOQ0:=OCQ0OQ0OQ0.O0CO00OOQ0;
-OQC0OQ0OQ0.OQOQCOQOQ0.Add(OCC0OQ0OQ0);
-OO0OOQ0OQ0:=-1;
-O0C0OQ0OQ0:=O00QOOOOQ0.Create(OQQ0OQ0OQ0.O0Q0CCOOQ0,SQLT_CLOB);
-O00OOQ0OQ0:=O0C0OQ0OQ0.O0Q0OOQOQ0;
-OCC0OQ0OQ0:=OOOQCQOOQ0.Create(OQC0OQ0OQ0);
-OCC0OQ0OQ0.OC0Q0OQOQ0:='2';
-OCC0OQ0OQ0.O0OQ0OQOQ0:=SQLT_CLOB;
-OCC0OQ0OQ0.O0CQ0OQOQ0:=@O00OOQ0OQ0;
-OCC0OQ0OQ0.OOCQ0OQOQ0:=0;
-OCC0OQ0OQ0.OQCQ0OQOQ0:=@OO0OOQ0OQ0;
-OQC0OQ0OQ0.OQOQCOQOQ0.Add(OCC0OQ0OQ0);
-Result:=OQC0OQ0OQ0.O0O0C0QOQ0(OOC0OQ0OQ0,1,0,OCI_DEFAULT);
-if(Result=0)and(OO0OOQ0OQ0=OCI_IND_NULL)then
-Result:=OCI_NO_DATA;
-if Result<>0 then begin
-O0C0OQ0OQ0.OQ0OOOQOQ0;
-O0C0OQ0OQ0:=nil;
-end;
-finally
-OQC0OQ0OQ0.Free;
-end;
-end;
-constructor ENetError.Create(OC0Q00COQ0:integer;O0OQ00COQ0:string);
-begin
-inherited Create(O0OQ00COQ0);
-OQ0Q00COQ0:=OC0Q00COQ0;
-end;
-constructor EDBError.Create(OC0Q00COQ0:integer;O0OQ00COQ0:string);
-begin
-inherited Create(O0OQ00COQ0);
-OOOQ00COQ0:=OC0Q00COQ0;
-end;
-constructor O0OO0OQOQ0.Create(OCOO0OQOQ0:Cardinal);
-begin
-inherited Create(nil);
-if OCOO0OQOQ0 and OCI_UTF16<>0 then
-OOOO0OQOQ0:=1
-else
-OOOO0OQOQ0:=0;
-end;
-function O0OO0OQOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OQOOOOQOQ0 of
-OCI_ATTR_ENV_UTF16:begin
-Marshal.WriteByte(O0OOOOQOQ0,OOOO0OQOQ0);
-end;
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function O0OO0OQOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_ENV_UTF16:begin
-OOOO0OQOQ0:=Marshal.ReadByte(OOQOOOQOQ0);
-end;
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-function O0OO0OQOQ0.OQOO0OQOQ0:boolean;
-begin
-Result:=(OOOO0OQOQ0<>0);
-end;
-class function OQOQ00COQ0.OCOQ00COQ0:TBytes;
-const
-O0QQ00COQ0:array[0..7]of byte=(
-1,35,69,103,137,171,205,239
-);
-begin
-SetLEngth(Result,High(O0QQ00COQ0)+1);
-Move(O0QQ00COQ0[0],Result[0],High(O0QQ00COQ0)+1);
-end;
-class function OQOQ00COQ0.OOQQ00COQ0(const OQQQ00COQ0:string):string;
-var
-OCQQ00COQ0:integer;
-begin
-OCQQ00COQ0:=Length(OQQQ00COQ0);
-if(OCQQ00COQ0>=2)and(OQQQ00COQ0[1]='"')and(OQQQ00COQ0[OCQQ00COQ0]='"')then
-Result:=copy(OQQQ00COQ0,2,OCQQ00COQ0-2)
-else
-Result:=OQQQ00COQ0;
-end;
-class function OQOQ00COQ0.O0CQ00COQ0(const OOCQ00COQ0:string;const OQCQ00COQ0:string;OCCQ00COQ0:boolean):TBytes;
-var
-O00C00COQ0,OO0C00COQ0,OQ0C00COQ0:Integer;
-OC0C00COQ0:Integer;
-O0OC00COQ0,OOOC00COQ0:WideString;
-begin
-{$IFDEF IS_UNICODE}
-O0OC00COQ0:=OOCQ00COQ0;
-OOOC00COQ0:=OQCQ00COQ0;
-{$ELSE}
-O0OC00COQ0:=UTF8Decode(OOCQ00COQ0);
-OOOC00COQ0:=UTF8Decode(OQCQ00COQ0);
-{$ENDIF}
-O00C00COQ0:=Length(O0OC00COQ0);
-OO0C00COQ0:=Length(OOOC00COQ0);
-OQ0C00COQ0:=(O00C00COQ0+OO0C00COQ0)*2;
-if OQ0C00COQ0 mod 8<=0 then
-SetLength(Result,(OQ0C00COQ0 div 8)*8)
-else
-SetLength(Result,(OQ0C00COQ0 div 8+1)*8);
-OC0C00COQ0:=O0CC00COQ0(O0OC00COQ0,Result,0,OCCQ00COQ0);
-O0CC00COQ0(OOOC00COQ0,Result,OC0C00COQ0,OCCQ00COQ0);
-end;
-class function OQOQ00COQ0.OQOC00COQ0(const OCOC00COQ0:TBytes):TBytes;
-var
-O0QC00COQ0:OOQCCC0OQ0;
-begin
-SetLength(Result,8);
-O0QC00COQ0:=OOQCCC0OQ0.Create(8);
-try
-O0QC00COQ0.Key:=OCOQ00COQ0;
-Result:=O0QC00COQ0.O0O0CC0OQ0(@OCOC00COQ0[0],Length(OCOC00COQ0));
-O0QC00COQ0.Key:=Result;
-Result:=O0QC00COQ0.O0O0CC0OQ0(@OCOC00COQ0[0],Length(OCOC00COQ0));
-finally
-O0QC00COQ0.Free;
-end;
-end;
-class function OQOQ00COQ0.O0O000COQ0(OOO000COQ0:Byte):Byte;
-begin
-if(OOO000COQ0>=97)and(OOO000COQ0<=102)then
-Result:=(OOO000COQ0-97)+10
-else
-if(OOO000COQ0>=65)and(OOO000COQ0<=70)then
-Result:=(OOO000COQ0-65)+10
-else
-if(OOO000COQ0>=48)and(OOO000COQ0<=57)then
-Result:=OOO000COQ0-48
-else
-Result:=OOO000COQ0;
-end;
-class function OQOQ00COQ0.OQO000COQ0(OCO000COQ0:Byte):Byte;
-begin
-OCO000COQ0:=OCO000COQ0 and$f;
-if OCO000COQ0>=10 then
-Result:=OCO000COQ0-10+65
-else
-Result:=OCO000COQ0+48;
-end;
-class function OQOQ00COQ0.O0Q000COQ0(const OOQ000COQ0:TBytes):TBytes;
-var
-OQQ000COQ0:integer;
-OCQ000COQ0:byte;
-begin
-SetLength(Result,Length(OOQ000COQ0)*2);
-for OQQ000COQ0:=0 to Length(OOQ000COQ0)-1 do begin
-OCQ000COQ0:=(OOQ000COQ0[OQQ000COQ0]and$f0)shr 4;
-OCQ000COQ0:=OCQ000COQ0 and$f;
-if OCQ000COQ0>=10 then
-Result[OQQ000COQ0*2]:=(OCQ000COQ0-10)+65
-else
-Result[OQQ000COQ0*2]:=OCQ000COQ0+48;
-OCQ000COQ0:=OOQ000COQ0[OQQ000COQ0]and$f;
-OCQ000COQ0:=OCQ000COQ0 and$f;
-if OCQ000COQ0>=10 then
-Result[OQQ000COQ0*2+1]:=(OCQ000COQ0-10)+65
-else
-Result[OQQ000COQ0*2+1]:=OCQ000COQ0+48;
-end;
-end;
-class function OQOQ00COQ0.O0C000COQ0(const OOC000COQ0:TBytes):TBytes;
-var
-OQC000COQ0:integer;
-begin
-SetLength(Result,Length(OOC000COQ0)div 2);
-for OQC000COQ0:=0 to Length(Result)-1 do begin
-Result[OQC000COQ0]:=O0O000COQ0(OOC000COQ0[OQC000COQ0*2])shl 4;
-Result[OQC000COQ0]:=Result[OQC000COQ0]or O0O000COQ0(OOC000COQ0[OQC000COQ0*2+1]);
-end;
-end;
-class function OQOQ00COQ0.OOQC00COQ0(const OQQC00COQ0:WideString;OCQC00COQ0:boolean):TBytes;
-begin
-SetLength(Result,Length(OQQC00COQ0)*2);
-O0CC00COQ0(OQQC00COQ0,Result,0,OCQC00COQ0);
-end;
-class function OQOQ00COQ0.O0CC00COQ0(const OOCC00COQ0:WideString;var OQCC00COQ0:TBytes;OCCC00COQ0:integer;O00000COQ0:boolean):Integer;
-var
-OO0000COQ0:integer;
-OQ0000COQ0:WideChar;
-OC0000COQ0:Word;
-begin
-for OO0000COQ0:=1 to Length(OOCC00COQ0)do begin
-OQ0000COQ0:=OOCC00COQ0[OO0000COQ0];
-if O00000COQ0 and(Word(OQ0000COQ0)<200)then
-OQ0000COQ0:=WideUpperCase(OQ0000COQ0)[1]
-else if O00000COQ0 then begin
-OC0000COQ0:=OQOOQC0OQ0(Word(OQ0000COQ0));
-OQ0000COQ0:=WideUpperCase(WideChar(OC0000COQ0))[1];
-end
-else if Word(OQ0000COQ0)<2000 then
-{$IFDEF MSWINDOWS}
-if Win32Platform<>VER_PLATFORM_WIN32_NT then
-OQ0000COQ0:=WideString(AnsiUpperCase(string(OQ0000COQ0)))[1]
-else
-{$ENDIF}
-OQ0000COQ0:=WideUpperCase(OQ0000COQ0)[1]
-else
-OQ0000COQ0:='?';
-OC0000COQ0:=Word(OQ0000COQ0);
-if OC0000COQ0>=200 then
-OC0000COQ0:=OQQOQC0OQ0(OC0000COQ0);
-OQCC00COQ0[OCCC00COQ0+(OO0000COQ0-1)*2]:=Byte(OC0000COQ0 shr 8);
-OQCC00COQ0[OCCC00COQ0+(OO0000COQ0-1)*2+1]:=Byte(OC0000COQ0);
-end;
-Result:=OCCC00COQ0+Length(OOCC00COQ0)*2;
-end;
-class function OQOQ00COQ0.OCC000COQ0(const O00O00COQ0:string;const OO0O00COQ0:string;OQ0O00COQ0:boolean):TBytes;
-var
-OC0O00COQ0:TBytes;
-begin
-OC0O00COQ0:=O0CQ00COQ0(O00O00COQ0,OO0O00COQ0,OQ0O00COQ0);
-Result:=OQOC00COQ0(OC0O00COQ0);
-end;
-class function O0OO00COQ0.OOOO00COQ0(const OQOO00COQ0:TBytes;const OCOO00COQ0:TBytes):TBytes;
-var
-O0QO00COQ0:OOQCCC0OQ0;
-begin
-SetLength(Result,Length(OCOO00COQ0));
-O0QO00COQ0:=OOQCCC0OQ0.Create(8);
-try
-O0QO00COQ0.Key:=OQOO00COQ0;
-O0QO00COQ0.EncodeBuffer(@OCOO00COQ0[0],@Result[0],Length(OCOO00COQ0));
-finally
-O0QO00COQ0.Free;
-end;
-end;
-class function O0OO00COQ0.OOQO00COQ0(const OQQO00COQ0:TBytes;const OCQO00COQ0:TBytes):TBytes;
-var
-O0CO00COQ0:OOQCCC0OQ0;
-begin
-SetLength(Result,Length(OCQO00COQ0));
-O0CO00COQ0:=OOQCCC0OQ0.Create(8);
-try
-O0CO00COQ0.Key:=OQQO00COQ0;
-O0CO00COQ0.DecodeBuffer(@OCQO00COQ0[0],@Result[0],Length(OCQO00COQ0));
-finally
-O0CO00COQ0.Free;
-end;
-end;
-class function O0OO00COQ0.OOCO00COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;const OO0QC0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-var
-OC0QC0COQ0:TBytes;
-O0OQC0COQ0:TBytes;
-OOOQC0COQ0:TBytes;
-OQOQC0COQ0:TBytes;
-OCOQC0COQ0:TBytes;
-O0QQC0COQ0:byte;
-begin
-if Length(OO0QC0COQ0)<>16 then
-O0CC0Q0OQ0(106);
-if O00QC0COQ0=''then
-O00QC0COQ0:=OCCO00COQ0;
-OQCO00COQ0:=OOQQ00COQ0(OQCO00COQ0);
-OCCO00COQ0:=OOQQ00COQ0(OCCO00COQ0);
-O00QC0COQ0:=OOQQ00COQ0(O00QC0COQ0);
-OC0QC0COQ0:=OCC000COQ0(OQCO00COQ0,OCCO00COQ0,False);
-O0OQC0COQ0:=OOQO00COQ0(OC0QC0COQ0,O0C000COQ0(OO0QC0COQ0));
-if OQ0QC0COQ0 then
-OOOQC0COQ0:=Encoding.UTF8.GetBytes(O00QC0COQ0)
-else
-OOOQC0COQ0:=Encoding.Default.GetBytes(O00QC0COQ0);
-O0QQC0COQ0:=Length(OOOQC0COQ0);
-if O0QQC0COQ0 mod 8>0 then
-O0QQC0COQ0:=O0QQC0COQ0+(8-O0QQC0COQ0 mod 8);
-O0QQC0COQ0:=O0QQC0COQ0-Length(OOOQC0COQ0);
-SetLength(OQOQC0COQ0,Length(OOOQC0COQ0)+O0QQC0COQ0);
-FillChar(OQOQC0COQ0,Length(OQOQC0COQ0),0);
-Buffer.BlockCopy(OOOQC0COQ0,0,OQOQC0COQ0,0,Length(OOOQC0COQ0));
-OCOQC0COQ0:=OOOO00COQ0(O0OQC0COQ0,OQOQC0COQ0);
-Result:=O0Q000COQ0(OCOQC0COQ0);
-SetLength(Result,Length(Result)+1);
-Result[Length(Result)-1]:=OQO000COQ0(O0QQC0COQ0);
-end;
-class function OOQQC0COQ0.OQQQC0COQ0:TBytes;
-const
-OCQQC0COQ0:array[0..7]of byte=(
-$80,$20,$40,$04,$08,$02,$10,$01
-);
-begin
-SetLEngth(Result,High(OCQQC0COQ0)+1);
-Move(OCQQC0COQ0[0],Result[0],High(OCQQC0COQ0)+1);
-end;
-class function OOQQC0COQ0.O0CQC0COQ0(const OOCQC0COQ0:TBytes;const OQCQC0COQ0:TBytes;OCCQC0COQ0:Integer):TBytes;
-var
-O00CC0COQ0:integer;
-OO0CC0COQ0:TBytes;
-OQ0CC0COQ0:THash_SHA1;
-begin
-OQ0CC0COQ0:=THash_SHA1.Create;
-try
-SetLength(Result,OCCQC0COQ0);
-SetLength(OO0CC0COQ0,20);
-O00CC0COQ0:=0;
-while O00CC0COQ0<OCCQC0COQ0 do begin
-OQ0CC0COQ0.Initialize;
-OQ0CC0COQ0.TransformBlock(OOCQC0COQ0,0,Length(OOCQC0COQ0));
-if O00CC0COQ0<>0 then begin
-OO0CC0COQ0[0]:=2;
-OQ0CC0COQ0.TransformBlock(OO0CC0COQ0,0,Length(OO0CC0COQ0));
-end;
-OQ0CC0COQ0.TransformFinalBlock(OQCQC0COQ0,0,Length(OQCQC0COQ0));
-OO0CC0COQ0:=OQ0CC0COQ0.Hash;
-if OCCQC0COQ0-O00CC0COQ0>20 then
-Buffer.BlockCopy(OO0CC0COQ0,0,Result,O00CC0COQ0,20)
-else
-Buffer.BlockCopy(OO0CC0COQ0,0,Result,O00CC0COQ0,OCCQC0COQ0-O00CC0COQ0);
-O00CC0COQ0:=O00CC0COQ0+20;
-end;
-finally
-OQ0CC0COQ0.Free;
-end;
-end;
-class function OOQQC0COQ0.OC0CC0COQ0(const O0OCC0COQ0:TBytes;const OOOCC0COQ0:TBytes;OQOCC0COQ0:Integer):TBytes;
-const
-OCOCC0COQ0:array[0..63]of byte=(
-0,0,0,0,
-1,0,0,0,
-1,0,0,0,
-0,0,0,0,
-1,0,0,0,
-0,0,0,0,
-0,0,0,0,
-1,0,0,0,
-1,0,0,0,
-0,0,0,0,
-0,0,0,0,
-1,0,0,0,
-0,0,0,0,
-1,0,0,0,
-1,0,0,0,
-0,0,0,0
-);
-var
-O0QCC0COQ0:integer;
-OOQCC0COQ0:Integer;
-OQQCC0COQ0:byte;
-OCQCC0COQ0:byte;
-O0CCC0COQ0:byte;
-OOCCC0COQ0:byte;
-begin
-OOQCC0COQ0:=Length(OOOCC0COQ0);
-Assert(OOQCC0COQ0<OQOCC0COQ0);
-SetLength(Result,OQOCC0COQ0);
-FillChar(Result,OQOCC0COQ0,0);
-Buffer.BlockCopy(OOOCC0COQ0,0,Result,0,OOQCC0COQ0);
-for O0QCC0COQ0:=OQOCC0COQ0-1 downto OOQCC0COQ0 do begin
-if O0QCC0COQ0=OOQCC0COQ0 then
-OQQCC0COQ0:=1
-else
-OQQCC0COQ0:=0;
-OCQCC0COQ0:=O00QOQ0OQ0;
-O0CCC0COQ0:=OCQCC0COQ0 xor O0OCC0COQ0[24+OQOCC0COQ0-1-O0QCC0COQ0];
-if OCOCC0COQ0[O0CCC0COQ0 and$0F*4]xor OCOCC0COQ0[O0CCC0COQ0 shr 4*4]<>OQQCC0COQ0 then
-OCQCC0COQ0:=OCQCC0COQ0 xor 1;
-Result[O0QCC0COQ0]:=OCQCC0COQ0;
-end;
-OOCCC0COQ0:=Result[0];
-Result[0]:=Result[OQOCC0COQ0-4];
-Result[OQOCC0COQ0-4]:=OOCCC0COQ0;
-OOCCC0COQ0:=Result[1];
-Result[1]:=Result[OQOCC0COQ0-3];
-Result[OQOCC0COQ0-3]:=OOCCC0COQ0;
-OOCCC0COQ0:=Result[2];
-Result[2]:=Result[OQOCC0COQ0-2];
-Result[OQOCC0COQ0-2]:=OOCCC0COQ0;
-OOCCC0COQ0:=Result[3];
-Result[3]:=Result[OQOCC0COQ0-1];
-Result[OQOCC0COQ0-1]:=OOCCC0COQ0;
-end;
-class function OOQQC0COQ0.OQCCC0COQ0(const OCCCC0COQ0:TBytes;const O000C0COQ0:TBytes):TBytes;
-var
-OO00C0COQ0:O0Q0CC0OQ0;
-begin
-SetLength(Result,Length(O000C0COQ0));
-OO00C0COQ0:=O0Q0CC0OQ0.Create(24);
-try
-OO00C0COQ0.Key:=OCCCC0COQ0;
-OO00C0COQ0.IV:=OQQQC0COQ0;
-OO00C0COQ0.EncodeBuffer(@O000C0COQ0[0],@Result[0],Length(O000C0COQ0));
-finally
-OO00C0COQ0.Free;
-end;
-end;
-class function OOQQC0COQ0.OQ00C0COQ0(const OC00C0COQ0:TBytes;const O0O0C0COQ0:TBytes):TBytes;
-var
-OOO0C0COQ0:O0Q0CC0OQ0;
-begin
-SetLength(Result,Length(O0O0C0COQ0));
-OOO0C0COQ0:=O0Q0CC0OQ0.Create(24);
-try
-OOO0C0COQ0.Key:=OC00C0COQ0;
-OOO0C0COQ0.IV:=OQQQC0COQ0;
-OOO0C0COQ0.DecodeBuffer(@O0O0C0COQ0[0],@Result[0],Length(O0O0C0COQ0));
-finally
-OOO0C0COQ0.Free;
-end;
-end;
-class function OOQQC0COQ0.OQO0C0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;const OO0QC0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-const
-OCO0C0COQ0:array[0..22]of byte=($F2,$FF,$97,$87,$15,$37,$07,$76,$07,$27,$E2,$7F,$A3,$B1,$D6,$73,$3F,$2F,$D1,$52,$AB,$AC,$C0);
-O0Q0C0COQ0:array[0..30]of byte=($A2,$FB,$E6,$AD,$4C,$7D,$1E,$3D,$6E,$B0,$B7,$6C,$97,$EF,$FF,$84,$44,$71,$02,$84,$AC,$F1,$3B,$29,$5C,$0F,$0C,$B1,$87,$75,$EF);
-var
-OC0QC0COQ0:TBytes;
-O0OQC0COQ0:TBytes;
-OOOQC0COQ0:TBytes;
-OQOQC0COQ0:TBytes;
-OCOQC0COQ0:TBytes;
-O0QQC0COQ0:byte;
-OOQ0C0COQ0:TBytes;
-OQQ0C0COQ0:TBytes;
-begin
-if Length(OO0QC0COQ0)<>32 then
-O0CC0Q0OQ0(106);
-if O00QC0COQ0=''then
-O00QC0COQ0:=OCCO00COQ0;
-OQCO00COQ0:=OOQQ00COQ0(OQCO00COQ0);
-OCCO00COQ0:=OOQQ00COQ0(OCCO00COQ0);
-O00QC0COQ0:=OOQQ00COQ0(O00QC0COQ0);
-OC0QC0COQ0:=OCC000COQ0(OQCO00COQ0,OCCO00COQ0,False);
-OOQ0C0COQ0:=O0CQC0COQ0(OC0QC0COQ0,DynArrayCreate(O0Q0C0COQ0),24);
-O0OQC0COQ0:=OQ00C0COQ0(OOQ0C0COQ0,O0C000COQ0(OO0QC0COQ0));
-OQQ0C0COQ0:=O0CQC0COQ0(O0OQC0COQ0,DynArrayCreate(OCO0C0COQ0),40);
-if OQ0QC0COQ0 then
-OOOQC0COQ0:=Encoding.UTF8.GetBytes(O00QC0COQ0)
-else
-OOOQC0COQ0:=Encoding.Default.GetBytes(O00QC0COQ0);
-O0QQC0COQ0:=Length(OOOQC0COQ0)+5;
-if O0QQC0COQ0 mod 8>0 then
-O0QQC0COQ0:=O0QQC0COQ0+(8-O0QQC0COQ0 mod 8);
-if O0QQC0COQ0<16 then
-O0QQC0COQ0:=16;
-OQOQC0COQ0:=OC0CC0COQ0(OQQ0C0COQ0,OOOQC0COQ0,O0QQC0COQ0);
-OCOQC0COQ0:=OQCCC0COQ0(OQQ0C0COQ0,OQOQC0COQ0);
-Result:=O0Q000COQ0(OCOQC0COQ0);
-end;
-class function OQC0C0COQ0.OCC0C0COQ0(O00OC0COQ0:OOC0C0COQ0;const OO0OC0COQ0:TBytes;const OQ0OC0COQ0:TBytes):TBytes;
-var
-OC0OC0COQ0:OOOCQC0OQ0;
-begin
-Result:=nil;
-if OO0OC0COQ0=nil then
-exit;
-OC0OC0COQ0:=OOOCQC0OQ0.Create(-1,nil,False);
-try
-OC0OC0COQ0.Key:=OO0OC0COQ0;
-if O00OC0COQ0=O0C0C0COQ0 then
-Result:=OC0OC0COQ0.O0C0QC0OQ0(@OQ0OC0COQ0[0],Length(OQ0OC0COQ0))
-else begin
-SetLength(Result,Length(OQ0OC0COQ0));
-OC0OC0COQ0.EncodeBuffer(@OQ0OC0COQ0[0],@Result[0],Length(Result));
-end;
-finally
-OC0OC0COQ0.Free;
-end;
-end;
-class function OQC0C0COQ0.O0OOC0COQ0(OOOOC0COQ0:OOC0C0COQ0;const OQOOC0COQ0:TBytes;const OCOOC0COQ0:TBytes):TBytes;
-var
-O0QOC0COQ0:OOOCQC0OQ0;
-OOQOC0COQ0:TBytes;
-begin
-Result:=nil;
-if OQOOC0COQ0=nil then
-exit;
-SetLength(OOQOC0COQ0,0);
-O0QOC0COQ0:=OOOCQC0OQ0.Create(-1,nil,False);
-try
-O0QOC0COQ0.Key:=OQOOC0COQ0;
-OOQOC0COQ0:=O0C000COQ0(OCOOC0COQ0);
-if OOOOC0COQ0=O0C0C0COQ0 then
-Result:=O0QOC0COQ0.O0Q0QC0OQ0(@OOQOC0COQ0[0],Length(OOQOC0COQ0))
-else begin
-SetLength(Result,Length(OOQOC0COQ0));
-O0QOC0COQ0.DecodeBuffer(@OOQOC0COQ0[0],@Result[0],Length(OOQOC0COQ0));
-end;
-finally
-O0QOC0COQ0.Free;
-end;
-end;
-class function OQC0C0COQ0.OQQOC0COQ0(OCQOC0COQ0:integer;const O0COC0COQ0:TBytes;OOCOC0COQ0:integer;const OQCOC0COQ0:TBytes;OCCOC0COQ0:integer):TBytes;
-var
-O00QQ0COQ0:integer;
-OO0QQ0COQ0:THash_MD5;
-OQ0QQ0COQ0:TBytes;
-OC0QQ0COQ0:TBytes;
-begin
-OO0QQ0COQ0:=THash_MD5.Create;
-try
-if OCQOC0COQ0=2361 then begin
-SetLength(OQ0QQ0COQ0,16);
-for O00QQ0COQ0:=0 to 15 do
-OQ0QQ0COQ0[O00QQ0COQ0]:=O0COC0COQ0[O00QQ0COQ0+OOCOC0COQ0]xor OQCOC0COQ0[O00QQ0COQ0+OCCOC0COQ0];
-Result:=OO0QQ0COQ0.ComputeHash(OQ0QQ0COQ0);
-end
-else if OCQOC0COQ0=6949 then begin
-SetLength(Result,24);
-SetLength(OQ0QQ0COQ0,24);
-SetLength(OC0QQ0COQ0,0);
-for O00QQ0COQ0:=0 to 23 do
-OQ0QQ0COQ0[O00QQ0COQ0]:=O0COC0COQ0[O00QQ0COQ0+OOCOC0COQ0]xor OQCOC0COQ0[O00QQ0COQ0+OCCOC0COQ0];
-OC0QQ0COQ0:=OO0QQ0COQ0.ComputeHash(@OQ0QQ0COQ0[0],0,16);
-Buffer.BlockCopy(OC0QQ0COQ0,0,Result,0,16);
-OC0QQ0COQ0:=OO0QQ0COQ0.ComputeHash(@OQ0QQ0COQ0[0],16,8);
-Buffer.BlockCopy(OC0QQ0COQ0,0,Result,16,8);
-end
-else
-Result:=nil;
-finally
-OO0QQ0COQ0.Free;
-end;
-end;
-class function OQC0C0COQ0.O0OQQ0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OOOQQ0COQ0:integer;const OQOQQ0COQ0:TBytes;const OCOQQ0COQ0:TBytes;var O0QQQ0COQ0:TBytes;out OOQQQ0COQ0:TBytes;out OQQQQ0COQ0:TBytes;OQ0QC0COQ0:boolean):TBytes;
-var
-OCQQQ0COQ0:integer;
-O0CQQ0COQ0:integer;
-OOCQQ0COQ0:OOC0C0COQ0;
-OQCQQ0COQ0:OOC0C0COQ0;
-OCCQQ0COQ0:OOC0C0COQ0;
-O00CQ0COQ0:TBytes;
-OO0CQ0COQ0:TBytes;
-OC0QC0COQ0:TBytes;
-OQOQC0COQ0:TBytes;
-OQ0CQ0COQ0:TBytes;
-OC0CQ0COQ0:TBytes;
-O0OCQ0COQ0:TBytes;
-OOOCQ0COQ0:TBytes;
-OQOCQ0COQ0:THash_SHA1;
-begin
-if O00QC0COQ0=''then
-O00QC0COQ0:=OCCO00COQ0;
-OQCO00COQ0:=OOQQ00COQ0(OQCO00COQ0);
-OCCO00COQ0:=OOQQ00COQ0(OCCO00COQ0);
-O00QC0COQ0:=OOQQ00COQ0(O00QC0COQ0);
-SetLength(O00CQ0COQ0,0);
-if OOOQQ0COQ0=2361 then begin
-OCQQQ0COQ0:=16;
-O0CQQ0COQ0:=32;
-OOCQQ0COQ0:=OCQ0C0COQ0;
-OQCQQ0COQ0:=OCQ0C0COQ0;
-OCCQQ0COQ0:=O0C0C0COQ0;
-OC0QC0COQ0:=OCC000COQ0(OQCO00COQ0,OCCO00COQ0,False);
-SetLength(OQOQC0COQ0,16);
-FillChar(OQOQC0COQ0,16,0);
-Buffer.BlockCopy(OC0QC0COQ0,0,OQOQC0COQ0,0,Length(OC0QC0COQ0));
-end
-else if OOOQQ0COQ0=6949 then begin
-OCQQQ0COQ0:=24;
-O0CQQ0COQ0:=40;
-OOCQQ0COQ0:=O0C0C0COQ0;
-OQCQQ0COQ0:=O0C0C0COQ0;
-OCCQQ0COQ0:=O0C0C0COQ0;
-O00CQ0COQ0:=Encoding.UTF8.GetBytes(OCCO00COQ0);
-if Length(OQOQQ0COQ0)>0 then
-OOOCQ0COQ0:=O0C000COQ0(OQOQQ0COQ0)
-else
-SetLength(OOOCQ0COQ0,10);
-OQOCQ0COQ0:=THash_SHA1.Create;
-try
-OQOCQ0COQ0.TransformBlock(O00CQ0COQ0,0,Length(O00CQ0COQ0));
-OQOCQ0COQ0.TransformFinalBlock(OOOCQ0COQ0,0,Length(OOOCQ0COQ0));
-OC0QC0COQ0:=OQOCQ0COQ0.Hash;
-SetLength(OQOQC0COQ0,24);
-FillChar(OQOQC0COQ0,24,0);
-Buffer.BlockCopy(OC0QC0COQ0,0,OQOQC0COQ0,0,Length(OC0QC0COQ0));
-finally
-OQOCQ0COQ0.Free;
-end;
-end
-else
-raise Exception.Create('Invalid VerifierType');
-OQ0CQ0COQ0:=O0OOC0COQ0(OOCQQ0COQ0,OQOQC0COQ0,OCOQQ0COQ0);
-if Length(O0QQQ0COQ0)=0 then
-O0QQQ0COQ0:=OQCOQC0OQ0(O0CQQ0COQ0);
-OC0CQ0COQ0:=OCC0C0COQ0(OQCQQ0COQ0,OQOQC0COQ0,O0QQQ0COQ0);
-OOQQQ0COQ0:=O0Q000COQ0(OC0CQ0COQ0);
-OQQQQ0COQ0:=OQQOC0COQ0(OOOQQ0COQ0,OQ0CQ0COQ0,Length(OQ0CQ0COQ0)-OCQQQ0COQ0,O0QQQ0COQ0,Length(O0QQQ0COQ0)-OCQQQ0COQ0);
-if Length(OQQQQ0COQ0)<>OCQQQ0COQ0 then
-raise Exception.Create('Invalid concat length');
-if OQ0QC0COQ0 then
-OO0CQ0COQ0:=Encoding.UTF8.GetBytes(O00QC0COQ0)
-else
-OO0CQ0COQ0:=Encoding.Default.GetBytes(O00QC0COQ0);
-O0OCQ0COQ0:=OQCOQC0OQ0(16);
-SetLength(OOOCQ0COQ0,Length(OO0CQ0COQ0)+16);
-Buffer.BlockCopy(O0OCQ0COQ0,0,OOOCQ0COQ0,0,16);
-Buffer.BlockCopy(OO0CQ0COQ0,0,OOOCQ0COQ0,16,Length(OO0CQ0COQ0));
-OC0CQ0COQ0:=OCC0C0COQ0(OCCQQ0COQ0,OQQQQ0COQ0,OOOCQ0COQ0);
-Result:=O0Q000COQ0(OC0CQ0COQ0);
-end;
-constructor OCOCQ0COQ0.Create;
-begin
-inherited Create;
-O0QCQ0COQ0:=OQCCQ0COQ0;
-OOQCQ0COQ0:=OOO0Q0COQ0;
-OQQCQ0COQ0:=OOQCQ0COQ0;
-if O0QCQ0COQ0<>''then
-OQQCQ0COQ0:=O0QCQ0COQ0+'\'+OOQCQ0COQ0;
-OCQCQ0COQ0:=O0Q0Q0COQ0;
-if O0QCQ0COQ0<>''then
-OCQCQ0COQ0:=O0QCQ0COQ0+'\'+OCQCQ0COQ0;
-OOCCQ0COQ0:=OCQ0Q0COQ0;
-{$IFDEF MSWINDOWS}
-O0CCQ0COQ0:=IntToStr(GetCurrentProcessID)+':'+IntToStr(GetCurrentThreadID);
-{$ELSE}
-O0CCQ0COQ0:='';
-{$ENDIF}
-OOCCQ0COQ0:=StringReplace(OOCCQ0COQ0,'(','?',[rfReplaceAll]);
-OOCCQ0COQ0:=StringReplace(OOCCQ0COQ0,')','?',[rfReplaceAll]);
-end;
-function OCOCQ0COQ0.OQCCQ0COQ0:string;
-{$IFDEF MSWINDOWS}
-type
-OCCCQ0COQ0=function(O000Q0COQ0:PAChar;OO00Q0COQ0:DWORD;var OQ00Q0COQ0:Pointer):DWORD;stdcall;
-var
-OC00Q0COQ0:OCCCQ0COQ0;
-O0O0Q0COQ0:IntPtr;
-{$ENDIF}
-begin
-Result:='';
-{$IFDEF MSWINDOWS}
-if OO0O0C0OQ0=0 then
-OO0O0C0OQ0:=LoadLibraryEx('Netapi32.dll',0,LOAD_WITH_ALTERED_SEARCH_PATH);
-if OO0O0C0OQ0<>0 then begin
-OC00Q0COQ0:=GetProcAddress(OO0O0C0OQ0,'NetWkstaGetInfo');
-if@OC00Q0COQ0<>nil then begin
-O0O0Q0COQ0:=nil;
-if OC00Q0COQ0(nil,100,O0O0Q0COQ0)=0 then
-Result:=string(WideCharToString(PWideChar(PtrOffset(O0O0Q0COQ0,8)^)));
-end;
-end;
-{$ENDIF}
-end;
-function OCOCQ0COQ0.OOO0Q0COQ0:string;
-{$IFDEF MSWINDOWS}
-var
-OQO0Q0COQ0:DWORD;
-OCO0Q0COQ0:array[0..255]of Char;
-{$ENDIF}
-begin
-{$IFDEF MSWINDOWS}
-OQO0Q0COQ0:=sizeof(OCO0Q0COQ0);
-if GetComputerName(OCO0Q0COQ0,OQO0Q0COQ0)then
-Result:=string(OCO0Q0COQ0)
-else
-Result:='Unknown';
-{$ELSE}
-Result:='Unknown';
-{$ENDIF}
-end;
-function OCOCQ0COQ0.O0Q0Q0COQ0:string;
-{$IFDEF MSWINDOWS}
-var
-OOQ0Q0COQ0:DWORD;
-OQQ0Q0COQ0:array[0..255]of Char;
-{$ENDIF}
-begin
-{$IFDEF MSWINDOWS}
-OOQ0Q0COQ0:=sizeof(OQQ0Q0COQ0);
-if GetUserName(OQQ0Q0COQ0,OOQ0Q0COQ0)then
-Result:=string(OQQ0Q0COQ0)
-else
-Result:='Unknown';
-{$ELSE}
-Result:='Unknown';
-{$ENDIF}
-end;
-function OCOCQ0COQ0.OCQ0Q0COQ0:string;
-{$IFDEF MSWINDOWS}
-var
-O0C0Q0COQ0:array[0..255]of Char;
-{$ENDIF}
-begin
-{$IFDEF MSWINDOWS}
-GetModuleFileName(0,O0C0Q0COQ0,sizeof(O0C0Q0COQ0));
-Result:=ExtractFileName(O0C0Q0COQ0);
-{$ELSE}
-Result:='ODAC Direct';
-{$ENDIF}
-end;
-constructor OCOOOCQOQ0.Create;
-begin
-inherited;
-OCQOOCQOQ0:=ivIPv4;
-OQ0Q0CQOQ0:=PacketSize;
-if OQ0Q0CQOQ0>SDU+10 then
-OC0Q0CQOQ0:=SDU
-else
-OC0Q0CQOQ0:=OQ0Q0CQOQ0-10;
-O0OQ0CQOQ0:=TDU;
-OOOQ0CQOQ0:=OC0Q0CQOQ0;
-OOQQ0CQOQ0:=10;
-OQQQ0CQOQ0:=0;
-OCQQ0CQOQ0:=0;
-SetLength(OQOQ0CQOQ0,OQ0Q0CQOQ0);
-SetLength(OCOQ0CQOQ0,OQ0Q0CQOQ0);
-SetLength(O0QQ0CQOQ0,256);
-O0QOOCQOQ0:=TCRVioTcp.Create;
-OOQOOCQOQ0:=OCOCQ0COQ0.Create;
-OQQOOCQOQ0:=OC0OQ0COQ0.Create(Self);
-OO0C0CQOQ0;
-end;
-destructor OCOOOCQOQ0.Destroy;
-begin
-O0QOOCQOQ0.Free;
-OOQOOCQOQ0.Free;
-OQQOOCQOQ0.Free;
-inherited;
-end;
-procedure OCOOOCQOQ0.OQ000CQOQ0(const OC000CQOQ0,O0O00CQOQ0:string;const OOO00CQOQ0,OQO00CQOQ0:string;OCO00CQOQ0:integer);
-function O0Q00CQOQ0(const OOQ00CQOQ0:string):TStringArray;
-var
-OQQ00CQOQ0:Integer;
-OCQ00CQOQ0:Integer;
-O0C00CQOQ0,OOC00CQOQ0:Integer;
-begin
-OQQ00CQOQ0:=Length(OOQ00CQOQ0);
-OCQ00CQOQ0:=0;
-O0C00CQOQ0:=1;
-OOC00CQOQ0:=1;
-while O0C00CQOQ0<=OQQ00CQOQ0 do begin
-if OOQ00CQOQ0[O0C00CQOQ0]=OOC00C0OQ0 then begin
-Inc(OCQ00CQOQ0);
-SetLength(Result,OCQ00CQOQ0);
-Result[OCQ00CQOQ0-1]:=copy(OOQ00CQOQ0,OOC00CQOQ0,O0C00CQOQ0-OOC00CQOQ0);
-OOC00CQOQ0:=O0C00CQOQ0+1;
-end;
-Inc(O0C00CQOQ0);
-end;
-Inc(OCQ00CQOQ0);
-SetLength(Result,OCQ00CQOQ0);
-Result[OCQ00CQOQ0-1]:=copy(OOQ00CQOQ0,OOC00CQOQ0,O0C00CQOQ0-OOC00CQOQ0);
-end;
-var
-{$IFDEF MSWINDOWS}
-OQC00CQOQ0:THandle;
-{$ENDIF}
-OCC00CQOQ0:integer;
-O00O0CQOQ0,OO0O0CQOQ0,OQ0O0CQOQ0:integer;
-OC0O0CQOQ0:String;
-O0OO0CQOQ0:String;
-OOOO0CQOQ0:String;
-OQOO0CQOQ0:Integer;
-OCOO0CQOQ0:string;
-O0QO0CQOQ0:TStringArray;
-OOQO0CQOQ0:TStringArray;
-OQQO0CQOQ0:array of Integer;
-OCQO0CQOQ0:String;
-O0CO0CQOQ0:Integer;
-begin
-O0COOCQOQ0:=OC000CQOQ0;
-OOCOOCQOQ0:=O0O00CQOQ0;
-O00Q0CQOQ0:=OOO00CQOQ0;
-OO0Q0CQOQ0:=OQO00CQOQ0;
-O0QO0CQOQ0:=O0Q00CQOQ0(OC000CQOQ0);
-OOQO0CQOQ0:=O0Q00CQOQ0(O0O00CQOQ0);
-SetLength(OQQO0CQOQ0,Length(OOQO0CQOQ0));
-for OCC00CQOQ0:=0 to Length(OOQO0CQOQ0)-1 do begin
-OCQO0CQOQ0:=OOQO0CQOQ0[OCC00CQOQ0];
-if OCQO0CQOQ0=''then
-OQQO0CQOQ0[OCC00CQOQ0]:=1521
-else if TryStrToInt(OCQO0CQOQ0,O0CO0CQOQ0)then
-OQQO0CQOQ0[OCC00CQOQ0]:=O0CO0CQOQ0
-else
-OOOC0Q0OQ0('Invalid port: '+OCQO0CQOQ0);
-end;
-{$IFDEF MSWINDOWS}
-OQC00CQOQ0:=CreateMutex(nil,False,'');
-if WaitForSingleObject(OQC00CQOQ0,INFINITE)<>WAIT_OBJECT_0 then
-OCOC0Q0OQ0(03127,'ORA-03127: no new operations allowed until the active operation ends'#$A);
-try
-{$ENDIF}
-OQOO0CQOQ0:=0;
-OCOO0CQOQ0:='';
-repeat
-if Length(O0QO0CQOQ0)=0 then
-OQCOOCQOQ0:='localhost'
-else
-OQCOOCQOQ0:=O0QO0CQOQ0[OQOO0CQOQ0];
-if Length(OQQO0CQOQ0)=0 then
-OCCOOCQOQ0:=1521
-else if OQOO0CQOQ0>=Length(OQQO0CQOQ0)then
-OCCOOCQOQ0:=1521
-else
-OCCOOCQOQ0:=OQQO0CQOQ0[OQOO0CQOQ0];
-O0QOOCQOQ0.IPVersion:=OCQOOCQOQ0;
-O0QOOCQOQ0.Host:=OQCOOCQOQ0;
-O0QOOCQOQ0.Port:=OCCOOCQOQ0;
-O0QOOCQOQ0.ConnectionTimeOut:=OCO00CQOQ0;
-O0QOOCQOQ0.SendTimeout:=OCO00CQOQ0;
-O0QOOCQOQ0.ReceiveTimeout:=OCO00CQOQ0;
-O0QOOCQOQ0.SendBuffer:=OQ0Q0CQOQ0;
-O0QOOCQOQ0.ReceiveBuffer:=OQ0Q0CQOQ0;
-if O0QOOCQOQ0.TryConnect then
-Break
-else begin
-if OCOO0CQOQ0<>''then
-OCOO0CQOQ0:=OCOO0CQOQ0+#13#10;
-OCOO0CQOQ0:=OCOO0CQOQ0+O0QOOCQOQ0.LastError;
-end;
-Inc(OQOO0CQOQ0);
-until OQOO0CQOQ0>=Length(O0QO0CQOQ0);
-if not O0QOOCQOQ0.Connected then
-raise SocketException.Create(OCOO0CQOQ0);
-OQQOOCQOQ0.O0OQOCQOQ0:=AdvancedSecurity;
-while True do begin
-OOQ0OQQOQ0(OQCOOCQOQ0,OCCOOCQOQ0,OOO00CQOQ0,OQO00CQOQ0,OQQOOCQOQ0.O0OQOCQOQ0);
-OQ0O0CQOQ0:=OCCQCCQOQ0(O00O0CQOQ0,OO0O0CQOQ0);
-case O00O0CQOQ0 of
-OOO0O0COQ0:begin
-OQQCCCQOQ0;
-if(OQQOOCQOQ0.O0QOQ0COQ0 and 5=1)and(OQQOOCQOQ0.OOQOQ0COQ0 and 8=0)then
-OQQOOCQOQ0.OQCQOCQOQ0
-else
-OQQOOCQOQ0.O0OQOCQOQ0:=False;
-break;
-end;
-O0C0O0COQ0:
-;
-OCO0O0COQ0:begin
-OC0O0CQOQ0:=Encoding.Default.GetString(OQOQ0CQOQ0,11,OQ0O0CQOQ0-11);
-if OC0O0CQOQ0<>''then begin
-O0OO0CQOQ0:=OCCC0Q0OQ0(OC0O0CQOQ0,'ERR');
-if O0OO0CQOQ0='12505'then
-OCOC0Q0OQ0(12505,'ORA-12505: TNS:listener does not currently know of SID given in connect descriptor'#$A)
-else if O0OO0CQOQ0='12514'then
-OCOC0Q0OQ0(12514,'ORA-12514: TNS:listener does not currently know of service requested in connect descriptor'#$A)
-else if O0OO0CQOQ0='12518'then
-OCOC0Q0OQ0(12518,'ORA-12518: TNS:listener could not hand off client connection'#$A)
-else if O0OO0CQOQ0<>''then
-OOOO0CQOQ0:='Connection was refused with error: ORA-'+O0OO0CQOQ0
-else
-OOOO0CQOQ0:='Connection was refused';
-end
-else
-OOOO0CQOQ0:='Connection was refused';
-OOOC0Q0OQ0(OOOO0CQOQ0);
-end;
-O0Q0O0COQ0:begin
-O0QOOCQOQ0.Close;
-OQ0C0CQOQ0(Encoding.Default.GetString(OQOQ0CQOQ0,10,OQ0O0CQOQ0-10),OQCOOCQOQ0,OCQO0CQOQ0,O00Q0CQOQ0,OO0Q0CQOQ0);
-if not TryStrToInt(OCQO0CQOQ0,OCCOOCQOQ0)then
-OOOC0Q0OQ0('Invalid port: '+OCQO0CQOQ0);
-O0QOOCQOQ0.Host:=OQCOOCQOQ0;
-O0QOOCQOQ0.Port:=OCCOOCQOQ0;
-O0QOOCQOQ0.Connect;
-end;
-else
-O0QOOCQOQ0.Close;
-OQQC0Q0OQ0(205);
-end;
-end;
-{$IFDEF MSWINDOWS}
-finally
-ReleaseMutex(OQC00CQOQ0);
-CloseHandle(OQC00CQOQ0);
-end;
-{$ENDIF}
-end;
-procedure OCOOOCQOQ0.OOCO0CQOQ0;
-begin
-OC0CCCQOQ0(64);
-O0QOOCQOQ0.Close;
-OO0C0CQOQ0;
-end;
-function OCOOOCQOQ0.OQCO0CQOQ0:boolean;
-begin
-Result:=O0QOOCQOQ0.Connected;
-end;
-procedure OCOOOCQOQ0.OO0C0CQOQ0;
-begin
-O0COOCQOQ0:='';
-OOCOOCQOQ0:='';
-OQCOOCQOQ0:='';
-OCCOOCQOQ0:=0;
-O00Q0CQOQ0:='';
-OO0Q0CQOQ0:='';
-end;
-procedure OCOOOCQOQ0.OQ0C0CQOQ0(OC0C0CQOQ0:string;out O0OC0CQOQ0:string;out OOOC0CQOQ0:string;var OQOC0CQOQ0:string;var OCOC0CQOQ0:string);
-var
-O0QC0CQOQ0:string;
-OOQC0CQOQ0:string;
-begin
-if OC0C0CQOQ0<>''then begin
-O0OC0CQOQ0:=OCCC0Q0OQ0(OC0C0CQOQ0,'HOST');
-OOOC0CQOQ0:=OCCC0Q0OQ0(OC0C0CQOQ0,'PORT');
-O0QC0CQOQ0:=OCCC0Q0OQ0(OC0C0CQOQ0,'SID');
-OOQC0CQOQ0:=OCCC0Q0OQ0(OC0C0CQOQ0,'SERVICE_NAME');
-if(O0QC0CQOQ0<>'')or(OOQC0CQOQ0<>'')then begin
-if O0QC0CQOQ0<>''then begin
-OQOC0CQOQ0:=O0QC0CQOQ0;
-OCOC0CQOQ0:='';
-end;
-if OOQC0CQOQ0<>''then begin
-OQOC0CQOQ0:='';
-OCOC0CQOQ0:=OOQC0CQOQ0;
-end;
-end;
-end;
-end;
-function OCOOOCQOQ0.OQQC0CQOQ0(const OCQC0CQOQ0:string;const O0CC0CQOQ0:Integer;const OOCC0CQOQ0,OQCC0CQOQ0:string;OCCC0CQOQ0:OCOCQ0COQ0):string;
-begin
-Result:='(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST='+OCQC0CQOQ0+')(PORT='+IntToStr(O0CC0CQOQ0)+'))';
-if(OOCC0CQOQ0<>'')or(OQCC0CQOQ0='')then
-Result:=Result+'(CONNECT_DATA=(SID='+OOCC0CQOQ0+')'
-else
-Result:=Result+'(CONNECT_DATA=(SERVICE_NAME='+OQCC0CQOQ0+')';
-Result:=Result+'(CID=(PROGRAM='+OCCC0CQOQ0.OQ0OQ0COQ0+')(HOST='+OCCC0CQOQ0.OOQCQ0COQ0+')(USER='+OCCC0CQOQ0.OCQCQ0COQ0+'))))';
-end;
-procedure OCOOOCQOQ0.OCCO0CQOQ0(const O00QCCQOQ0:TBytes;OO0QCCQOQ0:integer);
-begin
-if Length(O00QCCQOQ0)=0 then
-exit;
-if O0QOOCQOQ0.WriteNoWait(@O00QCCQOQ0[0],0,OO0QCCQOQ0)<>OO0QCCQOQ0 then
-OCOC0Q0OQ0(03113,'ORA-03113: end-of-file on communication channel'#$A);
-{$IFDEF NETDIAG}
-if Assigned(NetWriteCallback)then
-NetWriteCallback(O00QCCQOQ0,OO0QCCQOQ0);
-{$ENDIF}
-end;
-procedure OCOOOCQOQ0.OQ0QCCQOQ0(const OC0QCCQOQ0:TBytes;O0OQCCQOQ0:integer);
-begin
-if Length(OC0QCCQOQ0)=0 then
-exit;
-if O0QOOCQOQ0.Write(@OC0QCCQOQ0[0],0,O0OQCCQOQ0)<>O0OQCCQOQ0 then
-OCOC0Q0OQ0(03113,'ORA-03113: end-of-file on communication channel'#$A);
-{$IFDEF NETDIAG}
-if Assigned(NetWriteCallback)then
-NetWriteCallback(OC0QCCQOQ0,O0OQCCQOQ0);
-{$ENDIF}
-end;
-function OCOOOCQOQ0.OOOQCCQOQ0(var OQOQCCQOQ0:TBytes;OCOQCCQOQ0,O0QQCCQOQ0:integer):integer;
-var
-OOQQCCQOQ0:integer;
-OQQQCCQOQ0:integer;
-begin
-OOQQCCQOQ0:=0;
-while OOQQCCQOQ0<O0QQCCQOQ0 do begin
-OQQQCCQOQ0:=O0QOOCQOQ0.Read(@OQOQCCQOQ0[0],OCOQCCQOQ0+OOQQCCQOQ0,O0QQCCQOQ0-OOQQCCQOQ0);
-if OQQQCCQOQ0<=0 then begin
-OOQQCCQOQ0:=0;
-OCOC0Q0OQ0(03113,'ORA-03113: end-of-file on communication channel'#$A);
-end;
-Inc(OOQQCCQOQ0,OQQQCCQOQ0);
-end;
-Result:=OOQQCCQOQ0;
-end;
-procedure OCOOOCQOQ0.OCQQCCQOQ0(O0CQCCQOQ0,OOCQCCQOQ0,OQCQCCQOQ0:integer);
-begin
-if OQQOOCQOQ0.OC0QOCQOQ0 and(OOCQCCQOQ0<>OOC0O0COQ0)and(O0CQCCQOQ0>=10)then
-O0CQCCQOQ0:=OQQOOCQOQ0.OOC0OCQOQ0(@OCOQ0CQOQ0[0],O0CQCCQOQ0);
-OCOQ0CQOQ0[0]:=O0CQCCQOQ0 div 256;
-OCOQ0CQOQ0[1]:=O0CQCCQOQ0 mod 256;
-OCOQ0CQOQ0[4]:=OOCQCCQOQ0;
-OCOQ0CQOQ0[5]:=OQCQCCQOQ0;
-OQ0QCCQOQ0(OCOQ0CQOQ0,O0CQCCQOQ0);
-end;
-function OCOOOCQOQ0.OCCQCCQOQ0(out O00CCCQOQ0,OO0CCCQOQ0:integer):integer;
-var
-OQ0CCCQOQ0:integer;
-begin
-OOOQCCQOQ0(OQOQ0CQOQ0,0,8);
-OQ0CCCQOQ0:=OQOQ0CQOQ0[0];
-OQ0CCCQOQ0:=OQ0CCCQOQ0 shl 8;
-OQ0CCCQOQ0:=OQ0CCCQOQ0 or OQOQ0CQOQ0[1];
-O00CCCQOQ0:=OQOQ0CQOQ0[4];
-OO0CCCQOQ0:=OQOQ0CQOQ0[5];
-if O00CCCQOQ0>19 then
-OQQC0Q0OQ0(204);
-if(OQ0CCCQOQ0>OQ0Q0CQOQ0)or(OQ0CCCQOQ0>OC0Q0CQOQ0)then
-OQQC0Q0OQ0(203);
-if OQ0CCCQOQ0<8 then
-OQQC0Q0OQ0(207);
-Result:=OOOQCCQOQ0(OQOQ0CQOQ0,8,OQ0CCCQOQ0-8)+8;
-if OQQOOCQOQ0.OC0QOCQOQ0 and(O00CCCQOQ0<>OOC0O0COQ0)and(OQ0CCCQOQ0>=10)then
-Result:=OQQOOCQOQ0.OO0OOCQOQ0(@OQOQ0CQOQ0[0],Result);
-{$IFDEF NETDIAG}
-if Assigned(NetWriteCallback)then
-NetReadCallback(OQOQ0CQOQ0,Result);
-{$ENDIF}
-end;
-procedure OCOOOCQOQ0.OC0CCCQOQ0(O0OCCCQOQ0:integer);
-begin
-OCOQ0CQOQ0[8]:=O0OCCCQOQ0 div 256;
-OCOQ0CQOQ0[9]:=O0OCCCQOQ0 mod 256;
-OCQQCCQOQ0(OOQQ0CQOQ0,OOQ0O0COQ0,0);
-OOQQ0CQOQ0:=10;
-end;
-procedure OCOOOCQOQ0.OOOCCCQOQ0;
-var
-OQOCCCQOQ0,OCOCCCQOQ0:integer;
-O0QCCCQOQ0:boolean;
-OOQCCCQOQ0:integer;
-begin
-O0QCCCQOQ0:=False;
-if OOQQ0CQOQ0>10 then begin
-OC0CCCQOQ0(0);
-end;
-while True do begin
-OQQQ0CQOQ0:=OCCQCCQOQ0(OQOCCCQOQ0,OCOCCCQOQ0);
-if OQQQ0CQOQ0<0 then
-OQQQ0CQOQ0:=0;
-case OQOCCCQOQ0 of
-OOQ0O0COQ0:begin
-OCQQ0CQOQ0:=10;
-if OQQQ0CQOQ0<=OCQQ0CQOQ0 then
-continue;
-if O0QCCCQOQ0 then
-if OQOQ0CQOQ0[OCQQ0CQOQ0]=O0COCQQOQ0 then begin
-OQQOOQQOQ0;
-O0QCCCQOQ0:=False;
-continue;
-end
-else if OQOQ0CQOQ0[OCQQ0CQOQ0]=O00OCQQOQ0 then begin
-Inc(OCQQ0CQOQ0);
-OQO0QCQOQ0;
-OOQCCCQOQ0:=O0O0QCQOQ0;
-if OOQCCCQOQ0=1403 then
-OCQQ0CQOQ0:=10
-else begin
-OCQQ0CQOQ0:=11;
-raise EInternalError.Create('');
-end;
-end;
-break;
-end;
-OOC0O0COQ0:begin
-O0QCCCQOQ0:=True;
-OCCQ0CQOQ0:=(OQOQ0CQOQ0[8]=0)or(OQOQ0CQOQ0[8]=1)and(OQOQ0CQOQ0[10]<>2);
-O0OOOQQOQ0;
-OQQOOCQOQ0.OQOOOCQOQ0;
-end;
-else
-OQQC0Q0OQ0(205);
-end;
-end;
-end;
-procedure OCOOOCQOQ0.OQQCCCQOQ0;
-begin
-OQQOOCQOQ0.OOOOQ0COQ0:=(Word(OQOQ0CQOQ0[8])shl 8)or Word(OQOQ0CQOQ0[9]);
-OQQOOCQOQ0.OQOOQ0COQ0:=(Word(OQOQ0CQOQ0[10])shl 8)or Word(OQOQ0CQOQ0[11]);
-OC0Q0CQOQ0:=(Word(OQOQ0CQOQ0[12])shl 8)or Word(OQOQ0CQOQ0[13]);
-O0OQ0CQOQ0:=(Word(OQOQ0CQOQ0[14])shl 8)or Word(OQOQ0CQOQ0[15]);
-OQQOOCQOQ0.OCOOQ0COQ0:=(Word(OQOQ0CQOQ0[16])shl 8)or Word(OQOQ0CQOQ0[17]);
-OQQOOCQOQ0.O0QOQ0COQ0:=OQOQ0CQOQ0[22];
-OQQOOCQOQ0.OOQOQ0COQ0:=OQOQ0CQOQ0[23];
-if O0OQ0CQOQ0<OC0Q0CQOQ0 then
-OC0Q0CQOQ0:=O0OQ0CQOQ0;
-OOOQ0CQOQ0:=OC0Q0CQOQ0;
-end;
-procedure OCOOOCQOQ0.OCQCCCQOQ0;
-begin
-O0CQ0CQOQ0[0]:=0;
-O0CQ0CQOQ0[1]:=0;
-O0CQ0CQOQ0[2]:=0;
-O0CQ0CQOQ0[3]:=1;
-end;
-procedure OCOOOCQOQ0.O0CCCCQOQ0(OOCCCCQOQ0:boolean);
-begin
-OQCQ0CQOQ0:=OOCCCCQOQ0;
-end;
-procedure OCOOOCQOQ0.OQCCCCQOQ0(const OCCCCCQOQ0:TBytes;O000CCQOQ0,OO00CCQOQ0:integer);
-var
-OQ00CCQOQ0:integer;
-OC00CCQOQ0:integer;
-begin
-Assert(OCQQ0CQOQ0=OQQQ0CQOQ0);
-OQ00CCQOQ0:=OOOQ0CQOQ0-OOQQ0CQOQ0;
-if OQ00CCQOQ0>=OO00CCQOQ0 then
-OC00CCQOQ0:=OO00CCQOQ0
-else
-OC00CCQOQ0:=OQ00CCQOQ0;
-if OC00CCQOQ0>0 then begin
-case OC00CCQOQ0 of
-1:
-OCOQ0CQOQ0[OOQQ0CQOQ0]:=OCCCCCQOQ0[O000CCQOQ0];
-2:
-Word((@OCOQ0CQOQ0[OOQQ0CQOQ0])^):=Word((@OCCCCCQOQ0[O000CCQOQ0])^);
-4:
-Cardinal((@OCOQ0CQOQ0[OOQQ0CQOQ0])^):=Cardinal((@OCCCCCQOQ0[O000CCQOQ0])^);
-else
-Move(OCCCCCQOQ0[O000CCQOQ0],OCOQ0CQOQ0[OOQQ0CQOQ0],OC00CCQOQ0);
-end;
-Inc(OOQQ0CQOQ0,OC00CCQOQ0);
-end;
-if OO00CCQOQ0>OC00CCQOQ0 then begin
-OC0CCCQOQ0(0);
-OQCCCCQOQ0(OCCCCCQOQ0,O000CCQOQ0+OC00CCQOQ0,OO00CCQOQ0-OC00CCQOQ0);
-end;
-end;
-function OCOOOCQOQ0.O0O0CCQOQ0(var OOO0CCQOQ0:TBytes;OQO0CCQOQ0,OCO0CCQOQ0:integer):integer;
-var
-O0Q0CCQOQ0:integer;
-OOQ0CCQOQ0:integer;
-OQQ0CCQOQ0:integer;
-begin
-O0Q0CCQOQ0:=OQO0CCQOQ0;
-while OCO0CCQOQ0>0 do begin
-OOQ0CCQOQ0:=OQQQ0CQOQ0-OCQQ0CQOQ0;
-if OOQ0CCQOQ0<=0 then begin
-OOOCCCQOQ0;
-OOQ0CCQOQ0:=OQQQ0CQOQ0-OCQQ0CQOQ0;
-if OOQ0CCQOQ0<0 then begin
-Result:=-1;
-Exit;
-end;
-end;
-if OOQ0CCQOQ0>=OCO0CCQOQ0 then
-OQQ0CCQOQ0:=OCO0CCQOQ0
-else
-OQQ0CCQOQ0:=OOQ0CCQOQ0;
-case OQQ0CCQOQ0 of
-1:
-OOO0CCQOQ0[O0Q0CCQOQ0]:=OQOQ0CQOQ0[OCQQ0CQOQ0];
-2:
-Word((@OOO0CCQOQ0[O0Q0CCQOQ0])^):=Word((@OQOQ0CQOQ0[OCQQ0CQOQ0])^);
-4:
-Cardinal((@OOO0CCQOQ0[O0Q0CCQOQ0])^):=Cardinal((@OQOQ0CQOQ0[OCQQ0CQOQ0])^);
-else
-Move(OQOQ0CQOQ0[OCQQ0CQOQ0],OOO0CCQOQ0[O0Q0CCQOQ0],OQQ0CCQOQ0);
-end;
-Inc(O0Q0CCQOQ0,OQQ0CCQOQ0);
-Inc(OCQQ0CQOQ0,OQQ0CCQOQ0);
-Dec(OCO0CCQOQ0,OQQ0CCQOQ0);
-end;
-Result:=O0Q0CCQOQ0-OQO0CCQOQ0;
-end;
-procedure OCOOOCQOQ0.OCQ0CCQOQ0(O0C0CCQOQ0:byte);
-begin
-Assert(OCQQ0CQOQ0=OQQQ0CQOQ0);
-if OOQQ0CQOQ0>=OOOQ0CQOQ0 then
-OC0CCCQOQ0(0);
-OCOQ0CQOQ0[OOQQ0CQOQ0]:=O0C0CCQOQ0;
-Inc(OOQQ0CQOQ0);
-end;
-function OCOOOCQOQ0.OOC0CCQOQ0:byte;
-begin
-if OCQQ0CQOQ0>=OQQQ0CQOQ0 then begin
-OOOCCCQOQ0;
-if OCQQ0CQOQ0>=OQQQ0CQOQ0 then begin
-Result:=0;
-Exit;
-end;
-end;
-Result:=OQOQ0CQOQ0[OCQQ0CQOQ0];
-Inc(OCQQ0CQOQ0);
-end;
-function OCOOOCQOQ0.OQC0CCQOQ0:Byte;
-begin
-if OCQQ0CQOQ0>=OQQQ0CQOQ0 then begin
-OOOCCCQOQ0;
-if OCQQ0CQOQ0>=OQQQ0CQOQ0 then begin
-Result:=0;
-Exit;
-end;
-end;
-Result:=OQOQ0CQOQ0[OCQQ0CQOQ0];
-end;
-procedure OCOOOCQOQ0.OCC0CCQOQ0(O00OCCQOQ0:ShortInt);
-begin
-OCQ0CCQOQ0(Byte(O00OCCQOQ0));
-end;
-procedure OCOOOCQOQ0.OO0OCCQOQ0(OQ0OCCQOQ0:byte);
-begin
-OCQ0CCQOQ0(OQ0OCCQOQ0);
-end;
-procedure OCOOOCQOQ0.OC0OCCQOQ0(O0OOCCQOQ0:SmallInt);
-begin
-OOOOCCQOQ0(Word(O0OOCCQOQ0));
-end;
-procedure OCOOOCQOQ0.OOOOCCQOQ0(OQOOCCQOQ0:Word);
-begin
-if O0CQ0CQOQ0[1]=0 then begin
-O0QQ0CQOQ0[1]:=byte(OQOOCCQOQ0);
-O0QQ0CQOQ0[0]:=byte(OQOOCCQOQ0 shr 8);
-OQCCCCQOQ0(O0QQ0CQOQ0,0,2);
-end
-else begin
-O0QQ0CQOQ0[1]:=byte(OQOOCCQOQ0 shr 8);
-O0QQ0CQOQ0[0]:=byte(OQOOCCQOQ0);
-if OQOOCCQOQ0=0 then
-OQCCCCQOQ0(O0QQ0CQOQ0,0,1)
-else
-OQCCCCQOQ0(O0QQ0CQOQ0,0,2);
-end;
-end;
-procedure OCOOOCQOQ0.OCOOCCQOQ0(O0QOCCQOQ0:Integer);
-begin
-OOQOCCQOQ0(Cardinal(O0QOCCQOQ0));
-end;
-procedure OCOOOCQOQ0.OOQOCCQOQ0(OQQOCCQOQ0:Cardinal);
-var
-OCQOCCQOQ0:byte;
-begin
-if O0CQ0CQOQ0[1]=0 then begin
-O0QQ0CQOQ0[3]:=byte(OQQOCCQOQ0);
-O0QQ0CQOQ0[2]:=byte(OQQOCCQOQ0 shr 8);
-O0QQ0CQOQ0[1]:=byte(OQQOCCQOQ0 shr 16);
-O0QQ0CQOQ0[0]:=byte(OQQOCCQOQ0 shr 24);
-OQCCCCQOQ0(O0QQ0CQOQ0,0,4);
-end
-else begin
-OCQOCCQOQ0:=4;
-while OQQOCCQOQ0<>0 do begin
-O0QQ0CQOQ0[OCQOCCQOQ0]:=Byte(OQQOCCQOQ0);
-OQQOCCQOQ0:=OQQOCCQOQ0 shr 8;
-Dec(OCQOCCQOQ0);
-end;
-O0QQ0CQOQ0[OCQOCCQOQ0]:=4-OCQOCCQOQ0;
-OQCCCCQOQ0(O0QQ0CQOQ0,OCQOCCQOQ0,5-OCQOCCQOQ0);
-end;
-end;
-procedure OCOOOCQOQ0.O0COCCQOQ0(OOCOCCQOQ0:Boolean);
-begin
-if OOCOCCQOQ0 then
-OCQ0CCQOQ0(1)
-else
-OCQ0CCQOQ0(0);
-end;
-procedure OCOOOCQOQ0.OQCOCCQOQ0(const OCCOCCQOQ0:TBytes);
-begin
-if Length(OCCOCCQOQ0)>0 then
-OCOQQCQOQ0(OCCOCCQOQ0,Length(OCCOCCQOQ0));
-end;
-procedure OCOOOCQOQ0.O00QQCQOQ0(const OO0QQCQOQ0:string);
-begin
-if OO0QQCQOQ0<>''then
-OQCOCCQOQ0(Encoding.Default.GetBytes(OO0QQCQOQ0));
-end;
-procedure OCOOOCQOQ0.OQ0QQCQOQ0(const OC0QQCQOQ0:TBytes);
-var
-O0OQQCQOQ0:integer;
-begin
-O0OQQCQOQ0:=Length(OC0QQCQOQ0);
-OOQOCCQOQ0(O0OQQCQOQ0);
-if O0OQQCQOQ0>0 then
-OCOQQCQOQ0(OC0QQCQOQ0,O0OQQCQOQ0);
-end;
-procedure OCOOOCQOQ0.OOOQQCQOQ0(const OQOQQCQOQ0:string);
-begin
-if OQOQQCQOQ0<>''then
-OQ0QQCQOQ0(Encoding.Default.GetBytes(OQOQQCQOQ0));
-end;
-procedure OCOOOCQOQ0.OCOQQCQOQ0(const O0QQQCQOQ0:TBytes;OOQQQCQOQ0:integer);
-begin
-OQQQQCQOQ0(O0QQQCQOQ0,0,OOQQQCQOQ0);
-end;
-procedure OCOOOCQOQ0.OQQQQCQOQ0(const OCQQQCQOQ0:TBytes;O0CQQCQOQ0:integer;OOCQQCQOQ0:integer);
-var
-OQCQQCQOQ0:integer;
-begin
-if OOCQQCQOQ0>64 then begin
-OCQ0CCQOQ0(254);
-repeat
-if OOCQQCQOQ0>64 then
-OQCQQCQOQ0:=64
-else
-OQCQQCQOQ0:=OOCQQCQOQ0;
-OCQ0CCQOQ0(OQCQQCQOQ0);
-OQCCCCQOQ0(OCQQQCQOQ0,O0CQQCQOQ0,OQCQQCQOQ0);
-Inc(O0CQQCQOQ0,OQCQQCQOQ0);
-Dec(OOCQQCQOQ0,OQCQQCQOQ0);
-until OOCQQCQOQ0=0;
-OCQ0CCQOQ0(0);
-end
-else begin
-if OOCQ0CQOQ0=2 then
-OCQ0CCQOQ0(OOCQQCQOQ0);
-if OOCQQCQOQ0>0 then
-OQCCCCQOQ0(OCQQQCQOQ0,O0CQQCQOQ0,OOCQQCQOQ0);
-end;
-end;
-procedure OCOOOCQOQ0.OCCQQCQOQ0(const O00CQCQOQ0:O0COO0COQ0);
-var
-OO0CQCQOQ0:integer;
-begin
-OO0CQCQOQ0:=Length(O00CQCQOQ0);
-if OO0CQCQOQ0>0 then
-OQCCCCQOQ0(TBytes(O00CQCQOQ0),0,OO0CQCQOQ0);
-end;
-procedure OCOOOCQOQ0.OQ0CQCQOQ0(const OC0CQCQOQ0:TBytes);
-var
-O0OCQCQOQ0:integer;
-begin
-O0OCQCQOQ0:=Length(OC0CQCQOQ0);
-if O0OCQCQOQ0>0 then
-OQCCCCQOQ0(OC0CQCQOQ0,0,O0OCQCQOQ0);
-end;
-procedure OCOOOCQOQ0.OOOCQCQOQ0(const OQOCQCQOQ0:OOCOO0COQ0);
-var
-OCOCQCQOQ0:integer;
-begin
-for OCOCQCQOQ0:=0 to Length(OQOCQCQOQ0)-1 do
-OCOOCCQOQ0(OQOCQCQOQ0[OCOCQCQOQ0]);
-end;
-procedure OCOOOCQOQ0.O0QCQCQOQ0(const OOQCQCQOQ0:TBytes);
-var
-OQQCQCQOQ0:integer;
-begin
-OQQCQCQOQ0:=Length(OOQCQCQOQ0);
-if OQQCQCQOQ0>0 then begin
-OCOOCCQOQ0(OQQCQCQOQ0);
-OCOQQCQOQ0(OOQCQCQOQ0,OQQCQCQOQ0);
-end
-else
-OCQ0CCQOQ0(0);
-end;
-procedure OCOOOCQOQ0.OCQCQCQOQ0;
-begin
-OCQ0CCQOQ0(1);
-end;
-procedure OCOOOCQOQ0.O0CCQCQOQ0;
-begin
-OCQ0CCQOQ0(0);
-end;
-procedure OCOOOCQOQ0.OOCCQCQOQ0(const OQCCQCQOQ0:integer);
-var
-OCCCQCQOQ0:integer;
-begin
-for OCCCQCQOQ0:=0 to OQCCQCQOQ0-1 do
-OO0OCCQOQ0(0);
-end;
-function OCOOOCQOQ0.O000QCQOQ0:ShortInt;
-begin
-Result:=ShortInt(OOC0CCQOQ0);
-end;
-function OCOOOCQOQ0.OO00QCQOQ0:Byte;
-begin
-Result:=OOC0CCQOQ0;
-end;
-function OCOOOCQOQ0.OQ00QCQOQ0:SmallInt;
-begin
-Result:=Smallint(O0O0QCQOQ0);
-end;
-function OCOOOCQOQ0.OC00QCQOQ0:Integer;
-begin
-case OO00QCQOQ0()of
-0:
-Result:=0;
-1:
-Result:=Integer(OO00QCQOQ0());
-2:
-Result:=Integer((OO00QCQOQ0()shl 8)+OO00QCQOQ0());
-3:
-Result:=Integer(((OO00QCQOQ0()shl$10)+(OO00QCQOQ0()shl 8))+OO00QCQOQ0());
-4:
-Result:=((((OO00QCQOQ0()shl$18)+(OO00QCQOQ0()shl$10))+(OO00QCQOQ0()shl$8))+OO00QCQOQ0());
-$81:
-Result:=-Integer(OO00QCQOQ0());
-$82:
-Result:=-Integer((OO00QCQOQ0()shl$8)+OO00QCQOQ0());
-$83:
-Result:=-Integer(((OO00QCQOQ0()shl$10)+(OO00QCQOQ0()shl$8))+OO00QCQOQ0());
-$84:
-Result:=Integer(-(((OO00QCQOQ0()shl$18)+(OO00QCQOQ0()shl$10))+(OO00QCQOQ0()shl$8))+OO00QCQOQ0());
-else begin
-O0CC0Q0OQ0(1);
-Result:=0;
-end;
-end;
-end;
-function OCOOOCQOQ0.O0O0QCQOQ0:Word;
-begin
-Result:=Word(OCOCOQQOQ0(1));
-end;
-function OCOOOCQOQ0.OOO0QCQOQ0:Integer;
-begin
-Result:=Integer(OQO0QCQOQ0);
-end;
-function OCOOOCQOQ0.OQO0QCQOQ0:Cardinal;
-begin
-Result:=Cardinal(OCOCOQQOQ0(2));
-end;
-function OCOOOCQOQ0.OCO0QCQOQ0(O0Q0QCQOQ0:integer):TBytes;
-begin
-SetLength(Result,O0Q0QCQOQ0);
-O0O0CCQOQ0(Result,0,O0Q0QCQOQ0);
-end;
-function OCOOOCQOQ0.OOQ0QCQOQ0(OQQ0QCQOQ0:integer):TBytes;
-var
-OCQ0QCQOQ0:integer;
-begin
-if OOCQ0CQOQ0=2 then
-OCQ0QCQOQ0:=OOC0CCQOQ0
-else
-OCQ0QCQOQ0:=OQQ0QCQOQ0;
-if OCQ0QCQOQ0<0 then
-O0CC0Q0OQ0(1);
-if OCQ0QCQOQ0=0 then begin
-Result:=nil;
-Exit;
-end;
-SetLength(Result,OCQ0QCQOQ0);
-O0O0CCQOQ0(Result,0,OCQ0QCQOQ0);
-end;
-function OCOOOCQOQ0.O0C0QCQOQ0(OOC0QCQOQ0:integer):string;
-var
-OQC0QCQOQ0:TBytes;
-begin
-OQC0QCQOQ0:=OOQ0QCQOQ0(OOC0QCQOQ0);
-if OQC0QCQOQ0<>nil then
-Result:=Encoding.Default.GetString(OQC0QCQOQ0)
-else
-Result:='';
-end;
-function OCOOOCQOQ0.OCC0QCQOQ0:TBytes;
-var
-O00OQCQOQ0:integer;
-begin
-O00OQCQOQ0:=OQO0QCQOQ0;
-if O00OQCQOQ0<>0 then
-Result:=OCOOQCQOQ0(O00OQCQOQ0)
-else
-SetLength(Result,0);
-end;
-function OCOOOCQOQ0.OO0OQCQOQ0:string;
-var
-OQ0OQCQOQ0:TBytes;
-begin
-OQ0OQCQOQ0:=OCC0QCQOQ0;
-if OQ0OQCQOQ0<>nil then
-Result:=Encoding.Default.GetString(OQ0OQCQOQ0)
-else
-Result:='';
-end;
-function OCOOOCQOQ0.OC0OQCQOQ0:TBytes;
-var
-O0OOQCQOQ0:Byte;
-OOOOQCQOQ0:Boolean;
-OQOOQCQOQ0:Integer;
-begin
-O0OOQCQOQ0:=OO00QCQOQ0;
-if O0OOQCQOQ0=0 then
-Result:=nil
-else if O0OOQCQOQ0<253 then begin
-SetLength(Result,O0OOQCQOQ0);
-O0O0CCQOQ0(Result,0,O0OOQCQOQ0);
-end
-else if O0OOQCQOQ0=253 then begin
-Result:=nil;
-O0CC0Q0OQ0(1);
-end
-else if O0OOQCQOQ0=254 then begin
-O0OOQCQOQ0:=OO00QCQOQ0;
-OOOOQCQOQ0:=False;
-OQOOQCQOQ0:=0;
-SetLength(Result,256);
-while O0OOQCQOQ0>0 do begin
-if(O0OOQCQOQ0<>254)or(not OQCQ0CQOQ0)or(not OOOOQCQOQ0)then begin
-if OQOOQCQOQ0+O0OOQCQOQ0>Length(Result)then
-if Length(Result)<$2000000 then
-SetLength(Result,Length(Result)*2)
-else
-SetLength(Result,Length(Result)+$2000000);
-O0O0CCQOQ0(Result,OQOOQCQOQ0,O0OOQCQOQ0);
-end;
-if O0OOQCQOQ0<254 then
-OOOOQCQOQ0:=True;
-OQOOQCQOQ0:=OQOOQCQOQ0+O0OOQCQOQ0;
-O0OOQCQOQ0:=OO00QCQOQ0;
-end;
-SetLength(Result,OQOOQCQOQ0);
-end
-else
-Result:=nil;
-end;
-function OCOOOCQOQ0.OCOOQCQOQ0(O0QOQCQOQ0:Integer):TBytes;
-begin
-Result:=OC0OQCQOQ0;
-if Length(Result)>O0QOQCQOQ0 then
-SetLength(Result,O0QOQCQOQ0);
-end;
-function OCOOOCQOQ0.OOQOQCQOQ0(var OQQOQCQOQ0:TBytes;OCQOQCQOQ0:Integer;O0COQCQOQ0:Integer):Integer;
-var
-OOCOQCQOQ0:Integer;
-OQCOQCQOQ0:TBytes;
-OCCOQCQOQ0:Integer;
-O00QOQQOQ0:Integer;
-OO0QOQQOQ0:Boolean;
-begin
-OOCOQCQOQ0:=OO00QCQOQ0;
-if OOCOQCQOQ0=0 then
-Result:=0
-else if OOCOQCQOQ0<253 then begin
-if O0COQCQOQ0<OOCOQCQOQ0 then begin
-O0O0CCQOQ0(OQQOQCQOQ0,OCQOQCQOQ0,O0COQCQOQ0);
-SetLength(OQCOQCQOQ0,OOCOQCQOQ0-O0COQCQOQ0);
-O0O0CCQOQ0(OQCOQCQOQ0,0,OOCOQCQOQ0-O0COQCQOQ0);
-Result:=O0COQCQOQ0;
-end
-else begin
-O0O0CCQOQ0(OQQOQCQOQ0,OCQOQCQOQ0,OOCOQCQOQ0);
-Result:=OOCOQCQOQ0;
-end;
-end
-else
-if OOCOQCQOQ0=253 then begin
-Result:=0;
-O0CC0Q0OQ0(1);
-end
-else
-if OOCOQCQOQ0=254 then begin
-OCCOQCQOQ0:=O0COQCQOQ0;
-OOCOQCQOQ0:=OO00QCQOQ0;
-OO0QOQQOQ0:=False;
-while OOCOQCQOQ0>0 do begin
-if(OOCOQCQOQ0<>254)or(not OQCQ0CQOQ0)or(not OO0QOQQOQ0)then begin
-if OCCOQCQOQ0<OOCOQCQOQ0 then begin
-O00QOQQOQ0:=OCCOQCQOQ0;
-if O00QOQQOQ0>0 then begin
-O0O0CCQOQ0(OQQOQCQOQ0,OCQOQCQOQ0,O00QOQQOQ0);
-SetLength(OQCOQCQOQ0,OOCOQCQOQ0-OCCOQCQOQ0);
-O0O0CCQOQ0(OQCOQCQOQ0,0,OOCOQCQOQ0-OCCOQCQOQ0);
-Dec(OCCOQCQOQ0,O00QOQQOQ0);
-Inc(OCQOQCQOQ0,O00QOQQOQ0);
-end
-else begin
-SetLength(OQCOQCQOQ0,OOCOQCQOQ0);
-O0O0CCQOQ0(OQCOQCQOQ0,0,OOCOQCQOQ0);
-end
-end
-else begin
-O0O0CCQOQ0(OQQOQCQOQ0,OCQOQCQOQ0,OOCOQCQOQ0);
-Dec(OCCOQCQOQ0,OOCOQCQOQ0);
-Inc(OCQOQCQOQ0,OOCOQCQOQ0);
-end;
-end;
-if OOCOQCQOQ0<254 then
-OO0QOQQOQ0:=True;
-OOCOQCQOQ0:=OO00QCQOQ0;
-end;
-Result:=O0COQCQOQ0-OCCOQCQOQ0;
-end
-else
-Result:=0;
-end;
-function OCOOOCQOQ0.OQ0QOQQOQ0:TBytes;
-var
-OC0QOQQOQ0:integer;
-begin
-OC0QOQQOQ0:=OQO0QCQOQ0;
-if OC0QOQQOQ0>0 then
-Result:=OCOOQCQOQ0(OC0QOQQOQ0)
-else
-Result:=nil;
-end;
-function OCOOOCQOQ0.O0OQOQQOQ0(OOOQOQQOQ0:integer):TBytes;
-var
-OQOQOQQOQ0:integer;
-OCOQOQQOQ0:Byte;
-begin
-SetLength(Result,OOOQOQQOQ0);
-OQOQOQQOQ0:=0;
-while OQOQOQQOQ0<OOOQOQQOQ0 do begin
-OCOQOQQOQ0:=OOC0CCQOQ0;
-if OCOQOQQOQ0=$00 then
-break;
-Result[OQOQOQQOQ0+1]:=OCOQOQQOQ0;
-Inc(OQOQOQQOQ0);
-end;
-SetLength(Result,OQOQOQQOQ0);
-end;
-function OCOOOCQOQ0.O0QQOQQOQ0(OOQQOQQOQ0:integer):string;
-var
-OQQQOQQOQ0:TBytes;
-begin
-OQQQOQQOQ0:=O0OQOQQOQ0(OOQQOQQOQ0);
-if OQQQOQQOQ0<>nil then
-Result:=Encoding.Default.GetString(OQQQOQQOQ0)
-else
-Result:='';
-end;
-procedure OCOOOCQOQ0.OCQQOQQOQ0(O0CQOQQOQ0:integer);
-var
-OOCQOQQOQ0:TBytes;
-begin
-SetLength(OOCQOQQOQ0,O0CQOQQOQ0);
-O0O0CCQOQ0(OOCQOQQOQ0,0,O0CQOQQOQ0);
-end;
-procedure OCOOOCQOQ0.OQCQOQQOQ0(var OCCQOQQOQ0,O00COQQOQ0:TBytes);
-var
-OO0COQQOQ0:integer;
-begin
-OO0COQQOQ0:=OQO0QCQOQ0;
-OCCQOQQOQ0:=OCOOQCQOQ0(OO0COQQOQ0);
-OO0COQQOQ0:=OQO0QCQOQ0;
-O00COQQOQ0:=OCOOQCQOQ0(OO0COQQOQ0);
-OOO0QCQOQ0;
-end;
-procedure OCOOOCQOQ0.OQ0COQQOQ0(var OC0COQQOQ0,O0OCOQQOQ0:string);
-var
-OOOCOQQOQ0,OQOCOQQOQ0:TBytes;
-begin
-OQCQOQQOQ0(OOOCOQQOQ0,OQOCOQQOQ0);
-OC0COQQOQ0:=Encoding.Default.GetString(OOOCOQQOQ0);
-O0OCOQQOQ0:=Encoding.Default.GetString(OQOCOQQOQ0);
-end;
-function OCOOOCQOQ0.OCOCOQQOQ0(O0QCOQQOQ0:byte):Integer;
-var
-OOQCOQQOQ0:integer;
-OQQCOQQOQ0:byte;
-OCQCOQQOQ0:boolean;
-begin
-Result:=0;
-OCQCOQQOQ0:=False;
-if O0CQ0CQOQ0[O0QCOQQOQ0]and 1>0 then begin
-OQQCOQQOQ0:=OOC0CCQOQ0;
-if OQQCOQQOQ0 and$80>0 then begin
-OQQCOQQOQ0:=OQQCOQQOQ0 and$7F;
-OCQCOQQOQ0:=True;
-end;
-end
-else
-if O0QCOQQOQ0=1 then
-OQQCOQQOQ0:=2
-else if O0QCOQQOQ0=2 then
-OQQCOQQOQ0:=4
-else
-OQQCOQQOQ0:=0;
-if OQQCOQQOQ0=0 then
-Exit;
-O0O0CCQOQ0(O0QQ0CQOQ0,0,OQQCOQQOQ0);
-if O0CQ0CQOQ0[O0QCOQQOQ0]and 2>0 then begin
-Result:=O0QQ0CQOQ0[OQQCOQQOQ0-1];
-for OOQCOQQOQ0:=OQQCOQQOQ0-2 downto 0 do begin
-Result:=Result shl 8;
-Result:=Result or O0QQ0CQOQ0[OOQCOQQOQ0];
-end;
-end
-else begin
-Result:=O0QQ0CQOQ0[0];
-for OOQCOQQOQ0:=1 to OQQCOQQOQ0-1 do begin
-Result:=Result shl 8;
-Result:=Result or O0QQ0CQOQ0[OOQCOQQOQ0];
-end;
-end;
-if OCQCOQQOQ0 then
-Result:=-Result;
-end;
-function OCOOOCQOQ0.O0CCOQQOQ0(OOCCOQQOQ0:integer;var OQCCOQQOQ0:TBytes;OCCCOQQOQ0:byte):byte;
-var
-O000OQQOQ0:boolean;
-OO00OQQOQ0:byte;
-OQ00OQQOQ0:integer;
-begin
-O000OQQOQ0:=True;
-OO00OQQOQ0:=0;
-for OQ00OQQOQ0:=Length(OQCCOQQOQ0)-1 downto 0 do begin
-OQCCOQQOQ0[OO00OQQOQ0]:=Byte(OOCCOQQOQ0 shr(8*OQ00OQQOQ0));
-if O0CQ0CQOQ0[OCCCOQQOQ0]and 1>0 then begin
-if not O000OQQOQ0 or(OQCCOQQOQ0[OO00OQQOQ0]<>0)then begin
-O000OQQOQ0:=False;
-Inc(OO00OQQOQ0);
-end;
-end
-else
-Inc(OO00OQQOQ0);
-end;
-if O0CQ0CQOQ0[OCCCOQQOQ0]and 1>0 then
-OCQ0CCQOQ0(OO00OQQOQ0);
-if O0CQ0CQOQ0[OCCCOQQOQ0]and 2>0 then
-OC00OQQOQ0(OQCCOQQOQ0,OO00OQQOQ0);
-Result:=OO00OQQOQ0;
-end;
-procedure OCOOOCQOQ0.OC00OQQOQ0(var O0O0OQQOQ0:TBytes;OOO0OQQOQ0:byte);
-var
-OQO0OQQOQ0:integer;
-OCO0OQQOQ0:byte;
-begin
-for OQO0OQQOQ0:=0 to OOO0OQQOQ0 div 2 do begin
-OCO0OQQOQ0:=O0O0OQQOQ0[OQO0OQQOQ0];
-O0O0OQQOQ0[OQO0OQQOQ0]:=O0O0OQQOQ0[OOO0OQQOQ0-1-OQO0OQQOQ0];
-O0O0OQQOQ0[OOO0OQQOQ0-1-OQO0OQQOQ0]:=OCO0OQQOQ0;
-end;
-end;
-procedure OCOOOCQOQ0.O0Q0OQQOQ0;
-begin
-if not OQCO0CQOQ0 then
-OCOC0Q0OQ0(03114,'ORA-03114: not connected to ORACLE'#$A);
-end;
-procedure OCOOOCQOQ0.OOQ0OQQOQ0(const OQQ0OQQOQ0:string;const OCQ0OQQOQ0:Integer;const O0C0OQQOQ0,OOC0OQQOQ0:string;OQC0OQQOQ0:Boolean);
-var
-OCC0OQQOQ0:integer;
-O00OOQQOQ0:integer;
-OO0OOQQOQ0:string;
-OQ0OOQQOQ0:TBytes;
-begin
-OO0OOQQOQ0:=OQQC0CQOQ0(OQQ0OQQOQ0,OCQ0OQQOQ0,O0C0OQQOQ0,OOC0OQQOQ0,OOQOOCQOQ0);
-OQ0OOQQOQ0:=Encoding.Default.GetBytes(OO0OOQQOQ0);
-O00OOQQOQ0:=Length(OQ0OOQQOQ0);
-OCC0OQQOQ0:=34+O00OOQQOQ0;
-FillChar(OCOQ0CQOQ0,OCC0OQQOQ0,0);
-OCOQ0CQOQ0[0]:=OCC0OQQOQ0 div 256;
-OCOQ0CQOQ0[1]:=OCC0OQQOQ0 mod 256;
-OCOQ0CQOQ0[4]:=O0O0O0COQ0;
-OCOQ0CQOQ0[5]:=0;
-OCOQ0CQOQ0[8]:=1;
-OCOQ0CQOQ0[9]:=$34;
-OCOQ0CQOQ0[10]:=1;
-OCOQ0CQOQ0[11]:=$2C;
-OCOQ0CQOQ0[12]:=0;
-OCOQ0CQOQ0[13]:=0;
-OCOQ0CQOQ0[14]:=OC0Q0CQOQ0 div 256;
-OCOQ0CQOQ0[15]:=OC0Q0CQOQ0 mod 256;
-OCOQ0CQOQ0[16]:=O0OQ0CQOQ0 div 256;
-OCOQ0CQOQ0[17]:=O0OQ0CQOQ0 mod 256;
-OCOQ0CQOQ0[18]:=$4F;
-OCOQ0CQOQ0[19]:=$98;
-OCOQ0CQOQ0[22]:=0;
-OCOQ0CQOQ0[23]:=1;
-OCOQ0CQOQ0[24]:=O00OOQQOQ0 div 256;
-OCOQ0CQOQ0[25]:=O00OOQQOQ0 mod 256;
-OCOQ0CQOQ0[27]:=$22;
-OCOQ0CQOQ0[28]:=0;
-OCOQ0CQOQ0[29]:=0;
-OCOQ0CQOQ0[30]:=0;
-OCOQ0CQOQ0[31]:=0;
-if OQC0OQQOQ0 then begin
-OCOQ0CQOQ0[32]:=1;
-OCOQ0CQOQ0[33]:=1;
-end
-else begin
-OCOQ0CQOQ0[32]:=4;
-OCOQ0CQOQ0[33]:=4;
-end;
-Buffer.BlockCopy(OQ0OOQQOQ0,0,OCOQ0CQOQ0,34,O00OOQQOQ0);
-OQ0QCCQOQ0(OCOQ0CQOQ0,OCC0OQQOQ0);
-end;
-procedure OCOOOCQOQ0.OC0OOQQOQ0;
-begin
-O0Q0OQQOQ0;
-OCOOOQQOQ0(1);
-end;
-procedure OCOOOCQOQ0.O0OOOQQOQ0;
-var
-OOOOOQQOQ0,OQOOOQQOQ0:integer;
-begin
-O0Q0OQQOQ0;
-OCOOOQQOQ0(2);
-while OCCQ0CQOQ0 do begin
-OCCQCCQOQ0(OOOOOQQOQ0,OQOOOQQOQ0);
-if(OOOOOQQOQ0=OOC0O0COQ0)and
-(OCOQ0CQOQ0[8]=1)and(OCOQ0CQOQ0[10]=2)
-then
-OCCQ0CQOQ0:=False;
-end;
-end;
-procedure OCOOOCQOQ0.OCOOOQQOQ0(O0QOOQQOQ0:integer);
-const
-OOQOOQQOQ0=11;
-begin
-OCOQ0CQOQ0[0]:=OOQOOQQOQ0 div 256;
-OCOQ0CQOQ0[1]:=OOQOOQQOQ0 mod 256;
-OCOQ0CQOQ0[4]:=OOC0O0COQ0;
-OCOQ0CQOQ0[5]:=0;
-OCOQ0CQOQ0[8]:=1;
-OCOQ0CQOQ0[10]:=O0QOOQQOQ0;
-OCCO0CQOQ0(OCOQ0CQOQ0,OOQOOQQOQ0);
-end;
-procedure OCOOOCQOQ0.OQQOOQQOQ0;
-begin
-OCOQ0CQOQ0[10]:=O0COCQQOQ0;
-OOQQ0CQOQ0:=11;
-OC0CCCQOQ0(0);
-end;
-constructor O0COOQQOQ0.Create(OCQQCQQOQ0:OC0OQ0COQ0);
-begin
-inherited Create;
-OQCOOQQOQ0:=OCQQCQQOQ0;
-OOCOOQQOQ0:=OCQQCQQOQ0.O0OOQ0COQ0;
-OC0Q0QQOQ0:=-1;
-end;
-function O0COOQQOQ0.O0OQ0QQOQ0(const OOOQ0QQOQ0:string):Integer;
-begin
-Result:=0;
-if OOOQ0QQOQ0<>''then
-if OOOQ0QQOQ0='ACCEPTED'then
-Result:=0
-else if OOOQ0QQOQ0='REQUESTED'then
-Result:=2
-else if OOOQ0QQOQ0='REQUIRED'then
-Result:=3
-else if OOOQ0QQOQ0='REJECTED'then
-Result:=1
-else
-Result:=-1;
-end;
-function O0COOQQOQ0.OQOQ0QQOQ0:Integer;
-begin
-Result:=8+OQOQCQQOQ0;
-end;
-procedure O0COOQQOQ0.OCOQ0QQOQ0(PacketSize,O0QQ0QQOQ0:Word);
-begin
-case O0QQ0QQOQ0 of
-0,1:
-;
-2:
-if PacketSize>1 then
-OQQC0Q0OQ0(-6312);
-3,6:
-if PacketSize>2 then
-OQQC0Q0OQ0(-6312);
-4,5:
-if PacketSize>4 then
-OQQC0Q0OQ0(-6312);
-7:
-if PacketSize<10 then
-OQQC0Q0OQ0(-6312);
-else
-OQQC0Q0OQ0(-6313);
-end;
-end;
-procedure O0COOQQOQ0.OOQQ0QQOQ0(PacketSize,OQQQ0QQOQ0,OCQQ0QQOQ0:Word);
-begin
-if OQQQ0QQOQ0=OCQQ0QQOQ0 then
-OCOQ0QQOQ0(PacketSize,OCQQ0QQOQ0)
-else
-OQQC0Q0OQ0(-6314);
-end;
-procedure O0COOQQOQ0.O0CQ0QQOQ0(OOCQ0QQOQ0:Integer);
-begin
-O0QQCQQOQ0(OOCQ0QQOQ0);
-OOCC0QQOQ0;
-end;
-procedure O0COOQQOQ0.OQCQ0QQOQ0();
-begin
-end;
-function O0COOQQOQ0.OCCQ0QQOQ0(const O00C0QQOQ0:TStringArray;const OO0C0QQOQ0:string):Byte;
-var
-OQ0C0QQOQ0:Byte;
-begin
-Result:=0;
-for OQ0C0QQOQ0:=0 to Length(O00C0QQOQ0)-1 do
-if OO0C0QQOQ0=O00C0QQOQ0[OQ0C0QQOQ0]then begin
-Result:=OQ0C0QQOQ0;
-Exit;
-end;
-OQQC0Q0OQ0(-6309);
-end;
-function O0COOQQOQ0.OC0C0QQOQ0(const O0OC0QQOQ0:TStringArray;const OOOC0QQOQ0:TStringArray;OQOC0QQOQ0:boolean=true):TStringArray;
-var
-OCOC0QQOQ0,O0QC0QQOQ0:Integer;
-OOQC0QQOQ0:boolean;
-OQQC0QQOQ0:boolean;
-OCQC0QQOQ0:boolean;
-O0CC0QQOQ0:boolean;
-begin
-OOQC0QQOQ0:=Length(O0OC0QQOQ0)=0;
-OQQC0QQOQ0:=False;
-OCQC0QQOQ0:=False;
-if OOQC0QQOQ0 then
-if OQOC0QQOQ0 then
-OQQC0QQOQ0:=True
-else
-OCQC0QQOQ0:=True
-else if Length(O0OC0QQOQ0)=1 then
-if O0OC0QQOQ0[0]='ALL'then
-OQQC0QQOQ0:=True
-else if O0OC0QQOQ0[0]='NONE'then
-OCQC0QQOQ0:=True;
-SetLEngth(Result,0);
-if OQQC0QQOQ0 then
-if OOOC0QQOQ0[0]=''then begin
-SetLength(Result,Length(OOOC0QQOQ0)-1);
-for OCOC0QQOQ0:=1 to Length(OOOC0QQOQ0)-1 do
-Result[OCOC0QQOQ0-1]:=OOOC0QQOQ0[OCOC0QQOQ0];
-end
-else
-Result:=OOOC0QQOQ0
-else if(OCQC0QQOQ0)then
-Exit
-else begin
-for OCOC0QQOQ0:=0 to Length(O0OC0QQOQ0)-1 do begin
-if O0OC0QQOQ0[OCOC0QQOQ0]=''then
-OQQC0Q0OQ0(12649);
-O0CC0QQOQ0:=False;
-for O0QC0QQOQ0:=0 to Length(OOOC0QQOQ0)-1 do
-if OOOC0QQOQ0[O0QC0QQOQ0]=UpperCase(O0OC0QQOQ0[OCOC0QQOQ0])then begin
-O0CC0QQOQ0:=True;
-break;
-end;
-if not O0CC0QQOQ0 then
-OQQC0Q0OQ0(12649);
-end;
-Result:=O0OC0QQOQ0;
-end;
-end;
-procedure O0COOQQOQ0.OOCC0QQOQ0;
-begin
-raise Exception.Create('ValidateResponse');
-end;
-procedure O0COOQQOQ0.OQCC0QQOQ0(OCCC0QQOQ0:Byte);
-begin
-OOCO0QQOQ0(1,2);
-OOCOOQQOQ0.OO0OCCQOQ0(OCCC0QQOQ0);
-end;
-function O0COOQQOQ0.O0000QQOQ0:Byte;
-begin
-OCCO0QQOQ0(2);
-Result:=OOCOOQQOQ0.OO00QCQOQ0;
-end;
-procedure O0COOQQOQ0.OO000QQOQ0(OQ000QQOQ0:Word);
-begin
-OOCO0QQOQ0(2,3);
-OOCOOQQOQ0.OOOOCCQOQ0(OQ000QQOQ0);
-end;
-function O0COOQQOQ0.OC000QQOQ0:Word;
-begin
-OCCO0QQOQ0(3);
-Result:=OOCOOQQOQ0.O0O0QCQOQ0;
-end;
-procedure O0COOQQOQ0.O0O00QQOQ0(OOO00QQOQ0:Cardinal);
-begin
-OOCO0QQOQ0(4,4);
-OOCOOQQOQ0.OOQOCCQOQ0(OOO00QQOQ0);
-end;
-function O0COOQQOQ0.OQO00QQOQ0:Cardinal;
-begin
-OCCO0QQOQ0(4);
-Result:=OOCOOQQOQ0.OQO0QCQOQ0;
-end;
-procedure O0COOQQOQ0.OCO00QQOQ0(const O0Q00QQOQ0:string);
-var
-OOQ00QQOQ0:TBytes;
-begin
-OOQ00QQOQ0:=Encoding.UTF8.GetBytes(O0Q00QQOQ0);
-OOCO0QQOQ0(Length(OOQ00QQOQ0),0);
-OOCOOQQOQ0.OQCCCCQOQ0(OOQ00QQOQ0,0,Length(OOQ00QQOQ0));
-end;
-function O0COOQQOQ0.OQQ00QQOQ0:string;
-var
-OCQ00QQOQ0:Word;
-begin
-OCQ00QQOQ0:=OCCO0QQOQ0(0);
-Result:=OOCOOQQOQ0.O0C0QCQOQ0(OCQ00QQOQ0);
-end;
-procedure O0COOQQOQ0.O0C00QQOQ0(const OOC00QQOQ0:TWordArr);
-var
-OQC00QQOQ0:Integer;
-begin
-OOCO0QQOQ0(10+Length(OOC00QQOQ0)*2,1);
-OOCOOQQOQ0.OOQOCCQOQ0($DEADBEEF);
-OOCOOQQOQ0.OOOOCCQOQ0(3);
-OOCOOQQOQ0.OOQOCCQOQ0(Length(OOC00QQOQ0));
-for OQC00QQOQ0:=0 to Length(OOC00QQOQ0)-1 do
-OOCOOQQOQ0.OOOOCCQOQ0(OOC00QQOQ0[OQC00QQOQ0]);
-end;
-function O0COOQQOQ0.OCC00QQOQ0:TWordArr;
-var
-O00O0QQOQ0:Cardinal;
-OO0O0QQOQ0:Cardinal;
-OQ0O0QQOQ0:Word;
-OC0O0QQOQ0:Cardinal;
-begin
-OCCO0QQOQ0(1);
-OO0O0QQOQ0:=OOCOOQQOQ0.OQO0QCQOQ0;
-OQ0O0QQOQ0:=OOCOOQQOQ0.O0O0QCQOQ0;
-if(OO0O0QQOQ0<>$DEADBEEF)or(OQ0O0QQOQ0<>3)then
-OQQC0Q0OQ0(-6310);
-OC0O0QQOQ0:=OOCOOQQOQ0.OQO0QCQOQ0();
-SetLength(Result,OC0O0QQOQ0);
-for O00O0QQOQ0:=0 to OC0O0QQOQ0-1 do
-Result[O00O0QQOQ0]:=OOCOOQQOQ0.O0O0QCQOQ0;
-end;
-procedure O0COOQQOQ0.O0OO0QQOQ0;
-begin
-OOCO0QQOQ0(4,5);
-OOCOOQQOQ0.OOQOCCQOQ0(O0CQCQQOQ0);
-end;
-function O0COOQQOQ0.OOOO0QQOQ0:Cardinal;
-begin
-OCCO0QQOQ0(5);
-Result:=OOCOOQQOQ0.OQO0QCQOQ0;
-end;
-procedure O0COOQQOQ0.OQOO0QQOQ0(const OCOO0QQOQ0:TBytes);
-begin
-OOCO0QQOQ0(Length(OCOO0QQOQ0),1);
-OOCOOQQOQ0.OQCCCCQOQ0(OCOO0QQOQ0,0,Length(OCOO0QQOQ0));
-end;
-function O0COOQQOQ0.O0QO0QQOQ0:TBytes;
-var
-OOQO0QQOQ0:Word;
-begin
-OOQO0QQOQ0:=OCCO0QQOQ0(1);
-Result:=OOCOOQQOQ0.OCO0QCQOQ0(OOQO0QQOQ0);
-end;
-procedure O0COOQQOQ0.OQQO0QQOQ0(OCQO0QQOQ0:Word);
-begin
-OOCO0QQOQ0(2,6);
-OOCOOQQOQ0.OOOOCCQOQ0(OCQO0QQOQ0);
-end;
-function O0COOQQOQ0.O0CO0QQOQ0:Word;
-begin
-OCCO0QQOQ0(6);
-Result:=OOCOOQQOQ0.O0O0QCQOQ0;
-end;
-procedure O0COOQQOQ0.OOCO0QQOQ0(PacketSize,OQCO0QQOQ0:Word);
-begin
-OCOQ0QQOQ0(PacketSize,OQCO0QQOQ0);
-OOCOOQQOQ0.OOOOCCQOQ0(PacketSize);
-OOCOOQQOQ0.OOOOCCQOQ0(OQCO0QQOQ0);
-end;
-function O0COOQQOQ0.OCCO0QQOQ0(O00QCQQOQ0:Word):Word;
-var
-OO0QCQQOQ0:Word;
-begin
-Result:=OOCOOQQOQ0.O0O0QCQOQ0();
-OO0QCQQOQ0:=OOCOOQQOQ0.O0O0QCQOQ0();
-OOQQ0QQOQ0(Result,OO0QCQQOQ0,O00QCQQOQ0);
-end;
-procedure O0COOQQOQ0.OQ0QCQQOQ0(OC0QCQQOQ0:Word);
-begin
-OOCOOQQOQ0.OOOOCCQOQ0(O00Q0QQOQ0);
-OOCOOQQOQ0.OOOOCCQOQ0(OC0QCQQOQ0);
-OOCOOQQOQ0.OOQOCCQOQ0(0);
-end;
-class function O0COOQQOQ0.O0OQCQQOQ0(OOOQCQQOQ0:OCOOOCQOQ0):OOCOO0COQ0;
-begin
-SetLength(Result,3);
-Result[0]:=OOOQCQQOQ0.O0O0QCQOQ0;
-Result[1]:=OOOQCQQOQ0.O0O0QCQOQ0;
-Result[2]:=OOOQCQQOQ0.OQO0QCQOQ0;
-end;
-class function O0COOQQOQ0.O0CQCQQOQ0:Cardinal;
-begin
-Result:=$0A200000;
-end;
-function O0COOQQOQ0.OOCQCQQOQ0:Integer;
-begin
-OQ0Q0QQOQ0:=slRejected;
-Result:=1;
-end;
-procedure OQCQCQQOQ0.OQCQ0QQOQ0;
-begin
-if OC0Q0QQOQ0<>0 then begin
-case OC0Q0QQOQ0 of
-O00COOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OCCOCC0OQ0.Create(5,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OC0COOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OCCOCC0OQ0.Create(32,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OO0COOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OCCOCC0OQ0.Create(7,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OQ0COOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OCCOCC0OQ0.Create(16,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OQOCOOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=O0Q0CC0OQ0.Create(16);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OCOCOOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=O0Q0CC0OQ0.Create(24);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-O0QCOOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OOOCQC0OQ0.Create(16,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OOQCOOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OOOCQC0OQ0.Create(24,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OQQCOOQOQ0:begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=OOOCQC0OQ0.Create(32,OQCOOQQOQ0.O0COQ0COQ0,False);
-OQCOOQQOQ0.OQ0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-else begin
-OQCOOQQOQ0.OQ0QOCQOQ0:=nil;
-OQQC0Q0OQ0(12649);
-end;
-end;
-end;
-end;
-procedure OQCQCQQOQ0.OOCC0QQOQ0;
-begin
-end;
-function OQCQCQQOQ0.OQOQCQQOQ0:Integer;
-begin
-Result:=17+Length(OCCOOQQOQ0);
-end;
-procedure OQCQCQQOQ0.OCOQCQQOQ0;
-begin
-OQ0QCQQOQ0(3);
-O0OO0QQOQ0;
-OQOO0QQOQ0(OCCOOQQOQ0);
-OQCC0QQOQ0(1);
-end;
-procedure OQCQCQQOQ0.O0QQCQQOQ0(OOQQCQQOQ0:Integer);
-var
-O00CCQQOQ0:Integer;
-begin
-OO0Q0QQOQ0:=OOOO0QQOQ0;
-OCCQCQQOQ0:=O0000QQOQ0;
-OC0Q0QQOQ0:=-1;
-for O00CCQQOQ0:=0 to Length(OCCOOQQOQ0)-1 do
-if OCCOOQQOQ0[O00CCQQOQ0]=OCCQCQQOQ0 then begin
-OC0Q0QQOQ0:=OCCQCQQOQ0;
-break;
-end;
-end;
-function OQCQCQQOQ0.OOCQCQQOQ0:Integer;
-var
-OO0CCQQOQ0:Integer;
-begin
-Result:=inherited OOCQCQQOQ0;
-O00Q0QQOQ0:=2;
-OQ0Q0QQOQ0:=EncryptionLevel;
-if OQ0Q0QQOQ0=slRejected then begin
-SetLength(OCCOOQQOQ0,1);
-OCCOOQQOQ0[0]:=0;
-end
-else if OQ0Q0QQOQ0=slRequired then begin
-SetLength(OCCOOQQOQ0,High(OCQCOOQOQ0));
-for OO0CCQQOQ0:=0 to Length(OCCOOQQOQ0)-1 do
-OCCOOQQOQ0[OO0CCQQOQ0]:=OCQCOOQOQ0[OO0CCQQOQ0+1];
-end
-else begin
-SetLength(OCCOOQQOQ0,High(OCQCOOQOQ0)+1);
-for OO0CCQQOQ0:=0 to Length(OCCOOQQOQ0)-1 do
-OCCOOQQOQ0[OO0CCQQOQ0]:=OCQCOOQOQ0[OO0CCQQOQ0];
-end;
-if OQ0Q0QQOQ0=slRequired then
-Result:=Result or 16;
-end;
-procedure OQ0CCQQOQ0.OQCQ0QQOQ0;
-begin
-if OC0CCQQOQ0 then begin
-case OC0Q0QQOQ0 of
-OOCCOOQOQ0:begin
-OQCOOQQOQ0.O00QOCQOQ0:=THash_MD5.Create;
-OQCOOQQOQ0.OO0QOCQOQ0:=OCCOCC0OQ0.Create(5,OQCOOQQOQ0.O0COQ0COQ0,True);
-OQCOOQQOQ0.OO0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OQCCOOQOQ0:begin
-OQCOOQQOQ0.O00QOCQOQ0:=THash_SHA1.Create;
-OQCOOQQOQ0.OO0QOCQOQ0:=OCCOCC0OQ0.Create(5,OQCOOQQOQ0.O0COQ0COQ0,True);
-OQCOOQQOQ0.OO0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OCCCOOQOQ0:begin
-OQCOOQQOQ0.O00QOCQOQ0:=THash_SHA2_512.Create;
-OQCOOQQOQ0.OO0QOCQOQ0:=OOOCQC0OQ0.Create(16,OQCOOQQOQ0.O0COQ0COQ0,True);
-OQCOOQQOQ0.OO0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-O000OOQOQ0:begin
-OQCOOQQOQ0.O00QOCQOQ0:=THash_SHA2_256.Create;
-OQCOOQQOQ0.OO0QOCQOQ0:=OOOCQC0OQ0.Create(16,OQCOOQQOQ0.O0COQ0COQ0,True);
-OQCOOQQOQ0.OO0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-OO00OOQOQ0:begin
-OQCOOQQOQ0.O00QOCQOQ0:=THash_SHA2_384.Create;
-OQCOOQQOQ0.OO0QOCQOQ0:=OOOCQC0OQ0.Create(16,OQCOOQQOQ0.O0COQ0COQ0,True);
-OQCOOQQOQ0.OO0QOCQOQ0.Key:=OQCOOQQOQ0.OOCOQ0COQ0;
-end;
-else begin
-OQCOOQQOQ0.O00QOCQOQ0:=nil;
-OQQC0Q0OQ0(12649);
-end;
-end;
-end;
-end;
-procedure OQ0CCQQOQ0.OOCC0QQOQ0;
-begin
-end;
-function OQ0CCQQOQ0.OQOQCQQOQ0:Integer;
-begin
-Result:=12+Length(OCCOOQQOQ0);
-end;
-procedure OQ0CCQQOQ0.OCOQCQQOQ0;
-begin
-OQ0QCQQOQ0(2);
-O0OO0QQOQ0;
-OQOO0QQOQ0(OCCOOQQOQ0);
-end;
-procedure OQ0CCQQOQ0.O0QQCQQOQ0(OOQQCQQOQ0:Integer);
-var
-O00CCQQOQ0:Integer;
-O0OCCQQOQ0:Byte;
-OOOCCQQOQ0:Word;
-OQOCCQQOQ0:Word;
-OCOCCQQOQ0:Integer;
-O0QCCQQOQ0:TBytes;
-OOQCCQQOQ0:TBytes;
-OQQCCQQOQ0:TBytes;
-OCQCCQQOQ0:TBytes;
-O0CCCQQOQ0:TBytes;
-OOCCCQQOQ0:OQ0O0C0OQ0;
-begin
-{$IFNDEF VER9P}
-SetLength(O0QCCQQOQ0,0);
-SetLength(OOQCCQQOQ0,0);
-SetLength(OQQCCQQOQ0,0);
-SetLength(OCQCCQQOQ0,0);
-SetLength(O0CCCQQOQ0,0);
-{$ENDIF}
-OO0Q0QQOQ0:=OOOO0QQOQ0;
-O0OCCQQOQ0:=O0000QQOQ0;
-OC0Q0QQOQ0:=-1;
-for O00CCQQOQ0:=Low(OQ00OOQOQ0)to High(OQ00OOQOQ0)do
-if OQ00OOQOQ0[O00CCQQOQ0]=O0OCCQQOQ0 then begin
-OC0Q0QQOQ0:=O0OCCQQOQ0;
-break;
-end;
-OC0CCQQOQ0:=OC0Q0QQOQ0>0;
-if OOQQCQQOQ0=8 then begin
-OOOCCQQOQ0:=OC000QQOQ0;
-OQOCCQQOQ0:=OC000QQOQ0;
-if(OOOCCQQOQ0<=0)or(OQOCCQQOQ0<=0)then
-raise Exception.Create('Bad parameters from server');
-O0QCCQQOQ0:=O0QO0QQOQ0;
-OOQCCQQOQ0:=O0QO0QQOQ0;
-OQQCCQQOQ0:=O0QO0QQOQ0;
-OCQCCQQOQ0:=O0QO0QQOQ0;
-OCOCCQQOQ0:=(OQOCCQQOQ0+7)div 8;
-if(Length(OQQCCQQOQ0)<>OCOCCQQOQ0)or(Length(OOQCCQQOQ0)<>OCOCCQQOQ0)then
-raise Exception.Create('DiffieHellman negotiation out of synch');
-OOCCCQQOQ0:=OQ0O0C0OQ0.Create(O0QCCQQOQ0,OOQCCQQOQ0,OOOCCQQOQ0,OQOCCQQOQ0);
-try
-O0CCCQQOQ0:=OOCCCQQOQ0.OCCQCC0OQ0();
-OQCOOQQOQ0.OCQCOCQOQ0(O0CCCQQOQ0);
-OQCOOQQOQ0.O0COQ0COQ0:=OCQCCQQOQ0;
-OQCOOQQOQ0.OCCCOCQOQ0(OOCCCQQOQ0.O0OCCC0OQ0(OQQCCQQOQ0,Length(OQQCCQQOQ0)));
-finally
-OOCCCQQOQ0.Free;
-end;
-end;
-end;
-function OQ0CCQQOQ0.OOCQCQQOQ0:Integer;
-var
-OO0CCQQOQ0:Integer;
-begin
-Result:=inherited OOCQCQQOQ0;
-O00Q0QQOQ0:=3;
-OQ0Q0QQOQ0:=DataIntegrityLevel;
-if OQ0Q0QQOQ0=slRejected then begin
-SetLength(OCCOOQQOQ0,1);
-OCCOOQQOQ0[0]:=0;
-end
-else if OQ0Q0QQOQ0=slRequired then begin
-SetLength(OCCOOQQOQ0,High(OQ00OOQOQ0));
-for OO0CCQQOQ0:=0 to Length(OCCOOQQOQ0)-1 do
-OCCOOQQOQ0[OO0CCQQOQ0]:=OQ00OOQOQ0[OO0CCQQOQ0+1];
-end
-else begin
-SetLength(OCCOOQQOQ0,High(OQ00OOQOQ0)+1);
-for OO0CCQQOQ0:=0 to Length(OCCOOQQOQ0)-1 do
-OCCOOQQOQ0[OO0CCQQOQ0]:=OQ00OOQOQ0[OO0CCQQOQ0];
-end;
-if OQ0Q0QQOQ0=slRequired then
-Result:=Result or 16;
-end;
-constructor OQCCCQQOQ0.Create(OCQQCQQOQ0:OC0OQ0COQ0);
-begin
-inherited;
-SetLength(OCCCCQQOQ0,8);
-OCCCCQQOQ0[0]:=0;
-OCCCCQQOQ0[1]:=0;
-OCCCCQQOQ0[2]:=16;
-OCCCCQQOQ0[3]:=28;
-OCCCCQQOQ0[4]:=102;
-OCCCCQQOQ0[5]:=236;
-OCCCCQQOQ0[6]:=40;
-OCCCCQQOQ0[7]:=234;
-end;
-procedure OQCCCQQOQ0.OOCC0QQOQ0;
-var
-O0O0CQQOQ0,OOO0CQQOQ0:Integer;
-begin
-for O0O0CQQOQ0:=0 to Length(OO00CQQOQ0)-1 do begin
-for OOO0CQQOQ0:=0 to Length(O000CQQOQ0)-1 do
-if OO00CQQOQ0[O0O0CQQOQ0]=O000CQQOQ0[OOO0CQQOQ0]then begin
-Inc(OQ00CQQOQ0);
-break;
-end;
-if OOO0CQQOQ0=Length(O000CQQOQ0)then
-OQQC0Q0OQ0(-6320);
-end;
-if OQ00CQQOQ0<>OC00CQQOQ0 then
-OQQC0Q0OQ0(-6321);
-end;
-function OQCCCQQOQ0.OQOQCQQOQ0:Integer;
-begin
-Result:=26+Length(OCCCCQQOQ0)+Length(O000CQQOQ0)*2;
-end;
-procedure OQCCCQQOQ0.OCOQCQQOQ0;
-begin
-OQ0QCQQOQ0(3);
-O0OO0QQOQ0;
-OQOO0QQOQ0(OCCCCQQOQ0);
-O0C00QQOQ0(O000CQQOQ0);
-end;
-procedure OQCCCQQOQ0.O0QQCQQOQ0(OOQQCQQOQ0:Integer);
-var
-OQO0CQQOQ0:Word;
-begin
-OO0Q0QQOQ0:=OOOO0QQOQ0;
-OQO0CQQOQ0:=O0CO0QQOQ0;
-if OQO0CQQOQ0<>31 then
-OQQC0Q0OQ0(-6306);
-OO00CQQOQ0:=OCC00QQOQ0;
-end;
-function OQCCCQQOQ0.OCO0CQQOQ0:TByteArr;
-begin
-Result:=OCCCCQQOQ0;
-end;
-function OQCCCQQOQ0.OOCQCQQOQ0:Integer;
-begin
-Result:=inherited OOCQCQQOQ0;
-O00Q0QQOQ0:=4;
-OQ00CQQOQ0:=0;
-OC00CQQOQ0:=2;
-SetLength(O000CQQOQ0,4);
-O000CQQOQ0[0]:=4;
-O000CQQOQ0[1]:=1;
-O000CQQOQ0[2]:=2;
-O000CQQOQ0[3]:=3;
-end;
-procedure O0Q0CQQOQ0.OOCC0QQOQ0;
-begin
-end;
-function O0Q0CQQOQ0.OQOQCQQOQ0:Integer;
-begin
-Result:=20;
-end;
-procedure O0Q0CQQOQ0.OCOQCQQOQ0;
-var
-O0C0CQQOQ0:Integer;
-begin
-O0C0CQQOQ0:=3;
-OQ0QCQQOQ0(O0C0CQQOQ0);
-O0OO0QQOQ0;
-OO000QQOQ0($E0E1);
-OQQO0QQOQ0(OQQ0CQQOQ0);
-end;
-procedure O0Q0CQQOQ0.O0QQCQQOQ0(OOQQCQQOQ0:Integer);
-begin
-OO0Q0QQOQ0:=OOOO0QQOQ0;
-OQQ0CQQOQ0:=O0CO0QQOQ0;
-if(OQQ0CQQOQ0=$FAFF)and(OOQQCQQOQ0>2)then begin
-O0000QQOQ0;
-OCQ0CQQOQ0:=OQQ00QQOQ0;
-if OOQQCQQOQ0>4 then begin
-OOOO0QQOQ0;
-OQO00QQOQ0;
-OQO00QQOQ0;
-end;
-OOQ0CQQOQ0:=True;
-Exit;
-end;
-if OQQ0CQQOQ0=$FBFF then begin
-OOQ0CQQOQ0:=False;
-Exit;
-end;
-OQQC0Q0OQ0(-6307);
-end;
-function O0Q0CQQOQ0.OOCQCQQOQ0:Integer;
-begin
-Result:=inherited OOCQCQQOQ0;
-O00Q0QQOQ0:=1;
-OQQ0CQQOQ0:=$FCFF;
-end;
-constructor OC0OQ0COQ0.Create(O0CQOCQOQ0:OCOOOCQOQ0);
-begin
-inherited Create;
-O0OOQ0COQ0:=O0CQOCQOQ0;
-OCCOQ0COQ0:=TCRObjectList.Create;
-OOOQOCQOQ0;
-end;
-destructor OC0OQ0COQ0.Destroy;
-begin
-OQ0QOCQOQ0.Free;
-O00QOCQOQ0.Free;
-OO0QOCQOQ0.Free;
-OCCOQ0COQ0.Free;
-inherited;
-end;
-procedure OC0OQ0COQ0.OOOQOCQOQ0;
-var
-OQOQOCQOQ0:O0COOQQOQ0;
-begin
-OCCOQ0COQ0.Add(nil);
-OQQOQ0COQ0:=1;
-OQOQOCQOQ0:=O0Q0CQQOQ0.Create(Self);
-OQQOQ0COQ0:=OQQOQ0COQ0 or OQOQOCQOQ0.OOCQCQQOQ0;
-OCCOQ0COQ0.Add(OQOQOCQOQ0);
-OQOQOCQOQ0:=OQCQCQQOQ0.Create(Self);
-OQQOQ0COQ0:=OQQOQ0COQ0 or OQOQOCQOQ0.OOCQCQQOQ0;
-OCCOQ0COQ0.Add(OQOQOCQOQ0);
-OQOQOCQOQ0:=OQ0CCQQOQ0.Create(Self);
-OQQOQ0COQ0:=OQQOQ0COQ0 or OQOQOCQOQ0.OOCQCQQOQ0;
-OCCOQ0COQ0.Add(OQOQOCQOQ0);
-OQOQOCQOQ0:=OQCCCQQOQ0.Create(Self);
-OQQOQ0COQ0:=OQQOQ0COQ0 or OQOQOCQOQ0.OOCQCQQOQ0;
-OCCOQ0COQ0.Add(OQOQOCQOQ0);
-if(OQQOQ0COQ0 and 16>0)and(OQQOQ0COQ0 and 8>0)then
-OQQOQ0COQ0:=OQQOQ0COQ0 and-17;
-end;
-procedure OC0OQ0COQ0.OCOQOCQOQ0(O0QQOCQOQ0:O0Q0CQQOQ0;const OOQQOCQOQ0,OQQQOCQOQ0:string);
-begin
-end;
-procedure OC0OQ0COQ0.OQCQOCQOQ0;
-var
-OCCQOCQOQ0:Integer;
-O00COCQOQ0:Integer;
-OO0COCQOQ0:Integer;
-OQ0COCQOQ0:Integer;
-OC0COCQOQ0:boolean;
-O0OCOCQOQ0:boolean;
-OOOCOCQOQ0:OOCOO0COQ0;
-OQOCOCQOQ0:OOCOO0COQ0;
-OCOCOCQOQ0:Integer;
-O0QCOCQOQ0:O0COOQQOQ0;
-OOQCOCQOQ0:Cardinal;
-OQQCOCQOQ0:O0Q0CQQOQ0;
-begin
-{$IFNDEF VER9P}
-SetLength(OQOCOCQOQ0,0);
-{$ENDIF}
-O00COCQOQ0:=0;
-for OCCQOCQOQ0:=1 to 4 do begin
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[OCCQOCQOQ0]);
-O00COCQOQ0:=O00COCQOQ0+O0QCOCQOQ0.OQOQ0QQOQ0;
-end;
-OCOCOCQOQ0:=13+O00COCQOQ0;
-OCO0OCQOQ0(OCOCOCQOQ0,4,0);
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[4]);
-O0QCOCQOQ0.OCOQCQQOQ0;
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[1]);
-O0QCOCQOQ0.OCOQCQQOQ0;
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[2]);
-O0QCOCQOQ0.OCOQCQQOQ0;
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[3]);
-O0QCOCQOQ0.OCOQCQQOQ0;
-O0OOQ0COQ0.OC0CCCQOQ0(0);
-OOOCOCQOQ0:=OCQ0OCQOQ0;
-for OCCQOCQOQ0:=0 to OOOCOCQOQ0[2]-1 do begin
-OQOCOCQOQ0:=O0COOQQOQ0.O0OQCQQOQ0(O0OOQ0COQ0);
-OOQCOCQOQ0:=OQOCOCQOQ0[2];
-case OOQCOCQOQ0 of
-0:
-;
-12648:
-OCOC0Q0OQ0(12648,'ORA-12648: Encryption or data integrity algorithm list empty'#$A);
-12649:
-OCOC0Q0OQ0(12649,'ORA-12649: Unknown encryption or data integrity algorithm'#$A);
-12650:
-OCOC0Q0OQ0(12650,'ORA-12650: No common encryption or data integrity algorithm'#$A);
-12651:
-OCOC0Q0OQ0(12651,'ORA-12651: Encryption or data integrity algorithm unacceptable'#$A);
-12657:
-OCOC0Q0OQ0(12657,'ORA-12657: No algorithms installed'#$A);
-12660:
-OCOC0Q0OQ0(12660,'ORA-12660: Encryption or crypto-checksumming parameters incompatible'#$A);
-else
-OQQC0Q0OQ0(OQOCOCQOQ0[2]);
-end;
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[OQOCOCQOQ0[0]]);
-O0QCOCQOQ0.O0CQ0QQOQ0(OQOCOCQOQ0[1]);
-end;
-for OCCQOCQOQ0:=1 to 4 do begin
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[OCCQOCQOQ0]);
-O0QCOCQOQ0.OQCQ0QQOQ0;
-end;
-OQQCOCQOQ0:=O0Q0CQQOQ0(OCCOQ0COQ0[1]);
-OC0COCQOQ0:=False;
-O0OCOCQOQ0:=False;
-if OQQCOCQOQ0.OOQ0CQQOQ0 then
-if OQQCOCQOQ0.OCQ0CQQOQ0='KERBEROS5'then
-OC0COCQOQ0:=True
-else if OQQCOCQOQ0.OCQ0CQQOQ0='NTS'then
-O0OCOCQOQ0:=True;
-OO0COCQOQ0:=0;
-OQ0COCQOQ0:=0;
-if Length(OCQOQ0COQ0)<>0 then begin
-OO0COCQOQ0:=OO0COCQOQ0+12+Length(OCQOQ0COQ0);
-Inc(OQ0COCQOQ0);
-end;
-if OC0COCQOQ0 then begin
-OO0COCQOQ0:=OO0COCQOQ0+37;
-Inc(OQ0COCQOQ0);
-end
-else if O0OCOCQOQ0 then begin
-OO0COCQOQ0:=OO0COCQOQ0+130;
-Inc(OQ0COCQOQ0);
-end;
-if OO0COCQOQ0>0 then begin
-OO0COCQOQ0:=OO0COCQOQ0+13;
-OCO0OCQOQ0(OO0COCQOQ0,OQ0COCQOQ0,0);
-if Length(OCQOQ0COQ0)<>0 then begin
-O0QCOCQOQ0:=O0COOQQOQ0(OCCOQ0COQ0[3]);
-O0QCOCQOQ0.OQ0QCQQOQ0(1);
-OQQCOCQOQ0.OQOO0QQOQ0(OCQOQ0COQ0);
-end;
-if OC0COCQOQ0 then begin
-OQQCOCQOQ0.OQ0QCQQOQ0(4);
-OQQCOCQOQ0.O0OO0QQOQ0;
-OQQCOCQOQ0.O0O00QQOQ0(9);
-OQQCOCQOQ0.O0O00QQOQ0(2);
-OQQCOCQOQ0.OQCC0QQOQ0(1);
-end
-else if O0OCOCQOQ0 then begin
-end;
-O0OOQ0COQ0.OC0CCCQOQ0(0);
-if OC0COCQOQ0 then begin
-end;
-end;
-OC0QOCQOQ0:=(OQ0QOCQOQ0<>nil)or(O00QOCQOQ0<>nil);
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OC0Q0CQOQ0;
-if(OQ0QOCQOQ0<>nil)or(O00QOCQOQ0<>nil)then
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OOOQ0CQOQ0-1;
-if O00QOCQOQ0<>nil then
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OOOQ0CQOQ0-O00QOCQOQ0.HashSize;
-if OQ0QOCQOQ0<>nil then begin
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OOOQ0CQOQ0-11;
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OOOQ0CQOQ0 and$FFFFFFF0;
-O0OOQ0COQ0.OOOQ0CQOQ0:=O0OOQ0COQ0.OOOQ0CQOQ0+10;
-end;
-end;
-procedure OC0OQ0COQ0.OCQCOCQOQ0(const O0CCOCQOQ0:TBytes);
-begin
-OCQOQ0COQ0:=O0CCOCQOQ0;
-end;
-procedure OC0OQ0COQ0.OOCCOCQOQ0(const OQCCOCQOQ0:TBytes);
-begin
-O0COQ0COQ0:=OQCCOCQOQ0;
-end;
-procedure OC0OQ0COQ0.OCCCOCQOQ0(const O000OCQOQ0:TBytes);
-begin
-OOCOQ0COQ0:=O000OCQOQ0;
-end;
-procedure OC0OQ0COQ0.OO00OCQOQ0(const OQ00OCQOQ0:TBytes);
-var
-OC00OCQOQ0:Integer;
-O0O0OCQOQ0:Integer;
-begin
-if(Length(OQ00OCQOQ0)<>0)and(Length(OOCOQ0COQ0)<>0)then begin
-if Length(OQ00OCQOQ0)<Length(OOCOQ0COQ0)then
-O0O0OCQOQ0:=Length(OQ00OCQOQ0)
-else
-O0O0OCQOQ0:=Length(OOCOQ0COQ0);
-for OC00OCQOQ0:=0 to O0O0OCQOQ0-1 do
-OOCOQ0COQ0[OC00OCQOQ0]:=OOCOQ0COQ0[OC00OCQOQ0]xor OQ00OCQOQ0[OC00OCQOQ0];
-if OQ0QOCQOQ0<>nil then begin
-OQ0QOCQOQ0.Key:=OOCOQ0COQ0;
-OQCOQ0COQ0:=True;
-end;
-if O00QOCQOQ0<>nil then begin
-OO0QOCQOQ0.Key:=OOCOQ0COQ0;
-OQCOQ0COQ0:=True;
-end;
-end;
-end;
-function OC0OQ0COQ0.OOO0OCQOQ0:TBytes;
-begin
-Result:=O0COQ0COQ0;
-end;
-function OC0OQ0COQ0.OQO0OCQOQ0:TBytes;
-begin
-Result:=OOCOQ0COQ0;
-end;
-procedure OC0OQ0COQ0.OCO0OCQOQ0(O0Q0OCQOQ0,OOQ0OCQOQ0:Word;OQQ0OCQOQ0:Byte);
-begin
-O0OOQ0COQ0.OOQOCCQOQ0($DEADBEEF);
-O0OOQ0COQ0.OOOOCCQOQ0(O0Q0OCQOQ0);
-O0OOQ0COQ0.OOQOCCQOQ0(O0COOQQOQ0.O0CQCQQOQ0);
-O0OOQ0COQ0.OOOOCCQOQ0(OOQ0OCQOQ0);
-O0OOQ0COQ0.OO0OCCQOQ0(OQQ0OCQOQ0);
-end;
-function OC0OQ0COQ0.OCQ0OCQOQ0:OOCOO0COQ0;
-var
-O0C0OCQOQ0:Cardinal;
-begin
-O0C0OCQOQ0:=O0OOQ0COQ0.OQO0QCQOQ0();
-if O0C0OCQOQ0<>$DEADBEEF then
-OQQC0Q0OQ0(2514);
-SetLength(Result,4);
-Result[0]:=O0OOQ0COQ0.O0O0QCQOQ0();
-Result[1]:=O0OOQ0COQ0.OQO0QCQOQ0();
-Result[2]:=O0OOQ0COQ0.O0O0QCQOQ0();
-Result[3]:=O0OOQ0COQ0.OO00QCQOQ0();
-end;
-function OC0OQ0COQ0.OOC0OCQOQ0(const OQC0OCQOQ0:TBytes;const OCC0OCQOQ0:Integer):Integer;
-var
-O00OOCQOQ0:TBytes;
-begin
-Result:=OCC0OCQOQ0-10;
-if O00QOCQOQ0<>nil then begin
-O00QOCQOQ0.Initialize;
-O00QOCQOQ0.TransformBlock(OQC0OCQOQ0,10,Result);
-if OO0QOCQOQ0 is OCCOCC0OQ0 then
-O00OOCQOQ0:=OCCOCC0OQ0(OO0QOCQOQ0).OC0CQC0OQ0(O00QOCQOQ0.HashSize)
-else if OO0QOCQOQ0 is OOOCQC0OQ0 then
-O00OOCQOQ0:=OOOCQC0OQ0(OO0QOCQOQ0).OC0OQC0OQ0(O00QOCQOQ0.HashSize)
-else
-SetLength(O00OOCQOQ0,O00QOCQOQ0.HashSize);
-O00QOCQOQ0.TransformFinalBlock(O00OOCQOQ0,0,Length(O00OOCQOQ0));
-O00OOCQOQ0:=O00QOCQOQ0.Hash;
-Move(O00OOCQOQ0[0],OQC0OCQOQ0[Result+10],Length(O00OOCQOQ0));
-Result:=Result+Length(O00OOCQOQ0);
-end;
-if OQ0QOCQOQ0<>nil then
-if OQ0QOCQOQ0 is O0Q0CC0OQ0 then
-Result:=O0Q0CC0OQ0(OQ0QOCQOQ0).OCQOCC0OQ0(@OQC0OCQOQ0[10],Result)
-else if OQ0QOCQOQ0 is OCCOCC0OQ0 then
-Result:=OCCOCC0OQ0(OQ0QOCQOQ0).O00CQC0OQ0(@OQC0OCQOQ0[10],Result)
-else if OQ0QOCQOQ0 is OOOCQC0OQ0 then
-Result:=OOOCQC0OQ0(OQ0QOCQOQ0).OCO0QC0OQ0(@OQC0OCQOQ0[10],Result);
-Result:=Result+10;
-if(O00QOCQOQ0<>nil)or(OQ0QOCQOQ0<>nil)then begin
-if OQCOQ0COQ0 then
-OQC0OCQOQ0[Result]:=1
-else
-OQC0OCQOQ0[Result]:=0;
-Inc(Result);
-end;
-end;
-function OC0OQ0COQ0.OO0OOCQOQ0(const OQ0OOCQOQ0:TBytes;const OC0OOCQOQ0:Integer):Integer;
-var
-O0OOOCQOQ0:Integer;
-OOOOOCQOQ0:TBytes;
-begin
-Result:=OC0OOCQOQ0;
-if(O00QOCQOQ0<>nil)or(OQ0QOCQOQ0<>nil)then begin
-Dec(Result);
-O0OOOCQOQ0:=OQ0OOCQOQ0[Result];
-if(OQCOQ0COQ0 and(O0OOOCQOQ0<>1))or(not OQCOQ0COQ0 and(O0OOOCQOQ0<>0))then
-OCOC0Q0OQ0(03113,'ORA-03113: end-of-file on communication channel'#$A);
-end;
-Result:=Result-10;
-if OQ0QOCQOQ0<>nil then begin
-if OQ0QOCQOQ0 is O0Q0CC0OQ0 then
-Result:=O0Q0CC0OQ0(OQ0QOCQOQ0).OCOOCC0OQ0(@OQ0OOCQOQ0[10],Result)
-else if OQ0QOCQOQ0 is OCCOCC0OQ0 then
-Result:=OCCOCC0OQ0(OQ0QOCQOQ0).OCCQQC0OQ0(@OQ0OOCQOQ0[10],Result)
-else if OQ0QOCQOQ0 is OOOCQC0OQ0 then
-Result:=OOOCQC0OQ0(OQ0QOCQOQ0).OQO0QC0OQ0(@OQ0OOCQOQ0[10],Result);
-if Result<0 then
-OCOC0Q0OQ0(03113,'ORA-03113: end-of-file on communication channel'#$A);
-end;
-if O00QOCQOQ0<>nil then begin
-Result:=Result-O00QOCQOQ0.HashSize;
-if Result<0 then
-OCOC0Q0OQ0(12656,'ORA-12656: Cryptographic checksum mismatch'#$A);
-O00QOCQOQ0.Initialize;
-O00QOCQOQ0.TransformBlock(OQ0OOCQOQ0,10,Result);
-if OO0QOCQOQ0 is OCCOCC0OQ0 then
-OOOOOCQOQ0:=OCCOCC0OQ0(OO0QOCQOQ0).OO0CQC0OQ0(O00QOCQOQ0.HashSize)
-else if OO0QOCQOQ0 is OOOCQC0OQ0 then
-OOOOOCQOQ0:=OOOCQC0OQ0(OO0QOCQOQ0).OQ0OQC0OQ0(O00QOCQOQ0.HashSize)
-else
-SetLength(OOOOOCQOQ0,O00QOCQOQ0.HashSize);
-O00QOCQOQ0.TransformFinalBlock(OOOOOCQOQ0,0,Length(OOOOOCQOQ0));
-OOOOOCQOQ0:=O00QOCQOQ0.Hash;
-for O0OOOCQOQ0:=0 to O00QOCQOQ0.HashSize-1 do
-if OOOOOCQOQ0[O0OOOCQOQ0]<>OQ0OOCQOQ0[Result+10+O0OOOCQOQ0]then
-OCOC0Q0OQ0(12656,'ORA-12656: Cryptographic checksum mismatch'#$A);
-end;
-Result:=Result+10;
-end;
-procedure OC0OQ0COQ0.OQOOOCQOQ0;
-begin
-if OQ0QOCQOQ0<>nil then
-if OQ0QOCQOQ0 is O0Q0CC0OQ0 then
-O0Q0CC0OQ0(OQ0QOCQOQ0).OOOOCC0OQ0
-else if OQ0QOCQOQ0 is OCCOCC0OQ0 then
-OCCOCC0OQ0(OQ0QOCQOQ0).OCQQQC0OQ0;
-if OO0QOCQOQ0<>nil then
-if OO0QOCQOQ0 is OCCOCC0OQ0 then
-OCCOCC0OQ0(OO0QOCQOQ0).OCQQQC0OQ0
-else if OO0QOCQOQ0 is OOOCQC0OQ0 then
-OOOCQC0OQ0(OO0QOCQOQ0).OC00QC0OQ0;
-end;
-function OOC00Q0OQ0(OQC00Q0OQ0:string):integer;
-var
-OCC00Q0OQ0:integer;
-begin
-Result:=0;
-OCC00Q0OQ0:=Pos('(1',OQC00Q0OQ0);
-if OCC00Q0OQ0>0 then
-try
-Result:=StrToInt(Copy(OQC00Q0OQ0,OCC00Q0OQ0+1,Pos(')',OQC00Q0OQ0)-OCC00Q0OQ0-1));
-except
-end;
-end;
-function O00QQ0QOQ0.OOQQCCOOQ0(OQQQCCOOQ0:Exception;OCQQCCOOQ0:pOCIError;O0CQCCOOQ0:O00QCOQOQ0=nil):sword;
-var
-OOCQCCOOQ0:integer;
-OQCQCCOOQ0:OOQO0OQOQ0;
-OCCQCCOOQ0:integer;
-begin
-if OCQQCCOOQ0<>nil then begin
-OQCQCCOOQ0:=OOQO0OQOQ0(GetGCHandleTarget(OCQQCCOOQ0));
-OQCQCCOOQ0.OQQO0OQOQ0:=-1;
-if OQQQCCOOQ0 is EDBError then begin
-OQCQCCOOQ0.OQQO0OQOQ0:=EDBError(OQQQCCOOQ0).Code;
-OQCQCCOOQ0.OCQO0OQOQ0:=OQQQCCOOQ0.Message;
-end
-else if OQQQCCOOQ0 is SocketException then begin
-OOCQCCOOQ0:=OOC00Q0OQ0(OQQQCCOOQ0.Message);
-case OOCQCCOOQ0 of
-0:
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: Network error ('+OQQQCCOOQ0.Message+')';
-WSAEADDRNOTAVAIL:
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: Invalid host';
-WSAECONNRESET:begin
-OQCQCCOOQ0.OQQO0OQOQ0:=03113;
-OQCQCCOOQ0.OCQO0OQOQ0:='ORA-03113: end-of-file on communication channel'#$A;
-end;
-WSAETIMEDOUT:
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: Connection timed out';
-WSAECONNREFUSED:
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: Service unavailable';
-else
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: Network error ('+IntToStr(OOCQCCOOQ0-WSABASEERR)+')';
-end;
-OQCQCCOOQ0.OCQO0OQOQ0:=OQCQCCOOQ0.OCQO0OQOQ0+#13+'<Host = '+OC0QQ0QOQ0.O0COOCQOQ0+':'+OC0QQ0QOQ0.OOCOOCQOQ0+'> ';
-end
-else if OQQQCCOOQ0 is ENetError then begin
-case ENetError(OQQQCCOOQ0).Code of
-0:begin
-OQCQCCOOQ0.OQQO0OQOQ0:=12571;
-OQCQCCOOQ0.OCQO0OQOQ0:='ORA-12571: TNS:packet writer failure'#$A;
-end;
-else
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: '+OQQQCCOOQ0.Message;
-end;
-end
-else if OQQQCCOOQ0 is ENetError then begin
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: '+OQQQCCOOQ0.Message;
-end
-else if OQQQCCOOQ0 is EInternalError then begin
-Result:=O0OQOCOOQ0(OCQQCCOOQ0,OCCQCCOOQ0,O0CQCCOOQ0);
-if(Result=-1)and(OCCQCCOOQ0=1403)then begin
-Result:=OCI_NO_DATA;
-Exit;
-end;
-end
-else
-OQCQCCOOQ0.OCQO0OQOQ0:='NET: '+OQQQCCOOQ0.Message;
-end
-else
-if OQQQCCOOQ0 is EInternalError then begin
-Result:=O0OQOCOOQ0(OCQQCCOOQ0,OCCQCCOOQ0,O0CQCCOOQ0);
-if(Result=-1)and(OCCQCCOOQ0=1403)then begin
-Result:=OCI_NO_DATA;
-Exit;
-end;
-end;
-Result:=-1;
-end;
-function O00QQ0QOQ0.OO0C0COOQ0(OQ0C0COOQ0:TList;const OC0C0COOQ0:TBytes):OCQQQCOOQ0;
-var
-O0OC0COOQ0:integer;
-OOOC0COOQ0:OCQQQCOOQ0;
-begin
-for O0OC0COOQ0:=0 to OQ0C0COOQ0.Count-1 do begin
-OOOC0COOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OQ0C0COOQ0[O0OC0COOQ0]));
-if CompareMem(@OOOC0COOQ0.O00CQCOOQ0[0],@OC0C0COOQ0[0],16)then begin
-Result:=OOOC0COOQ0;
-exit;
-end;
-end;
-Result:=nil;
-end;
-function O00QQ0QOQ0.O0QCCCOOQ0(const OOQCCCOOQ0:TBytes;OQQCCCOOQ0:pOCIError):OCQQQCOOQ0;
-var
-OCQCCCOOQ0:TList;
-O0CCCCOOQ0:string;
-begin
-OCQCCCOOQ0:=OQ0CQ0QOQ0.LockList;
-try
-Result:=OO0C0COOQ0(OCQCCCOOQ0,OOQCCCOOQ0);
-if Result=nil then begin
-Result:=OCQQQCOOQ0.Create(Self,OOQCCCOOQ0);
-try
-Result.OOOQ0QOOQ0(OQQCCCOOQ0);
-Result.OCOC0QOOQ0(OQQCCCOOQ0);
-OCQCCCOOQ0.Add(Result.O0Q0OOQOQ0);
-if Result.O0CQQCOOQ0<>''then
-O0CCCCOOQ0:=Result.O0CQQCOOQ0+'.'+Result.OOCQQCOOQ0
-else
-O0CCCCOOQ0:=Result.OOCQQCOOQ0;
-OC0CQ0QOQ0.AddObject(O0CCCCOOQ0,Result);
-except
-Result.Free;
-raise;
-end;
-end;
-finally
-OQ0CQ0QOQ0.UnlockList;
-end;
-end;
-function O00QQ0QOQ0.OOCCCCOOQ0(const OQCCCCOOQ0,OCCCCCOOQ0:string;O000CCOOQ0:pOCIError):OCQQQCOOQ0;
-var
-OO00CCOOQ0:integer;
-OQ00CCOOQ0:TList;
-OC00CCOOQ0:OCQQQCOOQ0;
-O0O0CCOOQ0:string;
-begin
-if OQCCCCOOQ0<>''then
-O0O0CCOOQ0:=OQCCCCOOQ0+'.'+OCCCCCOOQ0
-else
-O0O0CCOOQ0:=OCCCCCOOQ0;
-OQ00CCOOQ0:=OQ0CQ0QOQ0.LockList;
-try
-for OO00CCOOQ0:=0 to OC0CQ0QOQ0.Count-1 do
-if OC0CQ0QOQ0[OO00CCOOQ0]=O0O0CCOOQ0 then begin
-Result:=OCQQQCOOQ0(OC0CQ0QOQ0.Objects[OO00CCOOQ0]);
-exit;
-end;
-Result:=OCQQQCOOQ0.Create(Self,OQCCCCOOQ0,OCCCCCOOQ0);
-try
-Result.OOOQ0QOOQ0(O000CCOOQ0);
-OC00CCOOQ0:=OO0C0COOQ0(OQ00CCOOQ0,Result.O00CQCOOQ0);
-if OC00CCOOQ0<>nil then begin
-Result.Free;
-Result:=OC00CCOOQ0;
-OC0CQ0QOQ0.AddObject(O0O0CCOOQ0,Result);
-end
-else begin
-OQ00CCOOQ0.Add(Result.O0Q0OOQOQ0);
-OC0CQ0QOQ0.AddObject(O0O0CCOOQ0,Result);
-if O0O0CCOOQ0<>Result.O0CQQCOOQ0+'.'+Result.O0CQQCOOQ0 then
-OC0CQ0QOQ0.AddObject(Result.O0CQQCOOQ0+'.'+Result.O0CQQCOOQ0,Result);
-Result.OCOC0QOOQ0(O000CCOOQ0);
-end;
-except
-Result.Free;
-raise;
-end;
-finally
-OQ0CQ0QOQ0.UnlockList;
-end;
-end;
-procedure O00QQ0QOQ0.OOO0CCOOQ0;
-var
-OQO0CCOOQ0:integer;
-OCO0CCOOQ0:TList;
-begin
-OCO0CCOOQ0:=OQ0CQ0QOQ0.LockList;
-try
-OC0CQ0QOQ0.Clear;
-for OQO0CCOOQ0:=0 to OCO0CCOOQ0.Count-1 do
-OC00OOQOQ0(GetGCHandleTarget(OCO0CCOOQ0[OQO0CCOOQ0])).OQ0OOOQOQ0;
-OCO0CCOOQ0.Clear;
-finally
-OQ0CQ0QOQ0.UnlockList;
-end;
-end;
-constructor OC00OOQOQ0.Create(O00OOOQOQ0:OC00OOQOQ0);
-begin
-inherited Create;
-O0O0OOQOQ0:=O00OOOQOQ0;
-end;
-destructor OC00OOQOQ0.Destroy;
-begin
-if OCO0OOQOQ0<>nil then
-FreeGCHandle(OCO0OOQOQ0);
-OOQ0OOQOQ0;
-inherited;
-end;
-function OC00OOQOQ0.O0Q0OOQOQ0:IntPtr;
-begin
-if OOO0OOQOQ0=nil then
-OOO0OOQOQ0:=AllocGCHandle(Self);
-Result:=OOO0OOQOQ0;
-end;
-procedure OC00OOQOQ0.OOQ0OOQOQ0;
-begin
-if OOO0OOQOQ0<>nil then begin
-FreeGCHandle(OOO0OOQOQ0);
-OOO0OOQOQ0:=nil;
-end;
-end;
-procedure OC00OOQOQ0.OQQ0OOQOQ0(OCQ0OOQOQ0:O0OO0OQOQ0;O0C0OOQOQ0:IntPtr;OOC0OOQOQ0:pub4;OQC0OOQOQ0:string);
-begin
-if OCQ0OOQOQ0.O0QO0OQOQ0 then begin
-{$IFDEF IS_UNICODE}
-OQO0OOQOQ0:=Encoding.Unicode.GetBytes(OQC0OOQOQ0);
-{$ELSE}
-OQO0OOQOQ0:=Encoding.Unicode.GetBytes(UTF8Decode(OQC0OOQOQ0));
-{$ENDIF}
-end
-else
-OQO0OOQOQ0:=Encoding.Default.GetBytes(OQC0OOQOQ0);
-if OCO0OOQOQ0<>nil then
-FreeGCHandle(OCO0OOQOQ0);
-OCO0OOQOQ0:=AllocGCHandle(OQO0OOQOQ0,True);
-Marshal.WriteIntPtr(O0C0OOQOQ0,GetAddrOfPinnedObject(OCO0OOQOQ0));
-Marshal.WriteInt32(OOC0OOQOQ0,Length(OQO0OOQOQ0));
-end;
-procedure OC00OOQOQ0.OQ0OOOQOQ0;
-begin
-{$IFDEF AUTOREFCOUNT}
-OOQ0OOQOQ0;
-{$ELSE}
-Self.Free;
-{$ENDIF}
-end;
-function OC00OOQOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-begin
-Result:=OCI_INVALID_HANDLE;
-end;
-function OC00OOQOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=OCI_INVALID_HANDLE;
-end;
-function OC00OOQOQ0.OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;
-begin
-Result:=OCI_INVALID_HANDLE;
-end;
-function OQ0Q0OQOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-var
-OOCC0OQOQ0:O0OO0OQOQ0;
-OQCC0OQOQ0:O00QQ0QOQ0;
-begin
-OOCC0OQOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCOOOOQOQ0)).O0O0OOQOQ0);
-Result:=0;
-case OQOOOOQOQ0 of
-OCI_ATTR_NAME:
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,OC0Q0OQOQ0);
-OCI_ATTR_DATA_TYPE:
-Marshal.WriteInt16(O0OOOOQOQ0,O0OQ0OQOQ0);
-OCI_ATTR_DATA_SIZE:
-Marshal.WriteInt16(O0OOOOQOQ0,OOOQ0OQOQ0);
-OCI_ATTR_CHAR_SIZE:
-Marshal.WriteInt16(O0OOOOQOQ0,OQOQ0OQOQ0);
-OCI_ATTR_CHAR_USED:
-Marshal.WriteInt16(O0OOOOQOQ0,OCOQ0OQOQ0);
-OCI_ATTR_PRECISION:
-Marshal.WriteInt16(O0OOOOQOQ0,O0QQ0OQOQ0);
-OCI_ATTR_SCALE:
-Marshal.WriteByte(O0OOOOQOQ0,OOQQ0OQOQ0);
-OCI_ATTR_FSPRECISION:
-Marshal.WriteInt16(O0OOOOQOQ0,OQQQ0OQOQ0);
-OCI_ATTR_IS_NULL:
-Marshal.WriteByte(O0OOOOQOQ0,OCQQ0OQOQ0);
-OCI_ATTR_CHARSET_FORM:
-Marshal.WriteByte(O0OOOOQOQ0,OQQC0OQOQ0);
-OCI_ATTR_TYPE_NAME:begin
-if(O0CC0OQOQ0=nil)and(Length(OCQC0OQOQ0)>0)then begin
-OQCC0OQOQ0:=O00QCOQOQ0(O0O0OOQOQ0).OQ0QCOQOQ0;
-O0CC0OQOQ0:=OQCC0OQOQ0.O0QCCCOOQ0(OCQC0OQOQ0,OCOOOOQOQ0);
-end;
-if O0CC0OQOQ0<>nil then
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,O0CC0OQOQ0.OOCQQCOOQ0)
-else
-Result:=OCI_ERROR;
-end;
-OCI_ATTR_SCHEMA_NAME:begin
-if(O0CC0OQOQ0=nil)and(Length(OCQC0OQOQ0)>0)then begin
-OQCC0OQOQ0:=O00QCOQOQ0(O0O0OOQOQ0).OQ0QCOQOQ0;
-O0CC0OQOQ0:=OQCC0OQOQ0.O0QCCCOOQ0(OCQC0OQOQ0,OCOOOOQOQ0);
-end;
-if O0CC0OQOQ0<>nil then
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,O0CC0OQOQ0.O0CQQCOOQ0)
-else
-Result:=OCI_ERROR;
-end;
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function OQ0Q0OQOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_CHARSET_ID:
-OOQC0OQOQ0:=ub2(Marshal.ReadInt16(OOQOOOQOQ0));
-OCI_ATTR_CHARSET_FORM:
-OQQC0OQOQ0:=ub1(Marshal.ReadByte(OOQOOOQOQ0));
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-constructor OO0CCQOOQ0.Create(O0QCCQOOQ0:integer;OC0Q00COQ0:integer;O0OQ00COQ0:string;OOQCCQOOQ0:string;OQQCCQOOQ0:string);
-begin
-inherited Create;
-OQ0CCQOOQ0:=O0QCCQOOQ0;
-OC0CCQOOQ0:=OC0Q00COQ0;
-O0OCCQOOQ0:=O0OQ00COQ0;
-OOOCCQOOQ0:=OOQCCQOOQ0;
-OQOCCQOOQ0:=OQQCCQOOQ0;
-end;
-function OCQCCQOOQ0.OOCCCQOOQ0(OQCCCQOOQ0:integer):OO0CCQOOQ0;
-begin
-Result:=OO0CCQOOQ0(O0CCCQOOQ0[OQCCCQOOQ0]);
-end;
-constructor OOQO0OQOQ0.Create(O00OOOQOQ0:OC00OOQOQ0);
-begin
-inherited;
-O0CO0OQOQ0:=OCQCCQOOQ0.Create;
-end;
-destructor OOQO0OQOQ0.Destroy;
-begin
-O0CO0OQOQ0.Free;
-inherited;
-end;
-constructor OOCO0OQOQ0.Create(O00OOOQOQ0:OC00OOQOQ0);
-begin
-inherited Create(O00OOOQOQ0);
-OCCO0OQOQ0:=O0OO0OQOQ0(O00OOOQOQ0);
-end;
-function O0COC0QOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_USERNAME:
-OOCOC0QOQ0:=O0QOOQ0OQ0(O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0,OOQOOOQOQ0);
-OCI_ATTR_PASSWORD:
-OQCOC0QOQ0:=O0QOOQ0OQ0(O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0,OOQOOOQOQ0);
-OCI_ATTR_CLIENT_IDENTIFIER:
-OCCOC0QOQ0:=O0QOOQ0OQ0(O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0,OOQOOOQOQ0);
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-constructor O000CQOOQ0.Create(OO0OCQOOQ0:O00QQ0QOQ0);
-begin
-inherited Create;
-OQ0OCQOOQ0;
-OO00CQOOQ0:=OO0OCQOOQ0;
-OQ00CQOOQ0:=OO00CQOOQ0.OC0QQ0QOQ0;
-end;
-function O000CQOOQ0.OQC0CQOOQ0(O000COQOQ0:pOCIError;OQ0QOCOOQ0:O00QCOQOQ0=nil):sword;
-begin
-Result:=OO00CQOOQ0.OO0QOCOOQ0(O000COQOQ0,OQ0QOCOOQ0);
-end;
-function O000CQOOQ0.OCC0CQOOQ0(O0QCOCOOQ0:pOCIError;OOQCOCOOQ0:O00QCOQOQ0=nil):sword;
-begin
-Result:=OO00CQOOQ0.OCOCOCOOQ0(O0QCOCOOQ0,OOQCOCOOQ0);
-end;
-procedure O000CQOOQ0.OQ0OCQOOQ0;
-begin
-SetLength(OC00CQOOQ0,0);
-end;
-function OQCOCQOOQ0.O0O0CQOOQ0(const OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OQ0QC0COQ0:boolean):TBytes;
-begin
-Result:=O0OO00COQ0.OOCO00COQ0(OQCO00COQ0,OCCO00COQ0,'',OC00CQOOQ0,OQ0QC0COQ0);
-end;
-procedure OQCOCQOOQ0.OOO0CQOOQ0(OQO0CQOOQ0:Byte;OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0:string;OQQ0CQOOQ0:Cardinal);
-var
-OCCOCQOOQ0:TBytes;
-O00QQQOOQ0:Integer;
-OO0QQQOOQ0:boolean;
-OQ0QQQOOQ0:TBytes;
-begin
-OO0QQQOOQ0:=OOQ00Q0OQ0(OO00CQOOQ0.O0CQQ0QOQ0);
-OCO0CQOOQ0:=Trim(OCO0CQOOQ0);
-O0Q0CQOOQ0:=Trim(O0Q0CQOOQ0);
-OOQ0CQOOQ0:=Trim(OOQ0CQOOQ0);
-SetLength(OCCOCQOOQ0,0);
-if OQO0CQOOQ0=OO0CQQQOQ0 then
-OCCOCQOOQ0:=O0O0CQOOQ0(OCO0CQOOQ0,O0Q0CQOOQ0,'',OO0QQQOOQ0);
-if OO0QQQOOQ0 then
-OQ0QQQOOQ0:=Encoding.UTF8.GetBytes(OCO0CQOOQ0)
-else
-OQ0QQQOOQ0:=Encoding.Default.GetBytes(OCO0CQOOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(OQO0CQOOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(0);
-if Length(OQ0QQQOOQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ0QQQOOQ0));
-if Length(OCCOCQOOQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OCCOCQOOQ0));
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-O00QQQOOQ0:=0;
-if OQQ0CQOOQ0=OCI_SYSDBA then
-O00QQQOOQ0:=8
-else
-if OQQ0CQOOQ0=OCI_SYSOPER then
-O00QQQOOQ0:=16;
-OQ00CQOOQ0.OOQOCCQOQ0(O00QQQOOQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-OQ00CQOOQ0.O0COCCQOQ0(False);
-if Length(OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0));
-if Length(OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0));
-if Length(OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0));
-OQ00CQOOQ0.OCOOCCQOQ0(4096);
-if Length(OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0));
-if Length(OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0));
-OQ00CQOOQ0.OC0OCCQOQ0(0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-OQ00CQOOQ0.O0COCCQOQ0(False);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-OQ00CQOOQ0.O0COCCQOQ0(OQO0CQOOQ0=OQ0CQQQOQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(16);
-OQ00CQOOQ0.O0COCCQOQ0(OQO0CQOOQ0=OQ0CQQQOQ0);
-OQ00CQOOQ0.OQCOCCQOQ0(OQ0QQQOOQ0);
-OQ00CQOOQ0.OQCOCCQOQ0(OCCOCQOOQ0);
-OQ00CQOOQ0.O00QQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0);
-OQ00CQOOQ0.O00QQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0);
-OQ00CQOOQ0.O00QQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0);
-OQ00CQOOQ0.O00QQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0);
-OQ00CQOOQ0.O00QQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0);
-end;
-function OQCOCQOOQ0.OCQ0CQOOQ0(O0C0CQOOQ0:Byte;OOC0CQOOQ0:pOCIError):Integer;
-var
-OC0QQQOOQ0:byte;
-O0OQQQOOQ0:integer;
-begin
-O0OQQQOOQ0:=1;
-while True do begin
-OC0QQQOOQ0:=OQ00CQOOQ0.O000QCQOQ0;
-case OC0QQQOOQ0 of
-OC0OCQQOQ0:begin
-if O0C0CQOOQ0=OQ0CQQQOQ0 then begin
-if O0OQQQOOQ0=0 then
-O0CC0Q0OQ0(1);
-OC00CQOOQ0:=OQ00CQOOQ0.OCC0QCQOQ0;
-if Length(OC00CQOOQ0)=0 then
-O0CC0Q0OQ0(210);
-Dec(O0OQQQOOQ0);
-end
-else
-O0CC0Q0OQ0(1);
-end;
-O00OCQQOQ0:begin
-Result:=OQC0CQOOQ0(OOC0CQOOQ0);
-Exit;
-end;
-OOQOCQQOQ0:begin
-Result:=OCC0CQOOQ0(OOC0CQOOQ0);
-Exit;
-end;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-procedure OQCOCQOOQ0.OC0OCQOOQ0(const O0OOCQOOQ0:string;OOOOCQOOQ0:Integer);
-begin
-OOO0CQOOQ0(OQ0CQQQOQ0,O0OOCQOOQ0,'','',OOOOCQOOQ0);
-end;
-function OQCOCQOOQ0.OQOOCQOOQ0(OCOOCQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(OQ0CQQQOQ0,OCOOCQOOQ0);
-end;
-procedure OQCOCQOOQ0.O0QOCQOOQ0(const OOQOCQOOQ0,OQQOCQOOQ0:string;OCQOCQOOQ0:Integer);
-begin
-OOO0CQOOQ0(OO0CQQQOQ0,OOQOCQOOQ0,OQQOCQOOQ0,'',OCQOCQOOQ0);
-end;
-function OQCOCQOOQ0.O0COCQOOQ0(OOCOCQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(OO0CQQQOQ0,OOCOCQOOQ0);
-end;
-function OOOQQQOOQ0.O0O0CQOOQ0(const OQCO00COQ0,OCCO00COQ0,O00QC0COQ0:string;OQ0QC0COQ0:boolean):TBytes;
-begin
-if Length(OC00CQOOQ0)>32 then
-Result:=OQC0C0COQ0.O0OQQ0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0,OQQQQQOOQ0,OOQQQQOOQ0,OC00CQOOQ0,OQOQQQOOQ0,OCOQQQOOQ0,O0QQQQOOQ0,OQ0QC0COQ0)
-else if Length(OC00CQOOQ0)>16 then
-Result:=OOQQC0COQ0.OQO0C0COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0,OC00CQOOQ0,OQ0QC0COQ0)
-else
-Result:=O0OO00COQ0.OOCO00COQ0(OQCO00COQ0,OCCO00COQ0,O00QC0COQ0,OC00CQOOQ0,OQ0QC0COQ0);
-end;
-procedure OOOQQQOOQ0.OOO0CQOOQ0(OQO0CQOOQ0:Byte;OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0:string;OQQ0CQOOQ0:Cardinal);
-var
-OCCOCQOOQ0:TBytes;
-OCQQQQOOQ0:TBytes;
-O00QQQOOQ0:Integer;
-O0CQQQOOQ0:Cardinal;
-OO0QQQOOQ0:boolean;
-OQ0QQQOOQ0:TBytes;
-begin
-OO0QQQOOQ0:=OOQ00Q0OQ0(OO00CQOOQ0.O0CQQ0QOQ0);
-OCO0CQOOQ0:=Trim(OCO0CQOOQ0);
-O0Q0CQOOQ0:=Trim(O0Q0CQOOQ0);
-OOQ0CQOOQ0:=Trim(OOQ0CQOOQ0);
-SetLength(OCCOCQOOQ0,0);
-SetLength(OCQQQQOOQ0,0);
-if(OQO0CQOOQ0=OCQCQQQOQ0)and(OCO0CQOOQ0<>'')then begin
-OCCOCQOOQ0:=O0O0CQOOQ0(OCO0CQOOQ0,O0Q0CQOOQ0,'',OO0QQQOOQ0);
-if OOQ0CQOOQ0<>''then
-OCQQQQOOQ0:=O0O0CQOOQ0(OCO0CQOOQ0,O0Q0CQOOQ0,OOQ0CQOOQ0,OO0QQQOOQ0);
-end;
-if OO0QQQOOQ0 then
-OQ0QQQOOQ0:=Encoding.UTF8.GetBytes(OCO0CQOOQ0)
-else
-OQ0QQQOOQ0:=Encoding.Default.GetBytes(OCO0CQOOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(OQO0CQOOQ0);
-OQ00CQOOQ0.OO0OCCQOQ0(0);
-if Length(OQ0QQQOOQ0)=0 then
-OQ00CQOOQ0.O0CCQCQOQ0
-else
-OQ00CQOOQ0.OCQCQCQOQ0;
-OQ00CQOOQ0.OCOOCCQOQ0(Length(OQ0QQQOOQ0));
-O00QQQOOQ0:=0;
-if OQQ0CQOOQ0=OCI_SYSDBA then
-O00QQQOOQ0:=$20
-else if OQQ0CQOOQ0=OCI_SYSOPER then
-O00QQQOOQ0:=$40;
-if(OQO0CQOOQ0=O0CCQQQOQ0)or(Length(OQ0QQQOOQ0)=0)then
-O00QQQOOQ0:=O00QQQOOQ0 or$01
-else if OQO0CQOOQ0=OCQCQQQOQ0 then
-if Length(OCQQQQOOQ0)=0 then
-O00QQQOOQ0:=O00QQQOOQ0 or$101
-else
-O00QQQOOQ0:=O00QQQOOQ0 or$102;
-OQ00CQOOQ0.OOQOCCQOQ0(O00QQQOOQ0);
-OQ00CQOOQ0.O0COCCQOQ0(True);
-O0CQQQOOQ0:=0;
-if OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0<>''then
-Inc(O0CQQQOOQ0);
-if OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0<>''then
-Inc(O0CQQQOOQ0);
-if OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0<>''then
-Inc(O0CQQQOOQ0);
-if OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0<>''then
-Inc(O0CQQQOOQ0);
-if OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0<>''then
-Inc(O0CQQQOOQ0);
-if Length(OCCOCQOOQ0)<>0 then
-Inc(O0CQQQOOQ0);
-if Length(OCQQQQOOQ0)<>0 then
-Inc(O0CQQQOOQ0)
-else begin
-if Length(OCOQQQOOQ0)>0 then
-Inc(O0CQQQOOQ0);
-if Length(OC00CQOOQ0)>16 then
-Inc(O0CQQQOOQ0);
-end;
-OQ00CQOOQ0.OOQOCCQOQ0(O0CQQQOOQ0);
-OQ00CQOOQ0.O0COCCQOQ0(True);
-OQ00CQOOQ0.O0COCCQOQ0(True);
-OQ00CQOOQ0.OQCOCCQOQ0(OQ0QQQOOQ0);
-if OQO0CQOOQ0=OCQCQQQOQ0 then begin
-if Length(OCCOCQOOQ0)<>0 then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_PASSWORD');
-OQ00CQOOQ0.OQ0QQCQOQ0(OCCOCQOOQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-if Length(OCQQQQOOQ0)<>0 then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_NEWPASSWORD');
-OQ00CQOOQ0.OQ0QQCQOQ0(OCQQQQOOQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end
-else begin
-if Length(OCOQQQOOQ0)>0 then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_SESSKEY');
-OQ00CQOOQ0.OQ0QQCQOQ0(OCOQQQOOQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(1);
-end;
-if Length(OC00CQOOQ0)>16 then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_ACL');
-OQ00CQOOQ0.OOOQQCQOQ0('4400');
-OQ00CQOOQ0.OCOOCCQOQ0(1);
-end;
-end;
-end;
-if OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0<>''then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_TERMINAL');
-OQ00CQOOQ0.OOOQQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OQC0Q0COQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-if OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0<>''then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_PROGRAM_NM');
-OQ00CQOOQ0.OOOQQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OQ0OQ0COQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-if OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0<>''then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_MACHINE');
-OQ00CQOOQ0.OOOQQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OCC0Q0COQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-if OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0<>''then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_SID');
-OQ00CQOOQ0.OOOQQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.O00OQ0COQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-if OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0<>''then begin
-OQ00CQOOQ0.OOOQQCQOQ0('AUTH_PID');
-OQ00CQOOQ0.OOOQQCQOQ0(OQ00CQOOQ0.OOQOOCQOQ0.OO0OQ0COQ0);
-OQ00CQOOQ0.OCOOCCQOQ0(0);
-end;
-end;
-function OOOQQQOOQ0.OCQ0CQOOQ0(O0C0CQOOQ0:Byte;OOC0CQOOQ0:pOCIError):Integer;
-var
-OC0QQQOOQ0:byte;
-O0OQQQOOQ0:integer;
-OOCQQQOOQ0:string;
-OQCQQQOOQ0:TBytes;
-OCCQQQOOQ0:TBytes;
-O00CQQOOQ0:Cardinal;
-begin
-while True do begin
-OC0QQQOOQ0:=OQ00CQOOQ0.O000QCQOQ0;
-case OC0QQQOOQ0 of
-OC0OCQQOQ0:begin
-SetLength(OQCQQQOOQ0,0);
-SetLength(OCCQQQOOQ0,0);
-O0OQQQOOQ0:=OQ00CQOOQ0.O0O0QCQOQ0;
-while O0OQQQOOQ0<>0 do begin
-OQCQQQOOQ0:=OQ00CQOOQ0.OCC0QCQOQ0;
-OCCQQQOOQ0:=OQ00CQOOQ0.OCC0QCQOQ0;
-O00CQQOOQ0:=OQ00CQOOQ0.OQO0QCQOQ0;
-OOCQQQOOQ0:=Encoding.Default.GetString(OQCQQQOOQ0);
-if OOCQQQOOQ0='AUTH_SESSKEY'then
-OC00CQOOQ0:=OCCQQQOOQ0
-else if OOCQQQOOQ0='AUTH_VFR_DATA'then begin
-OOQQQQOOQ0:=OCCQQQOOQ0;
-OQQQQQOOQ0:=O00CQQOOQ0;
-end;
-Dec(O0OQQQOOQ0);
-end;
-if Length(OC00CQOOQ0)=0 then
-O0CC0Q0OQ0(210);
-end;
-O00OCQQOQ0:begin
-Result:=OQC0CQOOQ0(OOC0CQOOQ0);
-Exit;
-end;
-OOQOCQQOQ0:begin
-Result:=OCC0CQOOQ0(OOC0CQOOQ0);
-Exit;
-end;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-procedure OOOQQQOOQ0.OQ0OCQOOQ0;
-begin
-SetLength(OQOQQQOOQ0,0);
-SetLength(OCOQQQOOQ0,0);
-SetLength(OOQQQQOOQ0,0);
-OQQQQQOOQ0:=0;
-end;
-procedure OOOQQQOOQ0.OC0OCQOOQ0(const O0OOCQOOQ0:string;OOOOCQOOQ0:Integer);
-begin
-OOO0CQOOQ0(O0CCQQQOQ0,O0OOCQOOQ0,'','',OOOOCQOOQ0);
-end;
-function OOOQQQOOQ0.OQOOCQOOQ0(OCOOCQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(O0CCQQQOQ0,OCOOCQOOQ0);
-end;
-procedure OOOQQQOOQ0.O0QOCQOOQ0(const OOQOCQOOQ0,OQQOCQOOQ0:string;OCQOCQOOQ0:Integer);
-begin
-OOO0CQOOQ0(OCQCQQQOQ0,OOQOCQOOQ0,OQQOCQOOQ0,'',OCQOCQOOQ0);
-end;
-function OOOQQQOOQ0.O0COCQOOQ0(OOCOCQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(OCQCQQQOQ0,OOCOCQOOQ0);
-end;
-procedure OOOQQQOOQ0.OO0CQQOOQ0(const OQ0CQQOOQ0,OC0CQQOOQ0,O0OCQQOOQ0:string;OOOCQQOOQ0:Integer);
-begin
-OOO0CQOOQ0(OCQCQQQOQ0,OQ0CQQOOQ0,OC0CQQOOQ0,O0OCQQOOQ0,OOOCQQOOQ0);
-end;
-function OOOQQQOOQ0.OQOCQQOOQ0(OCOCQQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(OCQCQQQOQ0,OCOCQQOOQ0);
-end;
-procedure OOOQQQOOQ0.O0QCQQOOQ0;
-begin
-OOO0CQOOQ0(OCQCQQQOQ0,'','','',OCI_DEFAULT);
-end;
-function OOOQQQOOQ0.OOQCQQOOQ0(OQQCQQOOQ0:pOCIError):Integer;
-begin
-Result:=OCQ0CQOOQ0(OCQCQQQOQ0,OQQCQQOOQ0);
-end;
-constructor O00QQ0QOQ0.Create(O00OOOQOQ0:OC00OOQOQ0);
-begin
-inherited;
-O00CQ0QOQ0:=0;
-OC0QQ0QOQ0:=OCOOOCQOQ0.Create;
-OC0QQ0QOQ0.OCQOOQQOQ0:=O0OO0OQOQ0(O00OOOQOQ0).O0QO0OQOQ0;
-O0OQQ0QOQ0:=OCQO0QOOQ0.Create(OC0QQ0QOQ0);
-OOOQQ0QOQ0:=nil;
-OQ0CQ0QOQ0:=TThreadList.Create;
-OC0CQ0QOQ0:=TStringList.Create;
-end;
-destructor O00QQ0QOQ0.Destroy;
-begin
-O0OQQ0QOQ0.OQ0QCQOOQ0;
-O0OQQ0QOQ0:=nil;
-OC0QQ0QOQ0:=nil;
-FreeAndNil(OOOQQ0QOQ0);
-OOO0CCOOQ0;
-FreeAndNil(OQ0CQ0QOQ0);
-FreeAndNil(OC0CQ0QOQ0);
-inherited;
-end;
-function O00QQ0QOQ0.OQQ00COOQ0(OCQ00COOQ0:pOCIError):integer;
-var
-O0C00COOQ0:O00QCOQOQ0;
-OOC00COOQ0:pOCIBind;
-OQC00COOQ0:OOOQCQOOQ0;
-OCC00COOQ0:string;
-O00O0COOQ0,OO0O0COOQ0:PAChar;
-OQ0O0COOQ0,OC0O0COOQ0:ub2;
-O0OO0COOQ0,OOOO0COOQ0:IntPtr;
-OQOO0COOQ0:Integer;
-OCOO0COOQ0,O0QO0COOQ0:string;
-begin
-if O00CQ0QOQ0<>0 then begin
-Result:=O00CQ0QOQ0;
-Exit;
-end;
-OCC00COOQ0:='begin '+
-'  SELECT Product, Version INTO :Product, :Version '+
-'    FROM SYS.PRODUCT_COMPONENT_VERSION '+
-'    WHERE Upper(Product) LIKE ''%ORACLE%''; '+
-'end;';
-O0C00COOQ0:=O00QCOQOQ0.Create(OO0QQ0QOQ0.OCCO0OQOQ0);
-O0OO0COOQ0:=OrdinalToPtr(OQ0O0COOQ0);
-OOOO0COOQ0:=OrdinalToPtr(OC0O0COOQ0);
-O00O0COOQ0:=Marshal.AllocHGlobal(4000);
-OO0O0COOQ0:=Marshal.AllocHGlobal(4000);
-try
-O0C00COOQ0.OQQQCOQOQ0:=OCC00COOQ0;
-O0C00COOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OQC00COOQ0:=OOOQCQOOQ0.Create(O0C00COOQ0);
-O0C00COOQ0.OQOQCOQOQ0.Add(OQC00COOQ0);
-OQC00COOQ0.OC0Q0OQOQ0:='1';
-OQC00COOQ0:=OOOQCQOOQ0.Create(O0C00COOQ0);
-O0C00COOQ0.OQOQCOQOQ0.Add(OQC00COOQ0);
-OQC00COOQ0.OC0Q0OQOQ0:='2';
-OO0C0Q0OQ0(O0C00COOQ0.OQQQC0QOQ0(OOC00COOQ0,OCQ00COOQ0,1,O00O0COOQ0,4000,SQLT_VCS,nil,O0OO0COOQ0,0,nil),O0Q0CCOOQ0.O0QO0OQOQ0,OCQ00COOQ0);
-OO0C0Q0OQ0(O0C00COOQ0.OQQQC0QOQ0(OOC00COOQ0,OCQ00COOQ0,2,OO0O0COOQ0,4000,SQLT_VCS,nil,OOOO0COOQ0,0,nil),O0Q0CCOOQ0.O0QO0OQOQ0,OCQ00COOQ0);
-O0C00COOQ0.OQ0QCOQOQ0:=self;
-OO0C0Q0OQ0(O0C00COOQ0.O0O0C0QOQ0(OCQ00COOQ0,1,0,OCI_DEFAULT),O0Q0CCOOQ0.O0QO0OQOQ0,OCQ00COOQ0);
-PtrToOrdinal(O0OO0COOQ0,OQ0O0COOQ0);
-PtrToOrdinal(OOOO0COOQ0,OC0O0COOQ0);
-OCOO0COOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OOQ0CCOOQ0),O0Q0CCOOQ0.O0QO0OQOQ0,OO0O0COOQ0,0,OC0O0COOQ0);
-OQOO0COOQ0:=1;
-O0QO0COOQ0:='';
-Result:=0;
-while OQOO0COOQ0<=Length(OCOO0COOQ0)do begin
-if(OCOO0COOQ0[OQOO0COOQ0]='.')then begin
-Result:=Result*10+StrToInt(string(O0QO0COOQ0));
-O0QO0COOQ0:='';
-end
-else
-O0QO0COOQ0:=O0QO0COOQ0+OCOO0COOQ0[OQOO0COOQ0];
-Inc(OQOO0COOQ0);
-end;
-O00CQ0QOQ0:=Result;
-finally
-Marshal.FreeHGlobal(O00O0COOQ0);
-Marshal.FreeHGlobal(OO0O0COOQ0);
-O0C00COOQ0.Free;
-end;
-end;
-procedure O00QQ0QOQ0.OCQCQ0QOQ0;
-type
-O0CCQ0QOQ0=array[0..13]of byte;
-const
-OOCCQ0QOQ0:array[0..6]of byte=(O0QOQQQOQ0,OCOOQQQOQ0,OQOOQQQOQ0,3,2,1,0);
-OQCCQ0QOQ0:array[0..13]of byte=($4E,$45,$54,$5F,$54,$54,$43,$2D,$38,$2E,$31,$2E,$30,$00);
-begin
-O0QCQ0QOQ0.OO0OCCQOQ0(OOC0CQQOQ0);
-OC0QQ0QOQ0.OQ0CQCQOQ0(DynArrayCreate(OOCCQ0QOQ0));
-OC0QQ0QOQ0.OQ0CQCQOQ0(DynArrayCreate(OQCCQ0QOQ0));
-end;
-procedure O00QQ0QOQ0.OCCCQ0QOQ0;
-var
-O000Q0QOQ0,OO00Q0QOQ0:integer;
-OQ00Q0QOQ0:byte;
-OC00Q0QOQ0:word;
-O0O0Q0QOQ0:word;
-OOO0Q0QOQ0:word;
-OQO0Q0QOQ0:TBytes;
-begin
-SetLength(OOQQQ0QOQ0,0);
-SetLength(OQQQQ0QOQ0,0);
-SetLength(OQO0Q0QOQ0,0);
-if OC0QQ0QOQ0.O000QCQOQ0<>OOC0CQQOQ0 then
-O0CC0Q0OQ0(1);
-OQOQQ0QOQ0:=OC0QQ0QOQ0.O000QCQOQ0;
-OC0QQ0QOQ0.O000QCQOQ0;
-OC0QQ0QOQ0.O0QQOQQOQ0(50);
-case OQOQQ0QOQ0 of
-OQOOQQQOQ0:
-OCOQQ0QOQ0:=7230;
-OCOOQQQOQ0:
-OCOQQ0QOQ0:=8030;
-O0QOQQQOQ0:
-OCOQQ0QOQ0:=8100;
-else
-O0CC0Q0OQ0(444);
-end;
-OCQQQ0QOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.OO00QCQOQ0;
-OC00Q0QOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-if OC00Q0QOQ0>0 then
-OC0QQ0QOQ0.OCO0QCQOQ0(OC00Q0QOQ0*5);
-if OQOQQ0QOQ0>=OCOOQQQOQ0 then begin
-O0O0Q0QOQ0:=Word(OC0QQ0QOQ0.OO00QCQOQ0)shl 8;
-O0O0Q0QOQ0:=O0O0Q0QOQ0 or Word(OC0QQ0QOQ0.OO00QCQOQ0);
-OQO0Q0QOQ0:=OC0QQ0QOQ0.OCO0QCQOQ0(O0O0Q0QOQ0);
-OO00Q0QOQ0:=(OQO0Q0QOQ0[5]+OQO0Q0QOQ0[6])+9;
-OO0CQ0QOQ0:=ub2((OQO0Q0QOQ0[OO00Q0QOQ0]shl 8)or OQO0Q0QOQ0[OO00Q0QOQ0+1]);
-if OQOQQ0QOQ0>=O0QOQQQOQ0 then begin
-OOO0Q0QOQ0:=OC0QQ0QOQ0.OO00QCQOQ0;
-SetLength(OOQQQ0QOQ0,OOO0Q0QOQ0);
-for O000Q0QOQ0:=0 to OOO0Q0QOQ0-1 do
-OOQQQ0QOQ0[O000Q0QOQ0]:=OC0QQ0QOQ0.OO00QCQOQ0;
-OOO0Q0QOQ0:=OC0QQ0QOQ0.OO00QCQOQ0;
-SetLength(OQQQQ0QOQ0,OOO0Q0QOQ0);
-for O000Q0QOQ0:=0 to OOO0Q0QOQ0-1 do
-OQQQQ0QOQ0[O000Q0QOQ0]:=OC0QQ0QOQ0.OO00QCQOQ0;
-if Length(OOQQQ0QOQ0)>O0QQOOQOQ0 then begin
-OQ00Q0QOQ0:=OOQQQ0QOQ0[O0QQOOQOQ0];
-if OQ00Q0QOQ0>O00QOOQOQ0 then
-OQ00Q0QOQ0:=O00QOOQOQ0;
-end
-else
-OQ00Q0QOQ0:=0;
-OQOQQ0QOQ0:=OQOQQ0QOQ0+OQ00Q0QOQ0;
-case OQ00Q0QOQ0 of
-OOQOQQQOQ0:
-OCOQQ0QOQ0:=8200;
-OQQOQQQOQ0:
-OCOQQ0QOQ0:=9020;
-OCQOQQQOQ0:
-OCOQQ0QOQ0:=10000;
-O0COQQQOQ0:
-OCOQQ0QOQ0:=10200;
-OOCOQQQOQ0:
-OCOQQ0QOQ0:=11000;
-OQCOQQQOQ0:
-OCOQQ0QOQ0:=11200;
-OCCOQQQOQ0:
-OCOQQ0QOQ0:=12000;
-end;
-end;
-end;
-end;
-procedure O00QQ0QOQ0.OCO0Q0QOQ0(O0Q0Q0QOQ0:boolean=false);
-type
-OOQ0Q0QOQ0=array of byte;
-const
-OQQ0Q0QOQ0:array[0..692]of byte=(
-$01,$01,$01,$00,$02,$02,$0A,$00,$08,$08,$01,$00,$0C,$0C,$0A,$00,
-$17,$17,$01,$00,$18,$18,$01,$00,$19,$19,$01,$00,$1A,$1A,$01,$00,
-$1B,$1B,$01,$00,$1C,$1C,$01,$00,$1D,$1D,$01,$00,$1E,$1E,$01,$00,
-$1F,$1F,$01,$00,$20,$20,$01,$00,$21,$21,$01,$00,$0A,$0A,$01,$00,
-$0B,$0B,$01,$00,$22,$22,$01,$00,$23,$23,$01,$00,$24,$24,$01,$00,
-$25,$25,$01,$00,$26,$26,$01,$00,$28,$28,$01,$00,$29,$29,$01,$00,
-$2A,$2A,$01,$00,$2B,$2B,$01,$00,$2C,$2C,$01,$00,$2D,$2D,$01,$00,
-$2E,$2E,$01,$00,$2F,$2F,$01,$00,$30,$30,$01,$00,$31,$31,$01,$00,
-$32,$32,$01,$00,$33,$33,$01,$00,$34,$34,$01,$00,$35,$35,$01,$00,
-$36,$36,$01,$00,$37,$37,$01,$00,$38,$38,$01,$00,$39,$39,$01,$00,
-$3A,$3A,$01,$00,$3B,$3B,$01,$00,$3C,$3C,$01,$00,$3D,$3D,$01,$00,
-$3E,$3E,$01,$00,$3F,$3F,$01,$00,$40,$40,$01,$00,$41,$41,$01,$00,
-$42,$42,$01,$00,$43,$43,$01,$00,$47,$47,$01,$00,$48,$48,$01,$00,
-$49,$49,$01,$00,$4B,$4B,$01,$00,$4D,$4D,$01,$00,$4E,$4E,$01,$00,
-$4F,$4F,$01,$00,$50,$50,$01,$00,$51,$51,$01,$00,$52,$52,$01,$00,
-$53,$53,$01,$00,$54,$54,$01,$00,$55,$55,$01,$00,$56,$56,$01,$00,
-$57,$57,$01,$00,$59,$59,$01,$00,$5A,$5A,$01,$00,$5C,$5C,$01,$00,
-$5D,$5D,$01,$00,$62,$62,$01,$00,$63,$63,$01,$00,$67,$67,$01,$00,
-$6B,$6B,$01,$00,$75,$75,$01,$00,$78,$78,$01,$00,$7C,$7C,$01,$00,
-$7D,$7D,$01,$00,$7E,$7E,$01,$00,$7F,$7F,$01,$00,$80,$80,$01,$00,
-$81,$81,$01,$00,$82,$82,$01,$00,$83,$83,$01,$00,$84,$84,$01,$00,
-$85,$85,$01,$00,$86,$86,$01,$00,$87,$87,$01,$00,$88,$88,$01,$00,
-$89,$89,$01,$00,$8A,$8A,$01,$00,$8B,$8B,$01,$00,$8C,$8C,$01,$00,
-$8D,$8D,$01,$00,$8E,$8E,$01,$00,$8F,$8F,$01,$00,$90,$90,$01,$00,
-$91,$91,$01,$00,$94,$94,$01,$00,$95,$95,$01,$00,$96,$96,$01,$00,
-$97,$97,$01,$00,$9D,$9D,$01,$00,$9E,$9E,$01,$00,$9F,$9F,$01,$00,
-$A0,$A0,$01,$00,$A1,$A1,$01,$00,$A2,$A2,$01,$00,$A3,$A3,$01,$00,
-$A4,$A4,$01,$00,$A5,$A5,$01,$00,$A6,$A6,$01,$00,$A7,$A7,$01,$00,
-$A8,$A8,$01,$00,$A9,$A9,$01,$00,$AA,$AA,$01,$00,$AB,$AB,$01,$00,
-$AD,$AD,$01,$00,$AE,$AE,$01,$00,$AF,$AF,$01,$00,$B0,$B0,$01,$00,
-$B1,$B1,$01,$00,$B4,$B4,$01,$00,$B5,$B5,$01,$00,$B6,$B6,$01,$00,
-$B7,$B7,$01,$00,$E7,$E7,$01,$00,$03,$02,$0A,$00,$04,$02,$0A,$00,
-$05,$01,$01,$00,$06,$02,$0A,$00,$07,$02,$0A,$00,$09,$01,$01,$00,
-$0D,$00,$0E,$00,$0F,$17,$01,$00,$10,$00,$11,$00,$12,$00,$13,$00,
-$14,$00,$15,$00,$16,$00,$27,$78,$01,$5D,$01,$26,$01,$00,$3A,$00,
-$44,$02,$0A,$00,$45,$00,$46,$00,$4A,$00,$4C,$00,$58,$00,$5B,$02,
-$0A,$00,$5E,$01,$01,$00,$5F,$17,$01,$00,$60,$60,$01,$00,$61,$60,
-$01,$00,$64,$00,$65,$00,$66,$66,$01,$00,$68,$00,$69,$00,$6A,$6A,
-$01,$00,$6B,$00,$6C,$6D,$01,$00,$6D,$6D,$01,$00,$6E,$6F,$01,$00,
-$6F,$6F,$01,$00,$70,$70,$01,$00,$71,$71,$01,$00,$72,$72,$01,$00,
-$73,$73,$01,$00,$74,$66,$01,$00,$76,$00,$77,$00,$79,$00,$7A,$00,
-$7B,$00,$88,$00,$92,$92,$01,$00,$93,$00,$98,$02,$0A,$00,$99,$02,
-$0A,$00,$9A,$02,$0A,$00,$9B,$01,$01,$00,$9C,$0C,$0A,$00,$AC,$02,
-$0A,$00,$AE,$00,$00);
-OCQ0Q0QOQ0:array[0..1132]of byte=(
-$01,$01,$01,$00,$02,$02,$0A,$00,$08,$08,$01,$00,$0C,$0C,$0A,$00,
-$17,$17,$01,$00,$18,$18,$01,$00,$19,$19,$01,$00,$1A,$1A,$01,$00,
-$1B,$1B,$01,$00,$1C,$1C,$01,$00,$1D,$1D,$01,$00,$1E,$1E,$01,$00,
-$1F,$1F,$01,$00,$20,$20,$01,$00,$21,$21,$01,$00,$0A,$0A,$01,$00,
-$0B,$0B,$01,$00,$28,$28,$01,$00,$29,$29,$01,$00,$75,$75,$01,$00,
-$78,$78,$01,$00,$22,$22,$01,$00,$23,$23,$01,$00,$24,$24,$01,$00,
-$25,$25,$01,$00,$26,$26,$01,$00,$2A,$2A,$01,$00,$2B,$2B,$01,$00,
-$2C,$2C,$01,$00,$2D,$2D,$01,$00,$2E,$2E,$01,$00,$2F,$2F,$01,$00,
-$30,$30,$01,$00,$31,$31,$01,$00,$32,$32,$01,$00,$33,$33,$01,$00,
-$34,$34,$01,$00,$35,$35,$01,$00,$36,$36,$01,$00,$37,$37,$01,$00,
-$38,$38,$01,$00,$39,$39,$01,$00,$3B,$3B,$01,$00,$3C,$3C,$01,$00,
-$3D,$3D,$01,$00,$3E,$3E,$01,$00,$3F,$3F,$01,$00,$40,$40,$01,$00,
-$41,$41,$01,$00,$42,$42,$01,$00,$43,$43,$01,$00,$47,$47,$01,$00,
-$48,$48,$01,$00,$49,$49,$01,$00,$4B,$4B,$01,$00,$4D,$4D,$01,$00,
-$4E,$4E,$01,$00,$4F,$4F,$01,$00,$50,$50,$01,$00,$51,$51,$01,$00,
-$52,$52,$01,$00,$53,$53,$01,$00,$54,$54,$01,$00,$55,$55,$01,$00,
-$56,$56,$01,$00,$57,$57,$01,$00,$58,$58,$01,$00,$59,$59,$01,$00,
-$5A,$5A,$01,$00,$5C,$5C,$01,$00,$5D,$5D,$01,$00,$62,$62,$01,$00,
-$63,$63,$01,$00,$67,$67,$01,$00,$6B,$6B,$01,$00,$7C,$7C,$01,$00,
-$7D,$7D,$01,$00,$7E,$7E,$01,$00,$7F,$7F,$01,$00,$80,$80,$01,$00,
-$81,$81,$01,$00,$82,$82,$01,$00,$83,$83,$01,$00,$84,$84,$01,$00,
-$85,$85,$01,$00,$86,$86,$01,$00,$87,$87,$01,$00,$89,$89,$01,$00,
-$8A,$8A,$01,$00,$8B,$8B,$01,$00,$8C,$8C,$01,$00,$8D,$8D,$01,$00,
-$8E,$8E,$01,$00,$8F,$8F,$01,$00,$90,$90,$01,$00,$91,$91,$01,$00,
-$94,$94,$01,$00,$95,$95,$01,$00,$96,$96,$01,$00,$97,$97,$01,$00,
-$9D,$9D,$01,$00,$9E,$9E,$01,$00,$9F,$9F,$01,$00,$A0,$A0,$01,$00,
-$A1,$A1,$01,$00,$A2,$A2,$01,$00,$A3,$A3,$01,$00,$A4,$A4,$01,$00,
-$A5,$A5,$01,$00,$A6,$A6,$01,$00,$A7,$A7,$01,$00,$A8,$A8,$01,$00,
-$A9,$A9,$01,$00,$AA,$AA,$01,$00,$AB,$AB,$01,$00,$AD,$AD,$01,$00,
-$AE,$AE,$01,$00,$AF,$AF,$01,$00,$B0,$B0,$01,$00,$B1,$B1,$01,$00,
-$C1,$C1,$01,$00,$C2,$C2,$01,$00,$C6,$C6,$01,$00,$C7,$C7,$01,$00,
-$C8,$C8,$01,$00,$C9,$C9,$01,$00,$CA,$CA,$01,$00,$CB,$CB,$01,$00,
-$CC,$CC,$01,$00,$CD,$CD,$01,$00,$CE,$CE,$01,$00,$CF,$CF,$01,$00,
-$D2,$D2,$01,$00,$D3,$D3,$01,$00,$D4,$D4,$01,$00,$D5,$D5,$01,$00,
-$D6,$D6,$01,$00,$D7,$D7,$01,$00,$D8,$D8,$01,$00,$D9,$D9,$01,$00,
-$DA,$DA,$01,$00,$DB,$DB,$01,$00,$DC,$DC,$01,$00,$DD,$DD,$01,$00,
-$DE,$DE,$01,$00,$DF,$DF,$01,$00,$E0,$E0,$01,$00,$E1,$E1,$01,$00,
-$E2,$E2,$01,$00,$E3,$E3,$01,$00,$E4,$E4,$01,$00,$E5,$E5,$01,$00,
-$E6,$E6,$01,$00,$EA,$EA,$01,$00,$EB,$EB,$01,$00,$EC,$EC,$01,$00,
-$ED,$ED,$01,$00,$EE,$EE,$01,$00,$EF,$EF,$01,$00,$F0,$F0,$01,$00,
-$F2,$F2,$01,$00,$F3,$F3,$01,$00,$F4,$F4,$01,$00,$F5,$F5,$01,$00,
-$F6,$F6,$01,$00,$FD,$FD,$01,$00,$FE,$FE,$01,$00,$01,$01,$01,$00,
-$02,$02,$01,$00,$04,$04,$01,$00,$05,$05,$01,$00,$06,$06,$01,$00,
-$07,$07,$01,$00,$08,$08,$01,$00,$09,$09,$01,$00,$0A,$0A,$01,$00,
-$0B,$0B,$01,$00,$0C,$0C,$01,$00,$0D,$0D,$01,$00,$0E,$0E,$01,$00,
-$0F,$0F,$01,$00,$10,$10,$01,$00,$11,$11,$01,$00,$12,$12,$01,$00,
-$13,$13,$01,$00,$14,$14,$01,$00,$15,$15,$01,$00,$16,$16,$01,$00,
-$17,$17,$01,$00,$18,$18,$01,$00,$19,$19,$01,$00,$1A,$1A,$01,$00,
-$1B,$1B,$01,$00,$1C,$1C,$01,$00,$1D,$1D,$01,$00,$1E,$1E,$01,$00,
-$1F,$1F,$01,$00,$30,$30,$01,$00,$35,$35,$01,$00,$3C,$3C,$01,$00,
-$3D,$3D,$01,$00,$3E,$3E,$01,$00,$3F,$3F,$01,$00,$40,$40,$01,$00,
-$42,$42,$01,$00,$44,$44,$01,$00,$45,$45,$01,$00,$46,$46,$01,$00,
-$47,$47,$01,$00,$48,$48,$01,$00,$49,$49,$01,$00,$03,$02,$0A,$00,
-$04,$02,$0A,$00,$05,$01,$01,$00,$06,$02,$0A,$00,$07,$02,$0A,$00,
-$09,$01,$01,$00,$0D,$00,$0E,$00,$0F,$17,$01,$00,$10,$00,$11,$00,
-$12,$00,$13,$00,$14,$00,$15,$00,$16,$00,$27,$78,$01,$00,$3A,$00,
-$44,$02,$0A,$00,$45,$00,$46,$00,$4A,$00,$4C,$00,$5B,$02,$0A,$00,
-$5E,$01,$01,$00,$5F,$17,$01,$00,$60,$60,$01,$00,$61,$60,$01,$00,
-$64,$64,$01,$00,$65,$65,$01,$00,$66,$66,$01,$00,$68,$0B,$01,$00,
-$69,$00,$6A,$6A,$01,$00,$6C,$6D,$01,$00,$6D,$6D,$01,$00,$6E,$6F,
-$01,$00,$6F,$6F,$01,$00,$70,$70,$01,$00,$71,$71,$01,$00,$72,$72,
-$01,$00,$73,$73,$01,$00,$74,$66,$01,$00,$76,$00,$77,$00,$79,$00,
-$7A,$00,$7B,$00,$88,$00,$92,$92,$01,$00,$93,$00,$98,$02,$0A,$00,
-$99,$02,$0A,$00,$9A,$02,$0A,$00,$9B,$01,$01,$00,$9C,$0C,$0A,$00,
-$AC,$02,$0A,$00,$B2,$B2,$01,$00,$B3,$B3,$01,$00,$B4,$B4,$01,$00,
-$B5,$B5,$01,$00,$B6,$B6,$01,$00,$B7,$B7,$01,$00,$B8,$0C,$0A,$00,
-$B9,$B9,$01,$00,$BA,$BA,$01,$00,$BB,$BB,$01,$00,$BC,$BC,$01,$00,
-$BD,$BD,$01,$00,$BE,$BE,$01,$00,$BF,$00,$C0,$00,$C3,$70,$01,$00,
-$C4,$71,$01,$00,$C5,$72,$01,$00,$D0,$D0,$01,$00,$D1,$00,$E7,$E7,
-$01,$00,$E8,$E7,$01,$00,$E9,$E9,$01,$00,$F1,$6D,$01,$00,$03,$00,
-$4E,$4E,$01,$00,$4F,$4F,$01,$00,$50,$50,$01,$00,$00);
-O0C0Q0QOQ0:array[0..23]of byte=(
-0,
-0,
-0,
-0,
-0,
-0,
-0,
-6,
-0,
-0,
-0,
-0,
-0,
-0,
-0,
-0,
-0,
-3,
-0,
-0,
-0,
-0,
-0,
-1
-);
-OOC0Q0QOQ0:array[0..0]of byte=(
-2);
-var
-OQC0Q0QOQ0:TBytes;
-OCC0Q0QOQ0:TBytes;
-begin
-SetLength(OQC0Q0QOQ0,0);
-SetLength(OCC0Q0QOQ0,0);
-OC0QQ0QOQ0.OO0OCCQOQ0(OQC0CQQOQ0);
-OC0QQ0QOQ0.OOOOCCQOQ0(O0CQQ0QOQ0);
-OC0QQ0QOQ0.OOOOCCQOQ0(O0CQQ0QOQ0);
-OC0QQ0QOQ0.OOCQ0CQOQ0:=2;
-OC0QQ0QOQ0.OO0OCCQOQ0(OC0QQ0QOQ0.OOCQ0CQOQ0);
-if OQOQQ0QOQ0>=O0QOQQQOQ0 then begin
-OQC0Q0QOQ0:=DynArrayCreate(O0C0Q0QOQ0);
-OCC0Q0QOQ0:=DynArrayCreate(OOC0Q0QOQ0);
-if Length(OOQQQ0QOQ0)>=5 then
-if not O0Q0Q0QOQ0 then
-OQC0Q0QOQ0[4]:=13 and OOQQQ0QOQ0[4]
-else
-OQC0Q0QOQ0[4]:=5 and OOQQQ0QOQ0[4];
-OC0QQ0QOQ0.OO0OCCQOQ0(Length(OQC0Q0QOQ0));
-OC0QQ0QOQ0.OQ0CQCQOQ0(OQC0Q0QOQ0);
-OC0QQ0QOQ0.OO0OCCQOQ0(Length(OCC0Q0QOQ0));
-OC0QQ0QOQ0.OQ0CQCQOQ0(OCC0Q0QOQ0);
-end;
-if OCOQQ0QOQ0>=8000 then
-OC0QQ0QOQ0.OQ0CQCQOQ0(DynArrayCreate(OCQ0Q0QOQ0))
-else
-OC0QQ0QOQ0.OQ0CQCQOQ0(DynArrayCreate(OQQ0Q0QOQ0));
-end;
-procedure O00QQ0QOQ0.O00OQ0QOQ0;
-var
-OO0OQ0QOQ0:integer;
-begin
-if OC0QQ0QOQ0.O000QCQOQ0()<>OQC0CQQOQ0 then
-O0CC0Q0OQ0(1);
-OO0OQ0QOQ0:=0;
-repeat
-if OC0QQ0QOQ0.OO00QCQOQ0<>0 then
-OO0OQ0QOQ0:=0
-else
-Inc(OO0OQ0QOQ0);
-until OO0OQ0QOQ0>=2;
-OC0QQ0QOQ0.O0CQ0CQOQ0[0]:=0;
-OC0QQ0QOQ0.O0CQ0CQOQ0[1]:=1;
-OC0QQ0QOQ0.O0CQ0CQOQ0[2]:=1;
-OC0QQ0QOQ0.O0CQ0CQOQ0[3]:=1;
-end;
-function O00QQ0QOQ0.O0OCQ0QOQ0:O0OO0OQOQ0;
-begin
-Result:=O0OO0OQOQ0(O0O0OOQOQ0);
-end;
-function O00QQ0QOQ0.OOOCQ0QOQ0:OCOOOCQOQ0;
-begin
-if not O0OQQ0QOQ0.O0OQCQOOQ0 then
-OCOC0Q0OQ0(12571,'ORA-12571: TNS:packet writer failure'#$A);
-Result:=OCOOOCQOQ0(O0OQQ0QOQ0.OQCO0QOOQ0);
-end;
-procedure O00QQ0QOQ0.OQ0OQ0QOQ0;
-begin
-OC0QQ0QOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QQ0QOQ0.OO0OCCQOQ0(O0CQQQQOQ0);
-OC0QQ0QOQ0.O0COCCQOQ0(false);
-OC0QQ0QOQ0.O0COCCQOQ0(true);
-OC0QQ0QOQ0.OCOOCCQOQ0(256);
-OC0QQ0QOQ0.O0COCCQOQ0(true);
-OC0QQ0QOQ0.O0COCCQOQ0(true);
-end;
-procedure O00QQ0QOQ0.OC0OQ0QOQ0;
-var
-O0OOQ0QOQ0:byte;
-OOOOQ0QOQ0:Cardinal;
-begin
-O0OOQ0QOQ0:=OC0QQ0QOQ0.O000QCQOQ0;
-if O0OOQ0QOQ0<>OC0OCQQOQ0 then
-O0CC0Q0OQ0(1);
-O0QQQ0QOQ0:=Encoding.Default.GetString(OC0QQ0QOQ0.OCC0QCQOQ0);
-OOOOQ0QOQ0:=OC0QQ0QOQ0.OQO0QCQOQ0;
-O00CQ0QOQ0:=0;
-O00CQ0QOQ0:=((OOOOQ0QOQ0 shr 24)and$FF)*1000+
-((OOOOQ0QOQ0 shr 20)and$0F)*100+
-((OOOOQ0QOQ0 shr 12)and$0F)*10+
-((OOOOQ0QOQ0 shr 8)and$0F);
-OC0QQ0QOQ0.O000QCQOQ0;
-end;
-procedure O00QQ0QOQ0.OQOOQ0QOQ0(OCOOQ0QOQ0:byte);
-begin
-OC0QQ0QOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QQ0QOQ0.OO0OCCQOQ0(OCOOQ0QOQ0);
-OC0QQ0QOQ0.OO0OCCQOQ0(0);
-end;
-function O00QQ0QOQ0.O0QOQ0QOQ0(OOQOQ0QOQ0:pOCIError):sword;
-var
-OQQOQ0QOQ0:byte;
-begin
-OQQOQ0QOQ0:=OC0QQ0QOQ0.O000QCQOQ0;
-case OQQOQ0QOQ0 of
-O00OCQQOQ0:
-Result:=OO0QOCOOQ0(OOQOQ0QOQ0);
-O0OOCQQOQ0:
-Result:=0;
-else begin
-Result:=0;
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-function O00QQ0QOQ0.OCQOQ0QOQ0:TRowId81;
-function O0COQ0QOQ0(OOCOQ0QOQ0:word):word;
-begin
-Result:=OOCOQ0QOQ0 and$FF;
-OOCOQ0QOQ0:=OOCOQ0QOQ0 shr 8;
-Result:=(Result shl 8)or OOCOQ0QOQ0 and$FF;
-end;
-function OQCOQ0QOQ0(OCCOQ0QOQ0:cardinal):cardinal;
-var
-O00QOCOOQ0:integer;
-begin
-Result:=0;
-for O00QOCOOQ0:=0 to 2 do begin
-Result:=Result or(OCCOQ0QOQ0 and$FF);
-OCCOQ0QOQ0:=OCCOQ0QOQ0 shr 8;
-Result:=Result shl 8;
-end;
-end;
-begin
-Result.ridobjnum:=OQCOQ0QOQ0(OC0QQ0QOQ0.OQO0QCQOQ0);
-Result.ridfilenum:=O0COQ0QOQ0(OC0QQ0QOQ0.O0O0QCQOQ0);
-Result.filler:=OC0QQ0QOQ0.OO00QCQOQ0;
-Result.ridblocknum:=OQCOQ0QOQ0(OC0QQ0QOQ0.OQO0QCQOQ0);
-Result.ridslotnum:=O0COQ0QOQ0(OC0QQ0QOQ0.O0O0QCQOQ0);
-end;
-function O00QQ0QOQ0.OO0QOCOOQ0(O000COQOQ0:pOCIError;OQ0QOCOOQ0:O00QCOQOQ0):sword;
-var
-OC0QOCOOQ0:integer;
-begin
-Result:=O0OQOCOOQ0(O000COQOQ0,OC0QOCOOQ0,OQ0QOCOOQ0);
-end;
-function O00QQ0QOQ0.O0OQOCOOQ0(OQ00COQOQ0:pOCIError;var OC00COQOQ0:integer;OOOQOCOOQ0:O00QCOQOQ0=nil):sword;
-const
-OQOQOCOOQ0=512;
-var
-OCOQOCOOQ0:integer;
-O0QQOCOOQ0:integer;
-OOQQOCOOQ0:smallint;
-OQQQOCOOQ0:smallint;
-OCQQOCOOQ0:byte;
-O0CQOCOOQ0:TBytes;
-OOCQOCOOQ0:TRowId81;
-OQCQOCOOQ0:OOQO0OQOQ0;
-OCCQOCOOQ0:Encoding;
-O00COCOOQ0,OO0COCOOQ0:integer;
-OQ0COCOOQ0,OC0COCOOQ0:array of integer;
-O0OCOCOOQ0,OOOCOCOOQ0:integer;
-OQOCOCOOQ0:string;
-begin
-OCOQOCOOQ0:=OC0QQ0QOQ0.OQO0QCQOQ0;
-OC00COQOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.O0O0QCQOQ0;
-O0QQOCOOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-if(OOOQOCOOQ0<>nil)and(OOOQOCOOQ0.OCQQCOQOQ0=0)then
-OOOQOCOOQ0.OCQOC0QOQ0:=O0QQOCOOQ0;
-OOQQOCOOQ0:=OC0QQ0QOQ0.OQ00QCQOQ0;
-OQQQOCOOQ0:=OC0QQ0QOQ0.OO00QCQOQ0;
-OC0QQ0QOQ0.O000QCQOQ0;
-OC0QQ0QOQ0.OQ00QCQOQ0;
-OC0QQ0QOQ0.OQ00QCQOQ0;
-OC0QQ0QOQ0.OO00QCQOQ0;
-OCQQOCOOQ0:=OC0QQ0QOQ0.OO00QCQOQ0;
-OOCQOCOOQ0:=OCQOQ0QOQ0;
-OC0QQ0QOQ0.OOO0QCQOQ0;
-OC0QQ0QOQ0.OO00QCQOQ0;
-OC0QQ0QOQ0.OO00QCQOQ0;
-OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.OQO0QCQOQ0;
-if OOOQOCOOQ0<>nil then begin
-OOOQOCOOQ0.OQCQCOQOQ0:=OCOQOCOOQ0;
-OOOQOCOOQ0.OCCQCOQOQ0:=OOQQOCOOQ0;
-OOOQOCOOQ0.OOCQCOQOQ0:=OQQQOCOOQ0;
-OOOQOCOOQ0.OOOCCOQOQ0:=OOCQOCOOQ0;
-end;
-if OQ00COQOQ0<>nil then begin
-OQCQOCOOQ0:=OOQO0OQOQ0(GetGCHandleTarget(OQ00COQOQ0));
-OQCQOCOOQ0.O0CO0OQOQ0.Clear;
-OQCQOCOOQ0.OQQO0OQOQ0:=OC00COQOQ0;
-end
-else
-OQCQOCOOQ0:=nil;
-if OOQ00Q0OQ0(O0CQQ0QOQ0)then
-OCCQOCOOQ0:=Encoding.UTF8
-else
-OCCQOCOOQ0:=Encoding.Default;
-if OQOQQ0QOQ0>=O0QOQQQOQ0 then begin
-OC0QQ0QOQ0.OQ0QOQQOQ0;
-SetLength(OQ0COCOOQ0,0);
-OO0COCOOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-if OO0COCOOQ0>0 then begin
-SetLength(OQ0COCOOQ0,OO0COCOOQ0);
-if OC0QQ0QOQ0.OQC0CCQOQ0<>$FE then
-OQ0COCOOQ0[0]:=OC0QQ0QOQ0.O0O0QCQOQ0
-else begin
-OC0QQ0QOQ0.OO00QCQOQ0;
-O00COCOOQ0:=0;
-while OC0QQ0QOQ0.OQC0CCQOQ0<>$00 do begin
-if O00COCOOQ0<OO0COCOOQ0 then
-OQ0COCOOQ0[O00COCOOQ0]:=OC0QQ0QOQ0.O0O0QCQOQ0
-else
-OC0QQ0QOQ0.O0O0QCQOQ0;
-Inc(O00COCOOQ0);
-end;
-OC0QQ0QOQ0.OO00QCQOQ0;
-end;
-end;
-SetLength(OC0COCOOQ0,0);
-OO0COCOOQ0:=integer(OC0QQ0QOQ0.OQO0QCQOQ0);
-if OO0COCOOQ0>0 then begin
-SetLength(OC0COCOOQ0,OO0COCOOQ0);
-if OC0QQ0QOQ0.OQC0CCQOQ0<>$FE then
-OC0COCOOQ0[0]:=OC0QQ0QOQ0.O0O0QCQOQ0
-else begin
-OC0QQ0QOQ0.OO00QCQOQ0;
-O00COCOOQ0:=0;
-while OC0QQ0QOQ0.OQC0CCQOQ0<>$00 do begin
-if O00COCOOQ0<OO0COCOOQ0 then
-OC0COCOOQ0[O00COCOOQ0]:=OC0QQ0QOQ0.O0O0QCQOQ0
-else
-OC0QQ0QOQ0.O0O0QCQOQ0;
-Inc(O00COCOOQ0);
-end;
-OC0QQ0QOQ0.OO00QCQOQ0;
-end;
-end;
-SetLength(O0CQOCOOQ0,0);
-OO0COCOOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-if OO0COCOOQ0>0 then begin
-OC0QQ0QOQ0.OO00QCQOQ0;
-for O00COCOOQ0:=0 to OO0COCOOQ0-1 do begin
-O0CQOCOOQ0:=OC0QQ0QOQ0.OQ0QOQQOQ0;
-OQOCOCOOQ0:=OCCQOCOOQ0.GetString(O0CQOCOOQ0,0,Length(O0CQOCOOQ0));
-OC0QQ0QOQ0.OO00QCQOQ0;
-OC0QQ0QOQ0.OO00QCQOQ0;
-if OQCQOCOOQ0<>nil then begin
-O0OCOCOOQ0:=0;
-if O00COCOOQ0<Length(OC0COCOOQ0)then
-O0OCOCOOQ0:=O00COCOOQ0;
-OOOCOCOOQ0:=0;
-if O00COCOOQ0<Length(OQ0COCOOQ0)then
-OOOCOCOOQ0:=O00COCOOQ0;
-OQCQOCOOQ0.O0CO0OQOQ0.Add(OO0CCQOOQ0.Create(O0OCOCOOQ0,OOOCOCOOQ0,OQOCOCOOQ0,'',''));
-end;
-end;
-end;
-end;
-if OC00COQOQ0<>0 then begin
-O0CQOCOOQ0:=OC0QQ0QOQ0.OC0OQCQOQ0;
-if OQCQOCOOQ0<>nil then begin
-OQOCOCOOQ0:=OCCQOCOOQ0.GetString(O0CQOCOOQ0);
-OQCQOCOOQ0.OCQO0OQOQ0:=OQOCOCOOQ0;
-end;
-Result:=-1;
-exit;
-end
-else if OCQQOCOOQ0 and 1=1 then begin
-if(OCQQOCOOQ0 and 32<>0)then begin
-if OQCQOCOOQ0<>nil then begin
-OQCQOCOOQ0.OQQO0OQOQ0:=24344;
-OQCQOCOOQ0.OCQO0OQOQ0:='ORA-24344: success with compilation error'#$A;
-end;
-Result:=1;
-exit;
-end;
-end;
-if OQCQOCOOQ0<>nil then
-OQCQOCOOQ0.OCQO0OQOQ0:='';
-Result:=0;
-end;
-function O00QQ0QOQ0.OCOCOCOOQ0(O0QCOCOOQ0:pOCIError;OOQCOCOOQ0:O00QCOQOQ0):sword;
-var
-OQQCOCOOQ0:integer;
-OCQCOCOOQ0:TBytes;
-O0CCOCOOQ0:OOQO0OQOQ0;
-OOCCOCOOQ0:Encoding;
-begin
-SetLength(OCQCOCOOQ0,0);
-OQQCOCOOQ0:=OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.O0O0QCQOQ0;
-OC0QQ0QOQ0.O0O0QCQOQ0;
-if O0QCOCOOQ0<>nil then begin
-O0CCOCOOQ0:=OOQO0OQOQ0(GetGCHandleTarget(O0QCOCOOQ0));
-O0CCOCOOQ0.OQQO0OQOQ0:=OQQCOCOOQ0;
-end
-else
-O0CCOCOOQ0:=nil;
-if OQQCOCOOQ0<>0 then begin
-OCQCOCOOQ0:=OC0QQ0QOQ0.OC0OQCQOQ0;
-if O0CCOCOOQ0<>nil then begin
-if OOQ00Q0OQ0(O0CQQ0QOQ0)then
-OOCCOCOOQ0:=Encoding.UTF8
-else
-OOCCOCOOQ0:=Encoding.Default;
-O0CCOCOOQ0.OCQO0OQOQ0:=OOCCOCOOQ0.GetString(OCQCOCOOQ0);
-end;
-Result:=OCI_SUCCESS_WITH_INFO;
-end
-else
-Result:=0;
-OC0QQ0QOQ0.OCQQ0CQOQ0:=OC0QQ0QOQ0.OQQQ0CQOQ0;
-end;
-procedure O00QQ0QOQ0.OQCCOCOOQ0(OCCCOCOOQ0:pOCIError;O000OCOOQ0:boolean=false);
-type
-OO00OCOOQ0=record
-OQ00OCOOQ0:string;
-OC00OCOOQ0:string;
-O0O0OCOOQ0:string;
-end;
-procedure OOO0OCOOQ0(OQO0OCOOQ0:TTNSParser);
-begin
-OCOC0Q0OQ0(12154,'ORA-12154: TNS:could not resolve the connect identifier specified'#$A);
-end;
-procedure OCO0OCOOQ0(const O0Q0OCOOQ0:string;OOQ0OCOOQ0:string;OQQ0OCOOQ0:TDirectServerInfo;var OCQ0OCOOQ0:OO00OCOOQ0);
-begin
-OOQ0OCOOQ0:=Trim(OOQ0OCOOQ0);
-if O0Q0OCOOQ0='PROTOCOL'then
-OCQ0OCOOQ0.OQ00OCOOQ0:=OOQ0OCOOQ0
-else if O0Q0OCOOQ0='HOST'then
-OCQ0OCOOQ0.OC00OCOOQ0:=OOQ0OCOOQ0
-else if O0Q0OCOOQ0='PORT'then
-OCQ0OCOOQ0.O0O0OCOOQ0:=OOQ0OCOOQ0
-else if O0Q0OCOOQ0='SID'then
-OQQ0OCOOQ0.SID:=OOQ0OCOOQ0
-else if O0Q0OCOOQ0='SERVICE_NAME'then
-OQQ0OCOOQ0.ServiceName:=OOQ0OCOOQ0;
-end;
-procedure O0C0OCOOQ0(OOC0OCOOQ0:TTNSParser;var OQC0OCOOQ0:TStringArray;OCC0OCOOQ0:TDirectServerInfo;var O00OOCOOQ0:OO00OCOOQ0);
-var
-OO0OOCOOQ0:Integer;
-OQ0OOCOOQ0:string;
-OC0OOCOOQ0:string;
-O0OOOCOOQ0:string;
-begin
-OO0OOCOOQ0:=OOC0OCOOQ0.GetNext(OC0OOCOOQ0);
-if OO0OOCOOQ0<>lcIdent then
-OOO0OCOOQ0(OOC0OCOOQ0);
-OC0OOCOOQ0:=UpperCase(Trim(OC0OOCOOQ0));
-SetLength(OQC0OCOOQ0,Length(OQC0OCOOQ0)+1);
-OQC0OCOOQ0[Length(OQC0OCOOQ0)-1]:=OC0OOCOOQ0;
-if OC0OOCOOQ0='ADDRESS'then begin
-O00OOCOOQ0.OQ00OCOOQ0:='';
-O00OOCOOQ0.OC00OCOOQ0:='';
-O00OOCOOQ0.O0O0OCOOQ0:='';
-end;
-OO0OOCOOQ0:=OOC0OCOOQ0.GetNext(OQ0OOCOOQ0);
-if OO0OOCOOQ0<>lxEqual then
-OOO0OCOOQ0(OOC0OCOOQ0);
-OO0OOCOOQ0:=OOC0OCOOQ0.GetNext(OQ0OOCOOQ0);
-if OO0OOCOOQ0=lcEnd then
-OOO0OCOOQ0(OOC0OCOOQ0);
-if(OO0OOCOOQ0=lcIdent)or(OO0OOCOOQ0=lcNumber)or(OO0OOCOOQ0=lcString)then begin
-O0OOOCOOQ0:=OQ0OOCOOQ0;
-while True do begin
-OO0OOCOOQ0:=OOC0OCOOQ0.GetNext(OQ0OOCOOQ0);
-if OO0OOCOOQ0=lcEnd then
-OOO0OCOOQ0(OOC0OCOOQ0)
-else if OO0OOCOOQ0=lxRightBracket then
-Break
-else if(OO0OOCOOQ0=lcIdent)or(OO0OOCOOQ0=lcNumber)or(OO0OOCOOQ0=lcString)or(OO0OOCOOQ0>0)then
-O0OOOCOOQ0:=O0OOOCOOQ0+OQ0OOCOOQ0
-else
-OOO0OCOOQ0(OOC0OCOOQ0);
-end;
-OCO0OCOOQ0(OC0OOCOOQ0,O0OOOCOOQ0,OCC0OCOOQ0,O00OOCOOQ0);
-end
-else if OO0OOCOOQ0=lxLeftBracket then
-repeat
-O0C0OCOOQ0(OOC0OCOOQ0,OQC0OCOOQ0,OCC0OCOOQ0,O00OOCOOQ0);
-OO0OOCOOQ0:=OOC0OCOOQ0.GetNext(OQ0OOCOOQ0);
-if(OO0OOCOOQ0<>lxLeftBracket)and(OO0OOCOOQ0<>lxRightBracket)then
-OOO0OCOOQ0(OOC0OCOOQ0);
-until OO0OOCOOQ0=lxRightBracket
-else
-OOO0OCOOQ0(OOC0OCOOQ0);
-if OQC0OCOOQ0[Length(OQC0OCOOQ0)-1]='ADDRESS'then
-if UpperCase(O00OOCOOQ0.OQ00OCOOQ0)='TCP'then begin
-if(OCC0OCOOQ0.Host<>'')or(OCC0OCOOQ0.Port<>'')then begin
-OCC0OCOOQ0.Host:=OCC0OCOOQ0.Host+OOC00C0OQ0;
-OCC0OCOOQ0.Port:=OCC0OCOOQ0.Port+OOC00C0OQ0;
-end;
-OCC0OCOOQ0.Host:=OCC0OCOOQ0.Host+O00OOCOOQ0.OC00OCOOQ0;
-OCC0OCOOQ0.Port:=OCC0OCOOQ0.Port+O00OOCOOQ0.O0O0OCOOQ0;
-end;
-SetLength(OQC0OCOOQ0,Length(OQC0OCOOQ0)-1);
-end;
-procedure OOOOOCOOQ0(const OQOOOCOOQ0:string;OCOOOCOOQ0:TDirectServerInfo);
-var
-O0QOOCOOQ0:TTNSParser;
-OOQOOCOOQ0:Integer;
-OQQOOCOOQ0:string;
-OCQOOCOOQ0:TStringArray;
-O0COOCOOQ0:OO00OCOOQ0;
-begin
-O0QOOCOOQ0:=TTNSParser.Create(OQOOOCOOQ0);
-try
-O0QOOCOOQ0.OmitComment:=True;
-SetLength(OCQOOCOOQ0,0);
-OOQOOCOOQ0:=O0QOOCOOQ0.GetNext(OQQOOCOOQ0);
-if OOQOOCOOQ0<>lxLeftBracket then
-OOO0OCOOQ0(O0QOOCOOQ0);
-O0C0OCOOQ0(O0QOOCOOQ0,OCQOOCOOQ0,OCOOOCOOQ0,O0COOCOOQ0);
-OOQOOCOOQ0:=O0QOOCOOQ0.GetNextToken;
-if OOQOOCOOQ0<>lcEnd then
-OOO0OCOOQ0(O0QOOCOOQ0);
-finally
-O0QOOCOOQ0.Free;
-end;
-end;
-var
-OOCOOCOOQ0:string;
-OQCOOCOOQ0:string;
-OCCOOCOOQ0:string;
-O00Q0COOQ0:string;
-OO0Q0COOQ0:string;
-OQ0Q0COOQ0:TDirectServerInfo;
-begin
-OOCOOCOOQ0:=Trim(OO0QQ0QOQ0.OQCO0OQOQ0);
-OQ0Q0COOQ0:=TDirectServerInfo.Create;
-try
-if(Length(OOCOOCOOQ0)>0)and(OOCOOCOOQ0[1]='(')then
-OOOOOCOOQ0(OOCOOCOOQ0,OQ0Q0COOQ0)
-else begin
-OQ0Q0COOQ0.FullInfo:=True;
-OQ0Q0COOQ0.SetServerInfo(OO0QQ0QOQ0.OQCO0OQOQ0);
-end;
-OQCOOCOOQ0:=OQ0Q0COOQ0.Host;
-OCCOOCOOQ0:=OQ0Q0COOQ0.Port;
-O00Q0COOQ0:=OQ0Q0COOQ0.SID;
-OO0Q0COOQ0:=OQ0Q0COOQ0.ServiceName;
-finally
-OQ0Q0COOQ0.Free;
-end;
-OC0QQ0QOQ0.OCQCCCQOQ0;
-OC0QQ0QOQ0.OQ000CQOQ0(OQCOOCOOQ0,OCCOOCOOQ0,O00Q0COOQ0,OO0Q0COOQ0,OCCQQ0QOQ0);
-OC0QQ0QOQ0.O0CQ0CQOQ0[1]:=2;
-OC0QQ0QOQ0.O0CQ0CQOQ0[2]:=1;
-OCQCQ0QOQ0;
-OCCCQ0QOQ0;
-if O0CQQ0QOQ0=0 then
-O0CQQ0QOQ0:=OQ0CCCOOQ0(OOOCCCOOQ0,OCQQQ0QOQ0)
-else if OOQ00Q0OQ0(O0CQQ0QOQ0)then
-O0CQQ0QOQ0:=OCQ00Q0OQ0(OCOQQ0QOQ0);
-OC0QQ0QOQ0.O0CCCCQOQ0(((OCQQQ0QOQ0=830)or(OCQQQ0QOQ0=$0340))and(O0CQQ0QOQ0=$0367));
-if OCOQQ0QOQ0<8000 then
-OQCQQ0QOQ0:=2000
-else
-OQCQQ0QOQ0:=4000;
-OCO0Q0QOQ0(O000OCOOQ0);
-O00OQ0QOQ0;
-end;
-procedure O00QQ0QOQ0.OC0Q0COOQ0;
-begin
-try
-OC0QQ0QOQ0.OOCO0CQOQ0;
-finally
-OOCQQ0QOQ0:=False;
-FreeAndNil(OOOQQ0QOQ0);
-OOO0CCOOQ0;
-end;
-end;
-procedure O00QQ0QOQ0.O0OQ0COOQ0(OOOQ0COOQ0:pOCIError);
-procedure OQOQ0COOQ0(const OCOQ0COOQ0,O0QQ0COOQ0:string);
-var
-OOQQ0COOQ0:O00QCOQOQ0;
-begin
-OOQQ0COOQ0:=O00QCOQOQ0.Create(OO0QQ0QOQ0.OCCO0OQOQ0);
-try
-OOQQ0COOQ0.OQQQCOQOQ0:='alter session set '+OCOQ0COOQ0+' = '''+O0QQ0COOQ0+'''';
-OOQQ0COOQ0.O0CQCOQOQ0:=OCI_STMT_ALTER;
-OOQQ0COOQ0.OQ0QCOQOQ0:=self;
-OO0C0Q0OQ0(OOQQ0COOQ0.O0O0C0QOQ0(nil,1,0,OCI_DEFAULT),O0Q0CCOOQ0.O0QO0OQOQ0,OOOQ0COOQ0);
-finally
-OOQQ0COOQ0.Free;
-end;
-end;
-procedure OQQQ0COOQ0;
-var
-OCQQ0COOQ0:O00QCOQOQ0;
-begin
-if OQ0QQ0QOQ0.OCCOC0QOQ0=''then
-exit;
-if O00CQ0QOQ0<9000 then
-exit;
-OCQQ0COOQ0:=O00QCOQOQ0.Create(OO0QQ0QOQ0.OCCO0OQOQ0);
-OCQQ0COOQ0.OQQQCOQOQ0:='begin '+
-'  DBMS_SESSION.SET_IDENTIFIER('''+OQ0QQ0QOQ0.OCCOC0QOQ0+'''); '+
-'end;';
-OCQQ0COOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-try
-OCQQ0COOQ0.OQ0QCOQOQ0:=self;
-OO0C0Q0OQ0(OCQQ0COOQ0.O0O0C0QOQ0(nil,1,0,OCI_DEFAULT),O0Q0CCOOQ0.O0QO0OQOQ0,OOOQ0COOQ0);
-finally
-OCQQ0COOQ0.Free;
-end;
-end;
-procedure O0CQ0COOQ0;
-var
-{$IFDEF MSWINDOWS}
-OOCQ0COOQ0:TIME_ZONE_INFORMATION;
-OQCQ0COOQ0:integer;
-OCCQ0COOQ0:boolean;
-{$ENDIF}
-O00C0COOQ0:string;
-begin
-if O00CQ0QOQ0<8100 then
-exit;
-O00C0COOQ0:='+0:00';
-{$IFDEF MSWINDOWS}
-try
-case GetTimeZoneInformation(OOCQ0COOQ0)of
-TIME_ZONE_ID_UNKNOWN:
-OQCQ0COOQ0:=OOCQ0COOQ0.Bias;
-TIME_ZONE_ID_STANDARD:
-OQCQ0COOQ0:=OOCQ0COOQ0.Bias+OOCQ0COOQ0.StandardBias;
-TIME_ZONE_ID_DAYLIGHT:
-OQCQ0COOQ0:=OOCQ0COOQ0.Bias+OOCQ0COOQ0.DaylightBias;
-else
-raise Exception.Create('Cannot get timezone information');
-end;
-if OQCQ0COOQ0>0 then
-OCCQ0COOQ0:=True
-else begin
-OCCQ0COOQ0:=False;
-OQCQ0COOQ0:=-OQCQ0COOQ0;
-end;
-O00C0COOQ0:=IntToStr(OQCQ0COOQ0 mod 60);
-if Length(O00C0COOQ0)=1 then
-O00C0COOQ0:='0'+O00C0COOQ0;
-O00C0COOQ0:=IntToStr(OQCQ0COOQ0 div 60)+':'+O00C0COOQ0;
-if OCCQ0COOQ0 then
-O00C0COOQ0:='-'+O00C0COOQ0
-else
-O00C0COOQ0:='+'+O00C0COOQ0;
-except
-O00C0COOQ0:='+0:00';
-end;
-{$ENDIF}
-if O00C0COOQ0<>''then
-OQOQ0COOQ0('TIME_ZONE',O00C0COOQ0);
-end;
-begin
-O00CQ0QOQ0:=OQQ00COOQ0(nil);
-OQQQ0COOQ0;
-O0CQ0COOQ0;
-end;
-function O00QQ0QOQ0.OQOC0COOQ0(OCOC0COOQ0:pOCIError;O0QC0COOQ0:ub4;OOQC0COOQ0:ub4):sword;
-begin
-try
-if not OOCQQ0QOQ0 then begin
-OQCCOCOOQ0(OCOC0COOQ0);
-try
-if(OQ0QQ0QOQ0.OOCOC0QOQ0<>'')and(OQ0QQ0QOQ0.OQCOC0QOQ0='')then
-OCOC0Q0OQ0(03127,'ORA-01005: null password given; logon denied'#$A);
-FreeAndNil(OOOQQ0QOQ0);
-if OQOQQ0QOQ0>=OCOOQQQOQ0 then
-OOOQQ0QOQ0:=OOOQQQOOQ0.Create(self)
-else
-OOOQQ0QOQ0:=OQCOCQOOQ0.Create(self);
-OOOQQ0QOQ0.OC0OCQOOQ0(OQ0QQ0QOQ0.OOCOC0QOQ0,OOQC0COOQ0);
-Result:=OOOQQ0QOQ0.OQOOCQOOQ0(OCOC0COOQ0);
-if(Result<>OCI_SUCCESS)and(Result<>OCI_SUCCESS_WITH_INFO)then
-Exit;
-OOOQQ0QOQ0.O0QOCQOOQ0(OQ0QQ0QOQ0.OOCOC0QOQ0,OQ0QQ0QOQ0.OQCOC0QOQ0,OOQC0COOQ0);
-Result:=OOOQQ0QOQ0.O0COCQOOQ0(OCOC0COOQ0);
-if(Result<>OCI_SUCCESS)and(Result<>OCI_SUCCESS_WITH_INFO)then
-Exit;
-if OC0QQ0QOQ0.OQQOOCQOQ0.OC0QOCQOQ0 and
-(OQOQQ0QOQ0>=OCOOQQQOQ0)and
-(Length(OOOQQQOOQ0(OOOQQ0QOQ0).O0QQQQOOQ0)>0)
-then
-OC0QQ0QOQ0.OQQOOCQOQ0.OO00OCQOQ0(OOOQQQOOQ0(OOOQQ0QOQ0).O0QQQQOOQ0);
-OQ0OQ0QOQ0;
-OC0OQ0QOQ0;
-O0OQ0COOQ0(OCOC0COOQ0);
-OOCQQ0QOQ0:=True;
-except
-OC0Q0COOQ0;
-raise;
-end;
-end
-else
-Result:=-1;
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,OCOC0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.OQQC0COOQ0(OCQC0COOQ0:pOCIError):sword;
-begin
-try
-if OOCQQ0QOQ0 then begin
-if OOQCQ0QOQ0<>nil then
-FreeAndNil(OOQCQ0QOQ0);
-if OQQCQ0QOQ0<>nil then
-FreeAndNil(OQQCQ0QOQ0);
-try
-try
-OQOOQ0QOQ0(O0OQQQQOQ0);
-O0QOQ0QOQ0(OCQC0COOQ0);
-finally
-OC0Q0COOQ0;
-end;
-except
-end;
-Result:=OCI_SUCCESS;
-end
-else
-Result:=-1;
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,OCQC0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.O0CC0COOQ0(OOCC0COOQ0:pOCIError;const OQCC0COOQ0:IntPtr;OCCC0COOQ0:ub4;const O0000COOQ0:IntPtr;OO000COOQ0:ub4;const OQ000COOQ0:IntPtr;OC000COOQ0:sb4;O0O00COOQ0:ub4):sword;
-function OOO00COOQ0(const OQO00COOQ0:string):sword;
-begin
-OQCCOCOOQ0(OOCC0COOQ0,True);
-try
-if OQOQQ0QOQ0<OCOOQQQOQ0 then
-OQCC0Q0OQ0;
-FreeAndNil(OOOQQ0QOQ0);
-OOOQQ0QOQ0:=OOOQQQOOQ0.Create(self);
-OOOQQ0QOQ0.OC0OCQOOQ0(OQO00COOQ0,OCI_DEFAULT);
-Result:=OOOQQ0QOQ0.OQOOCQOOQ0(OOCC0COOQ0);
-except
-OC0Q0COOQ0;
-raise;
-end;
-end;
-var
-OCO00COOQ0:string;
-O0Q00COOQ0:string;
-OOQ00COOQ0:string;
-begin
-OCO00COOQ0:=O0QOOQ0OQ0(OC0QQ0QOQ0.O00C0CQOQ0,OQCC0COOQ0);
-O0Q00COOQ0:=O0QOOQ0OQ0(OC0QQ0QOQ0.O00C0CQOQ0,O0000COOQ0);
-OOQ00COOQ0:=O0QOOQ0OQ0(OC0QQ0QOQ0.O00C0CQOQ0,OQ000COOQ0);
-try
-if not OOCQQ0QOQ0 then begin
-Result:=OOO00COOQ0(OCO00COOQ0);
-if(Result<>OCI_SUCCESS)and(Result<>OCI_SUCCESS_WITH_INFO)then
-Exit;
-end;
-if not(OOOQQ0QOQ0 is OOOQQQOOQ0)then
-OQCC0Q0OQ0;
-OOOQQQOOQ0(OOOQQ0QOQ0).OO0CQQOOQ0(OCO00COOQ0,O0Q00COOQ0,OOQ00COOQ0,OCI_DEFAULT);
-Result:=OOOQQQOOQ0(OOOQQ0QOQ0).OQOCQQOOQ0(OOCC0COOQ0);
-if(Result<>OCI_SUCCESS)and(Result<>OCI_SUCCESS_WITH_INFO)then
-Exit;
-OOCQQ0QOQ0:=True;
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,OOCC0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.OOQO0COOQ0(OQQO0COOQ0:pOCIError):sword;
-begin
-try
-if not OOCQQ0QOQ0 then
-Assert(False);
-OQOOQ0QOQ0(OCOQQQQOQ0);
-Result:=O0QOQ0QOQ0(OQQO0COOQ0);
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,OQQO0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.OCQO0COOQ0(O0CO0COOQ0:pOCIError):sword;
-begin
-try
-if not OOCQQ0QOQ0 then
-Assert(False);
-OQOOQ0QOQ0(O0QQQQQOQ0);
-Result:=O0QOQ0QOQ0(O0CO0COOQ0);
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,O0CO0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.OOCO0COOQ0(OQCO0COOQ0:pOCIError):sword;
-begin
-try
-if not OOCQQ0QOQ0 then
-Assert(False);
-OC0QQ0QOQ0.OC0OOQQOQ0;
-Result:=0;
-except
-on E:Exception do
-Result:=OOQQCCOOQ0(E,OQCO0COOQ0);
-end;
-end;
-function O00QQ0QOQ0.OCCO0COOQ0(O00QCCOOQ0:pOCIError;OO0QCCOOQ0:IntPtr;OQ0QCCOOQ0:ub4;OC0QCCOOQ0:ub1):sword;
-var
-O0OQCCOOQ0:string;
-OOOQCCOOQ0:TBytes;
-OQOQCCOOQ0:Cardinal;
-begin
-if OCOQQ0QOQ0>8000 then
-O0OQCCOOQ0:=O0QQQ0QOQ0
-else
-O0OQCCOOQ0:='Oracle7';
-if O0Q0CCOOQ0.O0QO0OQOQ0 then begin
-{$IFDEF IS_UNICODE}
-OOOQCCOOQ0:=Encoding.Unicode.GetBytes(O0OQCCOOQ0);
-{$ELSE}
-OOOQCCOOQ0:=Encoding.Unicode.GetBytes(UTF8Decode(O0OQCCOOQ0));
-{$ENDIF}
-OQ0QCCOOQ0:=OQ0QCCOOQ0 and$FFFFFFFE;
-OQOQCCOOQ0:=Length(OOOQCCOOQ0);
-if OQOQCCOOQ0>OQ0QCCOOQ0-2 then
-OQOQCCOOQ0:=OQ0QCCOOQ0-2;
-Marshal.Copy(OOOQCCOOQ0,0,OO0QCCOOQ0,OQOQCCOOQ0);
-Marshal.WriteInt16(OO0QCCOOQ0,OQOQCCOOQ0,0);
-end
-else begin
-OOOQCCOOQ0:=Encoding.Unicode.Default.GetBytes(O0OQCCOOQ0);
-OQOQCCOOQ0:=Length(OOOQCCOOQ0);
-if OQOQCCOOQ0>OQ0QCCOOQ0-1 then
-OQOQCCOOQ0:=OQ0QCCOOQ0-1;
-Marshal.Copy(OOOQCCOOQ0,0,OO0QCCOOQ0,OQOQCCOOQ0);
-Marshal.WriteByte(OO0QCCOOQ0,OQOQCCOOQ0,0);
-end;
-Result:=0;
-end;
-function O00QQ0QOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OQOOOOQOQ0 of
-OCI_ATTR_ENV:
-if O0O0OOQOQ0=nil then
-Marshal.WriteIntPtr(O0OOOOQOQ0,nil)
-else
-Marshal.WriteIntPtr(O0OOOOQOQ0,O0O0OOQOQ0.OO0Q0OQOQ0);
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function O00QQ0QOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-var
-OCOQCCOOQ0:string;
-O0QQCCOOQ0:integer;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_SERVER:
-OO0QQ0QOQ0:=OOCO0OQOQ0(GetGCHandleTarget(OOQOOOQOQ0));
-OCI_ATTR_SESSION:
-OQ0QQ0QOQ0:=O0COC0QOQ0(GetGCHandleTarget(OOQOOOQOQ0));
-OCI_ATTR_CHARSET:begin
-OCOQCCOOQ0:=Trim(O0QOOQ0OQ0(False,OOQOOOQOQ0));
-if OQC00C0OQ0.TryGetValue(OCOQCCOOQ0,O0QQCCOOQ0)then begin
-O0CQQ0QOQ0:=Word(O0QQCCOOQ0);
-if OOQ00Q0OQ0(O0CQQ0QOQ0)then
-O0CQQ0QOQ0:=OCQ00Q0OQ0(OCOQQ0QOQ0);
-end
-else
-raise Exception.Create('Unknown charset');
-end;
-OCI_ATTR_CONNECTION_TIMEOUT:
-OCCQQ0QOQ0:=Marshal.ReadInt32(OOQOOOQOQ0);
-OCI_ATTR_CHARSET_ID:begin
-O0CQQ0QOQ0:=ub2(Marshal.ReadInt16(OOQOOOQOQ0));
-if OOQ00Q0OQ0(O0CQQ0QOQ0)then
-O0CQQ0QOQ0:=OCQ00Q0OQ0(OCOQQ0QOQ0);
-if O0CQQ0QOQ0=O0OOQQQOQ0 then
-O0CQQ0QOQ0:=OCQ00Q0OQ0(OCOQQ0QOQ0);
-end;
-OCI_ATTR_IP_VERSION:
-OC0QQ0QOQ0.OCQOOCQOQ0:=TIPVersion(Marshal.ReadInt32(OOQOOOQOQ0));
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-function OOOQCQOOQ0.OQOQCQOOQ0(OCOQCQOOQ0:pOCIError;O0QQCQOOQ0:ub4;OOQQCQOOQ0:ub4;
-OQQQCQOOQ0:ub4):sword;
-begin
-O00C0OQOQ0:=O0QQCQOOQ0;
-OO0C0OQOQ0:=OOQQCQOOQ0;
-OQ0C0OQOQ0:=OQQQCQOOQ0;
-Result:=0;
-end;
-function OOOQCQOOQ0.OCQQCQOOQ0(O0CQCQOOQ0:pOCIError;OOCQCQOOQ0:IntPtr;OQCQCQOOQ0:IntPtr;OCCQCQOOQ0:IntPtr;
-O00CCQOOQ0:IntPtr):sword;
-begin
-OC0C0OQOQ0:=OOCQCQOOQ0;
-O0OC0OQOQ0:=MulticastDelegate(OQCQCQOOQ0);
-OOOC0OQOQ0:=OCCQCQOOQ0;
-OQOC0OQOQ0:=MulticastDelegate(O00CCQOOQ0);
-Result:=0;
-end;
-function OCCC0OQOQ0.O0000OQOQ0(OO000OQOQ0:pOCIError;OQ000OQOQ0:ub4;OC000OQOQ0:ub4;O0O00OQOQ0:ub4):sword;
-begin
-O00C0OQOQ0:=OQ000OQOQ0;
-OO0C0OQOQ0:=OC000OQOQ0;
-OQ0C0OQOQ0:=O0O00OQOQ0;
-Result:=0;
-end;
-function OCCC0OQOQ0.OOO00OQOQ0(OQO00OQOQ0:pOCIError;OCO00OQOQ0:IntPtr;O0Q00OQOQ0:IntPtr):sword;
-begin
-OOOC0OQOQ0:=OCO00OQOQ0;
-OQOC0OQOQ0:=MulticastDelegate(O0Q00OQOQ0);
-Result:=0;
-end;
-destructor OOQ00OQOQ0.Destroy;
-begin
-OQQ00OQOQ0:=nil;
-inherited;
-end;
-function OOQ00OQOQ0.OCQ00OQOQ0:O0OO0OQOQ0;
-begin
-Result:=O0OO0OQOQ0(O0O0OOQOQ0);
-end;
-function OOQ00OQOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-begin
-Result:=OCI_SUCCESS;
-case OQOOOOQOQ0 of
-OCI_ATTR_PARAM:
-Marshal.WriteIntPtr(O0OOOOQOQ0,OQQ00OQOQ0.O0Q0OOQOQ0);
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function OOQ00OQOQ0.O0C00OQOQ0(OOC00OQOQ0:O00QQ0QOQ0;const OQC00OQOQ0:string;OCC00OQOQ0:pOCIError):sword;
-var
-O00O0OQOQ0:string;
-OO0O0OQOQ0:string;
-OQ0O0OQOQ0:string;
-begin
-OOOQ0Q0OQ0(OQC00OQOQ0,O00O0OQOQ0,OO0O0OQOQ0,OQ0O0OQOQ0);
-O00O0OQOQ0:=OQCQ0Q0OQ0(O00O0OQOQ0);
-OO0O0OQOQ0:=OQCQ0Q0OQ0(OO0O0OQOQ0);
-OQQ00OQOQ0:=OOC00OQOQ0.OOCCCCOOQ0(O00O0OQOQ0,OO0O0OQOQ0,OCC00OQOQ0);
+function OCIEnvCreate_(var O0COQC0OQ0:pOCIEnv;OOCOQC0OQ0:ub4;const OQCOQC0OQ0:IntPtr;
+const OCCOQC0OQ0:IntPtr;const O00QOQ0OQ0:IntPtr;const OO0QOQ0OQ0:IntPtr;
+OQ0QOQ0OQ0:NativeUInt;OC0QOQ0OQ0:IntPtr):sword;cdecl;
+begin
+O0COQC0OQ0:=O00QQ0COQ0.Create(OOCOQC0OQ0).O0QOQOCOQ0;
 Result:=OCI_SUCCESS;
 end;
-constructor O00QCOQOQ0.Create(O00OOOQOQ0:OC00OOQOQ0);
-begin
-inherited;
-OO0QCOQOQ0:=O0OO0OQOQ0(O00OOOQOQ0);
-OQQQCOQOQ0:='';
-OOOQCOQOQ0:=TCRObjectList.Create;
-OQOQCOQOQ0:=TCRObjectList.Create;
-OCOQCOQOQ0:=TCRList.Create;
-O0QQCOQOQ0:=TCRList.Create;
-OOQQCOQOQ0:=TCRObjectList.Create;
-O0OQCOQOQ0:=OCQO0QOOQ0.Create(nil);
-OCOCCOQOQ0:=OCI_STMT_STATE_INITIALIZED;
-O0QCCOQOQ0:=False;
-OOQCCOQOQ0:=False;
-end;
-destructor O00QCOQOQ0.Destroy;
-begin
-if(OCQQCOQOQ0<>0)and(O0OQCOQOQ0.O0OQCQOOQ0)and OQCCCOQOQ0.OQCO0CQOQ0 then
-OQOOC0QOQ0(nil);
-OOQQCOQOQ0.Free;
-OOOQCOQOQ0.Free;
-OQOQCOQOQ0.Free;
-OCOQCOQOQ0.Free;
-O0QQCOQOQ0.Free;
-O0OQCOQOQ0.OO0QCQOOQ0;
-O0OQCOQOQ0:=nil;
-OC0QCOQOQ0:=nil;
-inherited;
-end;
-function O00QCOQOQ0.OQQCCOQOQ0:OCOOOCQOQ0;
-begin
-if not O0OQCOQOQ0.O0OQCQOOQ0 then
-OCOC0Q0OQ0(12571,'ORA-12571: TNS:packet writer failure'#$A);
-Result:=OCOOOCQOQ0(O0OQCOQOQ0.OQCO0QOOQ0);
-end;
-procedure O00QCOQOQ0.OCQCCOQOQ0(O0CCCOQOQ0:sword);
-begin
-OCQQCOQOQ0:=O0CCCOQOQ0;
-if OCQQCOQOQ0=0 then
-OCOCCOQOQ0:=OCI_STMT_STATE_INITIALIZED;
-end;
-function O00QCOQOQ0.OOCCCOQOQ0:boolean;
-begin
-if OQ0QCOQOQ0<>nil then
-Result:=OQ0QCOQOQ0.OQOQQ0QOQ0>=OQ0QOOQOQ0
-else
-Result:=False;
-end;
-function O00QCOQOQ0.OCCCCOQOQ0(O000COQOQ0:pOCIError):sword;
-begin
-Result:=OQ0QCOQOQ0.OO0QOCOOQ0(O000COQOQ0,Self);
-end;
-function O00QCOQOQ0.OO00COQOQ0(OQ00COQOQ0:pOCIError;var OC00COQOQ0:integer):sword;
-begin
-Result:=OQ0QCOQOQ0.O0OQOCOOQ0(OQ00COQOQ0,OC00COQOQ0,Self);
-end;
-procedure O00QCOQOQ0.O0O0COQOQ0;
-begin
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(O00QQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.OOQOCCQOQ0(0);
-end;
-function O00QCOQOQ0.OOO0COQOQ0(OQO0COQOQ0:pOCIError):sword;
+function OCIErrorGet_(O0OQOQ0OQ0:pOCIHandle;OOOQOQ0OQ0:ub4;OQOQOQ0OQ0:IntPtr;var OCOQOQ0OQ0:sb4;
+O0QQOQ0OQ0:IntPtr;OOQQOQ0OQ0:ub4;OQQQOQ0OQ0:ub4):sword;cdecl;
 var
-OCO0COQOQ0:boolean;
-O0Q0COQOQ0:byte;
+OCQQOQ0OQ0:ub4;
+O0CQOQ0OQ0:OQOQQ0COQ0;
+OOCQOQ0OQ0:O00QQ0COQ0;
+OQCQOQ0OQ0:TBytes;
 begin
+if OQQQOQ0OQ0=OCI_HTYPE_ERROR then begin
+O0CQOQ0OQ0:=OQOQQ0COQ0(GetGCHandleTarget(O0OQOQ0OQ0));
+OOCQOQ0OQ0:=O00QQ0COQ0(O0CQOQ0OQ0.OOQOQOCOQ0);
+OCOQOQ0OQ0:=O0CQOQ0OQ0.OQQQQ0COQ0;
+if OCOQOQ0OQ0<>0 then begin
+OCQQOQ0OQ0:=Length(O0CQOQ0OQ0.OCQQQ0COQ0);
+if OOCQOQ0OQ0.O0OQQ0COQ0 then begin
+OCQQOQ0OQ0:=OCQQOQ0OQ0*2;
+if OOQQOQ0OQ0>OCQQOQ0OQ0+2 then
+OOQQOQ0OQ0:=OCQQOQ0OQ0+2;
+end
+else begin
+if OOQQOQ0OQ0>OCQQOQ0OQ0+1 then
+OOQQOQ0OQ0:=OCQQOQ0OQ0+1;
+end;
+SetLength(OQCQOQ0OQ0,0);
+if O00QQ0COQ0(O0CQOQ0OQ0.OOQOQOCOQ0).O0OQQ0COQ0 then begin
+OQCQOQ0OQ0:=Encoding.Unicode.GetBytes(O0CQOQ0OQ0.OCQQQ0COQ0);
+Marshal.Copy(OQCQOQ0OQ0,0,O0QQOQ0OQ0,OOQQOQ0OQ0-2);
+end
+else begin
+OQCQOQ0OQ0:=Encoding.Default.GetBytes(O0CQOQ0OQ0.OCQQQ0COQ0);
+Marshal.Copy(OQCQOQ0OQ0,0,O0QQOQ0OQ0,OOQQOQ0OQ0-1);
+end;
+Marshal.WriteByte(O0QQOQ0OQ0,OOQQOQ0OQ0-1,0);
+if OOCQOQ0OQ0.O0OQQ0COQ0 then
+Marshal.WriteByte(O0QQOQ0OQ0,OOQQOQ0OQ0-2,0);
 Result:=OCI_SUCCESS;
-OCO0COQOQ0:=False;
-while not OCO0COQOQ0 do begin
-O0Q0COQOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case O0Q0COQOQ0 of
-OC0OCQQOQ0:
-OCQOC0QOQ0:=OC0QCOQOQ0.OOO0QCQOQ0;
-O00OCQQOQ0:begin
-Result:=OCCCCOQOQ0(OQO0COQOQ0);
-Exit;
-end;
-O0OOCQQOQ0:OCO0COQOQ0:=True;
-end;
-end;
-end;
-procedure O00QCOQOQ0.OOQ0COQOQ0;
-begin
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OC0QQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OCOOCCQOQ0(OCQQCOQOQ0);
-OCOCCOQOQ0:=OCI_STMT_STATE_INITIALIZED;
-end;
-function O00QCOQOQ0.OQQ0COQOQ0(OCQ0COQOQ0:pOCIError):sword;
-var
-O0C0COQOQ0:boolean;
-OOC0COQOQ0:byte;
-begin
-Result:=OCI_SUCCESS;
-O0C0COQOQ0:=False;
-while not O0C0COQOQ0 do begin
-OOC0COQOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case OOC0COQOQ0 of
-O0OOCQQOQ0:begin
-O0C0COQOQ0:=True;
-OCQOC0QOQ0:=0;
-end;
-O00OCQQOQ0:begin
-Result:=OCCCCOQOQ0(OCQ0COQOQ0);
-Exit;
-end;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-procedure O00QCOQOQ0.OQC0COQOQ0(OCC0COQOQ0:OQ0Q0OQOQ0);
-var
-O00OCOQOQ0:byte;
-OO0OCOQOQ0:integer;
-OQ0OCOQOQ0:byte;
-OC0OCOQOQ0:integer;
-O0OOCOQOQ0:ub2;
-OOOOCOQOQ0:integer;
-OQOOCOQOQ0:boolean;
-begin
-O00OCOQOQ0:=OCC0COQOQ0.O0OQ0OQOQ0;
-OO0OCOQOQ0:=OCC0COQOQ0.OOCQ0OQOQ0;
-OQ0OCOQOQ0:=$1;
-case O00OCOQOQ0 of
-SQLT_UNK:begin
-OQ0OCOQOQ0:=$80;
-end;
-SQLT_STR,SQLT_AVC,SQLT_CHR,SQLT_AFC,SQLT_RID,SQLT_RDD:begin
-if O00OCOQOQ0<>SQLT_AFC then
-O00OCOQOQ0:=SQLT_CHR;
-if OCC0COQOQ0.OOQC0OQOQ0=0 then
-O0OOCOQOQ0:=OQ0QCOQOQ0.O0CQQ0QOQ0
-else if OCC0COQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then
-O0OOCOQOQ0:=OCQ00Q0OQ0(OQ0QCOQOQ0.OCOQQ0QOQ0)
-else
-O0OOCOQOQ0:=OCC0COQOQ0.OOQC0OQOQ0;
-if OCC0COQOQ0 is OCCC0OQOQ0 then begin
-if(OCC0COQOQ0.OQQC0OQOQ0=2)and(OCC0COQOQ0.OOQC0OQOQ0<>O0OOQQQOQ0)then
-OO0OCOQOQ0:=OO0OCOQOQ0*2
-else if OCC0COQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-if OCC0COQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC]then
-OO0OCOQOQ0:=(OO0OCOQOQ0 div 2)*GetMaxCharLength(O0OOCOQOQ0)
-else
-OO0OCOQOQ0:=(OO0OCOQOQ0 div 2-1)*GetMaxCharLength(O0OOCOQOQ0)+1;
-if OO0OCOQOQ0>4000 then
-OO0OCOQOQ0:=4000;
-end;
-end;
-if OCC0COQOQ0 is OOOQCQOOQ0 then begin
-OO0OCOQOQ0:=OCC0COQOQ0.OOOQ0OQOQ0;
-if OO0OCOQOQ0=0 then
-if OCC0COQOQ0.OOQC0OQOQ0<>O0OOQQQOQ0 then
-OO0OCOQOQ0:=1
-else
-OO0OCOQOQ0:=2
-else if not(OCC0COQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC])then
-if OCC0COQOQ0.OOQC0OQOQ0<>O0OOQQQOQ0 then begin
-if OO0OCOQOQ0>1 then
-Dec(OO0OCOQOQ0);
-end
-else begin
-if OO0OCOQOQ0>2 then
-Dec(OO0OCOQOQ0,2);
-end;
-if OCC0COQOQ0.OQQC0OQOQ0=2 then begin
-if OCC0COQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then
-OOOOCOQOQ0:=2
-else
-OOOOCOQOQ0:=1;
-OQOOCOQOQ0:=((OCC0COQOQ0.OOQC0OQOQ0<>O0OOQQQOQ0)and(OO0OCOQOQ0<=4000))or
-((OCC0COQOQ0.OOQC0OQOQ0=O0OOQQQOQ0)and(OO0OCOQOQ0<=8000));
-OO0OCOQOQ0:=OO0OCOQOQ0*GetMaxCharLength(OQ0QCOQOQ0.OCQ0CCOOQ0)div OOOOCOQOQ0;
-if(OO0OCOQOQ0>4000)and OQOOCOQOQ0 then
-OO0OCOQOQ0:=4000;
-end
-else if OCC0COQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OO0OCOQOQ0:=OO0OCOQOQ0 div 2;
-OQOOCOQOQ0:=OO0OCOQOQ0<=4000;
-OO0OCOQOQ0:=OO0OCOQOQ0*GetMaxCharLength(OQ0QCOQOQ0.O0CQQ0QOQ0);
-if(OO0OCOQOQ0>4000)and OQOOCOQOQ0 then
-OO0OCOQOQ0:=4000;
-end;
-if OO0OCOQOQ0>32*1024*2 then begin
-OO0OCOQOQ0:=32*1024*2;
-if not(OCC0COQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC])then
-OO0OCOQOQ0:=OO0OCOQOQ0-1;
-end;
-end;
-end;
-SQLT_NUM,SQLT_INT,SQLT_UIN,SQLT_FLT:begin
-O00OCOQOQ0:=SQLT_NUM;
-OO0OCOQOQ0:=22;
-end;
-SQLT_BFLOAT:begin
-O00OCOQOQ0:=SQLT_IBFLOAT;
-OO0OCOQOQ0:=4;
-end;
-SQLT_BDOUBLE:begin
-O00OCOQOQ0:=SQLT_IBDOUBLE;
-OO0OCOQOQ0:=8;
-end;
-SQLT_CUR,SQLT_RSET:begin
-O00OCOQOQ0:=SQLT_CUR;
-OO0OCOQOQ0:=1;
-end;
-SQLT_BIN:
-OQ0OCOQOQ0:=OQ0OCOQOQ0 or$02;
-SQLT_TIMESTAMP:begin
-O00OCOQOQ0:=180;
-OO0OCOQOQ0:=11;
-end;
-SQLT_TIMESTAMP_TZ:begin
-O00OCOQOQ0:=181;
-OO0OCOQOQ0:=13;
-end;
-SQLT_TIMESTAMP_LTZ:begin
-O00OCOQOQ0:=231;
-OO0OCOQOQ0:=11;
-end;
-SQLT_INTERVAL_YM:begin
-O00OCOQOQ0:=182;
-OO0OCOQOQ0:=5;
-end;
-SQLT_INTERVAL_DS:begin
-O00OCOQOQ0:=183;
-OO0OCOQOQ0:=11;
-end;
-SQLT_CLOB,SQLT_BLOB:begin
-OO0OCOQOQ0:=4;
-end;
-SQLT_NTY:begin
-O00OCOQOQ0:=109;
-OO0OCOQOQ0:=MaxInt;
-end;
-SQLT_REF:begin
-O00OCOQOQ0:=111;
-OO0OCOQOQ0:=36;
-end;
-end;
-OC0OCOQOQ0:=OCC0COQOQ0.OCOC0OQOQ0;
-if OC0OCOQOQ0>0 then
-OQ0OCOQOQ0:=OQ0OCOQOQ0 or$40;
-OC0QCOQOQ0.OO0OCCQOQ0(O00OCOQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OQ0OCOQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OCOOCCQOQ0(OO0OCOQOQ0);
-OC0QCOQOQ0.OCOOCCQOQ0(OC0OCOQOQ0);
-OC0QCOQOQ0.OCOOCCQOQ0(0);
-if OQ0QCOQOQ0.OCOQQ0QOQ0>=8000 then begin
-if OCC0COQOQ0.O0CC0OQOQ0<>nil then begin
-OC0QCOQOQ0.O0QCQCQOQ0(OCC0COQOQ0.O0CC0OQOQ0.O00CQCOOQ0);
-OC0QCOQOQ0.OOQOCCQOQ0(OCC0COQOQ0.O0CC0OQOQ0.OO0CQCOOQ0);
-end
-else begin
-OC0QCOQOQ0.O0QCQCQOQ0(nil);
-OC0QCOQOQ0.OOQOCCQOQ0(0);
-end;
-if(OCC0COQOQ0.OQQC0OQOQ0=0)then begin
-OC0QCOQOQ0.OCOOCCQOQ0(0);
-OC0QCOQOQ0.OO0OCCQOQ0(1)
-end
-else begin
-if(O00OCOQOQ0<>SQLT_CLOB)then
-OC0QCOQOQ0.OCOOCCQOQ0(OQ0QCOQOQ0.OCQ0CCOOQ0)
-else
-OC0QCOQOQ0.OCOOCCQOQ0(0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0COQOQ0.OQQC0OQOQ0);
-end;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OO0QOOQOQ0 then
-OC0QCOQOQ0.OOQOCCQOQ0(OCC0COQOQ0.OQOQ0OQOQ0);
-end;
-end;
-function O00QCOQOQ0.OCOOCOQOQ0(O0QOCOQOQ0:OQ0Q0OQOQ0):sword;
-var
-OOQOCOQOQ0:byte;
-OQQOCOQOQ0:byte;
-OCQOCOQOQ0:word;
-O0COCOQOQ0:byte;
-OOCOCOQOQ0:integer;
-OQCOCOQOQ0:integer;
-begin
-OOQOCOQOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-case OOQOCOQOQ0 of
-109:OOQOCOQOQ0:=SQLT_NTY;
-111:OOQOCOQOQ0:=SQLT_REF;
-180:OOQOCOQOQ0:=SQLT_TIMESTAMP;
-181:OOQOCOQOQ0:=SQLT_TIMESTAMP_TZ;
-231:OOQOCOQOQ0:=SQLT_TIMESTAMP_LTZ;
-182:OOQOCOQOQ0:=SQLT_INTERVAL_YM;
-183:OOQOCOQOQ0:=SQLT_INTERVAL_DS;
-208:OOQOCOQOQ0:=SQLT_RDD;
-end;
-OC0QCOQOQ0.OO00QCQOQ0;
-OQQOCOQOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-if OOQOCOQOQ0 in[SQLT_NUM,SQLT_INTERVAL_DS]then begin
-OCQOCOQOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-O0COCOQOQ0:=0;
-end
-else begin
-OCQOCOQOQ0:=0;
-O0COCOQOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-end;
-OOCOCOQOQ0:=OC0QCOQOQ0.OOO0QCQOQ0;
-OC0QCOQOQ0.OOO0QCQOQ0;
-OQCOCOQOQ0:=OC0QCOQOQ0.OOO0QCQOQ0;
-O0QOCOQOQ0.O0OQ0OQOQ0:=OOQOCOQOQ0;
-O0QOCOQOQ0.OOOQ0OQOQ0:=OOCOCOQOQ0;
-O0QOCOQOQ0.O0QQ0OQOQ0:=OQQOCOQOQ0;
-O0QOCOQOQ0.OOQQ0OQOQ0:=OCQOCOQOQ0;
-O0QOCOQOQ0.OQQQ0OQOQ0:=O0COCOQOQ0;
-O0QOCOQOQ0.OCOQ0OQOQ0:=OQCOCOQOQ0 and 4096 shr 12;
-O0QOCOQOQ0.OQOQ0OQOQ0:=0;
-if OQ0QCOQOQ0.OCOQQ0QOQ0>=8000 then begin
-O0QOCOQOQ0.OCQC0OQOQ0:=OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-O0QOCOQOQ0.OQQC0OQOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OO0QOOQOQ0 then
-O0QOCOQOQ0.OQOQ0OQOQ0:=OC0QCOQOQ0.OQO0QCQOQ0;
-end;
-Result:=0;
-end;
-procedure O00QCOQOQ0.OCCOCOQOQ0(O00QQOQOQ0:TCRList;const OO0QQOQOQ0:TBytes);
-var
-OQ0QQOQOQ0:OQ0Q0OQOQ0;
-OC0QQOQOQ0:TBytes;
-O0OQQOQOQ0:integer;
-OOOQQOQOQ0,OQOQQOQOQ0:word;
-OCOQQOQOQ0:integer;
-O0QQQOQOQ0:IntPtr;
-OOQQQOQOQ0:IntPtr;
-OQQQQOQOQ0:integer;
-OCQQQOQOQ0:ub4;
-O0CQQOQOQ0:ub1;
-OOCQQOQOQ0:byte;
-OQCQQOQOQ0:integer;
-OCCQQOQOQ0:WideString;
-O00CQOQOQ0:AnsiString;
-OO0CQOQOQ0:integer;
-OQ0CQOQOQ0:Int64;
-OC0CQOQOQ0:TOCIDateTime;
-O0OCQOQOQ0:TOCIInterval;
-OOOCQOQOQ0:Encoding;
-procedure OQOCQOQOQ0(OCOCQOQOQ0:OQ0Q0OQOQ0);
-begin
-OC0QQOQOQ0:=nil;
-if OCOCQOQOQ0.O0OC0OQOQ0<>nil then begin
-O0OQQOQOQ0:=0;
-O0CQQOQOQ0:=OCI_FIRST_PIECE;
-repeat
-Assert(OCOCQOQOQ0 is OOOQCQOOQ0);
-TOCICallbackInBind(OCOCQOQOQ0.O0OC0OQOQ0)(OCOCQOQOQ0.OC0C0OQOQ0,OCOCQOQOQ0.OO0Q0OQOQ0,0,0,
-O0QQQOQOQ0,OCQQQOQOQ0,O0CQQOQOQ0,OOQQQOQOQ0);
-if(OCQQQOQOQ0>0)and(Marshal.ReadInt16(OOQQQOQOQ0)=0)then begin
-SetLength(OC0QQOQOQ0,Cardinal(O0OQQOQOQ0)+OCQQQOQOQ0);
-Marshal.Copy(O0QQQOQOQ0,OC0QQOQOQ0,O0OQQOQOQ0,OCQQQOQOQ0);
-Inc(O0OQQOQOQ0,OCQQQOQOQ0);
-end;
-if O0CQQOQOQ0=OCI_FIRST_PIECE then
-O0CQQOQOQ0:=OCI_NEXT_PIECE;
-until O0CQQOQOQ0=OCI_LAST_PIECE;
-end;
-if(OCOCQOQOQ0.O0OQ0OQOQ0=SQLT_LNG)and
-OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)and
-not OOQ00Q0OQ0(OCOCQOQOQ0.OOQC0OQOQ0)
-then begin
-if OCOCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OC0QQOQOQ0:=Encoding.Convert(Encoding.Unicode,Encoding.UTF8,OC0QQOQOQ0,0,O0OQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end
-else begin
-OC0QQOQOQ0:=Encoding.Convert(Encoding.Default,Encoding.UTF8,OC0QQOQOQ0,0,O0OQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end;
-end;
-if Length(OC0QQOQOQ0)>0 then begin
-OC0QCOQOQ0.OO0OCCQOQ0(254);
-OQCQQOQOQ0:=0;
-repeat
-OOCQQOQOQ0:=64;
-if O0OQQOQOQ0<OOCQQOQOQ0 then
-OOCQQOQOQ0:=O0OQQOQOQ0;
-OC0QCOQOQ0.OO0OCCQOQ0(OOCQQOQOQ0);
-if OOCQQOQOQ0>0 then
-OC0QCOQOQ0.OQCCCCQOQ0(OC0QQOQOQ0,OQCQQOQOQ0,OOCQQOQOQ0);
-Inc(OQCQQOQOQ0,OOCQQOQOQ0);
-Dec(O0OQQOQOQ0,OOCQQOQOQ0);
-until O0OQQOQOQ0=0;
-end;
-OC0QCOQOQ0.OCC0CCQOQ0(0);
-end;
-function O0QCQOQOQ0(OOQCQOQOQ0:OQ0Q0OQOQ0):boolean;
-var
-OQQCQOQOQ0:Integer;
-begin
-case OOQCQOQOQ0.O0OQ0OQOQ0 of
-SQLT_LBI:
-Result:=OOQCQOQOQ0.OOCQ0OQOQ0>OQ0QCOQOQ0.OQCQQ0QOQ0;
-SQLT_LNG:
-if OOQCQOQOQ0.OOCQ0OQOQ0>OQ0QCOQOQ0.OQCQQ0QOQ0 then
-Result:=True
-else begin
-OQQCQOQOQ0:=GetMaxCharLength(OQ0QCOQOQ0.OQQ0CCOOQ0);
-if OQQCQOQOQ0>3 then
-OQQCQOQOQ0:=3;
-Result:=OOQCQOQOQ0.OOCQ0OQOQ0*OQQCQOQOQ0>OQ0QCOQOQ0.OQCQQ0QOQ0;
-end;
-else
-Assert(False,'Data type is not LONG');
-Result:=False;
-end;
-end;
-begin
-OC0QCOQOQ0.OO0OCCQOQ0(OQ0OCQQOQ0);
-if OO0QQOQOQ0=nil then
-OCOQQOQOQ0:=O00QQOQOQ0.Count
-else
-OCOQQOQOQ0:=Length(OO0QQOQOQ0);
-for OOOQQOQOQ0:=0 to OCOQQOQOQ0-1 do
-if(OO0QQOQOQ0=nil)or((OO0QQOQOQ0[OOOQQOQOQ0]and$20)<>0)then begin
-OQ0QQOQOQ0:=OQ0Q0OQOQ0(O00QQOQOQ0[OOOQQOQOQ0]);
-if OQ0QQOQOQ0.OCOC0OQOQ0>0 then begin
-OC0QCOQOQ0.OCOOCCQOQ0(OQ0QQOQOQ0.OCOC0OQOQ0);
-OQQQQOQOQ0:=OQ0QQOQOQ0.OCOC0OQOQ0;
-end
-else
-if OQ0QQOQOQ0.O0OQ0OQOQ0=SQLT_UNK then
-OQQQQOQOQ0:=0
-else
-OQQQQOQOQ0:=1;
-OQOQQOQOQ0:=0;
-while OQOQQOQOQ0<OQQQQOQOQ0 do begin
-if OQ0QQOQOQ0.OCOC0OQOQ0=0 then begin
-O0QQQOQOQ0:=PtrOffset(OQ0QQOQOQ0.O0CQ0OQOQ0,O0OCCOQOQ0*OQ0QQOQOQ0.O00C0OQOQ0);
-OOQQQOQOQ0:=PtrOffset(OQ0QQOQOQ0.OQCQ0OQOQ0,O0OCCOQOQ0*OQ0QQOQOQ0.OO0C0OQOQ0);
-end
-else begin
-O0QQQOQOQ0:=PtrOffset(OQ0QQOQOQ0.O0CQ0OQOQ0,OQOQQOQOQ0*OQ0QQOQOQ0.O00C0OQOQ0);
-OOQQQOQOQ0:=PtrOffset(OQ0QQOQOQ0.OQCQ0OQOQ0,OQOQQOQOQ0*OQ0QQOQOQ0.OO0C0OQOQ0);
-end;
-O0OQQOQOQ0:=0;
-if(OOQQQOQOQ0=nil)or(Marshal.ReadInt16(OOQQQOQOQ0)=0)or
-(OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_CUR,SQLT_RSET,SQLT_LNG,SQLT_LBI,SQLT_NTY])
-then begin
-case OQ0QQOQOQ0.O0OQ0OQOQ0 of
-SQLT_CHR,SQLT_STR,SQLT_AVC,SQLT_AFC:begin
-if OQ0QQOQOQ0.OQQC0OQOQ0=2 then begin
-OOOCQOQOQ0:=OQ0QCOQOQ0.OQOCCCOOQ0(OQ0QCOQOQ0.OCQ0CCOOQ0);
-if OQ0QQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-if OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC]then
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0,OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)
-else begin
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0);
-if Length(OCCQQOQOQ0)>(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1 then
-SetLength(OCCQQOQOQ0,(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1);
-end;
-OC0QQOQOQ0:=OOOCQOQOQ0.GetBytes(OCCQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end
-else begin
-if(OQ0QQOQOQ0.O0OQ0OQOQ0=SQLT_CHR)or(OQ0QQOQOQ0.O0OQ0OQOQ0=SQLT_AFC)then
-O00CQOQOQ0:=Marshal.PtrToStringAnsi(O0QQQOQOQ0,OQ0QQOQOQ0.OOCQ0OQOQ0)
-else
-O00CQOQOQ0:=Marshal.PtrToStringAnsi(O0QQQOQOQ0);
-if OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)then
-OCCQQOQOQ0:=CRFunctions.Utf8Decode(O00CQOQOQ0)
-else
-OCCQQOQOQ0:=WideString(O00CQOQOQ0);
-OC0QQOQOQ0:=OOOCQOQOQ0.GetBytes(OCCQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end;
-end
-else if OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)and
-not OOQ00Q0OQ0(OQ0QQOQOQ0.OOQC0OQOQ0)
-then begin
-if OQ0QQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-if OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC]then
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0,OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)
-else begin
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0);
-if Length(OCCQQOQOQ0)>(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1 then
-SetLength(OCCQQOQOQ0,(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1);
-end;
-OC0QQOQOQ0:=Encoding.UTF8.GetBytes(OCCQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end
-else begin
-if(OQ0QQOQOQ0.O0OQ0OQOQ0=SQLT_CHR)or(OQ0QQOQOQ0.O0OQ0OQOQ0=SQLT_AFC)then
-O00CQOQOQ0:=Marshal.PtrToStringAnsi(O0QQQOQOQ0,OQ0QQOQOQ0.OOCQ0OQOQ0)
-else
-O00CQOQOQ0:=Marshal.PtrToStringAnsi(O0QQQOQOQ0);
-OC0QQOQOQ0:=Encoding.UTF8.GetBytes(O00CQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end;
-end
-else begin
-if OQ0QQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-if OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC]then
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0,OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)
-else begin
-OCCQQOQOQ0:=Marshal.PtrToStringUni(O0QQQOQOQ0);
-if Length(OCCQQOQOQ0)>(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1 then
-SetLength(OCCQQOQOQ0,(OQ0QQOQOQ0.OOCQ0OQOQ0 shr 1)-1);
-end;
-OC0QQOQOQ0:=Encoding.Default.GetBytes(OCCQQOQOQ0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end
-else begin
-if OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_CHR,SQLT_AFC]then
-O0OQQOQOQ0:=OQ0QQOQOQ0.OOCQ0OQOQ0
-else begin
-O0OQQOQOQ0:=StrLen(PAChar(O0QQQOQOQ0));
-if O0OQQOQOQ0>OQ0QQOQOQ0.OOCQ0OQOQ0-1 then
-O0OQQOQOQ0:=OQ0QQOQOQ0.OOCQ0OQOQ0-1;
-end;
-OC0QQOQOQ0:=BytesOf(O0QQQOQOQ0,O0OQQOQOQ0)
-end;
-end;
-end;
-SQLT_INT:begin
-if OQ0QQOQOQ0.OOCQ0OQOQ0<2 then begin
-OQ0CQOQOQ0:=ShortInt(Marshal.ReadByte(O0QQQOQOQ0));
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_SIGNED);
-end
-else if OQ0QQOQOQ0.OOCQ0OQOQ0<4 then begin
-OQ0CQOQOQ0:=Marshal.ReadInt16(O0QQQOQOQ0);
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_SIGNED);
-end
-else if OQ0QQOQOQ0.OOCQ0OQOQ0<8 then begin
-OQ0CQOQOQ0:=Marshal.ReadInt32(O0QQQOQOQ0);
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_SIGNED);
-end
-else begin
-OQ0CQOQOQ0:=Marshal.ReadInt64(O0QQQOQOQ0);
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Int64),OCI_NUMBER_SIGNED);
-end;
-end;
-SQLT_UIN:begin
-if OQ0QQOQOQ0.OOCQ0OQOQ0<2 then begin
-OQ0CQOQOQ0:=Marshal.ReadByte(O0QQQOQOQ0);
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_UNSIGNED);
-end
-else if OQ0QQOQOQ0.OOCQ0OQOQ0<4 then begin
-OQ0CQOQOQ0:=Word(Marshal.ReadInt16(O0QQQOQOQ0));
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_UNSIGNED);
-end
-else if OQ0QQOQOQ0.OOCQ0OQOQ0<8 then begin
-OQ0CQOQOQ0:=Cardinal(Marshal.ReadInt32(O0QQQOQOQ0));
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Int64),OCI_NUMBER_UNSIGNED);
-end
-else begin
-OQ0CQOQOQ0:=Marshal.ReadInt64(O0QQQOQOQ0);
-OC0QQOQOQ0:=TOCINumber.FromInt(OQ0CQOQOQ0,sizeof(Integer),OCI_NUMBER_UNSIGNED);
-end;
-end;
-SQLT_FLT:
-OC0QQOQOQ0:=TOCINumber.FromReal(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(O0QQQOQOQ0)),sizeof(Double));
-SQLT_BFLOAT:
-OC0QQOQOQ0:=OCC0O0OOQ0.OC0OO0OOQ0(CRBitConverter.Int32BitsToSingle(Marshal.ReadInt32(O0QQQOQOQ0)));
-SQLT_BDOUBLE:
-OC0QQOQOQ0:=OQOOO0OOQ0.OQQOO0OOQ0(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(O0QQQOQOQ0)));
-SQLT_VNU:begin
-O0OQQOQOQ0:=Marshal.ReadByte(O0QQQOQOQ0);
-SetLength(OC0QQOQOQ0,O0OQQOQOQ0);
-Marshal.Copy(PtrOffset(O0QQQOQOQ0,1),OC0QQOQOQ0,0,O0OQQOQOQ0);
-end;
-SQLT_CUR,SQLT_RSET:begin
-if O00QCOQOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQ0QQOQOQ0.O0CQ0OQOQ0))).OCQQCOQOQ0=0 then begin
-SetLength(OC0QQOQOQ0,1);
-OC0QQOQOQ0[0]:=0;
-end
-else begin
-OO0CQOQOQ0:=O00QCOQOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQ0QQOQOQ0.O0CQ0OQOQ0))).OCQQCOQOQ0;
-if OO0CQOQOQ0<256 then begin
-SetLength(OC0QQOQOQ0,2);
-OC0QQOQOQ0[0]:=1;
-OC0QQOQOQ0[1]:=OO0CQOQOQ0;
-end
-else begin
-SetLength(OC0QQOQOQ0,3);
-OC0QQOQOQ0[0]:=2;
-OC0QQOQOQ0[1]:=(OO0CQOQOQ0 shr 8)and$FF;
-OC0QQOQOQ0[2]:=OO0CQOQOQ0 and$FF;
-end;
-end;
-end;
-SQLT_LBI,SQLT_LNG:
-if not O0QCQOQOQ0(OQ0QQOQOQ0)then
-OQOCQOQOQ0(OQ0QQOQOQ0);
-SQLT_CLOB,SQLT_BLOB,SQLT_BFILEE:begin
-OC0QQOQOQ0:=O00QOOOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QQQOQOQ0))).OO0QOOOOQ0;
-if Length(OC0QQOQOQ0)=0 then
-OC0QQOQOQ0:=nil
-else begin
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=O0QOQQQOQ0 then
-OC0QCOQOQ0.OOQOCCQOQ0(Length(OC0QQOQOQ0));
-end;
-end;
-SQLT_TIMESTAMP,
-SQLT_TIMESTAMP_TZ,
-SQLT_TIMESTAMP_LTZ:begin
-OC0CQOQOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QQQOQOQ0))).OQ0QOQ0OQ0;
-OC0QQOQOQ0:=OC0CQOQOQ0.Value;
-end;
-SQLT_INTERVAL_YM,SQLT_INTERVAL_DS:begin
-O0OCQOQOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QQQOQOQ0))).OOOQOQ0OQ0;
-OC0QQOQOQ0:=O0OCQOQOQ0.Value;
-end;
-SQLT_NTY:begin
-if(OOQQQOQOQ0<>nil)and(Marshal.ReadInt16(OOQQQOQOQ0)=0)then
-OC0QQOQOQ0:=OQ0QQOQOQ0.O0CC0OQOQ0.OCCC0QOOQ0(OOCOO0OOQ0(GetGCHandleTarget(O0QQQOQOQ0)))
-else
-SetLength(OC0QQOQOQ0,0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-OC0QCOQOQ0.O0QCQCQOQ0(nil);
-OC0QCOQOQ0.O0QCQCQOQ0(nil);
-OC0QCOQOQ0.O0QCQCQOQ0(nil);
-OC0QCOQOQ0.OOOOCCQOQ0(0);
-OC0QCOQOQ0.OOQOCCQOQ0(Cardinal(O0OQQOQOQ0));
-OC0QCOQOQ0.OOQOCCQOQ0(1);
-if O0OQQOQOQ0>0 then
-OC0QCOQOQ0.OCOQQCQOQ0(OC0QQOQOQ0,Length(OC0QQOQOQ0));
-end;
-SQLT_REF:begin
-if(OOQQQOQOQ0<>nil)and(Marshal.ReadInt16(OOQQQOQOQ0)=0)then
-OC0QQOQOQ0:=O0CQC0OOQ0(GetGCHandleTarget(O0QQQOQOQ0)).OOCQC0OOQ0
-else
-SetLength(OC0QQOQOQ0,0);
-O0OQQOQOQ0:=Length(OC0QQOQOQ0);
-end;
-else
-if OQ0QQOQOQ0.OCCQ0OQOQ0<>nil then
-O0OQQOQOQ0:=Marshal.ReadInt16(OQ0QQOQOQ0.OCCQ0OQOQ0)
-else
-O0OQQOQOQ0:=OQ0QQOQOQ0.OOCQ0OQOQ0;
-SetLength(OC0QQOQOQ0,O0OQQOQOQ0);
-Marshal.Copy(O0QQQOQOQ0,OC0QQOQOQ0,0,O0OQQOQOQ0);
-end;
-end
-else
-OC0QQOQOQ0:=nil;
-if not(OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_LNG,SQLT_LBI,SQLT_NTY])then
-OC0QCOQOQ0.OCOQQCQOQ0(OC0QQOQOQ0,Length(OC0QQOQOQ0));
-Inc(OQOQQOQOQ0);
-end;
-end;
-for OOOQQOQOQ0:=0 to OCOQQOQOQ0-1 do
-if(OO0QQOQOQ0=nil)or((OO0QQOQOQ0[OOOQQOQOQ0]and$20)<>0)then begin
-OQ0QQOQOQ0:=OQ0Q0OQOQ0(O00QQOQOQ0[OOOQQOQOQ0]);
-if OQ0QQOQOQ0.O0OQ0OQOQ0 in[SQLT_LBI,SQLT_LNG]then
-if O0QCQOQOQ0(OQ0QQOQOQ0)then
-OQOCQOQOQ0(OQ0QQOQOQ0);
-end;
-Inc(O0OCCOQOQ0);
-end;
-function O00QCOQOQ0.OCQCQOQOQ0(O0CCQOQOQ0:TCRList;const OOCCQOQOQ0:TBytes):boolean;
-var
-OQCCQOQOQ0:OQ0Q0OQOQ0;
-OCCCQOQOQ0:TBytes;
-O000QOQOQ0:integer;
-OO00QOQOQ0,OQ00QOQOQ0,OC00QOQOQ0:word;
-O0O0QOQOQ0:integer;
-OOO0QOQOQ0:IntPtr;
-OQO0QOQOQ0:IntPtr;
-OCO0QOQOQ0:IntPtr;
-O0Q0QOQOQ0:smallint;
-OOQ0QOQOQ0:boolean;
-OQQ0QOQOQ0:integer;
-OCQ0QOQOQ0:pub4;
-O0C0QOQOQ0:ub4;
-OOC0QOQOQ0:ub1;
-OQC0QOQOQ0:pub2;
-OCC0QOQOQ0:integer;
-O00OQOQOQ0:ub4;
-OO0OQOQOQ0:O00QOOOOQ0;
-OQ0OQOQOQ0:TOCIDateTime;
-OC0OQOQOQ0:TOCIInterval;
-O0OOQOQOQ0:OOCOO0OOQ0;
-OOOOQOQOQ0:O00QCOQOQ0;
-OQOOQOQOQ0:integer;
-OCOOQOQOQ0,O0QOQOQOQ0:Encoding;
-begin
-if OOCCQOQOQ0=nil then
-O0O0QOQOQ0:=O0CCQOQOQ0.Count
-else
-O0O0QOQOQ0:=Length(OOCCQOQOQ0);
-OOQ0QOQOQ0:=False;
-OCCCQOQOQ0:=nil;
-for OO00QOQOQ0:=0 to O0O0QOQOQ0-1 do
-if(OOCCQOQOQ0=nil)or((OOCCQOQOQ0[OO00QOQOQ0]and$10)<>0)then begin
-OQCCQOQOQ0:=OQ0Q0OQOQ0(O0CCQOQOQ0[OO00QOQOQ0]);
-if OOQCCOQOQ0 or(OQCCQOQOQ0.OCOC0OQOQ0>0)then begin
-OQQ0QOQOQ0:=OC0QCOQOQ0.OOO0QCQOQ0;
-if OQCCQOQOQ0.O0QC0OQOQ0<>nil then
-Marshal.WriteInt32(OQCCQOQOQ0.O0QC0OQOQ0,OQQ0QOQOQ0);
-end
-else
-OQQ0QOQOQ0:=1;
-OQ00QOQOQ0:=0;
-while OQ00QOQOQ0<OQQ0QOQOQ0 do begin
-if OQCCQOQOQ0.OCOC0OQOQ0=0 then begin
-OOO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.O0CQ0OQOQ0,OC0CCOQOQ0*OQCCQOQOQ0.O00C0OQOQ0);
-OQO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.OQCQ0OQOQ0,OC0CCOQOQ0*OQCCQOQOQ0.OO0C0OQOQ0);
-OCO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.OCCQ0OQOQ0,OC0CCOQOQ0*OQCCQOQOQ0.OQ0C0OQOQ0)
-end
-else begin
-OOO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.O0CQ0OQOQ0,OQ00QOQOQ0*OQCCQOQOQ0.O00C0OQOQ0);
-OQO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.OQCQ0OQOQ0,OQ00QOQOQ0*OQCCQOQOQ0.OO0C0OQOQ0);
-OCO0QOQOQ0:=PtrOffset(OQCCQOQOQ0.OCCQ0OQOQ0,OQ00QOQOQ0*OQCCQOQOQ0.OQ0C0OQOQ0)
-end;
-if(OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_CLOB,SQLT_BLOB,SQLT_BFILEE])and(OQ0QCOQOQ0.OQOQQ0QOQ0>=O0QOQQQOQ0)then begin
-O00OQOQOQ0:=OC0QCOQOQ0.OQO0QCQOQ0;
-if O00OQOQOQ0=0 then begin
-O0Q0QOQOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-if OQCCQOQOQ0.OQCQ0OQOQ0<>nil then
-Marshal.WriteInt16(OQO0QOQOQ0,O0Q0QOQOQ0);
-Inc(OQ00QOQOQ0);
-continue;
-end;
-end;
-if(OQCCQOQOQ0 is OOOQCQOOQ0)and
-(OQ0QCOQOQ0.OQOQQ0QOQ0<=OO0QOOQOQ0)and
-(OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_LNG,SQLT_LBI])and
-(OO00QOQOQ0<>0)
-then
-OC0QCOQOQ0.OO00QCQOQ0;
-if not(OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_CUR,SQLT_RSET,SQLT_NTY])then begin
-OCCCQOQOQ0:=OC0QCOQOQ0.OC0OQCQOQ0;
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-O0Q0QOQOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-end
-else begin
-SetLength(OCCCQOQOQ0,0);
-O000QOQOQ0:=1;
-O0Q0QOQOQ0:=-1;
-end;
-if(O000QOQOQ0>0)or(OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_LNG,SQLT_LBI])then begin
-case OQCCQOQOQ0.O0OQ0OQOQ0 of
-SQLT_CHR,SQLT_STR,SQLT_AVC,SQLT_AFC:begin
-if OQCCQOQOQ0.OQQC0OQOQ0=2 then begin
-OCOOQOQOQ0:=OQ0QCOQOQ0.OQOCCCOOQ0(OQ0QCOQOQ0.OCQ0CCOOQ0);
-if OQCCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OCCCQOQOQ0:=Encoding.Convert(OCOOQOQOQ0,Encoding.Unicode,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0,2);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteInt16(OOO0QOQOQ0,O000QOQOQ0,0);
-end
-else begin
-O0QOQOQOQ0:=OQ0QCOQOQ0.OQOCCCOOQ0(OQ0QCOQOQ0.OOQ0CCOOQ0);
-OCCCQOQOQ0:=Encoding.Convert(OCOOQOQOQ0,O0QOQOQOQ0,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteByte(OOO0QOQOQ0,O000QOQOQ0,0);
-end;
-end
-else if OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)and
-not OOQ00Q0OQ0(OQCCQOQOQ0.OOQC0OQOQ0)
-then begin
-if OQCCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Unicode,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0,2);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteInt16(OOO0QOQOQ0,O000QOQOQ0,0);
-end
-else begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Default,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteByte(OOO0QOQOQ0,O000QOQOQ0,0);
-end;
-end
-else begin
-if OQCCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.Default,Encoding.Unicode,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0,2);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteInt16(OOO0QOQOQ0,O000QOQOQ0,0);
-end
-else begin
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then begin
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Dec(O000QOQOQ0);
-end;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-if OQCCQOQOQ0.O0OQ0OQOQ0 in[SQLT_STR,SQLT_AVC]then
-Marshal.WriteByte(OOO0QOQOQ0,O000QOQOQ0,0);
-end;
-end;
-end;
-SQLT_INT:begin
-OQOOQOQOQ0:=TOCINumber.ToInt(OCCCQOQOQ0,sizeof(Integer),OCI_NUMBER_SIGNED);
-if OQCCQOQOQ0.OOCQ0OQOQ0=1 then begin
-if(OQOOQOQOQ0>128)or(OQOOQOQOQ0<-128)then
-OCOC0Q0OQ0(01455,'ORA-01455: converting column overflows integer datatype'#$A);
-Marshal.WriteByte(OOO0QOQOQ0,ShortInt(OQOOQOQOQ0))
-end
-else
-if OQCCQOQOQ0.OOCQ0OQOQ0=2 then begin
-if(OQOOQOQOQ0>32767)or(OQOOQOQOQ0<-32768)then
-OCOC0Q0OQ0(01455,'ORA-01455: converting column overflows integer datatype'#$A);
-Marshal.WriteInt16(OOO0QOQOQ0,SmallInt(OQOOQOQOQ0))
-end
-else
-Marshal.WriteInt32(OOO0QOQOQ0,OQOOQOQOQ0);
-end;
-SQLT_UIN:begin
-OQOOQOQOQ0:=TOCINumber.ToInt(OCCCQOQOQ0,sizeof(Integer),OCI_NUMBER_UNSIGNED);
-if OQCCQOQOQ0.OOCQ0OQOQ0=1 then begin
-if OQOOQOQOQ0>255 then
-OCOC0Q0OQ0(01455,'ORA-01455: converting column overflows integer datatype'#$A);
-Marshal.WriteByte(OOO0QOQOQ0,Byte(OQOOQOQOQ0))
-end
-else
-if OQCCQOQOQ0.OOCQ0OQOQ0=2 then begin
-if OQOOQOQOQ0>65535 then
-OCOC0Q0OQ0(01455,'ORA-01455: converting column overflows integer datatype'#$A);
-Marshal.WriteInt16(OOO0QOQOQ0,Word(OQOOQOQOQ0))
-end
-else
-Marshal.WriteInt32(OOO0QOQOQ0,OQOOQOQOQ0);
-end;
-SQLT_FLT:
-Marshal.WriteInt64(OOO0QOQOQ0,BitConverter.DoubleToInt64Bits(TOCINumber.ToReal(OCCCQOQOQ0,sizeof(Double))));
-SQLT_BFLOAT:
-Marshal.WriteInt32(OOO0QOQOQ0,CRBitConverter.SingleToInt32Bits(OCC0O0OOQ0.O00OO0OOQ0(OCCCQOQOQ0)));
-SQLT_BDOUBLE:
-Marshal.WriteInt64(OOO0QOQOQ0,BitConverter.DoubleToInt64Bits(OQOOO0OOQ0.OCOOO0OOQ0(OCCCQOQOQ0)));
-SQLT_VNU:begin
-Marshal.WriteByte(OOO0QOQOQ0,O000QOQOQ0);
-Marshal.Copy(OCCCQOQOQ0,0,PtrOffset(OOO0QOQOQ0,1),O000QOQOQ0);
-end;
-SQLT_CUR,SQLT_RSET:begin
-if O0QCCOQOQ0 then begin
-OOQOQOQOQ0;
-OOOOQOQOQ0:=O00QCOQOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOO0QOQOQ0)));
-OOOOQOQOQ0.OCQOC0QOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-if OOOOQOQOQ0.OCQOC0QOQ0 shr 8<>0 then
-O000QOQOQ0:=2
-else
-O000QOQOQ0:=1;
-if OOOOQOQOQ0.OCQOC0QOQ0=0 then begin
-O0Q0QOQOQ0:=-1;
-OC0QCOQOQ0.OQ00QCQOQ0;
-end
-else
-O0Q0QOQOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-end
-else begin
-OCCCQOQOQ0:=OC0QCOQOQ0.OC0OQCQOQ0;
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-O0Q0QOQOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-OOOOQOQOQ0:=O00QCOQOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOO0QOQOQ0)));
-if OCCCQOQOQ0[0]=1 then
-OOOOQOQOQ0.OCQOC0QOQ0:=OCCCQOQOQ0[1]
-else
-if OCCCQOQOQ0[0]=2 then
-OOOOQOQOQ0.OCQOC0QOQ0:=(Word(OCCCQOQOQ0[1])shl 8)+OCCCQOQOQ0[2]
-else
-if((O000QOQOQ0=2)and(OCCCQOQOQ0[0]=0)and(OCCCQOQOQ0[1]=0))or((O000QOQOQ0=1)and(OCCCQOQOQ0[0]=0))then begin
-OOOOQOQOQ0.OCQOC0QOQ0:=0;
-O0Q0QOQOQ0:=-1;
-end
-else
-OOOC0Q0OQ0('Net error: maximum open cursors exceeded');
-end;
-OOOOQOQOQ0.OQ0QCOQOQ0:=OQ0QCOQOQ0;
-if OOOOQOQOQ0.OCQQCOQOQ0<>0 then
-OOOOQOQOQ0.OCOCCOQOQ0:=OCI_STMT_STATE_EXECUTED;
-end;
-SQLT_LNG,SQLT_LBI:
-if OQCCQOQOQ0.OQOC0OQOQ0<>nil then begin
-if(O000QOQOQ0>0)and(OQCCQOQOQ0.O0OQ0OQOQ0=SQLT_LNG)then begin
-if OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)and
-not OOQ00Q0OQ0(OQCCQOQOQ0.OOQC0OQOQ0)
-then begin
-if OQCCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Unicode,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-end
-else begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Default,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-end;
-end
-else if OQCCQOQOQ0.OOQC0OQOQ0=O0OOQQQOQ0 then begin
-OCCCQOQOQ0:=Encoding.Convert(Encoding.Default,Encoding.Unicode,OCCCQOQOQ0,0,O000QOQOQ0);
-O000QOQOQ0:=Length(OCCCQOQOQ0);
-end;
-end;
-OCC0QOQOQ0:=0;
-OOC0QOQOQ0:=OCI_ONE_PIECE;
-repeat
-if OQCCQOQOQ0 is OCCC0OQOQ0 then
-TOCICallbackDefine(OQCCQOQOQ0.OQOC0OQOQ0)(OQCCQOQOQ0.OOOC0OQOQ0,OQCCQOQOQ0.OO0Q0OQOQ0,OC0CCOQOQ0,
-OOO0QOQOQ0,OCQ0QOQOQ0,OOC0QOQOQ0,OQO0QOQOQ0,OQC0QOQOQ0)
-else
-TOCICallbackOutBind(OQCCQOQOQ0.OQOC0OQOQ0)(OQCCQOQOQ0.OOOC0OQOQ0,OQCCQOQOQ0.OO0Q0OQOQ0,0,0,
-OOO0QOQOQ0,OCQ0QOQOQ0,OOC0QOQOQ0,OQO0QOQOQ0,OQC0QOQOQ0);
-O0C0QOQOQ0:=Marshal.ReadInt32(OCQ0QOQOQ0);
-if O0C0QOQOQ0>Cardinal(O000QOQOQ0)then begin
-O0C0QOQOQ0:=O000QOQOQ0;
-Marshal.WriteInt32(OCQ0QOQOQ0,O0C0QOQOQ0);
-end;
-if O0C0QOQOQ0>0 then begin
-Marshal.Copy(OCCCQOQOQ0,OCC0QOQOQ0,OOO0QOQOQ0,O0C0QOQOQ0);
-Dec(O000QOQOQ0,O0C0QOQOQ0);
-Inc(OCC0QOQOQ0,O0C0QOQOQ0);
-end;
-Marshal.WriteInt16(OQO0QOQOQ0,O0Q0QOQOQ0);
-until O000QOQOQ0=0;
-end;
-SQLT_CLOB,SQLT_BLOB,SQLT_BFILEE:begin
-OO0OQOQOQ0:=O00QOOOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOO0QOQOQ0)));
-OO0OQOQOQ0.OO0QOOOOQ0:=OCCCQOQOQ0;
-OO0OQOQOQ0.OQ0QOOOOQ0:=OQCCQOQOQ0.O0OQ0OQOQ0;
-if OQCCQOQOQ0.OQQC0OQOQ0=0 then
-OO0OQOQOQ0.OO0QO0OOQ0:=1
-else
-OO0OQOQOQ0.OO0QO0OOQ0:=OQCCQOQOQ0.OQQC0OQOQ0;
-if(Length(OCCCQOQOQ0)>0)and(OCCCQOQOQ0[4]and$80>0)and(OCCCQOQOQ0[7]and$01>0)then
-OO0OQOQOQ0.OOOQOOOOQ0:=true;
-O0C0QOQOQ0:=OCCCQOQOQ0[0]shl 8+OCCCQOQOQ0[1]+2;
-O0Q0QOQOQ0:=-1;
-if(O000QOQOQ0>3)and(Cardinal(O000QOQOQ0)<=O0C0QOQOQ0)then begin
-for OC00QOQOQ0:=3 to O0C0QOQOQ0-1 do begin
-if OCCCQOQOQ0[OC00QOQOQ0]<>0 then begin
-O0Q0QOQOQ0:=0;
-break;
-end;
-end;
-end;
-end;
-SQLT_TIMESTAMP,
-SQLT_TIMESTAMP_TZ,
-SQLT_TIMESTAMP_LTZ:begin
-OQ0OQOQOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOO0QOQOQ0))).OQ0QOQ0OQ0;
-OQ0OQOQOQ0.Value:=OCCCQOQOQ0;
-end;
-SQLT_INTERVAL_YM,SQLT_INTERVAL_DS:begin
-OC0OQOQOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOO0QOQOQ0))).OOOQOQ0OQ0;
-OC0OQOQOQ0.Value:=OCCCQOQOQ0;
-end;
-SQLT_NTY:begin
-if OQCCQOQOQ0 is OCCC0OQOQ0 then begin
-O0OOQOQOQ0:=Marshal.ReadIntPtr(OOO0QOQOQ0);
-if O0OOQOQOQ0=nil then begin
-O0OOQOQOQ0:=OQCCQOQOQ0.O0CC0OQOQ0.OOCC0QOOQ0(OCI_DURATION_SESSION);
-Marshal.WriteIntPtr(OOO0QOQOQ0,O0OOQOQOQ0.OO0Q0OQOQ0);
-end
-else
-O0OOQOQOQ0:=OOCOO0OOQ0(GetGCHandleTarget(O0OOQOQOQ0));
-end
-else
-O0OOQOQOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OOO0QOQOQ0));
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-O000QOQOQ0:=Integer(OC0QCOQOQ0.OQO0QCQOQ0);
-OC0QCOQOQ0.O0O0QCQOQ0;
-if O000QOQOQ0>0 then begin
-OCCCQOQOQ0:=OC0QCOQOQ0.OC0OQCQOQ0;
-OQCCQOQOQ0.O0CC0OQOQ0.OQ000QOOQ0(OCCCQOQOQ0,O0OOQOQOQ0);
-O0Q0QOQOQ0:=0;
-end
-else
-O0Q0QOQOQ0:=-1;
-O0OOQOQOQ0.OOCO00OOQ0:=O0Q0QOQOQ0;
-OC0QCOQOQ0.OQ00QCQOQ0;
-end;
-SQLT_REF:begin
-if OQCCQOQOQ0 is OCCC0OQOQ0 then begin
-O0OOQOQOQ0:=Marshal.ReadIntPtr(OOO0QOQOQ0);
-if O0OOQOQOQ0=nil then begin
-O0OOQOQOQ0:=O0CQC0OOQ0.Create(OO0QCOQOQ0,OQCCQOQOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-Marshal.WriteIntPtr(OOO0QOQOQ0,O0OOQOQOQ0.OO0Q0OQOQ0);
-end
-else
-O0OOQOQOQ0:=OOCOO0OOQ0(GetGCHandleTarget(O0OOQOQOQ0));
-end
-else
-O0OOQOQOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OOO0QOQOQ0));
-O0OOQOQOQ0.OOCO00OOQ0:=O0Q0QOQOQ0;
-O0CQC0OOQ0(O0OOQOQOQ0).OQQCC0OOQ0:=OCCCQOQOQ0;
-end;
-else
-if O000QOQOQ0>=OQCCQOQOQ0.OOCQ0OQOQ0 then
-O000QOQOQ0:=OQCCQOQOQ0.OOCQ0OQOQ0;
-Marshal.Copy(OCCCQOQOQ0,0,OOO0QOQOQ0,O000QOQOQ0);
-end;
-end
-else
-if O0Q0QOQOQ0<>3105 then
-O0Q0QOQOQ0:=-1;
-if OQCCQOQOQ0.OQCQ0OQOQ0<>nil then
-Marshal.WriteInt16(OQO0QOQOQ0,O0Q0QOQOQ0);
-if OQCCQOQOQ0.OCCQ0OQOQ0<>nil then
-Marshal.WriteInt16(OCO0QOQOQ0,O000QOQOQ0);
-Inc(OQ00QOQOQ0);
-end;
-end;
-Inc(OC0CCOQOQ0);
-Result:=OOQ0QOQOQ0;
-end;
-procedure O00QCOQOQ0.OOQOQOQOQ0;
-var
-OQQOQOQOQ0:Integer;
-OCQOQOQOQ0:Integer;
-O0COQOQOQ0:OOOQCQOOQ0;
-begin
-OC0QCOQOQ0.O000QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OCQOQOQOQ0:=OC0QCOQOQ0.OQ00QCQOQ0;
-if OCQOQOQOQ0>0 then begin
-OC0QCOQOQ0.O000QCQOQ0;
-O0COQOQOQ0:=OOOQCQOOQ0.Create(Self);
-try
-for OQQOQOQOQ0:=0 to OCQOQOQOQ0-1 do begin
-OCOOCOQOQ0(O0COQOQOQ0);
-OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OC0QOOQOQ0 then begin
-OC0QCOQOQ0.O0O0QCQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OQOQOOQOQ0 then
-OC0QCOQOQ0.OQO0QCQOQ0;
-end;
-end;
-finally
-O0COQOQOQ0.Free;
-end;
-end;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OC0QOOQOQ0 then begin
-OC0QCOQOQ0.OOO0QCQOQ0;
-OC0QCOQOQ0.OOO0QCQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=O0OQOOQOQ0 then begin
-OC0QCOQOQ0.OOO0QCQOQ0;
-OC0QCOQOQ0.OOO0QCQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OOOQOOQOQ0 then
-OC0QCOQOQ0.OQ0QOQQOQ0;
-end;
-end;
-end;
-procedure O00QCOQOQ0.OOCOQOQOQ0(OQCOQOQOQ0:integer;const OCCOQOQOQ0:string;O00QO0QOQ0:OOCOO0COQ0;
-OO0QO0QOQ0:OOCOO0COQ0;OQ0QO0QOQ0:word;OC0QO0QOQ0:word);
-var
-O0OQO0QOQ0:TBytes;
-OOOQO0QOQ0:TBytes;
-begin
-OOOQO0QOQ0:=OO0Q0Q0OQ0(OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),OCCOQOQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OQCQQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OOQOCCQOQ0(OQCOQOQOQ0);
-OC0QCOQOQ0.OCOOCCQOQ0(OCQQCOQOQ0);
-if Length(OOOQO0QOQ0)=0 then
-OC0QCOQOQ0.O0CCQCQOQ0
-else
-OC0QCOQOQ0.OCQCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(Length(OOOQO0QOQ0));
-SetLength(O0OQO0QOQ0,0);
-if Length(O0OQO0QOQ0)=0 then
-OC0QCOQOQ0.O0CCQCQOQ0
-else
-OC0QCOQOQ0.OCQCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(Length(O0OQO0QOQ0));
-if Length(O00QO0QOQ0)=0 then
-OC0QCOQOQ0.O0CCQCQOQ0
-else
-OC0QCOQOQ0.OCQCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(Length(O00QO0QOQ0));
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.OCOOCCQOQ0(Length(OO0QO0QOQ0));
-OC0QCOQOQ0.O0COCCQOQ0(False);
-if OQ0QO0QOQ0>0 then
-OC0QCOQOQ0.OCQCQCQOQ0
-else
-OC0QCOQOQ0.O0CCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(OQ0QO0QOQ0);
-if OC0QO0QOQ0>0 then
-OC0QCOQOQ0.OCQCQCQOQ0
-else
-OC0QCOQOQ0.O0CCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(OC0QO0QOQ0);
-OC0QCOQOQ0.OQCOCCQOQ0(OOOQO0QOQ0);
-OC0QCOQOQ0.OQCOCCQOQ0(O0OQO0QOQ0);
-OC0QCOQOQ0.OOOCQCQOQ0(O00QO0QOQ0);
-end;
-procedure O00QCOQOQ0.OQOQO0QOQ0(OCOQO0QOQ0:Integer;const O0QQO0QOQ0:string;OOQQO0QOQ0:OOCOO0COQ0;
-OQQQO0QOQ0:OOCOO0COQ0;OCQQO0QOQ0:word;O0CQO0QOQ0:word);
-const
-OOCQO0QOQ0:array[0..11]of byte=($01,$01,$0D,$00,$00,$00,$00,$04,$7F,$FF,$FF,$FF);
-OQCQO0QOQ0:array[0..9]of byte=($01,$01,$0D,$00,$00,$00,$00,$02,$7F,$F8);
-var
-OCCQO0QOQ0:TBytes;
-begin
-OCCQO0QOQ0:=OO0Q0Q0OQ0(OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),O0QQO0QOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(O0OCQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OOQOCCQOQ0(OCOQO0QOQ0);
-OC0QCOQOQ0.OCOOCCQOQ0(OCQQCOQOQ0);
-if Length(OCCQO0QOQ0)=0 then begin
-OC0QCOQOQ0.O0CCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(0);
-end
-else begin
-OC0QCOQOQ0.OCQCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(Length(OCCQO0QOQ0));
-end;
-if OCOQO0QOQ0 and$8000<>0 then
-OC0QCOQOQ0.OQ0CQCQOQ0(DynArrayCreate(OOCQO0QOQ0))
-else
-OC0QCOQOQ0.OQ0CQCQOQ0(DynArrayCreate(OQCQO0QOQ0));
-if O0CQO0QOQ0>0 then
-OC0QCOQOQ0.OCQCQCQOQ0
-else
-OC0QCOQOQ0.O0CCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(O0CQO0QOQ0);
-OC0QCOQOQ0.OOCCQCQOQ0(5);
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OO0QOOQOQ0 then begin
-OC0QCOQOQ0.OOCCQCQOQ0(2);
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=O0OQOOQOQ0 then begin
-OC0QCOQOQ0.OOCCQCQOQ0(3);
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OOOQOOQOQ0 then
-OC0QCOQOQ0.OOCCQCQOQ0(5);
-end;
-end;
-OC0QCOQOQ0.OQCOCCQOQ0(OCCQO0QOQ0);
-if OCOQO0QOQ0 and OO00QQQOQ0=0 then
-OC0QCOQOQ0.OCOOCCQOQ0(0)
-else
-OC0QCOQOQ0.OCOOCCQOQ0(1);
-if not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then
-OC0QCOQOQ0.OCOOCCQOQ0(Integer(OO0CCOQOQ0)-Integer(OQ0CCOQOQ0))
-else
-OC0QCOQOQ0.OCOOCCQOQ0(1);
-OC0QCOQOQ0.OOCCQCQOQ0(5);
-if O0CQCOQOQ0=OCI_STMT_SELECT then
-OC0QCOQOQ0.OCOOCCQOQ0(1)
-else
-OC0QCOQOQ0.OCOOCCQOQ0(0);
-OC0QCOQOQ0.OOCCQCQOQ0(5);
-end;
-function O00QCOQOQ0.O00CO0QOQ0(OO0CO0QOQ0:pOCIError;OQ0CO0QOQ0:TCRObjectList;OC0CO0QOQ0:TCRList):sword;
-var
-O0OCO0QOQ0:integer;
-OOOCO0QOQ0:byte;
-OQOCO0QOQ0:integer;
-OCOCO0QOQ0:boolean;
-O0QCO0QOQ0:boolean;
-OOQCO0QOQ0:boolean;
-OQQCO0QOQ0:integer;
-OCQCO0QOQ0:word;
-O0CCO0QOQ0:word;
-OOCCO0QOQ0:TBytes;
-OQCCO0QOQ0:byte;
-OCCCO0QOQ0:integer;
-O000O0QOQ0:integer;
-begin
-Result:=0;
-if not O0QCCOQOQ0 or not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then begin
-OC0CCOQOQ0:=OQ0CCOQOQ0;
-O0OCCOQOQ0:=OQ0CCOQOQ0;
-end;
-OCOCO0QOQ0:=False;
-O0QCO0QOQ0:=False;
-OOQCO0QOQ0:=False;
-while True do begin
-OOOCO0QOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case OOOCO0QOQ0 of
-OOOOCQQOQ0:begin
-if OQ0QCOQOQ0.OCOQQ0QOQ0<8000 then begin
-OC0QCOQOQ0.OO00QCQOQ0;
-OCQCO0QOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-end
-else begin
-OC0QCOQOQ0.OO00QCQOQ0;
-OCQCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0+OC0QCOQOQ0.O0O0QCQOQ0 shl 8;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-if OQ0QCOQOQ0.OCOQQ0QOQ0>=8100 then begin
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-end;
-end;
-SetLength(OOCCO0QOQ0,OCQCO0QOQ0);
-OCCCO0QOQ0:=0;
-for O0OCO0QOQ0:=0 to OCQCO0QOQ0-1 do begin
-OQCCO0QOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-if OQCCO0QOQ0=0 then
-O0CC0Q0OQ0(1);
-if OQCCO0QOQ0 and$20>0 then begin
-OOCCO0QOQ0[O0OCO0QOQ0]:=OOCCO0QOQ0[O0OCO0QOQ0]or$20;
-Inc(OCCCO0QOQ0);
-end;
-if OQCCO0QOQ0 and$10>0 then begin
-OOCCO0QOQ0[O0OCO0QOQ0]:=OOCCO0QOQ0[O0OCO0QOQ0]or$10;
-end;
-end;
-if not O0QCCOQOQ0 and(Length(OOCCO0QOQ0)>0)then begin
-if OCCCO0QOQ0=0 then begin
-if OC0QCOQOQ0.O000QCQOQ0<>OQ0OCQQOQ0 then
-O0CC0Q0OQ0(1);
-OCQCQOQOQ0(OC0CO0QOQ0,OOCCO0QOQ0);
-end
-else begin
-for O0OCO0QOQ0:=OQ0CCOQOQ0 to OO0CCOQOQ0-1 do
-OCCOCOQOQ0(OC0CO0QOQ0,OOCCO0QOQ0);
-end;
-end;
-OOQCO0QOQ0:=True;
-end;
-OO0OCQQOQ0:begin
-if OQ0QCOQOQ0.OCOQQ0QOQ0<8000 then begin
-OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-O0CCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-end
-else begin
-OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-O0CCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-if OQ0QCOQOQ0.OCOQQ0QOQ0>=8100 then begin
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-end;
-end;
-if O0CCO0QOQ0>0 then
-O0CC0Q0OQ0(40);
-O0QCO0QOQ0:=True;
-end;
-OQ0OCQQOQ0:begin
-if not O0QCO0QOQ0 and not OOQCO0QOQ0 then
-O0CC0Q0OQ0(1);
-if(OQ0CO0QOQ0<>nil)and(OQ0CO0QOQ0.Count>0)then begin
-if OCQCQOQOQ0(OQ0CO0QOQ0,nil)then begin
-exit;
-end;
-end
-else
-if(OC0CO0QOQ0<>nil)and(OC0CO0QOQ0.Count>0)then begin
-if OCQCQOQOQ0(OC0CO0QOQ0,OOCCO0QOQ0)then begin
-exit;
-end;
-end;
-end;
-OC0OCQQOQ0:begin
-if OCOCO0QOQ0 then
-O0CC0Q0OQ0(1);
-OQQCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-for O0OCO0QOQ0:=0 to OQQCO0QOQ0-1 do
-OC0QCOQOQ0.OQO0QCQOQ0;
-OCOCO0QOQ0:=True;
-if O0QCCOQOQ0 then begin
-OQOCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-OC0QCOQOQ0.OCQQOQQOQ0(OQOCO0QOQ0);
-OQOCO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-for O0OCO0QOQ0:=0 to OQOCO0QOQ0-1 do begin
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.O0O0QCQOQ0;
-end;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=O0OQOOQOQ0 then begin
-OQOCO0QOQ0:=Integer(OC0QCOQOQ0.OQO0QCQOQ0());
-OC0QCOQOQ0.OCQQOQQOQ0(OQOCO0QOQ0);
-end;
-end;
-end;
-O0COCQQOQ0:
-OC0QCOQOQ0.OQQOOQQOQ0;
-O00OCQQOQ0:begin
-Result:=OO00COQOQ0(OO0CO0QOQ0,O000O0QOQ0);
-if(Result=-1)and(O000O0QOQ0=1403)and not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then
-Result:=OCI_NO_DATA;
-Exit;
-end;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-function O00QCOQOQ0.OO00O0QOQ0(OQ00O0QOQ0:pOCIError;OC00O0QOQ0:TCRObjectList;O0O0O0QOQ0:TCRList):sword;
-begin
-Result:=O00CO0QOQ0(OQ00O0QOQ0,OC00O0QOQ0,O0O0O0QOQ0);
-end;
-function O00QCOQOQ0.OOO0O0QOQ0(OQO0O0QOQ0:integer;const OCO0O0QOQ0:string;O0Q0O0QOQ0:TCRObjectList;
-OOQ0O0QOQ0:TCRList;OQQ0O0QOQ0:pOCIError):sword;
-var
-OCQ0O0QOQ0:integer;
-O0C0O0QOQ0:integer;
-OOC0O0QOQ0:OOCOO0COQ0;
-OQC0O0QOQ0:OOCOO0COQ0;
-OCC0O0QOQ0:word;
-O00OO0QOQ0:word;
-begin
-O0C0O0QOQ0:=OQO0O0QOQ0;
-if(O0C0O0QOQ0 and OOO0QQQOQ0>0)and(O0Q0O0QOQ0<>nil)then begin
-OCC0O0QOQ0:=O0Q0O0QOQ0.Count;
-if OCC0O0QOQ0>0 then
-O0C0O0QOQ0:=O0C0O0QOQ0 or OC00QQQOQ0;
-end
-else
-OCC0O0QOQ0:=0;
-if(O0C0O0QOQ0 and O0O0QQQOQ0>0)and(OOQ0O0QOQ0<>nil)and(O0CQCOQOQ0<>OCI_STMT_EXPLAIN)then begin
-O00OO0QOQ0:=OOQ0O0QOQ0.Count;
-if O00OO0QOQ0>0 then
-O0C0O0QOQ0:=O0C0O0QOQ0 or OQ00QQQOQ0;
-end
-else
-O00OO0QOQ0:=0;
-if not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then
-if OOQCCOQOQ0 and(O00OO0QOQ0>0)then
-O0C0O0QOQ0:=O0C0O0QOQ0 or OOQ0QQQOQ0
-else
-O0C0O0QOQ0:=O0C0O0QOQ0 or OQQ0QQQOQ0
-else if(O0C0O0QOQ0 and O0O0QQQOQ0>0)and(O00OO0QOQ0>0)then
-O0C0O0QOQ0:=O0C0O0QOQ0 or OOQ0QQQOQ0;
-SetLength(OOC0O0QOQ0,7);
-OOC0O0QOQ0[0]:=1;
-if O0CQCOQOQ0=SQL_PLSQL then
-OOC0O0QOQ0[1]:=1
-else if(O0C0O0QOQ0 and O0O0QQQOQ0>0)and(O0C0O0QOQ0 and OOO0QQQOQ0=0)then
-OOC0O0QOQ0[1]:=Cardinal(Integer(OO0CCOQOQ0)-Integer(OQ0CCOQOQ0))
-else if O0C0O0QOQ0 and OOO0QQQOQ0>0 then
-OOC0O0QOQ0[1]:=O00CCOQOQ0;
-SetLength(OQC0O0QOQ0,2);
-if O0QCCOQOQ0 then
-OQOQO0QOQ0(O0C0O0QOQ0,OCO0O0QOQ0,OOC0O0QOQ0,OQC0O0QOQ0,OCC0O0QOQ0,O00OO0QOQ0)
-else
-OOCOQOQOQ0(O0C0O0QOQ0,OCO0O0QOQ0,OOC0O0QOQ0,OQC0O0QOQ0,OCC0O0QOQ0,O00OO0QOQ0);
-if OCC0O0QOQ0>0 then
-for OCQ0O0QOQ0:=0 to OOOQCOQOQ0.Count-1 do
-OQC0COQOQ0(OQ0Q0OQOQ0(OOOQCOQOQ0[OCQ0O0QOQ0]));
-if(O00OO0QOQ0>0)and(O0CQCOQOQ0<>OCI_STMT_EXPLAIN)then begin
-for OCQ0O0QOQ0:=0 to OOQ0O0QOQ0.Count-1 do
-OQC0COQOQ0(OQ0Q0OQOQ0(OOQ0O0QOQ0[OCQ0O0QOQ0]));
-if O00OO0QOQ0>0 then
-if not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then begin
-O0OCCOQOQ0:=OQ0CCOQOQ0;
-if OCC0O0QOQ0>0 then
-OCCOCOQOQ0(OOQ0O0QOQ0,nil)
-else
-for OCQ0O0QOQ0:=OQ0CCOQOQ0 to OO0CCOQOQ0-1 do
-OCCOCOQOQ0(OOQ0O0QOQ0,nil)
-end
-else if O0QCCOQOQ0 then
-OCCOCOQOQ0(OOQ0O0QOQ0,nil);
-end;
-if OCOQCOQOQ0.Count=0 then
-OOQ0O0QOQ0:=OQOQCOQOQ0
-else
-OOQ0O0QOQ0:=OCOQCOQOQ0;
-if O0QCCOQOQ0 then
-Result:=OO00O0QOQ0(OQQ0O0QOQ0,O0Q0O0QOQ0,OOQ0O0QOQ0)
-else
-Result:=O00CO0QOQ0(OQQ0O0QOQ0,O0Q0O0QOQ0,OOQ0O0QOQ0);
-if(Result=OCI_SUCCESS)and(OQO0O0QOQ0 and O0O0QQQOQ0>0)then
-OCOCCOQOQ0:=OCI_STMT_STATE_EXECUTED;
-end;
-const
-O00O0Q0OQ0=32;
-procedure O00QCOQOQ0.OO0OO0QOQ0(const OQ0OO0QOQ0:string;OC0OO0QOQ0:word);
-begin
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OQQQQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OCOOCCQOQ0(OCQQCOQOQ0);
-OC0QCOQOQ0.OCOOCCQOQ0(OC0OO0QOQ0);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.OCOOCCQOQ0(O00O0Q0OQ0);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.OCOOCCQOQ0(O00O0Q0OQ0*30);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-end;
-function O00QCOQOQ0.O0OOO0QOQ0(OOOOO0QOQ0:pOCIError;var OQOOO0QOQ0:word):sword;
-var
-OCOOO0QOQ0:byte;
-O0QOO0QOQ0:boolean;
-OOQOO0QOQ0:integer;
-OQQOO0QOQ0:integer;
-OCQOO0QOQ0:integer;
-O0COO0QOQ0:integer;
-OOCOO0QOQ0:OCQCQQOOQ0;
-OQCOO0QOQ0:byte;
-OCCOO0QOQ0:TBytes;
-O00Q00QOQ0:TBytes;
-OO0Q00QOQ0:TBytes;
-OQ0Q00QOQ0:integer;
-begin
-Result:=0;
-O0QOO0QOQ0:=False;
-OCCOO0QOQ0:=nil;
-O00Q00QOQ0:=nil;
-while not O0QOO0QOQ0 do begin
-OCOOO0QOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case OCOOO0QOQ0 of
-OC0OCQQOQ0:begin
-OOQOO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-OQQOO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-SetLength(OO0Q00QOQ0,OQQOO0QOQ0);
-for O0COO0QOQ0:=0 to OQQOO0QOQ0-1 do begin
-OOCOO0QOQ0:=OCQCQQOOQ0.Create(Self);
-OOQQCOQOQ0.Add(OOCOO0QOQ0);
-OCOOCOQOQ0(OOCOO0QOQ0);
-OQCOO0QOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-OO0Q00QOQ0[O0COO0QOQ0]:=OC0QCOQOQ0.OO00QCQOQ0;
-if OQ0QCOQOQ0.OCOQQ0QOQ0>=8000 then begin
-OCCOO0QOQ0:=OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OOCOO0QOQ0.OC0Q0OQOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OCCOO0QOQ0,0,Length(OCCOO0QOQ0));
-end;
-OOCOO0QOQ0.OCQQ0OQOQ0:=OQCOO0QOQ0;
-end;
-OCQOO0QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-if OCQOO0QOQ0>O00O0Q0OQ0*30 then
-O0CC0Q0OQ0(107);
-if(OCQOO0QOQ0=0)and((OQQOO0QOQ0>0)or(OOQOO0QOQ0>0))then
-O0CC0Q0OQ0(112);
-O00Q00QOQ0:=OC0QCOQOQ0.OCOOQCQOQ0(OCQOO0QOQ0);
-if(O00Q00QOQ0=nil)or(OCQOO0QOQ0=0)then
-O0CC0Q0OQ0(210);
-OQ0Q00QOQ0:=0;
-for O0COO0QOQ0:=0 to OQQOO0QOQ0-1 do begin
-OOCOO0QOQ0:=OCQCQQOOQ0(OOQQCOQOQ0[OQOOO0QOQ0+O0COO0QOQ0-1]);
-OOCOO0QOQ0.OC0Q0OQOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,O00Q00QOQ0,OQ0Q00QOQ0,OO0Q00QOQ0[O0COO0QOQ0]);
-Inc(OQ0Q00QOQ0,OO0Q00QOQ0[O0COO0QOQ0]+1);
-end;
-OQOOO0QOQ0:=OQOOO0QOQ0+OQQOO0QOQ0;
-if OOQOO0QOQ0=OQOOO0QOQ0-1 then
-OQOOO0QOQ0:=0;
-end;
-O00OCQQOQ0:begin
-Result:=OCCCCOQOQ0(OOOOO0QOQ0);
-Exit;
-end;
-O0OOCQQOQ0:
-O0QOO0QOQ0:=True;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-procedure O00QCOQOQ0.OC0Q00QOQ0(const O0OQ00QOQ0:string);
-var
-OOOQ00QOQ0:TBytes;
-begin
-OOOQ00QOQ0:=OO0Q0Q0OQ0(OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),O0OQ00QOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OQOCQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OO0OCCQOQ0(7);
-OC0QCOQOQ0.OCOOCCQOQ0(OCQQCOQOQ0);
-if Length(OOOQ00QOQ0)=0 then
-OC0QCOQOQ0.O0CCQCQOQ0
-else
-OC0QCOQOQ0.OCQCQCQOQ0;
-OC0QCOQOQ0.OCOOCCQOQ0(Length(OOOQ00QOQ0));
-OC0QCOQOQ0.OOQOCCQOQ0(2);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.O0COCCQOQ0(True);
-OC0QCOQOQ0.OQCOCCQOQ0(OOOQ00QOQ0);
-end;
-function O00QCOQOQ0.OQOQ00QOQ0(OCOQ00QOQ0:pOCIError):sword;
-var
-O0QQ00QOQ0:byte;
-OOQQ00QOQ0:boolean;
-OQQQ00QOQ0:word;
-OCQQ00QOQ0:integer;
-O0CQ00QOQ0:OCQCQQOOQ0;
-OOCQ00QOQ0:byte;
-OQCQ00QOQ0:TBytes;
-begin
-Result:=0;
-OOQQ00QOQ0:=False;
-OQCQ00QOQ0:=nil;
-while not OOQQ00QOQ0 do begin
-O0QQ00QOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case O0QQ00QOQ0 of
-OC0OCQQOQ0:begin
-OQQQ00QOQ0:=OC0QCOQOQ0.O0O0QCQOQ0;
-for OCQQ00QOQ0:=0 to OQQQ00QOQ0-1 do begin
-O0CQ00QOQ0:=OCQCQQOOQ0.Create(Self);
-try
-OCOOCOQOQ0(O0CQ00QOQ0);
-except
-O0CQ00QOQ0.Free;
-raise;
-end;
-OOQQCOQOQ0.Add(O0CQ00QOQ0);
-OOCQ00QOQ0:=OC0QCOQOQ0.OO00QCQOQ0;
-OC0QCOQOQ0.OO00QCQOQ0;
-OQCQ00QOQ0:=OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-OC0QCOQOQ0.OQ0QOQQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OC0QOOQOQ0 then begin
-OC0QCOQOQ0.O0O0QCQOQ0;
-if OQ0QCOQOQ0.OQOQQ0QOQ0>=OQOQOOQOQ0 then
-OC0QCOQOQ0.OQO0QCQOQ0;
-end;
-O0CQ00QOQ0.OC0Q0OQOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OQCQ00QOQ0,0,Length(OQCQ00QOQ0));
-O0CQ00QOQ0.OCQQ0OQOQ0:=OOCQ00QOQ0;
-end;
-end;
-O00OCQQOQ0:begin
-Result:=OCCCCOQOQ0(OCOQ00QOQ0);
-Exit;
-end;
-O0OOCQQOQ0:
-OOQQ00QOQ0:=True;
-else
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-procedure O00QCOQOQ0.OCCQ00QOQ0(const O00C00QOQ0:string);
-var
-OO0C00QOQ0:TBytes;
-begin
-OO0C00QOQ0:=OO0Q0Q0OQ0(OQQOC0QOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQQOC0QOQ0.OOQ0CCOOQ0),O00C00QOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(OCCQQQQOQ0);
-OC0QCOQOQ0.OO0OCCQOQ0(0);
-OC0QCOQOQ0.OQCOCCQOQ0(OO0C00QOQ0);
-end;
-function O00QCOQOQ0.OQ0C00QOQ0(OC0C00QOQ0:pOCIError):sword;
-var
-O0OC00QOQ0:byte;
-begin
-while True do begin
-O0OC00QOQ0:=OC0QCOQOQ0.O000QCQOQ0;
-case O0OC00QOQ0 of
-O00OCQQOQ0:begin
-Result:=OCCCCOQOQ0(OC0C00QOQ0);
-Exit;
-end;
-end;
-end;
-end;
-function O00QCOQOQ0.OOOC00QOQ0(OQOC00QOQ0:pOCIError):sword;
-const
-OCOC00QOQ0=8;
-var
-O0QC00QOQ0,OOQC00QOQ0:integer;
-OQQC00QOQ0:TOraParser;
-OCQC00QOQ0:integer;
-O0CC00QOQ0:string;
-OOCC00QOQ0:OOOQCQOOQ0;
-OQCC00QOQ0:array of integer;
-OCCC00QOQ0:array of integer;
-O00000QOQ0:integer;
-OO0000QOQ0:StringBuilder;
-OQ0000QOQ0:boolean;
-begin
-try
-OOQQCOQOQ0.Clear;
-OOOQCOQOQ0.Clear;
-OQOQCOQOQ0.Clear;
-OCOQCOQOQ0.Clear;
-O0QQCOQOQ0.Clear;
-OQOCCOQOQ0:=False;
-SetLength(OQCC00QOQ0,OCOC00QOQ0);
-SetLength(OCCC00QOQ0,OCOC00QOQ0);
-O00000QOQ0:=0;
-OQ0000QOQ0:=False;
-OQQC00QOQ0:=TOraParser.Create(OQQQCOQOQ0);
-OQQC00QOQ0.DecSeparator:='.';
-OQQC00QOQ0.OmitBlank:=True;
-OQQC00QOQ0.OmitComment:=True;
-try
-repeat
-OCQC00QOQ0:=OQQC00QOQ0.GetNext(O0CC00QOQ0);
-until OCQC00QOQ0<>lxLeftBracket;
-case OCQC00QOQ0 of
-lxSELECT,lxWITH:
-O0CQCOQOQ0:=OCI_STMT_SELECT;
-lxUPDATE:
-O0CQCOQOQ0:=OCI_STMT_UPDATE;
-lxDELETE:
-O0CQCOQOQ0:=OCI_STMT_DELETE;
-lxINSERT:
-O0CQCOQOQ0:=OCI_STMT_INSERT;
-lxMERGE:
-O0CQCOQOQ0:=OCI_STMT_DECLARE;
-lxBEGIN:
-O0CQCOQOQ0:=OCI_STMT_BEGIN;
-lxDECLARE:
-O0CQCOQOQ0:=OCI_STMT_DECLARE;
-lxEXPLAIN:
-O0CQCOQOQ0:=OCI_STMT_EXPLAIN;
-else
-O0CQCOQOQ0:=0;
-end;
-if(O0CQCOQOQ0 in[OCI_STMT_INSERT,OCI_STMT_UPDATE,OCI_STMT_DELETE])and
-(OQQC00QOQ0.ToLexem(lxRETURNING)<>lcEnd)
-then
-if OOCCCOQOQ0 then
-OOQCCOQOQ0:=True
-else begin
-O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OQQQCOQOQ0:='begin '+OQQQCOQOQ0+'; end;';
-OQQC00QOQ0.SetText(OQQQCOQOQ0);
-end;
-OQQC00QOQ0.ToBegin;
-repeat
-OCQC00QOQ0:=OQQC00QOQ0.GetNext(O0CC00QOQ0);
-if(OCQC00QOQ0=lxCREATE)or(OCQC00QOQ0=lxTRIGGER)then
-OCQC00QOQ0:=lcEnd;
-while(OCQC00QOQ0<>lcEnd)and(OCQC00QOQ0<>lxColon)do begin
-OCQC00QOQ0:=OQQC00QOQ0.GetNext(O0CC00QOQ0);
-if OCQC00QOQ0=lxTRIGGER then
-OCQC00QOQ0:=lcEnd;
-end;
-if(OCQC00QOQ0=lxColon)then begin
-OCQC00QOQ0:=OQQC00QOQ0.GetNext(O0CC00QOQ0);
-if(OCQC00QOQ0=lcIdent)or(OCQC00QOQ0=lcNumber)or(OCQC00QOQ0>=lxSQLFirst)then begin
-if O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE]then begin
-if O00000QOQ0>=Length(OQCC00QOQ0)then begin
-SetLength(OQCC00QOQ0,O00000QOQ0*2);
-SetLength(OCCC00QOQ0,Length(OQCC00QOQ0));
-end;
-OQCC00QOQ0[O00000QOQ0]:=OQQC00QOQ0.PrevPos;
-OCCC00QOQ0[O00000QOQ0]:=OQQC00QOQ0.CurrPos;
-Inc(O00000QOQ0);
-if(Length(O0CC00QOQ0)>0)and(O0CC00QOQ0[1]='"')then
-OQ0000QOQ0:=True;
-end;
-OOCC00QOQ0:=nil;
-for O0QC00QOQ0:=0 to OQOQCOQOQ0.Count-1 do
-if AnsiCompareText(O0CC00QOQ0,string(OOOQCQOOQ0(OQOQCOQOQ0[O0QC00QOQ0]).OC0Q0OQOQ0))=0 then begin
-OOCC00QOQ0:=OOOQCQOOQ0(OQOQCOQOQ0[O0QC00QOQ0]);
-break;
-end;
-if OOCC00QOQ0=nil then begin
-OOCC00QOQ0:=OOOQCQOOQ0.Create(Self);
-OOCC00QOQ0.OC0Q0OQOQ0:=O0CC00QOQ0;
-OQOQCOQOQ0.Add(OOCC00QOQ0);
-OCOQCOQOQ0.Add(OOCC00QOQ0);
-O0QQCOQOQ0.Add(OOCC00QOQ0);
-end
-else begin
-if not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then begin
-OOCC00QOQ0:=OOOQCQOOQ0.Create(Self);
-OOCC00QOQ0.OC0Q0OQOQ0:=O0CC00QOQ0;
-OQOQCOQOQ0.Add(OOCC00QOQ0);
-end;
-O0QQCOQOQ0.Add(OOCC00QOQ0)
-end;
-end;
-end;
-until OCQC00QOQ0=lcEnd;
-finally
-OQQC00QOQ0.Free;
-end;
-if OQ0000QOQ0 and(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])and(O00000QOQ0>0)then begin
-OO0000QOQ0:=StringBuilder.Create(Length(OQQQCOQOQ0));
-try
-OO0000QOQ0.Append(copy(OQQQCOQOQ0,1,OQCC00QOQ0[0]));
-OO0000QOQ0.Append('p');
-OOQC00QOQ0:=OQOQCOQOQ0.IndexOf(O0QQCOQOQ0[0])+1;
-OO0000QOQ0.Append(IntToStr(OOQC00QOQ0));
-for O0QC00QOQ0:=1 to O00000QOQ0-1 do begin
-OO0000QOQ0.Append(copy(OQQQCOQOQ0,OCCC00QOQ0[O0QC00QOQ0-1]+1,OQCC00QOQ0[O0QC00QOQ0]-OCCC00QOQ0[O0QC00QOQ0-1]));
-OO0000QOQ0.Append('p');
-OOQC00QOQ0:=OQOQCOQOQ0.IndexOf(O0QQCOQOQ0[O0QC00QOQ0])+1;
-OO0000QOQ0.Append(IntToStr(OOQC00QOQ0));
-end;
-OO0000QOQ0.Append(copy(OQQQCOQOQ0,OCCC00QOQ0[O00000QOQ0-1]+1,Length(OQQQCOQOQ0)-OCCC00QOQ0[O00000QOQ0-1]));
-OQQQCOQOQ0:=OO0000QOQ0.ToString;
-finally
-OO0000QOQ0.Free;
-end;
-end;
-if O0CQCOQOQ0 in[OCI_STMT_SELECT,OCI_STMT_INSERT,OCI_STMT_UPDATE,OCI_STMT_DELETE]then
-for O0QC00QOQ0:=Length(OQQQCOQOQ0)downto 1 do begin
-if OQQQCOQOQ0[O0QC00QOQ0]=' 'then
-continue
-else begin
-if OQQQCOQOQ0[O0QC00QOQ0]=';'then
-OQQQCOQOQ0[O0QC00QOQ0]:=' ';
-break;
-end;
-end;
-Result:=0;
-except
-on E:Exception do
-Result:=OQ0QCOQOQ0.OOQQCCOOQ0(E,OQOC00QOQ0);
-end;
-end;
-function O00QCOQOQ0.OC0000QOQ0(O0O000QOQ0:pOCIError):sword;
-var
-OOO000QOQ0:word;
-begin
-try
-OQ0QCOQOQ0.O0OQQ0QOQ0.OC0QCQOOQ0;
-O0OQCOQOQ0.OO0QCQOOQ0;
-O0OQCOQOQ0:=OQ0QCOQOQ0.O0OQQ0QOQ0;
-OC0QCOQOQ0:=OQ0QCOQOQ0.O0QCQ0QOQ0;
-OOQQCOQOQ0.Clear;
-if OQ0QCOQOQ0.OCOQQ0QOQ0<8000 then begin
-if OCQQCOQOQ0=0 then begin
-O0O0COQOQ0;
-Result:=OOO0COQOQ0(O0O000QOQ0);
-if Result<>OCI_SUCCESS then
-Exit;
-end;
-if(OQQQCOQOQ0<>'')then begin
-Result:=OOO0O0QOQ0(OO00QQQOQ0,OQQQCOQOQ0,nil,nil,O0O000QOQ0);
-if Result<>OCI_SUCCESS then
-Exit;
-end;
-OOO000QOQ0:=1;
-repeat
-OO0OO0QOQ0(OQQQCOQOQ0,OOO000QOQ0);
-Result:=O0OOO0QOQ0(O0O000QOQ0,OOO000QOQ0);
-until(OOO000QOQ0=0)or(Result<>OCI_SUCCESS);
-end
-else begin
-OC0Q00QOQ0(OQQQCOQOQ0);
-Result:=OQOQ00QOQ0(O0O000QOQ0);
-end;
-except
-on E:Exception do
-Result:=OQ0QCOQOQ0.OOQQCCOOQ0(E,O0O000QOQ0);
-end;
-end;
-function O00QCOQOQ0.OQO000QOQ0(var OCO000QOQ0:pOCIDefine;O0Q000QOQ0:pOCIError;OOQ000QOQ0:ub4;
-OQQ000QOQ0:IntPtr;OCQ000QOQ0:sb4;O0C000QOQ0:ub2;OOC000QOQ0:IntPtr;OQC000QOQ0:pub2):sword;
-var
-OCC000QOQ0:OCCC0OQOQ0;
-begin
-if ub4(OOOQCOQOQ0.Count)<OOQ000QOQ0 then
-OOOQCOQOQ0.Count:=OOQ000QOQ0;
-OCC000QOQ0:=OCCC0OQOQ0(OOOQCOQOQ0[OOQ000QOQ0-1]);
-if OCC000QOQ0=nil then begin
-OCC000QOQ0:=OCCC0OQOQ0.Create(Self);
-OOOQCOQOQ0[OOQ000QOQ0-1]:=OCC000QOQ0;
-end;
-OCO000QOQ0:=OCC000QOQ0.OO0Q0OQOQ0;
-OCC000QOQ0.O0OQ0OQOQ0:=O0C000QOQ0;
-OCC000QOQ0.O0CQ0OQOQ0:=OQQ000QOQ0;
-OCC000QOQ0.OOCQ0OQOQ0:=OCQ000QOQ0;
-OCC000QOQ0.OQCQ0OQOQ0:=OOC000QOQ0;
-OCC000QOQ0.OCCQ0OQOQ0:=OQC000QOQ0;
-Result:=0;
-end;
-class function O00QCOQOQ0.O00O00QOQ0(OO0O00QOQ0:pOCIDefine;OQ0O00QOQ0:pOCIError;const OC0O00QOQ0:pOCIType;
-O0OO00QOQ0:IntPtr;OOOO00QOQ0:pub4;OQOO00QOQ0:IntPtr;OCOO00QOQ0:pub4):sword;
-var
-O0QO00QOQ0:OCCC0OQOQ0;
-OOQO00QOQ0:OCQQQCOOQ0;
-begin
-O0QO00QOQ0:=OCCC0OQOQ0(GetGCHandleTarget(OO0O00QOQ0));
-OOQO00QOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OC0O00QOQ0));
-O0QO00QOQ0.O0CC0OQOQ0:=OOQO00QOQ0;
-if OOQO00QOQ0<>nil then
-O0QO00QOQ0.OCQC0OQOQ0:=OOQO00QOQ0.O00CQCOOQ0
-else
-SetLength(O0QO00QOQ0.OCQC0OQOQ0,0);
-O0QO00QOQ0.O0CQ0OQOQ0:=O0OO00QOQ0;
-if OQOO00QOQ0<>nil then
-O0QO00QOQ0.OQCQ0OQOQ0:=OQOO00QOQ0
-else
-O0QO00QOQ0.OQCQ0OQOQ0:=nil;
-Result:=0;
-end;
-function O00QCOQOQ0.OQQO00QOQ0(var OCQO00QOQ0:pOCIBind;O0CO00QOQ0:pOCIError;OOCO00QOQ0:IntPtr;
-OQCO00QOQ0:sb4;OCCO00QOQ0:IntPtr;O00QC0QOQ0:sb4;OO0QC0QOQ0:ub2;OQ0QC0QOQ0:IntPtr;
-OC0QC0QOQ0:pub2;O0OQC0QOQ0:ub4;OOOQC0QOQ0:pub4):sword;
-var
-OQOQC0QOQ0:OOOQCQOOQ0;
-OCOQC0QOQ0:string;
-O0QQC0QOQ0:integer;
-OOQQC0QOQ0:O0OO0OQOQ0;
-begin
-OOQQC0QOQ0:=O0OO0OQOQ0(O0O0OOQOQ0);
-OCOQC0QOQ0:=O0QOOQ0OQ0(OOQQC0QOQ0.O0QO0OQOQ0,OOCO00QOQ0);
-OQOQC0QOQ0:=nil;
-for O0QQC0QOQ0:=0 to OQOQCOQOQ0.Count-1 do begin
-if SameText(OCOQC0QOQ0,OOOQCQOOQ0(OQOQCOQOQ0[O0QQC0QOQ0]).OC0Q0OQOQ0)then begin
-OQOQC0QOQ0:=OOOQCQOOQ0(OQOQCOQOQ0[O0QQC0QOQ0]);
-break;
-end;
-end;
-if OQOQC0QOQ0<>nil then begin
-OCQO00QOQ0:=OQOQC0QOQ0.OO0Q0OQOQ0;
-OQOQC0QOQ0.O0OQ0OQOQ0:=OO0QC0QOQ0;
-OQOQC0QOQ0.O0CQ0OQOQ0:=OCCO00QOQ0;
-OQOQC0QOQ0.OOCQ0OQOQ0:=O00QC0QOQ0;
-OQOQC0QOQ0.OQCQ0OQOQ0:=OQ0QC0QOQ0;
-OQOQC0QOQ0.OCCQ0OQOQ0:=OC0QC0QOQ0;
-OQOQC0QOQ0.OCOC0OQOQ0:=O0OQC0QOQ0;
-OQOQC0QOQ0.O0QC0OQOQ0:=OOOQC0QOQ0;
-Result:=0;
-end
-else begin
-OOQO0OQOQ0(GetGCHandleTarget(O0CO00QOQ0)).OQQO0OQOQ0:=1036;
-Result:=-1;
-end;
-end;
-function O00QCOQOQ0.OQQQC0QOQ0(var OCQQC0QOQ0:pOCIBind;O0CQC0QOQ0:pOCIError;OOCQC0QOQ0:ub4;
-OQCQC0QOQ0:IntPtr;OCCQC0QOQ0:sb4;O00CC0QOQ0:ub2;OO0CC0QOQ0:IntPtr;OQ0CC0QOQ0:pub2;
-OC0CC0QOQ0:ub4;O0OCC0QOQ0:pub4):sword;
-var
-OOOCC0QOQ0:OOOQCQOOQ0;
-begin
-if(OOCQC0QOQ0>0)and(Integer(OOCQC0QOQ0)<=O0QQCOQOQ0.Count)then begin
-OOOCC0QOQ0:=OOOQCQOOQ0(O0QQCOQOQ0[OOCQC0QOQ0-1]);
-OCQQC0QOQ0:=OOOCC0QOQ0.OO0Q0OQOQ0;
-OOOCC0QOQ0.O0OQ0OQOQ0:=O00CC0QOQ0;
-OOOCC0QOQ0.O0CQ0OQOQ0:=OQCQC0QOQ0;
-OOOCC0QOQ0.OOCQ0OQOQ0:=OCCQC0QOQ0;
-OOOCC0QOQ0.OQCQ0OQOQ0:=OO0CC0QOQ0;
-OOOCC0QOQ0.OCCQ0OQOQ0:=OQ0CC0QOQ0;
-OOOCC0QOQ0.OCOC0OQOQ0:=OC0CC0QOQ0;
-OOOCC0QOQ0.O0QC0OQOQ0:=O0OCC0QOQ0;
-Result:=0;
-end
-else begin
-OOQO0OQOQ0(GetGCHandleTarget(O0CQC0QOQ0)).OQQO0OQOQ0:=1036;
-Result:=-1;
-end;
-end;
-class function O00QCOQOQ0.OQOCC0QOQ0(OCOCC0QOQ0:pOCIBind;O0QCC0QOQ0:pOCIError;const OOQCC0QOQ0:pOCIType;
-OQQCC0QOQ0:IntPtr;OCQCC0QOQ0:pub4;O0CCC0QOQ0:IntPtr;OOCCC0QOQ0:pub4):sword;
-var
-OQCCC0QOQ0:OOOQCQOOQ0;
-OCCCC0QOQ0:OCQQQCOOQ0;
-O000C0QOQ0:OOCOO0OOQ0;
-begin
-OCCCC0QOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OOQCC0QOQ0));
-OQCCC0QOQ0:=OOOQCQOOQ0(GetGCHandleTarget(OCOCC0QOQ0));
-OQCCC0QOQ0.O0CC0OQOQ0:=OCCCC0QOQ0;
-OQCCC0QOQ0.OCQC0OQOQ0:=OCCCC0QOQ0.O00CQCOOQ0;
-OQCCC0QOQ0.O0CQ0OQOQ0:=Marshal.ReadIntPtr(OQQCC0QOQ0);
-if OQCCC0QOQ0.O0CQ0OQOQ0=nil then begin
-O000C0QOQ0:=OCCCC0QOQ0.OOCC0QOOQ0(OCI_DURATION_SESSION);
-OQCCC0QOQ0.O0CQ0OQOQ0:=O000C0QOQ0.O0Q0OOQOQ0;
-Marshal.WriteIntPtr(OQQCC0QOQ0,OQCCC0QOQ0.O0CQ0OQOQ0);
-end;
-if O0CCC0QOQ0<>nil then
-OQCCC0QOQ0.OQCQ0OQOQ0:=Marshal.ReadIntPtr(O0CCC0QOQ0)
-else
-OQCCC0QOQ0.OQCQ0OQOQ0:=nil;
-Result:=0;
-end;
-function O00QCOQOQ0.O0O0C0QOQ0(OOO0C0QOQ0:pOCIError;OQO0C0QOQ0:ub4;OCO0C0QOQ0:ub4;O0Q0C0QOQ0:ub4):sword;
-var
-OOQ0C0QOQ0:integer;
-OQQ0C0QOQ0:word;
-OCQ0C0QOQ0:OOOQCQOOQ0;
-O0C0C0QOQ0:integer;
-OOC0C0QOQ0:integer;
-OQC0C0QOQ0:Integer;
-OCC0C0QOQ0:boolean;
-O00OC0QOQ0:integer;
-OO0OC0QOQ0,OQ0OC0QOQ0:IntPtr;
-OC0OC0QOQ0:WideString;
-O0OOC0QOQ0:integer;
-OOOOC0QOQ0:TBytes;
-begin
-SetLength(OOOOC0QOQ0,0);
-try
-OQ0QCOQOQ0.O0OQQ0QOQ0.OC0QCQOOQ0;
-O0OQCOQOQ0.OO0QCQOOQ0;
-O0OQCOQOQ0:=OQ0QCOQOQ0.O0OQQ0QOQ0;
-OC0QCOQOQ0:=OQ0QCOQOQ0.O0QCQ0QOQ0;
-if OQO0C0QOQ0=0 then begin
-OO0CCOQOQ0:=1;
-OQ0CCOQOQ0:=0;
-end
-else begin
-OO0CCOQOQ0:=OQO0C0QOQ0;
-OQ0CCOQOQ0:=OCO0C0QOQ0;
-end;
-OCC0C0QOQ0:=not OOCCCOQOQ0;
-for OOQ0C0QOQ0:=0 to OQOQCOQOQ0.Count-1 do begin
-OCQ0C0QOQ0:=OOOQCQOOQ0(OQOQCOQOQ0[OOQ0C0QOQ0]);
-if OCQ0C0QOQ0.OCOC0OQOQ0>0 then
-OCC0C0QOQ0:=True;
-case OCQ0C0QOQ0.O0OQ0OQOQ0 of
-SQLT_CHR,SQLT_STR,SQLT_AVC,SQLT_AFC:begin
-O00OC0QOQ0:=OCQ0C0QOQ0.OOCQ0OQOQ0;
-if OOQ00Q0OQ0(OQ0QCOQOQ0.O0CQQ0QOQ0)and
-(OCQ0C0QOQ0.OOQC0OQOQ0=O0OOQQQOQ0)and
-(OCQ0C0QOQ0.OCOC0OQOQ0=0)and
-not OOQ00Q0OQ0(OCQ0C0QOQ0.OOQC0OQOQ0)
-then begin
-for OOC0C0QOQ0:=OQ0CCOQOQ0 to OO0CCOQOQ0-1 do begin
-OO0OC0QOQ0:=PtrOffset(OCQ0C0QOQ0.O0CQ0OQOQ0,OOC0C0QOQ0*Integer(OCQ0C0QOQ0.O00C0OQOQ0));
-OQ0OC0QOQ0:=PtrOffset(OCQ0C0QOQ0.OQCQ0OQOQ0,OOC0C0QOQ0*Integer(OCQ0C0QOQ0.OO0C0OQOQ0));
-if(OQ0OC0QOQ0=nil)or(Marshal.ReadInt16(OQ0OC0QOQ0)=0)then begin
-OC0OC0QOQ0:=Marshal.PtrToStringUni(OO0OC0QOQ0,OCQ0C0QOQ0.OOCQ0OQOQ0 div 2);
-OOOOC0QOQ0:=Encoding.UTF8.GetBytes(OC0OC0QOQ0);
-O0OOC0QOQ0:=Length(OOOOC0QOQ0)+1;
-if O0OOC0QOQ0>O00OC0QOQ0 then
-O00OC0QOQ0:=O0OOC0QOQ0;
-end
-else
-if(Integer(OO0CCOQOQ0)-Integer(OQ0CCOQOQ0)<=1)and(O00OC0QOQ0<2)then
-O00OC0QOQ0:=2;
-end;
-end;
-OOOQCQOOQ0(OQOQCOQOQ0[OOQ0C0QOQ0]).OOOQ0OQOQ0:=O00OC0QOQ0;
-end;
-end;
-end;
-OQC0C0QOQ0:=0;
-if O0Q0C0QOQ0 and OCI_COMMIT_ON_SUCCESS<>0 then
-OQC0C0QOQ0:=OCO0QQQOQ0;
-if O0Q0C0QOQ0 and OCI_BATCH_ERRORS<>0 then
-OQC0C0QOQ0:=OQC0C0QOQ0 or OCQ0QQQOQ0;
-O0OCCOQOQ0:=OQ0CCOQOQ0;
-OC0CCOQOQ0:=OQ0CCOQOQ0;
-if not OCC0C0QOQ0 and
-(O0CQCOQOQ0<>OCI_STMT_SELECT)and
-(O0CQCOQOQ0<>OCI_STMT_CREATE)and
-(O0CQCOQOQ0<>OCI_STMT_DROP)and
-(O0CQCOQOQ0<>OCI_STMT_ALTER)
-then begin
-O0QCCOQOQ0:=True;
-OQC0C0QOQ0:=OQC0C0QOQ0 or O0O0QQQOQ0;
-if not(O0CQCOQOQ0 in[OCI_STMT_BEGIN,OCI_STMT_DECLARE])then
-O0C0C0QOQ0:=1
-else begin
-O0C0C0QOQ0:=Integer(OO0CCOQOQ0)-Integer(OQ0CCOQOQ0);
-if O0C0C0QOQ0<1 then
-O0C0C0QOQ0:=1;
-end;
-Result:=OCI_SUCCESS;
-for OOQ0C0QOQ0:=1 to O0C0C0QOQ0 do begin
-if not OQOCCOQOQ0 then
-Result:=OOO0O0QOQ0(OQC0C0QOQ0 or OO00QQQOQ0,OQQQCOQOQ0,nil,OQOQCOQOQ0,OOO0C0QOQ0)
-else
-Result:=OOO0O0QOQ0(OQC0C0QOQ0,'',nil,OQOQCOQOQ0,OOO0C0QOQ0);
-OQOCCOQOQ0:=True;
-end;
-end
-else begin
-if O0QCCOQOQ0 then begin
-OQOCCOQOQ0:=False;
-O0QCCOQOQ0:=False;
-end;
-if(OCQQCOQOQ0=0)and(OCC0C0QOQ0 or(O0CQCOQOQ0=OCI_STMT_SELECT))then begin
-O0O0COQOQ0;
-Result:=OOO0COQOQ0(OOO0C0QOQ0);
-if Result<>OCI_SUCCESS then
-Exit;
-end;
-if(O0CQCOQOQ0=OCI_STMT_SELECT)and(Integer(OO0CCOQOQ0)-Integer(OQ0CCOQOQ0)>1)then
-OQC0C0QOQ0:=OQC0C0QOQ0 or OOO0QQQOQ0;
-OQC0C0QOQ0:=OQC0C0QOQ0 or O0O0QQQOQ0;
-if not OQOCCOQOQ0 then
-Result:=OOO0O0QOQ0(OQC0C0QOQ0 or OO00QQQOQ0,OQQQCOQOQ0,nil,OQOQCOQOQ0,OOO0C0QOQ0)
-else
-Result:=OOO0O0QOQ0(OQC0C0QOQ0,'',nil,OQOQCOQOQ0,OOO0C0QOQ0);
-OQOCCOQOQ0:=True;
-end;
-if Result=OCI_SUCCESS then begin
-if(OOCQCOQOQ0=3)and(OOQQCOQOQ0.Count=0)then
-if OQ0QCOQOQ0.OCOQQ0QOQ0<8000 then begin
-OQQ0C0QOQ0:=1;
-repeat
-OO0OO0QOQ0('',OQQ0C0QOQ0);
-Result:=O0OOO0QOQ0(OOO0C0QOQ0,OQQ0C0QOQ0);
-until(OQQ0C0QOQ0=0)or(Result<>OCI_SUCCESS);
-end
-else begin
-OC0Q00QOQ0('');
-Result:=OQOQ00QOQ0(OOO0C0QOQ0);
-end;
-if Result<>OCI_SUCCESS then
-Exit;
-end;
-except
-on E:Exception do
-Result:=OQ0QCOQOQ0.OOQQCCOOQ0(E,OOO0C0QOQ0,Self);
-end;
-end;
-function O00QCOQOQ0.OO00C0QOQ0(OQ00C0QOQ0:pOCIError;OC00C0QOQ0:ub4):sword;
-begin
-try
-if(OCQQCOQOQ0<>0)and not O0OQCOQOQ0.O0OQCQOOQ0 then begin
-Result:=Self.OC0000QOQ0(OQ00C0QOQ0);
-if Result<>OCI_SUCCESS then
-Exit;
-end;
-O00CCOQOQ0:=OC00C0QOQ0;
-Result:=OOO0O0QOQ0(OOO0QQQOQ0,'',OOOQCOQOQ0,nil,OQ00C0QOQ0);
-if(Result=OCI_NO_DATA)then
-OCOCCOQOQ0:=OCI_STMT_STATE_END_OF_FETCH;
-except
-on E:Exception do begin
-Result:=OQ0QCOQOQ0.OOQQCCOOQ0(E,OQ00C0QOQ0);
-OCOCCOQOQ0:=OCI_STMT_STATE_END_OF_FETCH;
-end;
-end;
-end;
-function O00QCOQOQ0.OQOOC0QOQ0(OCOOC0QOQ0:pOCIError):sword;
-begin
-try
-OOQ0COQOQ0;
-try
-Result:=OQQ0COQOQ0(OCOOC0QOQ0);
-finally
-OOQQCOQOQ0.Clear;
-OOOQCOQOQ0.Clear;
-OQOQCOQOQ0.Clear;
-OCOQCOQOQ0.Clear;
-O0QQCOQOQ0.Clear;
-OQOCCOQOQ0:=False;
-end;
-except
-on E:Exception do
-Result:=OQ0QCOQOQ0.OOQQCCOOQ0(E,OCOOC0QOQ0);
-end;
-end;
-function O00QCOQOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-const
-O0QOC0QOQ0:array[0..197]of byte=(0,
-SQL_CREATE_TABLE,SQL_INSERT,SQL_SELECT,0,0,SQL_UPDATE,SQL_DELETE,0,0,0,
-0,SQL_DROP_TABLE,0,0,0,0,SQL_GRANT,SQL_REVOKE,0,0,
-0,0,0,SQL_CREATE_PROCEDURE,SQL_ALTER_PROCEDURE,SQL_LOCK,0,SQL_RENAME,SQL_COMMENT,SQL_AUDIT,
-SQL_NOAUDIT,0,0,0,0,0,0,0,0,0,
-0,SQL_ALTER_SESSION,0,SQL_COMMIT,SQL_ROLLBACK,SQL_SAVEPOINT,SQL_PLSQL,SQL_SET_TRANSACTION,0,0,
-SQL_EXPLAIN,0,0,0,SQL_SET_ROLE,0,0,0,SQL_CREATE_TRIGGER,SQL_ALTER_TRIGGER,
-0,SQL_ANALYZE_TABLE,SQL_ANALYZE_INDEX,SQL_ANALYZE_CLUSTER,0,0,0,0,0,0,
-0,0,0,0,0,0,SQL_CREATE_TYPE,0,SQL_ALTER_ROLE,SQL_ALTER_TYPE,
-SQL_CREATE_TYPE_BODY,SQL_ALTER_TYPE_BODY,0,0,SQL_TRUNCATE_TABLE,SQL_TRUNCATE_CLUSTER,0,0,0,0,
-SQL_CREATE_FUNCTION,SQL_ALTER_FUNCTION,0,SQL_CREATE_PACKAGE,SQL_ALTER_PACKAGE,0,SQL_CREATE_PACKAGE_BODY,SQL_ALTER_PACKAGE_BODY,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,SQL_CALL_METHOD,
-0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,
-0,SQL_ALTER_SYNONYM,0,0,0,0,0
-);
-var
-OOQOC0QOQ0:O00OCCOOQ0;
-begin
-Result:=OCI_SUCCESS;
-case OQOOOOQOQ0 of
-OCI_ATTR_ROWID:begin
-OOQOC0QOQ0:=O00OCCOOQ0(GetGCHandleTarget(O0OOOOQOQ0));
-OOQOC0QOQ0.OO0OCCOOQ0:=OOOCCOQOQ0;
-end;
-OCI_ATTR_STMT_TYPE:
-Marshal.WriteInt16(O0OOOOQOQ0,O0CQCOQOQ0);
-OCI_ATTR_SQLFNCODE:
-Marshal.WriteInt16(O0OOOOQOQ0,O0QOC0QOQ0[OOCQCOQOQ0]);
-OCI_ATTR_PARSE_ERROR_OFFSET:
-Marshal.WriteInt16(O0OOOOQOQ0,OCCQCOQOQ0);
-OCI_ATTR_PARAM_COUNT:begin
-if(OCQQCOQOQ0<>0)and not O0OQCOQOQ0.O0OQCQOOQ0 then
-Result:=Self.OC0000QOQ0(OCOOOOQOQ0);
-if Result=OCI_SUCCESS then
-Marshal.WriteInt32(O0OOOOQOQ0,OOQQCOQOQ0.Count)
-else
-Marshal.WriteInt32(O0OOOOQOQ0,0);
-end;
-OCI_ATTR_ROW_COUNT:
-Marshal.WriteInt32(O0OOOOQOQ0,OQCQCOQOQ0);
-OCI_ATTR_STMT_STATE:
-Marshal.WriteInt32(O0OOOOQOQ0,OCOCCOQOQ0);
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function O00QCOQOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_PREFETCH_ROWS:;
-OCI_ATTR_PREFETCH_MEMORY:;
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-function O00QCOQOQ0.OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;
-begin
-if O00Q0OQOQ0<=ub4(OOQQCOQOQ0.Count)then begin
-OCCOOOQOQ0:=OCQCQQOOQ0(OOQQCOQOQ0[O00Q0OQOQ0-1]).OO0Q0OQOQ0;
-Result:=0;
-end
-else begin
-OCCOOOQOQ0:=nil;
-Result:=OCI_NO_DATA;
-end;
-end;
-function OQCCQQOOQ0.O000QQOOQ0:IntPtr;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-Result:=@OCCCQQOOQ0[0]
-else
-Result:=nil;
-end;
-function OQCCQQOOQ0.OO00QQOOQ0:Integer;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=System.Length(OCCCQQOOQ0)-2
-else
-Result:=System.Length(OCCCQQOOQ0)-1
-else
-Result:=0
-end;
-procedure OQCCQQOOQ0.OQ00QQOOQ0(const OC00QQOOQ0:Integer);
-begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-SetLength(OCCCQQOOQ0,OC00QQOOQ0+2)
-else
-SetLength(OCCCQQOOQ0,OC00QQOOQ0+1);
-O00OQQOOQ0;
-end;
-function OQCCQQOOQ0.O0O0QQOOQ0:Integer;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=System.Length(PWideChar(@OCCCQQOOQ0[0]))*2
-else
-Result:=System.Length(PAnsiChar(@OCCCQQOOQ0[0]))
-else
-Result:=0;
-end;
-function OQCCQQOOQ0.OOO0QQOOQ0:TBytes;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=Copy(OCCCQQOOQ0,0,System.Length(OCCCQQOOQ0)-2)
-else
-Result:=Copy(OCCCQQOOQ0,0,System.Length(OCCCQQOOQ0)-1)
-else
-SetLength(Result,0);
-end;
-procedure OQCCQQOOQ0.OQO0QQOOQ0(const OCO0QQOOQ0:TBytes);
-begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-SetLength(OCCCQQOOQ0,System.Length(OCO0QQOOQ0)+2)
-else
-SetLength(OCCCQQOOQ0,System.Length(OCO0QQOOQ0)+1);
-Move(OCO0QQOOQ0[0],OCCCQQOOQ0[0],System.Length(OCO0QQOOQ0));
-O00OQQOOQ0;
-end;
-function OQCCQQOOQ0.O0Q0QQOOQ0:AnsiString;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=AnsiString(PWideChar(@OCCCQQOOQ0[0]))
-else
-Result:=AnsiString(PAnsiChar(@OCCCQQOOQ0[0]))
-else
-Result:='';
-end;
-procedure OQCCQQOOQ0.OOQ0QQOOQ0(const OQQ0QQOOQ0:AnsiString);
-var
-OCQ0QQOOQ0:WideString;
-begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then begin
-OCQ0QQOOQ0:=WideString(OQQ0QQOOQ0);
-SetLength(OCCCQQOOQ0,(System.Length(OCQ0QQOOQ0)+1)*2);
-Move(OCQ0QQOOQ0[1],OCCCQQOOQ0[0],System.Length(OCQ0QQOOQ0)*2);
-end
-else begin
-{$IFNDEF NEXTGEN}
-SetLength(OCCCQQOOQ0,System.Length(OQQ0QQOOQ0)+1);
-Move(OQQ0QQOOQ0[1],OCCCQQOOQ0[0],System.Length(OQQ0QQOOQ0));
-{$ELSE}
-SetLength(OCCCQQOOQ0,OQQ0QQOOQ0.Length+1);
-Move(OQQ0QQOOQ0.Ptr^,OCCCQQOOQ0[0],OQQ0QQOOQ0.Length);
-{$ENDIF}
-end;
-O00OQQOOQ0;
-end;
-function OQCCQQOOQ0.O0C0QQOOQ0:WideString;
-begin
-if System.Length(OCCCQQOOQ0)>0 then
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=PWideChar(@OCCCQQOOQ0[0])
-else
-Result:=WideString(PAnsiChar(@OCCCQQOOQ0[0]))
-else
-Result:='';
-end;
-procedure OQCCQQOOQ0.OOC0QQOOQ0(const OQC0QQOOQ0:WideString);
-var
-OCC0QQOOQ0:AnsiString;
-begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then begin
-SetLength(OCCCQQOOQ0,(System.Length(OQC0QQOOQ0)+1)*2);
-Move(OQC0QQOOQ0[1],OCCCQQOOQ0[0],System.Length(OQC0QQOOQ0)*2);
-end
-else begin
-OCC0QQOOQ0:=AnsiString(OQC0QQOOQ0);
-{$IFNDEF NEXTGEN}
-SetLength(OCCCQQOOQ0,System.Length(OCC0QQOOQ0)+1);
-Move(OCC0QQOOQ0[1],OCCCQQOOQ0[0],System.Length(OCC0QQOOQ0));
-{$ELSE}
-SetLength(OCCCQQOOQ0,OCC0QQOOQ0.Length+1);
-Move(OCC0QQOOQ0.Ptr^,OCCCQQOOQ0[0],OCC0QQOOQ0.Length);
-{$ENDIF}
-end;
-O00OQQOOQ0;
-end;
-procedure OQCCQQOOQ0.O00OQQOOQ0;
-var
-OO0OQQOOQ0:Integer;
-begin
-OO0OQQOOQ0:=System.Length(OCCCQQOOQ0);
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then begin
-OCCCQQOOQ0[OO0OQQOOQ0-1]:=0;
-OCCCQQOOQ0[OO0OQQOOQ0-2]:=0;
-end
-else
-OCCCQQOOQ0[OO0OQQOOQ0-1]:=0;
-end;
-procedure OQCCQQOOQ0.OQ0OQQOOQ0(OC0OQQOOQ0:OQCCQQOOQ0);
-begin
-OCCCQQOOQ0:=OC0OQQOOQ0.OCCCQQOOQ0;
-end;
-function OQCCQQOOQ0.O0OOQQOOQ0(OOOOQQOOQ0:IntPtr):Integer;
-begin
-if System.Length(OCCCQQOOQ0)>0 then begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-Result:=System.Length(OCCCQQOOQ0)-2
-else
-Result:=System.Length(OCCCQQOOQ0)-1;
-if Result>0 then
-Move(OCCCQQOOQ0[0],OOOOQQOOQ0^,Result);
-end
-else
-Result:=0;
-end;
-procedure OQCCQQOOQ0.OQOOQQOOQ0(OCOOQQOOQ0:IntPtr;O0QOQQOOQ0:Integer);
-begin
-if O0OO0OQOQ0(O0O0OOQOQ0).O0QO0OQOQ0 then
-SetLength(OCCCQQOOQ0,O0QOQQOOQ0+2)
-else
-SetLength(OCCCQQOOQ0,O0QOQQOOQ0+1);
-if O0QOQQOOQ0>0 then
-Move(OCOOQQOOQ0^,OCCCQQOOQ0[0],O0QOQQOOQ0);
-O00OQQOOQ0;
-end;
-function O00OCCOOQ0.OQ0OCCOOQ0:string;
-function OC0OCCOOQ0(OOCOQ0QOQ0:word):TBytes;
-begin
-SetLength(Result,2);
-Result[0]:=byte(OOCOQ0QOQ0 shr 8);
-Result[1]:=byte(OOCOQ0QOQ0);
-end;
-function O0OOCCOOQ0(OCCOQ0QOQ0:cardinal):TBytes;
-begin
-SetLength(Result,4);
-Result[0]:=byte(OCCOQ0QOQ0 shr 24);
-Result[1]:=byte(OCCOQ0QOQ0 shr 16);
-Result[2]:=byte(OCCOQ0QOQ0 shr 8);
-Result[3]:=byte(OCCOQ0QOQ0);
-end;
-function OOOOCCOOQ0(OQOOCCOOQ0:TBytes;OCOOCCOOQ0:integer;O0QOCCOOQ0:integer):string;
-const
-OOQOCCOOQ0:string='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-var
-OQQOCCOOQ0,OCQOCCOOQ0:cardinal;
-O0COCCOOQ0,OOCOCCOOQ0,OQCOCCOOQ0:byte;
-OCCOCCOOQ0,O00QQCOOQ0:integer;
-begin
-OCCOCCOOQ0:=1;
-O00QQCOOQ0:=(OCOOCCOOQ0*8+5)div 6;
-SetLength(Result,O00QQCOOQ0);
-OCQOCCOOQ0:=2-O0QOCCOOQ0;
-OQCOCCOOQ0:=$FF;
-for OQQOCCOOQ0:=0 to OCOOCCOOQ0-1 do begin
-O0COCCOOQ0:=OQOOCCOOQ0[OQQOCCOOQ0];
-OOCOCCOOQ0:=O0COCCOOQ0 shr OCQOCCOOQ0;
-if OQCOCCOOQ0<>$FF then
-OOCOCCOOQ0:=OOCOCCOOQ0 or OQCOCCOOQ0;
-Result[OCCOCCOOQ0]:=OOQOCCOOQ0[OOCOCCOOQ0+1];
-Inc(OCCOCCOOQ0);
-OQCOCCOOQ0:=(O0COCCOOQ0 and($FF shr(8-OCQOCCOOQ0)))shl(6-OCQOCCOOQ0);
-if OCQOCCOOQ0=6 then begin
-Result[OCCOCCOOQ0]:=OOQOCCOOQ0[OQCOCCOOQ0+1];
-Inc(OCCOCCOOQ0);
-OQCOCCOOQ0:=$FF;
-OCQOCCOOQ0:=2;
-end
-else
-OCQOCCOOQ0:=OCQOCCOOQ0+2;
-end;
-if OQCOCCOOQ0<>$FF then
-Result[OCCOCCOOQ0]:=OOQOCCOOQ0[OQCOCCOOQ0+1];
-end;
-begin
-if OO0OCCOOQ0.ridobjnum=0 then begin
-Result:=
-IntToHex(BitConverter.ToInt32(O0OOCCOOQ0(OO0OCCOOQ0.ridblocknum),0),8)+'.'+
-IntToHex(BitConverter.ToInt16(OC0OCCOOQ0(OO0OCCOOQ0.ridslotnum),0),4)+'.'+
-IntToHex(BitConverter.ToInt16(OC0OCCOOQ0(OO0OCCOOQ0.ridfilenum),0),4)
-end
-else begin
-Result:=OOOOCCOOQ0(BitConverter.GetBytes(OO0OCCOOQ0.ridobjnum),4,-4);
-Result:=Result+OOOOCCOOQ0(BitConverter.GetBytes(OO0OCCOOQ0.ridfilenum),2,-2);
-Result:=Result+OOOOCCOOQ0(BitConverter.GetBytes(OO0OCCOOQ0.ridblocknum),4,-4);
-Result:=Result+OOOOCCOOQ0(BitConverter.GetBytes(OO0OCCOOQ0.ridslotnum),2,-2);
-end;
-end;
-constructor OracleIntArrayEncoding.Create;
-begin
-inherited Create;
-O00QOCCOQ0:=true;
-end;
-class function OracleIntArrayEncoding.GetInstance():OracleIntArrayEncoding;
-begin
-if OCC00C0OQ0=nil then
-OCC00C0OQ0:=OracleIntArrayEncoding.Create;
-Result:=OCC00C0OQ0;
-end;
-function OracleIntArrayEncoding.GetMaxByteCount(OCOCOCCOQ0:Integer):Integer;
-begin
-if OCOCOCCOQ0<>0 then
-Result:=OCOCOCCOQ0*3
-else
-Result:=3;
-end;
-function OracleIntArrayEncoding.GetMaxCharCount(O0QCOCCOQ0:Integer):Integer;
-begin
-Result:=((O0QCOCCOQ0 div 2)+(O0QCOCCOQ0 mod 2));
-end;
-{$IFDEF NEXTGEN}
-function OracleIntArrayEncoding.GetByteCount(OOQCOCCOQ0:PChar;OOCQCQ0OQ0:Integer):Integer;
-{$ELSE}
-function OracleIntArrayEncoding.GetByteCount(const OOQCOCCOQ0:array of char;OQQCOCCOQ0:Integer;OCQCOCCOQ0:Integer):Integer;
-{$ENDIF}
-var
-O0CCOCCOQ0:Integer;
-OOCCOCCOQ0,OQCCOCCOQ0:Integer;
-begin
-Result:=0;
-{$IFDEF NEXTGEN}
-O0CCOCCOQ0:=0;
-{$ELSE}
-O0CCOCCOQ0:=OQQCOCCOQ0;
-{$ENDIF}
-OOCCOCCOQ0:=O0CCOCCOQ0+{$IFDEF NEXTGEN}OOCQCQ0OQ0{$ELSE}OCQCOCCOQ0{$ENDIF};
-while O0CCOCCOQ0<OOCCOCCOQ0 do begin
-OQCCOCCOQ0:=Ord(OOQCOCCOQ0[O0CCOCCOQ0]);
-Inc(O0CCOCCOQ0);
-if((byte(OQCCOCCOQ0 shr 8))<>0)then begin
-Inc(Result,3);
-end
-else begin
-Inc(Result,2);
-end;
-end;
-end;
-{$IFDEF NEXTGEN}
-function OracleIntArrayEncoding.GetCharCount(OCCCOCCOQ0:PByte;OO0CCQ0OQ0:Integer):Integer;
-{$ELSE}
-function OracleIntArrayEncoding.GetCharCount(const OCCCOCCOQ0:TBytes;O000OCCOQ0:Integer;OO00OCCOQ0:Integer):Integer;
-{$ENDIF}
-var
-OQ00OCCOQ0:Integer;
-OC00OCCOQ0:Integer;
-begin
-Result:=0;
-{$IFDEF NEXTGEN}
-OQ00OCCOQ0:=0;
-{$ELSE}
-OQ00OCCOQ0:=O000OCCOQ0;
-{$ENDIF}
-OC00OCCOQ0:=OQ00OCCOQ0+{$IFDEF NEXTGEN}OO0CCQ0OQ0{$ELSE}OO00OCCOQ0{$ENDIF};
-while(OQ00OCCOQ0<OC00OCCOQ0)do begin
-Inc(OQ00OCCOQ0);
-case(OCCCOCCOQ0[OQ00OCCOQ0-1])of
-0:begin
-Inc(Result);
-end;
-1:begin
-Inc(OQ00OCCOQ0);
-Inc(Result);
-end;
-2:begin
-Inc(OQ00OCCOQ0,2);
-Inc(Result);
-end;
-else
-raise Exception.Create('');
-end;
-end;
-end;
-function OracleIntArrayEncoding.OO0QOCCOQ0(OQ0QOCCOQ0:PWideChar;OC0QOCCOQ0,O0OQOCCOQ0:Integer;var OOOQOCCOQ0:TBytes;OQOQOCCOQ0,OCOQOCCOQ0:Integer):Integer;
-var
-O0QQOCCOQ0,OOQQOCCOQ0:Integer;
-OQQQOCCOQ0:Integer;
-OCQQOCCOQ0,O0CQOCCOQ0:byte;
-begin
-O0QQOCCOQ0:=OC0QOCCOQ0+O0OQOCCOQ0;
-OOQQOCCOQ0:=OQOQOCCOQ0+OCOQOCCOQ0;
-while(OC0QOCCOQ0<O0QQOCCOQ0)and(OQOQOCCOQ0<OOQQOCCOQ0)do begin
-OQQQOCCOQ0:=Ord(OQ0QOCCOQ0[OC0QOCCOQ0]);
-Inc(OC0QOCCOQ0);
-OCQQOCCOQ0:=byte(OQQQOCCOQ0 and$ff);
-O0CQOCCOQ0:=byte(OQQQOCCOQ0 shr 8);
-if(O0CQOCCOQ0<>0)then begin
-OOOQOCCOQ0[OQOQOCCOQ0]:=2;
-Inc(OQOQOCCOQ0);
-if(O00QOCCOQ0)then begin
-OOOQOCCOQ0[OQOQOCCOQ0]:=O0CQOCCOQ0;
-Inc(OQOQOCCOQ0);
-OOOQOCCOQ0[OQOQOCCOQ0]:=OCQQOCCOQ0;
-Inc(OQOQOCCOQ0);
-end
-else begin
-OOOQOCCOQ0[OQOQOCCOQ0]:=OCQQOCCOQ0;
-Inc(OQOQOCCOQ0);
-OOOQOCCOQ0[OQOQOCCOQ0]:=O0CQOCCOQ0;
-Inc(OQOQOCCOQ0);
-end;
-end
-else begin
-OOOQOCCOQ0[OQOQOCCOQ0]:=1;
-Inc(OQOQOCCOQ0);
-OOOQOCCOQ0[OQOQOCCOQ0]:=OCQQOCCOQ0;
-Inc(OQOQOCCOQ0);
-end;
-end;
-Result:=OQOQOCCOQ0+OCOQOCCOQ0-OOQQOCCOQ0;
-end;
-function OracleIntArrayEncoding.OOCQOCCOQ0(const OQCQOCCOQ0:TBytes;OCCQOCCOQ0,O00COCCOQ0:Integer;OO0COCCOQ0:PWideChar;OQ0COCCOQ0,OC0COCCOQ0:Integer):Integer;
-var
-O0OCOCCOQ0:Word;
-OOOCOCCOQ0,OQOCOCCOQ0:Integer;
-begin
-OOOCOCCOQ0:=OCCQOCCOQ0+O00COCCOQ0;
-OQOCOCCOQ0:=OQ0COCCOQ0+OC0COCCOQ0;
-while(OCCQOCCOQ0<OOOCOCCOQ0)and(OQ0COCCOQ0<OQOCOCCOQ0)do begin
-case OQCQOCCOQ0[OCCQOCCOQ0]of
-0:begin
-Inc(OCCQOCCOQ0);
-OO0COCCOQ0[OQ0COCCOQ0]:=WideChar(0);
-Inc(OQ0COCCOQ0);
-end;
-1:begin
-Inc(OCCQOCCOQ0);
-OO0COCCOQ0[OQ0COCCOQ0]:=WideChar(OQCQOCCOQ0[OCCQOCCOQ0]);
-Inc(OQ0COCCOQ0);
-Inc(OCCQOCCOQ0);
-end;
-2:begin
-if(not O00QOCCOQ0)then
-break;
-Inc(OCCQOCCOQ0);
-O0OCOCCOQ0:=(OQCQOCCOQ0[OCCQOCCOQ0]shl 8)+OQCQOCCOQ0[OCCQOCCOQ0+1];
-OO0COCCOQ0[OQ0COCCOQ0]:=WideChar(O0OCOCCOQ0);
-Inc(OQ0COCCOQ0);
-Inc(OCCQOCCOQ0,2);
-end;
-else
-raise Exception.Create('');
-end;
-end;
-Result:=OQ0COCCOQ0+OC0COCCOQ0-OQOCOCCOQ0;
-end;
-{$IFDEF NEXTGEN}
-function OracleIntArrayEncoding.GetChars(OC0CCQ0OQ0:PByte;O0OCCQ0OQ0:Integer;OOOCCQ0OQ0:PChar;OQOCCQ0OQ0:Integer):Integer;
-begin
-Result:=OOCQOCCOQ0(TBytes(OC0CCQ0OQ0),0,O0OCCQ0OQ0,OOOCCQ0OQ0,0,OQOCCQ0OQ0);
-end;
-{$ELSE}
-function OracleIntArrayEncoding.GetWideString(const OQQ0OCCOQ0:TBytes;OCQ0OCCOQ0:integer;O0C0OCCOQ0:integer):WideString;
-var
-OOC0OCCOQ0:Integer;
-begin
-SetLength(Result,GetMaxCharCount(Length(OQQ0OCCOQ0)));
-if Length(Result)>0 then begin
-OOC0OCCOQ0:=OOCQOCCOQ0(@OQQ0OCCOQ0[0],OCQ0OCCOQ0,O0C0OCCOQ0,@Result[1],0,Length(Result));
-if OOC0OCCOQ0<>Length(Result)then
-Result:=copy(Result,1,OOC0OCCOQ0);
-end;
-end;
-{$ENDIF}
-{$IFDEF NEXTGEN}
-function OracleIntArrayEncoding.GetBytes(O0O0OCCOQ0:PChar;OQO0OCCOQ0:Integer;OCO0OCCOQ0:PByte;OCCQCQ0OQ0:Integer):Integer;
-begin
-Result:=OO0QOCCOQ0(O0O0OCCOQ0,0,OQO0OCCOQ0,TBytes(OCO0OCCOQ0),0,OCCQCQ0OQ0);
-end;
-{$ELSE}
-function OracleIntArrayEncoding.GetBytes(const O0O0OCCOQ0:WideString;OOO0OCCOQ0,OQO0OCCOQ0:Integer;var OCO0OCCOQ0:TBytes;O0Q0OCCOQ0:Integer):Integer;
-begin
-if Length(OCO0OCCOQ0)>0 then
-Result:=OO0QOCCOQ0(@O0O0OCCOQ0[1],OOO0OCCOQ0,OQO0OCCOQ0,OCO0OCCOQ0,O0Q0OCCOQ0,Length(OCO0OCCOQ0))
-else
-Result:=0;
-end;
-{$ENDIF}
-{$IFNDEF NEXTGEN}
-function OracleIntArrayEncoding.GetBytes(const O0O0OCCOQ0:WideString):TBytes;
-var
-OOQ0OCCOQ0:Integer;
-begin
-SetLength(Result,GetMaxByteCount(Length(O0O0OCCOQ0)));
-if Length(Result)>0 then begin
-OOQ0OCCOQ0:=OO0QOCCOQ0(@O0O0OCCOQ0[1],0,Length(O0O0OCCOQ0),Result,0,Length(Result));
-if OOQ0OCCOQ0<>Length(Result)then
-Result:=copy(Result,0,OOQ0OCCOQ0);
-end;
-end;
-function OracleIntArrayEncoding.GetBytes(const O0O0OCCOQ0:AnsiString):TBytes;
-begin
-Result:=GetBytes(WideString(O0O0OCCOQ0));
-end;
-function OracleIntArrayEncoding.GetBytes(const O0O0OCCOQ0:AnsiString;OOO0OCCOQ0,OQO0OCCOQ0:Integer;var OCO0OCCOQ0:TBytes;O0Q0OCCOQ0:Integer):Integer;
-begin
-Result:=GetBytes(WideString(O0O0OCCOQ0),OOO0OCCOQ0,OQO0OCCOQ0,OCO0OCCOQ0,O0Q0OCCOQ0);
-end;
-{$ENDIF}
-{$IFDEF NEXTGEN}
-function OracleIntArrayEncoding.GetPreamble:TBytes;
-begin
-SetLength(Result,0);
-end;
-{$ENDIF}
-constructor O00QOOOOQ0.Create(O00OOOQOQ0:OC00OOQOQ0;OQOQ0OOOQ0:ub2;OCOQ0OOOQ0:boolean=False);
-begin
-inherited Create(O00OOOQOQ0);
-OQ0QOOOOQ0:=OQOQ0OOOQ0;
-OQOQOOOOQ0:=OCOQ0OOOQ0;
-end;
-constructor O00QOOOOQ0.Create(O00OOOQOQ0:OC00OOQOQ0;OQOQ0OOOQ0:ub2;O0QQ0OOOQ0:ub1;OCOQ0OOOQ0:boolean=False);
-begin
-inherited Create(O00OOOQOQ0);
-OQ0QOOOOQ0:=OQOQ0OOOQ0;
-OCOQOOOOQ0:=O0QQ0OOOQ0;
-OQOQOOOOQ0:=OCOQ0OOOQ0;
-end;
-function O00QOOOOQ0.OOQQ0OOOQ0(OQQQ0OOOQ0:pOCIError;var OCQQ0OOOQ0:tbool):sword;
-begin
-OCQQ0OOOQ0:=Integer(OO0QOOOOQ0<>nil);
-Result:=0;
-end;
-function O00QOOOOQ0.OQCOOOOOQ0(OCCOOOOOQ0:O00QQ0QOQ0;O00Q0OOOQ0:boolean;OO0Q0OOOQ0:ub2;OQ0Q0OOOQ0:ub1;var OC0Q0OOOQ0:boolean):Encoding;
-var
-O0OQ0OOOQ0:word;
-OOOQ0OOOQ0:ub2;
-begin
-O00Q0OOOQ0:=not OOOQOOOOQ0;
-O0OQ0OOOQ0:=OCCOOOOOQ0.OQQ00COOQ0(nil);
-if(OO0QOOOOQ0[6]and$80)=$80 then begin
-OC0Q0OOOQ0:=true;
-if(O0OQ0OOOQ0 div 10=817)or(O0OQ0OOOQ0 div 10=816)then begin
-Result:=Encoding.Unicode;
-Exit;
-end;
-Result:=OracleIntArrayEncoding.GetInstance;
-Exit;
-end;
-if OQ0Q0OOOQ0=2 then begin
-if not O00Q0OOOQ0 and(O0OQ0OOOQ0 div 100=81)then
-OOOQ0OOOQ0:=OCCOOOOOQ0.OOQ0CCOOQ0
-else
-OOOQ0OOOQ0:=OCCOOOOOQ0.OO0CQ0QOQ0;
-end
-else begin
-if
-(not O00Q0OOOQ0 and(O0OQ0OOOQ0 div 1000=9))or
-(O00Q0OOOQ0 and(O0OQ0OOOQ0 div 100=81))
-then
-OOOQ0OOOQ0:=OCCOOOOOQ0.OQQ0CCOOQ0
-else begin
-OOOQ0OOOQ0:=OCCOOOOOQ0.OOQ0CCOOQ0;
-end;
-end;
-OC0Q0OOOQ0:=OOOQ0OOOQ0<>OCCOOOOOQ0.OOQ0CCOOQ0;
-Result:=OCCOOOOOQ0.OQOCCCOOQ0(OOOQ0OOOQ0);
-end;
-function O00QOOOOQ0.O0CQ0OOOQ0(OOCQ0OOOQ0:pOCISvcCtx;OQCQ0OOOQ0:pOCIError;var OCCQ0OOOQ0:ub4):sword;
-var
-O00C0OOOQ0:OQ0QO0OOQ0;
-OO0C0OOOQ0:O00QQ0QOQ0;
-begin
-OO0C0OOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OOCQ0OOOQ0));
-O00C0OOOQ0:=OQ0QO0OOQ0.Create(OO0C0OOOQ0.OC0QQ0QOQ0,OO0C0OOOQ0,
-1,OO0QOOOOQ0,0,Length(OO0QOOOOQ0));
-try
-O00C0OOOQ0.OQQ0O0OOQ0:=true;
-O00C0OOOQ0.OOQ0O0OOQ0:=0;
-O00C0OOOQ0.OOCCO0OOQ0;
-Result:=O00C0OOOQ0.OQCCO0OOQ0(OQCQ0OOOQ0);
-OCCQ0OOOQ0:=O00C0OOOQ0.OOQ0O0OOQ0;
-finally
-O00C0OOOQ0.Free;
-end;
-end;
-const
-OO0O0Q0OQ0=32512;
-function O00QOOOOQ0.OCQQOOOOQ0:Integer;
-begin
-if(Length(OO0QOOOOQ0)<$66)then begin
-Result:=0;
-end
-else if(OO0QOOOOQ0[$66-1]<>1)then begin
-Result:=0;
-end
-else
-Result:=((OO0QOOOOQ0[$5e]shl 8)+OO0QOOOOQ0[$5f]);
-end;
-function O00QOOOOQ0.O0CQOOOOQ0(OOCQOOOOQ0:pOCISvcCtx;OQCQOOOOQ0:pOCIError;var OCCQOOOOQ0:ub4;
-O00COOOOQ0:IntPtr;OO0COOOOQ0:ub4;var OQ0COOOOQ0:ub4;OC0COOOOQ0:ub2;O0OCOOOOQ0:ub1):sword;
-var
-OOOCOOOOQ0:Cardinal;
-OQOCOOOOQ0:Encoding;
-OCOCOOOOQ0:Encoding;
-O0QCOOOOQ0:OQ0QO0OOQ0;
-OOQCOOOOQ0:WideString;
-OQQCOOOOQ0:TBytes;
-OCQCOOOOQ0:Cardinal;
-O0CCOOOOQ0:O00QQ0QOQ0;
-OOCCOOOOQ0:O0OO0OQOQ0;
-OQCCOOOOQ0:boolean;
-OCCCOOOOQ0:ub2;
-O000OOOOQ0:Byte;
-OO00OOOOQ0:Byte;
-begin
-O0CCOOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OOCQOOOOQ0));
-OOCCOOOOQ0:=O0OO0OQOQ0(O0CCOOOOQ0.O0O0OOQOQ0);
-OQCCOOOOQ0:=false;
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-if(OC0COOOOQ0=1000)or OOCCOOOOQ0.O0QO0OQOQ0 then begin
-OO00OOOOQ0:=2;
-O000OOOOQ0:=2;
-end
-else if OC0COOOOQ0<>0 then begin
-OO00OOOOQ0:=GetFixedCharLength(OC0COOOOQ0);
-O000OOOOQ0:=GetMaxCharLength(OC0COOOOQ0);
-end
-else begin
-OO00OOOOQ0:=GetFixedCharLength(O0CCOOOOQ0.OOQ0CCOOQ0);
-O000OOOOQ0:=GetMaxCharLength(O0CCOOOOQ0.OOQ0CCOOQ0);
-end;
-end
-else begin
-OO00OOOOQ0:=1;
-O000OOOOQ0:=1;
-end;
-if OQ0COOOOQ0>0 then
-OOOCOOOOQ0:=OQ0COOOOQ0
-else
-OOOCOOOOQ0:=OO0COOOOQ0 div O000OOOOQ0;
-O0QCOOOOQ0:=OQ0QO0OOQ0.Create(O0CCOOOOQ0.OC0QQ0QOQ0,O0CCOOOOQ0,2,OO0QOOOOQ0,0,Length(OO0QOOOOQ0));
-try
-if OQ0QOOOOQ0=SQLT_BLOB then
-OCCCOOOOQ0:=0
-else
-OCCCOOOOQ0:=O0CCOOOOQ0.OOQ0CCOOQ0;
-O0QCOOOOQ0.OQQ0O0OOQ0:=true;
-O0QCOOOOQ0.OOQ0O0OOQ0:=OOOCOOOOQ0;
-O0QCOOOOQ0.O0C0O0OOQ0:=OCCQOOOOQ0;
-O0QCOOOOQ0.OQ00O0OOQ0(nil,0,0);
-O0QCOOOOQ0.OQO0O0OOQ0:=OCCCOOOOQ0;
-O0QCOOOOQ0.OOCCO0OOQ0;
-Result:=O0QCOOOOQ0.OQCCO0OOQ0(OQCQOOOOQ0);
-OQ0COOOOQ0:=O0QCOOOOQ0.OOQ0O0OOQ0;
-Inc(OCCQOOOOQ0,OQ0COOOOQ0);
-OQQCOOOOQ0:=O0QCOOOOQ0.OQC0O0OOQ0;
-if OQ0COOOOQ0>0 then begin
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-OQOCOOOOQ0:=OQCOOOOOQ0(O0CCOOOOQ0,false,OC0COOOOQ0,O0OCOOOOQ0,OQCCOOOOQ0);
-if OQCCOOOOQ0 or OOCCOOOOQ0.O0QO0OQOQ0 or(OC0COOOOQ0=1000)or OOQ00Q0OQ0(O0CCOOOOQ0.OOQ0CCOOQ0)then begin
-if OOCCOOOOQ0.O0QO0OQOQ0 or(OC0COOOOQ0=1000)then
-OCOCOOOOQ0:=Encoding.Unicode
-else if OC0COOOOQ0=0 then
-OCOCOOOOQ0:=O0CCOOOOQ0.OQOCCCOOQ0(O0CCOOOOQ0.OQ0CCCOOQ0(O0CCOOOOQ0.OOOCCCOOQ0,O0CCOOOOQ0.OOQ0CCOOQ0))
-else
-OCOCOOOOQ0:=O0CCOOOOQ0.OCOCQ0QOQ0;
-if OQOCOOOOQ0<>OCOCOOOOQ0 then begin
-OOQCOOOOQ0:=OQOCOOOOQ0.{$IFDEF IS_UNICODE}GetString{$ELSE}GetWideString{$ENDIF}(OQQCOOOOQ0,0,O0QCOOOOQ0.OOC0O0OOQ0);
-OQQCOOOOQ0:=OCOCOOOOQ0.GetBytes(OOQCOOOOQ0);
-end;
-end;
-end;
-OCQCOOOOQ0:=Length(OQQCOOOOQ0);
-if OCQCOOOOQ0<=OO0COOOOQ0 then begin
-Marshal.Copy(OQQCOOOOQ0,0,O00COOOOQ0,OCQCOOOOQ0);
-OQ0COOOOQ0:=OCQCOOOOQ0 div OO00OOOOQ0;
-end
-else begin
-Marshal.Copy(OQQCOOOOQ0,0,O00COOOOQ0,OO0COOOOQ0);
-OQ0COOOOQ0:=OO0COOOOQ0 div OO00OOOOQ0;
-end;
-end;
-finally
-O0QCOOOOQ0.Free;
-end;
-end;
-function O00QOOOOQ0.OQ0C0OOOQ0(OC0C0OOOQ0:pOCISvcCtx;O0OC0OOOQ0:pOCIError;var OOOC0OOOQ0:ub4;OQOC0OOOQ0:ub4;
-OCOC0OOOQ0:IntPtr;O0QC0OOOQ0:ub4;OOQC0OOOQ0:ub2;OQQC0OOOQ0:ub1):sword;
-var
-OCQC0OOOQ0:O00QQ0QOQ0;
-O0CC0OOOQ0:O0OO0OQOQ0;
-OOCC0OOOQ0:boolean;
-OQCC0OOOQ0:Cardinal;
-begin
-if not UseDirectLobs then begin
-Result:=OOQ00OOOQ0(OC0C0OOOQ0,O0OC0OOOQ0,OOOC0OOOQ0,OQOC0OOOQ0,OCOC0OOOQ0,O0QC0OOOQ0,OOQC0OOOQ0);
-Exit;
-end;
-OCQC0OOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OC0C0OOOQ0));
-O0CC0OOOQ0:=O0OO0OQOQ0(OCQC0OOOQ0.O0O0OOQOQ0);
-Result:=0;
-OOCC0OOOQ0:=OOOC0OOOQ0=0;
-if OOCC0OOOQ0 then begin
-if O0OQOOOOQ0=0 then begin
-OO0C0Q0OQ0(O0CQ0OOOQ0(OC0C0OOOQ0,O0OC0OOOQ0,O0QQOOOOQ0),O0CC0OOOQ0.O0QO0OQOQ0,O0OC0OOOQ0);
-OQOC0OOOQ0:=1;
-end
-else
-OQOC0OOOQ0:=O0OQOOOOQ0;
-end;
-OQCC0OOOQ0:=OCQQOOOOQ0;
-if(OQCC0OOOQ0=0)then begin
-Result:=O0CQOOOOQ0(OC0C0OOOQ0,O0OC0OOOQ0,OQOC0OOOQ0,OCOC0OOOQ0,O0QC0OOOQ0,OOOC0OOOQ0,OOQC0OOOQ0,OQQC0OOOQ0);
-if OQOC0OOOQ0<=O0QQOOOOQ0 then begin
-O0OQOOOOQ0:=OQOC0OOOQ0;
-if not OOCC0OOOQ0 then
-Result:=0
-else
-Result:=OCI_NEED_DATA;
-end
-else begin
-O0OQOOOOQ0:=0;
-end;
-Exit;
-end;
-if(OQOC0OOOQ0>OQCC0OOOQ0)then
-O0CC0Q0OQ0(1);
-if OOOC0OOOQ0>(OQCC0OOOQ0-OQOC0OOOQ0)then
-OOOC0OOOQ0:=OQCC0OOOQ0-OQOC0OOOQ0;
-Marshal.Copy(OO0QOOOOQ0,$66+OQOC0OOOQ0,OCOC0OOOQ0,OOOC0OOOQ0);
-end;
-function O00QOOOOQ0.OQ00OOOOQ0(OC00OOOOQ0:pOCISvcCtx;O0O0OOOOQ0:pOCIError;var OOO0OOOOQ0:ub4;
-OQO0OOOOQ0:IntPtr;OCO0OOOOQ0:ub4;O0Q0OOOOQ0:integer;var OOQ0OOOOQ0:ub4;OQQ0OOOOQ0:ub2;OCQ0OOOOQ0:ub1):sword;
-var
-O0C0OOOOQ0:integer;
-OOC0OOOOQ0:WideString;
-OQC0OOOOQ0:TBytes;
-OCC0OOOOQ0:Cardinal;
-O00OOOOOQ0:Cardinal;
-OO0OOOOOQ0:Encoding;
-OQ0OOOOOQ0:Encoding;
-OC0OOOOOQ0:OQ0QO0OOQ0;
-O0OOOOOOQ0:O00QQ0QOQ0;
-OOOOOOOOQ0:boolean;
-OQOOOOOOQ0:ub2;
-OCOOOOOOQ0:O0OO0OQOQ0;
-O0QOOOOOQ0:Cardinal;
-OOQOOOOOQ0:Cardinal;
-OQQOOOOOQ0:TBytes;
-OCQOOOOOQ0:TBytes;
-O0COOOOOQ0:boolean;
-OOCOOOOOQ0:Cardinal;
-begin
-SetLength(OQQOOOOOQ0,0);
-SetLength(OCQOOOOOQ0,0);
-O0OOOOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OC00OOOOQ0));
-OCOOOOOOQ0:=O0OO0OQOQ0(O0OOOOOOQ0.O0O0OOQOQ0);
-O0QOOOOOQ0:=1;
-OOQOOOOOQ0:=1;
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-if(OQQ0OOOOQ0=1000)or OCOOOOOOQ0.O0QO0OQOQ0 then begin
-O0QOOOOOQ0:=2;
-OOQOOOOOQ0:=2;
-end
-else if OQQ0OOOOQ0<>0 then begin
-O0QOOOOOQ0:=GetFixedCharLength(OQQ0OOOOQ0);
-OOQOOOOOQ0:=GetMaxCharLength(OQQ0OOOOQ0);
-end
-else begin
-O0QOOOOOQ0:=GetFixedCharLength(O0OOOOOOQ0.OQQ0CCOOQ0);
-OOQOOOOOQ0:=GetMaxCharLength(O0OOOOOOQ0.OQQ0CCOOQ0);
-end;
-if(OQQ0OOOOQ0=1000)or OCOOOOOOQ0.O0QO0OQOQ0 then
-OCC0OOOOQ0:=OOQ0OOOOQ0*2
-else if O0QOOOOOQ0>1 then
-OCC0OOOOQ0:=OOQ0OOOOQ0*O0QOOOOOQ0
-else
-OCC0OOOOQ0:=OOQ0OOOOQ0;
-end
-else
-OCC0OOOOQ0:=OOQ0OOOOQ0;
-if OCC0OOOOQ0<OCO0OOOOQ0 then
-OCO0OOOOQ0:=OCC0OOOOQ0;
-if(OQ0QOOOOQ0<>SQLT_CLOB)or
-(O0QOOOOOQ0=OOQOOOOOQ0)or
-(Length(OOQQOOOOQ0)=0)or
-(OOO0OOOOQ0=0)or
-(OOO0OOOOQ0<>OQQQOOOOQ0)
-then begin
-SetLength(OQC0OOOOQ0,OCO0OOOOQ0);
-Marshal.Copy(OQO0OOOOQ0,OQC0OOOOQ0,0,OCO0OOOOQ0);
-end
-else begin
-OOCOOOOOQ0:=Length(OOQQOOOOQ0);
-SetLength(OQC0OOOOQ0,OCO0OOOOQ0+OOCOOOOOQ0);
-ArrayCopy(OOQQOOOOQ0,0,OQC0OOOOQ0,0,OOCOOOOOQ0);
-Marshal.Copy(OQO0OOOOQ0,OQC0OOOOQ0,OOCOOOOOQ0,OCO0OOOOQ0);
-OCO0OOOOQ0:=OCO0OOOOQ0+OOCOOOOOQ0;
-SetLength(OOQQOOOOQ0,0);
-OQQQOOOOQ0:=0;
-end;
-O00OOOOOQ0:=O0Q0OOOOQ0;
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-OQ0OOOOOQ0:=OQCOOOOOQ0(O0OOOOOOQ0,false,OQQ0OOOOQ0,OCQ0OOOOQ0,OOOOOOOOQ0);
-if OOOOOOOOQ0 or OCOOOOOOQ0.O0QO0OQOQ0 or(OQQ0OOOOQ0=1000)or OOQ00Q0OQ0(O0OOOOOOQ0.OOQ0CCOOQ0)then begin
-if OCOOOOOOQ0.O0QO0OQOQ0 or(OQQ0OOOOQ0=1000)then
-OO0OOOOOQ0:=Encoding.Unicode
-else if OQQ0OOOOQ0=0 then
-OO0OOOOOQ0:=O0OOOOOOQ0.OQOCCCOOQ0(O0OOOOOOQ0.OQ0CCCOOQ0(O0OOOOOOQ0.OOOCCCOOQ0,O0OOOOOOQ0.OOQ0CCOOQ0))
-else
-OO0OOOOOQ0:=O0OOOOOOQ0.OCOCQ0QOQ0;
-if OO0OOOOOQ0<>OQ0OOOOOQ0 then begin
-OOC0OOOOQ0:=OO0OOOOOQ0.{$IFDEF IS_UNICODE}GetString{$ELSE}GetWideString{$ENDIF}(OQC0OOOOQ0,O0Q0OOOOQ0,OCO0OOOOQ0);
-if(O0QOOOOOQ0<>OOQOOOOOQ0)and(Length(OOC0OOOOQ0)>1)then begin
-OQQOOOOOQ0:=OO0OOOOOQ0.GetBytes(OOC0OOOOQ0[Length(OOC0OOOOQ0)]);
-O0COOOOOQ0:=false;
-for O0C0OOOOQ0:=Length(OQQOOOOOQ0)-1 downto 0 do
-if OQQOOOOOQ0[O0C0OOOOQ0]<>OQC0OOOOQ0[Length(OQC0OOOOQ0)-Length(OQQOOOOOQ0)+O0C0OOOOQ0]then begin
-O0COOOOOQ0:=true;
-break;
-end;
-if O0COOOOOQ0 then begin
-SetLength(OOC0OOOOQ0,Length(OOC0OOOOQ0)-1);
-OCQOOOOOQ0:=OO0OOOOOQ0.GetBytes(OOC0OOOOQ0);
-OOQQOOOOQ0:=copy(OQC0OOOOQ0,Length(OCQOOOOOQ0),Length(OQC0OOOOQ0)-Length(OCQOOOOOQ0));
-end;
-end;
-OQC0OOOOQ0:=OQ0OOOOOQ0.GetBytes(OOC0OOOOQ0);
-OCC0OOOOQ0:=Length(OQC0OOOOQ0);
-O00OOOOOQ0:=0;
-end;
-end;
-end;
-OC0OOOOOQ0:=OQ0QO0OOQ0.Create(O0OOOOOOQ0.OC0QQ0QOQ0,O0OOOOOOQ0,$40,OO0QOOOOQ0,0,Length(OO0QOOOOQ0));
-try
-if OQ0QOOOOQ0=SQLT_BLOB then
-OQOOOOOOQ0:=0
-else
-OQOOOOOOQ0:=O0OOOOOOQ0.OOQ0CCOOQ0;
-OC0OOOOOQ0.OQ00O0OOQ0(OQC0OOOOQ0,O00OOOOOQ0,OCC0OOOOQ0);
-OC0OOOOOQ0.OQQ0O0OOQ0:=true;
-OC0OOOOOQ0.OOQ0O0OOQ0:=0;
-OC0OOOOOQ0.O0C0O0OOQ0:=OOO0OOOOQ0;
-OC0OOOOOQ0.OQO0O0OOQ0:=OQOOOOOOQ0;
-OC0OOOOOQ0.OOCCO0OOQ0;
-OC0OOOOOQ0.O0CCO0OOQ0;
-Result:=OC0OOOOOQ0.OQCCO0OOQ0(O0O0OOOOQ0);
-if OC0OOOOOQ0.O0OQO0OOQ0.OQOQQ0QOQ0<OCOQOOQOQ0 then
-OOQ0OOOOQ0:=OC0OOOOOQ0.OOQ0O0OOQ0
-else if OQ0QOOOOQ0<>SQLT_BLOB then
-OOQ0OOOOQ0:=OC0OOOOOQ0.OOQ0O0OOQ0
-else
-OOQ0OOOOQ0:=OCC0OOOOQ0;
-Inc(OOO0OOOOQ0,OOQ0OOOOQ0);
-if Length(OOQQOOOOQ0)<>0 then
-OQQQOOOOQ0:=OOO0OOOOQ0;
-finally
-OC0OOOOOQ0.Free;
-end;
-end;
-function O00QOOOOQ0.OCCC0OOOQ0(O0000OOOQ0:pOCISvcCtx;OO000OOOQ0:pOCIError;var OQ000OOOQ0:ub4;OC000OOOQ0:ub4;
-O0O00OOOQ0:IntPtr;OOO00OOOQ0:ub4;OQO00OOOQ0:ub1;OCO00OOOQ0:ub2;O0Q00OOOQ0:ub1):sword;
-begin
-if not UseDirectLobs then begin
-Result:=OQCQCOOOQ0(O0000OOOQ0,OO000OOOQ0,OQ000OOOQ0,OC000OOOQ0,O0O00OOOQ0,OOO00OOOQ0,OQO00OOOQ0,OCO00OOOQ0);
-Exit;
-end;
-Result:=OQ00OOOOQ0(O0000OOOQ0,OO000OOOQ0,OC000OOOQ0,O0O00OOOQ0,OOO00OOOQ0,0,OQ000OOOQ0,OCO00OOOQ0,O0Q00OOOQ0);
-end;
-{$IFDEF FPC}
-function StrNextChar(const OCOCCQ0OQ0:PAChar):PAChar;
-begin
-Result:=OCOCCQ0OQ0;
-if(Result^)<>#0 then
-Result:=Result+1;
-end;
-{$ENDIF}
-{$IFDEF NEXTGEN}
-function StrNextChar(const OCOCCQ0OQ0:PAChar):PAChar;
-begin
-Result:=OCOCCQ0OQ0;
-if(Result^)<>#0 then
-Result:=Result+1;
-end;
-{$ENDIF}
-function O00QOOOOQ0.OOQ00OOOQ0(OQQ00OOOQ0:pOCISvcCtx;OCQ00OOOQ0:pOCIError;var O0C00OOOQ0:ub4;OOC00OOOQ0:ub4;
-OQC00OOOQ0:IntPtr;OCC00OOOQ0:ub4;O00O0OOOQ0:ub2):sword;
-var
-OO0O0OOOQ0:O00QQ0QOQ0;
-OQ0O0OOOQ0:O0OO0OQOQ0;
-OC0O0OOOQ0:O00QCOQOQ0;
-O0OO0OOOQ0:pOCIStmt;
-OOOO0OOOQ0:pOCIBind;
-OQOO0OOOQ0:OOOQCQOOQ0;
-OCOO0OOOQ0:string;
-O0QO0OOOQ0,OOQO0OOOQ0,OQQO0OOOQ0,OCQO0OOOQ0,O0CO0OOOQ0,OOCO0OOOQ0,OQCO0OOOQ0:ub4;
-OCCO0OOOQ0:ub2;
-O00QCOOOQ0:IntPtr;
-OO0QCOOOQ0,OQ0QCOOOQ0:sword;
-OC0QCOOOQ0,O0OQCOOOQ0,OOOQCOOOQ0:IntPtr;
-OQOQCOOOQ0,OCOQCOOOQ0:IntPtr;
-O0QQCOOOQ0:Integer;
-OOQQCOOOQ0:word;
-OQQQCOOOQ0:boolean;
-OCQQCOOOQ0:ub2;
-O0CQCOOOQ0:Byte;
-OOCQCOOOQ0:string;
-begin
-OO0O0OOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OQQ00OOOQ0));
-OQ0O0OOOQ0:=O0OO0OQOQ0(OO0O0OOOQ0.O0O0OOQOQ0);
-O0QQCOOOQ0:=O0CQ0OOOQ0(OQQ00OOOQ0,OCQ00OOOQ0,O0QO0OOOQ0);
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-OC0O0OOOQ0:=OO0O0OOOQ0.OOQCQ0QOQ0;
-OCOO0OOOQ0:='declare a varchar2(32512); begin dbms_lob.read(:1,:2,:3,a); :4 := a; end;';
-O0CQCOOOQ0:=GetMaxCharLength(O00QQ0QOQ0(GetGCHandleTarget(OQQ00OOOQ0)).O0CQQ0QOQ0);
-if O0CQCOOOQ0>1 then
-OCCO0OOOQ0:=SQLT_CHR
-else
-OCCO0OOOQ0:=SQLT_AFC
-end
-else begin
-OC0O0OOOQ0:=OO0O0OOOQ0.OQQCQ0QOQ0;
-OCOO0OOOQ0:='begin dbms_lob.read(:1,:2,:3,:4); end;';
-O0CQCOOOQ0:=1;
-OCCO0OOOQ0:=SQLT_BIN;
-end;
-if OOQ00Q0OQ0(O00QQ0QOQ0(GetGCHandleTarget(OQQ00OOOQ0)).OCQQQ0QOQ0)then
-OOQQCOOOQ0:=3
-else
-OOQQCOOOQ0:=1;
-if(O0C00OOOQ0=0)or(O0C00OOOQ0>OCC00OOOQ0)then begin
-if O0OQOOOOQ0=0 then
-O0OQOOOOQ0:=OOC00OOOQ0
-else
-OOC00OOOQ0:=O0OQOOOOQ0;
-end
-else
-O0OQOOOOQ0:=0;
-OQQQCOOOQ0:=OC0O0OOOQ0=nil;
-if OQQQCOOOQ0 then begin
-OC0O0OOOQ0:=O00QCOQOQ0.Create(OQ0O0OOOQ0);
-if OQ0QOOOOQ0=SQLT_CLOB then
-OO0O0OOOQ0.OOQCQ0QOQ0:=OC0O0OOOQ0
-else
-OO0O0OOOQ0.OQQCQ0QOQ0:=OC0O0OOOQ0;
-end;
-O0OO0OOOQ0:=OC0O0OOOQ0.OO0Q0OQOQ0;
-OQOQCOOOQ0:=Self.OO0Q0OQOQ0;
-OCOQCOOOQ0:=OrdinalToPtr(OQOQCOOOQ0);
-try
-if OQQQCOOOQ0 then begin
-OC0O0OOOQ0.OQQQCOQOQ0:=OCOO0OOOQ0;
-OC0O0OOOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OQOO0OOOQ0:=OOOQCQOOQ0.Create(OC0O0OOOQ0);
-OC0O0OOOQ0.OQOQCOQOQ0.Add(OQOO0OOOQ0);
-OQOO0OOOQ0.OC0Q0OQOQ0:='1';
-OQOO0OOOQ0:=OOOQCQOOQ0.Create(OC0O0OOOQ0);
-OC0O0OOOQ0.OQOQCOQOQ0.Add(OQOO0OOOQ0);
-OQOO0OOOQ0.OC0Q0OQOQ0:='2';
-OQOO0OOOQ0:=OOOQCQOOQ0.Create(OC0O0OOOQ0);
-OC0O0OOOQ0.OQOQCOQOQ0.Add(OQOO0OOOQ0);
-OQOO0OOOQ0.OC0Q0OQOQ0:='3';
-OQOO0OOOQ0:=OOOQCQOOQ0.Create(OC0O0OOOQ0);
-OC0O0OOOQ0.OQOQCOQOQ0.Add(OQOO0OOOQ0);
-OQOO0OOOQ0.OC0Q0OQOQ0:='4';
-end;
-OO0C0Q0OQ0(OCIBindByPos_(O0OO0OOOQ0,OOOO0OOOQ0,OCQ00OOOQ0,
-1,OCOQCOOOQ0,4,OQ0QOOOOQ0,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-OCQO0OOOQ0:=0;
-O0CO0OOOQ0:=0;
-OQQO0OOOQ0:=OCC00OOOQ0;
-while OQQO0OOOQ0>0 do begin
-OQCO0OOOQ0:=OQQO0OOOQ0;
-if OQCO0OOOQ0>OO0O0Q0OQ0 div OOQQCOOOQ0 then
-OQCO0OOOQ0:=OO0O0Q0OQ0 div OOQQCOOOQ0;
-OOCO0OOOQ0:=OOC00OOOQ0+OCQO0OOOQ0;
-O00QCOOOQ0:=PtrOffset(OQC00OOOQ0,O0CO0OOOQ0);
-if O0CQCOOOQ0>1 then begin
-OOQO0OOOQ0:=OQCO0OOOQ0 div O0CQCOOOQ0;
-if OOQO0OOOQ0=0 then begin
-OQQO0OOOQ0:=0;
-break;
-end;
-end
-else
-OOQO0OOOQ0:=OQCO0OOOQ0;
-O0QO0OOOQ0:=OOQO0OOOQ0;
-OC0QCOOOQ0:=OrdinalToPtr(O0QO0OOOQ0);
-O0OQCOOOQ0:=OrdinalToPtr(OOCO0OOOQ0);
-OOOQCOOOQ0:=OrdinalToPtr(OCQQCOOOQ0);
-try
-OO0C0Q0OQ0(OCIBindByPos_(O0OO0OOOQ0,OOOO0OOOQ0,OCQ00OOOQ0,
-2,OC0QCOOOQ0,4,SQLT_INT,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(O0OO0OOOQ0,OOOO0OOOQ0,OCQ00OOOQ0,
-3,O0OQCOOOQ0,4,SQLT_INT,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(O0OO0OOOQ0,OOOO0OOOQ0,OCQ00OOOQ0,
-4,O00QCOOOQ0,OQCO0OOOQ0,OCCO0OOOQ0,nil,OOOQCOOOQ0,nil,0,nil,OCI_DEFAULT),OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-if O00O0OOOQ0>0 then begin
-O0QQCOOOQ0:=Integer(O00O0OOOQ0);
-OO0C0Q0OQ0(OCIAttrSet2_(OOOO0OOOQ0,OCI_HTYPE_BIND,O0QQCOOOQ0,0,OCI_ATTR_CHARSET_ID,OCQ00OOOQ0),OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-end;
-OO0QCOOOQ0:=OCIStmtExecute_(OQQ00OOOQ0,O0OO0OOOQ0,OCQ00OOOQ0,1,0,nil,nil,OCI_DEFAULT);
-finally
-PtrToOrdinal(OC0QCOOOQ0,O0QO0OOOQ0);
-PtrToOrdinal(O0OQCOOOQ0,OOCO0OOOQ0);
-PtrToOrdinal(OOOQCOOOQ0,OCQQCOOOQ0);
-if O0CQCOOOQ0=1 then
-OCQQCOOOQ0:=O0QO0OOOQ0;
-end;
-if OO0QCOOOQ0<>OCI_SUCCESS then begin
-OQ0QCOOOQ0:=TOraError.GetOraError(@OCIErrorGet_,OO0QCOOOQ0,false,nil,OOCQCOOOQ0);
-if OQ0QCOOOQ0=1403 then
-break
-else
-OO0C0Q0OQ0(OO0QCOOOQ0,OQ0O0OOOQ0.O0QO0OQOQ0,OCQ00OOOQ0);
-end;
-if O00O0OOOQ0=OCI_UTF16ID then begin
-if O0QO0OOOQ0>OQCO0OOOQ0 div 2 then
-O0QO0OOOQ0:=OQCO0OOOQ0 div 2;
-end
-else begin
-if OCQQCOOOQ0>OQCO0OOOQ0 then
-OCQQCOOOQ0:=OQCO0OOOQ0;
-end;
-Inc(OCQO0OOOQ0,O0QO0OOOQ0);
-Inc(O0CO0OOOQ0,OCQQCOOOQ0);
-if O00O0OOOQ0=OCI_UTF16ID then begin
-if(O0QO0OOOQ0*2<OQQO0OOOQ0)and(O0QO0OOOQ0*2<OO0O0Q0OQ0 div OOQQCOOOQ0)then
-break;
-Dec(OQQO0OOOQ0,O0QO0OOOQ0*2);
-end
-else begin
-if((O0CQCOOOQ0=1)and(OCQQCOOOQ0<OQQO0OOOQ0)and(OCQQCOOOQ0<OO0O0Q0OQ0 div OOQQCOOOQ0))or
-((O0CQCOOOQ0>1)and(OOQO0OOOQ0>O0QO0OOOQ0))
-then
-break;
-Dec(OQQO0OOOQ0,OCQQCOOOQ0);
-end;
-end;
-finally
-FreeOrdinal(OCOQCOOOQ0);
-end;
-Result:=0;
-if(O0C00OOOQ0=0)or(O0C00OOOQ0>OCC00OOOQ0)then begin
-O0OQOOOOQ0:=OOC00OOOQ0+OCQO0OOOQ0;
-if((O0CQCOOOQ0=1)and(O0CO0OOOQ0=OCC00OOOQ0))or
-((O0CQCOOOQ0<>1)and(OQQO0OOOQ0=0))
-then
-Result:=OCI_NEED_DATA
-else
-O0OQOOOOQ0:=0;
-end;
-if(O0CQCOOOQ0=1)or(O00O0OOOQ0=1000)or OQ0O0OOOQ0.O0QO0OQOQ0 then
-O0C00OOOQ0:=OCQO0OOOQ0
-else
-O0C00OOOQ0:=O0CO0OOOQ0;
-end;
-function O00QOOOOQ0.OQCQCOOOQ0(OCCQCOOOQ0:pOCISvcCtx;O00CCOOOQ0:pOCIError;var OO0CCOOOQ0:ub4;OQ0CCOOOQ0:ub4;
-OC0CCOOOQ0:IntPtr;O0OCCOOOQ0:ub4;OOOCCOOOQ0:ub1;OQOCCOOOQ0:ub2):sword;
-function OCOCCOOOQ0(O0QCCOOOQ0:IntPtr;OOQCCOOOQ0:integer):integer;
-var
-OQQCCOOOQ0:word;
-OCQCCOOOQ0:integer;
-O0CCCOOOQ0,OOCCCOOOQ0:PAChar;
-OQCCCOOOQ0:integer;
-begin
-if OQ0QOOOOQ0<>SQLT_CLOB then begin
-Result:=OOQCCOOOQ0;
-Exit;
-end;
-if OQOCCOOOQ0<>0 then
-OQQCCOOOQ0:=OQOCCOOOQ0
-else begin
-OQQCCOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OCCQCOOOQ0)).O0CQQ0QOQ0;
-if OOQ00Q0OQ0(OQQCCOOOQ0)then
-OQQCCOOOQ0:=0;
-end;
-if OQQCCOOOQ0=OCI_UTF16ID then begin
-Result:=OOQCCOOOQ0*2;
-end
-else if OQQCCOOOQ0=OCI_UTF16ID then begin
-Result:=OOQCCOOOQ0*2;
-end
-else begin
-OCQCCOOOQ0:=GetMaxCharLength(OQQCCOOOQ0);
-if OCQCCOOOQ0=1 then begin
-Result:=OOQCCOOOQ0;
-Exit;
-end;
-O0CCCOOOQ0:=PAChar(O0QCCOOOQ0);
-OOCCCOOOQ0:=O0CCCOOOQ0;
-for OQCCCOOOQ0:=1 to OOQCCOOOQ0 do begin
-OOCCCOOOQ0:=StrNextChar(O0CCCOOOQ0);
-if OOCCCOOOQ0=O0CCCOOOQ0 then
-break;
-O0CCCOOOQ0:=OOCCCOOOQ0;
-end;
-Result:=PtrSubstract(OOCCCOOOQ0,O0QCCOOOQ0);
-end;
-end;
-function OCCCCOOOQ0(O000COOOQ0:IntPtr;OO00COOOQ0:Integer):TMbcsByteType;
-var
-OQ00COOOQ0:Byte;
-begin
-OQ00COOOQ0:=Marshal.ReadByte(O000COOOQ0,OO00COOOQ0);
-OQ00COOOQ0:=OQ00COOOQ0 and$C0;
-if OQ00COOOQ0=$D0 then begin
-Result:=mbSingleByte;
-Exit;
-end;
-Result:=mbTrailByte;
-end;
-function OC00COOOQ0(O0O0COOOQ0:IntPtr):IntPtr;
-var
-OOO0COOOQ0,OQO0COOOQ0:Byte;
-begin
-Result:=O0O0COOOQ0;
-OOO0COOOQ0:=Marshal.ReadByte(O0O0COOOQ0);
-O0O0COOOQ0:=PtrOffset(O0O0COOOQ0,1);
-if(OOO0COOOQ0 and$80)<>0 then begin
-OOO0COOOQ0:=OOO0COOOQ0 and$3F;
-if(OOO0COOOQ0 and$20)<>0 then begin
-OQO0COOOQ0:=Marshal.ReadByte(O0O0COOOQ0);
-O0O0COOOQ0:=PtrOffset(O0O0COOOQ0,1);
-if(OQO0COOOQ0 and$C0)<>$80 then
-Exit;
-end;
-OQO0COOOQ0:=Marshal.ReadByte(O0O0COOOQ0);
-O0O0COOOQ0:=PtrOffset(O0O0COOOQ0,1);
-if(OQO0COOOQ0 and$C0)<>$80 then
-Exit;
-end;
-Result:=O0O0COOOQ0;
-end;
-function OCO0COOOQ0(O0Q0COOOQ0:IntPtr;var OOQ0COOOQ0:ub4;var OQQ0COOOQ0:ub4):boolean;
-var
-OCQ0COOOQ0:word;
-O0C0COOOQ0:integer;
-OOC0COOOQ0,OQC0COOOQ0,OCC0COOOQ0:PAChar;
-O00OCOOOQ0:ub4;
-OO0OCOOOQ0:Cardinal;
-begin
-if OQOCCOOOQ0<>0 then
-OCQ0COOOQ0:=OQOCCOOOQ0
-else begin
-OCQ0COOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OCCQCOOOQ0)).O0CQQ0QOQ0;
-if OOQ00Q0OQ0(OCQ0COOOQ0)then
-OCQ0COOOQ0:=0;
-end;
-Result:=false;
-if OQ0QOOOOQ0<>SQLT_CLOB then begin
-if OOQ0COOOQ0>OO0O0Q0OQ0 then
-OOQ0COOOQ0:=OO0O0Q0OQ0;
-OQQ0COOOQ0:=OOQ0COOOQ0;
-end
-else begin
-if OCQ0COOOQ0=OCI_UTF16ID then begin
-if OOQ0COOOQ0>OO0O0Q0OQ0 div 3 then
-OOQ0COOOQ0:=OO0O0Q0OQ0 div 3;
-OQQ0COOOQ0:=OOQ0COOOQ0*2;
-Result:=true;
-end
-else begin
-O0C0COOOQ0:=GetMaxCharLength(OCQ0COOOQ0);
-if O0C0COOOQ0=1 then begin
-if(OCQ0COOOQ0=0)and OOQ00Q0OQ0(O00QQ0QOQ0(GetGCHandleTarget(OCCQCOOOQ0)).O0CQQ0QOQ0)then
-OO0OCOOOQ0:=OO0O0Q0OQ0 div 3
-else
-OO0OCOOOQ0:=OO0O0Q0OQ0;
-if OOQ0COOOQ0>Cardinal(OO0OCOOOQ0)then
-OOQ0COOOQ0:=OO0OCOOOQ0;
-OQQ0COOOQ0:=OOQ0COOOQ0;
-end
-else
-if OOQ00Q0OQ0(OCQ0COOOQ0)then begin
-O00OCOOOQ0:=OQQ0COOOQ0;
-OQQ0COOOQ0:=0;
-OOQ0COOOQ0:=0;
-OCC0COOOQ0:=nil;
-OOC0COOOQ0:=PAChar(O0Q0COOOQ0);
-while(OQQ0COOOQ0<O00OCOOOQ0)and(OQQ0COOOQ0<OO0O0Q0OQ0)do begin
-OQC0COOOQ0:=OC00COOOQ0(OOC0COOOQ0);
-if OQC0COOOQ0=OOC0COOOQ0 then
-break;
-Inc(OQQ0COOOQ0,PtrSubstract(OQC0COOOQ0,OOC0COOOQ0));
-if(OQQ0COOOQ0>O00OCOOOQ0)or(OQQ0COOOQ0>OO0O0Q0OQ0)then begin
-Dec(OQQ0COOOQ0,PtrSubstract(OQC0COOOQ0,OOC0COOOQ0));
-break;
-end;
-Inc(OOQ0COOOQ0);
-OCC0COOOQ0:=OOC0COOOQ0;
-OOC0COOOQ0:=OQC0COOOQ0;
-end;
-if(OCC0COOOQ0<>nil)
-and(OCCCCOOOQ0(OCC0COOOQ0,PtrSubstract(OOC0COOOQ0,OCC0COOOQ0)-1)=mbLeadByte)then begin
-Dec(OQQ0COOOQ0,PtrSubstract(OOC0COOOQ0,OCC0COOOQ0));
-Dec(OOQ0COOOQ0);
-end;
-end
-else begin
-O00OCOOOQ0:=OQQ0COOOQ0;
-OQQ0COOOQ0:=0;
-OOQ0COOOQ0:=0;
-OCC0COOOQ0:=nil;
-OOC0COOOQ0:=PAChar(O0Q0COOOQ0);
-while(OQQ0COOOQ0<O00OCOOOQ0)and(OQQ0COOOQ0<OO0O0Q0OQ0)do begin
-OQC0COOOQ0:=StrNextChar(OOC0COOOQ0);
-if OQC0COOOQ0=OOC0COOOQ0 then
-break;
-Inc(OQQ0COOOQ0,PtrSubstract(OQC0COOOQ0,OOC0COOOQ0));
-if(OQQ0COOOQ0>O00OCOOOQ0)or(OQQ0COOOQ0>OO0O0Q0OQ0)then begin
-Dec(OQQ0COOOQ0,PtrSubstract(OQC0COOOQ0,OOC0COOOQ0));
-break;
-end;
-Inc(OOQ0COOOQ0);
-OCC0COOOQ0:=OOC0COOOQ0;
-OOC0COOOQ0:=OQC0COOOQ0;
-end;
-if(OCC0COOOQ0<>nil)
-and(OCCCCOOOQ0(OCC0COOOQ0,PtrSubstract(OOC0COOOQ0,OCC0COOOQ0)-1)=mbLeadByte)then begin
-Dec(OQQ0COOOQ0,PtrSubstract(OOC0COOOQ0,OCC0COOOQ0));
-Dec(OOQ0COOOQ0);
-end;
-end;
-end;
-end;
-end;
-var
-OQ0OCOOOQ0:O0OO0OQOQ0;
-OC0OCOOOQ0:O00QQ0QOQ0;
-O0OOCOOOQ0:pOCIStmt;
-OOOOCOOOQ0:O00QCOQOQ0;
-OQOOCOOOQ0:pOCIBind;
-OCOOCOOOQ0:string;
-O0QOCOOOQ0,OOQOCOOOQ0,OQQOCOOOQ0,OCQOCOOOQ0,O0COCOOOQ0,OOCOCOOOQ0,OQCOCOOOQ0:ub4;
-OCCOCOOOQ0:ub2;
-O00QQOOOQ0:IntPtr;
-OO0QQOOOQ0,OQ0QQOOOQ0:IntPtr;
-OC0QQOOOQ0,O0OQQOOOQ0:IntPtr;
-OOOQQOOOQ0:Integer;
-OQOQQOOOQ0:boolean;
-begin
-OC0OCOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OCCQCOOOQ0));
-OQ0OCOOOQ0:=O0OO0OQOQ0(OC0OCOOOQ0.O0O0OOQOQ0);
-OCOOCOOOQ0:='begin dbms_lob.write(:1,:2,:3,:4); end;';
-if OQ0QOOOOQ0=SQLT_CLOB then begin
-OCCOCOOOQ0:=SQLT_AFC;
-end
-else begin
-OCCOCOOOQ0:=SQLT_BIN;
-end;
-OO0C0Q0OQ0(OCIHandleAlloc_(OQ0OCOOOQ0.OO0Q0OQOQ0,O0OOCOOOQ0,OCI_HTYPE_STMT,0,nil),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-OOOOCOOOQ0:=O00QCOQOQ0(GetGCHandleTarget(O0OOCOOOQ0));
-OC0QQOOOQ0:=Self.OO0Q0OQOQ0;
-O0OQQOOOQ0:=OrdinalToPtr(OC0QQOOOQ0);
-OQOQQOOOQ0:=false;
-try
-OOOOCOOOQ0.OQQQCOQOQ0:=OCOOCOOOQ0;
-OOOOCOOOQ0.OOOC00QOQ0(O00CCOOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(O0OOCOOOQ0,OQOOCOOOQ0,O00CCOOOQ0,
-1,O0OQQOOOQ0,4,OQ0QOOOOQ0,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-OCQOCOOOQ0:=0;
-O0COCOOOQ0:=0;
-OQQOCOOOQ0:=OO0CCOOOQ0;
-while OQQOCOOOQ0>0 do begin
-OOCOCOOOQ0:=OQ0CCOOOQ0+OCQOCOOOQ0;
-O00QQOOOQ0:=PtrOffset(OC0CCOOOQ0,O0COCOOOQ0);
-OOQOCOOOQ0:=OQQOCOOOQ0;
-OQCOCOOOQ0:=OQQOCOOOQ0;
-OQOQQOOOQ0:=OCO0COOOQ0(O00QQOOOQ0,OOQOCOOOQ0,OQCOCOOOQ0);
-O0QOCOOOQ0:=OOQOCOOOQ0;
-OO0QQOOOQ0:=OrdinalToPtr(OOQOCOOOQ0);
-OQ0QQOOOQ0:=OrdinalToPtr(OOCOCOOOQ0);
-try
-OO0C0Q0OQ0(OCIBindByPos_(O0OOCOOOQ0,OQOOCOOOQ0,O00CCOOOQ0,
-2,OO0QQOOOQ0,4,SQLT_INT,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(O0OOCOOOQ0,OQOOCOOOQ0,O00CCOOOQ0,
-3,OQ0QQOOOQ0,4,SQLT_INT,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(O0OOCOOOQ0,OQOOCOOOQ0,O00CCOOOQ0,
-4,O00QQOOOQ0,OQCOCOOOQ0,OCCOCOOOQ0,nil,nil,nil,0,nil,OCI_DEFAULT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-if OQOCCOOOQ0>0 then begin
-OOOQQOOOQ0:=Integer(OQOCCOOOQ0);
-OO0C0Q0OQ0(OCIAttrSet2_(OQOOCOOOQ0,OCI_HTYPE_BIND,OOOQQOOOQ0,0,OCI_ATTR_CHARSET_ID,O00CCOOOQ0),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-end;
-OO0C0Q0OQ0(OCIStmtExecute_(OCCQCOOOQ0,O0OOCOOOQ0,O00CCOOOQ0,1,0,nil,nil,OCI_DEFAULT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-finally
-PtrToOrdinal(OO0QQOOOQ0,OOQOCOOOQ0);
-PtrToOrdinal(OQ0QQOOOQ0,OOCOCOOOQ0);
-end;
-Inc(OCQOCOOOQ0,OOQOCOOOQ0);
-if O0QOCOOOQ0=OOQOCOOOQ0 then
-Inc(O0COCOOOQ0,OQCOCOOOQ0)
-else
-Inc(O0COCOOOQ0,OCOCCOOOQ0(O00QQOOOQ0,OOQOCOOOQ0));
-if OQOQQOOOQ0 then
-Dec(OQQOCOOOQ0,OOQOCOOOQ0)
-else
-Dec(OQQOCOOOQ0,OQCOCOOOQ0);
-end;
-finally
-FreeOrdinal(O0OQQOOOQ0);
-OO0C0Q0OQ0(OCIHandleFree_(O0OOCOOOQ0,OCI_HTYPE_STMT),OQ0OCOOOQ0.O0QO0OQOQ0,O00CCOOOQ0);
-end;
-if OQOQQOOOQ0 then
-OO0CCOOOQ0:=OCQOCOOOQ0
-else
-OO0CCOOOQ0:=O0COCOOOQ0;
-Result:=0;
-end;
-function O00QOOOOQ0.OCOQQOOOQ0(O0QQQOOOQ0:pOCISvcCtx;OOQQQOOOQ0:pOCIError;OQQQQOOOQ0:ub4):sword;
-var
-OCQQQOOOQ0:O00QQ0QOQ0;
-O0CQQOOOQ0:O0OO0OQOQ0;
-OOCQQOOOQ0:pOCIStmt;
-OQCQQOOOQ0:O00QCOQOQ0;
-OCCQQOOOQ0:pOCIBind;
-O00CQOOOQ0:string;
-OO0CQOOOQ0:IntPtr;
-OQ0CQOOOQ0,OC0CQOOOQ0:IntPtr;
-O0OCQOOOQ0:Integer;
-OOOCQOOOQ0:ub4;
-begin
-OCQQQOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O0QQQOOOQ0));
-O0CQQOOOQ0:=O0OO0OQOQ0(OCQQQOOOQ0.O0O0OOQOQ0);
-OO0C0Q0OQ0(O0CQ0OOOQ0(O0QQQOOOQ0,OOQQQOOOQ0,OOOCQOOOQ0),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-if OOOCQOOOQ0=0 then
-begin
-Result:=0;
-exit;
-end;
-O00CQOOOQ0:='begin dbms_lob.trim(:1,:2); end;';
-OO0C0Q0OQ0(OCIHandleAlloc_(O0CQQOOOQ0.OO0Q0OQOQ0,OOCQQOOOQ0,OCI_HTYPE_STMT,0,nil),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-OQCQQOOOQ0:=O00QCOQOQ0(GetGCHandleTarget(OOCQQOOOQ0));
-OQCQQOOOQ0.OQQQCOQOQ0:=O00CQOOOQ0;
-OQCQQOOOQ0.OOOC00QOQ0(OOQQQOOOQ0);
-OQ0CQOOOQ0:=Self.OO0Q0OQOQ0;
-OC0CQOOOQ0:=OrdinalToPtr(OQ0CQOOOQ0);
-OO0CQOOOQ0:=OrdinalToPtr(OQQQQOOOQ0);
-try
-OO0C0Q0OQ0(OCIBindByPos_(OOCQQOOOQ0,OCCQQOOOQ0,OOQQQOOOQ0,
-1,OC0CQOOOQ0,4,OQ0QOOOOQ0,nil,nil,nil,0,nil,OCI_DEFAULT),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-OO0C0Q0OQ0(OCIBindByPos_(OOCQQOOOQ0,OCCQQOOOQ0,OOQQQOOOQ0,
-2,OO0CQOOOQ0,4,SQLT_INT,nil,nil,nil,0,nil,OCI_DEFAULT),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-O0OCQOOOQ0:=Integer(OCOQOOOOQ0);
-OO0C0Q0OQ0(OCIAttrSet2_(OCCQQOOOQ0,OCI_HTYPE_BIND,O0OCQOOOQ0,0,OCI_ATTR_CHARSET_FORM,OOQQQOOOQ0),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-OO0C0Q0OQ0(OCIStmtExecute_(O0QQQOOOQ0,OOCQQOOOQ0,OOQQQOOOQ0,1,0,nil,nil,OCI_DEFAULT),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-OO0C0Q0OQ0(OCIHandleFree_(OOCQQOOOQ0,OCI_HTYPE_STMT),O0CQQOOOQ0.O0QO0OQOQ0,OOQQQOOOQ0);
-finally
-FreeOrdinal(OC0CQOOOQ0);
-PtrToOrdinal(OO0CQOOOQ0,OQQQQOOOQ0);
-end;
-Result:=0;
-end;
-function O00QOOOOQ0.OQOCQOOOQ0(OCOCQOOOQ0:pOCISvcCtx;O0QCQOOOQ0:pOCIError;OOQCQOOOQ0:ub2;OQQCQOOOQ0:ub1;OCQCQOOOQ0:ub1;O0CCQOOOQ0:tbool):sword;
-var
-OOCCQOOOQ0:OQ0QO0OOQ0;
-OQCCQOOOQ0:O00QQ0QOQ0;
-begin
-if not UseDirectLobs then begin
-Result:=OCCCQOOOQ0(OCOCQOOOQ0,O0QCQOOOQ0,OQQCQOOOQ0,OCQCQOOOQ0,O0CCQOOOQ0);
-Exit;
-end;
-SetLength(OO0QOOOOQ0,$56);
-OO0QOOOOQ0[1]:=$54;
-OQCCQOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OCOCQOOOQ0));
-OOCCQOOOQ0:=OQ0QO0OOQ0.Create(OQCCQOOOQ0.OC0QQ0QOQ0,OQCCQOOOQ0,$110,OO0QOOOOQ0,0,Length(OO0QOOOOQ0));
-try
-if(OCQCQOOOQ0=OCI_TEMP_CLOB)then
-OQ0QOOOOQ0:=SQLT_CLOB
-else
-OQ0QOOOOQ0:=SQLT_BLOB;
-if OQQCQOOOQ0=0 then
-OO0QO0OOQ0:=1
-else
-OO0QO0OOQ0:=OQQCQOOOQ0;
-if OCQCQOOOQ0=OCI_TEMP_BLOB then
-OOQCQOOOQ0:=0
-else
-if OQQCQOOOQ0=2 then
-OOQCQOOOQ0:=OQCCQOOOQ0.OCQ0CCOOQ0
-else
-OOQCQOOOQ0:=OQCCQOOOQ0.OOQ0CCOOQ0;
-if OOQCQOOOQ0<>0 then begin
-OOCCQOOOQ0.OCO0O0OOQ0:=10;
-OOCCQOOOQ0.O0C0O0OOQ0:=OO0QO0OOQ0;
-OOCCQOOOQ0.O0Q0O0OOQ0:=$70;
-OOCCQOOOQ0.OQQ0O0OOQ0:=true;
-OOCCQOOOQ0.OOQ0O0OOQ0:=10;
-OOCCQOOOQ0.OCQ0O0OOQ0:=true;
-OOCCQOOOQ0.OQO0O0OOQ0:=OOQCQOOOQ0;
-end
-else begin
-OOCCQOOOQ0.O0Q0O0OOQ0:=$71;
-OOCCQOOOQ0.OQQ0O0OOQ0:=true;
-OOCCQOOOQ0.OOQ0O0OOQ0:=10;
-OOCCQOOOQ0.OCQ0O0OOQ0:=true;
-OOCCQOOOQ0.OQO0O0OOQ0:=1;
-end;
-OOCCQOOOQ0.OOCCO0OOQ0;
-Result:=OOCCQOOOQ0.OQCCO0OOQ0(O0QCQOOOQ0);
-OOOQOOOOQ0:=true;
-finally
-OOCCQOOOQ0.Free;
-end;
-end;
-function O00QOOOOQ0.OCCCQOOOQ0(O000QOOOQ0:pOCISvcCtx;OO00QOOOQ0:pOCIError;OQ00QOOOQ0:ub1;OC00QOOOQ0:ub1;O0O0QOOOQ0:tbool):sword;
-var
-OOO0QOOOQ0:O00QQ0QOQ0;
-OQO0QOOOQ0:O0OO0OQOQ0;
-OCO0QOOOQ0:smallint;
-O0Q0QOOOQ0:string;
-OOQ0QOOOQ0:O00QCOQOQ0;
-OQQ0QOOOQ0:string;
-OCQ0QOOOQ0:OOOQCQOOQ0;
-O0C0QOOOQ0,OOC0QOOOQ0:IntPtr;
-OQC0QOOOQ0:pOCIBind;
-begin
-OOO0QOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O000QOOOQ0));
-OQO0QOOOQ0:=O0OO0OQOQ0(OOO0QOOOQ0.O0O0OOQOQ0);
-OOQ0QOOOQ0:=O00QCOQOQ0.Create(OQO0QOOOQ0);
-if O0O0QOOOQ0<>0 then
-OQQ0QOOOQ0:='true'
-else
-OQQ0QOOOQ0:='false';
-if OC00QOOOQ0=OCI_TEMP_CLOB then begin
-OCO0QOOOQ0:=SQLT_CLOB;
-O0Q0QOOOQ0:='declare lob1 CLOB; begin dbms_lob.CreateTemporary (lob1, '+OQQ0QOOOQ0+'); :1 := lob1; end;';
-end
-else begin
-OCO0QOOOQ0:=SQLT_BLOB;
-O0Q0QOOOQ0:='declare lob1 BLOB; begin dbms_lob.CreateTemporary (lob1, '+OQQ0QOOOQ0+'); :1 := lob1; end;';
-end;
-OOQ0QOOOQ0.OQQQCOQOQ0:=O0Q0QOOOQ0;
-OOQ0QOOOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OCQ0QOOOQ0:=OOOQCQOOQ0.Create(OOQ0QOOOQ0);
-OOQ0QOOOQ0.OQOQCOQOQ0.Add(OCQ0QOOOQ0);
-OCQ0QOOOQ0.OC0Q0OQOQ0:='1';
-if OQ00QOOOQ0=0 then
-OCQ0QOOOQ0.OQQC0OQOQ0:=1
-else
-OCQ0QOOOQ0.OQQC0OQOQ0:=OQ00QOOOQ0;
-O0C0QOOOQ0:=Self.OO0Q0OQOQ0;
-OOC0QOOOQ0:=OrdinalToPtr(O0C0QOOOQ0);
-try
-OO0C0Q0OQ0(OOQ0QOOOQ0.OQQQC0QOQ0(OQC0QOOOQ0,OO00QOOOQ0,1,OOC0QOOOQ0,4,OCO0QOOOQ0,nil,nil,0,nil),OQO0QOOOQ0.O0QO0OQOQ0,OO00QOOOQ0);
-OOQ0QOOOQ0.OQ0QCOQOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O000QOOOQ0));
-OO0C0Q0OQ0(OOQ0QOOOQ0.O0O0C0QOQ0(OO00QOOOQ0,1,0,OCI_DEFAULT),OQO0QOOOQ0.O0QO0OQOQ0,OO00QOOOQ0);
-finally
-OOQ0QOOOQ0.Free;
-FreeOrdinal(OOC0QOOOQ0);
-end;
-Result:=0;
-OOOQOOOOQ0:=true;
-end;
-function O00QOOOOQ0.OCC0QOOOQ0(O00OQOOOQ0:pOCISvcCtx;OO0OQOOOQ0:pOCIError):sword;
-var
-OQ0OQOOOQ0:O00QQ0QOQ0;
-OC0OQOOOQ0:O0OO0OQOQ0;
-O0OOQOOOQ0:string;
-OOOOQOOOQ0:O00QCOQOQ0;
-OQOOQOOOQ0:OOOQCQOOQ0;
-OCOOQOOOQ0,O0QOQOOOQ0:IntPtr;
-OOQOQOOOQ0:pOCIBind;
-OQQOQOOOQ0:Integer;
-OCQOQOOOQ0:OQ0QO0OOQ0;
-O0COQOOOQ0:O00QQ0QOQ0;
-begin
-OQ0OQOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O00OQOOOQ0));
-OC0OQOOOQ0:=O0OO0OQOQ0(OQ0OQOOOQ0.O0O0OOQOQ0);
-if UseDirectLobs then begin
-O0COQOOOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O00OQOOOQ0));
-OCQOQOOOQ0:=OQ0QO0OOQ0.Create(O0COQOOOQ0.OC0QQ0QOQ0,O0COQOOOQ0,$111,OO0QOOOOQ0,0,Length(OO0QOOOOQ0));
-try
-OCQOQOOOQ0.OOCCO0OOQ0;
-OCQOQOOOQ0.OQCCO0OOQ0(OO0OQOOOQ0);
-finally
-OOOQOOOOQ0:=False;
-OCQOQOOOQ0.Free;
-end;
-SetLength(OO0QOOOOQ0,0);
-Result:=0;
-Exit;
-end;
-OOOOQOOOQ0:=O00QCOQOQ0.Create(OC0OQOOOQ0);
-O0OOQOOOQ0:='begin dbms_lob.freetemporary(:1); end;';
-OOOOQOOOQ0.OQQQCOQOQ0:=O0OOQOOOQ0;
-OOOOQOOOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OQOOQOOOQ0:=OOOQCQOOQ0.Create(OOOOQOOOQ0);
-OOOOQOOOQ0.OQOQCOQOQ0.Add(OQOOQOOOQ0);
-OQOOQOOOQ0.OC0Q0OQOQ0:='1';
-OCOOQOOOQ0:=Self.OO0Q0OQOQ0;
-O0QOQOOOQ0:=OrdinalToPtr(OCOOQOOOQ0);
-try
-OO0C0Q0OQ0(OOOOQOOOQ0.OQQQC0QOQ0(OOQOQOOOQ0,OO0OQOOOQ0,1,O0QOQOOOQ0,4,OQ0QOOOOQ0,nil,nil,0,nil),OC0OQOOOQ0.O0QO0OQOQ0,OO0OQOOOQ0);
-OQQOQOOOQ0:=Integer(OCOQOOOOQ0);
-OO0C0Q0OQ0(OCIAttrSet2_(OOQOQOOOQ0,OCI_HTYPE_BIND,OQQOQOOOQ0,0,OCI_ATTR_CHARSET_FORM,OO0OQOOOQ0),OC0OQOOOQ0.O0QO0OQOQ0,OO0OQOOOQ0);
-OOOOQOOOQ0.OQ0QCOQOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O00OQOOOQ0));
-OO0C0Q0OQ0(OOOOQOOOQ0.O0O0C0QOQ0(OO0OQOOOQ0,1,0,OCI_DEFAULT),OC0OQOOOQ0.O0QO0OQOQ0,OO0OQOOOQ0);
-finally
-OOOQOOOOQ0:=false;
-OOOOQOOOQ0.Free;
-FreeOrdinal(O0QOQOOOQ0);
-end;
-Result:=0;
-end;
-function O00QOOOOQ0.OOCOQOOOQ0(OQCOQOOOQ0:pOCIEnv;OCCOQOOOQ0:pOCIError;var O00QO0OOQ0:LongBool):sword;
-begin
-O00QO0OOQ0:=OOOQOOOOQ0;
-Result:=0;
-end;
-function O00QOOOOQ0.O0QOOOQOQ0(OOQOOOQOQ0:IntPtr;OQQOOOQOQ0:ub4;OCQOOOQOQ0:ub4;O0COOOQOQ0:pOCIError):sword;
-begin
-Result:=0;
-case OCQOOOQOQ0 of
-OCI_ATTR_LOBEMPTY:
-if OOQOOOQOQ0=nil then
-OC0QOOOOQ0:=0
-else
-OC0QOOOOQ0:=ub4(Marshal.ReadInt32(OOQOOOQOQ0));
-else
-Result:=inherited O0QOOOQOQ0(OOQOOOQOQ0,OQQOOOQOQ0,OCQOOOQOQ0,O0COOOQOQ0);
-end;
-end;
-function OQ0O0Q0OQ0(const OC0O0Q0OQ0:TBytes;O0OO0Q0OQ0:IntPtr;OOOO0Q0OQ0:integer;OQOO0Q0OQ0:boolean):integer;overload;
-var
-OCOO0Q0OQ0:integer;
-begin
-if OQOO0Q0OQ0 then begin
-OCOO0Q0OQ0:=Length(OC0O0Q0OQ0);
-if OCOO0Q0OQ0>OOOO0Q0OQ0-2 then
-OCOO0Q0OQ0:=(OOOO0Q0OQ0-2)and$fffffffe;
-Marshal.Copy(OC0O0Q0OQ0,0,O0OO0Q0OQ0,OCOO0Q0OQ0);
-Marshal.WriteInt16(O0OO0Q0OQ0,OCOO0Q0OQ0,0);
-Marshal.WriteInt16(O0OO0Q0OQ0,OCOO0Q0OQ0+1,0);
-Result:=OCOO0Q0OQ0;
-end
-else begin
-OCOO0Q0OQ0:=Length(OC0O0Q0OQ0);
-if OCOO0Q0OQ0>OOOO0Q0OQ0-1 then
-OCOO0Q0OQ0:=OOOO0Q0OQ0-1;
-Marshal.Copy(OC0O0Q0OQ0,0,O0OO0Q0OQ0,OCOO0Q0OQ0);
-Marshal.WriteByte(O0OO0Q0OQ0,OCOO0Q0OQ0,0);
-Result:=OCOO0Q0OQ0;
-end;
-end;
-function OQ0O0Q0OQ0(const OC0O0Q0OQ0:string;O0OO0Q0OQ0:IntPtr;OOOO0Q0OQ0:integer;OQOO0Q0OQ0:boolean):integer;overload;
-var
-O0QO0Q0OQ0:TBytes;
-begin
-if OQOO0Q0OQ0 then
-O0QO0Q0OQ0:=Encoding.Unicode.GetBytes(OC0O0Q0OQ0)
-else
-O0QO0Q0OQ0:=Encoding.Default.GetBytes(OC0O0Q0OQ0);
-Result:=OQ0O0Q0OQ0(O0QO0Q0OQ0,O0OO0Q0OQ0,OOOO0Q0OQ0,OQOO0Q0OQ0);
-end;
-constructor OQ0QO0OOQ0.Create(O0CQOCQOQ0:OCOOOCQOQ0;OCOCO0OOQ0:O00QQ0QOQ0;O0QCO0OOQ0:Integer;const OOQCO0OOQ0:TBytes;OQQCO0OOQ0:Integer;OCQCO0OOQ0:Integer);
-begin
-inherited Create;
-OC0QO0OOQ0:=O0CQOCQOQ0;
-O0OQO0OOQ0:=OCOCO0OOQ0;
-OOCQO0OOQ0:=O0QCO0OOQ0;
-OQCQO0OOQ0:=OOQCO0OOQ0;
-O00CO0OOQ0:=OQQCO0OOQ0;
-OCCQO0OOQ0:=OCQCO0OOQ0;
-OOQQO0OOQ0:=nil;
-O0QQO0OOQ0:=0;
-OO0CO0OOQ0:=0;
-OQQQO0OOQ0:=0;
-OQOQO0OOQ0:=false;
-OOOQO0OOQ0:=false;
-OCOQO0OOQ0:=0;
-O0CQO0OOQ0:=0;
-OCQQO0OOQ0:=0;
-end;
-function OQ0QO0OOQ0.OOOCO0OOQ0(O000COQOQ0:pOCIError):sword;
-begin
-Result:=O0OQO0OOQ0.OO0QOCOOQ0(O000COQOQ0);
-end;
-procedure OQ0QO0OOQ0.O0CCO0OOQ0;
-begin
-OC0QO0OOQ0.OO0OCCQOQ0(byte(O0QOCQQOQ0));
-OC0QO0OOQ0.OQQQQCQOQ0(OQ0CO0OOQ0,OC0CO0OOQ0,O0OCO0OOQ0);
-end;
-procedure OQ0QO0OOQ0.OOCCO0OOQ0;
-begin
-OC0QO0OOQ0.OO0OCCQOQ0(OCC0CQQOQ0);
-OC0QO0OOQ0.OO0OCCQOQ0(OOOCQQQOQ0);
-OC0QO0OOQ0.OO0OCCQOQ0(0);
-if(OQCQO0OOQ0<>nil)then begin
-OC0QO0OOQ0.O0COCCQOQ0(OCCQO0OOQ0>0);
-OC0QO0OOQ0.OCOOCCQOQ0(OCCQO0OOQ0);
-end
-else begin
-OC0QO0OOQ0.O0COCCQOQ0(false);
-OC0QO0OOQ0.OO0OCCQOQ0(0);
-end;
-if(OOQQO0OOQ0<>nil)then begin
-OC0QO0OOQ0.O0COCCQOQ0(Length(OOQQO0OOQ0)>0);
-O0QQO0OOQ0:=Length(OOQQO0OOQ0);
-end
-else
-OC0QO0OOQ0.O0COCCQOQ0(false);
-OC0QO0OOQ0.OCOOCCQOQ0(O0QQO0OOQ0);
-if O0OQO0OOQ0.OQOQQ0QOQ0>=OC0QOOQOQ0 then begin
-OC0QO0OOQ0.OCOOCCQOQ0(0);
-OC0QO0OOQ0.OCOOCCQOQ0(0);
-end
-else begin
-OC0QO0OOQ0.OOQOCCQOQ0(ub4(OO0CO0OOQ0));
-OC0QO0OOQ0.OCOOCCQOQ0(OQQQO0OOQ0);
-end;
-OC0QO0OOQ0.O0COCCQOQ0(OCOQO0OOQ0<>0);
-if O0OQO0OOQ0.OQOQQ0QOQ0<OC0QOOQOQ0 then
-OC0QO0OOQ0.O0COCCQOQ0(OQOQO0OOQ0)
-else
-OC0QO0OOQ0.O0COCCQOQ0(false);
-OC0QO0OOQ0.O0COCCQOQ0(OOOQO0OOQ0);
-OC0QO0OOQ0.OCOOCCQOQ0(OOCQO0OOQ0);
-OC0QO0OOQ0.O0COCCQOQ0(false);
-OC0QO0OOQ0.OO0OCCQOQ0(0);
-if O0OQO0OOQ0.OQOQQ0QOQ0>=OC0QOOQOQ0 then begin
-OC0QO0OOQ0.OOQOCCQOQ0(ub4(OO0CO0OOQ0));
-OC0QO0OOQ0.OCOOCCQOQ0(OQQQO0OOQ0);
-OC0QO0OOQ0.O0COCCQOQ0(OQOQO0OOQ0);
-if O0OQO0OOQ0.OQOQQ0QOQ0>=O0OQOOQOQ0 then
-OC0QO0OOQ0.OOCCQCQOQ0(6);
-end;
-if OQCQO0OOQ0<>nil then
-OC0QO0OOQ0.OQCCCCQOQ0(OQCQO0OOQ0,O00CO0OOQ0,OCCQO0OOQ0);
-if OOQQO0OOQ0<>nil then
-OC0QO0OOQ0.OQ0CQCQOQ0(OOQQO0OOQ0);
-if(OCOQO0OOQ0<>0)then
-OC0QO0OOQ0.OCOOCCQOQ0(OCOQO0OOQ0);
-if OQOQO0OOQ0 then
-OC0QO0OOQ0.OOQOCCQOQ0(ub4(O0CQO0OOQ0));
-end;
-function OQ0QO0OOQ0.OQCCO0OOQ0(OCCCO0OOQ0:pOCIError):sword;
-var
-O000O0OOQ0:boolean;
-OO00O0OOQ0:byte;
-begin
-Result:=0;
-try
-O000O0OOQ0:=false;
-while not O000O0OOQ0 do begin
-OO00O0OOQ0:=OC0QO0OOQ0.O000QCQOQ0;
-case OO00O0OOQ0 of
-O0QOCQQOQ0:begin
-if OQ0CO0OOQ0<>nil then
-O0OCO0OOQ0:=OC0QO0OOQ0.OOQOQCQOQ0(OQ0CO0OOQ0,OC0CO0OOQ0,O0OCO0OOQ0)
-else begin
-OQ0CO0OOQ0:=OC0QO0OOQ0.OC0OQCQOQ0;
-if OQ0CO0OOQ0=nil then
-O0OCO0OOQ0:=0
-else
-O0OCO0OOQ0:=Length(OQ0CO0OOQ0);
-OC0CO0OOQ0:=0;
-end;
-end;
-OC0OCQQOQ0:begin
-if OQCQO0OOQ0<>nil then
-OC0QO0OOQ0.O0O0CCQOQ0(OQCQO0OOQ0,O00CO0OOQ0,OCCQO0OOQ0);
-if OOQQO0OOQ0<>nil then
-OC0QO0OOQ0.O0O0CCQOQ0(OOQQO0OOQ0,0,Length(OOQQO0OOQ0));
-if OCOQO0OOQ0<>0 then
-OCOQO0OOQ0:=OC0QO0OOQ0.OQ00QCQOQ0;
-if OQOQO0OOQ0 then
-O0CQO0OOQ0:=OC0QO0OOQ0.OC00QCQOQ0;
-if OOOQO0OOQ0 then
-OCQQO0OOQ0:=OC0QO0OOQ0.OQ00QCQOQ0;
-end;
-O00OCQQOQ0:begin
-OOOCO0OOQ0(OCCCO0OOQ0);
-Exit;
-end;
-O0OOCQQOQ0:begin
-O000O0OOQ0:=true;
-end;
-else begin
-O0CC0Q0OQ0(1);
-end;
-end;
-end;
-except
-on E:Exception do
-Result:=O0OQO0OOQ0.OOQQCCOOQ0(E,OCCCO0OOQ0);
-end;
-end;
-procedure OQ0QO0OOQ0.OQ00O0OOQ0(const OC00O0OOQ0:TBytes;O0O0O0OOQ0:integer;OOO0O0OOQ0:integer);
-begin
-self.OQ0CO0OOQ0:=OC00O0OOQ0;
-self.OC0CO0OOQ0:=O0O0O0OOQ0;
-self.O0OCO0OOQ0:=OOO0O0OOQ0;
-end;
-class function OCC0O0OOQ0.O00OO0OOQ0(const OO0OO0OOQ0:TBytes):Single;
-var
-OQ0OO0OOQ0:TBytes;
-begin
-SetLength(OQ0OO0OOQ0,4);
-if OO0OO0OOQ0[0]and$80<>0 then begin
-OQ0OO0OOQ0[3]:=OO0OO0OOQ0[0]and$7F;
-OQ0OO0OOQ0[2]:=OO0OO0OOQ0[1];
-OQ0OO0OOQ0[1]:=OO0OO0OOQ0[2];
-OQ0OO0OOQ0[0]:=OO0OO0OOQ0[3];
-end
-else begin
-OQ0OO0OOQ0[3]:=not OO0OO0OOQ0[0];
-OQ0OO0OOQ0[2]:=not OO0OO0OOQ0[1];
-OQ0OO0OOQ0[1]:=not OO0OO0OOQ0[2];
-OQ0OO0OOQ0[0]:=not OO0OO0OOQ0[3];
-end;
-Result:=BitConverter.ToSingle(OQ0OO0OOQ0,0);
-end;
-class function OCC0O0OOQ0.OC0OO0OOQ0(O0OOO0OOQ0:Single):TBytes;
-var
-OOOOO0OOQ0:TBytes;
-begin
-SetLength(Result,4);
-OOOOO0OOQ0:=BitConverter.GetBytes(O0OOO0OOQ0);
-if OOOOO0OOQ0[3]and$80=0 then begin
-Result[0]:=OOOOO0OOQ0[3]or$80;
-Result[1]:=OOOOO0OOQ0[2];
-Result[2]:=OOOOO0OOQ0[1];
-Result[3]:=OOOOO0OOQ0[0];
-end
-else begin
-Result[0]:=not OOOOO0OOQ0[3];
-Result[1]:=not OOOOO0OOQ0[2];
-Result[2]:=not OOOOO0OOQ0[1];
-Result[3]:=not OOOOO0OOQ0[0];
-end;
-end;
-class function OQOOO0OOQ0.OCOOO0OOQ0(const O0QOO0OOQ0:TBytes):Double;
-var
-OOQOO0OOQ0:TBytes;
-begin
-SetLength(OOQOO0OOQ0,8);
-if O0QOO0OOQ0[0]and$80<>0 then begin
-OOQOO0OOQ0[7]:=O0QOO0OOQ0[0]and$7F;
-OOQOO0OOQ0[6]:=O0QOO0OOQ0[1];
-OOQOO0OOQ0[5]:=O0QOO0OOQ0[2];
-OOQOO0OOQ0[4]:=O0QOO0OOQ0[3];
-OOQOO0OOQ0[3]:=O0QOO0OOQ0[4];
-OOQOO0OOQ0[2]:=O0QOO0OOQ0[5];
-OOQOO0OOQ0[1]:=O0QOO0OOQ0[6];
-OOQOO0OOQ0[0]:=O0QOO0OOQ0[7];
-end
-else begin
-OOQOO0OOQ0[7]:=not O0QOO0OOQ0[0];
-OOQOO0OOQ0[6]:=not O0QOO0OOQ0[1];
-OOQOO0OOQ0[5]:=not O0QOO0OOQ0[2];
-OOQOO0OOQ0[4]:=not O0QOO0OOQ0[3];
-OOQOO0OOQ0[3]:=not O0QOO0OOQ0[4];
-OOQOO0OOQ0[2]:=not O0QOO0OOQ0[6];
-OOQOO0OOQ0[1]:=not O0QOO0OOQ0[7];
-OOQOO0OOQ0[0]:=not O0QOO0OOQ0[8];
-end;
-Result:=BitConverter.ToDouble(OOQOO0OOQ0,0);
-end;
-class function OQOOO0OOQ0.OQQOO0OOQ0(OCQOO0OOQ0:Double):TBytes;
-var
-O0COO0OOQ0:TBytes;
-begin
-SetLength(Result,8);
-O0COO0OOQ0:=BitConverter.GetBytes(OCQOO0OOQ0);
-if O0COO0OOQ0[7]and$80=0 then begin
-Result[0]:=O0COO0OOQ0[7]or$80;
-Result[1]:=O0COO0OOQ0[6];
-Result[2]:=O0COO0OOQ0[5];
-Result[3]:=O0COO0OOQ0[4];
-Result[4]:=O0COO0OOQ0[3];
-Result[5]:=O0COO0OOQ0[2];
-Result[6]:=O0COO0OOQ0[1];
-Result[7]:=O0COO0OOQ0[0];
-end
-else begin
-Result[0]:=not O0COO0OOQ0[7];
-Result[1]:=not O0COO0OOQ0[6];
-Result[2]:=not O0COO0OOQ0[5];
-Result[3]:=not O0COO0OOQ0[4];
-Result[4]:=not O0COO0OOQ0[3];
-Result[5]:=not O0COO0OOQ0[2];
-Result[6]:=not O0COO0OOQ0[1];
-Result[7]:=not O0COO0OOQ0[0];
-end;
-end;
-constructor OOCOO0OOQ0.Create(O00OOOQOQ0:OC00OOQOQ0;OQOO00OOQ0:OCQQQCOOQ0;OCOO00OOQ0:OCIDuration);
-begin
-inherited Create(O00OOOQOQ0);
-OQCOO0OOQ0:=OQOO00OOQ0;
-OCCOO0OOQ0:=OCOO00OOQ0;
-O0OC00OOQ0;
-end;
-destructor OOCOO0OOQ0.Destroy;
-begin
-O0C000OOQ0;
-inherited;
-end;
-function OOCOO0OOQ0.OQ0Q00OOQ0:IntPtr;
-begin
-Result:=@O00Q00OOQ0[0];
-end;
-function OOCOO0OOQ0.OC0Q00OOQ0:IntPtr;
-begin
-Result:=OO0Q00OOQ0;
-end;
-procedure OOCOO0OOQ0.O0OQ00OOQ0(OOOQ00OOQ0:IntPtr);
-begin
-OO0Q00OOQ0:=OOOQ00OOQ0;
-end;
-function OOCOO0OOQ0.OQOQ00OOQ0:sb2;
-begin
-Result:=sb2(OO0Q00OOQ0^);
-end;
-procedure OOCOO0OOQ0.OCOQ00OOQ0(O0QQ00OOQ0:sb2);
-begin
-sb2(OO0Q00OOQ0^):=O0QQ00OOQ0;
-end;
-function OOCOO0OOQ0.OOQQ00OOQ0(OQQQ00OOQ0:Integer):sb2;
-var
-OCQQ00OOQ0:IntPtr;
-begin
-OCQQ00OOQ0:=O00C00OOQ0(OQQQ00OOQ0);
-if OCQQ00OOQ0<>nil then
-Result:=sb2(OCQQ00OOQ0^)
-else begin
-OQQC0Q0OQ0(17003);
-Result:=OCI_IND_NULL;
-end;
-end;
-procedure OOCOO0OOQ0.O0CQ00OOQ0(OOCQ00OOQ0:Integer;OQCQ00OOQ0:sb2);
-var
-OCCQ00OOQ0:IntPtr;
-begin
-OCCQ00OOQ0:=O00C00OOQ0(OOCQ00OOQ0);
-if OCCQ00OOQ0<>nil then
-sb2(OCCQ00OOQ0^):=OQCQ00OOQ0
-else
-OQQC0Q0OQ0(17003);
-end;
-function OOCOO0OOQ0.O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;
-begin
-Result:=nil;
-end;
-function OOCOO0OOQ0.OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;
-begin
-Result:=nil;
-end;
-procedure OOCOO0OOQ0.O0OC00OOQ0;
-var
-OOOC00OOQ0:Integer;
-begin
-OO0Q00OOQ0:=@O00Q00OOQ0[0];
-for OOOC00OOQ0:=0 to Length(O00Q00OOQ0)-1 do
-O00Q00OOQ0[OOOC00OOQ0]:=OCI_IND_NULL;
-end;
-procedure OOCOO0OOQ0.OQOC00OOQ0(OCOC00OOQ0:OO0QQCOOQ0;O0QC00OOQ0:Integer);
-var
-OOQC00OOQ0:IntPtr;
-OQQC00OOQ0:OCQCC0OOQ0;
-OCQC00OOQ0:O0CQC0OOQ0;
-begin
-OOQC00OOQ0:=O00QC0OOQ0[O0QC00OOQ0];
-if OCOC00OOQ0.O0CC0OQOQ0=nil then
-case OCOC00OOQ0.O0OQ0OQOQ0 of
-SQLT_TIMESTAMP:
-Marshal.WriteIntPtr(OOQC00OOQ0,OO0QOQ0OQ0.Create(O0O0OOQOQ0,OCI_DTYPE_TIMESTAMP).OO0Q0OQOQ0);
-SQLT_TIMESTAMP_TZ:
-Marshal.WriteIntPtr(OOQC00OOQ0,OO0QOQ0OQ0.Create(O0O0OOQOQ0,OCI_DTYPE_TIMESTAMP_TZ).OO0Q0OQOQ0);
-SQLT_TIMESTAMP_LTZ:
-Marshal.WriteIntPtr(OOQC00OOQ0,OO0QOQ0OQ0.Create(O0O0OOQOQ0,OCI_DTYPE_TIMESTAMP_LTZ).OO0Q0OQOQ0);
-SQLT_INTERVAL_YM:
-Marshal.WriteIntPtr(OOQC00OOQ0,O0OQOQ0OQ0.Create(O0O0OOQOQ0,OCI_DTYPE_INTERVAL_YM).OO0Q0OQOQ0);
-SQLT_INTERVAL_DS:
-Marshal.WriteIntPtr(OOQC00OOQ0,O0OQOQ0OQ0.Create(O0O0OOQOQ0,OCI_DTYPE_INTERVAL_DS).OO0Q0OQOQ0);
-end
-else if OCOC00OOQ0.O0OQ0OQOQ0=SQLT_REF then begin
-OCQC00OOQ0:=O0CQC0OOQ0.Create(O0O0OOQOQ0,OCOC00OOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-OCQC00OOQ0.O0CO00OOQ0:=OQCO00OOQ0[O0QC00OOQ0];
-Marshal.WriteIntPtr(OOQC00OOQ0,OCQC00OOQ0.OO0Q0OQOQ0);
-end
-else if OCOC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0=OCI_TYPECODE_NAMEDCOLLECTION then
-if OCOC00OOQ0.O0CC0OQOQ0.OQOCQCOOQ0.O0OQQCOOQ0=OCI_TYPECODE_VARRAY then begin
-OQQC00OOQ0:=OOO0C0OOQ0.Create(O0O0OOQOQ0,OCOC00OOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-OQQC00OOQ0.O0CO00OOQ0:=OQCO00OOQ0[O0QC00OOQ0];
-Marshal.WriteIntPtr(OOQC00OOQ0,OQQC00OOQ0.OO0Q0OQOQ0);
-end
-else if OCOC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0=OCI_TYPECODE_TABLE then begin
-OQQC00OOQ0:=OOQOC0OOQ0.Create(O0O0OOQOQ0,OCOC00OOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-OQQC00OOQ0.O0CO00OOQ0:=OQCO00OOQ0[O0QC00OOQ0];
-Marshal.WriteIntPtr(OOQC00OOQ0,OQQC00OOQ0.OO0Q0OQOQ0);
-end;
-end;
-procedure OOCOO0OOQ0.O0CC00OOQ0(OOCC00OOQ0:OO0QQCOOQ0;OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0:IntPtr);
-var
-OQ0000OOQ0,OC0000OOQ0:OQCCQQOOQ0;
-O0O000OOQ0,OOO000OOQ0:OO0QOQ0OQ0;
-OQO000OOQ0,OCO000OOQ0:O0OQOQ0OQ0;
-O0Q000OOQ0,OOQ000OOQ0:O0CQC0OOQ0;
-OQQ000OOQ0,OCQ000OOQ0:OCQCC0OOQ0;
-begin
-if OOCC00OOQ0.O0CC0OQOQ0=nil then begin
-sb2(OO0000OOQ0^):=sb2(OCCC00OOQ0^);
-case OOCC00OOQ0.O0OQ0OQOQ0 of
-SQLT_CHR,
-SQLT_STR,
-SQLT_AVC,
-SQLT_AFC,
-SQLT_VCS:begin
-OQ0000OOQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OC0000OOQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-if OQ0000OOQ0<>nil then begin
-if OC0000OOQ0=nil then begin
-OC0000OOQ0:=OQCCQQOOQ0.Create(OOCC00OOQ0.OOQQQCOOQ0);
-Marshal.WriteIntPtr(O00000OOQ0,OC0000OOQ0.O0Q0OOQOQ0);
-end;
-OC0000OOQ0.OQ0OQQOOQ0(OQ0000OOQ0);
-end
-else if OC0000OOQ0<>nil then begin
-OC0000OOQ0.OQ0OOOQOQ0;
-Marshal.WriteIntPtr(O00000OOQ0,nil);
-end;
-end;
-SQLT_TIMESTAMP:begin
-O0O000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OOO000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OOO000OOQ0.OQ0QOQ0OQ0.Assign(O0O000OOQ0.OQ0QOQ0OQ0);
-end;
-SQLT_TIMESTAMP_TZ:begin
-O0O000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OOO000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OOO000OOQ0.OQ0QOQ0OQ0.Assign(O0O000OOQ0.OQ0QOQ0OQ0);
-end;
-SQLT_TIMESTAMP_LTZ:begin
-O0O000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OOO000OOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OOO000OOQ0.OQ0QOQ0OQ0.Assign(O0O000OOQ0.OQ0QOQ0OQ0);
-end;
-SQLT_INTERVAL_YM:begin
-OQO000OOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OCO000OOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OCO000OOQ0.OOOQOQ0OQ0.Assign(OQO000OOQ0.OOOQOQ0OQ0);
-end;
-SQLT_INTERVAL_DS:begin
-OQO000OOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OCO000OOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OCO000OOQ0.OOOQOQ0OQ0.Assign(OQO000OOQ0.OOOQOQ0OQ0);
-end;
-SQLT_CLOB,
-SQLT_BLOB,
-SQLT_BFILEE:begin
-Marshal.WriteIntPtr(O00000OOQ0,Marshal.ReadIntPtr(OQCC00OOQ0));
-end;
-else
-Move(OQCC00OOQ0^,O00000OOQ0^,OOCC00OOQ0.OC0QQCOOQ0);
-end;
-end
-else if(OOCC00OOQ0.O0CC0OQOQ0<>nil)and(OOCC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0 in[OCI_TYPECODE_OBJECT,OCI_TYPECODE_OPAQUE])then begin
-sb2(OO0000OOQ0^):=sb2(OCCC00OOQ0^);
-if OOCC00OOQ0.O0OQ0OQOQ0=SQLT_REF then begin
-O0Q000OOQ0:=O0CQC0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OOQ000OOQ0:=O0CQC0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OOQ000OOQ0.O0QO00OOQ0(O0Q000OOQ0);
-end;
-end
-else if OOCC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0 in[OCI_TYPECODE_NAMEDCOLLECTION]then begin
-OQQ000OOQ0:=OCQCC0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQCC00OOQ0)));
-OCQ000OOQ0:=OCQCC0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O00000OOQ0)));
-OCQ000OOQ0.O0QO00OOQ0(OQQ000OOQ0);
-end
-end;
-procedure OOCOO0OOQ0.O0C000OOQ0;
-begin
-end;
-procedure OOCOO0OOQ0.OOC000OOQ0(OQC000OOQ0:OO0QQCOOQ0;OCC000OOQ0:Integer);
-var
-O00O00OOQ0:IntPtr;
-OO0O00OOQ0:IntPtr;
-OQ0O00OOQ0:OC00OOQOQ0;
-OC0O00OOQ0:O00QOOOOQ0;
-O0OO00OOQ0:O0CQC0OOQ0;
-OOOO00OOQ0:OCQCC0OOQ0;
-begin
-O00O00OOQ0:=O00QC0OOQ0[OCC000OOQ0];
-if OQC000OOQ0.O0CC0OQOQ0=nil then
-case OQC000OOQ0.O0OQ0OQOQ0 of
-SQLT_CHR,
-SQLT_STR,
-SQLT_AVC,
-SQLT_AFC,
-SQLT_VCS:begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-OQ0O00OOQ0:=OC00OOQOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if OQ0O00OOQ0<>nil then
-OQ0O00OOQ0.OQ0OOOQOQ0;
-end;
-SQLT_TIMESTAMP,
-SQLT_TIMESTAMP_LTZ,
-SQLT_TIMESTAMP_TZ,
-SQLT_INTERVAL_YM,
-SQLT_INTERVAL_DS:begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-OQ0O00OOQ0:=OC00OOQOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if OQ0O00OOQ0<>nil then
-OQ0O00OOQ0.OQ0OOOQOQ0;
-end;
-SQLT_BLOB,
-SQLT_CLOB,
-SQLT_BFILEE:begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-OC0O00OOQ0:=O00QOOOOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if(OC0O00OOQ0<>nil)and OC0O00OOQ0.OQOQOOOOQ0 then
-OC0O00OOQ0.OQ0OOOQOQ0;
-end;
-SQLT_XML:begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-OQ0O00OOQ0:=OC00OOQOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if OQ0O00OOQ0<>nil then
-OQ0O00OOQ0.OQ0OOOQOQ0;
-end;
-end
-else if OQC000OOQ0.O0OQ0OQOQ0=SQLT_REF then begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-O0OO00OOQ0:=O0CQC0OOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if O0OO00OOQ0<>nil then
-O0OO00OOQ0.OQ0OOOQOQ0;
-end
-else if OQC000OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0 in[OCI_TYPECODE_NAMEDCOLLECTION]then begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-OOOO00OOQ0:=OCQCC0OOQ0(GetGCHandleTarget(OO0O00OOQ0));
-if OOOO00OOQ0<>nil then
-OOOO00OOQ0.OQ0OOOQOQ0;
-end;
-end;
-function OO0QC0OOQ0.O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;
-begin
-Result:=@O00Q00OOQ0[OO0C00OOQ0+1];
-end;
-function OO0QC0OOQ0.OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;
-var
-OC0QC0OOQ0:integer;
-begin
-OC0QC0OOQ0:=OO0QQCOOQ0(OQCOO0OOQ0.OOOCQCOOQ0[OC0C00OOQ0]).OQ0QQCOOQ0;
-Result:=@OQ0QC0OOQ0[OC0QC0OOQ0];
-end;
-procedure OO0QC0OOQ0.O0OC00OOQ0;
-var
-OOOC00OOQ0:Integer;
-O0OQC0OOQ0:OO0QQCOOQ0;
-begin
-SetLength(O00Q00OOQ0,OQCOO0OOQ0.OOOCQCOOQ0.Count+1);
-inherited;
-SetLength(OQ0QC0OOQ0,OQCOO0OOQ0.OCOCQCOOQ0);
-for OOOC00OOQ0:=0 to OQCOO0OOQ0.OOOCQCOOQ0.Count-1 do begin
-O0OQC0OOQ0:=OO0QQCOOQ0(OQCOO0OOQ0.OOOCQCOOQ0[OOOC00OOQ0]);
-OQOC00OOQ0(O0OQC0OOQ0,OOOC00OOQ0);
-end;
-end;
-procedure OO0QC0OOQ0.O0C000OOQ0;
-var
-OOOQC0OOQ0:Integer;
-OQOQC0OOQ0:OO0QQCOOQ0;
-begin
-for OOOQC0OOQ0:=0 to OQCOO0OOQ0.OOOCQCOOQ0.Count-1 do begin
-OQOQC0OOQ0:=OO0QQCOOQ0(OQCOO0OOQ0.OOOCQCOOQ0[OOOQC0OOQ0]);
-OOC000OOQ0(OQOQC0OOQ0,OOOQC0OOQ0);
-end;
-end;
-procedure OO0QC0OOQ0.O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);
-var
-OCOQC0OOQ0:Integer;
-O0QQC0OOQ0:OO0QQCOOQ0;
-begin
-for OCOQC0OOQ0:=0 to OQCOO0OOQ0.OOOCQCOOQ0.Count-1 do begin
-O0QQC0OOQ0:=OO0QQCOOQ0(OQCOO0OOQ0.OOOCQCOOQ0[OCOQC0OOQ0]);
-O0CC00OOQ0(O0QQC0OOQ0,OC0OQQOOQ0.O00QC0OOQ0[OCOQC0OOQ0],OC0OQQOOQ0.OQCO00OOQ0[OCOQC0OOQ0],O00QC0OOQ0[OCOQC0OOQ0],OQCO00OOQ0[OCOQC0OOQ0]);
-end;
-end;
-procedure OOQQC0OOQ0.O0OC00OOQ0;
-begin
-SetLength(O00Q00OOQ0,1);
-inherited;
-end;
-procedure OOQQC0OOQ0.O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);
-begin
-OQQQC0OOQ0:=OOQQC0OOQ0(OC0OQQOOQ0).OQQQC0OOQ0;
-end;
-procedure O0CQC0OOQ0.O0OC00OOQ0;
-begin
-SetLength(O00Q00OOQ0,1);
-inherited;
-end;
-procedure O0CQC0OOQ0.O0C000OOQ0;
-begin
-OQCQC0OOQ0.OQ0OOOQOQ0;
-OQCQC0OOQ0:=nil;
-inherited;
-end;
-procedure O0CQC0OOQ0.O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);
-begin
-OOCQC0OOQ0:=OOQQC0OOQ0(OC0OQQOOQ0).OQQQC0OOQ0;
-end;
-function O0CQC0OOQ0.OCCQC0OOQ0(O00CC0OOQ0:O00QQ0QOQ0;OO0CC0OOQ0:pOCIError):OO0QC0OOQ0;
-var
-OQ0CC0OOQ0:O0OO0OQOQ0;
-OC0CC0OOQ0:O00QCOQOQ0;
-O0OCC0OOQ0:OOOQCQOOQ0;
-OOOCC0OOQ0:pOCIDefine;
-OQOCC0OOQ0:IntPtr;
-OCOCC0OOQ0:sb2;
-O0QCC0OOQ0,OOQCC0OOQ0:sb2;
-begin
-if OQCQC0OOQ0=nil then begin
-OQ0CC0OOQ0:=O00CC0OOQ0.O0OCQ0QOQ0;
-O0QCC0OOQ0:=-1;
-OOQCC0OOQ0:=0;
-OC0CC0OOQ0:=O00QCOQOQ0.Create(O00CC0OOQ0.O0Q0CCOOQ0);
-try
-OC0CC0OOQ0.OQ0QCOQOQ0:=O00CC0OOQ0;
-OC0CC0OOQ0.OQQQCOQOQ0:='SELECT DEREF(:1) FROM DUAL';
-OC0CC0OOQ0.O0CQCOQOQ0:=OCI_STMT_SELECT;
-O0OCC0OOQ0:=OOOQCQOOQ0.Create(OC0CC0OOQ0);
-O0OCC0OOQ0.OC0Q0OQOQ0:='1';
-O0OCC0OOQ0.O0OQ0OQOQ0:=SQLT_REF;
-O0OCC0OOQ0.O0CC0OQOQ0:=OQCOO0OOQ0;
-if Length(OOCQC0OOQ0)<>0 then begin
-O0OCC0OOQ0.O0CQ0OQOQ0:=Self.O0Q0OOQOQ0;
-O0OCC0OOQ0.OQCQ0OQOQ0:=@OOQCC0OOQ0;
-end
-else begin
-O0OCC0OOQ0.O0CQ0OQOQ0:=nil;
-O0OCC0OOQ0.OQCQ0OQOQ0:=@O0QCC0OOQ0
-end;
-OC0CC0OOQ0.OQOQCOQOQ0.Add(O0OCC0OOQ0);
-OO0C0Q0OQ0(OC0CC0OOQ0.O0O0C0QOQ0(OO0CC0OOQ0,1,0,OCI_DEFAULT),OQ0CC0OOQ0.O0QO0OQOQ0,OO0CC0OOQ0);
-OQOCC0OOQ0:=nil;
-OO0C0Q0OQ0(OC0CC0OOQ0.OQO000QOQ0(OOOCC0OOQ0,OO0CC0OOQ0,1,nil,0,SQLT_NTY,nil,nil),OQ0CC0OOQ0.O0QO0OQOQ0,OO0CC0OOQ0);
-OO0C0Q0OQ0(O00QCOQOQ0.O00O00QOQ0(OOOCC0OOQ0,OO0CC0OOQ0,OQCOO0OOQ0.O0Q0OOQOQ0,@OQOCC0OOQ0,nil,@OCOCC0OOQ0,nil),OQ0CC0OOQ0.O0QO0OQOQ0,OO0CC0OOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OOOCC0OOQ0)).O0000OQOQ0(OO0CC0OOQ0,0,0,0),OQ0CC0OOQ0.O0QO0OQOQ0,OO0CC0OOQ0);
-OO0C0Q0OQ0(OC0CC0OOQ0.OO00C0QOQ0(OO0CC0OOQ0,1),OQ0CC0OOQ0.O0QO0OQOQ0,OO0CC0OOQ0);
-OQCQC0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OQOCC0OOQ0))as OO0QC0OOQ0;
-finally
-OC0CC0OOQ0.Free;
-end;
-end;
-Result:=OQCQC0OOQ0;
-end;
-procedure OCQCC0OOQ0.OQOC00OOQ0(OCOC00OOQ0:OO0QQCOOQ0;O0QC00OOQ0:Integer);
-var
-OOQC00OOQ0:IntPtr;
-O0CCC0OOQ0:OOCOO0OOQ0;
-begin
-OOQC00OOQ0:=O00QC0OOQ0[O0QC00OOQ0];
-if OCOC00OOQ0.O0CC0OQOQ0<>nil then
-if OCOC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0=OCI_TYPECODE_OBJECT then begin
-O0CCC0OOQ0:=OO0QC0OOQ0.Create(O0O0OOQOQ0,OCOC00OOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-Marshal.WriteIntPtr(OOQC00OOQ0,O0CCC0OOQ0.O0Q0OOQOQ0);
-end
-else if OCOC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0=OCI_TYPECODE_OPAQUE then begin
-O0CCC0OOQ0:=OOQQC0OOQ0.Create(O0O0OOQOQ0,OCOC00OOQ0.O0CC0OQOQ0,OCI_DURATION_SESSION);
-Marshal.WriteIntPtr(OOQC00OOQ0,O0CCC0OOQ0.O0Q0OOQOQ0);
-end
-else
-inherited OQOC00OOQ0(OCOC00OOQ0,O0QC00OOQ0)
-else
-inherited OQOC00OOQ0(OCOC00OOQ0,O0QC00OOQ0);
-end;
-procedure OCQCC0OOQ0.O0CC00OOQ0(OOCC00OOQ0:OO0QQCOOQ0;OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0:IntPtr);
-var
-OOCCC0OOQ0:IntPtr;
-OQCCC0OOQ0:OOCOO0OOQ0;
-OCCCC0OOQ0:OOCOO0OOQ0;
-begin
-if OOCC00OOQ0.O0CC0OQOQ0<>nil then
-if OOCC00OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0 in[OCI_TYPECODE_OBJECT,OCI_TYPECODE_OPAQUE]then begin
-OOCCC0OOQ0:=Marshal.ReadIntPtr(OQCC00OOQ0);
-OQCCC0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OOCCC0OOQ0));
-OOCCC0OOQ0:=Marshal.ReadIntPtr(O00000OOQ0);
-OCCCC0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OOCCC0OOQ0));
-OCCCC0OOQ0.O0QO00OOQ0(OQCCC0OOQ0);
-end
-else
-inherited O0CC00OOQ0(OOCC00OOQ0,OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0)
-else
-inherited O0CC00OOQ0(OOCC00OOQ0,OQCC00OOQ0,OCCC00OOQ0,O00000OOQ0,OO0000OOQ0);
-end;
-procedure OCQCC0OOQ0.OOC000OOQ0(OQC000OOQ0:OO0QQCOOQ0;OCC000OOQ0:Integer);
-var
-O00O00OOQ0:IntPtr;
-OO0O00OOQ0:IntPtr;
-O000C0OOQ0:OOCOO0OOQ0;
-begin
-O00O00OOQ0:=O00QC0OOQ0[OCC000OOQ0];
-if OQC000OOQ0.O0CC0OQOQ0<>nil then
-if OQC000OOQ0.O0CC0OQOQ0.OQ0CQCOOQ0 in[OCI_TYPECODE_OBJECT,OCI_TYPECODE_OPAQUE]then begin
-OO0O00OOQ0:=Marshal.ReadIntPtr(O00O00OOQ0);
-O000C0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OO0O00OOQ0));
-O000C0OOQ0.OQ0OOOQOQ0;
-end
-else
-inherited OOC000OOQ0(OQC000OOQ0,OCC000OOQ0)
-else
-inherited OOC000OOQ0(OQC000OOQ0,OCC000OOQ0);
-end;
-procedure OCQCC0OOQ0.O0QO00OOQ0(OC0OQQOOQ0:OOCOO0OOQ0);
-var
-OCOQC0OOQ0:Integer;
-OQ00C0OOQ0:integer;
-begin
-O0C000OOQ0;
-OQ00C0OOQ0:=OCQCC0OOQ0(OC0OQQOOQ0).O0O0C0OOQ0;
-if Self is OOO0C0OOQ0 then
-OOO0C0OOQ0(Self).OQC0C0OOQ0(OQ00C0OOQ0);
-for OCOQC0OOQ0:=0 to OQ00C0OOQ0-1 do begin
-if OC00C0OOQ0 then
-O0CC00OOQ0(OQCOO0OOQ0.OQOCQCOOQ0,OC0OQQOOQ0.O00QC0OOQ0[OCOQC0OOQ0],OC0OQQOOQ0.OQCO00OOQ0[OCOQC0OOQ0],O00QC0OOQ0[OCOQC0OOQ0],OQCO00OOQ0[OCOQC0OOQ0]);
-end;
-end;
-function OOO0C0OOQ0.O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;
-var
-O0Q0C0OOQ0:OOCOO0OOQ0;
-begin
-if OQCOO0OOQ0.OQOCQCOOQ0.O0CC0OQOQ0<>nil then begin
-O0Q0C0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(@OQO0C0OOQ0[OO0C00OOQ0].OC0OC0OOQ0[0])));
-Result:=O0Q0C0OOQ0.O0CO00OOQ0;
-end
-else if OO0C00OOQ0<=O0O0C0OOQ0 then
-Result:=@OQO0C0OOQ0[OO0C00OOQ0].OQ0OC0OOQ0
-else
-Result:=nil;
-end;
-function OOO0C0OOQ0.OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;
-begin
-if OC0C00OOQ0<=O0O0C0OOQ0 then
-if Length(OQO0C0OOQ0[OC0C00OOQ0].OC0OC0OOQ0)>0 then
-Result:=@OQO0C0OOQ0[OC0C00OOQ0].OC0OC0OOQ0[0]
-else
-Result:=nil
-else
-Result:=nil;
-end;
-procedure OOO0C0OOQ0.O0OC00OOQ0;
-begin
-SetLength(O00Q00OOQ0,1);
-inherited;
-SetLength(OQO0C0OOQ0,0);
-OCO0C0OOQ0:=0;
-end;
-procedure OOO0C0OOQ0.OOQ0C0OOQ0(var OQQ0C0OOQ0:OO0OC0OOQ0);
-begin
-OQQ0C0OOQ0.OQ0OC0OOQ0:=OCI_IND_NULL;
-SetLength(OQQ0C0OOQ0.OC0OC0OOQ0,OQCOO0OOQ0.OQOCQCOOQ0.OC0QQCOOQ0);
-end;
-procedure OOO0C0OOQ0.OCQ0C0OOQ0(var O0C0C0OOQ0:OO0OC0OOQ0);
-begin
-O0C0C0OOQ0.OQ0OC0OOQ0:=OCI_IND_NULL;
-SetLength(O0C0C0OOQ0.OC0OC0OOQ0,0);
-end;
-function OOO0C0OOQ0.OO00C0OOQ0:Integer;
-begin
-Result:=OCO0C0OOQ0;
-end;
-function OOO0C0OOQ0.OC00C0OOQ0:boolean;
-var
-OOC0C0OOQ0:Integer;
-begin
-if O0O0C0OOQ0<OQCOO0OOQ0.OQOCQCOOQ0.OOOQQCOOQ0 then begin
-if Length(OQO0C0OOQ0)<=O0O0C0OOQ0 then begin
-if Length(OQO0C0OOQ0)=0 then
-OOC0C0OOQ0:=8
-else
-OOC0C0OOQ0:=Length(OQO0C0OOQ0)*2;
-OQC0C0OOQ0(OOC0C0OOQ0);
-end;
-OOQ0C0OOQ0(OQO0C0OOQ0[OCO0C0OOQ0]);
-OQOC00OOQ0(OQCOO0OOQ0.OQOCQCOOQ0,OCO0C0OOQ0);
-Inc(OCO0C0OOQ0);
-Result:=True;
-end
-else
-Result:=False;
-end;
-procedure OOO0C0OOQ0.O0C000OOQ0;
-var
-OOOQC0OOQ0:Integer;
-begin
-for OOOQC0OOQ0:=0 to OCO0C0OOQ0-1 do begin
-OOC000OOQ0(OQCOO0OOQ0.OQOCQCOOQ0,OOOQC0OOQ0);
-OCQ0C0OOQ0(OQO0C0OOQ0[OOOQC0OOQ0]);
-end;
-end;
-procedure OOO0C0OOQ0.OQC0C0OOQ0(OCC0C0OOQ0:Integer);
-var
-O00OC0OOQ0:Integer;
-begin
-if OCC0C0OOQ0<O0O0C0OOQ0 then
-O00OC0OOQ0:=O0O0C0OOQ0
-else if OCC0C0OOQ0<=OQCOO0OOQ0.OQOCQCOOQ0.OOOQQCOOQ0 then
-O00OC0OOQ0:=OCC0C0OOQ0
-else
-O00OC0OOQ0:=OQCOO0OOQ0.OQOCQCOOQ0.OOOQQCOOQ0;
-if O00OC0OOQ0<>Length(OQO0C0OOQ0)then
-SetLength(OQO0C0OOQ0,O00OC0OOQ0);
-end;
-function OOQOC0OOQ0.O00C00OOQ0(OO0C00OOQ0:Integer):IntPtr;
-var
-OCQOC0OOQ0:O0OOC0OOQ0;
-O0Q0C0OOQ0:OOCOO0OOQ0;
-begin
-OCQOC0OOQ0:=OCCOC0OOQ0(OO0C00OOQ0);
-if OCQOC0OOQ0<>nil then
-if OQCOO0OOQ0.OQOCQCOOQ0.O0CC0OQOQ0<>nil then begin
-O0Q0C0OOQ0:=OOCOO0OOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(@OCQOC0OOQ0.O0QOC0OOQ0[0])));
-Result:=O0Q0C0OOQ0.O0CO00OOQ0;
-end
-else
-Result:=@OCQOC0OOQ0.OCOOC0OOQ0
-else
-Result:=nil;
-end;
-function OOQOC0OOQ0.OQ0C00OOQ0(OC0C00OOQ0:Integer):IntPtr;
-var
-O0COC0OOQ0:O0OOC0OOQ0;
-begin
-O0COC0OOQ0:=OCCOC0OOQ0(OC0C00OOQ0);
-if O0COC0OOQ0<>nil then
-Result:=@O0COC0OOQ0.O0QOC0OOQ0[0]
-else
-Result:=nil;
-end;
-procedure OOQOC0OOQ0.O0OC00OOQ0;
-begin
-SetLength(O00Q00OOQ0,1);
-inherited;
-OQQOC0OOQ0:=nil;
-end;
-procedure OOQOC0OOQ0.OOCOC0OOQ0(OQQ0C0OOQ0:O0OOC0OOQ0);
-begin
-OQQ0C0OOQ0.OQOOC0OOQ0:=nil;
-OQQ0C0OOQ0.OCOOC0OOQ0:=OCI_IND_NULL;
-SetLength(OQQ0C0OOQ0.O0QOC0OOQ0,OQCOO0OOQ0.OQOCQCOOQ0.OC0QQCOOQ0);
-end;
-procedure OOQOC0OOQ0.OQCOC0OOQ0(O0C0C0OOQ0:O0OOC0OOQ0);
-begin
-SetLength(O0C0C0OOQ0.O0QOC0OOQ0,0);
-end;
-procedure OOQOC0OOQ0.O0C000OOQ0;
-begin
-while OQQOC0OOQ0<>nil do
-OOOQQ0OOQ0(0);
-end;
-function OOQOC0OOQ0.OCCOC0OOQ0(O00QQ0OOQ0:Integer):O0OOC0OOQ0;
-var
-OO0QQ0OOQ0:Integer;
-begin
-if O00QQ0OOQ0<0 then
-Result:=nil
-else begin
-OO0QQ0OOQ0:=0;
-Result:=OQQOC0OOQ0;
-while(OO0QQ0OOQ0<O00QQ0OOQ0)and(Result<>nil)do begin
-Result:=Result.OQOOC0OOQ0;
-Inc(OO0QQ0OOQ0);
-end;
-end;
-end;
-function OOQOC0OOQ0.OO00C0OOQ0:Integer;
-var
-OQ0QQ0OOQ0:O0OOC0OOQ0;
-begin
-Result:=0;
-OQ0QQ0OOQ0:=OQQOC0OOQ0;
-while OQ0QQ0OOQ0<>nil do begin
-Inc(Result);
-OQ0QQ0OOQ0:=OQ0QQ0OOQ0.OQOOC0OOQ0;
-end;
-end;
-function OOQOC0OOQ0.OC00C0OOQ0:boolean;
-var
-OC0QQ0OOQ0:O0OOC0OOQ0;
-O0OQQ0OOQ0:O0OOC0OOQ0;
-begin
-OC0QQ0OOQ0:=new(O0OOC0OOQ0);
-OOCOC0OOQ0(OC0QQ0OOQ0);
-if OQQOC0OOQ0=nil then
-OQQOC0OOQ0:=OC0QQ0OOQ0
-else begin
-O0OQQ0OOQ0:=OQQOC0OOQ0;
-while O0OQQ0OOQ0.OQOOC0OOQ0<>nil do
-O0OQQ0OOQ0:=O0OQQ0OOQ0.OQOOC0OOQ0;
-O0OQQ0OOQ0.OQOOC0OOQ0:=OC0QQ0OOQ0;
-end;
-OQOC00OOQ0(OQCOO0OOQ0.OQOCQCOOQ0,O0O0C0OOQ0-1);
-Result:=True;
-end;
-procedure OOQOC0OOQ0.OOOQQ0OOQ0(OQOQQ0OOQ0:Integer);
-var
-OCOQQ0OOQ0:integer;
-O0QQQ0OOQ0:O0OOC0OOQ0;
-OOQQQ0OOQ0:O0OOC0OOQ0;
-begin
-Assert(OQCOO0OOQ0.OQOCQCOOQ0<>nil);
-Assert(OQCOO0OOQ0.OQOCQCOOQ0.O0OQQCOOQ0=OCI_TYPECODE_TABLE);
-if OQOQQ0OOQ0<0 then
-Exit;
-OCOQQ0OOQ0:=0;
-OOQQQ0OOQ0:=nil;
-O0QQQ0OOQ0:=OQQOC0OOQ0;
-while(OCOQQ0OOQ0<OQOQQ0OOQ0)and(O0QQQ0OOQ0<>nil)do begin
-OOQQQ0OOQ0:=O0QQQ0OOQ0;
-O0QQQ0OOQ0:=O0QQQ0OOQ0.OQOOC0OOQ0;
-Inc(OCOQQ0OOQ0);
-end;
-if O0QQQ0OOQ0<>nil then begin
-OOC000OOQ0(OQCOO0OOQ0.OQOCQCOOQ0,OQOQQ0OOQ0);
-if OOQQQ0OOQ0<>nil then
-OOQQQ0OOQ0.OQOOC0OOQ0:=O0QQQ0OOQ0.OQOOC0OOQ0
-else
-OQQOC0OOQ0:=O0QQQ0OOQ0.OQOOC0OOQ0;
-OQCOC0OOQ0(O0QQQ0OOQ0);
-Dispose(O0QQQ0OOQ0);
-end;
-end;
-constructor O0OCQ0OOQ0.Create(const O0QCQ0OOQ0:TBytes);
-begin
-inherited Create;
-OOOCQ0OOQ0:=O0QCQ0OOQ0;
-OQOCQ0OOQ0:=0;
-end;
-function O0OCQ0OOQ0.OOQCQ0OOQ0:Byte;
-begin
-if OQOCQ0OOQ0>=Length(OOOCQ0OOQ0)then
-OQQC0Q0OQ0(99);
-Result:=OOOCQ0OOQ0[OQOCQ0OOQ0];
-Inc(OQOCQ0OOQ0);
-end;
-function O0OCQ0OOQ0.OQQCQ0OOQ0:Byte;
-begin
-if OQOCQ0OOQ0>=Length(OOOCQ0OOQ0)then
-OQQC0Q0OQ0(99);
-Result:=OOOCQ0OOQ0[OQOCQ0OOQ0];
-end;
-function O0OCQ0OOQ0.OCQCQ0OOQ0:SmallInt;
-begin
-if OQOCQ0OOQ0+1>=Length(OOOCQ0OOQ0)then
-OQQC0Q0OQ0(99);
-Result:=SmallInt(OOOCQ0OOQ0[OQOCQ0OOQ0])shl 8 or
-SmallInt(OOOCQ0OOQ0[OQOCQ0OOQ0+1]);
-Inc(OQOCQ0OOQ0,2);
-end;
-function O0OCQ0OOQ0.O0CCQ0OOQ0:Integer;
-begin
-if OQOCQ0OOQ0+3>=Length(OOOCQ0OOQ0)then
-OQQC0Q0OQ0(99);
-Result:=Integer(OOOCQ0OOQ0[OQOCQ0OOQ0])shl 24 or
-Integer(OOOCQ0OOQ0[OQOCQ0OOQ0+1])shl 16 or
-Integer(OOOCQ0OOQ0[OQOCQ0OOQ0+2])shl 8 or
-Integer(OOOCQ0OOQ0[OQOCQ0OOQ0+3]);
-Inc(OQOCQ0OOQ0,4);
-end;
-function O0OCQ0OOQ0.OOCCQ0OOQ0(OQCCQ0OOQ0:integer):TBytes;
-begin
-SetLength(Result,OQCCQ0OOQ0);
-if OQCCQ0OOQ0>0 then
-OCCCQ0OOQ0(@Result[0],OQCCQ0OOQ0);
-end;
-procedure O0OCQ0OOQ0.OCCCQ0OOQ0(O000Q0OOQ0:IntPtr;OO00Q0OOQ0:integer);
-begin
-if OQOCQ0OOQ0+OO00Q0OOQ0-1>=Length(OOOCQ0OOQ0)then
-OQQC0Q0OQ0(17000);
-Move(PtrOffset(OOOCQ0OOQ0,OQOCQ0OOQ0)^,O000Q0OOQ0^,OO00Q0OOQ0);
-Inc(OQOCQ0OOQ0,OO00Q0OOQ0);
-end;
-constructor OC00Q0OOQ0.Create;
-begin
-inherited;
-SetLength(O0O0Q0OOQ0,1024);
-OOO0Q0OOQ0:=0;
-OQO0Q0OOQ0:=0;
-end;
-function OC00Q0OOQ0.OCO0Q0OOQ0:TBytes;
-begin
-Result:=copy(O0O0Q0OOQ0,0,OQO0Q0OOQ0);
-end;
-procedure OC00Q0OOQ0.OOQ0Q0OOQ0(OQQ0Q0OOQ0:byte);
-begin
-if OOO0Q0OOQ0>=Length(O0O0Q0OOQ0)then
-SetLength(O0O0Q0OOQ0,Length(O0O0Q0OOQ0)*2);
-O0O0Q0OOQ0[OOO0Q0OOQ0]:=OQQ0Q0OOQ0;
-Inc(OOO0Q0OOQ0);
-if OQO0Q0OOQ0<OOO0Q0OOQ0 then
-OQO0Q0OOQ0:=OOO0Q0OOQ0;
-end;
-procedure OC00Q0OOQ0.OCQ0Q0OOQ0(O0C0Q0OOQ0:smallint);
-begin
-if OOO0Q0OOQ0+1>=Length(O0O0Q0OOQ0)then
-SetLength(O0O0Q0OOQ0,Length(O0O0Q0OOQ0)*2);
-O0O0Q0OOQ0[OOO0Q0OOQ0]:=Byte(O0C0Q0OOQ0 shr 8);
-O0O0Q0OOQ0[OOO0Q0OOQ0+1]:=Byte(O0C0Q0OOQ0);
-Inc(OOO0Q0OOQ0,2);
-if OQO0Q0OOQ0<OOO0Q0OOQ0 then
-OQO0Q0OOQ0:=OOO0Q0OOQ0;
-end;
-procedure OC00Q0OOQ0.OOC0Q0OOQ0(OQC0Q0OOQ0:integer);
-begin
-if OOO0Q0OOQ0+3>=Length(O0O0Q0OOQ0)then
-SetLength(O0O0Q0OOQ0,Length(O0O0Q0OOQ0)*2);
-O0O0Q0OOQ0[OOO0Q0OOQ0]:=Byte(OQC0Q0OOQ0 shr 24);
-O0O0Q0OOQ0[OOO0Q0OOQ0+1]:=Byte(OQC0Q0OOQ0 shr 16);
-O0O0Q0OOQ0[OOO0Q0OOQ0+2]:=Byte(OQC0Q0OOQ0 shr 8);
-O0O0Q0OOQ0[OOO0Q0OOQ0+3]:=Byte(OQC0Q0OOQ0);
-Inc(OOO0Q0OOQ0,4);
-if OQO0Q0OOQ0<OOO0Q0OOQ0 then
-OQO0Q0OOQ0:=OOO0Q0OOQ0;
-end;
-procedure OC00Q0OOQ0.OCC0Q0OOQ0(const O00OQ0OOQ0:TBytes);
-var
-OO0OQ0OOQ0:Integer;
-begin
-OO0OQ0OOQ0:=Length(O00OQ0OOQ0);
-if OO0OQ0OOQ0>0 then
-OQ0OQ0OOQ0(@O00OQ0OOQ0[0],OO0OQ0OOQ0);
-end;
-procedure OC00Q0OOQ0.OQ0OQ0OOQ0(OC0OQ0OOQ0:IntPtr;O0OOQ0OOQ0:Integer);
-var
-OOOOQ0OOQ0:Integer;
-begin
-OOOOQ0OOQ0:=Length(O0O0Q0OOQ0);
-while OOO0Q0OOQ0+O0OOQ0OOQ0-1>=OOOOQ0OOQ0 do
-OOOOQ0OOQ0:=OOOOQ0OOQ0*2;
-if OOOOQ0OOQ0>Length(O0O0Q0OOQ0)then
-SetLength(O0O0Q0OOQ0,OOOOQ0OOQ0);
-Move(OC0OQ0OOQ0^,O0O0Q0OOQ0[OOO0Q0OOQ0],O0OOQ0OOQ0);
-Inc(OOO0Q0OOQ0,O0OOQ0OOQ0);
-if OQO0Q0OOQ0<OOO0Q0OOQ0 then
-OQO0Q0OOQ0:=OOO0Q0OOQ0;
-end;
-function OO0QQCOOQ0.OCOQQCOOQ0:O0OO0OQOQ0;
-begin
-Result:=O0OO0OQOQ0(O0O0OOQOQ0.O0O0OOQOQ0.O0O0OOQOQ0);
-end;
-function OO0QQCOOQ0.O0QQQCOOQ0:O00QQ0QOQ0;
-begin
-Result:=O00QQ0QOQ0(O0O0OOQOQ0.O0O0OOQOQ0);
-end;
-function OO0QQCOOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-var
-OOCC0OQOQ0:O0OO0OQOQ0;
-begin
-OOCC0OQOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCOOOOQOQ0)).O0O0OOQOQ0);
-Result:=OCI_SUCCESS;
-case OQOOOOQOQ0 of
-OCI_ATTR_TYPE_NAME:
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,O0CC0OQOQ0.OOCQQCOOQ0);
-OCI_ATTR_SCHEMA_NAME:
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,O0CC0OQOQ0.O0CQQCOOQ0);
-OCI_ATTR_NUM_ELEMENTS:
-Marshal.WriteInt32(O0OOOOQOQ0,OOOQQCOOQ0);
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function OOQO0Q0OQ0(OQQO0Q0OQ0:IntPtr;OCQO0Q0OQ0:pOCIBind;O0CO0Q0OQ0:ub4;OOCO0Q0OQ0:ub4;
-var OQCO0Q0OQ0:IntPtr;var OCCO0Q0OQ0:pub4;var O00QCQ0OQ0:ub1;var OO0QCQ0OQ0:IntPtr;var OQ0QCQ0OQ0:pub2):sb4;cdecl;
-var
-OC0QCQ0OQ0:OOOQCQOOQ0;
-begin
-OC0QCQ0OQ0:=OOOQCQOOQ0(GetGCHandleTarget(OCQO0Q0OQ0));
-OQCO0Q0OQ0:=OC0QCQ0OQ0.O0CQ0OQOQ0;
-OO0QCQ0OQ0:=OC0QCQ0OQ0.OQCQ0OQOQ0;
-OCCO0Q0OQ0:=pub4(OC0QCQ0OQ0.OCCQ0OQOQ0);
-OQ0QCQ0OQ0:=nil;
-O00QCQ0OQ0:=OCI_NEXT_PIECE;
-Result:=OCI_CONTINUE;
-end;
-constructor OCQQQCOOQ0.Create(OO0Q0QOOQ0:O00QQ0QOQ0;const OQ0Q0QOOQ0,OC0Q0QOOQ0:string);
-begin
-inherited Create(OO0Q0QOOQ0);
-O0CQQCOOQ0:=OQ0Q0QOOQ0;
-OOCQQCOOQ0:=OC0Q0QOOQ0;
-end;
-constructor OCQQQCOOQ0.Create(OO0Q0QOOQ0:O00QQ0QOQ0;const O0OQ0QOOQ0:TBytes);
-begin
-inherited Create(OO0Q0QOOQ0);
-O00CQCOOQ0:=O0OQ0QOOQ0;
-end;
-destructor OCQQQCOOQ0.Destroy;
-begin
-O0OCQCOOQ0.Free;
-OOOCQCOOQ0.Free;
-OQOCQCOOQ0.Free;
-inherited;
-end;
-function OCQQQCOOQ0.O0QCQCOOQ0:O0OO0OQOQ0;
-begin
-Result:=O0OO0OQOQ0(O0O0OOQOQ0.O0O0OOQOQ0);
-end;
-function OCQQQCOOQ0.OOQCQCOOQ0:O00QQ0QOQ0;
-begin
-Result:=O00QQ0QOQ0(O0O0OOQOQ0);
-end;
-procedure OCQQQCOOQ0.OQQCQCOOQ0(const OCQCQCOOQ0:TBytes);
-var
-O0CCQCOOQ0:O0OCQ0OOQ0;
-OOCCQCOOQ0,OQCCQCOOQ0:integer;
-OCCCQCOOQ0:Integer;
-O000QCOOQ0,OO00QCOOQ0:byte;
-OQ00QCOOQ0:OO0QQCOOQ0;
-begin
-O0CCQCOOQ0:=O0OCQ0OOQ0.Create(OCQCQCOOQ0);
-try
-O0CCQCOOQ0.O0CCQ0OOQ0;
-O0CCQCOOQ0.OOQCQ0OOQ0;
-O000QCOOQ0:=O0CCQCOOQ0.OOQCQ0OOQ0;
-O0CCQCOOQ0.OCQCQ0OOQ0;
-OCCCQCOOQ0:=O0CCQCOOQ0.OCQCQ0OOQ0;
-if O0CCQCOOQ0.OOQCQ0OOQ0=$FF then
-OC0CQCOOQ0:=OC0CQCOOQ0 or$80;
-OOCCQCOOQ0:=O0CCQCOOQ0.OQ00Q0OOQ0;
-O0CCQCOOQ0.OOQCQ0OOQ0;
-O0CCQCOOQ0.OCQCQ0OOQ0;
-OQCCQCOOQ0:=O0CCQCOOQ0.O0CCQ0OOQ0;
-if O0OCQCOOQ0=nil then begin
-O0OCQCOOQ0:=TList.Create;
-OOOCQCOOQ0:=TCRObjectList.Create;
-OC00QCOOQ0(O0CCQCOOQ0,O0OCQCOOQ0);
-OQ0CQCOOQ0:=OCI_TYPECODE_OBJECT;
-if O0OCQCOOQ0.Count=1 then begin
-OQ00QCOOQ0:=OO0QQCOOQ0(O0OCQCOOQ0[0]);
-case OQ00QCOOQ0.O0OQ0OQOQ0 of
-OCI_TYPECODE_OPAQUE:begin
-if OC0CQCOOQ0 and$80<>0 then begin
-OQ0CQCOOQ0:=OQ00QCOOQ0.O0OQ0OQOQ0;
-O0OCQCOOQ0.Clear;
-end;
-end;
-OCI_TYPECODE_VARRAY,OCI_TYPECODE_TABLE:begin
-OQ0CQCOOQ0:=OCI_TYPECODE_NAMEDCOLLECTION;
-OQOCQCOOQ0:=OCQOOQOOQ0(O0CCQCOOQ0,False);
-OQOCQCOOQ0.O0OQQCOOQ0:=OQ00QCOOQ0.O0OQ0OQOQ0;
-OQOCQCOOQ0.OOOQQCOOQ0:=OQ00QCOOQ0.OCOC0OQOQ0;
-O0OCQCOOQ0.Clear;
-OOOCQCOOQ0.Clear;
-end;
-end;
-end;
-if O000QCOOQ0>=3 then begin
-O0CCQCOOQ0.OQ00Q0OOQ0:=OOCCQCOOQ0+OQCCQCOOQ0+2+2*OCCCQCOOQ0;
-OO00QCOOQ0:=O0CCQCOOQ0.OOQCQ0OOQ0;
-if OO00QCOOQ0 and OQQQOOQOQ0<>0 then
-OC0CQCOOQ0:=OC0CQCOOQ0 or$10;
-if OO00QCOOQ0 and OOQQOOQOQ0<>0 then
-OC0CQCOOQ0:=OC0CQCOOQ0 or$20;
-if O0CCQCOOQ0.OOQCQ0OOQ0<>1 then
-OC0CQCOOQ0:=OC0CQCOOQ0 or$40;
-end
-else
-OC0CQCOOQ0:=OC0CQCOOQ0 or$20;
-end;
-finally
-O0CCQCOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.OC00QCOOQ0(O0O0QCOOQ0:O0OCQ0OOQ0;OOO0QCOOQ0:TList);
-var
-OQO0QCOOQ0:OQ0Q0OQOQ0;
-begin
-while true do begin
-OQO0QCOOQ0:=OCQOOQOOQ0(O0O0QCOOQ0,True);
-if OQO0QCOOQ0<>nil then begin
-if OOO0QCOOQ0<>nil then
-OOO0QCOOQ0.Add(OQO0QCOOQ0);
-end
-else
-break;
-end;
-end;
-procedure OCQQQCOOQ0.OCO0QCOOQ0(const O0Q0QCOOQ0:TBytes);
-var
-OOQ0QCOOQ0:O0OCQ0OOQ0;
-begin
-OOQ0QCOOQ0:=O0OCQ0OOQ0.Create(O0Q0QCOOQ0);
-try
-OOQ0QCOOQ0.O0CCQ0OOQ0;
-OCOCQCOOQ0:=OOQ0QCOOQ0.O0CCQ0OOQ0;
-OQQ0QCOOQ0(OOQ0QCOOQ0);
-finally
-OOQ0QCOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.OQQ0QCOOQ0(OCQ0QCOOQ0:O0OCQ0OOQ0);
-var
-O0C0QCOOQ0:integer;
-OOC0QCOOQ0:OO0QQCOOQ0;
-OQC0QCOOQ0:OO0QQCOOQ0;
-begin
-for O0C0QCOOQ0:=0 to OOOCQCOOQ0.Count-1 do begin
-OOC0QCOOQ0:=OO0QQCOOQ0(OOOCQCOOQ0[O0C0QCOOQ0]);
-if O0C0QCOOQ0=0 then
-OOC0QCOOQ0.OQ0QQCOOQ0:=0
-else begin
-OQC0QCOOQ0:=OO0QQCOOQ0(OOOCQCOOQ0[O0C0QCOOQ0-1]);
-OOC0QCOOQ0.OQ0QQCOOQ0:=OQC0QCOOQ0.OQ0QQCOOQ0+OQC0QCOOQ0.OC0QQCOOQ0;
-end;
-end;
-if OOOCQCOOQ0.Count>0 then begin
-OQC0QCOOQ0:=OO0QQCOOQ0(OOOCQCOOQ0[OOOCQCOOQ0.Count-1]);
-OCOCQCOOQ0:=OQC0QCOOQ0.OQ0QQCOOQ0+OQC0QCOOQ0.OC0QQCOOQ0;
-end
-else
-OCOCQCOOQ0:=0;
-end;
-procedure OCQQQCOOQ0.OCC0QCOOQ0(O00OQCOOQ0:pOCIError);
-var
-OO0OQCOOQ0:sb2;
-OQ0OQCOOQ0:O00QCOQOQ0;
-OC0OQCOOQ0:OOOQCQOOQ0;
-O0OOQCOOQ0:pOCIDefine;
-OOOOQCOOQ0,OQOOQCOOQ0,OCOOQCOOQ0,O0QOQCOOQ0:integer;
-OOQOQCOOQ0:IntPtr;
-OQQOQCOOQ0,OCQOQCOOQ0,O0COQCOOQ0:IntPtr;
-OOCOQCOOQ0,OQCOQCOOQ0,OCCOQCOOQ0:IntPtr;
-O00QOQOOQ0,OO0QOQOOQ0,OQ0QOQOOQ0:IntPtr;
-OC0QOQOOQ0,O0OQOQOOQ0,OOOQOQOOQ0:IntPtr;
-begin
-OO0OQCOOQ0:=0;
-OQ0OQCOOQ0:=O00QCOQOQ0.Create(O0O0OOQOQ0);
-try
-OQ0OQCOOQ0.OQ0QCOQOQ0:=OCO00QOOQ0;
-OQ0OQCOOQ0.OQQQCOQOQ0:='SELECT OWNER, TYPE_NAME, SUPERTYPE_OWNER, SUPERTYPE_NAME FROM SYS.ALL_TYPES WHERE TYPE_OID = :1';
-OQ0OQCOOQ0.O0CQCOQOQ0:=OCI_STMT_SELECT;
-OC0OQCOOQ0:=OOOQCQOOQ0.Create(OQ0OQCOOQ0);
-OC0OQCOOQ0.OC0Q0OQOQ0:='1';
-OC0OQCOOQ0.O0OQ0OQOQ0:=SQLT_BIN;
-OC0OQCOOQ0.O0CQ0OQOQ0:=@O00CQCOOQ0[0];
-OC0OQCOOQ0.OOCQ0OQOQ0:=Length(O00CQCOOQ0);
-OC0OQCOOQ0.OQCQ0OQOQ0:=@OO0OQCOOQ0;
-OQ0OQCOOQ0.OQOQCOQOQ0.Add(OC0OQCOOQ0);
-OO0C0Q0OQ0(OQ0OQCOOQ0.O0O0C0QOQ0(O00OQCOOQ0,1,0,OCI_DEFAULT),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OOOOQCOOQ0:=31;
-if OQO00QOOQ0.O0QO0OQOQ0 then
-OOOOQCOOQ0:=OOOOQCOOQ0*2;
-OOOOQCOOQ0:=(OOOOQCOOQ0+1)and$FFFFFFFE;
-OQOOQCOOQ0:=OOOOQCOOQ0*4;
-OCOOQCOOQ0:=OQOOQCOOQ0+4*4;
-OOQOQCOOQ0:=Marshal.AllocHGlobal(OCOOQCOOQ0);
-try
-OQQOQCOOQ0:=OOQOQCOOQ0;
-O0COQCOOQ0:=PtrOffset(OOQOQCOOQ0,OQOOQCOOQ0);
-OCQOQCOOQ0:=PtrOffset(O0COQCOOQ0,2);
-OO0C0Q0OQ0(OQ0OQCOOQ0.OQO000QOQ0(O0OOQCOOQ0,O00OQCOOQ0,1,OQQOQCOOQ0,OOOOQCOOQ0,SQLT_VCS,O0COQCOOQ0,OCQOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(O0OOQCOOQ0)).O0000OQOQ0(O00OQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OOCOQCOOQ0:=PtrOffset(OQQOQCOOQ0,OOOOQCOOQ0);
-OCCOQCOOQ0:=PtrOffset(O0COQCOOQ0,4);
-OQCOQCOOQ0:=PtrOffset(OCQOQCOOQ0,4);
-OO0C0Q0OQ0(OQ0OQCOOQ0.OQO000QOQ0(O0OOQCOOQ0,O00OQCOOQ0,2,OOCOQCOOQ0,OOOOQCOOQ0,SQLT_VCS,OCCOQCOOQ0,OQCOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(O0OOQCOOQ0)).O0000OQOQ0(O00OQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-O00QOQOOQ0:=PtrOffset(OOCOQCOOQ0,OOOOQCOOQ0);
-OQ0QOQOOQ0:=PtrOffset(OCCOQCOOQ0,4);
-OO0QOQOOQ0:=PtrOffset(OQCOQCOOQ0,4);
-OO0C0Q0OQ0(OQ0OQCOOQ0.OQO000QOQ0(O0OOQCOOQ0,O00OQCOOQ0,3,O00QOQOOQ0,OOOOQCOOQ0,SQLT_VCS,OQ0QOQOOQ0,OO0QOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(O0OOQCOOQ0)).O0000OQOQ0(O00OQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OC0QOQOOQ0:=PtrOffset(O00QOQOOQ0,OOOOQCOOQ0);
-OOOQOQOOQ0:=PtrOffset(OQ0QOQOOQ0,4);
-O0OQOQOOQ0:=PtrOffset(OO0QOQOOQ0,4);
-OO0C0Q0OQ0(OQ0OQCOOQ0.OQO000QOQ0(O0OOQCOOQ0,O00OQCOOQ0,4,OC0QOQOOQ0,OOOOQCOOQ0,SQLT_VCS,OOOQOQOOQ0,O0OQOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(O0OOQCOOQ0)).O0000OQOQ0(O00OQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0,OCOOQCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-OO0C0Q0OQ0(OQ0OQCOOQ0.OO00C0QOQ0(O00OQCOOQ0,1),OQO00QOOQ0.O0QO0OQOQ0,O00OQCOOQ0);
-if Marshal.ReadInt16(O0COQCOOQ0)>=0 then begin
-O0QOQCOOQ0:=Marshal.ReadInt16(OCQOQCOOQ0);
-O0CQQCOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQ0OQCOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OQQOQCOOQ0,O0QOQCOOQ0);
-end
-else
-O0CQQCOOQ0:='';
-if Marshal.ReadInt16(OCCOQCOOQ0)>=0 then begin
-O0QOQCOOQ0:=Marshal.ReadInt16(OQCOQCOOQ0);
-OOCQQCOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQ0OQCOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCOQCOOQ0,O0QOQCOOQ0);
-end
-else
-OOCQQCOOQ0:='';
-if Marshal.ReadInt16(OQ0QOQOOQ0)>=0 then begin
-O0QOQCOOQ0:=Marshal.ReadInt16(OO0QOQOOQ0);
-OCCQQCOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQ0OQCOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O00QOQOOQ0,O0QOQCOOQ0);
-end
-else
-OCCQQCOOQ0:='';
-if Marshal.ReadInt16(OOOQOQOOQ0)>=0 then begin
-O0QOQCOOQ0:=Marshal.ReadInt16(O0OQOQOOQ0);
-OQCQQCOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OQ0OQCOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OC0QOQOOQ0,O0QOQCOOQ0);
-end
-else
-OQCQQCOOQ0:='';
-finally
-Marshal.FreeHGlobal(OOQOQCOOQ0);
-end;
-finally
-OQ0OQCOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.OQOQOQOOQ0(OCOQOQOOQ0:pOCIError);
-var
-O0QQOQOOQ0:O00QCOQOQ0;
-OOQQOQOOQ0:OOOQCQOOQ0;
-OQQQOQOOQ0:pOCIDefine;
-OCQQOQOOQ0,O0CQOQOOQ0:sb2;
-OOCQOQOOQ0:TBytes;
-OQCQOQOOQ0:TBytes;
-OCCQOQOOQ0,O00COQOOQ0,OO0COQOOQ0,OQ0COQOOQ0:integer;
-OC0COQOOQ0:IntPtr;
-O0OCOQOOQ0,OOOCOQOOQ0,OQOCOQOOQ0:IntPtr;
-OCOCOQOOQ0,O0QCOQOOQ0,OOQCOQOOQ0:IntPtr;
-OQQCOQOOQ0,OCQCOQOOQ0:string;
-begin
-OCQQOQOOQ0:=-1;
-O0CQOQOOQ0:=0;
-O0QQOQOOQ0:=O00QCOQOQ0.Create(OQO00QOOQ0);
-try
-O0QQOQOOQ0.OQ0QCOQOQ0:=OCO00QOOQ0;
-O0QQOQOOQ0.OQQQCOQOQ0:='SELECT ELEM_TYPE_OWNER, ELEM_TYPE_NAME FROM SYS.ALL_COLL_TYPES WHERE OWNER = :1 AND TYPE_NAME = :2';
-O0QQOQOOQ0.O0CQCOQOQ0:=OCI_STMT_SELECT;
-OOCQOQOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(O0QQOQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),O0CQQCOOQ0);
-OOQQOQOOQ0:=OOOQCQOOQ0.Create(O0QQOQOOQ0);
-OOQQOQOOQ0.OC0Q0OQOQ0:='1';
-OOQQOQOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-if O0CQQCOOQ0<>''then begin
-OOQQOQOOQ0.O0CQ0OQOQ0:=@OOCQOQOOQ0[0];
-OOQQOQOOQ0.OOCQ0OQOQ0:=Length(OOCQOQOOQ0);
-OOQQOQOOQ0.OQCQ0OQOQ0:=@O0CQOQOOQ0;
-end
-else begin
-OOQQOQOOQ0.O0CQ0OQOQ0:=nil;
-OOQQOQOOQ0.OOCQ0OQOQ0:=0;
-OOQQOQOOQ0.OQCQ0OQOQ0:=@OCQQOQOOQ0
-end;
-O0QQOQOOQ0.OQOQCOQOQ0.Add(OOQQOQOOQ0);
-OQCQOQOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(O0QQOQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OOCQQCOOQ0);
-OOQQOQOOQ0:=OOOQCQOOQ0.Create(O0QQOQOOQ0);
-OOQQOQOOQ0.OC0Q0OQOQ0:='2';
-OOQQOQOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-OOQQOQOOQ0.O0CQ0OQOQ0:=@OQCQOQOOQ0[0];
-OOQQOQOOQ0.OOCQ0OQOQ0:=Length(OQCQOQOOQ0);
-OOQQOQOOQ0.OQCQ0OQOQ0:=@O0CQOQOOQ0;
-O0QQOQOOQ0.OQOQCOQOQ0.Add(OOQQOQOOQ0);
-OO0C0Q0OQ0(O0QQOQOOQ0.O0O0C0QOQ0(OCOQOQOOQ0,1,0,OCI_DEFAULT),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-OCCQOQOOQ0:=31;
-if OQO00QOOQ0.O0QO0OQOQ0 then
-OCCQOQOOQ0:=OCCQOQOOQ0*2;
-OCCQOQOOQ0:=(OCCQOQOOQ0+1)and$FFFFFFFE;
-O00COQOOQ0:=OCCQOQOOQ0*2;
-OO0COQOOQ0:=O00COQOOQ0+4*2;
-OC0COQOOQ0:=Marshal.AllocHGlobal(OO0COQOOQ0);
-try
-O0OCOQOOQ0:=OC0COQOOQ0;
-OQOCOQOOQ0:=PtrOffset(OC0COQOOQ0,O00COQOOQ0);
-OOOCOQOOQ0:=PtrOffset(OQOCOQOOQ0,2);
-OO0C0Q0OQ0(O0QQOQOOQ0.OQO000QOQ0(OQQQOQOOQ0,OCOQOQOOQ0,1,O0OCOQOOQ0,OCCQOQOOQ0,SQLT_VCS,OQOCOQOOQ0,OOOCOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OQQQOQOOQ0)).O0000OQOQ0(OCOQOQOOQ0,OO0COQOOQ0,OO0COQOOQ0,OO0COQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-OCOCOQOOQ0:=PtrOffset(O0OCOQOOQ0,OCCQOQOOQ0);
-OOQCOQOOQ0:=PtrOffset(OQOCOQOOQ0,4);
-O0QCOQOOQ0:=PtrOffset(OOOCOQOOQ0,4);
-OO0C0Q0OQ0(O0QQOQOOQ0.OQO000QOQ0(OQQQOQOOQ0,OCOQOQOOQ0,2,OCOCOQOOQ0,OCCQOQOOQ0,SQLT_VCS,OOQCOQOOQ0,O0QCOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OQQQOQOOQ0)).O0000OQOQ0(OCOQOQOOQ0,OO0COQOOQ0,OO0COQOOQ0,OO0COQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-OO0C0Q0OQ0(O0QQOQOOQ0.OO00C0QOQ0(OCOQOQOOQ0,1),OQO00QOOQ0.O0QO0OQOQ0,OCOQOQOOQ0);
-if Marshal.ReadInt16(OQOCOQOOQ0)>=0 then begin
-OQ0COQOOQ0:=Marshal.ReadInt16(OOOCOQOOQ0);
-OQQCOQOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(O0QQOQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O0OCOQOOQ0,OQ0COQOOQ0);
-end
-else
-OQQCOQOOQ0:='';
-if Marshal.ReadInt16(OOQCOQOOQ0)>=0 then begin
-OQ0COQOOQ0:=Marshal.ReadInt16(O0QCOQOOQ0);
-OCQCOQOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(O0QQOQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCOCOQOOQ0,OQ0COQOOQ0);
-end
-else
-OCQCOQOOQ0:='';
-OQOCQCOOQ0.O0CC0OQOQ0:=OCO00QOOQ0.OOCCCCOOQ0(OQQCOQOOQ0,OCQCOQOOQ0,OCOQOQOOQ0);
-OQOCQCOOQ0.OCQC0OQOQ0:=OQOCQCOOQ0.O0CC0OQOQ0.O00CQCOOQ0;
-finally
-Marshal.FreeHGlobal(OC0COQOOQ0);
-end;
-finally
-O0QQOQOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.O0CCOQOOQ0(OOCCOQOOQ0:pOCIError);
-var
-OQCCOQOOQ0:integer;
-OCCCOQOOQ0,O000OQOOQ0:sb2;
-OO00OQOOQ0:O00QCOQOQ0;
-OQ00OQOOQ0:OOOQCQOOQ0;
-OC00OQOOQ0:TBytes;
-O0O0OQOOQ0:TBytes;
-OOO0OQOOQ0:pOCIDefine;
-OQO0OQOOQ0,OCO0OQOOQ0,O0Q0OQOOQ0,OOQ0OQOOQ0:integer;
-OQQ0OQOOQ0:IntPtr;
-OCQ0OQOOQ0,O0C0OQOOQ0,OOC0OQOOQ0:IntPtr;
-OQC0OQOOQ0,OCC0OQOOQ0,O00OOQOOQ0:IntPtr;
-OO0OOQOOQ0,OQ0OOQOOQ0,OC0OOQOOQ0:IntPtr;
-O0OOOQOOQ0,OOOOOQOOQ0,OQOOOQOOQ0:IntPtr;
-OCOOOQOOQ0:string;
-O0QOOQOOQ0:OO0QQCOOQ0;
-OOQOOQOOQ0,OQQOOQOOQ0:string;
-begin
-OCCCOQOOQ0:=-1;
-O000OQOOQ0:=0;
-OO00OQOOQ0:=O00QCOQOQ0.Create(O0O0OOQOQ0);
-try
-OO00OQOOQ0.OQ0QCOQOQ0:=OCO00QOOQ0;
-OO00OQOOQ0.OQQQCOQOQ0:='SELECT ATTR_NAME, ATTR_TYPE_OWNER, ATTR_TYPE_NAME, CHARACTER_SET_NAME FROM SYS.ALL_TYPE_ATTRS WHERE OWNER = :1 AND TYPE_NAME = :2 ORDER BY ATTR_NO';
-OO00OQOOQ0.O0CQCOQOQ0:=OCI_STMT_SELECT;
-OC00OQOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),O0CQQCOOQ0);
-OQ00OQOOQ0:=OOOQCQOOQ0.Create(OO00OQOOQ0);
-OQ00OQOOQ0.OC0Q0OQOQ0:='1';
-OQ00OQOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-if O0CQQCOOQ0<>''then begin
-OQ00OQOOQ0.O0CQ0OQOQ0:=@OC00OQOOQ0[0];
-OQ00OQOOQ0.OOCQ0OQOQ0:=Length(OC00OQOOQ0);
-OQ00OQOOQ0.OQCQ0OQOQ0:=@O000OQOOQ0;
-end
-else begin
-OQ00OQOOQ0.O0CQ0OQOQ0:=nil;
-OQ00OQOOQ0.OOCQ0OQOQ0:=0;
-OQ00OQOOQ0.OQCQ0OQOQ0:=@OCCCOQOOQ0
-end;
-OO00OQOOQ0.OQOQCOQOQ0.Add(OQ00OQOOQ0);
-O0O0OQOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OOCQQCOOQ0);
-OQ00OQOOQ0:=OOOQCQOOQ0.Create(OO00OQOOQ0);
-OQ00OQOOQ0.OC0Q0OQOQ0:='2';
-OQ00OQOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-OQ00OQOOQ0.O0CQ0OQOQ0:=@O0O0OQOOQ0[0];
-OQ00OQOOQ0.OOCQ0OQOQ0:=Length(O0O0OQOOQ0);
-OQ00OQOOQ0.OQCQ0OQOQ0:=@O000OQOOQ0;
-OO00OQOOQ0.OQOQCOQOQ0.Add(OQ00OQOOQ0);
-OO0C0Q0OQ0(OO00OQOOQ0.O0O0C0QOQ0(OOCCOQOOQ0,1,0,OCI_DEFAULT),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OQO0OQOOQ0:=31;
-if OQO00QOOQ0.O0QO0OQOQ0 then
-OQO0OQOOQ0:=OQO0OQOOQ0*2;
-OQO0OQOOQ0:=(OQO0OQOOQ0+1)and$FFFFFFFE;
-OCO0OQOOQ0:=OQO0OQOOQ0*4;
-O0Q0OQOOQ0:=OCO0OQOOQ0+4*4;
-OQQ0OQOOQ0:=Marshal.AllocHGlobal(O0Q0OQOOQ0*O0OCQCOOQ0.Count);
-try
-OCQ0OQOOQ0:=OQQ0OQOOQ0;
-OOC0OQOOQ0:=PtrOffset(OQQ0OQOOQ0,OCO0OQOOQ0);
-O0C0OQOOQ0:=PtrOffset(OOC0OQOOQ0,2);
-OO0C0Q0OQ0(OO00OQOOQ0.OQO000QOQ0(OOO0OQOOQ0,OOCCOQOOQ0,1,OCQ0OQOOQ0,OQO0OQOOQ0,SQLT_VCS,OOC0OQOOQ0,O0C0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OOO0OQOOQ0)).O0000OQOQ0(OOCCOQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OQC0OQOOQ0:=PtrOffset(OCQ0OQOOQ0,OQO0OQOOQ0);
-O00OOQOOQ0:=PtrOffset(OOC0OQOOQ0,4);
-OCC0OQOOQ0:=PtrOffset(O0C0OQOOQ0,4);
-OO0C0Q0OQ0(OO00OQOOQ0.OQO000QOQ0(OOO0OQOOQ0,OOCCOQOOQ0,2,OQC0OQOOQ0,OQO0OQOOQ0,SQLT_VCS,O00OOQOOQ0,OCC0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OOO0OQOOQ0)).O0000OQOQ0(OOCCOQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0OOQOOQ0:=PtrOffset(OQC0OQOOQ0,OQO0OQOOQ0);
-OC0OOQOOQ0:=PtrOffset(O00OOQOOQ0,4);
-OQ0OOQOOQ0:=PtrOffset(OCC0OQOOQ0,4);
-OO0C0Q0OQ0(OO00OQOOQ0.OQO000QOQ0(OOO0OQOOQ0,OOCCOQOOQ0,3,OO0OOQOOQ0,OQO0OQOOQ0,SQLT_VCS,OC0OOQOOQ0,OQ0OOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OOO0OQOOQ0)).O0000OQOQ0(OOCCOQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-O0OOOQOOQ0:=PtrOffset(OO0OOQOOQ0,OQO0OQOOQ0);
-OQOOOQOOQ0:=PtrOffset(OC0OOQOOQ0,4);
-OOOOOQOOQ0:=PtrOffset(OQ0OOQOOQ0,4);
-OO0C0Q0OQ0(OO00OQOOQ0.OQO000QOQ0(OOO0OQOOQ0,OOCCOQOOQ0,4,O0OOOQOOQ0,OQO0OQOOQ0,SQLT_VCS,OQOOOQOOQ0,OOOOOQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0C0Q0OQ0(OCCC0OQOQ0(GetGCHandleTarget(OOO0OQOOQ0)).O0000OQOQ0(OOCCOQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0,O0Q0OQOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-OO0C0Q0OQ0(OO00OQOOQ0.OO00C0QOQ0(OOCCOQOOQ0,O0OCQCOOQ0.Count),OQO00QOOQ0.O0QO0OQOQ0,OOCCOQOOQ0);
-for OQCCOQOOQ0:=0 to O0OCQCOOQ0.Count-1 do begin
-O0QOOQOOQ0:=OO0QQCOOQ0(O0OCQCOOQ0[OQCCOQOOQ0]);
-if Marshal.ReadInt16(OOC0OQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0)>=0 then begin
-OOQ0OQOOQ0:=Marshal.ReadInt16(O0C0OQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0);
-O0QOOQOOQ0.OC0Q0OQOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OCQ0OQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0,OOQ0OQOOQ0);
-end
-else
-O0QOOQOOQ0.OC0Q0OQOQ0:='';
-case O0QOOQOOQ0.O0OQ0OQOQ0 of
-SQLT_NTY,
-SQLT_REF,
-OCI_TYPECODE_OPAQUE:begin
-if Marshal.ReadInt16(O00OOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0)>=0 then begin
-OOQ0OQOOQ0:=Marshal.ReadInt16(OCC0OQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0);
-OOQOOQOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OQC0OQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0,OOQ0OQOOQ0);
-end
-else
-OOQOOQOOQ0:='';
-if Marshal.ReadInt16(OC0OOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0)>=0 then begin
-OOQ0OQOOQ0:=Marshal.ReadInt16(OQ0OOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0);
-OQQOOQOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,OO0OOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0,OOQ0OQOOQ0);
-end
-else
-OQQOOQOOQ0:='';
-O0QOOQOOQ0.O0CC0OQOQ0:=OCO00QOOQ0.OOCCCCOOQ0(OOQOOQOOQ0,OQQOOQOOQ0,OOCCOQOOQ0);
-O0QOOQOOQ0.OCQC0OQOQ0:=O0QOOQOOQ0.O0CC0OQOQ0.O00CQCOOQ0;
-if O0QOOQOOQ0.O0OQQCOOQ0 in[OCI_TYPECODE_OBJECT,OCI_TYPECODE_OPAQUE]then
-O0QOOQOOQ0.OC0QQCOOQ0:=(O0QOOQOOQ0.O0CC0OQOQ0.OCOCQCOOQ0+3)and$FFFFFFFC;
-end;
-SQLT_CLOB:begin
-if Marshal.ReadInt16(OQOOOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0)>=0 then begin
-OOQ0OQOOQ0:=Marshal.ReadInt16(OOOOOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0);
-OCOOOQOOQ0:=OQ0OOQ0OQ0(OOQ00Q0OQ0(OO00OQOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OQO00QOOQ0.O0QO0OQOQ0,O0OOOQOOQ0,OQCCOQOOQ0*O0Q0OQOOQ0,OOQ0OQOOQ0);
-end
-else
-OCOOOQOOQ0:='';
-if OCOOOQOOQ0='NCHAR_CS'then
-O0QOOQOOQ0.OQQC0OQOQ0:=2;
-end;
-end;
-end;
-finally
-Marshal.FreeHGlobal(OQQ0OQOOQ0);
-end;
-finally
-OO00OQOOQ0.Free;
-end;
-end;
-function OCQQQCOOQ0.OCQOOQOOQ0(O0COOQOOQ0:O0OCQ0OOQ0;OOCOOQOOQ0:boolean):OO0QQCOOQ0;
-var
-OQCOOQOOQ0,OCCOOQOOQ0:byte;
-begin
-while True do begin
-repeat
-OQCOOQOOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-until OQCOOQOOQ0<>43;
-case OQCOOQOOQ0 of
-44:begin
-OCCOOQOOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-if OCCOOQOOQ0 and OQQQOOQOQ0<>0 then
-OC0CQCOOQ0:=OC0CQCOOQ0 or$10;
-Continue;
-end;
-40,42:begin
-Result:=nil;
-Exit;
-end;
-end;
-Result:=OO0QQCOOQ0.Create(Self);
-Result.OC0QQCOOQ0:=-1;
-case OQCOOQOOQ0 of
-1:begin
-Result.O0OQ0OQOQ0:=SQLT_AFC;
-Result.OOOQ0OQOQ0:=O0COOQOOQ0.OCQCQ0OOQ0;
-Result.OQQC0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0 and$7F;
-Result.OOQC0OQOQ0:=ub2(O0COOQOOQ0.OCQCQ0OOQ0);
-if Result.OQQC0OQOQ0=2 then begin
-Result.OCOQ0OQOQ0:=1;
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div 2;
-end
-else begin
-Result.OCOQ0OQOQ0:=0;
-if Result.OOQC0OQOQ0<>0 then
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div GetMaxCharLength(Result.OOQC0OQOQ0)
-else
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div GetMaxCharLength(OCO00QOOQ0.OQQ0CCOOQ0)
-end;
-Result.OC0QQCOOQ0:=SizeOf(IntPtr);
-end;
-2:begin
-Result.O0OQ0OQOQ0:=SQLT_DAT;
-Result.OOOQ0OQOQ0:=8;
-end;
-3,4,6:begin
-Result.O0OQ0OQOQ0:=SQLT_NUM;
-Result.OOOQ0OQOQ0:=22;
-Result.O0QQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-Result.OOQQ0OQOQ0:=sb1(O0COOQOOQ0.OOQCQ0OOQ0);
-end;
-5:begin
-Result.O0OQ0OQOQ0:=SQLT_FLT;
-Result.OOOQ0OQOQ0:=8;
-Result.O0QQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-end;
-7:begin
-Result.O0OQ0OQOQ0:=SQLT_VCS;
-Result.OOOQ0OQOQ0:=O0COOQOOQ0.OCQCQ0OOQ0;
-Result.OQQC0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0 and$7F;
-Result.OOQC0OQOQ0:=ub2(O0COOQOOQ0.OCQCQ0OOQ0);
-if Result.OQQC0OQOQ0=2 then begin
-Result.OCOQ0OQOQ0:=1;
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div 2;
-end
-else begin
-Result.OCOQ0OQOQ0:=0;
-if Result.OOQC0OQOQ0<>0 then
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div GetMaxCharLength(Result.OOQC0OQOQ0)
-else
-Result.OQOQ0OQOQ0:=Result.OOOQ0OQOQ0 div GetMaxCharLength(OCO00QOOQ0.OQQ0CCOOQ0)
-end;
-Result.OC0QQCOOQ0:=SizeOf(IntPtr);
-end;
-8:begin
-Result.O0OQ0OQOQ0:=SQLT_INT;
-Result.OOOQ0OQOQ0:=4;
-end;
-9:begin
-Result.O0OQ0OQOQ0:=SQLT_REF;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-19:begin
-Result.O0OQ0OQOQ0:=SQLT_LVB;
-Result.OOOQ0OQOQ0:=O0COOQOOQ0.OCQCQ0OOQ0;
-Result.OC0QQCOOQ0:=SizeOf(IntPtr);
-end;
-21:begin
-Result.O0OQ0OQOQ0:=SQLT_TIMESTAMP;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-Result.OQQQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-end;
-23:begin
-Result.O0OQ0OQOQ0:=SQLT_TIMESTAMP_TZ;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-Result.OQQQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-end;
-33:begin
-Result.O0OQ0OQOQ0:=SQLT_TIMESTAMP_LTZ;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-Result.OQQQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-end;
-24:begin
-if O0COOQOOQ0.OOQCQ0OOQ0=7 then
-Result.O0OQ0OQOQ0:=SQLT_INTERVAL_YM
-else
-Result.O0OQ0OQOQ0:=SQLT_INTERVAL_DS;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-Result.O0QQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-Result.OQQQ0OQOQ0:=O0COOQOOQ0.OOQCQ0OOQ0;
-end;
-29:begin
-Result.O0OQ0OQOQ0:=SQLT_CLOB;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-30:begin
-Result.O0OQ0OQOQ0:=SQLT_BLOB;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-31:begin
-Result.O0OQ0OQOQ0:=SQLT_BFILE;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-39:begin
-Result.O0OQ0OQOQ0:=SQLT_NTY;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-Result.OC0QQCOOQ0:=0;
-end;
-27:begin
-O0COOQOOQ0.O0CCQ0OOQ0;
-Result.OQOQQCOOQ0:=True;
-if O0COOQOOQ0.OOQCQ0OOQ0=OQCQOOQOQ0 then
-Result.O0OQ0OQOQ0:=OCI_TYPECODE_OPAQUE
-else
-Result.O0OQ0OQOQ0:=SQLT_NTY;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-28:begin
-O0COOQOOQ0.O0CCQ0OOQ0;
-Result.OCOC0OQOQ0:=O0COOQOOQ0.O0CCQ0OOQ0;
-if O0COOQOOQ0.OOQCQ0OOQ0=3 then
-Result.O0OQ0OQOQ0:=OCI_TYPECODE_VARRAY
-else
-Result.O0OQ0OQOQ0:=OCI_TYPECODE_TABLE;
-Result.OOOQ0OQOQ0:=SizeOf(IntPtr);
-end;
-37:begin
-Result.O0OQ0OQOQ0:=SQLT_IBFLOAT;
-Result.OOOQ0OQOQ0:=4;
-end;
-45:begin
-Result.O0OQ0OQOQ0:=SQLT_IBDOUBLE;
-Result.OOOQ0OQOQ0:=8;
-end;
-else
-OCOC0Q0OQ0(3115,'Unsupported data type');
-end;
-if Result.OC0QQCOOQ0=-1 then
-Result.OC0QQCOOQ0:=Result.OOOQ0OQOQ0;
-if OOCOOQOOQ0 then
-OOOCQCOOQ0.Add(Result);
-if OQCOOQOOQ0=39 then
-OC00QCOOQ0(O0COOQOOQ0,nil);
-Exit;
-end;
-end;
-function OCQQQCOOQ0.O00Q0QOOQ0:OO0O0QOOQ0;
-begin
-case OQ0CQCOOQ0 of
-OCI_TYPECODE_OBJECT:
-Result:=O0QOQ0OOQ0;
-OCI_TYPECODE_OPAQUE:
-Result:=OO0C0C0OQ0;
-OCI_TYPECODE_NAMEDCOLLECTION:
-Result:=OQQC0C0OQ0;
-else
-Result:=nil;
-end;
-end;
-procedure OCQQQCOOQ0.OOOQ0QOOQ0(O0O000QOQ0:pOCIError);
-var
-OQOQ0QOOQ0:O00QCOQOQ0;
-OCOQ0QOOQ0:OOOQCQOOQ0;
-O0QQ0QOOQ0:TBytes;
-OOQQ0QOOQ0:TBytes;
-OQQQ0QOOQ0:integer;
-OCQQ0QOOQ0,O0CQ0QOOQ0:TBytes;
-OOCQ0QOOQ0,OQCQ0QOOQ0,OCCQ0QOOQ0:sb2;
-O00C0QOOQ0,OO0C0QOOQ0,OQ0C0QOOQ0,OC0C0QOOQ0:sb2;
-O0OC0QOOQ0,OOOC0QOOQ0:Integer;
-OQOC0QOOQ0:boolean;
-begin
-if(OOCQQCOOQ0='')and(Length(O00CQCOOQ0)>0)then begin
-OCC0QCOOQ0(O0O000QOQ0);
-OQOC0QOOQ0:=False;
-end
-else
-OQOC0QOOQ0:=True;
-OOCQ0QOOQ0:=-1;
-OQCQ0QOOQ0:=0;
-OQQQ0QOOQ0:=0;
-OCCQ0QOOQ0:=-1;
-OQOQ0QOOQ0:=O00QCOQOQ0.Create(OQO00QOOQ0);
-try
-OQOQ0QOOQ0.OQ0QCOQOQ0:=OCO00QOOQ0;
-OQOQ0QOOQ0.OQQQCOQOQ0:='begin :1 := sys.dbms_pickler.get_type_shape(:2,:3,:4,:5,:6,:7); end;';
-OQOQ0QOOQ0.O0CQCOQOQ0:=OCI_STMT_BEGIN;
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='1';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_INT;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=OrdinalToPtr(OQQQ0QOOQ0);
-OCOQ0QOOQ0.OOCQ0OQOQ0:=4;
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OCCQ0QOOQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-O0QQ0QOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQOQ0QOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),O0CQQCOOQ0);
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='2';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-if O0CQQCOOQ0<>''then begin
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@O0QQ0QOOQ0[0];
-OCOQ0QOOQ0.OOCQ0OQOQ0:=Length(O0QQ0QOOQ0);
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OQCQ0QOOQ0;
-end
-else begin
-OCOQ0QOOQ0.O0CQ0OQOQ0:=nil;
-OCOQ0QOOQ0.OOCQ0OQOQ0:=0;
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OOCQ0QOOQ0
-end;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-OOQQ0QOOQ0:=OO0Q0Q0OQ0(OCO00QOOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OOQ00Q0OQ0(OQOQ0QOOQ0.OQQOC0QOQ0.OOQ0CCOOQ0),OOCQQCOOQ0);
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='3';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_CHR;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@OOQQ0QOOQ0[0];
-OCOQ0QOOQ0.OOCQ0OQOQ0:=Length(OOQQ0QOOQ0);
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OQCQ0QOOQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-SetLength(O00CQCOOQ0,16);
-OO0C0QOOQ0:=-1;
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='4';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_BIN;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@O00CQCOOQ0[0];
-OCOQ0QOOQ0.OOCQ0OQOQ0:=Length(O00CQCOOQ0);
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OO0C0QOOQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-OO0CQCOOQ0:=0;
-O00C0QOOQ0:=-1;
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='5';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_INT;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@OO0CQCOOQ0;
-OCOQ0QOOQ0.OOCQ0OQOQ0:=4;
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@O00C0QOOQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-O0OC0QOOQ0:=32*1024;
-SetLength(OCQQ0QOOQ0,O0OC0QOOQ0);
-OQ0C0QOOQ0:=-1;
-O0OC0QOOQ0:=Length(OCQQ0QOOQ0);
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='6';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_LBI;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@OCQQ0QOOQ0[0];
-OCOQ0QOOQ0.OOCQ0OQOQ0:=MaxInt;
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OQ0C0QOOQ0;
-OCOQ0QOOQ0.OCCQ0OQOQ0:=@O0OC0QOOQ0;
-TOCICallbackOutBind(OCOQ0QOOQ0.OQOC0OQOQ0):=OOQO0Q0OQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-OOOC0QOOQ0:=32*1024;
-SetLength(O0CQ0QOOQ0,OOOC0QOOQ0);
-OC0C0QOOQ0:=-1;
-OOOC0QOOQ0:=Length(O0CQ0QOOQ0);
-OCOQ0QOOQ0:=OOOQCQOOQ0.Create(OQOQ0QOOQ0);
-OCOQ0QOOQ0.OC0Q0OQOQ0:='6';
-OCOQ0QOOQ0.O0OQ0OQOQ0:=SQLT_LBI;
-OCOQ0QOOQ0.O0CQ0OQOQ0:=@O0CQ0QOOQ0[0];
-OCOQ0QOOQ0.OOCQ0OQOQ0:=MaxInt;
-OCOQ0QOOQ0.OQCQ0OQOQ0:=@OC0C0QOOQ0;
-OCOQ0QOOQ0.OCCQ0OQOQ0:=@OOOC0QOOQ0;
-TOCICallbackOutBind(OCOQ0QOOQ0.OQOC0OQOQ0):=OOQO0Q0OQ0;
-OQOQ0QOOQ0.OQOQCOQOQ0.Add(OCOQ0QOOQ0);
-OO0C0Q0OQ0(OQOQ0QOOQ0.O0O0C0QOQ0(O0O000QOQ0,1,0,OCI_DEFAULT),OQO00QOOQ0.O0QO0OQOQ0,O0O000QOQ0);
-if OQQQ0QOOQ0<>0 then
-OCOC0Q0OQ0(04043,Format('Object %s.%s does not exist.',[O0CQQCOOQ0,OOCQQCOOQ0]));
-OQQCQCOOQ0(OCQQ0QOOQ0);
-OCO0QCOOQ0(O0CQ0QOOQ0);
-if OQOC0QOOQ0 then
-OCC0QCOOQ0(O0O000QOQ0);
-finally
-OQOQ0QOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.OCOC0QOOQ0(O0QC0QOOQ0:pOCIError);
-begin
-if OQ0CQCOOQ0 in[OCI_TYPECODE_OBJECT,OCI_TYPECODE_OPAQUE]then begin
-if(OQ0CQCOOQ0<>OCI_TYPECODE_OPAQUE)and(O0OCQCOOQ0.Count>0)then
-O0CCOQOOQ0(O0QC0QOOQ0);
-end
-else if OQ0CQCOOQ0 in[OCI_TYPECODE_NAMEDCOLLECTION]then begin
-if OQOCQCOOQ0.O0OQ0OQOQ0 in[SQLT_NTY,SQLT_REF]then
-OQOQOQOOQ0(O0QC0QOOQ0);
-end;
-end;
-function OCQQQCOOQ0.OC0OOOQOQ0(O0OOOOQOQ0:IntPtr;OOOOOOQOQ0:pub4;OQOOOOQOQ0:ub4;OCOOOOQOQ0:pOCIError):sword;
-var
-OOCC0OQOQ0:O0OO0OQOQ0;
-begin
-OOCC0OQOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCOOOOQOQ0)).O0O0OOQOQ0);
-Result:=OCI_SUCCESS;
-case OQOOOOQOQ0 of
-OCI_ATTR_TYPECODE:
-Marshal.WriteInt32(O0OOOOQOQ0,OQ0CQCOOQ0);
-OCI_ATTR_IS_FINAL_TYPE:
-Marshal.WriteInt32(O0OOOOQOQ0,OC0CQCOOQ0 and$20);
-OCI_ATTR_NUM_TYPE_ATTRS:
-Marshal.WriteInt32(O0OOOOQOQ0,O0OCQCOOQ0.Count);
-OCI_ATTR_LIST_TYPE_ATTRS:
-Marshal.WriteIntPtr(O0OOOOQOQ0,Self.OO0Q0OQOQ0);
-OCI_ATTR_COLLECTION_TYPECODE:
-if OQOCQCOOQ0<>nil then
-Marshal.WriteInt32(O0OOOOQOQ0,OQOCQCOOQ0.O0OQQCOOQ0)
-else
-Marshal.WriteInt32(O0OOOOQOQ0,0);
-OCI_ATTR_COLLECTION_ELEMENT:
-if OQOCQCOOQ0<>nil then
-Marshal.WriteIntPtr(O0OOOOQOQ0,OO0QQCOOQ0(OQOCQCOOQ0).OO0Q0OQOQ0)
-else
-Marshal.WriteIntPtr(O0OOOOQOQ0,nil);
-OCI_ATTR_SUPERTYPE_SCHEMA_NAME:
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,OCCQQCOOQ0);
-OCI_ATTR_SUPERTYPE_NAME:
-OQQ0OOQOQ0(OOCC0OQOQ0,O0OOOOQOQ0,OOOOOOQOQ0,OQCQQCOOQ0);
-else
-Result:=inherited OC0OOOQOQ0(O0OOOOQOQ0,OOOOOOQOQ0,OQOOOOQOQ0,OCOOOOQOQ0);
-end;
-end;
-function OCQQQCOOQ0.OOCOOOQOQ0(OQCOOOQOQ0:pOCIError;var OCCOOOQOQ0:pOCIParam;O00Q0OQOQ0:ub4):sword;
-begin
-if O00Q0OQOQ0<=ub4(O0OCQCOOQ0.Count)then begin
-OCCOOOQOQ0:=OO0QQCOOQ0(O0OCQCOOQ0[O00Q0OQOQ0-1]).OO0Q0OQOQ0;
-Result:=0;
-end
-else begin
-OCCOOOQOQ0:=nil;
-Result:=OCI_NO_DATA;
-end;
-end;
-function OCQQQCOOQ0.OOQC0QOOQ0(const OQQC0QOOQ0:string):Integer;
-var
-OCQC0QOOQ0:integer;
-O0CC0QOOQ0:OO0QQCOOQ0;
-begin
-for OCQC0QOOQ0:=0 to OOOCQCOOQ0.Count-1 do begin
-O0CC0QOOQ0:=OO0QQCOOQ0(OOOCQCOOQ0[OCQC0QOOQ0]);
-if O0CC0QOOQ0.OC0Q0OQOQ0=OQQC0QOOQ0 then begin
-Result:=OCQC0QOOQ0;
-Exit;
-end;
-end;
-Result:=-1;
-end;
-function OCQQQCOOQ0.OOCC0QOOQ0(OQCC0QOOQ0:OCIDuration):OOCOO0OOQ0;
-begin
-case OQ0CQCOOQ0 of
-OCI_TYPECODE_OBJECT:
-Result:=OO0QC0OOQ0.Create(OQO00QOOQ0,Self,OQCC0QOOQ0);
-OCI_TYPECODE_OPAQUE:
-Result:=OOQQC0OOQ0.Create(OQO00QOOQ0,Self,OQCC0QOOQ0);
-OCI_TYPECODE_NAMEDCOLLECTION:
-case OQOCQCOOQ0.O0OQQCOOQ0 of
-OCI_TYPECODE_VARRAY:
-Result:=OOO0C0OOQ0.Create(OQO00QOOQ0,Self,OQCC0QOOQ0);
-OCI_TYPECODE_TABLE:
-Result:=OOQOC0OOQ0.Create(OQO00QOOQ0,Self,OQCC0QOOQ0);
-else
-Result:=nil;
-end;
-else
-Result:=nil;
-end;
-end;
-function OCQQQCOOQ0.OCCC0QOOQ0(O0000QOOQ0:OOCOO0OOQ0):TBytes;
-var
-OO000QOOQ0:OC00Q0OOQ0;
-begin
-OO000QOOQ0:=OC00Q0OOQ0.Create;
-try
-O00Q0QOOQ0.OOQ00QOOQ0(OO000QOOQ0,Self,O0000QOOQ0);
-Result:=OO000QOOQ0.OCOOQ0OOQ0;
-finally
-OO000QOOQ0.Free;
-end;
-end;
-procedure OCQQQCOOQ0.OQ000QOOQ0(const OC000QOOQ0:TBytes;O0O00QOOQ0:OOCOO0OOQ0);
-var
-OOO00QOOQ0:O0OCQ0OOQ0;
-begin
-OOO00QOOQ0:=O0OCQ0OOQ0.Create(OC000QOOQ0);
-try
-O00Q0QOOQ0.OOC00QOOQ0(OOO00QOOQ0,Self,O0O00QOOQ0);
-finally
-OOO00QOOQ0.Free;
-end;
-end;
-class function O0QOQ0OOQ0.OOQOQ0OOQ0(OQQOQ0OOQ0:OCQQQCOOQ0):Boolean;
-begin
-Result:=(OQQOQ0OOQ0.OC0CQCOOQ0 and$40<>0)or
-(OQQOQ0OOQ0.OC0CQCOOQ0 and$20=0)or
-(OQQOQ0OOQ0.OO0CQCOOQ0>1);
-end;
-class procedure O0QOQ0OOQ0.OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);
-var
-OCQOQ0OOQ0:Integer;
-begin
-OCQOQ0OOQ0:=OQQ00QOOQ0.OQOOQ0OOQ0;
-OOQCOC0OQ0(OQQ00QOOQ0,OCQ00QOOQ0,OOQOQ0OOQ0(OCQ00QOOQ0));
-OOCOQ0OOQ0(OQQ00QOOQ0,OCQ00QOOQ0);
-OOQQOC0OQ0(OQQ00QOOQ0,OCQ00QOOQ0,O0C00QOOQ0 as OO0QC0OOQ0,0);
-O0O0OC0OQ0(OQQ00QOOQ0,OCQOQ0OOQ0+2,OQQ00QOOQ0.OQOOQ0OOQ0-OCQOQ0OOQ0);
-end;
-class procedure O0QOQ0OOQ0.OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);
-var
-O0COQ0OOQ0:Byte;
-begin
-O0COQ0OOQ0:=OQC00QOOQ0.OOQCQ0OOQ0;
-OQC00QOOQ0.OOQCQ0OOQ0;
-OO00OC0OQ0(OQC00QOOQ0);
-if O0COQ0OOQ0 and OOQOO0COQ0=0 then
-OCC00QOOQ0:=OQ0QOC0OQ0(OQC00QOOQ0,OCC00QOOQ0);
-OO0COC0OQ0(OQC00QOOQ0,OCC00QOOQ0,O00O0QOOQ0 as OO0QC0OOQ0);
-end;
-class function O0QOQ0OOQ0.OQ0QOC0OQ0(OC0QOC0OQ0:O0OCQ0OOQ0;O0OQOC0OQ0:OCQQQCOOQ0):OCQQQCOOQ0;
-var
-OOOQOC0OQ0:Integer;
-OQOQOC0OQ0:Integer;
-OCOQOC0OQ0:Byte;
-O0QQOC0OQ0:TBytes;
-begin
-OOOQOC0OQ0:=OO00OC0OQ0(OC0QOC0OQ0);
-OQOQOC0OQ0:=OC0QOC0OQ0.OQ00Q0OOQ0;
-OCOQOC0OQ0:=OC0QOC0OQ0.OOQCQ0OOQ0;
-if OCOQOC0OQ0 and$0C=$04 then begin
-{$IFNDEF VER9P}
-SetLength(O0QQOC0OQ0,0);
-{$ENDIF}
-O0QQOC0OQ0:=OC0QOC0OQ0.OOCCQ0OOQ0(16);
-Result:=O0OQOC0OQ0.OCO00QOOQ0.O0QCCCOOQ0(O0QQOC0OQ0,nil);
-end
-else begin
-OC0QOC0OQ0.OQ00Q0OOQ0:=OQOQOC0OQ0+OOOQOC0OQ0;
-Result:=O0OQOC0OQ0;
-end;
-end;
-class procedure O0QOQ0OOQ0.OOCOQ0OOQ0(OQCOQ0OOQ0:OC00Q0OOQ0;OCCOQ0OOQ0:OCQQQCOOQ0);
-var
-O00QOC0OQ0:Byte;
-OO0QOC0OQ0:Integer;
-begin
-if OOQOQ0OOQ0(OCCOQ0OOQ0)then begin
-O00QOC0OQ0:=$05;
-OO0QOC0OQ0:=Length(OCCOQ0OOQ0.O00CQCOOQ0)+1;
-if OCCOQ0OOQ0.OO0CQCOOQ0>1 then begin
-O00QOC0OQ0:=O00QOC0OQ0 or$10;
-if OCCOQ0OOQ0.OO0CQCOOQ0>OOOOO0COQ0 then
-OO0QOC0OQ0:=OO0QOC0OQ0+5
-else
-OO0QOC0OQ0:=OO0QOC0OQ0+1;
-end;
-OQCCOC0OQ0(OQCOQ0OOQ0,OO0QOC0OQ0);
-OQCOQ0OOQ0.OOQ0Q0OOQ0(O00QOC0OQ0);
-OQCOQ0OOQ0.OCC0Q0OOQ0(OCCOQ0OOQ0.O00CQCOOQ0);
-if OCCOQ0OOQ0.OO0CQCOOQ0>1 then
-OQCCOC0OQ0(OQCOQ0OOQ0,OCCOQ0OOQ0.OO0CQCOOQ0);
-end;
-end;
-class procedure O0QOQ0OOQ0.OOQQOC0OQ0(OQQQOC0OQ0:OC00Q0OOQ0;OCQQOC0OQ0:OCQQQCOOQ0;O0CQOC0OQ0:OO0QC0OOQ0;OOCQOC0OQ0:integer);
-var
-OQCQOC0OQ0,OCCQOC0OQ0:Integer;
-O00COC0OQ0:OO0QQCOOQ0;
-begin
-OQCQOC0OQ0:=0;
-OCCQOC0OQ0:=0;
-while OQCQOC0OQ0<OCQQOC0OQ0.OOOCQCOOQ0.Count do begin
-O00COC0OQ0:=OO0QQCOOQ0(OCQQOC0OQ0.OOOCQCOOQ0[OQCQOC0OQ0]);
-if O0CQOC0OQ0.OCCO00OOQ0[OQCQOC0OQ0]=OCI_IND_NULL then
-if(O00COC0OQ0.O0OQ0OQOQ0<>SQLT_NTY)or O00COC0OQ0.OQOQQCOOQ0 then
-OQQQOC0OQ0.OOQ0Q0OOQ0(OO0OO0COQ0)
-else begin
-OQQQOC0OQ0.OOQ0Q0OOQ0(OC0OO0COQ0);
-Inc(OCCQOC0OQ0);
-repeat
-Inc(OQCQOC0OQ0);
-until(OQCQOC0OQ0>=OCQQOC0OQ0.OOOCQCOOQ0.Count)or
-(OCQQOC0OQ0.OOOCQCOOQ0[OQCQOC0OQ0]=OCQQOC0OQ0.O0OCQCOOQ0[OCCQOC0OQ0]);
-continue;
-end
-else if(O00COC0OQ0.O0OQ0OQOQ0<>SQLT_NTY)or O00COC0OQ0.OQOQQCOOQ0 then
-O0C0OC0OQ0(OQQQOC0OQ0,OCQQOC0OQ0,O00COC0OQ0,O0CQOC0OQ0.O00QC0OOQ0[OQCQOC0OQ0]);
-if O00COC0OQ0=OCQQOC0OQ0.O0OCQCOOQ0[OCCQOC0OQ0]then
-Inc(OCCQOC0OQ0);
-Inc(OQCQOC0OQ0);
-end;
-end;
-class procedure O0QOQ0OOQ0.OO0COC0OQ0(OQ0COC0OQ0:O0OCQ0OOQ0;OC0COC0OQ0:OCQQQCOOQ0;O0OCOC0OQ0:OO0QC0OOQ0);
-var
-OOOCOC0OQ0,OQOCOC0OQ0:Integer;
-OCOCOC0OQ0:Byte;
-O0QCOC0OQ0:OO0QQCOOQ0;
-begin
-OOOCOC0OQ0:=0;
-OQOCOC0OQ0:=0;
-while OOOCOC0OQ0<OC0COC0OQ0.OOOCQCOOQ0.Count do begin
-O0QCOC0OQ0:=OO0QQCOOQ0(OC0COC0OQ0.OOOCQCOOQ0[OOOCOC0OQ0]);
-if(O0QCOC0OQ0.O0OQ0OQOQ0<>SQLT_NTY)or O0QCOC0OQ0.OQOQQCOOQ0 then
-OC0OOC0OQ0(OQ0COC0OQ0,OC0COC0OQ0,O0QCOC0OQ0,O0OCOC0OQ0.O00QC0OOQ0[OOOCOC0OQ0],O0OCOC0OQ0.OQCO00OOQ0[OOOCOC0OQ0])
-else begin
-OCOCOC0OQ0:=OQ0COC0OQ0.OOQCQ0OOQ0;
-if OCOCOC0OQ0=OC0OO0COQ0 then begin
-O0OCOC0OQ0.OCCO00OOQ0[OOOCOC0OQ0]:=OCI_IND_NULL;
-Inc(OQOCOC0OQ0);
-repeat
-Inc(OOOCOC0OQ0);
-until(OOOCOC0OQ0>=OC0COC0OQ0.OOOCQCOOQ0.Count)or
-(OC0COC0OQ0.OOOCQCOOQ0[OOOCOC0OQ0]=OC0COC0OQ0.O0OCQCOOQ0[OQOCOC0OQ0]);
-continue;
-end
-else begin
-O0OCOC0OQ0.OCCO00OOQ0[OOOCOC0OQ0]:=OCI_IND_NOTNULL;
-if OCOCOC0OQ0=O0OOO0COQ0 then
-OQ0COC0OQ0.OOQCQ0OOQ0()
-else
-OQ0COC0OQ0.OQ00Q0OOQ0:=OQ0COC0OQ0.OQ00Q0OOQ0-1;
-end;
-end;
-if O0QCOC0OQ0=OC0COC0OQ0.O0OCQCOOQ0[OQOCOC0OQ0]then
-Inc(OQOCOC0OQ0);
-Inc(OOOCOC0OQ0);
-end;
-end;
-class procedure O0QOQ0OOQ0.OOQCOC0OQ0(OQQCOC0OQ0:OC00Q0OOQ0;OCQCOC0OQ0:OCQQQCOOQ0;O0CCOC0OQ0:boolean);
-begin
-OOQCOC0OQ0(OQQCOC0OQ0,OCQCOC0OQ0,OOOOO0COQ0+1,O0CCOC0OQ0);
-end;
-class procedure O0QOQ0OOQ0.OOQCOC0OQ0(OQQCOC0OQ0:OC00Q0OOQ0;OCQCOC0OQ0:OCQQQCOOQ0;OOCCOC0OQ0:Integer;O0CCOC0OQ0:boolean);
-begin
-if O0CCOC0OQ0 then
-OQQCOC0OQ0.OOQ0Q0OOQ0(OQOOO0COQ0)
-else
-OQQCOC0OQ0.OOQ0Q0OOQ0(OQOOO0COQ0 or OOQOO0COQ0);
-OQQCOC0OQ0.OOQ0Q0OOQ0(OCQOO0COQ0);
-OQCCOC0OQ0(OQQCOC0OQ0,OOCCOC0OQ0);
-end;
-class procedure O0QOQ0OOQ0.OQCCOC0OQ0(OCCCOC0OQ0:OC00Q0OOQ0;O000OC0OQ0:Integer);
-begin
-if O000OC0OQ0<=OOOOO0COQ0 then
-OCCCOC0OQ0.OOQ0Q0OOQ0(O000OC0OQ0)
-else begin
-OCCCOC0OQ0.OOQ0Q0OOQ0(OQ0OO0COQ0);
-OCCCOC0OQ0.OOC0Q0OOQ0(O000OC0OQ0);
-end;
-end;
-class function O0QOQ0OOQ0.OO00OC0OQ0(OQ00OC0OQ0:O0OCQ0OOQ0):Integer;
-var
-OC00OC0OQ0:Integer;
-begin
-OC00OC0OQ0:=OQ00OC0OQ0.OOQCQ0OOQ0;
-if OC00OC0OQ0>OOOOO0COQ0 then
-if OC00OC0OQ0=OO0OO0COQ0 then
-Result:=-1
-else
-Result:=OQ00OC0OQ0.O0CCQ0OOQ0
-else
-Result:=OC00OC0OQ0;
-end;
-class procedure O0QOQ0OOQ0.O0O0OC0OQ0(OOO0OC0OQ0:OC00Q0OOQ0;OQO0OC0OQ0:integer;OCO0OC0OQ0:integer);
-var
-O0Q0OC0OQ0:Integer;
-begin
-O0Q0OC0OQ0:=OOO0OC0OQ0.OQOOQ0OOQ0;
-OOO0OC0OQ0.OQOOQ0OOQ0:=OQO0OC0OQ0;
-OOO0OC0OQ0.OOQ0Q0OOQ0(OQ0OO0COQ0);
-OOO0OC0OQ0.OOC0Q0OOQ0(OCO0OC0OQ0);
-OOO0OC0OQ0.OQOOQ0OOQ0:=O0Q0OC0OQ0;
-end;
-class function O0QOQ0OOQ0.OOQ0OC0OQ0(OQQ0OC0OQ0:O0OCQ0OOQ0):TBytes;
-var
-OCQ0OC0OQ0:Integer;
-begin
-OCQ0OC0OQ0:=OQQ0OC0OQ0.OOQCQ0OOQ0;
-if OCQ0OC0OQ0=OO0OO0COQ0 then
-SetLength(Result,0)
-else begin
-if OCQ0OC0OQ0>OOOOO0COQ0 then
-OCQ0OC0OQ0:=OQQ0OC0OQ0.O0CCQ0OOQ0;
-Result:=OQQ0OC0OQ0.OOCCQ0OOQ0(OCQ0OC0OQ0);
-end;
-end;
-class procedure O0QOQ0OOQ0.O0C0OC0OQ0(OOC0OC0OQ0:OC00Q0OOQ0;OQC0OC0OQ0:OCQQQCOOQ0;OCC0OC0OQ0:OO0QQCOOQ0;O00OOC0OQ0:IntPtr);
-var
-OO0OOC0OQ0:Integer;
-OQ0OOC0OQ0:OOCOO0OOQ0;
-begin
-if OCC0OC0OQ0.O0CC0OQOQ0<>nil then begin
-OQCCOC0OQ0(OOC0OC0OQ0,OOOOO0COQ0+1);
-OO0OOC0OQ0:=OOC0OC0OQ0.OQOOQ0OOQ0;
-O00OOC0OQ0:=Marshal.ReadIntPtr(O00OOC0OQ0);
-OQ0OOC0OQ0:=OOCOO0OOQ0(GetGCHandleTarget(O00OOC0OQ0));
-OCC0OC0OQ0.O0CC0OQOQ0.O00Q0QOOQ0.OOQ00QOOQ0(OOC0OC0OQ0,OCC0OC0OQ0.O0CC0OQOQ0,OQ0OOC0OQ0);
-O0O0OC0OQ0(OOC0OC0OQ0,OO0OOC0OQ0-5,OOC0OC0OQ0.OQOOQ0OOQ0-OO0OOC0OQ0);
-end
-else
-OCQOOC0OQ0(OOC0OC0OQ0,O00OOC0OQ0,OCC0OC0OQ0);
-end;
-class procedure O0QOQ0OOQ0.OC0OOC0OQ0(O0OOOC0OQ0:O0OCQ0OOQ0;OOOOOC0OQ0:OCQQQCOOQ0;OQOOOC0OQ0:OO0QQCOOQ0;OCOOOC0OQ0,O0QOOC0OQ0:IntPtr);
-var
-OOQOOC0OQ0:TBytes;
-OQQOOC0OQ0:OOCOO0OOQ0;
-begin
-if OQOOOC0OQ0.O0CC0OQOQ0<>nil then begin
-OCOOOC0OQ0:=Marshal.ReadIntPtr(OCOOOC0OQ0);
-OQQOOC0OQ0:=OOCOO0OOQ0(GetGCHandleTarget(OCOOOC0OQ0));
-if OO00OC0OQ0(O0OOOC0OQ0)=-1 then
-OQQOOC0OQ0.OOCO00OOQ0:=OCI_IND_NULL
-else begin
-OQOOOC0OQ0.O0CC0OQOQ0.O00Q0QOOQ0.OOC00QOOQ0(O0OOOC0OQ0,OQOOOC0OQ0.O0CC0OQOQ0,OQQOOC0OQ0);
-OQQOOC0OQ0.OOCO00OOQ0:=OCI_IND_NOTNULL;
-end;
-end
-else begin
-OOQOOC0OQ0:=OOQ0OC0OQ0(O0OOOC0OQ0);
-if Length(OOQOOC0OQ0)=0 then
-sb2(O0QOOC0OQ0^):=OCI_IND_NULL
-else begin
-OQOQ0C0OQ0(O0OOOC0OQ0,OCOOOC0OQ0,OQOOOC0OQ0,OOQOOC0OQ0);
-sb2(O0QOOC0OQ0^):=OCI_IND_NOTNULL;
-end;
-end;
-end;
-class procedure O0QOQ0OOQ0.OCQOOC0OQ0(O0COOC0OQ0:OC00Q0OOQ0;OOCOOC0OQ0:IntPtr;OQCOOC0OQ0:OO0QQCOOQ0);
-var
-OCCOOC0OQ0:Integer;
-O00Q0C0OQ0:TBytes;
-OO0Q0C0OQ0:IntPtr;
-OQ0Q0C0OQ0:OQCCQQOOQ0;
-OC0Q0C0OQ0:TOCIDateTime;
-O0OQ0C0OQ0:TOCIInterval;
-OOOQ0C0OQ0:O00QOOOOQ0;
-begin
-case OQCOOC0OQ0.O0OQ0OQOQ0 of
-SQLT_CHR,
-SQLT_STR,
-SQLT_AVC,
-SQLT_AFC,
-SQLT_VCS:begin
-SetLength(O00Q0C0OQ0,0);
-OQ0Q0C0OQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOCOOC0OQ0)));
-if(OQ0Q0C0OQ0<>nil)and(OQ0Q0C0OQ0.OQQOQQOOQ0>0)then begin
-if OQCOOC0OQ0.OOQQQCOOQ0.O0QO0OQOQ0 then
-if OQCOOC0OQ0.OQQC0OQOQ0=2 then
-O00Q0C0OQ0:=Encoding.Convert(Encoding.Unicode,Encoding.BigEndianUnicode,OQ0Q0C0OQ0.O0COQQOOQ0)
-else if OOQ00Q0OQ0(OQCOOC0OQ0.OQQQQCOOQ0.OCQQQ0QOQ0)then
-O00Q0C0OQ0:=Encoding.Convert(Encoding.Unicode,Encoding.UTF8,OQ0Q0C0OQ0.O0COQQOOQ0)
-else
-O00Q0C0OQ0:=Encoding.Convert(Encoding.Unicode,Encoding.Default,OQ0Q0C0OQ0.O0COQQOOQ0)
-else
-if OQCOOC0OQ0.OQQC0OQOQ0=2 then
-O00Q0C0OQ0:=Encoding.Convert(Encoding.Default,Encoding.BigEndianUnicode,OQ0Q0C0OQ0.O0COQQOOQ0)
-else if OOQ00Q0OQ0(OQCOOC0OQ0.OQQQQCOOQ0.OCQQQ0QOQ0)then
-O00Q0C0OQ0:=Encoding.Convert(Encoding.Default,Encoding.UTF8,OQ0Q0C0OQ0.O0COQQOOQ0)
-else
-O00Q0C0OQ0:=OQ0Q0C0OQ0.O0COQQOOQ0;
-end;
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(O00Q0C0OQ0,OCCOOC0OQ0);
-end;
-SQLT_LVB:begin
-OO0Q0C0OQ0:=OCIStringPtr_(OQCOOC0OQ0.OOQQQCOOQ0,IntPtr(OOCOOC0OQ0^));
-OCCOOC0OQ0:=OCIStringSize_(OQCOOC0OQ0.OOQQQCOOQ0,IntPtr(OOCOOC0OQ0^));
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(OO0Q0C0OQ0,OCCOOC0OQ0);
-end;
-SQLT_FLT,
-SQLT_NUM:begin
-OCCOOC0OQ0:=Marshal.ReadByte(OOCOOC0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(PtrOffset(OOCOOC0OQ0,1),OCCOOC0OQ0);
-end;
-SQLT_BFLOAT,SQLT_IBFLOAT:begin
-O00Q0C0OQ0:=OCC0O0OOQ0.OC0OO0OOQ0(CRBitConverter.Int32BitsToSingle(Marshal.ReadInt32(OOCOOC0OQ0)));
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(@O00Q0C0OQ0[0],OCCOOC0OQ0);
-end;
-SQLT_BDOUBLE,SQLT_IBDOUBLE:begin
-O00Q0C0OQ0:=OQOOO0OOQ0.OQQOO0OOQ0(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(OOCOOC0OQ0)));
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(OOCOOC0OQ0,OCCOOC0OQ0);
-end;
-SQLT_DAT:begin
-OCCOOC0OQ0:=7;
-SetLength(O00Q0C0OQ0,OCCOOC0OQ0);
-O00Q0C0OQ0[0]:=OCIDate(OOCOOC0OQ0^).OCIDateYYYY div 100+100;
-O00Q0C0OQ0[1]:=OCIDate(OOCOOC0OQ0^).OCIDateYYYY mod 100+100;
-O00Q0C0OQ0[2]:=OCIDate(OOCOOC0OQ0^).OCIDateMM;
-O00Q0C0OQ0[3]:=OCIDate(OOCOOC0OQ0^).OCIDateDD;
-O00Q0C0OQ0[4]:=OCIDate(OOCOOC0OQ0^).OCIDateTime.OCITimeHH+1;
-O00Q0C0OQ0[5]:=OCIDate(OOCOOC0OQ0^).OCIDateTime.OCITimeMI+1;
-O00Q0C0OQ0[6]:=OCIDate(OOCOOC0OQ0^).OCIDateTime.OCITimeSS+1;
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(O00Q0C0OQ0,OCCOOC0OQ0);
-end;
-SQLT_TIMESTAMP,
-SQLT_TIMESTAMP_LTZ,
-SQLT_TIMESTAMP_TZ:begin
-OC0Q0C0OQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOCOOC0OQ0))).OQ0QOQ0OQ0;
-O00Q0C0OQ0:=OC0Q0C0OQ0.Value;
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(O00Q0C0OQ0,OCCOOC0OQ0);
-end;
-SQLT_INTERVAL_YM,
-SQLT_INTERVAL_DS:begin
-O0OQ0C0OQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOCOOC0OQ0))).OOOQOQ0OQ0;
-O00Q0C0OQ0:=O0OQ0C0OQ0.Value;
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(O00Q0C0OQ0,OCCOOC0OQ0);
-end;
-SQLT_CLOB,
-SQLT_BLOB,
-SQLT_BFILEE:begin
-OOOQ0C0OQ0:=O00QOOOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOCOOC0OQ0)));
-O00Q0C0OQ0:=OOOQ0C0OQ0.OO0QOOOOQ0;
-OCCOOC0OQ0:=Length(O00Q0C0OQ0);
-OQCCOC0OQ0(O0COOC0OQ0,OCCOOC0OQ0);
-O0COOC0OQ0.OQ0OQ0OOQ0(O00Q0C0OQ0,OCCOOC0OQ0);
-end;
-else begin
-OQCCOC0OQ0(O0COOC0OQ0,0);
-end;
-end;
-end;
-class procedure O0QOQ0OOQ0.OQOQ0C0OQ0(OCOQ0C0OQ0:O0OCQ0OOQ0;O0QQ0C0OQ0:IntPtr;OOQQ0C0OQ0:OO0QQCOOQ0;var OQQQ0C0OQ0:TBytes);
-var
-OCQQ0C0OQ0:Integer;
-O0CQ0C0OQ0:OQCCQQOOQ0;
-OOCQ0C0OQ0:TOCIDateTime;
-OQCQ0C0OQ0:TOCIInterval;
-OCCQ0C0OQ0:O00QOOOOQ0;
-O00C0C0OQ0:IntPtr;
-begin
-case OOQQ0C0OQ0.O0OQ0OQOQ0 of
-SQLT_CHR,
-SQLT_STR,
-SQLT_AVC,
-SQLT_AFC,
-SQLT_VCS:begin
-if Length(OQQQ0C0OQ0)>0 then begin
-O0CQ0C0OQ0:=OQCCQQOOQ0.Create(OOQQ0C0OQ0.OOQQQCOOQ0);
-if OOQQ0C0OQ0.OOQQQCOOQ0.O0QO0OQOQ0 then
-if OOQQ0C0OQ0.OQQC0OQOQ0=2 then
-O0CQ0C0OQ0.O0COQQOOQ0:=Encoding.Convert(Encoding.BigEndianUnicode,Encoding.Unicode,OQQQ0C0OQ0)
-else if OOQ00Q0OQ0(OOQQ0C0OQ0.OQQQQCOOQ0.OCQQQ0QOQ0)then
-O0CQ0C0OQ0.O0COQQOOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Unicode,OQQQ0C0OQ0)
-else
-O0CQ0C0OQ0.O0COQQOOQ0:=Encoding.Convert(Encoding.Default,Encoding.Unicode,OQQQ0C0OQ0)
-else
-if OOQQ0C0OQ0.OQQC0OQOQ0=2 then
-O0CQ0C0OQ0.O0COQQOOQ0:=Encoding.Convert(Encoding.BigEndianUnicode,Encoding.Default,OQQQ0C0OQ0)
-else if OOQ00Q0OQ0(OOQQ0C0OQ0.OQQQQCOOQ0.OCQQQ0QOQ0)then
-O0CQ0C0OQ0.O0COQQOOQ0:=Encoding.Convert(Encoding.UTF8,Encoding.Default,OQQQ0C0OQ0)
-else
-O0CQ0C0OQ0.O0COQQOOQ0:=OQQQ0C0OQ0;
-Marshal.WriteIntPtr(O0QQ0C0OQ0,O0CQ0C0OQ0.O0Q0OOQOQ0);
-end
-else
-Marshal.WriteIntPtr(O0QQ0C0OQ0,nil);
-end;
-SQLT_LVB:begin
-OCQQ0C0OQ0:=Length(OQQQ0C0OQ0);
-OCIStringAssignText_(OOQQ0C0OQ0.OOQQQCOOQ0,nil,@OQQQ0C0OQ0[0],OCQQ0C0OQ0,O0QQ0C0OQ0);
-end;
-SQLT_FLT,
-SQLT_NUM:begin
-FillChar(O0QQ0C0OQ0,22,0);
-OCQQ0C0OQ0:=Length(OQQQ0C0OQ0);
-Marshal.WriteByte(O0QQ0C0OQ0,OCQQ0C0OQ0);
-Move(OQQQ0C0OQ0[0],PtrOffset(O0QQ0C0OQ0,1)^,OCQQ0C0OQ0);
-end;
-SQLT_BFLOAT,SQLT_IBFLOAT:
-Marshal.WriteInt32(O0QQ0C0OQ0,CRBitConverter.SingleToInt32Bits(OCC0O0OOQ0.O00OO0OOQ0(OQQQ0C0OQ0)));
-SQLT_BDOUBLE,SQLT_IBDOUBLE:
-Marshal.WriteInt64(O0QQ0C0OQ0,BitConverter.DoubleToInt64Bits(OQOOO0OOQ0.OCOOO0OOQ0(OQQQ0C0OQ0)));
-SQLT_DAT:begin
-OCIDate(O0QQ0C0OQ0^).OCIDateYYYY:=Abs((OQQQ0C0OQ0[0]-100)*100+OQQQ0C0OQ0[1]-100);
-OCIDate(O0QQ0C0OQ0^).OCIDateMM:=OQQQ0C0OQ0[2];
-OCIDate(O0QQ0C0OQ0^).OCIDateDD:=OQQQ0C0OQ0[3];
-OCIDate(O0QQ0C0OQ0^).OCIDateTime.OCITimeHH:=OQQQ0C0OQ0[4]-1;
-OCIDate(O0QQ0C0OQ0^).OCIDateTime.OCITimeMI:=OQQQ0C0OQ0[5]-1;
-OCIDate(O0QQ0C0OQ0^).OCIDateTime.OCITimeSS:=OQQQ0C0OQ0[6]-1;
-end;
-SQLT_TIMESTAMP,
-SQLT_TIMESTAMP_LTZ,
-SQLT_TIMESTAMP_TZ:begin
-OOCQ0C0OQ0:=OO0QOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QQ0C0OQ0))).OQ0QOQ0OQ0;
-OOCQ0C0OQ0.Value:=OQQQ0C0OQ0;
-end;
-SQLT_INTERVAL_YM,
-SQLT_INTERVAL_DS:begin
-OQCQ0C0OQ0:=O0OQOQ0OQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QQ0C0OQ0))).OOOQOQ0OQ0;
-OQCQ0C0OQ0.Value:=OQQQ0C0OQ0;
-end;
-SQLT_CLOB,
-SQLT_BLOB,
-SQLT_BFILEE:begin
-O00C0C0OQ0:=Marshal.ReadIntPtr(O0QQ0C0OQ0);
-if O00C0C0OQ0=nil then begin
-OCCQ0C0OQ0:=O00QOOOOQ0.Create(OOQQ0C0OQ0.OOQQQCOOQ0,OOQQ0C0OQ0.O0OQ0OQOQ0,OOQQ0C0OQ0.OQQC0OQOQ0,True);
-Marshal.WriteIntPtr(O0QQ0C0OQ0,OCCQ0C0OQ0.O0Q0OOQOQ0);
-end
-else
-OCCQ0C0OQ0:=O00QOOOOQ0(GetGCHandleTarget(O00C0C0OQ0));
-OCCQ0C0OQ0.OO0QOOOOQ0:=OQQQ0C0OQ0;
-end;
-end;
-end;
-class procedure OO0C0C0OQ0.OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);
-var
-OQ0C0C0OQ0:OOQQC0OOQ0;
-OC0C0C0OQ0:Integer;
-begin
-OQ0C0C0OQ0:=OOQQC0OOQ0(O0C00QOOQ0);
-OC0C0C0OQ0:=Length(OQ0C0C0OQ0.OCQQC0OOQ0);
-OCOC0C0OQ0(OQQ00QOOQ0,OC0C0C0OQ0);
-if OC0C0C0OQ0>0 then
-OQQ00QOOQ0.OQ0OQ0OOQ0(@OQ0C0C0OQ0.OQQQC0OOQ0[0],OC0C0C0OQ0);
-end;
-class procedure OO0C0C0OQ0.OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);
-var
-O0OC0C0OQ0:OOQQC0OOQ0;
-OOOC0C0OQ0:Integer;
-OQOC0C0OQ0:integer;
-begin
-O0OC0C0OQ0:=OOQQC0OOQ0(O00O0QOOQ0);
-OOOC0C0OQ0:=OQC00QOOQ0.OQ00Q0OOQ0;
-OQC00QOOQ0.OOQCQ0OOQ0;
-OQC00QOOQ0.OOQCQ0OOQ0;
-OQOC0C0OQ0:=OO00OC0OQ0(OQC00QOOQ0);
-OQOC0C0OQ0:=OQOC0C0OQ0-OQC00QOOQ0.OQ00Q0OOQ0-OOOC0C0OQ0;
-SetLength(O0OC0C0OQ0.OQQQC0OOQ0,OQOC0C0OQ0);
-OQC00QOOQ0.OCCCQ0OOQ0(@O0OC0C0OQ0.OQQQC0OOQ0[0],OQOC0C0OQ0);
-end;
-class procedure OO0C0C0OQ0.OCOC0C0OQ0(O0QC0C0OQ0:OC00Q0OOQ0;OOQC0C0OQ0:Integer);
-begin
-O0QC0C0OQ0.OOQ0Q0OOQ0(OQOOO0COQ0 or OOQOO0COQ0 or OQQOO0COQ0);
-O0QC0C0OQ0.OOQ0Q0OOQ0(OCQOO0COQ0);
-OOQC0C0OQ0:=OOQC0C0OQ0+2;
-if OOQC0C0OQ0+1<=OOOOO0COQ0 then
-OQCCOC0OQ0(O0QC0C0OQ0,OOQC0C0OQ0+1)
-else
-OQCCOC0OQ0(O0QC0C0OQ0,OOQC0C0OQ0+5);
-end;
-class procedure OQQC0C0OQ0.OOQ00QOOQ0(OQQ00QOOQ0:OC00Q0OOQ0;OCQ00QOOQ0:OCQQQCOOQ0;O0C00QOOQ0:OOCOO0OOQ0);
-var
-OCQC0C0OQ0:Integer;
-O0CC0C0OQ0:OCQCC0OOQ0;
-OOCC0C0OQ0:Integer;
-OCQOQ0OOQ0:Integer;
-begin
-O0CC0C0OQ0:=OCQCC0OOQ0(O0C00QOOQ0);
-OOCC0C0OQ0:=O0CC0C0OQ0.O0O0C0OOQ0;
-OCQOQ0OOQ0:=OQQ00QOOQ0.OQOOQ0OOQ0;
-OOQ00C0OQ0(OQQ00QOOQ0,OOCC0C0OQ0);
-for OCQC0C0OQ0:=0 to OOCC0C0OQ0-1 do
-if O0CC0C0OQ0.OCCO00OOQ0[OCQC0C0OQ0]=OCI_IND_NULL then
-OQQ00QOOQ0.OOQ0Q0OOQ0(OO0OO0COQ0)
-else
-O0C0OC0OQ0(OQQ00QOOQ0,OCQ00QOOQ0,OCQ00QOOQ0.OQOCQCOOQ0,O0CC0C0OQ0.O00QC0OOQ0[OCQC0C0OQ0]);
-O0O0OC0OQ0(OQQ00QOOQ0,OCQOQ0OOQ0+2,OQQ00QOOQ0.OQOOQ0OOQ0-OCQOQ0OOQ0);
-end;
-class procedure OQQC0C0OQ0.OOC00QOOQ0(OQC00QOOQ0:O0OCQ0OOQ0;OCC00QOOQ0:OCQQQCOOQ0;O00O0QOOQ0:OOCOO0OOQ0);
-var
-OQCC0C0OQ0:OCQCC0OOQ0;
-begin
-OQCC0C0OQ0:=OCQCC0OOQ0(O00O0QOOQ0);
-if OCCC0C0OQ0(OQC00QOOQ0)then
-OC000C0OQ0(OQC00QOOQ0,OCC00QOOQ0,OQCC0C0OQ0);
-end;
-class function OQQC0C0OQ0.OCCC0C0OQ0(O0000C0OQ0:O0OCQ0OOQ0):boolean;
-var
-OO000C0OQ0:Byte;
-OQ000C0OQ0:Integer;
-begin
-OO000C0OQ0:=O0000C0OQ0.OOQCQ0OOQ0;
-if OO000C0OQ0 and O0QOO0COQ0<>0 then
-Result:=True
-else if OO000C0OQ0 and OCOOO0COQ0<>0 then
-Result:=False
-else begin
-OQQC0Q0OQ0(17001);
-Result:=False;
-end;
-O0000C0OQ0.OOQCQ0OOQ0;
-OO00OC0OQ0(O0000C0OQ0);
-OQ000C0OQ0:=OO00OC0OQ0(O0000C0OQ0);
-O0000C0OQ0.OOQCQ0OOQ0;
-O0000C0OQ0.OOCCQ0OOQ0(OQ000C0OQ0-1);
-end;
-class procedure OQQC0C0OQ0.OC000C0OQ0(O0O00C0OQ0:O0OCQ0OOQ0;OOO00C0OQ0:OCQQQCOOQ0;OQO00C0OQ0:OCQCC0OOQ0);
-var
-OCO00C0OQ0:integer;
-O0Q00C0OQ0:Integer;
-begin
-O0O00C0OQ0.OOQCQ0OOQ0;
-O0Q00C0OQ0:=OO00OC0OQ0(O0O00C0OQ0);
-if OQO00C0OQ0 is OOO0C0OOQ0 then
-OOO0C0OOQ0(OQO00C0OQ0).OQC0C0OOQ0(O0Q00C0OQ0);
-for OCO00C0OQ0:=0 to O0Q00C0OQ0-1 do begin
-if OQO00C0OQ0.O0O0C0OOQ0<=OCO00C0OQ0 then
-if not OQO00C0OQ0.OC00C0OOQ0 then
-OQQC0Q0OQ0(17002);
-OC0OOC0OQ0(O0O00C0OQ0,OOO00C0OQ0,OOO00C0OQ0.OQOCQCOOQ0,OQO00C0OQ0.O00QC0OOQ0[OCO00C0OQ0],OQO00C0OQ0.OQCO00OOQ0[OCO00C0OQ0]);
-end;
-end;
-class procedure OQQC0C0OQ0.OOQ00C0OQ0(OQQ00C0OQ0:OC00Q0OOQ0;OCQ00C0OQ0:Integer);
-begin
-OOQ00C0OQ0(OQQ00C0OQ0,OOOOO0COQ0+1,OCQ00C0OQ0);
-end;
-class procedure OQQC0C0OQ0.OOQ00C0OQ0(OQQ00C0OQ0:OC00Q0OOQ0;O0C00C0OQ0,OCQ00C0OQ0:Integer);
-begin
-OQQ00C0OQ0.OOQ0Q0OOQ0(OQOOO0COQ0 or O0QOO0COQ0);
-OQQ00C0OQ0.OOQ0Q0OOQ0(OCQOO0COQ0);
-OQCCOC0OQ0(OQQ00C0OQ0,O0C00C0OQ0);
-OQQ00C0OQ0.OOQ0Q0OOQ0(1);
-OQQ00C0OQ0.OOQ0Q0OOQ0(1);
-OQQ00C0OQ0.OOQ0Q0OOQ0(0);
-OQCCOC0OQ0(OQQ00C0OQ0,OCQ00C0OQ0);
-end;
-function OCIEnvCreate_(var OQCQCCCOQ0:pOCIEnv;OCCQCCCOQ0:ub4;const O00CCCCOQ0:IntPtr;
-const OO0CCCCOQ0:IntPtr;const OQ0CCCCOQ0:IntPtr;const OC0CCCCOQ0:IntPtr;
-O0OCCCCOQ0:NativeUInt;OOOCCCCOQ0:IntPtr):sword;cdecl;
-begin
-OQCQCCCOQ0:=O0OO0OQOQ0.Create(OCCQCCCOQ0).OO0Q0OQOQ0;
-Result:=0;
-end;
-function OCIErrorGet_(OQOCCCCOQ0:pOCIHandle;OCOCCCCOQ0:ub4;O0QCCCCOQ0:IntPtr;var OOQCCCCOQ0:sb4;
-OQQCCCCOQ0:IntPtr;OCQCCCCOQ0:ub4;O0CCCCCOQ0:ub4):sword;cdecl;
-var
-OOCCCCCOQ0:ub4;
-OQCCCCCOQ0:OOQO0OQOQ0;
-OCCCCCCOQ0:O0OO0OQOQ0;
-O000CCCOQ0:TBytes;
-begin
-if O0CCCCCOQ0=OCI_HTYPE_ERROR then begin
-OQCCCCCOQ0:=OOQO0OQOQ0(GetGCHandleTarget(OQOCCCCOQ0));
-OCCCCCCOQ0:=O0OO0OQOQ0(OQCCCCCOQ0.O0O0OOQOQ0);
-OOQCCCCOQ0:=OQCCCCCOQ0.OQQO0OQOQ0;
-if OOQCCCCOQ0<>0 then begin
-OOCCCCCOQ0:=Length(OQCCCCCOQ0.OCQO0OQOQ0);
-if OCCCCCCOQ0.O0QO0OQOQ0 then begin
-OOCCCCCOQ0:=OOCCCCCOQ0*2;
-if OCQCCCCOQ0>OOCCCCCOQ0+2 then
-OCQCCCCOQ0:=OOCCCCCOQ0+2;
-end
-else begin
-if OCQCCCCOQ0>OOCCCCCOQ0+1 then
-OCQCCCCOQ0:=OOCCCCCOQ0+1;
-end;
-SetLength(O000CCCOQ0,0);
-if O0OO0OQOQ0(OQCCCCCOQ0.O0O0OOQOQ0).O0QO0OQOQ0 then begin
-O000CCCOQ0:=Encoding.Unicode.GetBytes(OQCCCCCOQ0.OCQO0OQOQ0);
-Marshal.Copy(O000CCCOQ0,0,OQQCCCCOQ0,OCQCCCCOQ0-2);
-end
-else begin
-O000CCCOQ0:=Encoding.Default.GetBytes(OQCCCCCOQ0.OCQO0OQOQ0);
-Marshal.Copy(O000CCCOQ0,0,OQQCCCCOQ0,OCQCCCCOQ0-1);
-end;
-Marshal.WriteByte(OQQCCCCOQ0,OCQCCCCOQ0-1,0);
-if OCCCCCCOQ0.O0QO0OQOQ0 then
-Marshal.WriteByte(OQQCCCCOQ0,OCQCCCCOQ0-2,0);
-Result:=0;
 end
 else
 Result:=OCI_NO_DATA;
@@ -12653,711 +342,756 @@ end
 else
 Result:=OCI_INVALID_HANDLE;
 end;
-function OCIHandleAlloc_(OO00CCCOQ0:IntPtr;var OQ00CCCOQ0:pOCIHandle;OC00CCCOQ0:ub4;
-O0O0CCCOQ0:NativeUInt;OOO0CCCOQ0:IntPtr):sword;cdecl;
+function OCIHandleAlloc_(OCCQOQ0OQ0:IntPtr;var O00COQ0OQ0:pOCIHandle;OO0COQ0OQ0:ub4;
+OQ0COQ0OQ0:NativeUInt;OC0COQ0OQ0:IntPtr):sword;cdecl;
 begin
 Result:=OCI_SUCCESS;
-case OC00CCCOQ0 of
+case OO0COQ0OQ0 of
 OCI_HTYPE_ERROR:
-OQ00CCCOQ0:=OOQO0OQOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=OQOQQ0COQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 OCI_HTYPE_SVCCTX:
-OQ00CCCOQ0:=O00QQ0QOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=OQQ00QQOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 OCI_HTYPE_STMT:
-OQ00CCCOQ0:=O00QCOQOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=OO0CQ0COQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 OCI_HTYPE_DESCRIBE:
-OQ00CCCOQ0:=OOQ00OQOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=OOQOO0COQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 OCI_HTYPE_SERVER:
-OQ00CCCOQ0:=OOCO0OQOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=O0CQQ0COQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 OCI_HTYPE_SESSION:
-OQ00CCCOQ0:=O0COC0QOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OO00CCCOQ0))).OO0Q0OQOQ0;
+O00COQ0OQ0:=OQO00QQOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(OCCQOQ0OQ0))).O0QOQOCOQ0;
 else
 Result:=OCI_INVALID_HANDLE;
 end;
 end;
-function OCIHandleFree_(OQO0CCCOQ0:pOCIHandle;OCO0CCCOQ0:ub4):sword;cdecl;
+function OCIHandleFree_(O0OCOQ0OQ0:pOCIHandle;OOOCOQ0OQ0:ub4):sword;cdecl;
 var
-O0Q0CCCOQ0:OC00OOQOQ0;
+OQOCOQ0OQ0:OQQCQOCOQ0;
 begin
-Result:=0;
-O0Q0CCCOQ0:=OC00OOQOQ0(GetGCHandleTarget(OQO0CCCOQ0));
-if O0Q0CCCOQ0<>nil then
-O0Q0CCCOQ0.OQ0OOOQOQ0;
+Result:=OCI_SUCCESS;
+OQOCOQ0OQ0:=OQQCQOCOQ0(GetGCHandleTarget(O0OCOQ0OQ0));
+if OQOCOQ0OQ0<>nil then
+OQOCOQ0OQ0.OOQ0QOCOQ0;
 end;
-function OCIDescriptorAlloc_(OQOQCCCOQ0:IntPtr;var OCOQCCCOQ0:pOCIDescriptor;O0QQCCCOQ0:ub4;
-OOQQCCCOQ0:NativeUInt;OQQQCCCOQ0:IntPtr):sword;cdecl;
+function OCIDescriptorAlloc_(O0OOQC0OQ0:IntPtr;var OOOOQC0OQ0:pOCIDescriptor;OQOOQC0OQ0:ub4;
+OCOOQC0OQ0:NativeUInt;O0QOQC0OQ0:IntPtr):sword;cdecl;
 begin
-Result:=0;
-case O0QQCCCOQ0 of
+Result:=OCI_SUCCESS;
+case OQOOQC0OQ0 of
 OCI_DTYPE_ROWID:
-OCOQCCCOQ0:=O00OCCOOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0))).OO0Q0OQOQ0;
-OCI_DTYPE_LOB,OCI_DTYPE_FILE:
-OCOQCCCOQ0:=O00QOOOOQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0))).OO0Q0OQOQ0;
+OOOOQC0OQ0:=OO0OCOQOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0))).O0QOQOCOQ0;
+OCI_DTYPE_LOB:
+OOOOQC0OQ0:=OQC0O0QOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0))).O0QOQOCOQ0;
+OCI_DTYPE_FILE:
+OOOOQC0OQ0:=OQC0O0QOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0)),SQLT_BFILEE).O0QOQOCOQ0;
 OCI_DTYPE_TIMESTAMP,
 OCI_DTYPE_TIMESTAMP_TZ,
 OCI_DTYPE_TIMESTAMP_LTZ:
-OCOQCCCOQ0:=OO0QOQ0OQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0)),O0QQCCCOQ0).OO0Q0OQOQ0;
+OOOOQC0OQ0:=OCQCCCOOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0)),OQOOQC0OQ0).O0QOQOCOQ0;
 OCI_DTYPE_INTERVAL_YM:
-OCOQCCCOQ0:=O0OQOQ0OQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0)),O0QQCCCOQ0).OO0Q0OQOQ0;
+OOOOQC0OQ0:=OCCCCCOOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0)),OQOOQC0OQ0).O0QOQOCOQ0;
 OCI_DTYPE_INTERVAL_DS:
-OCOQCCCOQ0:=O0OQOQ0OQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0)),O0QQCCCOQ0).OO0Q0OQOQ0;
+OOOOQC0OQ0:=OCCCCCOOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0)),OQOOQC0OQ0).O0QOQOCOQ0;
 OCI_DTYPE_XML_STREAM:
-OCOQCCCOQ0:=OQOQOQ0OQ0.Create(OC00OOQOQ0(GetGCHandleTarget(OQOQCCCOQ0))).OO0Q0OQOQ0;
+OOOOQC0OQ0:=O0COO0OOQ0.Create(OQQCQOCOQ0(GetGCHandleTarget(O0OOQC0OQ0))).O0QOQOCOQ0;
 else
 Result:=OCI_INVALID_HANDLE;
 end;
 end;
-function OCIDescriptorFree_(OCQQCCCOQ0:pOCIDescriptor;O0CQCCCOQ0:ub4):sword;cdecl;
+function OCIDescriptorFree_(OOQOQC0OQ0:pOCIDescriptor;OQQOQC0OQ0:ub4):sword;cdecl;
 var
-OOCQCCCOQ0:OC00OOQOQ0;
+OCQOQC0OQ0:OQQCQOCOQ0;
 begin
-Result:=0;
-if O0CQCCCOQ0=OCI_DTYPE_PARAM then
+Result:=OCI_SUCCESS;
+if OQQOQC0OQ0=OCI_DTYPE_PARAM then
 Exit;
-OOCQCCCOQ0:=OC00OOQOQ0(GetGCHandleTarget(OCQQCCCOQ0));
-if OOCQCCCOQ0<>nil then
-OOCQCCCOQ0.OQ0OOOQOQ0;
+OCQOQC0OQ0:=OQQCQOCOQ0(GetGCHandleTarget(OOQOQC0OQ0));
+if OCQOQC0OQ0<>nil then
+OCQOQC0OQ0.OOQ0QOCOQ0;
 end;
-function OCIAttrGet_(OQC0OCCOQ0:pOCIHandle;OCC0OCCOQ0:ub4;O00OOCCOQ0:IntPtr;
-OO0OOCCOQ0:pub4;OQ0OOCCOQ0:ub4;OC0OOCCOQ0:pOCIError):sword;cdecl;
+function OCIAttrGet_(OQCCCC0OQ0:pOCIHandle;OCCCCC0OQ0:ub4;O000CC0OQ0:IntPtr;
+OO00CC0OQ0:pub4;OQ00CC0OQ0:ub4;OC00CC0OQ0:pOCIError):sword;cdecl;
 begin
-Result:=OC00OOQOQ0(GetGCHandleTarget(OQC0OCCOQ0)).OC0OOOQOQ0(O00OOCCOQ0,OO0OOCCOQ0,OQ0OOCCOQ0,OC0OOCCOQ0);
+Result:=OQQCQOCOQ0(GetGCHandleTarget(OQCCCC0OQ0)).OQQ0QOCOQ0(O000CC0OQ0,OO00CC0OQ0,OQ00CC0OQ0,OC00CC0OQ0);
 end;
-function OCIAttrGet2_(O0OOOCCOQ0:pOCIHandle;OOOOOCCOQ0:ub4;var OQOOOCCOQ0:Integer;
-OCOOOCCOQ0:pub4;O0QOOCCOQ0:ub4;OOQOOCCOQ0:pOCIError):sword;cdecl;
+function OCIAttrGet2_(O0O0CC0OQ0:pOCIHandle;OOO0CC0OQ0:ub4;var OQO0CC0OQ0:Integer;
+OCO0CC0OQ0:pub4;O0Q0CC0OQ0:ub4;OOQ0CC0OQ0:pOCIError):sword;cdecl;
+begin
+OQO0CC0OQ0:=0;
+Result:=OQQCQOCOQ0(GetGCHandleTarget(O0O0CC0OQ0)).OQQ0QOCOQ0(@OQO0CC0OQ0,OCO0CC0OQ0,O0Q0CC0OQ0,OOQ0CC0OQ0);
+end;
+function OCIAttrSet_(OQQ0CC0OQ0:pOCIHandle;OCQ0CC0OQ0:ub4;O0C0CC0OQ0:IntPtr;
+OOC0CC0OQ0:ub4;OQC0CC0OQ0:ub4;OCC0CC0OQ0:pOCIError):sword;cdecl;
+begin
+Result:=OQQCQOCOQ0(GetGCHandleTarget(OQQ0CC0OQ0)).OCC0QOCOQ0(O0C0CC0OQ0,OOC0CC0OQ0,OQC0CC0OQ0,OCC0CC0OQ0);
+end;
+function OCIAttrSet2_(O00OCC0OQ0:pOCIHandle;OO0OCC0OQ0:ub4;var OQ0OCC0OQ0:Integer;
+OC0OCC0OQ0:ub4;O0OOCC0OQ0:ub4;OOOOCC0OQ0:pOCIError):sword;cdecl;
+begin
+Result:=OQQCQOCOQ0(GetGCHandleTarget(O00OCC0OQ0)).OCC0QOCOQ0(@OQ0OCC0OQ0,OC0OCC0OQ0,O0OOCC0OQ0,OOOOCC0OQ0);
+end;
+function OCIParamGet_(OCOCOQ0OQ0:pOCIHandle;O0QCOQ0OQ0:ub4;OOQCOQ0OQ0:pOCIError;
+var OQQCOQ0OQ0:pOCIParam;OCQCOQ0OQ0:ub4):sword;cdecl;
+begin
+Result:=OQQCQOCOQ0(GetGCHandleTarget(OCOCOQ0OQ0)).O0OOQOCOQ0(OOQCOQ0OQ0,OQQCOQ0OQ0,OCQCOQ0OQ0);
+end;
+function OCIServerAttach_(OOO0OQ0OQ0:pOCIServer;OQO0OQ0OQ0:pOCIError;OCO0OQ0OQ0:IntPtr;
+O0Q0OQ0OQ0:sb4;OOQ0OQ0OQ0:ub4):sword;cdecl;
 var
-OQQOOCCOQ0:IntPtr;
+OQQ0OQ0OQ0:O0CQQ0COQ0;
 begin
-OQOOOCCOQ0:=0;
-OQQOOCCOQ0:=OrdinalToPtr(OQOOOCCOQ0);
-try
-Result:=OC00OOQOQ0(GetGCHandleTarget(O0OOOCCOQ0)).OC0OOOQOQ0(OQQOOCCOQ0,OCOOOCCOQ0,O0QOOCCOQ0,OOQOOCCOQ0);
-finally
-PtrToOrdinal(OQQOOCCOQ0,OQOOOCCOQ0);
+OQQ0OQ0OQ0:=O0CQQ0COQ0(GetGCHandleTarget(OOO0OQ0OQ0));
+OQQ0OQ0OQ0.OCCQQ0COQ0:=OQQOCCOOQ0(OQQ0OQ0OQ0.O00CQ0COQ0.O0OQQ0COQ0,OCO0OQ0OQ0,O0Q0OQ0OQ0);
+Result:=OCI_SUCCESS;
 end;
-end;
-function OCIAttrSet_(OCQOOCCOQ0:pOCIHandle;O0COOCCOQ0:ub4;OOCOOCCOQ0:IntPtr;
-OQCOOCCOQ0:ub4;OCCOOCCOQ0:ub4;O00Q0CCOQ0:pOCIError):sword;cdecl;
+function OCIServerDetach_(OCQ0OQ0OQ0:pOCIServer;O0C0OQ0OQ0:pOCIError;OOC0OQ0OQ0:ub4):sword;cdecl;
 begin
-Result:=OC00OOQOQ0(GetGCHandleTarget(OCQOOCCOQ0)).O0QOOOQOQ0(OOCOOCCOQ0,OQCOOCCOQ0,OCCOOCCOQ0,O00Q0CCOQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIAttrSet2_(OO0Q0CCOQ0:pOCIHandle;OQ0Q0CCOQ0:ub4;var OC0Q0CCOQ0:Integer;
-O0OQ0CCOQ0:ub4;OOOQ0CCOQ0:ub4;OQOQ0CCOQ0:pOCIError):sword;cdecl;
-var
-OCOQ0CCOQ0:IntPtr;
+function OCISessionBegin_(OC0OOQ0OQ0:pOCISvcCtx;O0OOOQ0OQ0:pOCIError;OOOOOQ0OQ0:pOCISession;
+OQOOOQ0OQ0:ub4;OCOOOQ0OQ0:ub4):sword;cdecl;
 begin
-OCOQ0CCOQ0:=OrdinalToPtr(OC0Q0CCOQ0);
-try
-Result:=OC00OOQOQ0(GetGCHandleTarget(OO0Q0CCOQ0)).O0QOOOQOQ0(OCOQ0CCOQ0,O0OQ0CCOQ0,OOOQ0CCOQ0,OQOQ0CCOQ0);
-finally
-PtrToOrdinal(OCOQ0CCOQ0,OC0Q0CCOQ0);
+OQQ00QQOQ0(GetGCHandleTarget(OC0OOQ0OQ0)).OCQCCOQOQ0:=OQO00QQOQ0(GetGCHandleTarget(OOOOOQ0OQ0));
+Result:=OQQ00QQOQ0(GetGCHandleTarget(OC0OOQ0OQ0)).OC00OOQOQ0(O0OOOQ0OQ0,OQOOOQ0OQ0,OCOOOQ0OQ0);
 end;
-end;
-function OCIParamGet_(OOQ0CCCOQ0:pOCIHandle;OQQ0CCCOQ0:ub4;OCQ0CCCOQ0:pOCIError;
-var O0C0CCCOQ0:pOCIParam;OOC0CCCOQ0:ub4):sword;cdecl;
+function OCISessionEnd_(O0QOOQ0OQ0:pOCISvcCtx;OOQOOQ0OQ0:pOCIError;OQQOOQ0OQ0:pOCISession;
+OCQOOQ0OQ0:ub4):sword;cdecl;
 begin
-Result:=OC00OOQOQ0(GetGCHandleTarget(OOQ0CCCOQ0)).OOCOOOQOQ0(OCQ0CCCOQ0,O0C0CCCOQ0,OOC0CCCOQ0);
+Result:=OQQ00QQOQ0(GetGCHandleTarget(O0QOOQ0OQ0)).OCO0OOQOQ0(OOQOOQ0OQ0);
 end;
-function OCIServerAttach_(OCOOCCCOQ0:pOCIServer;O0QOCCCOQ0:pOCIError;OOQOCCCOQ0:IntPtr;
-OQQOCCCOQ0:sb4;OCQOCCCOQ0:ub4):sword;cdecl;
-var
-O0COCCCOQ0:OOCO0OQOQ0;
+function OCIServerVersion_(OQC0OQ0OQ0:IntPtr;OCC0OQ0OQ0:pOCIError;O00OOQ0OQ0:IntPtr;OO0OOQ0OQ0:ub4;
+OQ0OOQ0OQ0:ub1):sword;cdecl;
 begin
-O0COCCCOQ0:=OOCO0OQOQ0(GetGCHandleTarget(OCOOCCCOQ0));
-O0COCCCOQ0.OQCO0OQOQ0:=O0QOOQ0OQ0(O0COCCCOQ0.OCCO0OQOQ0.O0QO0OQOQ0,OOQOCCCOQ0);
-Result:=0;
-end;
-function OCIServerDetach_(OOCOCCCOQ0:pOCIServer;OQCOCCCOQ0:pOCIError;OCCOCCCOQ0:ub4):sword;cdecl;
-begin
-Result:=0;
-end;
-function OCISessionBegin_(OOOQQCCOQ0:pOCISvcCtx;OQOQQCCOQ0:pOCIError;OCOQQCCOQ0:pOCISession;
-O0QQQCCOQ0:ub4;OOQQQCCOQ0:ub4):sword;cdecl;
-begin
-O00QQ0QOQ0(GetGCHandleTarget(OOOQQCCOQ0)).OQ0QQ0QOQ0:=O0COC0QOQ0(GetGCHandleTarget(OCOQQCCOQ0));
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OOOQQCCOQ0)).OQOC0COOQ0(OQOQQCCOQ0,O0QQQCCOQ0,OOQQQCCOQ0);
-end;
-function OCISessionEnd_(OQQQQCCOQ0:pOCISvcCtx;OCQQQCCOQ0:pOCIError;O0CQQCCOQ0:pOCISession;
-OOCQQCCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OQQQQCCOQ0)).OQQC0COOQ0(OCQQQCCOQ0);
-end;
-function OCIServerVersion_(O00QQCCOQ0:IntPtr;OO0QQCCOQ0:pOCIError;OQ0QQCCOQ0:IntPtr;OC0QQCCOQ0:ub4;
-O0OQQCCOQ0:ub1):sword;cdecl;
-begin
-if O0OQQCCOQ0=OCI_HTYPE_SVCCTX then
-Result:=O00QQ0QOQ0(GetGCHandleTarget(O00QQCCOQ0)).OCCO0COOQ0(OO0QQCCOQ0,OQ0QQCCOQ0,OC0QQCCOQ0,O0OQQCCOQ0)
+if OQ0OOQ0OQ0=OCI_HTYPE_SVCCTX then
+Result:=OQQ00QQOQ0(GetGCHandleTarget(OQC0OQ0OQ0)).O0Q00OQOQ0(OCC0OQ0OQ0,O00OOQ0OQ0,OO0OOQ0OQ0,OQ0OOQ0OQ0)
 else
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIBreak_(OCC00CCOQ0:pOCIHandle;O00O0CCOQ0:pOCIError):sword;cdecl;
+function OCIBreak_(OOCCQC0OQ0:pOCIHandle;OQCCQC0OQ0:pOCIError):sword;cdecl;
 begin
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OCC00CCOQ0)).OOCO0COOQ0(O00O0CCOQ0);
+Result:=OQQ00QQOQ0(GetGCHandleTarget(OOCCQC0OQ0)).OQO00OQOQ0(OQCCQC0OQ0);
 end;
-function OCIPasswordChange_(OQC0CCCOQ0:pOCISvcCtx;OCC0CCCOQ0:pOCIError;const O00OCCCOQ0:IntPtr;
-OO0OCCCOQ0:ub4;const OQ0OCCCOQ0:IntPtr;OC0OCCCOQ0:ub4;
-const O0OOCCCOQ0:IntPtr;OOOOCCCOQ0:sb4;OQOOCCCOQ0:ub4):sword;cdecl;
+function OCIPasswordChange_(O0CCOQ0OQ0:pOCISvcCtx;OOCCOQ0OQ0:pOCIError;const OQCCOQ0OQ0:IntPtr;
+OCCCOQ0OQ0:ub4;const O000OQ0OQ0:IntPtr;OO00OQ0OQ0:ub4;
+const OQ00OQ0OQ0:IntPtr;OC00OQ0OQ0:sb4;O0O0OQ0OQ0:ub4):sword;cdecl;
 begin
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OQC0CCCOQ0)).O0CC0COOQ0(OCC0CCCOQ0,O00OCCCOQ0,OO0OCCCOQ0,OQ0OCCCOQ0,OC0OCCCOQ0,O0OOCCCOQ0,OOOOCCCOQ0,OQOOCCCOQ0);
+Result:=OQQ00QQOQ0(GetGCHandleTarget(O0CCOQ0OQ0)).OOQ0OOQOQ0(OOCCOQ0OQ0,OQCCOQ0OQ0,OCCCOQ0OQ0,O000OQ0OQ0,OO00OQ0OQ0,OQ00OQ0OQ0,OC00OQ0OQ0,O0O0OQ0OQ0);
 end;
-function OCITransCommit_(OQOOQCCOQ0:pOCISvcCtx;OCOOQCCOQ0:pOCIError;O0QOQCCOQ0:ub4):sword;cdecl;
+function OCITransCommit_(OQQ00Q0OQ0:pOCISvcCtx;OCQ00Q0OQ0:pOCIError;O0C00Q0OQ0:ub4):sword;cdecl;
 begin
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OQOOQCCOQ0)).OOQO0COOQ0(OCOOQCCOQ0);
+Result:=OQQ00QQOQ0(GetGCHandleTarget(OQQ00Q0OQ0)).OQ000OQOQ0(OCQ00Q0OQ0);
 end;
-function OCITransRollback_(OOQOQCCOQ0:pOCISvcCtx;OQQOQCCOQ0:pOCIError;OCQOQCCOQ0:ub4):sword;cdecl;
+function OCITransRollback_(OOC00Q0OQ0:pOCISvcCtx;OQC00Q0OQ0:pOCIError;OCC00Q0OQ0:ub4):sword;cdecl;
 begin
-Result:=O00QQ0QOQ0(GetGCHandleTarget(OOQOQCCOQ0)).OCQO0COOQ0(OQQOQCCOQ0);
+Result:=OQQ00QQOQ0(GetGCHandleTarget(OOC00Q0OQ0)).O0O00OQOQ0(OQC00Q0OQ0);
 end;
-function OCIStmtExecute_(OQCQQCCOQ0:pOCISvcCtx;OCCQQCCOQ0:pOCIStmt;O00CQCCOQ0:pOCIError;
-OO0CQCCOQ0:ub4;OQ0CQCCOQ0:ub4;OC0CQCCOQ0:pOCISnapshot;O0OCQCCOQ0:pOCISnapshot;
-OOOCQCCOQ0:ub4):sword;cdecl;
+function OCIStmtExecute_(O0COOQ0OQ0:pOCISvcCtx;OOCOOQ0OQ0:pOCIStmt;OQCOOQ0OQ0:pOCIError;
+OCCOOQ0OQ0:ub4;O00Q0Q0OQ0:ub4;OO0Q0Q0OQ0:pOCISnapshot;OQ0Q0Q0OQ0:pOCISnapshot;
+OC0Q0Q0OQ0:ub4):sword;cdecl;
 var
-OQOCQCCOQ0:O00QCOQOQ0;
+O0OQ0Q0OQ0:OO0CQ0COQ0;
 begin
-OQOCQCCOQ0:=O00QCOQOQ0(GetGCHandleTarget(OCCQQCCOQ0));
-OQOCQCCOQ0.OQ0QCOQOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OQCQQCCOQ0));
-if OOOCQCCOQ0 and OCI_DESCRIBE_ONLY=0 then
-Result:=OQOCQCCOQ0.O0O0C0QOQ0(O00CQCCOQ0,OO0CQCCOQ0,OQ0CQCCOQ0,OOOCQCCOQ0)
+O0OQ0Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(OOCOOQ0OQ0));
+O0OQ0Q0OQ0.OCCC0QQOQ0:=OQQ00QQOQ0(GetGCHandleTarget(O0COOQ0OQ0));
+if OC0Q0Q0OQ0 and OCI_DESCRIBE_ONLY=0 then
+Result:=O0OQ0Q0OQ0.OCCQ0QQOQ0(OQCOOQ0OQ0,OCCOOQ0OQ0,O00Q0Q0OQ0,OC0Q0Q0OQ0)
 else
-Result:=OQOCQCCOQ0.OC0000QOQ0(O00CQCCOQ0);
+Result:=O0OQ0Q0OQ0.O0QQOQQOQ0(OQCOOQ0OQ0);
 end;
-function OCIStmtFetch_(OCOCQCCOQ0:pOCIStmt;O0QCQCCOQ0:pOCIError;OOQCQCCOQ0:ub4;OQQCQCCOQ0:ub2;
-OCQCQCCOQ0:ub4):sword;cdecl;
+function OCIStmtFetch_(OOOQ0Q0OQ0:pOCIStmt;OQOQ0Q0OQ0:pOCIError;OCOQ0Q0OQ0:ub4;O0QQ0Q0OQ0:ub2;
+OOQQ0Q0OQ0:ub4):sword;cdecl;
 var
-O0CCQCCOQ0:O00QCOQOQ0;
+OQQQ0Q0OQ0:OO0CQ0COQ0;
 begin
-O0CCQCCOQ0:=O00QCOQOQ0(GetGCHandleTarget(OCOCQCCOQ0));
-Result:=O0CCQCCOQ0.OO00C0QOQ0(O0QCQCCOQ0,OOQCQCCOQ0);
+OQQQ0Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(OOOQ0Q0OQ0));
+Result:=OQQQ0Q0OQ0.OQOQ0QQOQ0(OQOQ0Q0OQ0,OCOQ0Q0OQ0);
 end;
-function OCIStmtPrepare_(OOCCQCCOQ0:pOCIStmt;OQCCQCCOQ0:pOCIError;OCCCQCCOQ0:IntPtr;O000QCCOQ0:ub4;
-OO00QCCOQ0:ub4;OQ00QCCOQ0:ub4):sword;cdecl;
+function OCIStmtPrepare_(OCQQ0Q0OQ0:pOCIStmt;O0CQ0Q0OQ0:pOCIError;OOCQ0Q0OQ0:IntPtr;OQCQ0Q0OQ0:ub4;
+OCCQ0Q0OQ0:ub4;O00C0Q0OQ0:ub4):sword;cdecl;
 var
-OC00QCCOQ0:O00QCOQOQ0;
+OO0C0Q0OQ0:OO0CQ0COQ0;
 begin
-OC00QCCOQ0:=O00QCOQOQ0(GetGCHandleTarget(OOCCQCCOQ0));
-OC00QCCOQ0.OQQQCOQOQ0:=TrimRight(O0QOOQ0OQ0(OC00QCCOQ0.OO0QCOQOQ0.O0QO0OQOQ0,OCCCQCCOQ0));
-Result:=OC00QCCOQ0.OOOC00QOQ0(OQCCQCCOQ0);
+OO0C0Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(OCQQ0Q0OQ0));
+OO0C0Q0OQ0.OO000QQOQ0:=TrimRight(OQQOCCOOQ0(OO0C0Q0OQ0.OQCC0QQOQ0.O0OQQ0COQ0,OOCQ0Q0OQ0,OQCQ0Q0OQ0));
+Result:=OO0C0Q0OQ0.OOQ0QCQOQ0(O0CQ0Q0OQ0);
 end;
-function OCIStmtPrepare2_(O0O0QCCOQ0:pOCISvcCtx;var OOO0QCCOQ0:pOCIStmt;OQO0QCCOQ0:pOCIError;
-OCO0QCCOQ0:IntPtr;O0Q0QCCOQ0:ub4;OOQ0QCCOQ0:IntPtr;OQQ0QCCOQ0:ub4;OCQ0QCCOQ0:ub4;
-O0C0QCCOQ0:ub4):sword;cdecl;
+function OCIStmtPrepare2_(OQ0C0Q0OQ0:pOCISvcCtx;var OC0C0Q0OQ0:pOCIStmt;O0OC0Q0OQ0:pOCIError;
+OOOC0Q0OQ0:IntPtr;OQOC0Q0OQ0:ub4;OCOC0Q0OQ0:IntPtr;O0QC0Q0OQ0:ub4;OOQC0Q0OQ0:ub4;
+OQQC0Q0OQ0:ub4):sword;cdecl;
 var
-OOC0QCCOQ0:O00QCOQOQ0;
+OCQC0Q0OQ0:OO0CQ0COQ0;
 begin
-OOC0QCCOQ0:=O00QCOQOQ0(GetGCHandleTarget(OOO0QCCOQ0));
-OOC0QCCOQ0.OQ0QCOQOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O0O0QCCOQ0));
-OOC0QCCOQ0.OQQQCOQOQ0:=TrimRight(O0QOOQ0OQ0(OOC0QCCOQ0.OO0QCOQOQ0.O0QO0OQOQ0,OCO0QCCOQ0));
-Result:=OOC0QCCOQ0.OOOC00QOQ0(OQO0QCCOQ0);
+OCQC0Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(OC0C0Q0OQ0));
+OCQC0Q0OQ0.OCCC0QQOQ0:=OQQ00QQOQ0(GetGCHandleTarget(OQ0C0Q0OQ0));
+OCQC0Q0OQ0.OO000QQOQ0:=TrimRight(OQQOCCOOQ0(OCQC0Q0OQ0.OQCC0QQOQ0.O0OQQ0COQ0,OOOC0Q0OQ0,OQOC0Q0OQ0));
+Result:=OCQC0Q0OQ0.OOQ0QCQOQ0(O0OC0Q0OQ0);
 end;
-function OCIStmtPrepare3_(OQC0QCCOQ0:pOCISvcCtx;OCC0QCCOQ0:pOCIStmt;O00OQCCOQ0:pOCIError;
-OO0OQCCOQ0:IntPtr;OQ0OQCCOQ0:ub4;OC0OQCCOQ0:ub4;O0OOQCCOQ0:ub4):sword;cdecl;
+function OCIStmtPrepare3_(O0CC0Q0OQ0:pOCISvcCtx;OOCC0Q0OQ0:pOCIStmt;OQCC0Q0OQ0:pOCIError;
+OCCC0Q0OQ0:IntPtr;O0000Q0OQ0:ub4;OO000Q0OQ0:ub4;OQ000Q0OQ0:ub4):sword;cdecl;
 var
-OOOOQCCOQ0:O00QCOQOQ0;
+OC000Q0OQ0:OO0CQ0COQ0;
 begin
-OOOOQCCOQ0:=O00QCOQOQ0(GetGCHandleTarget(OCC0QCCOQ0));
-OOOOQCCOQ0.OQ0QCOQOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OQC0QCCOQ0));
-OOOOQCCOQ0.OQQQCOQOQ0:=TrimRight(O0QOOQ0OQ0(OOOOQCCOQ0.OO0QCOQOQ0.O0QO0OQOQ0,OO0OQCCOQ0));
-Result:=OOOOQCCOQ0.OOOC00QOQ0(O00OQCCOQ0);
+OC000Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(OOCC0Q0OQ0));
+OC000Q0OQ0.OCCC0QQOQ0:=OQQ00QQOQ0(GetGCHandleTarget(O0CC0Q0OQ0));
+OC000Q0OQ0.OO000QQOQ0:=TrimRight(OQQOCCOOQ0(OC000Q0OQ0.OQCC0QQOQ0.O0OQQ0COQ0,OCCC0Q0OQ0,O0000Q0OQ0));
+Result:=OC000Q0OQ0.OOQ0QCQOQ0(OQCC0Q0OQ0);
 end;
-function OCIBindByName_(OQCQ0CCOQ0:pOCIStmt;var OCCQ0CCOQ0:pOCIBind;O00C0CCOQ0:pOCIError;
-OO0C0CCOQ0:IntPtr;OQ0C0CCOQ0:sb4;OC0C0CCOQ0:IntPtr;O0OC0CCOQ0:sb4;OOOC0CCOQ0:ub2;
-OQOC0CCOQ0:IntPtr;OCOC0CCOQ0:pub2;O0QC0CCOQ0:pub2;OOQC0CCOQ0:ub4;OQQC0CCOQ0:pub4;OCQC0CCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QCOQOQ0(GetGCHandleTarget(OQCQ0CCOQ0)).OQQO00QOQ0(OCCQ0CCOQ0,O00C0CCOQ0,OO0C0CCOQ0,OQ0C0CCOQ0,OC0C0CCOQ0,
-O0OC0CCOQ0,OOOC0CCOQ0,OQOC0CCOQ0,OCOC0CCOQ0,OOQC0CCOQ0,OQQC0CCOQ0);
-end;
-function OCIBindByPos_(OQ000CCOQ0:pOCIStmt;var OC000CCOQ0:pOCIBind;O0O00CCOQ0:pOCIError;
-OOO00CCOQ0:ub4;OQO00CCOQ0:IntPtr;OCO00CCOQ0:sb4;O0Q00CCOQ0:ub2;OOQ00CCOQ0:IntPtr;
-OQQ00CCOQ0:pub2;OCQ00CCOQ0:pub2;O0C00CCOQ0:ub4;OOC00CCOQ0:pub4;OQC00CCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QCOQOQ0(GetGCHandleTarget(OQ000CCOQ0)).OQQQC0QOQ0(OC000CCOQ0,O0O00CCOQ0,OOO00CCOQ0,OQO00CCOQ0,OCO00CCOQ0,O0Q00CCOQ0,OOQ00CCOQ0,
-OQQ00CCOQ0,O0C00CCOQ0,OOC00CCOQ0);
-end;
-function OCIBindArrayOfStruct_(O0QQ0CCOQ0:pOCIBind;OOQQ0CCOQ0:pOCIError;OQQQ0CCOQ0:ub4;
-OCQQ0CCOQ0:ub4;O0CQ0CCOQ0:ub4;OOCQ0CCOQ0:ub4):sword;cdecl;
-begin
-Result:=OOOQCQOOQ0(GetGCHandleTarget(O0QQ0CCOQ0)).OQOQCQOOQ0(OOQQ0CCOQ0,OQQQ0CCOQ0,OCQQ0CCOQ0,O0CQ0CCOQ0);
-end;
-function OCIBindDynamic_(O0CC0CCOQ0:pOCIBind;OOCC0CCOQ0:pOCIError;OQCC0CCOQ0:IntPtr;OCCC0CCOQ0:IntPtr;
-O0000CCOQ0:IntPtr;OO000CCOQ0:IntPtr):sword;cdecl;
-begin
-Result:=OOOQCQOOQ0(GetGCHandleTarget(O0CC0CCOQ0)).OCQQCQOOQ0(OOCC0CCOQ0,OQCC0CCOQ0,OCCC0CCOQ0,O0000CCOQ0,OO000CCOQ0);
-end;
-function OCIDefineByPos_(OCOO0CCOQ0:pOCIStmt;var O0QO0CCOQ0:pOCIDefine;OOQO0CCOQ0:pOCIError;
-OQQO0CCOQ0:ub4;OCQO0CCOQ0:IntPtr;O0CO0CCOQ0:sb4;OOCO0CCOQ0:ub2;OQCO0CCOQ0:IntPtr;OCCO0CCOQ0:pub2;
-O00QCCCOQ0:pub2;OO0QCCCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QCOQOQ0(GetGCHandleTarget(OCOO0CCOQ0)).OQO000QOQ0(O0QO0CCOQ0,OOQO0CCOQ0,OQQO0CCOQ0,OCQO0CCOQ0,O0CO0CCOQ0,OOCO0CCOQ0,OQCO0CCOQ0,OCCO0CCOQ0);
-end;
-function OCIDefineArrayOfStruct_(OO0O0CCOQ0:pOCIDefine;OQ0O0CCOQ0:pOCIError;OC0O0CCOQ0:ub4;
-O0OO0CCOQ0:ub4;OOOO0CCOQ0:ub4;OQOO0CCOQ0:ub4):sword;cdecl;
-begin
-Result:=OCCC0OQOQ0(GetGCHandleTarget(OO0O0CCOQ0)).O0000OQOQ0(OQ0O0CCOQ0,OC0O0CCOQ0,O0OO0CCOQ0,OOOO0CCOQ0);
-end;
-function OCIDefineDynamic_(OQ0QCCCOQ0:pOCIDefine;OC0QCCCOQ0:pOCIError;O0OQCCCOQ0:IntPtr;OOOQCCCOQ0:IntPtr):sword;cdecl;
-begin
-Result:=OCCC0OQOQ0(GetGCHandleTarget(OQ0QCCCOQ0)).OOO00OQOQ0(OC0QCCCOQ0,O0OQCCCOQ0,OOOQCCCOQ0);
-end;
-function OCILobCharSetForm_(O0COQCCOQ0:pOCIEnv;OOCOQCCOQ0:pOCIError;const OQCOQCCOQ0:pOCILobLocator;
-var OCCOQCCOQ0:ub1):sword;cdecl;
-begin
-OCCOQCCOQ0:=O00QOOOOQ0(GetGCHandleTarget(OQCOQCCOQ0)).OO0QO0OOQ0;
-Result:=0;
-end;
-function OCILobGetLength_(O00QOQCOQ0:pOCISvcCtx;OO0QOQCOQ0:pOCIError;OQ0QOQCOQ0:pOCILobLocator;
-var OC0QOQCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OQ0QOQCOQ0)).O0CQ0OOOQ0(O00QOQCOQ0,OO0QOQCOQ0,OC0QOQCOQ0);
-end;
-function OCILobCreateTemporary_(O0OQOQCOQ0:pOCISvcCtx;OOOQOQCOQ0:pOCIError;OQOQOQCOQ0:pOCILobLocator;
-OCOQOQCOQ0:ub2;O0QQOQCOQ0:ub1;OOQQOQCOQ0:ub1;OQQQOQCOQ0:tbool;OCQQOQCOQ0:OCIDuration):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OQOQOQCOQ0)).OQOCQOOOQ0(O0OQOQCOQ0,OOOQOQCOQ0,OCOQOQCOQ0,O0QQOQCOQ0,OOQQOQCOQ0,OQQQOQCOQ0);
-end;
-function OCILobFreeTemporary_(O0CQOQCOQ0:pOCISvcCtx;OOCQOQCOQ0:pOCIError;OQCQOQCOQ0:pOCILobLocator):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OQCQOQCOQ0)).OCC0QOOOQ0(O0CQOQCOQ0,OOCQOQCOQ0);
-end;
-function OCILobIsTemporary_(OCCQOQCOQ0:pOCIEnv;O00COQCOQ0:pOCIError;OO0COQCOQ0:pOCILobLocator;
-var OQ0COQCOQ0:LongBool):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OO0COQCOQ0)).OOCOQOOOQ0(OCCQOQCOQ0,O00COQCOQ0,OQ0COQCOQ0);
-end;
-function OCILobLocatorIsInit_(OC0COQCOQ0:pOCIEnv;O0OCOQCOQ0:pOCIError;const OOOCOQCOQ0:pOCILobLocator;
-var OQOCOQCOQ0:tbool):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OOOCOQCOQ0)).OOQQ0OOOQ0(O0OCOQCOQ0,OQOCOQCOQ0);
-end;
-function OCILobRead_(OCOCOQCOQ0:pOCISvcCtx;O0QCOQCOQ0:pOCIError;OOQCOQCOQ0:pOCILobLocator;
-var OQQCOQCOQ0:ub4;OCQCOQCOQ0:ub4;O0CCOQCOQ0:IntPtr;OOCCOQCOQ0:ub4;OQCCOQCOQ0:IntPtr;
-OCCCOQCOQ0:IntPtr;O000OQCOQ0:ub2;OO00OQCOQ0:ub1):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(OOQCOQCOQ0)).OQ0C0OOOQ0(OCOCOQCOQ0,O0QCOQCOQ0,OQQCOQCOQ0,OCQCOQCOQ0,O0CCOQCOQ0,OOCCOQCOQ0,O000OQCOQ0,OO00OQCOQ0);
-end;
-function OCILobTrim_(OQ00OQCOQ0:pOCISvcCtx;OC00OQCOQ0:pOCIError;O0O0OQCOQ0:pOCILobLocator;
-OOO0OQCOQ0:ub4):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(O0O0OQCOQ0)).OCOQQOOOQ0(OQ00OQCOQ0,OC00OQCOQ0,OOO0OQCOQ0);
-end;
-function OCILobWrite_(OQO0OQCOQ0:pOCISvcCtx;OCO0OQCOQ0:pOCIError;O0Q0OQCOQ0:pOCILobLocator;
-var OOQ0OQCOQ0:ub4;OQQ0OQCOQ0:ub4;OCQ0OQCOQ0:IntPtr;O0C0OQCOQ0:ub4;OOC0OQCOQ0:ub1;
-OQC0OQCOQ0:IntPtr;OCC0OQCOQ0:IntPtr;O00OOQCOQ0:ub2;OO0OOQCOQ0:ub1):sword;cdecl;
-begin
-Result:=O00QOOOOQ0(GetGCHandleTarget(O0Q0OQCOQ0)).OCCC0OOOQ0(OQO0OQCOQ0,OCO0OQCOQ0,OOQ0OQCOQ0,OQQ0OQCOQ0,OCQ0OQCOQ0,O0C0OQCOQ0,OOC0OQCOQ0,O00OOQCOQ0,OO0OOQCOQ0);
-end;
-function OCINumberAssign_(OQ0OOQCOQ0:pOCIError;const OC0OOQCOQ0:pOCINumber;O0OOOQCOQ0:pOCINumber):sword;cdecl;
+function OCIStmtGetNextResult_(O0O00Q0OQ0:pOCIStmt;OOO00Q0OQ0:pOCIError;
+OQO00Q0OQ0:ppOCIStmt;out OCO00Q0OQ0:ub4;O0Q00Q0OQ0:ub4):sword;cdecl;
 var
-OOOOOQCOQ0:TBytes;
+OOQ00Q0OQ0:OO0CQ0COQ0;
 begin
-SetLength(OOOOOQCOQ0,Marshal.ReadByte(OC0OOQCOQ0));
-Marshal.Copy(PtrOffset(OC0OOQCOQ0,1),OOOOOQCOQ0,0,Length(OOOOOQCOQ0));
-Marshal.WriteByte(O0OOOQCOQ0,Length(OOOOOQCOQ0));
-Marshal.Copy(OOOOOQCOQ0,0,PtrOffset(O0OOOQCOQ0,1),Length(OOOOOQCOQ0));
-Result:=0;
+OOQ00Q0OQ0:=OO0CQ0COQ0(GetGCHandleTarget(O0O00Q0OQ0));
+Pointer(OQO00Q0OQ0^):=OO0CQ0COQ0(OOQ00Q0OQ0.OOO00QQOQ0[O0Q00Q0OQ0]).O0QOQOCOQ0;
+OCO00Q0OQ0:=OCI_RESULT_TYPE_SELECT;
+Result:=OCI_SUCCESS;
 end;
-function OCINumberCmp_(OQOOOQCOQ0:pOCIError;const OCOOOQCOQ0:pOCINumber;const O0QOOQCOQ0:pOCINumber;
-var OOQOOQCOQ0:sword):sword;cdecl;
-var
-OQQOOQCOQ0,OCQOOQCOQ0:TBytes;
+function OCIBindByName_(O0COCC0OQ0:pOCIStmt;var OOCOCC0OQ0:pOCIBind;OQCOCC0OQ0:pOCIError;
+OCCOCC0OQ0:IntPtr;O00QQC0OQ0:sb4;OO0QQC0OQ0:IntPtr;OQ0QQC0OQ0:sb4;OC0QQC0OQ0:ub2;
+O0OQQC0OQ0:IntPtr;OOOQQC0OQ0:pub2;OQOQQC0OQ0:pub2;OCOQQC0OQ0:ub4;O0QQQC0OQ0:pub4;OOQQQC0OQ0:ub4):sword;cdecl;
 begin
-SetLength(OQQOOQCOQ0,Marshal.ReadByte(OCOOOQCOQ0));
-Marshal.Copy(PtrOffset(OCOOOQCOQ0,1),OQQOOQCOQ0,0,Length(OQQOOQCOQ0));
-SetLength(OCQOOQCOQ0,Marshal.ReadByte(O0QOOQCOQ0));
-Marshal.Copy(PtrOffset(O0QOOQCOQ0,1),OCQOOQCOQ0,0,Length(OCQOOQCOQ0));
-OOQOOQCOQ0:=TOCINumber.Compare(OQQOOQCOQ0,OCQOOQCOQ0);
-Result:=0;
+Result:=OO0CQ0COQ0(GetGCHandleTarget(O0COCC0OQ0)).OCCCOQQOQ0(OOCOCC0OQ0,OQCOCC0OQ0,OCCOCC0OQ0,O00QQC0OQ0,OO0QQC0OQ0,
+OQ0QQC0OQ0,OC0QQC0OQ0,O0OQQC0OQ0,OOOQQC0OQ0,OCOQQC0OQ0,O0QQQC0OQ0);
 end;
-function OCINumberFromInt_(O0COOQCOQ0:pOCIError;var OOCOOQCOQ0:int64;OQCOOQCOQ0:uword;
-OCCOOQCOQ0:uword;O00Q0QCOQ0:pOCINumber):sword;cdecl;
-var
-OO0Q0QCOQ0:TBytes;
+function OCIBindByPos_(O00CQC0OQ0:pOCIStmt;var OO0CQC0OQ0:pOCIBind;OQ0CQC0OQ0:pOCIError;
+OC0CQC0OQ0:ub4;O0OCQC0OQ0:IntPtr;OOOCQC0OQ0:sb4;OQOCQC0OQ0:ub2;OCOCQC0OQ0:IntPtr;
+O0QCQC0OQ0:pub2;OOQCQC0OQ0:pub2;OQQCQC0OQ0:ub4;OCQCQC0OQ0:pub4;O0CCQC0OQ0:ub4):sword;cdecl;
 begin
-OO0Q0QCOQ0:=TOCINumber.FromInt(OOCOOQCOQ0,OQCOOQCOQ0,OCCOOQCOQ0);
-Marshal.WriteByte(O00Q0QCOQ0,Length(OO0Q0QCOQ0));
-Marshal.Copy(OO0Q0QCOQ0,0,PtrOffset(O00Q0QCOQ0,1),Length(OO0Q0QCOQ0));
-Result:=0;
+Result:=OO0CQ0COQ0(GetGCHandleTarget(O00CQC0OQ0)).OCC0OQQOQ0(OO0CQC0OQ0,OQ0CQC0OQ0,OC0CQC0OQ0,O0OCQC0OQ0,OOOCQC0OQ0,OQOCQC0OQ0,OCOCQC0OQ0,
+O0QCQC0OQ0,OQQCQC0OQ0,OCQCQC0OQ0);
 end;
-function OCINumberFromReal_(OQ0Q0QCOQ0:pOCIError;var OC0Q0QCOQ0:double;O0OQ0QCOQ0:uword;
-OOOQ0QCOQ0:pOCINumber):sword;cdecl;
-var
-OQOQ0QCOQ0:TBytes;
+function OCIBindArrayOfStruct_(OQOOCC0OQ0:pOCIBind;OCOOCC0OQ0:pOCIError;O0QOCC0OQ0:ub4;
+OOQOCC0OQ0:ub4;OQQOCC0OQ0:ub4;OCQOCC0OQ0:ub4):sword;cdecl;
 begin
-OQOQ0QCOQ0:=TOCINumber.FromReal(OC0Q0QCOQ0,O0OQ0QCOQ0);
-Marshal.WriteByte(OOOQ0QCOQ0,Length(OQOQ0QCOQ0));
-Marshal.Copy(OQOQ0QCOQ0,0,PtrOffset(OOOQ0QCOQ0,1),Length(OQOQ0QCOQ0));
-Result:=0;
+Result:=OC0QQOQOQ0(GetGCHandleTarget(OQOOCC0OQ0)).O0OQQOQOQ0(OCOOCC0OQ0,O0QOCC0OQ0,OOQOCC0OQ0,OQQOCC0OQ0);
 end;
-function OCINumberFromText_(OCOQ0QCOQ0:pOCIError;const O0QQ0QCOQ0:IntPtr;OOQQ0QCOQ0:ub4;
-const OQQQ0QCOQ0:IntPtr;OCQQ0QCOQ0:ub4;const O0CQ0QCOQ0:IntPtr;OOCQ0QCOQ0:ub4;
-OQCQ0QCOQ0:pOCINumber):sword;cdecl;
-var
-OCCQ0QCOQ0:TBytes;
-O00C0QCOQ0:O0OO0OQOQ0;
-OO0C0QCOQ0,OQ0C0QCOQ0:string;
+function OCIBindDynamic_(OQQQQC0OQ0:pOCIBind;OCQQQC0OQ0:pOCIError;O0CQQC0OQ0:IntPtr;OOCQQC0OQ0:IntPtr;
+OQCQQC0OQ0:IntPtr;OCCQQC0OQ0:IntPtr):sword;cdecl;
 begin
-O00C0QCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCOQ0QCOQ0)).O0O0OOQOQ0);
-OO0C0QCOQ0:=O0QOOQ0OQ0(O00C0QCOQ0.O0QO0OQOQ0,O0QQ0QCOQ0);
-OQ0C0QCOQ0:=O0QOOQ0OQ0(O00C0QCOQ0.O0QO0OQOQ0,OQQQ0QCOQ0);
-Result:=TOCINumber.Parse(OO0C0QCOQ0,OQ0C0QCOQ0,OCCQ0QCOQ0);
-Marshal.WriteByte(OQCQ0QCOQ0,Length(OCCQ0QCOQ0));
-Marshal.Copy(OCCQ0QCOQ0,0,PtrOffset(OQCQ0QCOQ0,1),Length(OCCQ0QCOQ0));
+Result:=OC0QQOQOQ0(GetGCHandleTarget(OQQQQC0OQ0)).OOQQQOQOQ0(OCQQQC0OQ0,O0CQQC0OQ0,OOCQQC0OQ0,OQCQQC0OQ0,OCCQQC0OQ0);
 end;
-function OCINumberToInt_(OC0C0QCOQ0:pOCIError;O0OC0QCOQ0:pOCINumber;OOOC0QCOQ0:uword;
-OQOC0QCOQ0:uword;var OCOC0QCOQ0:int64):sword;cdecl;
-var
-O0QC0QCOQ0:TBytes;
+function OCIDefineByPos_(OOO0QC0OQ0:pOCIStmt;var OQO0QC0OQ0:pOCIDefine;OCO0QC0OQ0:pOCIError;
+O0Q0QC0OQ0:ub4;OOQ0QC0OQ0:IntPtr;OQQ0QC0OQ0:sb4;OCQ0QC0OQ0:ub2;O0C0QC0OQ0:IntPtr;OOC0QC0OQ0:pub2;
+OQC0QC0OQ0:pub2;OCC0QC0OQ0:ub4):sword;cdecl;
 begin
-SetLength(O0QC0QCOQ0,Marshal.ReadByte(O0OC0QCOQ0));
-Marshal.Copy(PtrOffset(O0OC0QCOQ0,1),O0QC0QCOQ0,0,Length(O0QC0QCOQ0));
-OCOC0QCOQ0:=TOCINumber.ToInt(O0QC0QCOQ0,OOOC0QCOQ0,OQOC0QCOQ0);
-Result:=0;
+Result:=OO0CQ0COQ0(GetGCHandleTarget(OOO0QC0OQ0)).OCQQOQQOQ0(OQO0QC0OQ0,OCO0QC0OQ0,O0Q0QC0OQ0,OOQ0QC0OQ0,OQQ0QC0OQ0,OCQ0QC0OQ0,O0C0QC0OQ0,OOC0QC0OQ0);
 end;
-function OCINumberToReal_(OOQC0QCOQ0:pOCIError;const OQQC0QCOQ0:pOCINumber;OCQC0QCOQ0:uword;
-var O0CC0QCOQ0:double):sword;cdecl;
-var
-OOCC0QCOQ0:TBytes;
+function OCIDefineArrayOfStruct_(OCCCQC0OQ0:pOCIDefine;O000QC0OQ0:pOCIError;OO00QC0OQ0:ub4;
+OQ00QC0OQ0:ub4;OC00QC0OQ0:ub4;O0O0QC0OQ0:ub4):sword;cdecl;
 begin
-SetLength(OOCC0QCOQ0,Marshal.ReadByte(OQQC0QCOQ0));
-Marshal.Copy(PtrOffset(OQQC0QCOQ0,1),OOCC0QCOQ0,0,Length(OOCC0QCOQ0));
-O0CC0QCOQ0:=TOCINumber.ToReal(OOCC0QCOQ0,OCQC0QCOQ0);
-Result:=0;
+Result:=OCC0O0COQ0(GetGCHandleTarget(OCCCQC0OQ0)).O00OO0COQ0(O000QC0OQ0,OO00QC0OQ0,OQ00QC0OQ0,OC00QC0OQ0);
 end;
-function OCINumberToText_(OQCC0QCOQ0:pOCIError;OCCC0QCOQ0:pOCINumber;const O0000QCOQ0:IntPtr;
-OO000QCOQ0:ub4;const OQ000QCOQ0:IntPtr;OC000QCOQ0:ub4;var O0O00QCOQ0:ub4;
-OOO00QCOQ0:IntPtr):sword;cdecl;
-var
-OQO00QCOQ0:TBytes;
-OCO00QCOQ0:O0OO0OQOQ0;
-O0Q00QCOQ0,OOQ00QCOQ0:string;
+function OCIDefineDynamic_(O00OQC0OQ0:pOCIDefine;OO0OQC0OQ0:pOCIError;OQ0OQC0OQ0:IntPtr;OC0OQC0OQ0:IntPtr):sword;cdecl;
 begin
-OCO00QCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OQCC0QCOQ0)).O0O0OOQOQ0);
-SetLength(OQO00QCOQ0,Marshal.ReadByte(OCCC0QCOQ0));
-Marshal.Copy(PtrOffset(OCCC0QCOQ0,1),OQO00QCOQ0,0,Length(OQO00QCOQ0));
-O0Q00QCOQ0:=O0QOOQ0OQ0(OCO00QCOQ0.O0QO0OQOQ0,O0000QCOQ0);
-OOQ00QCOQ0:=TOCINumber.ToString(OQO00QCOQ0,O0Q00QCOQ0);
-O0O00QCOQ0:=OQ0O0Q0OQ0(OOQ00QCOQ0,OOO00QCOQ0,O0O00QCOQ0,OCO00QCOQ0.O0QO0OQOQ0);
-Result:=0;
+Result:=OCC0O0COQ0(GetGCHandleTarget(O00OQC0OQ0)).OOOOO0COQ0(OO0OQC0OQ0,OQ0OQC0OQ0,OC0OQC0OQ0);
 end;
-function OCINumberFromBCD_(OQQ00QCOQ0:pOCIError;const OCQ00QCOQ0:TBytes;O0C00QCOQ0:uword;
-OOC00QCOQ0:pOCINumber):sword;cdecl;
-var
-OQC00QCOQ0:TBytes;
+function OCILobCharSetForm_(O00O0Q0OQ0:pOCIEnv;OO0O0Q0OQ0:pOCIError;const OQ0O0Q0OQ0:pOCILobLocator;
+var OC0O0Q0OQ0:ub1):sword;cdecl;
 begin
-OQC00QCOQ0:=TOCINumber.FromBCD(OCQ00QCOQ0,O0C00QCOQ0);
-Marshal.WriteByte(OOC00QCOQ0,Length(OQC00QCOQ0));
-Marshal.Copy(OQC00QCOQ0,0,PtrOffset(OOC00QCOQ0,1),Length(OQC00QCOQ0));
-Result:=0;
+OC0O0Q0OQ0:=OQC0O0QOQ0(GetGCHandleTarget(OQ0O0Q0OQ0)).OOCC0COOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCINumberToBCD_(OCC00QCOQ0:pOCIError;const O00O0QCOQ0:pOCINumber;OO0O0QCOQ0:uword;
-var OQ0O0QCOQ0):sword;cdecl;
-var
-OC0O0QCOQ0:integer;
+function OCILobGetLength_(O0OO0Q0OQ0:pOCISvcCtx;OOOO0Q0OQ0:pOCIError;OQOO0Q0OQ0:pOCILobLocator;
+var OCOO0Q0OQ0:ub4):sword;cdecl;
 begin
-OC0O0QCOQ0:=Marshal.ReadByte(O00O0QCOQ0);
-TOCINumber.ToBCD(TOCINumberValue(PtrOffset(O00O0QCOQ0,1)^),OC0O0QCOQ0,TOCIBCDValue(Pointer(OQ0O0QCOQ0)^),OO0O0QCOQ0);
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OQOO0Q0OQ0)).OOQQC0QOQ0(O0OO0Q0OQ0,OOOO0Q0OQ0,OCOO0Q0OQ0);
 end;
-function OCIDateTimeAssign_(O0OO0QCOQ0:IntPtr;OOOO0QCOQ0:pOCIError;OQOO0QCOQ0:pOCIDateTime;
-OCOO0QCOQ0:pOCIDateTime):sword;cdecl;
-var
-O0QO0QCOQ0:TOCIDateTime;
-OOQO0QCOQ0:TOCIDateTime;
+function OCILobCreateTemporary_(O0QO0Q0OQ0:pOCISvcCtx;OOQO0Q0OQ0:pOCIError;OQQO0Q0OQ0:pOCILobLocator;
+OCQO0Q0OQ0:ub2;O0CO0Q0OQ0:ub1;OOCO0Q0OQ0:ub1;OQCO0Q0OQ0:tbool;OCCO0Q0OQ0:OCIDuration):sword;cdecl;
 begin
-O0QO0QCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OQOO0QCOQ0)).OQ0QOQ0OQ0;
-OOQO0QCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OCOO0QCOQ0)).OQ0QOQ0OQ0;
-OOQO0QCOQ0.Assign(O0QO0QCOQ0);
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OQQO0Q0OQ0)).OQQQOCOOQ0(O0QO0Q0OQ0,OOQO0Q0OQ0,OCQO0Q0OQ0,O0CO0Q0OQ0,OOCO0Q0OQ0,OQCO0Q0OQ0);
 end;
-function OCIDateTimeCheck_(OQQO0QCOQ0:IntPtr;OCQO0QCOQ0:pOCIError;O0CO0QCOQ0:pOCIDateTime;
-var OOCO0QCOQ0:ub4):sword;cdecl;
-var
-OQCO0QCOQ0:TOCIDateTime;
+function OCILobFreeTemporary_(O00QCQ0OQ0:pOCISvcCtx;OO0QCQ0OQ0:pOCIError;OQ0QCQ0OQ0:pOCILobLocator):sword;cdecl;
 begin
-OQCO0QCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(O0CO0QCOQ0)).OQ0QOQ0OQ0;
-OOCO0QCOQ0:=OQCO0QCOQ0.Check;
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OQ0QCQ0OQ0)).OQ00OCOOQ0(O00QCQ0OQ0,OO0QCQ0OQ0);
 end;
-function OCIDateTimeCompare_(OCCO0QCOQ0:IntPtr;O00QCQCOQ0:pOCIError;const OO0QCQCOQ0:pOCIDateTime;
-const OQ0QCQCOQ0:pOCIDateTime;var OC0QCQCOQ0:sword):sword;cdecl;
-var
-O0OQCQCOQ0:TOCIDateTime;
-OOOQCQCOQ0:TOCIDateTime;
+function OCILobIsTemporary_(OC0QCQ0OQ0:pOCIEnv;O0OQCQ0OQ0:pOCIError;OOOQCQ0OQ0:pOCILobLocator;
+var OQOQCQ0OQ0:LongBool):sword;cdecl;
 begin
-O0OQCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OO0QCQCOQ0)).OQ0QOQ0OQ0;
-OOOQCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OQ0QCQCOQ0)).OQ0QOQ0OQ0;
-OC0QCQCOQ0:=O0OQCQCOQ0.Compare(OOOQCQCOQ0);
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OOOQCQ0OQ0)).OQ0OOCOOQ0(OC0QCQ0OQ0,O0OQCQ0OQ0,OQOQCQ0OQ0);
 end;
-function OCIDateTimeConstruct_(OQOQCQCOQ0:IntPtr;OCOQCQCOQ0:pOCIError;O0QQCQCOQ0:pOCIDateTime;
-OOQQCQCOQ0:sb2;OQQQCQCOQ0,OCQQCQCOQ0,O0CQCQCOQ0,OOCQCQCOQ0,OQCQCQCOQ0:ub1;OCCQCQCOQ0:ub4;O00CCQCOQ0:IntPtr;
-OO0CCQCOQ0:integer):sword;cdecl;
-var
-OQ0CCQCOQ0:O0OO0OQOQ0;
-OC0CCQCOQ0:TOCIDateTime;
-O0OCCQCOQ0:string;
+function OCILobLocatorIsInit_(OCOQCQ0OQ0:pOCIEnv;O0QQCQ0OQ0:pOCIError;const OOQQCQ0OQ0:pOCILobLocator;
+var OQQQCQ0OQ0:tbool):sword;cdecl;
 begin
-OQ0CCQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCOQCQCOQ0)).O0O0OOQOQ0);
-O0OCCQCOQ0:=O0QOOQ0OQ0(OQ0CCQCOQ0.O0QO0OQOQ0,O00CCQCOQ0);
-OC0CCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(O0QQCQCOQ0)).OQ0QOQ0OQ0;
-OC0CCQCOQ0.Construct(OOQQCQCOQ0,OQQQCQCOQ0,OCQQCQCOQ0,O0CQCQCOQ0,OOCQCQCOQ0,OQCQCQCOQ0,OCCQCQCOQ0,O0OCCQCOQ0);
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OOQQCQ0OQ0)).OQOQC0QOQ0(O0QQCQ0OQ0,OQQQCQ0OQ0);
 end;
-function OCIDateTimeFromText_(OOOCCQCOQ0:IntPtr;OQOCCQCOQ0:pOCIError;OCOCCQCOQ0:IntPtr;
-O0QCCQCOQ0:integer;OOQCCQCOQ0:IntPtr;OQQCCQCOQ0:ub1;OCQCCQCOQ0:IntPtr;
-O0CCCQCOQ0:integer;OOCCCQCOQ0:pOCIDateTime):sword;cdecl;
-var
-OQCCCQCOQ0:O0OO0OQOQ0;
-OCCCCQCOQ0:TOCIDateTime;
-O000CQCOQ0,OO00CQCOQ0:string;
+function OCILobRead_(OCQQCQ0OQ0:pOCISvcCtx;O0CQCQ0OQ0:pOCIError;OOCQCQ0OQ0:pOCILobLocator;
+var OQCQCQ0OQ0:ub4;OCCQCQ0OQ0:ub4;O00CCQ0OQ0:IntPtr;OO0CCQ0OQ0:ub4;OQ0CCQ0OQ0:IntPtr;
+OC0CCQ0OQ0:IntPtr;O0OCCQ0OQ0:ub2;OOOCCQ0OQ0:ub1):sword;cdecl;
 begin
-OQCCCQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OQOCCQCOQ0)).O0O0OOQOQ0);
-OO00CQCOQ0:=O0QOOQ0OQ0(OQCCCQCOQ0.O0QO0OQOQ0,OOQCCQCOQ0);
-O000CQCOQ0:=O0QOOQ0OQ0(OQCCCQCOQ0.O0QO0OQOQ0,OCOCCQCOQ0);
-OCCCCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OOCCCQCOQ0)).OQ0QOQ0OQ0;
-OCCCCQCOQ0.Parse(O000CQCOQ0,OO00CQCOQ0);
-Result:=0;
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OOCQCQ0OQ0)).OCCQC0QOQ0(OCQQCQ0OQ0,O0CQCQ0OQ0,OQCQCQ0OQ0,OCCQCQ0OQ0,O00CCQ0OQ0,OO0CCQ0OQ0,O0OCCQ0OQ0,OOOCCQ0OQ0);
 end;
-function OCIDateTimeToText_(OQ00CQCOQ0:IntPtr;OC00CQCOQ0:pOCIError;O0O0CQCOQ0:pOCIDateTime;OOO0CQCOQ0:IntPtr;
-OQO0CQCOQ0,OCO0CQCOQ0:ub1;O0Q0CQCOQ0:IntPtr;OOQ0CQCOQ0:integer;var OQQ0CQCOQ0:ub4;
-OCQ0CQCOQ0:IntPtr):sword;cdecl;
-var
-O0C0CQCOQ0:O0OO0OQOQ0;
-OOC0CQCOQ0:OOQO0OQOQ0;
-OQC0CQCOQ0:TOCIDateTime;
-OCC0CQCOQ0:string;
+function OCILobTrim_(OQOCCQ0OQ0:pOCISvcCtx;OCOCCQ0OQ0:pOCIError;O0QCCQ0OQ0:pOCILobLocator;
+OOQCCQ0OQ0:ub4):sword;cdecl;
 begin
-O0C0CQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OC00CQCOQ0)).O0O0OOQOQ0);
-OCC0CQCOQ0:=O0QOOQ0OQ0(O0C0CQCOQ0.O0QO0OQOQ0,OOO0CQCOQ0);
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O0QCCQ0OQ0)).OOCOQ0QOQ0(OQOCCQ0OQ0,OCOCCQ0OQ0,OOQCCQ0OQ0);
+end;
+function OCILobWrite_(OQQCCQ0OQ0:pOCISvcCtx;OCQCCQ0OQ0:pOCIError;O0CCCQ0OQ0:pOCILobLocator;
+var OOCCCQ0OQ0:ub4;OQCCCQ0OQ0:ub4;OCCCCQ0OQ0:IntPtr;O000CQ0OQ0:ub4;OO00CQ0OQ0:ub1;
+OQ00CQ0OQ0:IntPtr;OC00CQ0OQ0:IntPtr;O0O0CQ0OQ0:ub2;OOO0CQ0OQ0:ub1):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O0CCCQ0OQ0)).O0CCC0QOQ0(OQQCCQ0OQ0,OCQCCQ0OQ0,OOCCCQ0OQ0,OQCCCQ0OQ0,OCCCCQ0OQ0,O000CQ0OQ0,OO00CQ0OQ0,O0O0CQ0OQ0,OOO0CQ0OQ0);
+end;
+function OCILobFileExists_(OQO0CQ0OQ0:pOCISvcCtx;OCO0CQ0OQ0:pOCIError;O0Q0CQ0OQ0:pOCILobLocator;
+var OOQ0CQ0OQ0:tbool):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O0Q0CQ0OQ0)).OQOOOCOOQ0(OQO0CQ0OQ0,OCO0CQ0OQ0,OOQ0CQ0OQ0)
+end;
+function OCILobFileIsOpen_(OQQ0CQ0OQ0:pOCISvcCtx;OCQ0CQ0OQ0:pOCIError;O0C0CQ0OQ0:pOCILobLocator;
+var OOC0CQ0OQ0:tbool):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O0C0CQ0OQ0)).O0COOCOOQ0(OQQ0CQ0OQ0,OCQ0CQ0OQ0,OOC0CQ0OQ0)
+end;
+function OCILobFileOpen_(OQC0CQ0OQ0:pOCISvcCtx;OCC0CQ0OQ0:pOCIError;O00OCQ0OQ0:pOCILobLocator;
+OO0OCQ0OQ0:ub1):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O00OCQ0OQ0)).O00Q0COOQ0(OQC0CQ0OQ0,OCC0CQ0OQ0)
+end;
+function OCILobFileClose_(OQ0OCQ0OQ0:pOCISvcCtx;OC0OCQ0OQ0:pOCIError;O0OOCQ0OQ0:pOCILobLocator):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(O0OOCQ0OQ0)).OOOQ0COOQ0(OQ0OCQ0OQ0,OC0OCQ0OQ0)
+end;
+function OCILobFileGetName_(OOOOCQ0OQ0:pOCIEnv;OQOOCQ0OQ0:pOCIError;const OCOOCQ0OQ0:pOCILobLocator;
+O0QOCQ0OQ0:IntPtr;OOQOCQ0OQ0:pub2;OQQOCQ0OQ0:IntPtr;OCQOCQ0OQ0:pub2):sword;cdecl;
+begin
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OCOOCQ0OQ0)).OQQQ0COOQ0(O0QOCQ0OQ0,OOQOCQ0OQ0,OQQOCQ0OQ0,OCQOCQ0OQ0)
+end;
+function OCILobFileSetName_(O0COCQ0OQ0:pOCIEnv;OOCOCQ0OQ0:pOCIError;OQCOCQ0OQ0:ppOCILobLocator;
+const OCCOCQ0OQ0:IntPtr;O00QQQ0OQ0:ub2;const OO0QQQ0OQ0:IntPtr;
+OQ0QQQ0OQ0:ub2):sword;cdecl;
+var
+OC0QQQ0OQ0:pOCILobLocator;
+begin
+OC0QQQ0OQ0:=OQCOCQ0OQ0^;
+if OC0QQQ0OQ0<>nil then
+Result:=OQC0O0QOQ0(GetGCHandleTarget(OC0QQQ0OQ0)).OQ0C0COOQ0(OCCOCQ0OQ0,O00QQQ0OQ0,OO0QQQ0OQ0,OQ0QQQ0OQ0)
+else
+Result:=OCI_ERROR;
+end;
+function OCINumberAssign_(O0OQQQ0OQ0:pOCIError;const OOOQQQ0OQ0:pOCINumber;OQOQQQ0OQ0:pOCINumber):sword;cdecl;
+var
+OCOQQQ0OQ0:TBytes;
+begin
+SetLength(OCOQQQ0OQ0,Marshal.ReadByte(OOOQQQ0OQ0));
+Marshal.Copy(PtrOffset(OOOQQQ0OQ0,1),OCOQQQ0OQ0,0,Length(OCOQQQ0OQ0));
+Marshal.WriteByte(OQOQQQ0OQ0,Length(OCOQQQ0OQ0));
+Marshal.Copy(OCOQQQ0OQ0,0,PtrOffset(OQOQQQ0OQ0,1),Length(OCOQQQ0OQ0));
+Result:=OCI_SUCCESS;
+end;
+function OCINumberCmp_(O0QQQQ0OQ0:pOCIError;const OOQQQQ0OQ0:pOCINumber;const OQQQQQ0OQ0:pOCINumber;
+var OCQQQQ0OQ0:sword):sword;cdecl;
+var
+O0CQQQ0OQ0,OOCQQQ0OQ0:TBytes;
+begin
+SetLength(O0CQQQ0OQ0,Marshal.ReadByte(OOQQQQ0OQ0));
+Marshal.Copy(PtrOffset(OOQQQQ0OQ0,1),O0CQQQ0OQ0,0,Length(O0CQQQ0OQ0));
+SetLength(OOCQQQ0OQ0,Marshal.ReadByte(OQQQQQ0OQ0));
+Marshal.Copy(PtrOffset(OQQQQQ0OQ0,1),OOCQQQ0OQ0,0,Length(OOCQQQ0OQ0));
+OCQQQQ0OQ0:=TOCINumber.Compare(O0CQQQ0OQ0,OOCQQQ0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCINumberFromInt_(OQCQQQ0OQ0:pOCIError;var OCCQQQ0OQ0:int64;O00CQQ0OQ0:uword;
+OO0CQQ0OQ0:uword;OQ0CQQ0OQ0:pOCINumber):sword;cdecl;
+var
+OC0CQQ0OQ0:TBytes;
+begin
+OC0CQQ0OQ0:=TOCINumber.FromInt(OCCQQQ0OQ0,O00CQQ0OQ0,OO0CQQ0OQ0);
+Marshal.WriteByte(OQ0CQQ0OQ0,Length(OC0CQQ0OQ0));
+Marshal.Copy(OC0CQQ0OQ0,0,PtrOffset(OQ0CQQ0OQ0,1),Length(OC0CQQ0OQ0));
+Result:=OCI_SUCCESS;
+end;
+function OCINumberFromReal_(O0OCQQ0OQ0:pOCIError;var OOOCQQ0OQ0:double;OQOCQQ0OQ0:uword;
+OCOCQQ0OQ0:pOCINumber):sword;cdecl;
+var
+O0QCQQ0OQ0:TBytes;
+begin
+O0QCQQ0OQ0:=TOCINumber.FromReal(OOOCQQ0OQ0,OQOCQQ0OQ0);
+Marshal.WriteByte(OCOCQQ0OQ0,Length(O0QCQQ0OQ0));
+Marshal.Copy(O0QCQQ0OQ0,0,PtrOffset(OCOCQQ0OQ0,1),Length(O0QCQQ0OQ0));
+Result:=OCI_SUCCESS;
+end;
+function OCINumberFromText_(OOQCQQ0OQ0:pOCIError;const OQQCQQ0OQ0:IntPtr;OCQCQQ0OQ0:ub4;
+const O0CCQQ0OQ0:IntPtr;OOCCQQ0OQ0:ub4;const OQCCQQ0OQ0:IntPtr;OCCCQQ0OQ0:ub4;
+O000QQ0OQ0:pOCINumber):sword;cdecl;
+var
+OO00QQ0OQ0:TBytes;
+OQ00QQ0OQ0:O00QQ0COQ0;
+OC00QQ0OQ0,O0O0QQ0OQ0:string;
+begin
+OQ00QQ0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OOQCQQ0OQ0)).OOQOQOCOQ0);
+OC00QQ0OQ0:=OQQOCCOOQ0(OQ00QQ0OQ0.O0OQQ0COQ0,OQQCQQ0OQ0,OCQCQQ0OQ0);
+O0O0QQ0OQ0:=OQQOCCOOQ0(OQ00QQ0OQ0.O0OQQ0COQ0,O0CCQQ0OQ0,OOCCQQ0OQ0);
+Result:=TOCINumber.Parse(OC00QQ0OQ0,O0O0QQ0OQ0,OO00QQ0OQ0);
+Marshal.WriteByte(O000QQ0OQ0,Length(OO00QQ0OQ0));
+Marshal.Copy(OO00QQ0OQ0,0,PtrOffset(O000QQ0OQ0,1),Length(OO00QQ0OQ0));
+end;
+function OCINumberToInt_(OOO0QQ0OQ0:pOCIError;OQO0QQ0OQ0:pOCINumber;OCO0QQ0OQ0:uword;
+O0Q0QQ0OQ0:uword;var OOQ0QQ0OQ0:int64):sword;cdecl;
+var
+OQQ0QQ0OQ0:TBytes;
+begin
+SetLength(OQQ0QQ0OQ0,Marshal.ReadByte(OQO0QQ0OQ0));
+Marshal.Copy(PtrOffset(OQO0QQ0OQ0,1),OQQ0QQ0OQ0,0,Length(OQQ0QQ0OQ0));
+OOQ0QQ0OQ0:=TOCINumber.ToInt(OQQ0QQ0OQ0,OCO0QQ0OQ0,O0Q0QQ0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCINumberToReal_(OCQ0QQ0OQ0:pOCIError;const O0C0QQ0OQ0:pOCINumber;OOC0QQ0OQ0:uword;
+var OQC0QQ0OQ0:double):sword;cdecl;
+var
+OCC0QQ0OQ0:TBytes;
+begin
+SetLength(OCC0QQ0OQ0,Marshal.ReadByte(O0C0QQ0OQ0));
+Marshal.Copy(PtrOffset(O0C0QQ0OQ0,1),OCC0QQ0OQ0,0,Length(OCC0QQ0OQ0));
+OQC0QQ0OQ0:=TOCINumber.ToReal(OCC0QQ0OQ0,OOC0QQ0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCINumberToText_(O00OQQ0OQ0:pOCIError;OO0OQQ0OQ0:pOCINumber;const OQ0OQQ0OQ0:IntPtr;
+OC0OQQ0OQ0:ub4;const O0OOQQ0OQ0:IntPtr;OOOOQQ0OQ0:ub4;var OQOOQQ0OQ0:ub4;
+OCOOQQ0OQ0:IntPtr):sword;cdecl;
+var
+O0QOQQ0OQ0:TBytes;
+OOQOQQ0OQ0:O00QQ0COQ0;
+OQQOQQ0OQ0,OCQOQQ0OQ0:string;
+begin
+OOQOQQ0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(O00OQQ0OQ0)).OOQOQOCOQ0);
+SetLength(O0QOQQ0OQ0,Marshal.ReadByte(OO0OQQ0OQ0));
+Marshal.Copy(PtrOffset(OO0OQQ0OQ0,1),O0QOQQ0OQ0,0,Length(O0QOQQ0OQ0));
+OQQOQQ0OQ0:=OQQOCCOOQ0(OOQOQQ0OQ0.O0OQQ0COQ0,OQ0OQQ0OQ0,OC0OQQ0OQ0);
+OCQOQQ0OQ0:=TOCINumber.ToString(O0QOQQ0OQ0,OQQOQQ0OQ0);
+OQOOQQ0OQ0:=OQ0QQCOOQ0(OCQOQQ0OQ0,OCOOQQ0OQ0,OQOOQQ0OQ0,OOQOQQ0OQ0.O0OQQ0COQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCINumberFromBCD_(O0COQQ0OQ0:pOCIError;const OOCOQQ0OQ0:TBytes;OQCOQQ0OQ0:uword;
+OCCOQQ0OQ0:pOCINumber):sword;cdecl;
+var
+O00QOO0OQ0:TBytes;
+begin
+O00QOO0OQ0:=TOCINumber.FromBCD(OOCOQQ0OQ0,OQCOQQ0OQ0);
+Marshal.WriteByte(OCCOQQ0OQ0,Length(O00QOO0OQ0));
+Marshal.Copy(O00QOO0OQ0,0,PtrOffset(OCCOQQ0OQ0,1),Length(O00QOO0OQ0));
+Result:=OCI_SUCCESS;
+end;
+function OCINumberToBCD_(OO0QOO0OQ0:pOCIError;const OQ0QOO0OQ0:pOCINumber;OC0QOO0OQ0:uword;
+var O0OQOO0OQ0):sword;cdecl;
+var
+OOOQOO0OQ0:integer;
+begin
+OOOQOO0OQ0:=Marshal.ReadByte(OQ0QOO0OQ0);
+TOCINumber.ToBCD(TOCINumberValue(PtrOffset(OQ0QOO0OQ0,1)^),OOOQOO0OQ0,TOCIBCDValue(Pointer(O0OQOO0OQ0)^),OC0QOO0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeAssign_(OQOQOO0OQ0:IntPtr;OCOQOO0OQ0:pOCIError;O0QQOO0OQ0:pOCIDateTime;
+OOQQOO0OQ0:pOCIDateTime):sword;cdecl;
+var
+OQQQOO0OQ0:TOCIDateTime;
+OCQQOO0OQ0:TOCIDateTime;
+begin
+OQQQOO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(O0QQOO0OQ0)).OQCCCCOOQ0;
+OCQQOO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OOQQOO0OQ0)).OQCCCCOOQ0;
+OCQQOO0OQ0.Assign(OQQQOO0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeCheck_(O0CQOO0OQ0:IntPtr;OOCQOO0OQ0:pOCIError;OQCQOO0OQ0:pOCIDateTime;
+var OCCQOO0OQ0:ub4):sword;cdecl;
+var
+O00COO0OQ0:TOCIDateTime;
+begin
+O00COO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OQCQOO0OQ0)).OQCCCCOOQ0;
+OCCQOO0OQ0:=O00COO0OQ0.Check;
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeCompare_(OO0COO0OQ0:IntPtr;OQ0COO0OQ0:pOCIError;const OC0COO0OQ0:pOCIDateTime;
+const O0OCOO0OQ0:pOCIDateTime;var OOOCOO0OQ0:sword):sword;cdecl;
+var
+OQOCOO0OQ0:TOCIDateTime;
+OCOCOO0OQ0:TOCIDateTime;
+begin
+OQOCOO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OC0COO0OQ0)).OQCCCCOOQ0;
+OCOCOO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(O0OCOO0OQ0)).OQCCCCOOQ0;
+OOOCOO0OQ0:=OQOCOO0OQ0.Compare(OCOCOO0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeConstruct_(O0QCOO0OQ0:IntPtr;OOQCOO0OQ0:pOCIError;OQQCOO0OQ0:pOCIDateTime;
+OCQCOO0OQ0:sb2;O0CCOO0OQ0,OOCCOO0OQ0,OQCCOO0OQ0,OCCCOO0OQ0,O000OO0OQ0:ub1;OO00OO0OQ0:ub4;OQ00OO0OQ0:IntPtr;
+OC00OO0OQ0:integer):sword;cdecl;
+var
+O0O0OO0OQ0:O00QQ0COQ0;
+OOO0OO0OQ0:TOCIDateTime;
+OQO0OO0OQ0:string;
+begin
+O0O0OO0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OOQCOO0OQ0)).OOQOQOCOQ0);
+OQO0OO0OQ0:=OQQOCCOOQ0(O0O0OO0OQ0.O0OQQ0COQ0,OQ00OO0OQ0,OC00OO0OQ0);
+OOO0OO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OQQCOO0OQ0)).OQCCCCOOQ0;
+OOO0OO0OQ0.Construct(OCQCOO0OQ0,O0CCOO0OQ0,OOCCOO0OQ0,OQCCOO0OQ0,OCCCOO0OQ0,O000OO0OQ0,OO00OO0OQ0,OQO0OO0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeFromText_(OCO0OO0OQ0:IntPtr;O0Q0OO0OQ0:pOCIError;OOQ0OO0OQ0:IntPtr;
+OQQ0OO0OQ0:integer;OCQ0OO0OQ0:IntPtr;O0C0OO0OQ0:ub1;OOC0OO0OQ0:IntPtr;
+OQC0OO0OQ0:integer;OCC0OO0OQ0:pOCIDateTime):sword;cdecl;
+var
+O00OOO0OQ0:O00QQ0COQ0;
+OO0OOO0OQ0:TOCIDateTime;
+OQ0OOO0OQ0,OC0OOO0OQ0:string;
+begin
+O00OOO0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(O0Q0OO0OQ0)).OOQOQOCOQ0);
+OC0OOO0OQ0:=OQQOCCOOQ0(O00OOO0OQ0.O0OQQ0COQ0,OCQ0OO0OQ0,O0C0OO0OQ0);
+OQ0OOO0OQ0:=OQQOCCOOQ0(O00OOO0OQ0.O0OQQ0COQ0,OOQ0OO0OQ0,OQQ0OO0OQ0);
+OO0OOO0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OCC0OO0OQ0)).OQCCCCOOQ0;
+OO0OOO0OQ0.Parse(OQ0OOO0OQ0,OC0OOO0OQ0);
+Result:=OCI_SUCCESS;
+end;
+function OCIDateTimeToText_(O0OOOO0OQ0:IntPtr;OOOOOO0OQ0:pOCIError;OQOOOO0OQ0:pOCIDateTime;OCOOOO0OQ0:IntPtr;
+O0QOOO0OQ0,OOQOOO0OQ0:ub1;OQQOOO0OQ0:IntPtr;OCQOOO0OQ0:integer;var O0COOO0OQ0:ub4;
+OOCOOO0OQ0:IntPtr):sword;cdecl;
+var
+OQCOOO0OQ0:O00QQ0COQ0;
+OCCOOO0OQ0:OQOQQ0COQ0;
+O00Q0O0OQ0:TOCIDateTime;
+OO0Q0O0OQ0:string;
+begin
+OQCOOO0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OOOOOO0OQ0)).OOQOQOCOQ0);
+OO0Q0O0OQ0:=OQQOCCOOQ0(OQCOOO0OQ0.O0OQQ0COQ0,OCOOOO0OQ0,O0QOOO0OQ0);
 try
-OQC0CQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(O0O0CQCOQ0)).OQ0QOQ0OQ0;
-OQQ0CQCOQ0:=OQ0O0Q0OQ0(OQC0CQCOQ0.ToString(OCC0CQCOQ0,OCO0CQCOQ0),OCQ0CQCOQ0,OQQ0CQCOQ0,O0C0CQCOQ0.O0QO0OQOQ0);
-Result:=0;
+O00Q0O0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OQOOOO0OQ0)).OQCCCCOOQ0;
+O0COOO0OQ0:=OQ0QQCOOQ0(O00Q0O0OQ0.ToString(OO0Q0O0OQ0,OOQOOO0OQ0),OOCOOO0OQ0,O0COOO0OQ0,OQCOOO0OQ0.O0OQQ0COQ0);
+Result:=OCI_SUCCESS;
 except
 on E:EConvertError do begin
-OOC0CQCOQ0:=OOQO0OQOQ0(GetGCHandleTarget(OC00CQCOQ0));
-OOC0CQCOQ0.OQQO0OQOQ0:=01877;
-OOC0CQCOQ0.OCQO0OQOQ0:='ORA-01877: string is too long for internal buffer'#$A;
-Result:=-1;
+OCCOOO0OQ0:=OQOQQ0COQ0(GetGCHandleTarget(OOOOOO0OQ0));
+OCCOOO0OQ0.OQQQQ0COQ0:=01877;
+OCCOOO0OQ0.OCQQQ0COQ0:='ORA-01877: string is too long for internal buffer'#$A;
+Result:=OCI_ERROR;
 end;
 end
 end;
-function OCIDateTimeGetDate_(O00OCQCOQ0:IntPtr;OO0OCQCOQ0:pOCIError;OQ0OCQCOQ0:pOCIDateTime;
-var OC0OCQCOQ0:sb2;var O0OOCQCOQ0:ub1;var OOOOCQCOQ0:ub1):sword;cdecl;
+function OCIDateTimeGetDate_(OQ0Q0O0OQ0:IntPtr;OC0Q0O0OQ0:pOCIError;O0OQ0O0OQ0:pOCIDateTime;
+var OOOQ0O0OQ0:sb2;var OQOQ0O0OQ0:ub1;var OCOQ0O0OQ0:ub1):sword;cdecl;
 var
-OQOOCQCOQ0:TOCIDateTime;
+O0QQ0O0OQ0:TOCIDateTime;
 begin
-OQOOCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OQ0OCQCOQ0)).OQ0QOQ0OQ0;
-OQOOCQCOQ0.GetDate(OC0OCQCOQ0,O0OOCQCOQ0,OOOOCQCOQ0);
-Result:=0;
+O0QQ0O0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(O0OQ0O0OQ0)).OQCCCCOOQ0;
+O0QQ0O0OQ0.GetDate(OOOQ0O0OQ0,OQOQ0O0OQ0,OCOQ0O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIDateTimeGetTime_(OCOOCQCOQ0:IntPtr;O0QOCQCOQ0:pOCIError;OOQOCQCOQ0:pOCIDateTime;
-var OQQOCQCOQ0:ub1;var OCQOCQCOQ0:ub1;var O0COCQCOQ0:ub1;var OOCOCQCOQ0:ub4):sword;cdecl;
+function OCIDateTimeGetTime_(OOQQ0O0OQ0:IntPtr;OQQQ0O0OQ0:pOCIError;OCQQ0O0OQ0:pOCIDateTime;
+var O0CQ0O0OQ0:ub1;var OOCQ0O0OQ0:ub1;var OQCQ0O0OQ0:ub1;var OCCQ0O0OQ0:ub4):sword;cdecl;
 var
-OQCOCQCOQ0:TOCIDateTime;
+O00C0O0OQ0:TOCIDateTime;
 begin
-OQCOCQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OOQOCQCOQ0)).OQ0QOQ0OQ0;
-OQCOCQCOQ0.GetTime(OQQOCQCOQ0,OCQOCQCOQ0,O0COCQCOQ0,OOCOCQCOQ0);
-Result:=0;
+O00C0O0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OCQQ0O0OQ0)).OQCCCCOOQ0;
+O00C0O0OQ0.GetTime(O0CQ0O0OQ0,OOCQ0O0OQ0,OQCQ0O0OQ0,OCCQ0O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIDateTimeGetTimeZoneOffset_(OCCOCQCOQ0:IntPtr;O00QQQCOQ0:pOCIError;OO0QQQCOQ0:pOCIDateTime;
-var OQ0QQQCOQ0:sb1;var OC0QQQCOQ0:sb1):sword;cdecl;
+function OCIDateTimeGetTimeZoneOffset_(OO0C0O0OQ0:IntPtr;OQ0C0O0OQ0:pOCIError;OC0C0O0OQ0:pOCIDateTime;
+var O0OC0O0OQ0:sb1;var OOOC0O0OQ0:sb1):sword;cdecl;
 var
-O0OQQQCOQ0:TOCIDateTime;
+OQOC0O0OQ0:TOCIDateTime;
 begin
-O0OQQQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OO0QQQCOQ0)).OQ0QOQ0OQ0;
-O0OQQQCOQ0.GetTimeZoneOffset(OQ0QQQCOQ0,OC0QQQCOQ0);
-Result:=0;
+OQOC0O0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OC0C0O0OQ0)).OQCCCCOOQ0;
+OQOC0O0OQ0.GetTimeZoneOffset(O0OC0O0OQ0,OOOC0O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIDateTimeGetTimeZoneName_(OOOQQQCOQ0:IntPtr;OQOQQQCOQ0:pOCIError;OCOQQQCOQ0:pOCIDateTime;
-O0QQQQCOQ0:pub1;var OOQQQQCOQ0:ub4):sword;cdecl;
+function OCIDateTimeGetTimeZoneName_(OCOC0O0OQ0:IntPtr;O0QC0O0OQ0:pOCIError;OOQC0O0OQ0:pOCIDateTime;
+OQQC0O0OQ0:pub1;var OCQC0O0OQ0:ub4):sword;cdecl;
 var
-OQQQQQCOQ0:O0OO0OQOQ0;
-OCQQQQCOQ0:TOCIDateTime;
+O0CC0O0OQ0:O00QQ0COQ0;
+OOCC0O0OQ0:TOCIDateTime;
 begin
-OQQQQQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OQOQQQCOQ0)).O0O0OOQOQ0);
-OCQQQQCOQ0:=OO0QOQ0OQ0(GetGCHandleTarget(OCOQQQCOQ0)).OQ0QOQ0OQ0;
-OOQQQQCOQ0:=OQ0O0Q0OQ0(OCQQQQCOQ0.GetTimeZoneName,O0QQQQCOQ0,OOQQQQCOQ0,OQQQQQCOQ0.O0QO0OQOQ0);
-Result:=0;
+O0CC0O0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(O0QC0O0OQ0)).OOQOQOCOQ0);
+OOCC0O0OQ0:=OCQCCCOOQ0(GetGCHandleTarget(OOQC0O0OQ0)).OQCCCCOOQ0;
+OCQC0O0OQ0:=OQ0QQCOOQ0(OOCC0O0OQ0.GetTimeZoneName,OQQC0O0OQ0,OCQC0O0OQ0,O0CC0O0OQ0.O0OQQ0COQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalAssign_(O0CQQQCOQ0:IntPtr;OOCQQQCOQ0:pOCIError;OQCQQQCOQ0:pOCIInterval;
-OCCQQQCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalAssign_(OQCC0O0OQ0:IntPtr;OCCC0O0OQ0:pOCIError;O0000O0OQ0:pOCIInterval;
+OO000O0OQ0:pOCIInterval):sword;cdecl;
 var
-O00CQQCOQ0:TOCIInterval;
-OO0CQQCOQ0:TOCIInterval;
+OQ000O0OQ0:TOCIInterval;
+OC000O0OQ0:TOCIInterval;
 begin
-O00CQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OCCQQQCOQ0)).OOOQOQ0OQ0;
-OO0CQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OQCQQQCOQ0)).OOOQOQ0OQ0;
-O00CQQCOQ0.Assign(OO0CQQCOQ0);
-Result:=0;
+OQ000O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OO000O0OQ0)).OO00CCOOQ0;
+OC000O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(O0000O0OQ0)).OO00CCOOQ0;
+OQ000O0OQ0.Assign(OC000O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalCheck_(OQ0CQQCOQ0:IntPtr;OC0CQQCOQ0:pOCIError;O0OCQQCOQ0:pOCIInterval;
-var OOOCQQCOQ0:ub4):sword;cdecl;
+function OCIIntervalCheck_(O0O00O0OQ0:IntPtr;OOO00O0OQ0:pOCIError;OQO00O0OQ0:pOCIInterval;
+var OCO00O0OQ0:ub4):sword;cdecl;
 var
-OQOCQQCOQ0:TOCIInterval;
+O0Q00O0OQ0:TOCIInterval;
 begin
-OQOCQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(O0OCQQCOQ0)).OOOQOQ0OQ0;
-OOOCQQCOQ0:=OQOCQQCOQ0.Check;
-Result:=0;
+O0Q00O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OQO00O0OQ0)).OO00CCOOQ0;
+OCO00O0OQ0:=O0Q00O0OQ0.Check;
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalCompare_(OCOCQQCOQ0:IntPtr;O0QCQQCOQ0:pOCIError;OOQCQQCOQ0:pOCIInterval;
-OQQCQQCOQ0:pOCIInterval;var OCQCQQCOQ0:sword):sword;cdecl;
+function OCIIntervalCompare_(OOQ00O0OQ0:IntPtr;OQQ00O0OQ0:pOCIError;OCQ00O0OQ0:pOCIInterval;
+O0C00O0OQ0:pOCIInterval;var OOC00O0OQ0:sword):sword;cdecl;
 var
-O0CCQQCOQ0:TOCIInterval;
-OOCCQQCOQ0:TOCIInterval;
+OQC00O0OQ0:TOCIInterval;
+OCC00O0OQ0:TOCIInterval;
 begin
-O0CCQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OOQCQQCOQ0)).OOOQOQ0OQ0;
-OOCCQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OQQCQQCOQ0)).OOOQOQ0OQ0;
-OCQCQQCOQ0:=O0CCQQCOQ0.Compare(OOCCQQCOQ0);
-Result:=0;
+OQC00O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OCQ00O0OQ0)).OO00CCOOQ0;
+OCC00O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(O0C00O0OQ0)).OO00CCOOQ0;
+OOC00O0OQ0:=OQC00O0OQ0.Compare(OCC00O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalFromText_(OQCCQQCOQ0:IntPtr;OCCCQQCOQ0:pOCIError;O000QQCOQ0:IntPtr;
-OO00QQCOQ0:integer;OQ00QQCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalFromText_(O00O0O0OQ0:IntPtr;OO0O0O0OQ0:pOCIError;OQ0O0O0OQ0:IntPtr;
+OC0O0O0OQ0:integer;O0OO0O0OQ0:pOCIInterval):sword;cdecl;
 var
-OC00QQCOQ0:O0OO0OQOQ0;
-O0O0QQCOQ0:TOCIInterval;
-OOO0QQCOQ0:string;
+OOOO0O0OQ0:O00QQ0COQ0;
+OQOO0O0OQ0:TOCIInterval;
+OCOO0O0OQ0:string;
 begin
-OC00QQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCCCQQCOQ0)).O0O0OOQOQ0);
-OOO0QQCOQ0:=O0QOOQ0OQ0(OC00QQCOQ0.O0QO0OQOQ0,O000QQCOQ0);
-O0O0QQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OQ00QQCOQ0)).OOOQOQ0OQ0;
-O0O0QQCOQ0.Parse(OOO0QQCOQ0);
-Result:=0;
+OOOO0O0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OO0O0O0OQ0)).OOQOQOCOQ0);
+OCOO0O0OQ0:=OQQOCCOOQ0(OOOO0O0OQ0.O0OQQ0COQ0,OQ0O0O0OQ0,OC0O0O0OQ0);
+OQOO0O0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(O0OO0O0OQ0)).OO00CCOOQ0;
+OQOO0O0OQ0.Parse(OCOO0O0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalToText_(OQO0QQCOQ0:IntPtr;OCO0QQCOQ0:pOCIError;O0Q0QQCOQ0:pOCIInterval;
-OOQ0QQCOQ0,OQQ0QQCOQ0:ub1;OCQ0QQCOQ0:IntPtr;O0C0QQCOQ0:NativeUInt;var OOC0QQCOQ0:NativeUInt):sword;cdecl;
+function OCIIntervalToText_(O0QO0O0OQ0:IntPtr;OOQO0O0OQ0:pOCIError;OQQO0O0OQ0:pOCIInterval;
+OCQO0O0OQ0,O0CO0O0OQ0:ub1;OOCO0O0OQ0:IntPtr;OQCO0O0OQ0:NativeUInt;var OCCO0O0OQ0:NativeUInt):sword;cdecl;
 var
-OQC0QQCOQ0:O0OO0OQOQ0;
-OCC0QQCOQ0:TOCIInterval;
+O00QCO0OQ0:O00QQ0COQ0;
+OO0QCO0OQ0:TOCIInterval;
 begin
-OQC0QQCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCO0QQCOQ0)).O0O0OOQOQ0);
-OCC0QQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(O0Q0QQCOQ0)).OOOQOQ0OQ0;
-OOC0QQCOQ0:=OQ0O0Q0OQ0(OCC0QQCOQ0.ToString(OOQ0QQCOQ0,OQQ0QQCOQ0),OCQ0QQCOQ0,O0C0QQCOQ0,OQC0QQCOQ0.O0QO0OQOQ0);
-Result:=0;
+O00QCO0OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OOQO0O0OQ0)).OOQOQOCOQ0);
+OO0QCO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OQQO0O0OQ0)).OO00CCOOQ0;
+OCCO0O0OQ0:=OQ0QQCOOQ0(OO0QCO0OQ0.ToString(OCQO0O0OQ0,O0CO0O0OQ0),OOCO0O0OQ0,OQCO0O0OQ0,O00QCO0OQ0.O0OQQ0COQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalSetYearMonth_(O00OQQCOQ0:IntPtr;OO0OQQCOQ0:pOCIError;OQ0OQQCOQ0,OC0OQQCOQ0:sb4;
-O0OOQQCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalSetYearMonth_(OQ0QCO0OQ0:IntPtr;OC0QCO0OQ0:pOCIError;O0OQCO0OQ0,OOOQCO0OQ0:sb4;
+OQOQCO0OQ0:pOCIInterval):sword;cdecl;
 var
-OOOOQQCOQ0:TOCIIntervalYM;
+OCOQCO0OQ0:TOCIIntervalYM;
 begin
-OOOOQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(O0OOQQCOQ0)).OOOQOQ0OQ0 as TOCIIntervalYM;
-OOOOQQCOQ0.SetYearMonth(OQ0OQQCOQ0,OC0OQQCOQ0);
-Result:=0;
+OCOQCO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OQOQCO0OQ0)).OO00CCOOQ0 as TOCIIntervalYM;
+OCOQCO0OQ0.SetYearMonth(O0OQCO0OQ0,OOOQCO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalGetYearMonth_(OQOOQQCOQ0:IntPtr;OCOOQQCOQ0:pOCIError;var O0QOQQCOQ0:sb4;var OOQOQQCOQ0:sb4;
-OQQOQQCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalGetYearMonth_(O0QQCO0OQ0:IntPtr;OOQQCO0OQ0:pOCIError;var OQQQCO0OQ0:sb4;var OCQQCO0OQ0:sb4;
+O0CQCO0OQ0:pOCIInterval):sword;cdecl;
 var
-OCQOQQCOQ0:TOCIIntervalYM;
+OOCQCO0OQ0:TOCIIntervalYM;
 begin
-OCQOQQCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OQQOQQCOQ0)).OOOQOQ0OQ0 as TOCIIntervalYM;
-OCQOQQCOQ0.GetYearMonth(O0QOQQCOQ0,OOQOQQCOQ0);
-Result:=0;
+OOCQCO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(O0CQCO0OQ0)).OO00CCOOQ0 as TOCIIntervalYM;
+OOCQCO0OQ0.GetYearMonth(OQQQCO0OQ0,OCQQCO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalSetDaySecond_(O0COQQCOQ0:IntPtr;OOCOQQCOQ0:pOCIError;OQCOQQCOQ0,OCCOQQCOQ0,
-O00QOOCOQ0,OO0QOOCOQ0,OQ0QOOCOQ0:sb4;OC0QOOCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalSetDaySecond_(OQCQCO0OQ0:IntPtr;OCCQCO0OQ0:pOCIError;O00CCO0OQ0,OO0CCO0OQ0,
+OQ0CCO0OQ0,OC0CCO0OQ0,O0OCCO0OQ0:sb4;OOOCCO0OQ0:pOCIInterval):sword;cdecl;
 var
-O0OQOOCOQ0:TOCIIntervalDS;
+OQOCCO0OQ0:TOCIIntervalDS;
 begin
-O0OQOOCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(OC0QOOCOQ0)).OOOQOQ0OQ0 as TOCIIntervalDS;
-O0OQOOCOQ0.SetDaySecond(OQCOQQCOQ0,OCCOQQCOQ0,O00QOOCOQ0,OO0QOOCOQ0,OQ0QOOCOQ0);
-Result:=0;
+OQOCCO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OOOCCO0OQ0)).OO00CCOOQ0 as TOCIIntervalDS;
+OQOCCO0OQ0.SetDaySecond(O00CCO0OQ0,OO0CCO0OQ0,OQ0CCO0OQ0,OC0CCO0OQ0,O0OCCO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalGetDaySecond_(OOOQOOCOQ0:IntPtr;OQOQOOCOQ0:pOCIError;var OCOQOOCOQ0:sb4;var O0QQOOCOQ0:sb4;
-var OOQQOOCOQ0:sb4;var OQQQOOCOQ0:sb4;var OCQQOOCOQ0:sb4;O0CQOOCOQ0:pOCIInterval):sword;cdecl;
+function OCIIntervalGetDaySecond_(OCOCCO0OQ0:IntPtr;O0QCCO0OQ0:pOCIError;var OOQCCO0OQ0:sb4;var OQQCCO0OQ0:sb4;
+var OCQCCO0OQ0:sb4;var O0CCCO0OQ0:sb4;var OOCCCO0OQ0:sb4;OQCCCO0OQ0:pOCIInterval):sword;cdecl;
 var
-OOCQOOCOQ0:TOCIIntervalDS;
+OCCCCO0OQ0:TOCIIntervalDS;
 begin
-OOCQOOCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(O0CQOOCOQ0)).OOOQOQ0OQ0 as TOCIIntervalDS;
-OOCQOOCOQ0.GetDaySecond(OCOQOOCOQ0,O0QQOOCOQ0,OOQQOOCOQ0,OQQQOOCOQ0,OCQQOOCOQ0);
-Result:=0;
+OCCCCO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OQCCCO0OQ0)).OO00CCOOQ0 as TOCIIntervalDS;
+OCCCCO0OQ0.GetDaySecond(OOQCCO0OQ0,OQQCCO0OQ0,OCQCCO0OQ0,O0CCCO0OQ0,OOCCCO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIIntervalFromNumber_(OQCQOOCOQ0:IntPtr;OCCQOOCOQ0:pOCIError;O00COOCOQ0:pOCIInterval;
-OO0COOCOQ0:pOCINumber):sword;cdecl;
+function OCIIntervalFromNumber_(O000CO0OQ0:IntPtr;OO00CO0OQ0:pOCIError;OQ00CO0OQ0:pOCIInterval;
+OC00CO0OQ0:pOCINumber):sword;cdecl;
 var
-OQ0COOCOQ0:TOCIInterval;
+O0O0CO0OQ0:TOCIInterval;
 begin
-OQ0COOCOQ0:=O0OQOQ0OQ0(GetGCHandleTarget(O00COOCOQ0)).OOOQOQ0OQ0;
-OQ0COOCOQ0.FromNumber(OO0COOCOQ0);
-Result:=0;
+O0O0CO0OQ0:=OCCCCCOOQ0(GetGCHandleTarget(OQ00CO0OQ0)).OO00CCOOQ0;
+O0O0CO0OQ0.FromNumber(OC00CO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIRowidToChar_(OC0COOCOQ0:IntPtr;O0OCOOCOQ0:IntPtr;var OOOCOOCOQ0:ub2;
-OQOCOOCOQ0:pOCIError):sword;cdecl;
+function OCIRowIdToChar_(OOO0CO0OQ0:IntPtr;OQO0CO0OQ0:IntPtr;var OCO0CO0OQ0:ub2;
+O0Q0CO0OQ0:pOCIError):sword;cdecl;
 begin
-OOOCOOCOQ0:=OQ0O0Q0OQ0(O00OCCOOQ0(GetGCHandleTarget(OC0COOCOQ0)).OQ0OCCOOQ0,O0OCOOCOQ0,OOOCOOCOQ0,false);
-Result:=0;
+OCO0CO0OQ0:=OQ0QQCOOQ0(OO0OCOQOQ0(GetGCHandleTarget(OOO0CO0OQ0)).O0QOCOQOQ0,OQO0CO0OQ0,OCO0CO0OQ0,false);
+Result:=OCI_SUCCESS;
 end;
-function OCIStringAllocSize_(OCOCOOCOQ0:pOCIEnv;O0QCOOCOQ0:pOCIError;const OOQCOOCOQ0:pOCIString;OQQCOOCOQ0:pub4):sword;cdecl;
+function OCIStringAllocSize_(OOQ0CO0OQ0:pOCIEnv;OQQ0CO0OQ0:pOCIError;const OCQ0CO0OQ0:pOCIString;O0C0CO0OQ0:pub4):sword;cdecl;
 var
-OCQCOOCOQ0:OQCCQQOOQ0;
+OOC0CO0OQ0:O0CQO0QOQ0;
 begin
-OCQCOOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(OOQCOOCOQ0));
-ub4(OQQCOOCOQ0^):=OCQCOOCOQ0.OQQOQQOOQ0;
-Result:=0;
+OOC0CO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(OCQ0CO0OQ0));
+ub4(O0C0CO0OQ0^):=OOC0CO0OQ0.O0Q0O0QOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCIStringAssign_(O0CCOOCOQ0:pOCIEnv;OOCCOOCOQ0:pOCIError;const OQCCOOCOQ0:pOCIString;
-OCCCOOCOQ0:ppOCIString):sword;cdecl;
+function OCIStringAssign_(OQC0CO0OQ0:pOCIEnv;OCC0CO0OQ0:pOCIError;const O00OCO0OQ0:pOCIString;
+OO0OCO0OQ0:ppOCIString):sword;cdecl;
 var
-O000OOCOQ0:OQCCQQOOQ0;
-OO00OOCOQ0:OQCCQQOOQ0;
+OQ0OCO0OQ0:O0CQO0QOQ0;
+OC0OCO0OQ0:O0CQO0QOQ0;
 begin
-O000OOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(OQCCOOCOQ0));
-OO00OOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OCCCOOCOQ0)));
-OO00OOCOQ0.OQ0OQQOOQ0(O000OOCOQ0);
-Result:=0;
+OQ0OCO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(O00OCO0OQ0));
+OC0OCO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OO0OCO0OQ0)));
+OC0OCO0OQ0.O000O0QOQ0(OQ0OCO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIStringAssignText_(OQ00OOCOQ0:pOCIEnv;OC00OOCOQ0:pOCIError;const O0O0OOCOQ0:IntPtr;
-OOO0OOCOQ0:ub4;OQO0OOCOQ0:ppOCIString):sword;cdecl;
+function OCIStringAssignText_(O0OOCO0OQ0:pOCIEnv;OOOOCO0OQ0:pOCIError;const OQOOCO0OQ0:IntPtr;
+OCOOCO0OQ0:ub4;O0QOCO0OQ0:ppOCIString):sword;cdecl;
 var
-OCO0OOCOQ0:O0OO0OQOQ0;
-O0Q0OOCOQ0:OQCCQQOOQ0;
+OOQOCO0OQ0:O00QQ0COQ0;
+OQQOCO0OQ0:O0CQO0QOQ0;
 begin
-O0Q0OOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OQO0OOCOQ0)));
-if O0Q0OOCOQ0=nil then begin
-OCO0OOCOQ0:=O0OO0OQOQ0(GetGCHandleTarget(OQ00OOCOQ0));
-O0Q0OOCOQ0:=OQCCQQOOQ0.Create(OCO0OOCOQ0);
-Marshal.WriteIntPtr(OQO0OOCOQ0,O0Q0OOCOQ0.O0Q0OOQOQ0);
+OQQOCO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(O0QOCO0OQ0)));
+if OQQOCO0OQ0=nil then begin
+OOQOCO0OQ0:=O00QQ0COQ0(GetGCHandleTarget(O0OOCO0OQ0));
+OQQOCO0OQ0:=O0CQO0QOQ0.Create(OOQOCO0OQ0);
+Marshal.WriteIntPtr(O0QOCO0OQ0,OQQOCO0OQ0.O0QOQOCOQ0);
 end;
-O0Q0OOCOQ0.OQOOQQOOQ0(O0O0OOCOQ0,OOO0OOCOQ0);
-Marshal.WriteIntPtr(OQO0OOCOQ0,O0Q0OOCOQ0.O0Q0OOQOQ0);
-Result:=0;
+OQQOCO0OQ0.O0O0O0QOQ0(OQOOCO0OQ0,OCOOCO0OQ0);
+Marshal.WriteIntPtr(O0QOCO0OQ0,OQQOCO0OQ0.O0QOQOCOQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIStringPtr_(OOQ0OOCOQ0:pOCIEnv;const OQQ0OOCOQ0:pOCIString):IntPtr;cdecl;
+function OCIStringPtr_(OCQOCO0OQ0:pOCIEnv;const O0COCO0OQ0:pOCIString):IntPtr;cdecl;
 var
-OCQ0OOCOQ0:OQCCQQOOQ0;
+OOCOCO0OQ0:O0CQO0QOQ0;
 begin
-OCQ0OOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(OQQ0OOCOQ0));
-Result:=OCQ0OOCOQ0.OOQOQQOOQ0;
+OOCOCO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(O0COCO0OQ0));
+Result:=OOCOCO0OQ0.OCO0O0QOQ0;
 end;
-function OCIStringResize_(O0C0OOCOQ0:pOCIEnv;OOC0OOCOQ0:pOCIError;OQC0OOCOQ0:ub4;OCC0OOCOQ0:ppOCIString):sword;cdecl;
+function OCIStringResize_(OQCOCO0OQ0:pOCIEnv;OCCOCO0OQ0:pOCIError;O00QQO0OQ0:ub4;OO0QQO0OQ0:ppOCIString):sword;cdecl;
 var
-O00OOOCOQ0:OQCCQQOOQ0;
+OQ0QQO0OQ0:O0CQO0QOQ0;
 begin
-O00OOOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OCC0OOCOQ0)));
-O00OOOCOQ0.OQQOQQOOQ0:=OQC0OOCOQ0;
-Result:=0;
+OQ0QQO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OO0QQO0OQ0)));
+OQ0QQO0OQ0.O0Q0O0QOQ0:=O00QQO0OQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCIStringSize_(OO0OOOCOQ0:pOCIEnv;const OQ0OOOCOQ0:pOCIString):ub4;cdecl;
+function OCIStringSize_(OC0QQO0OQ0:pOCIEnv;const O0OQQO0OQ0:pOCIString):ub4;cdecl;
 var
-OC0OOOCOQ0:OQCCQQOOQ0;
+OOOQQO0OQ0:O0CQO0QOQ0;
 begin
-OC0OOOCOQ0:=OQCCQQOOQ0(GetGCHandleTarget(OQ0OOOCOQ0));
-Result:=OC0OOOCOQ0.OCQOQQOOQ0;
+OOOQQO0OQ0:=O0CQO0QOQ0(GetGCHandleTarget(O0OQQO0OQ0));
+Result:=OOOQQO0OQ0.OOQ0O0QOQ0;
 end;
-function OCIDescribeAny_(O0OOOOCOQ0:pOCISvcCtx;OOOOOOCOQ0:pOCIError;OQOOOOCOQ0:IntPtr;
-OCOOOOCOQ0:ub4;O0QOOOCOQ0:ub1;OOQOOOCOQ0:ub1;OQQOOOCOQ0:ub1;
-OCQOOOCOQ0:pOCIDescribe):sword;cdecl;
+function OCIDescribeAny_(OQOQQO0OQ0:pOCISvcCtx;OCOQQO0OQ0:pOCIError;O0QQQO0OQ0:IntPtr;
+OOQQQO0OQ0:ub4;OQQQQO0OQ0:ub1;OCQQQO0OQ0:ub1;O0CQQO0OQ0:ub1;
+OOCQQO0OQ0:pOCIDescribe):sword;cdecl;
 var
-O0COOOCOQ0:O00QQ0QOQ0;
-OOCOOOCOQ0:OOQ00OQOQ0;
-OQCOOOCOQ0:string;
+OQCQQO0OQ0:OQQ00QQOQ0;
+OCCQQO0OQ0:OOQOO0COQ0;
+O00CQO0OQ0:string;
 begin
-O0COOOCOQ0:=O00QQ0QOQ0(GetGCHandleTarget(O0OOOOCOQ0));
-OOCOOOCOQ0:=OOQ00OQOQ0(GetGCHandleTarget(OCQOOOCOQ0));
+OQCQQO0OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OQOQQO0OQ0));
+OCCQQO0OQ0:=OOQOO0COQ0(GetGCHandleTarget(OOCQQO0OQ0));
 try
-case OQQOOOCOQ0 of
+case O0CQQO0OQ0 of
+OCI_PTYPE_UNK,
+OCI_PTYPE_PROC,
+OCI_PTYPE_FUNC,
+OCI_PTYPE_PKG:begin
+O00CQO0OQ0:=OQQOCCOOQ0(OQCQQO0OQ0.OQQCCOQOQ0.O0OQQ0COQ0,O0QQQO0OQ0,OOQQQO0OQ0);
+Result:=OCCQQO0OQ0.O0QOC0COQ0(OQCQQO0OQ0,O00CQO0OQ0,O0CQQO0OQ0,OCOQQO0OQ0);
+end;
 OCI_PTYPE_TYPE:
-case O0QOOOCOQ0 of
+case OQQQQO0OQ0 of
 OCI_OTYPE_NAME:begin
-OQCOOOCOQ0:=O0QOOQ0OQ0(O0COOOCOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OQOOOOCOQ0,OCOOOOCOQ0);
-Result:=OOCOOOCOQ0.O0C00OQOQ0(O0COOOCOQ0,OQCOOOCOQ0,OOOOOOCOQ0);
+O00CQO0OQ0:=OQQOCCOOQ0(OQCQQO0OQ0.OQQCCOQOQ0.O0OQQ0COQ0,O0QQQO0OQ0,OOQQQO0OQ0);
+Result:=OCCQQO0OQ0.OO0OC0COQ0(OQCQQO0OQ0,O00CQO0OQ0,OCOQQO0OQ0);
+end;
+OCI_OTYPE_PTR:begin
+OCCQQO0OQ0.OQCOC0COQ0:=OOCQOQOOQ0(GetGCHandleTarget(O0QQQO0OQ0));
+Result:=OCI_SUCCESS;
 end;
 else
 Result:=OCI_INVALID_HANDLE;
@@ -13367,1036 +1101,604 @@ Result:=OCI_INVALID_HANDLE;
 end;
 except
 on E:Exception do begin
-Result:=O0COOOCOQ0.OOQQCCOOQ0(E,OOOOOOCOQ0);
+Result:=OQCQQO0OQ0.OQ0O0OQOQ0(E,OCOQQO0OQ0);
 end;
 end;
 end;
-function OCITypeByName_(OCCOOOCOQ0:pOCIEnv;O00Q0OCOQ0:pOCIError;const OO0Q0OCOQ0:pOCISvcCtx;
-const OQ0Q0OCOQ0:IntPtr;OC0Q0OCOQ0:ub4;const O0OQ0OCOQ0:IntPtr;
-OOOQ0OCOQ0:ub4;OQOQ0OCOQ0:IntPtr;OCOQ0OCOQ0:ub4;O0QQ0OCOQ0:OCIDuration;
-OOQQ0OCOQ0:OCITypeGetOpt;var OQQQ0OCOQ0:pOCIType):sword;cdecl;
+function OCITypeByName_(OO0CQO0OQ0:pOCIEnv;OQ0CQO0OQ0:pOCIError;const OC0CQO0OQ0:pOCISvcCtx;
+const O0OCQO0OQ0:IntPtr;OOOCQO0OQ0:ub4;const OQOCQO0OQ0:IntPtr;
+OCOCQO0OQ0:ub4;O0QCQO0OQ0:IntPtr;OOQCQO0OQ0:ub4;OQQCQO0OQ0:OCIDuration;
+OCQCQO0OQ0:OCITypeGetOpt;var O0CCQO0OQ0:pOCIType):sword;cdecl;
 var
-OCQQ0OCOQ0:O00QQ0QOQ0;
-O0CQ0OCOQ0,OOCQ0OCOQ0:string;
-OQCQ0OCOQ0:OCQQQCOOQ0;
+OOCCQO0OQ0:OQQ00QQOQ0;
+OQCCQO0OQ0,OCCCQO0OQ0:string;
+O000QO0OQ0:OOCQOQOOQ0;
 begin
-OCQQ0OCOQ0:=O00QQ0QOQ0(GetGCHandleTarget(OO0Q0OCOQ0));
-O0CQ0OCOQ0:=O0QOOQ0OQ0(OCQQ0OCOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,OQ0Q0OCOQ0,OC0Q0OCOQ0);
-OOCQ0OCOQ0:=O0QOOQ0OQ0(OCQQ0OCOQ0.O0Q0CCOOQ0.O0QO0OQOQ0,O0OQ0OCOQ0,OOOQ0OCOQ0);
+OOCCQO0OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OC0CQO0OQ0));
+OQCCQO0OQ0:=OQQOCCOOQ0(OOCCQO0OQ0.OQQCCOQOQ0.O0OQQ0COQ0,O0OCQO0OQ0,OOOCQO0OQ0);
+OCCCQO0OQ0:=OQQOCCOOQ0(OOCCQO0OQ0.OQQCCOQOQ0.O0OQQ0COQ0,OQOCQO0OQ0,OCOCQO0OQ0);
 try
-OQCQ0OCOQ0:=OCQQ0OCOQ0.OOCCCCOOQ0(O0CQ0OCOQ0,OOCQ0OCOQ0,O00Q0OCOQ0);
-if OQCQ0OCOQ0<>nil then
-OQQQ0OCOQ0:=OQCQ0OCOQ0.OO0Q0OQOQ0
+O000QO0OQ0:=OOCQOQOOQ0(OOCCQO0OQ0.OCOQCOQOQ0(OQCCQO0OQ0,OCCCQO0OQ0,OQ0CQO0OQ0));
+if O000QO0OQ0<>nil then
+O0CCQO0OQ0:=O000QO0OQ0.O0QOQOCOQ0
 else
-OQQQ0OCOQ0:=nil;
-Result:=0;
+O0CCQO0OQ0:=nil;
+Result:=OCI_SUCCESS;
 except
 on E:Exception do begin
-OQQQ0OCOQ0:=nil;
-Result:=OCQQ0OCOQ0.OOQQCCOOQ0(E,O00Q0OCOQ0);
+O0CCQO0OQ0:=nil;
+Result:=OOCCQO0OQ0.OQ0O0OQOQ0(E,OQ0CQO0OQ0);
 end;
 end;
 end;
-function OCIObjectNew_(OCCQ0OCOQ0:pOCIEnv;O00C0OCOQ0:pOCIError;const OO0C0OCOQ0:pOCISvcCtx;
-OQ0C0OCOQ0:OCITypeCode;OC0C0OCOQ0:pOCIType;O0OC0OCOQ0:IntPtr;
-OOOC0OCOQ0:OCIDuration;OQOC0OCOQ0:tbool;var OCOC0OCOQ0:IntPtr):sword;
+function OCIObjectNew_(OO00QO0OQ0:pOCIEnv;OQ00QO0OQ0:pOCIError;const OC00QO0OQ0:pOCISvcCtx;
+O0O0QO0OQ0:OCITypeCode;OOO0QO0OQ0:pOCIType;OQO0QO0OQ0:IntPtr;
+OCO0QO0OQ0:OCIDuration;O0Q0QO0OQ0:tbool;var OOQ0QO0OQ0:IntPtr):sword;cdecl;
 var
-O0QC0OCOQ0:O0OO0OQOQ0;
-OOQC0OCOQ0:OCQQQCOOQ0;
-OQQC0OCOQ0:OOCOO0OOQ0;
+OQQ0QO0OQ0:O00QQ0COQ0;
+OCQ0QO0OQ0:OOCQOQOOQ0;
+O0C0QO0OQ0:OO0QQQOOQ0;
 begin
-O0QC0OCOQ0:=O0OO0OQOQ0(GetGCHandleTarget(OCCQ0OCOQ0));
-if OQ0C0OCOQ0=OCI_TYPECODE_VARCHAR then
-OCOC0OCOQ0:=OQCCQQOOQ0.Create(O0QC0OCOQ0).O0Q0OOQOQ0
+OQQ0QO0OQ0:=O00QQ0COQ0(GetGCHandleTarget(OO00QO0OQ0));
+if O0O0QO0OQ0=OCI_TYPECODE_VARCHAR then
+OOQ0QO0OQ0:=O0CQO0QOQ0.Create(OQQ0QO0OQ0).O0QOQOCOQ0
 else begin
-OOQC0OCOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OC0C0OCOQ0));
-OQQC0OCOQ0:=OOQC0OCOQ0.OOCC0QOOQ0(OOOC0OCOQ0);
-OCOC0OCOQ0:=OQQC0OCOQ0.OO0Q0OQOQ0;
+OCQ0QO0OQ0:=OOCQOQOOQ0(GetGCHandleTarget(OOO0QO0OQ0));
+if OCQ0QO0OQ0.O0OOCQOOQ0<>OCI_TYPECODE_OPAQUE then
+O0C0QO0OQ0:=OCQ0QO0OQ0.OC00CQOOQ0(OCO0QO0OQ0)
+else if(OCQ0QO0OQ0.OCC0CQOOQ0<>'ANYDATA')or(OCQ0QO0OQ0.OQC0CQOOQ0<>'SYS')then
+O0C0QO0OQ0:=OCQ0QO0OQ0.OC00CQOOQ0(OCO0QO0OQ0)
+else
+O0C0QO0OQ0:=nil;
+if O0C0QO0OQ0<>nil then
+OOQ0QO0OQ0:=O0C0QO0OQ0.O0QOQOCOQ0
+else
+OOQ0QO0OQ0:=nil;
 end;
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIObjectCopy_(OCQC0OCOQ0:pOCIEnv;O0CC0OCOQ0:pOCIError;const OOCC0OCOQ0:pOCISvcCtx;
-OQCC0OCOQ0:IntPtr;OCCC0OCOQ0:IntPtr;O0000OCOQ0:IntPtr;
-OO000OCOQ0:IntPtr;OQ000OCOQ0:pOCIType;OC000OCOQ0:OCIDuration;
-O0O00OCOQ0:ub1):sword;cdecl;
+function OCIObjectCopy_(OOC0QO0OQ0:pOCIEnv;OQC0QO0OQ0:pOCIError;const OCC0QO0OQ0:pOCISvcCtx;
+O00OQO0OQ0:IntPtr;OO0OQO0OQ0:IntPtr;OQ0OQO0OQ0:IntPtr;
+OC0OQO0OQ0:IntPtr;O0OOQO0OQ0:pOCIType;OOOOQO0OQ0:OCIDuration;
+OQOOQO0OQ0:ub1):sword;cdecl;
 var
-OOO00OCOQ0:OOCOO0OOQ0;
-OQO00OCOQ0:OOCOO0OOQ0;
+OCOOQO0OQ0:OO0QQQOOQ0;
+O0QOQO0OQ0:OO0QQQOOQ0;
 begin
-OOO00OCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OQCC0OCOQ0));
-OQO00OCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(O0000OCOQ0));
-OQO00OCOQ0.O0QO00OOQ0(OOO00OCOQ0);
-Result:=0;
+OCOOQO0OQ0:=OO0QQQOOQ0(GetGCHandleTarget(O00OQO0OQ0));
+O0QOQO0OQ0:=OO0QQQOOQ0(GetGCHandleTarget(OQ0OQO0OQ0));
+O0QOQO0OQ0.O0OQOOOOQ0(OCOOQO0OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIObjectFree_(OCO00OCOQ0:pOCIEnv;O0Q00OCOQ0:pOCIError;OOQ00OCOQ0:IntPtr;
-OQQ00OCOQ0:ub2):sword;cdecl;
+function OCIObjectFree_(OOQOQO0OQ0:pOCIEnv;OQQOQO0OQ0:pOCIError;OCQOQO0OQ0:IntPtr;
+O0COQO0OQ0:ub2):sword;cdecl;
 var
-OCQ00OCOQ0:OC00OOQOQ0;
+OOCOQO0OQ0:OQQCQOCOQ0;
 begin
-OCQ00OCOQ0:=OC00OOQOQ0(GetGCHandleTarget(OOQ00OCOQ0));
-if OCQ00OCOQ0<>nil then
-OCQ00OCOQ0.OQ0OOOQOQ0;
-Result:=0;
+OOCOQO0OQ0:=OQQCQOCOQ0(GetGCHandleTarget(OCQOQO0OQ0));
+if OOCOQO0OQ0<>nil then
+OOCOQO0OQ0.OOQ0QOCOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCIObjectPtr_(O0C00OCOQ0:pOCIEnv;OOC00OCOQ0:pOCIError;OQC00OCOQ0:IntPtr):IntPtr;
+function OCIObjectPtr_(OQCOQO0OQ0:pOCIEnv;OCCOQO0OQ0:pOCIError;O00QO00OQ0:IntPtr):IntPtr;
 var
-OCC00OCOQ0:OO0QC0OOQ0;
+OO0QO00OQ0:OO0QQQOOQ0;
+OQ0QO00OQ0:OQCQOOOOQ0;
 begin
-OCC00OCOQ0:=OO0QC0OOQ0(GetGCHandleTarget(OQC00OCOQ0));
-if Length(OCC00OCOQ0.OQ0QC0OOQ0)>0 then
-Result:=@OCC00OCOQ0.OQ0QC0OOQ0[0]
+OO0QO00OQ0:=OO0QQQOOQ0(GetGCHandleTarget(O00QO00OQ0));
+if(OO0QO00OQ0<>nil)and(OO0QO00OQ0.OQOQOOOOQ0<>nil)then
+if OO0QO00OQ0.OQOQOOOOQ0.O0OOCQOOQ0=OCI_TYPECODE_OBJECT then begin
+OQ0QO00OQ0:=OQCQOOOOQ0(OO0QO00OQ0);
+if Length(OQ0QO00OQ0.OQOCOOOOQ0)>0 then
+Result:=@OQ0QO00OQ0.OQOCOOOOQ0[0]
+else
+Result:=nil;
+end
+else
+Result:=O00QO00OQ0
 else
 Result:=nil;
 end;
-function OCIObjectGetInd_(O00O0OCOQ0:pOCIEnv;OO0O0OCOQ0:pOCIError;OQ0O0OCOQ0:IntPtr;
-OC0O0OCOQ0:IntPtr):sword;cdecl;
+function OCIObjectGetInd_(OC0QO00OQ0:pOCIEnv;O0OQO00OQ0:pOCIError;OOOQO00OQ0:IntPtr;
+OQOQO00OQ0:IntPtr):sword;cdecl;
 var
-O0OO0OCOQ0:OOCOO0OOQ0;
+OCOQO00OQ0:OO0QQQOOQ0;
 begin
-O0OO0OCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OQ0O0OCOQ0));
-Marshal.WriteIntPtr(OC0O0OCOQ0,O0OO0OCOQ0.OCQO00OOQ0);
-Result:=0;
+OCOQO00OQ0:=OO0QQQOOQ0(GetGCHandleTarget(OOOQO00OQ0));
+Marshal.WriteIntPtr(OQOQO00OQ0,OCOQO00OQ0.O0QQOOOOQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCIObjectSetAttr_(OOOO0OCOQ0:pOCIEnv;OQOO0OCOQ0:pOCIError;OCOO0OCOQ0:IntPtr;
-O0QO0OCOQ0:IntPtr;OOQO0OCOQ0:pOCIType;OQQO0OCOQ0:IntPtr;
-const OCQO0OCOQ0:pub4;const O0CO0OCOQ0:ub4;const OOCO0OCOQ0:pub4;
-const OQCO0OCOQ0:ub4;const OCCO0OCOQ0:OCIInd;
-const O00QCOCOQ0:IntPtr;const OO0QCOCOQ0:IntPtr):sword;cdecl;
+function OCIObjectSetAttr_(O0QQO00OQ0:pOCIEnv;OOQQO00OQ0:pOCIError;OQQQO00OQ0:IntPtr;
+OCQQO00OQ0:IntPtr;O0CQO00OQ0:pOCIType;OOCQO00OQ0:IntPtr;
+const OQCQO00OQ0:pub4;const OCCQO00OQ0:ub4;const O00CO00OQ0:pub4;
+const OO0CO00OQ0:ub4;const OQ0CO00OQ0:OCIInd;
+const OC0CO00OQ0:IntPtr;const O0OCO00OQ0:IntPtr):sword;cdecl;
 var
-OQ0QCOCOQ0:integer;
-OC0QCOCOQ0:O0OO0OQOQ0;
-O0OQCOCOQ0:OCQQQCOOQ0;
-OOOQCOCOQ0:OOCOO0OOQ0;
-OQOQCOCOQ0:string;
-OCOQCOCOQ0:Integer;
-O0QQCOCOQ0:IntPtr;
-OOQQCOCOQ0:IntPtr;
+OOOCO00OQ0:integer;
+OQOCO00OQ0:O00QQ0COQ0;
+OCOCO00OQ0:OOCQOQOOQ0;
+O0QCO00OQ0:OO0QQQOOQ0;
+OOQCO00OQ0:string;
+OQQCO00OQ0:Integer;
+OCQCO00OQ0:IntPtr;
+O0CCO00OQ0:IntPtr;
 begin
-OC0QCOCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OQOO0OCOQ0)).O0O0OOQOQ0);
-O0OQCOCOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OOQO0OCOQ0));
-OOOQCOCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OCOO0OCOQ0));
-for OQ0QCOCOQ0:=0 to O0CO0OCOQ0-1 do begin
-OQOQCOCOQ0:=O0QOOQ0OQ0(OC0QCOCOQ0.O0QO0OQOQ0,Marshal.ReadIntPtr(OQQO0OCOQ0,SizeOf(IntPtr)*OQ0QCOCOQ0),Marshal.ReadInt32(OCQO0OCOQ0,SizeOf(IntPtr)*OQ0QCOCOQ0));
-OCOQCOCOQ0:=O0OQCOCOQ0.OOQC0QOOQ0(OQOQCOCOQ0);
-if OCOQCOCOQ0>=0 then begin
-O0QQCOCOQ0:=OOOQCOCOQ0.O00QC0OOQ0[OCOQCOCOQ0];
-OOQQCOCOQ0:=OOOQCOCOQ0.OQCO00OOQ0[OCOQCOCOQ0];
-if OO0QCOCOQ0<>nil then
-Marshal.WriteIntPtr(O0QQCOCOQ0,OO0QCOCOQ0);
-Marshal.WriteInt16(OOQQCOCOQ0,OCCO0OCOQ0);
+OQOCO00OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OOQQO00OQ0)).OOQOQOCOQ0);
+OCOCO00OQ0:=OOCQOQOOQ0(GetGCHandleTarget(O0CQO00OQ0));
+O0QCO00OQ0:=OO0QQQOOQ0(GetGCHandleTarget(OQQQO00OQ0));
+for OOOCO00OQ0:=0 to OCCQO00OQ0-1 do begin
+OOQCO00OQ0:=OQQOCCOOQ0(OQOCO00OQ0.O0OQQ0COQ0,Marshal.ReadIntPtr(OOCQO00OQ0,SizeOf(IntPtr)*OOOCO00OQ0),Marshal.ReadInt32(OQCQO00OQ0,SizeOf(IntPtr)*OOOCO00OQ0));
+OQQCO00OQ0:=OCOCO00OQ0.OCCCCQOOQ0(OOQCO00OQ0);
+if OQQCO00OQ0>=0 then begin
+OCQCO00OQ0:=O0QCO00OQ0.OOCQOOOOQ0[OQQCO00OQ0];
+O0CCO00OQ0:=O0QCO00OQ0.OCQQOOOOQ0[OQQCO00OQ0];
+if O0OCO00OQ0<>nil then
+Marshal.WriteIntPtr(OCQCO00OQ0,O0OCO00OQ0);
+Marshal.WriteInt16(O0CCO00OQ0,OQ0CO00OQ0);
 end
 else begin
 Result:=OCI_ERROR;
 Exit;
 end;
 end;
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIObjectGetAttr_(OQQQCOCOQ0:pOCIEnv;OCQQCOCOQ0:pOCIError;O0CQCOCOQ0:IntPtr;
-OOCQCOCOQ0:IntPtr;OQCQCOCOQ0:pOCIType;OCCQCOCOQ0:IntPtr;
-const O00CCOCOQ0:pub4;const OO0CCOCOQ0:ub4;const OQ0CCOCOQ0:pub4;
-const OC0CCOCOQ0:ub4;O0OCCOCOQ0:pOCIInd;
-OOOCCOCOQ0:IntPtr;OQOCCOCOQ0:IntPtr;OCOCCOCOQ0:ppOCIType):sword;cdecl;
+function OCIObjectGetAttr_(OOCCO00OQ0:pOCIEnv;OQCCO00OQ0:pOCIError;OCCCO00OQ0:IntPtr;
+O000O00OQ0:IntPtr;OO00O00OQ0:pOCIType;OQ00O00OQ0:IntPtr;
+const OC00O00OQ0:pub4;const O0O0O00OQ0:ub4;const OOO0O00OQ0:pub4;
+const OQO0O00OQ0:ub4;OCO0O00OQ0:pOCIInd;
+O0Q0O00OQ0:IntPtr;OOQ0O00OQ0:IntPtr;OQQ0O00OQ0:ppOCIType):sword;cdecl;
 var
-O0QCCOCOQ0:integer;
-OOQCCOCOQ0:O0OO0OQOQ0;
-OQQCCOCOQ0:OCQQQCOOQ0;
-OCQCCOCOQ0:OOCOO0OOQ0;
-O0CCCOCOQ0:string;
-OOCCCOCOQ0:Integer;
-OQCCCOCOQ0:IntPtr;
-OCCCCOCOQ0:IntPtr;
+OCQ0O00OQ0:integer;
+O0C0O00OQ0:O00QQ0COQ0;
+OOC0O00OQ0:OOCQOQOOQ0;
+OQC0O00OQ0:OO0QQQOOQ0;
+OCC0O00OQ0:string;
+O00OO00OQ0:Integer;
+OO0OO00OQ0:IntPtr;
+OQ0OO00OQ0:IntPtr;
 begin
-OOQCCOCOQ0:=O0OO0OQOQ0(OOQO0OQOQ0(GetGCHandleTarget(OCQQCOCOQ0)).O0O0OOQOQ0);
-OQQCCOCOQ0:=OCQQQCOOQ0(GetGCHandleTarget(OQCQCOCOQ0));
-OCQCCOCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(O0CQCOCOQ0));
-for O0QCCOCOQ0:=0 to OO0CCOCOQ0-1 do begin
-O0CCCOCOQ0:=O0QOOQ0OQ0(OOQCCOCOQ0.O0QO0OQOQ0,Marshal.ReadIntPtr(OCCQCOCOQ0,SizeOf(IntPtr)*O0QCCOCOQ0),Marshal.ReadInt32(O00CCOCOQ0,SizeOf(IntPtr)*O0QCCOCOQ0));
-OOCCCOCOQ0:=OQQCCOCOQ0.OOQC0QOOQ0(O0CCCOCOQ0);
-if OOCCCOCOQ0>=0 then begin
-OQCCCOCOQ0:=OCQCCOCOQ0.O00QC0OOQ0[OOCCCOCOQ0];
-OCCCCOCOQ0:=OCQCCOCOQ0.OQCO00OOQ0[OOCCCOCOQ0];
-if OQOCCOCOQ0<>nil then
-Marshal.WriteIntPtr(OQOCCOCOQ0,Marshal.ReadIntPtr(OQCCCOCOQ0));
-Marshal.WriteInt16(O0OCCOCOQ0,Marshal.ReadInt16(OCCCCOCOQ0));
+O0C0O00OQ0:=O00QQ0COQ0(OQOQQ0COQ0(GetGCHandleTarget(OQCCO00OQ0)).OOQOQOCOQ0);
+OOC0O00OQ0:=OOCQOQOOQ0(GetGCHandleTarget(OO00O00OQ0));
+OQC0O00OQ0:=OO0QQQOOQ0(GetGCHandleTarget(OCCCO00OQ0));
+for OCQ0O00OQ0:=0 to O0O0O00OQ0-1 do begin
+OCC0O00OQ0:=OQQOCCOOQ0(O0C0O00OQ0.O0OQQ0COQ0,Marshal.ReadIntPtr(OQ00O00OQ0,SizeOf(IntPtr)*OCQ0O00OQ0),Marshal.ReadInt32(OC00O00OQ0,SizeOf(IntPtr)*OCQ0O00OQ0));
+O00OO00OQ0:=OOC0O00OQ0.OCCCCQOOQ0(OCC0O00OQ0);
+if O00OO00OQ0>=0 then begin
+OO0OO00OQ0:=OQC0O00OQ0.OOCQOOOOQ0[O00OO00OQ0];
+OQ0OO00OQ0:=OQC0O00OQ0.OCQQOOOOQ0[O00OO00OQ0];
+if OOQ0O00OQ0<>nil then
+Marshal.WriteIntPtr(OOQ0O00OQ0,Marshal.ReadIntPtr(OO0OO00OQ0));
+Marshal.WriteInt16(OCO0O00OQ0,Marshal.ReadInt16(OQ0OO00OQ0));
 end
 else begin
 Result:=OCI_ERROR;
 Exit;
 end;
 end;
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIDefineObject_(O000COCOQ0:pOCIDefine;OO00COCOQ0:pOCIError;const OQ00COCOQ0:pOCIType;
-OC00COCOQ0:IntPtr;O0O0COCOQ0:pub4;OOO0COCOQ0:IntPtr;OQO0COCOQ0:pub4):sword;cdecl;
+function OCIDefineObject_(OC0OO00OQ0:pOCIDefine;O0OOO00OQ0:pOCIError;const OOOOO00OQ0:pOCIType;
+OQOOO00OQ0:IntPtr;OCOOO00OQ0:pub4;O0QOO00OQ0:IntPtr;OOQOO00OQ0:pub4):sword;cdecl;
 begin
-Result:=O00QCOQOQ0.O00O00QOQ0(O000COCOQ0,OO00COCOQ0,OQ00COCOQ0,OC00COCOQ0,O0O0COCOQ0,OOO0COCOQ0,OQO0COCOQ0);
+Result:=OO0CQ0COQ0.OOOCOQQOQ0(OC0OO00OQ0,O0OOO00OQ0,OOOOO00OQ0,OQOOO00OQ0,OCOOO00OQ0,O0QOO00OQ0,OOQOO00OQ0);
 end;
-function OCIBindObject_(OCO0COCOQ0:pOCIBind;O0Q0COCOQ0:pOCIError;const OOQ0COCOQ0:pOCIType;
-OQQ0COCOQ0:IntPtr;OCQ0COCOQ0:pub4;O0C0COCOQ0:IntPtr;OOC0COCOQ0:pub4):sword;cdecl;
+function OCIBindObject_(OQQOO00OQ0:pOCIBind;OCQOO00OQ0:pOCIError;const O0COO00OQ0:pOCIType;
+OOCOO00OQ0:IntPtr;OQCOO00OQ0:pub4;OCCOO00OQ0:IntPtr;O00Q000OQ0:pub4):sword;cdecl;
 begin
-Result:=O00QCOQOQ0.OQOCC0QOQ0(OCO0COCOQ0,O0Q0COCOQ0,OOQ0COCOQ0,OQQ0COCOQ0,OCQ0COCOQ0,O0C0COCOQ0,OOC0COCOQ0);
+Result:=OO0CQ0COQ0.OCQOOQQOQ0(OQQOO00OQ0,OCQOO00OQ0,O0COO00OQ0,OOCOO00OQ0,OQCOO00OQ0,OCCOO00OQ0,O00Q000OQ0);
 end;
-function OCIRefIsNull_(OQC0COCOQ0:pOCIEnv;const OCC0COCOQ0:pOCIRef):tbool;cdecl;
+function OCIRefIsNull_(OO0Q000OQ0:pOCIEnv;const OQ0Q000OQ0:pOCIRef):tbool;cdecl;
 var
-O00OCOCOQ0:OOCOO0OOQ0;
-OO0OCOCOQ0:O0CQC0OOQ0;
+OC0Q000OQ0:OO0QQQOOQ0;
+O0OQ000OQ0:OCQOOOOOQ0;
 begin
-O00OCOCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OCC0COCOQ0));
-OO0OCOCOQ0:=O0CQC0OOQ0(O00OCOCOQ0);
-if sb2(OO0OCOCOQ0.OO0Q00OOQ0^)=OCI_IND_NULL then
+OC0Q000OQ0:=OO0QQQOOQ0(GetGCHandleTarget(OQ0Q000OQ0));
+O0OQ000OQ0:=OCQOOOOOQ0(OC0Q000OQ0);
+if sb2(O0OQ000OQ0.OOQQOOOOQ0^)=OCI_IND_NULL then
 Result:=1
 else
 Result:=0;
 end;
-function OCIObjectPin2_(OQ0OCOCOQ0:pOCIEnv;const OC0OCOCOQ0:pOCISvcCtx;O0OOCOCOQ0:pOCIError;OOOOCOCOQ0:pOCIRef;
-OQOOCOCOQ0:pOCIComplexObject;OCOOCOCOQ0:OCIPinOpt;O0QOCOCOQ0:OCIDuration;
-OOQOCOCOQ0:OCILockOpt;OQQOCOCOQ0:IntPtr):sword;
+function OCIObjectPin2_(OOOQ000OQ0:pOCIEnv;const OQOQ000OQ0:pOCISvcCtx;OCOQ000OQ0:pOCIError;O0QQ000OQ0:pOCIRef;
+OOQQ000OQ0:pOCIComplexObject;OQQQ000OQ0:OCIPinOpt;OCQQ000OQ0:OCIDuration;
+O0CQ000OQ0:OCILockOpt;OOCQ000OQ0:IntPtr):sword;
 var
-OCQOCOCOQ0:OOCOO0OOQ0;
-O0COCOCOQ0:O0CQC0OOQ0;
-OOCOCOCOQ0:OO0QC0OOQ0;
+OQCQ000OQ0:OO0QQQOOQ0;
+OCCQ000OQ0:OCQOOOOOQ0;
+O00C000OQ0:OQCQOOOOQ0;
 begin
-OCQOCOCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(OOOOCOCOQ0));
-O0COCOCOQ0:=O0CQC0OOQ0(OCQOCOCOQ0);
-if sb2(O0COCOCOQ0.OO0Q00OOQ0^)<>OCI_IND_NULL then begin
-OOCOCOCOQ0:=O0COCOCOQ0.OCCQC0OOQ0(O00QQ0QOQ0(GetGCHandleTarget(OC0OCOCOQ0)),O0OOCOCOQ0);
-IntPtr(OQQOCOCOQ0^):=OOCOCOCOQ0.O0Q0OOQOQ0;
+OQCQ000OQ0:=OO0QQQOOQ0(GetGCHandleTarget(O0QQ000OQ0));
+OCCQ000OQ0:=OCQOOOOOQ0(OQCQ000OQ0);
+if sb2(OCCQ000OQ0.OOQQOOOOQ0^)<>OCI_IND_NULL then begin
+O00C000OQ0:=OCCQ000OQ0.OQCOOOOOQ0(OQQ00QQOQ0(GetGCHandleTarget(OQOQ000OQ0)),OCOQ000OQ0);
+IntPtr(OOCQ000OQ0^):=O00C000OQ0.O0QOQOCOQ0;
 end
 else
-IntPtr(OQQOCOCOQ0^):=nil;
-Result:=0;
+IntPtr(OOCQ000OQ0^):=nil;
+Result:=OCI_SUCCESS;
 end;
-function OCITableSize_(OQCOCOCOQ0:pOCIEnv;OCCOCOCOQ0:pOCIError;const O00QQOCOQ0:pOCITable;
-var OO0QQOCOQ0:sb4):sword;cdecl;
+function OCITableSize_(OO0C000OQ0:pOCIEnv;OQ0C000OQ0:pOCIError;const OC0C000OQ0:pOCITable;
+var O0OC000OQ0:sb4):sword;cdecl;
 var
-OQ0QQOCOQ0:OOQOC0OOQ0;
+OOOC000OQ0:OQQ00OOOQ0;
 begin
-OQ0QQOCOQ0:=OOQOC0OOQ0(GetGCHandleTarget(O00QQOCOQ0));
-OO0QQOCOQ0:=OQ0QQOCOQ0.O0O0C0OOQ0;
-Result:=0;
+OOOC000OQ0:=OQQ00OOOQ0(GetGCHandleTarget(OC0C000OQ0));
+O0OC000OQ0:=OOOC000OQ0.OC0C0OOOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCITableNext_(OC0QQOCOQ0:pOCIEnv;O0OQQOCOQ0:pOCIError;OOOQQOCOQ0:sb4;const OQOQQOCOQ0:pOCITable;
-var OCOQQOCOQ0:sb4;var O0QQQOCOQ0:tbool):sword;cdecl;
+function OCITableNext_(OQOC000OQ0:pOCIEnv;OCOC000OQ0:pOCIError;O0QC000OQ0:sb4;const OOQC000OQ0:pOCITable;
+var OQQC000OQ0:sb4;var OCQC000OQ0:tbool):sword;cdecl;
 var
-OOQQQOCOQ0:OOQOC0OOQ0;
+O0CC000OQ0:OQQ00OOOQ0;
 begin
-OOQQQOCOQ0:=OOQOC0OOQ0(GetGCHandleTarget(OQOQQOCOQ0));
-if OOQQQOCOQ0.O0O0C0OOQ0=0 then begin
-O0QQQOCOQ0:=0;
-OCOQQOCOQ0:=OOOQQOCOQ0;
+O0CC000OQ0:=OQQ00OOOQ0(GetGCHandleTarget(OOQC000OQ0));
+if O0CC000OQ0.OC0C0OOOQ0=0 then begin
+OCQC000OQ0:=0;
+OQQC000OQ0:=O0QC000OQ0;
 end
-else if OOOQQOCOQ0+1<OOQQQOCOQ0.O0O0C0OOQ0 then begin
-O0QQQOCOQ0:=1;
-OCOQQOCOQ0:=OOOQQOCOQ0+1;
+else if O0QC000OQ0+1<O0CC000OQ0.OC0C0OOOQ0 then begin
+OCQC000OQ0:=1;
+OQQC000OQ0:=O0QC000OQ0+1;
 end
 else begin
-O0QQQOCOQ0:=0;
-OCOQQOCOQ0:=OOOQQOCOQ0;
+OCQC000OQ0:=0;
+OQQC000OQ0:=O0QC000OQ0;
 end;
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCITableDelete_(OQQQQOCOQ0:pOCIEnv;OCQQQOCOQ0:pOCIError;O0CQQOCOQ0:sb4;OOCQQOCOQ0:pOCITable):sword;cdecl;
+function OCITableDelete_(OOCC000OQ0:pOCIEnv;OQCC000OQ0:pOCIError;OCCC000OQ0:sb4;O000000OQ0:pOCITable):sword;cdecl;
 var
-OQCQQOCOQ0:OOQOC0OOQ0;
+OO00000OQ0:OQQ00OOOQ0;
 begin
-OQCQQOCOQ0:=OOQOC0OOQ0(GetGCHandleTarget(OOCQQOCOQ0));
-OQCQQOCOQ0.OOOQQ0OOQ0(O0CQQOCOQ0);
-Result:=0;
+OO00000OQ0:=OQQ00OOOQ0(GetGCHandleTarget(O000000OQ0));
+OO00000OQ0.OQOO0OOOQ0(OCCC000OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCICollSize_(OCCQQOCOQ0:pOCIEnv;O00CQOCOQ0:pOCIError;const OO0CQOCOQ0:pOCIColl;
-var OQ0CQOCOQ0:sb4):sword;cdecl;
+function OCICollSize_(OQ00000OQ0:pOCIEnv;OC00000OQ0:pOCIError;const O0O0000OQ0:pOCIColl;
+var OOO0000OQ0:sb4):sword;cdecl;
 var
-OC0CQOCOQ0:OCQCC0OOQ0;
+OQO0000OQ0:OQQQ0OOOQ0;
 begin
-OC0CQOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(OO0CQOCOQ0));
-OQ0CQOCOQ0:=OC0CQOCOQ0.O0O0C0OOQ0;
-Result:=0;
+OQO0000OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(O0O0000OQ0));
+OOO0000OQ0:=OQO0000OQ0.OC0C0OOOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCICollAppend_(O0OCQOCOQ0:pOCIEnv;OOOCQOCOQ0:pOCIError;const OQOCQOCOQ0:IntPtr;
-const OCOCQOCOQ0:IntPtr;O0QCQOCOQ0:pOCIColl):sword;cdecl;
+function OCICollTrim_(OCO0000OQ0:pOCIEnv;O0Q0000OQ0:pOCIError;OOQ0000OQ0:sb4;
+OQQ0000OQ0:pOCIColl):sword;cdecl;
 var
-OOQCQOCOQ0:OCQCC0OOQ0;
-OQQCQOCOQ0:OCQQQCOOQ0;
-OCQCQOCOQ0:IntPtr;
-O0CCQOCOQ0:IntPtr;
-OOCCQOCOQ0:tbool;
+OCQ0000OQ0:OQQQ0OOOQ0;
+O0C0000OQ0:sb4;
 begin
-OOQCQOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(O0QCQOCOQ0));
-if OOQCQOCOQ0.OC00C0OOQ0 then begin
-if(OQOCQOCOQ0<>nil)and(OCOCQOCOQ0<>nil)then begin
-Result:=OCICollGetElem_(O0OCQOCOQ0,OOOCQOCOQ0,O0QCQOCOQ0,OOQCQOCOQ0.O0O0C0OOQ0-1,OOCCQOCOQ0,OCQCQOCOQ0,O0CCQOCOQ0);
+OCQ0000OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OQQ0000OQ0));
+O0C0000OQ0:=OCQ0000OQ0.OC0C0OOOQ0;
+if OOQ0000OQ0<=O0C0000OQ0 then begin
+OCQ0000OQ0.OO0C0OOOQ0(OOQ0000OQ0);
+Result:=OCI_SUCCESS;
+end
+else
+Result:=OCI_ERROR;
+end;
+function OCICollAppend_(OOC0000OQ0:pOCIEnv;OQC0000OQ0:pOCIError;const OCC0000OQ0:IntPtr;
+const O00O000OQ0:IntPtr;OO0O000OQ0:pOCIColl):sword;cdecl;
+var
+OQ0O000OQ0:OQQQ0OOOQ0;
+OC0O000OQ0:OQOOQCOOQ0;
+O0OO000OQ0:IntPtr;
+OOOO000OQ0:IntPtr;
+OQOO000OQ0:tbool;
+begin
+OQ0O000OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OO0O000OQ0));
+if OQ0O000OQ0.O00C0OOOQ0 then begin
+if(OCC0000OQ0<>nil)and(O00O000OQ0<>nil)then begin
+Result:=OCICollGetElem_(OOC0000OQ0,OQC0000OQ0,OO0O000OQ0,OQ0O000OQ0.OC0C0OOOQ0-1,OQOO000OQ0,O0OO000OQ0,OOOO000OQ0);
 if Result<>0 then
 Exit;
-if OOCCQOCOQ0=1 then begin
-OQQCQOCOQ0:=OOQCQOCOQ0.OOQO00OOQ0.OQOCQCOOQ0.O0CC0OQOQ0;
-if OQQCQOCOQ0<>nil then
-OOQCQOCOQ0.O0CC00OOQ0(OOQCQOCOQ0.OOQO00OOQ0.OQOCQCOOQ0,@OQOCQOCOQ0,OCOCQOCOQ0,@OCQCQOCOQ0,O0CCQOCOQ0)
+if OQOO000OQ0=1 then begin
+OC0O000OQ0:=OQ0O000OQ0.OQOQOOOOQ0.OOOOCQOOQ0;
+if OC0O000OQ0.OQC0O0COQ0<>nil then
+OQ0O000OQ0.OQ00QQOOQ0(OC0O000OQ0,@OCC0000OQ0,O00O000OQ0,O0OO000OQ0,OOOO000OQ0)
 else
-OOQCQOCOQ0.O0CC00OOQ0(OOQCQOCOQ0.OOQO00OOQ0.OQOCQCOOQ0,OQOCQOCOQ0,OCOCQOCOQ0,OCQCQOCOQ0,O0CCQOCOQ0);
-Result:=0;
+OQ0O000OQ0.OQ00QQOOQ0(OC0O000OQ0,OCC0000OQ0,O00O000OQ0,O0OO000OQ0,OOOO000OQ0);
+Result:=OCI_SUCCESS;
 end
 else
 Result:=OCI_ERROR;
 end
 else
-Result:=0;
+Result:=OCI_SUCCESS;
 end
 else
 Result:=OCI_ERROR;
 end;
-function OCICollAssign_(OQCCQOCOQ0:pOCIEnv;OCCCQOCOQ0:pOCIError;const O000QOCOQ0:pOCIColl;
-OO00QOCOQ0:pOCIColl):sword;cdecl;
+function OCICollAssign_(OCOO000OQ0:pOCIEnv;O0QO000OQ0:pOCIError;const OOQO000OQ0:pOCIColl;
+OQQO000OQ0:pOCIColl):sword;cdecl;
 var
-OQ00QOCOQ0:OCQCC0OOQ0;
-OC00QOCOQ0:OCQCC0OOQ0;
+OCQO000OQ0:OQQQ0OOOQ0;
+O0CO000OQ0:OQQQ0OOOQ0;
 begin
-OQ00QOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(O000QOCOQ0));
-OC00QOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(OO00QOCOQ0));
-OC00QOCOQ0.O0QO00OOQ0(OQ00QOCOQ0);
-Result:=0;
+OCQO000OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OOQO000OQ0));
+O0CO000OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OQQO000OQ0));
+O0CO000OQ0.O0OQOOOOQ0(OCQO000OQ0);
+Result:=OCI_SUCCESS;
 end;
-function OCICollAssignElem_(O0O0QOCOQ0:pOCIEnv;OOO0QOCOQ0:pOCIError;OQO0QOCOQ0:sb4;
-const OCO0QOCOQ0:IntPtr;const O0Q0QOCOQ0:IntPtr;OOQ0QOCOQ0:pOCIColl):sword;cdecl;
+function OCICollAssignElem_(OOCO000OQ0:pOCIEnv;OQCO000OQ0:pOCIError;OCCO000OQ0:sb4;
+const O00QC00OQ0:IntPtr;const OO0QC00OQ0:IntPtr;OQ0QC00OQ0:pOCIColl):sword;cdecl;
 var
-OQQ0QOCOQ0:OCQCC0OOQ0;
-OCQ0QOCOQ0:OCQQQCOOQ0;
-O0C0QOCOQ0:IntPtr;
-OOC0QOCOQ0:IntPtr;
-OQC0QOCOQ0:tbool;
+OC0QC00OQ0:OQQQ0OOOQ0;
+O0OQC00OQ0:OQOOQCOOQ0;
+OOOQC00OQ0:IntPtr;
+OQOQC00OQ0:IntPtr;
+OCOQC00OQ0:tbool;
 begin
-OQQ0QOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(OOQ0QOCOQ0));
-Result:=OCICollGetElem_(O0O0QOCOQ0,OOO0QOCOQ0,OOQ0QOCOQ0,OQO0QOCOQ0,OQC0QOCOQ0,O0C0QOCOQ0,OOC0QOCOQ0);
+OC0QC00OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OQ0QC00OQ0));
+Result:=OCICollGetElem_(OOCO000OQ0,OQCO000OQ0,OQ0QC00OQ0,OCCO000OQ0,OCOQC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
 if Result<>0 then
 Exit;
-if OQC0QOCOQ0<>0 then begin
-OCQ0QOCOQ0:=OQQ0QOCOQ0.OOQO00OOQ0.OQOCQCOOQ0.O0CC0OQOQ0;
-if OCQ0QOCOQ0<>nil then
-OQQ0QOCOQ0.O0CC00OOQ0(OQQ0QOCOQ0.OOQO00OOQ0.OQOCQCOOQ0,@OCO0QOCOQ0,O0Q0QOCOQ0,@O0C0QOCOQ0,OOC0QOCOQ0)
+if OCOQC00OQ0<>0 then begin
+O0OQC00OQ0:=OC0QC00OQ0.OQOQOOOOQ0.OOOOCQOOQ0;
+if O0OQC00OQ0.OQC0O0COQ0<>nil then
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,@O00QC00OQ0,OO0QC00OQ0,@OOOQC00OQ0,OQOQC00OQ0)
 else
-OQQ0QOCOQ0.O0CC00OOQ0(OQQ0QOCOQ0.OOQO00OOQ0.OQOCQCOOQ0,OCO0QOCOQ0,O0Q0QOCOQ0,O0C0QOCOQ0,OOC0QOCOQ0);
-Result:=0;
+case O0OQC00OQ0.OQQQOQOOQ0 of
+OCI_TYPECODE_CHAR,
+OCI_TYPECODE_NCHAR,
+OCI_TYPECODE_VARCHAR,
+OCI_TYPECODE_VARCHAR2,
+OCI_TYPECODE_NVARCHAR2:
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,@O00QC00OQ0,OO0QC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
+OCI_TYPECODE_TIMESTAMP,
+OCI_TYPECODE_TIMESTAMP_TZ,
+OCI_TYPECODE_TIMESTAMP_LTZ:
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,@O00QC00OQ0,OO0QC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
+OCI_TYPECODE_INTERVAL_YM,
+OCI_TYPECODE_INTERVAL_DS:
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,@O00QC00OQ0,OO0QC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
+OCI_TYPECODE_BLOB,
+OCI_TYPECODE_CLOB,
+OCI_TYPECODE_NCLOB,
+OCI_TYPECODE_BFILE,
+OCI_TYPECODE_CFILE:
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,@O00QC00OQ0,OO0QC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
+else
+OC0QC00OQ0.OQ00QQOOQ0(O0OQC00OQ0,O00QC00OQ0,OO0QC00OQ0,OOOQC00OQ0,OQOQC00OQ0);
+end;
+Result:=OCI_SUCCESS;
 end
 else
 Result:=OCI_ERROR;
 end;
-function OCICollGetElem_(OCC0QOCOQ0:pOCIEnv;O00OQOCOQ0:pOCIError;const OO0OQOCOQ0:pOCIColl;
-OQ0OQOCOQ0:sb4;var OC0OQOCOQ0:tbool;var O0OOQOCOQ0:IntPtr;var OOOOQOCOQ0:IntPtr):sword;cdecl;
+function OCICollGetElem_(O0QQC00OQ0:pOCIEnv;OOQQC00OQ0:pOCIError;const OQQQC00OQ0:pOCIColl;
+OCQQC00OQ0:sb4;var O0CQC00OQ0:tbool;var OOCQC00OQ0:IntPtr;var OQCQC00OQ0:IntPtr):sword;cdecl;
 var
-OQOOQOCOQ0:OCQCC0OOQ0;
-OCOOQOCOQ0:OOCOO0OOQ0;
-O0QOQOCOQ0:OCQQQCOOQ0;
+OCCQC00OQ0:OQQQ0OOOQ0;
+O00CC00OQ0:OO0QQQOOQ0;
+OO0CC00OQ0:OOCQOQOOQ0;
 begin
-OQOOQOCOQ0:=OCQCC0OOQ0(GetGCHandleTarget(OO0OQOCOQ0));
-if OQ0OQOCOQ0<OQOOQOCOQ0.O0O0C0OOQ0 then begin
-O0OOQOCOQ0:=OQOOQOCOQ0.O00QC0OOQ0[OQ0OQOCOQ0];
-OOOOQOCOQ0:=OQOOQOCOQ0.OQCO00OOQ0[OQ0OQOCOQ0];
-O0QOQOCOQ0:=OQOOQOCOQ0.OOQO00OOQ0.OQOCQCOOQ0.O0CC0OQOQ0;
-if O0QOQOCOQ0<>nil then begin
-O0OOQOCOQ0:=Marshal.ReadIntPtr(O0OOQOCOQ0);
-OCOOQOCOQ0:=OOCOO0OOQ0(GetGCHandleTarget(O0OOQOCOQ0));
-OOOOQOCOQ0:=OCOOQOCOQ0.O0CO00OOQ0;
+OCCQC00OQ0:=OQQQ0OOOQ0(GetGCHandleTarget(OQQQC00OQ0));
+if OCQQC00OQ0<OCCQC00OQ0.OC0C0OOOQ0 then begin
+OOCQC00OQ0:=OCCQC00OQ0.OOCQOOOOQ0[OCQQC00OQ0];
+OQCQC00OQ0:=OCCQC00OQ0.OCQQOOOOQ0[OCQQC00OQ0];
+OO0CC00OQ0:=OCCQC00OQ0.OQOQOOOOQ0.OOOOCQOOQ0.OQC0O0COQ0;
+if OO0CC00OQ0<>nil then begin
+O00CC00OQ0:=OO0QQQOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OOCQC00OQ0)));
+OQCQC00OQ0:=O00CC00OQ0.OOQQOOOOQ0;
 end;
-OC0OQOCOQ0:=1;
+O0CQC00OQ0:=1;
 end
 else begin
-O0OOQOCOQ0:=nil;
-OOOOQOCOQ0:=nil;
-OC0OQOCOQ0:=0;
+OOCQC00OQ0:=nil;
+OQCQC00OQ0:=nil;
+O0CQC00OQ0:=0;
 end;
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIXMLTypeNew_(OOQOQOCOQ0:pOCISvcCtx;OQQOQOCOQ0:pOCIError;OCQOQOCOQ0:OCIDuration;
-O0COQOCOQ0:PAnsiChar;OOCOQOCOQ0:ub4;OQCOQOCOQ0:PAnsiChar;
-OCCOQOCOQ0:ub4;var O00QO0COQ0:pOCIXMLType):sword;cdecl;
+function OCIXMLTypeNew_(OQ0CC00OQ0:pOCISvcCtx;OC0CC00OQ0:pOCIError;O0OCC00OQ0:OCIDuration;
+OOOCC00OQ0:PAnsiChar;OQOCC00OQ0:ub4;OCOCC00OQ0:PAnsiChar;
+O0QCC00OQ0:ub4;var OOQCC00OQ0:pOCIXMLType):sword;cdecl;
 var
-OO0QO0COQ0:O00QQ0QOQ0;
-OQ0QO0COQ0:OCQQQCOOQ0;
-OC0QO0COQ0:OOQQC0OOQ0;
+OQQCC00OQ0:OQQ00QQOQ0;
+OCQCC00OQ0:OOCQOQOOQ0;
+O0CCC00OQ0:OQQCOOOOQ0;
 begin
-OO0QO0COQ0:=O00QQ0QOQ0(GetGCHandleTarget(OOQOQOCOQ0));
-OQ0QO0COQ0:=OO0QO0COQ0.OOCCCCOOQ0('SYS','XMLTYPE',OQQOQOCOQ0);
-OC0QO0COQ0:=OOQQC0OOQ0.Create(OO0QO0COQ0.O0Q0CCOOQ0,OQ0QO0COQ0,OCQOQOCOQ0);
-O00QO0COQ0:=OC0QO0COQ0.OO0Q0OQOQ0;
-Result:=0;
+OQQCC00OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OQ0CC00OQ0));
+OCQCC00OQ0:=OOCQOQOOQ0(OQQCC00OQ0.OCOQCOQOQ0('SYS','XMLTYPE',OC0CC00OQ0));
+O0CCC00OQ0:=OQQCOOOOQ0.Create(OQQCC00OQ0.OQQCCOQOQ0,OCQCC00OQ0,O0OCC00OQ0);
+OOQCC00OQ0:=O0CCC00OQ0.O0QOQOCOQ0;
+Result:=OCI_SUCCESS;
 end;
-function OCIXMLTypeCreateFromSrc_(O0OQO0COQ0:pOCISvcCtx;OOOQO0COQ0:pOCIError;OQOQO0COQ0:OCIDuration;
-OCOQO0COQ0:ub1;O0QQO0COQ0:IntPtr;OOQQO0COQ0:sb4;var OQQQO0COQ0:pOCIXMLType):sword;cdecl;
+function OCIXMLTypeCreateFromSrc_(OOCCC00OQ0:pOCISvcCtx;OQCCC00OQ0:pOCIError;OCCCC00OQ0:OCIDuration;
+O000C00OQ0:ub1;OO00C00OQ0:IntPtr;OQ00C00OQ0:sb4;var OC00C00OQ0:pOCIXMLType):sword;cdecl;
 var
-OCQQO0COQ0:O00QQ0QOQ0;
-O0CQO0COQ0:OCQQQCOOQ0;
-OOCQO0COQ0:OOQQC0OOQ0;
-OQCQO0COQ0:OQCCQQOOQ0;
-OCCQO0COQ0:O00QOOOOQ0;
-O00CO0COQ0:string;
+O0O0C00OQ0:OQQ00QQOQ0;
+OOO0C00OQ0:OOCQOQOOQ0;
+OQO0C00OQ0:OQQCOOOOQ0;
+OCO0C00OQ0:O0CQO0QOQ0;
+O0Q0C00OQ0:OQC0O0QOQ0;
+OOQ0C00OQ0:string;
 begin
-OCQQO0COQ0:=O00QQ0QOQ0(GetGCHandleTarget(O0OQO0COQ0));
-O0CQO0COQ0:=OCQQO0COQ0.OOCCCCOOQ0('SYS','XMLTYPE',OOOQO0COQ0);
-OOCQO0COQ0:=OOQQC0OOQ0.Create(OCQQO0COQ0.O0Q0CCOOQ0,O0CQO0COQ0,OQOQO0COQ0);
-case OCOQO0COQ0 of
+O0O0C00OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OOCCC00OQ0));
+OOO0C00OQ0:=OOCQOQOOQ0(O0O0C00OQ0.OCOQCOQOQ0('SYS','XMLTYPE',OQCCC00OQ0));
+OQO0C00OQ0:=OQQCOOOOQ0.Create(O0O0C00OQ0.OQQCCOQOQ0,OOO0C00OQ0,OCCCC00OQ0);
+case O000C00OQ0 of
 OCI_XMLTYPE_CREATE_OCISTRING:begin
-OQCQO0COQ0:=OQCCQQOOQ0(GetGCHandleTarget(O0QQO0COQ0));
-O00CO0COQ0:=OQCQO0COQ0.OOCOQQOOQ0;
-Result:=OQOQOQ0OQ0.O0CQOQ0OQ0(OCQQO0COQ0,O00CO0COQ0,OOCQO0COQ0,OOOQO0COQ0);
+OCO0C00OQ0:=O0CQO0QOQ0(GetGCHandleTarget(OO00C00OQ0));
+OOQ0C00OQ0:=OCO0C00OQ0.OCQ0O0QOQ0;
+Result:=O0COO0OOQ0.OQ0Q00OOQ0(O0O0C00OQ0,OOQ0C00OQ0,OQO0C00OQ0,OQCCC00OQ0);
 end;
 OCI_XMLTYPE_CREATE_CLOB:begin
-OCCQO0COQ0:=O00QOOOOQ0(GetGCHandleTarget(O0QQO0COQ0));
-Result:=OQOQOQ0OQ0.OQOCOQ0OQ0(OCQQO0COQ0,OCCQO0COQ0,OOCQO0COQ0,OOOQO0COQ0);
+O0Q0C00OQ0:=OQC0O0QOQ0(GetGCHandleTarget(OO00C00OQ0));
+Result:=O0COO0OOQ0.O0CQ00OOQ0(O0O0C00OQ0,O0Q0C00OQ0,OQO0C00OQ0,OQCCC00OQ0);
 end;
 else
 Result:=OCI_ERROR;
 end;
 if Result=0 then begin
-OOCQO0COQ0.OOCO00OOQ0:=OCI_IND_NOTNULL;
-OQQQO0COQ0:=OOCQO0COQ0.OO0Q0OQOQ0;
+OQO0C00OQ0.OQQQOOOOQ0:=OCI_IND_NOTNULL;
+OC00C00OQ0:=OQO0C00OQ0.O0QOQOCOQ0;
 end
 else begin
-OOCQO0COQ0.OQ0OOOQOQ0;
-OQQQO0COQ0:=nil;
+OQO0C00OQ0.OOQ0QOCOQ0;
+OC00C00OQ0:=nil;
 end;
 end;
-function OCIPStreamFromXMLType_(OO0CO0COQ0:pOCIError;OQ0CO0COQ0:IntPtr;
-OC0CO0COQ0:IntPtr;O0OCO0COQ0:integer):sword;cdecl;
+function OCIPStreamFromXMLType_(OQQ0C00OQ0:pOCIError;OCQ0C00OQ0:IntPtr;
+O0C0C00OQ0:IntPtr;OOC0C00OQ0:integer):sword;cdecl;
 var
-OOOCO0COQ0:O00QQ0QOQ0;
-OQOCO0COQ0:OQOQOQ0OQ0;
-OCOCO0COQ0:OOQQC0OOQ0;
+OQC0C00OQ0:OQQ00QQOQ0;
+OCC0C00OQ0:O0COO0OOQ0;
+O00OC00OQ0:OQQCOOOOQ0;
+OO0OC00OQ0:OQC0O0QOQ0;
+OQ0OC00OQ0:ub4;
 begin
-OQOCO0COQ0:=OQOQOQ0OQ0(GetGCHandleTarget(OQ0CO0COQ0));
-OQOCO0COQ0.OCQQOQ0OQ0;
-OCOCO0COQ0:=OOQQC0OOQ0(GetGCHandleTarget(OC0CO0COQ0));
-OOOCO0COQ0:=OCOCO0COQ0.OOQO00OOQ0.OCO00QOOQ0;
-if(OCOCO0COQ0.OOCO00OOQ0=OCI_IND_NOTNULL)and(Length(OCOCO0COQ0.OQQQC0OOQ0)>0)then begin
-Result:=OQOQOQ0OQ0.OOQ0OQ0OQ0(OOOCO0COQ0,OCOCO0COQ0,OQOCO0COQ0.O0QQOQ0OQ0,OO0CO0COQ0);
-if Result=0 then begin
-Result:=OQOCO0COQ0.O0QQOQ0OQ0.O0CQ0OOOQ0(OOOCO0COQ0,OO0CO0COQ0,OQOCO0COQ0.OOQQOQ0OQ0);
-if OOOCO0COQ0.O0Q0CCOOQ0.O0QO0OQOQ0 then
-OQOCO0COQ0.OOQQOQ0OQ0:=OQOCO0COQ0.OOQQOQ0OQ0*2;
-OQOCO0COQ0.OCOQOQ0OQ0:=OOOCO0COQ0;
-OQOCO0COQ0.OQQQOQ0OQ0:=0;
+OCC0C00OQ0:=O0COO0OOQ0(GetGCHandleTarget(OCQ0C00OQ0));
+OCC0C00OQ0.OO0Q00OOQ0;
+O00OC00OQ0:=OQQCOOOOQ0(GetGCHandleTarget(O0C0C00OQ0));
+OQC0C00OQ0:=O00OC00OQ0.OQOQOOOOQ0.OOC0CQOOQ0;
+if(O00OC00OQ0.OQQQOOOOQ0=OCI_IND_NOTNULL)and(Length(O00OC00OQ0.OOQCOOOOQ0)>0)then begin
+Result:=O0COO0OOQ0.OCCC00OOQ0(OQC0C00OQ0,O00OC00OQ0,OO0OC00OQ0,OQQ0C00OQ0);
+if Result=OCI_SUCCESS then begin
+Result:=OO0OC00OQ0.OOQQC0QOQ0(OQC0C00OQ0.O0QOQOCOQ0,OQQ0C00OQ0,OQ0OC00OQ0);
+if Result=OCI_SUCCESS then begin
+OCC0C00OQ0.OOQ000OOQ0:=OO0OC00OQ0;
+if OQC0C00OQ0.OQQCCOQOQ0.O0OQQ0COQ0 then
+OCC0C00OQ0.OQQ000OOQ0:=OQ0OC00OQ0*2
+else
+OCC0C00OQ0.OQQ000OOQ0:=OQ0OC00OQ0;
+OCC0C00OQ0.O0Q000OOQ0:=OQC0C00OQ0;
+OCC0C00OQ0.OCQ000OOQ0:=0;
+end;
 end;
 if Result=OCI_NO_DATA then
-Result:=0;
+Result:=OCI_SUCCESS;
 end
 else
-Result:=0;
+Result:=OCI_SUCCESS;
 end;
-function OCIPStreamRead_(O0QCO0COQ0:pOCIError;OOQCO0COQ0:IntPtr;
-OQQCO0COQ0:IntPtr;var OCQCO0COQ0:int64;O0CCO0COQ0:integer):sword;cdecl;
+function OCIPStreamRead_(OC0OC00OQ0:pOCIError;O0OOC00OQ0:IntPtr;
+OOOOC00OQ0:IntPtr;var OQOOC00OQ0:int64;OCOOC00OQ0:integer):sword;cdecl;
 var
-OOCCO0COQ0:O00QQ0QOQ0;
-OQCCO0COQ0:OQOQOQ0OQ0;
-OCCCO0COQ0:ub4;
-O000O0COQ0:ub4;
+O0QOC00OQ0:OQQ00QQOQ0;
+OOQOC00OQ0:O0COO0OOQ0;
+OQQOC00OQ0:ub4;
+OCQOC00OQ0:ub4;
 begin
-OOCCO0COQ0:=OQOQOQ0OQ0(GetGCHandleTarget(OOQCO0COQ0)).OCOQOQ0OQ0;
-OQCCO0COQ0:=OQOQOQ0OQ0(GetGCHandleTarget(OOQCO0COQ0));
-if(OQCCO0COQ0.O0QQOQ0OQ0<>nil)and(OQCCO0COQ0.OQQQOQ0OQ0<OQCCO0COQ0.OOQQOQ0OQ0)then begin
-if OOCCO0COQ0.O0Q0CCOOQ0.O0QO0OQOQ0 then begin
-OCCCO0COQ0:=OCQCO0COQ0 div 2;
-O000O0COQ0:=OQCCO0COQ0.OQQQOQ0OQ0 div 2+1;
-Result:=OQCCO0COQ0.O0QQOQ0OQ0.OQ0C0OOOQ0(OOCCO0COQ0,O0QCO0COQ0,OCCCO0COQ0,O000O0COQ0,OQQCO0COQ0,OCQCO0COQ0,O0OOQQQOQ0,OQCCO0COQ0.O0QQOQ0OQ0.OCOQOOOOQ0);
-OCCCO0COQ0:=OCCCO0COQ0*2;
+O0QOC00OQ0:=O0COO0OOQ0(GetGCHandleTarget(O0OOC00OQ0)).O0Q000OOQ0;
+OOQOC00OQ0:=O0COO0OOQ0(GetGCHandleTarget(O0OOC00OQ0));
+if(OOQOC00OQ0.OOQ000OOQ0<>nil)and(OOQOC00OQ0.OCQ000OOQ0<OOQOC00OQ0.OQQ000OOQ0)then begin
+if O0QOC00OQ0.OQQCCOQOQ0.O0OQQ0COQ0 then begin
+OQQOC00OQ0:=OQOOC00OQ0 div 2;
+OCQOC00OQ0:=OOQOC00OQ0.OCQ000OOQ0 div 2+1;
+Result:=OOQOC00OQ0.OOQ000OOQ0.OCCQC0QOQ0(O0QOC00OQ0.O0QOQOCOQ0,OC0OC00OQ0,OQQOC00OQ0,OCQOC00OQ0,OOOOC00OQ0,OQOOC00OQ0,OOOCCOCOQ0,OOQOC00OQ0.OOQ000OOQ0.OOCC0COOQ0);
+OQQOC00OQ0:=OQQOC00OQ0*2;
 end
 else begin
-OCCCO0COQ0:=OCQCO0COQ0;
-O000O0COQ0:=OQCCO0COQ0.OQQQOQ0OQ0+1;
-Result:=OQCCO0COQ0.O0QQOQ0OQ0.OQ0C0OOOQ0(OOCCO0COQ0,O0QCO0COQ0,OCCCO0COQ0,O000O0COQ0,OQQCO0COQ0,OCQCO0COQ0,0,OQCCO0COQ0.O0QQOQ0OQ0.OCOQOOOOQ0);
+OQQOC00OQ0:=OQOOC00OQ0;
+OCQOC00OQ0:=OOQOC00OQ0.OCQ000OOQ0+1;
+Result:=OOQOC00OQ0.OOQ000OOQ0.OCCQC0QOQ0(O0QOC00OQ0.O0QOQOCOQ0,OC0OC00OQ0,OQQOC00OQ0,OCQOC00OQ0,OOOOC00OQ0,OQOOC00OQ0,0,OOQOC00OQ0.OOQ000OOQ0.OOCC0COOQ0);
 end;
 if Result=0 then begin
-OQCCO0COQ0.OQQQOQ0OQ0:=OQCCO0COQ0.OQQQOQ0OQ0+OCCCO0COQ0;
-OCQCO0COQ0:=OCCCO0COQ0;
+OOQOC00OQ0.OCQ000OOQ0:=OOQOC00OQ0.OCQ000OOQ0+OQQOC00OQ0;
+OQOOC00OQ0:=OQQOC00OQ0;
 end
 else
-OCQCO0COQ0:=0;
+OQOOC00OQ0:=0;
 end
 else begin
-OCQCO0COQ0:=0;
-Result:=0;
+OQOOC00OQ0:=0;
+Result:=OCI_SUCCESS;
 end;
 end;
-function OCIPStreamClose_(OO00O0COQ0:pOCIError;OQ00O0COQ0:IntPtr):sword;cdecl;
+function OCIPStreamClose_(O0COC00OQ0:pOCIError;OOCOC00OQ0:IntPtr):sword;cdecl;
 var
-OC00O0COQ0:OQOQOQ0OQ0;
+OQCOC00OQ0:O0COO0OOQ0;
 begin
-OC00O0COQ0:=OQOQOQ0OQ0(GetGCHandleTarget(OQ00O0COQ0));
-OC00O0COQ0.OCQQOQ0OQ0;
-Result:=0;
+OQCOC00OQ0:=O0COO0OOQ0(GetGCHandleTarget(OOCOC00OQ0));
+OQCOC00OQ0.OO0Q00OOQ0;
+Result:=OCI_SUCCESS;
 end;
-function O00QQ0QOQ0.OQOCQ0QOQ0:word;
+function OCIAnyDataAccess_(OCCOC00OQ0:pOCISvcCtx;O00QQ00OQ0:pOCIError;OO0QQ00OQ0:pOCIAnyData;
+OQ0QQ00OQ0:OCITypeCode;OC0QQ00OQ0:pOCIType;O0OQQ00OQ0:IntPtr;
+out OOOQQ00OQ0:IntPtr;out OQOQQ00OQ0:ub4):sword;cdecl;
+var
+OCOQQ00OQ0:OQQ00QQOQ0;
+O0QQQ00OQ0:OCQCOOOOQ0;
 begin
-if O0CQQ0QOQ0=0 then
-O0CQQ0QOQ0:=OQ0CCCOOQ0(OOOCCCOOQ0,OOQ0CCOOQ0);
-Result:=O0CQQ0QOQ0;
-end;
-function O00QQ0QOQ0.OCOCQ0QOQ0:Encoding;
-begin
-Result:=OQOCCCOOQ0(OQOCQ0QOQ0);
-end;
-function O00QQ0QOQ0.O00CCCOOQ0(OO0CCCOOQ0:word):Integer;
-begin
-case(OO0CCCOOQ0)of
-1:
-Result:=20127;
-4:
-Result:=437;
-5:
-Result:=37;
-6:
-Result:=500;
-7:
-Result:=1140;
-8:
-Result:=20285;
-9:
-Result:=1146;
-10:
-Result:=850;
-11:
-Result:=20106;
-15:
-Result:=20107;
-$1b:
-Result:=1148;
-$1c:
-Result:=858;
-$1f:
-Result:=28591;
-$20:
-Result:=28592;
-$21:
-Result:=28593;
-$22:
-Result:=28594;
-$23:
-Result:=28595;
-$24:
-Result:=28596;
-$25:
-Result:=28597;
-$26:
-Result:=38598;
-$27:
-Result:=28599;
-$29:
-Result:=874;
-$2d:
-Result:=1258;
-$2e:
-Result:=28605;
-$2f:
-Result:=28603;
-$33:
-Result:=21866;
-70:
-Result:=20420;
-90:
-Result:=37;
-$5b:
-Result:=500;
-$5c:
-Result:=20424;
-$5d:
-Result:=1026;
-$5e:
-Result:=20871;
-$5f:
-Result:=20284;
-$61:
-Result:=1140;
-$62:
-Result:=1145;
-$63:
-Result:=1148;
-$65:
-Result:=20924;
-150:
-Result:=852;
-$98:
-Result:=866;
-$9a:
-Result:=862;
-$9b:
-Result:=855;
-$9c:
-Result:=857;
-160:
-Result:=860;
-$a1:
-Result:=861;
-170:
-Result:=1250;
-$ab:
-Result:=1251;
-$ae:
-Result:=1253;
-$af:
-Result:=1255;
-$b1:
-Result:=1254;
-$b2:
-Result:=1252;
-$b3:
-Result:=1257;
-180:
-Result:=20273;
-$b5:
-Result:=20280;
-$b6:
-Result:=20277;
-$b7:
-Result:=20278;
-$b8:
-Result:=870;
-$ba:
-Result:=20297;
-$bd:
-Result:=1141;
-190:
-Result:=865;
-$c4:
-Result:=20866;
-$c6:
-Result:=1142;
-$c7:
-Result:=1143;
-200:
-Result:=1144;
-$cc:
-Result:=20108;
-$cd:
-Result:=20108;
-$cf:
-Result:=20106;
-$d0:
-Result:=1147;
-$12d:
-Result:=870;
-$138:
-Result:=1026;
-$13b:
-Result:=20424;
-$13c:
-Result:=870;
-320:
-Result:=20420;
-$147:
-Result:=20423;
-$33d:
-Result:=51932;
-830:
-Result:=51932;
-$33f:
-Result:=51932;
-$340:
-Result:=932;
-$342:
-Result:=932;
-$345:
-Result:=51932;
-$346:
-Result:=932;
-840:
-Result:=51949;
-560:
-Result:=1256;
-390:
-Result:=863;
-$15f:
-Result:=10000;
-$160:
-Result:=10000;
-$181:
-Result:=869;
-850:
-Result:=936;
-$354:
-Result:=936;
-$356:
-Result:=54936;
-$34e:
-Result:=51949;
-$361:
-Result:=950;
-$363:
-Result:=950;
-$364:
-Result:=950;
-$367:
-Result:=65001;
-$369:
-Result:=65001;
-$3e8:
-Result:=1200;
-$7d0:
-Result:=1201;
+OCOQQ00OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OCCOC00OQ0));
+O0QQQ00OQ0:=OCQCOOOOQ0(GetGCHandleTarget(OO0QQ00OQ0));
+if O0QQQ00OQ0.O0QOOOOOQ0<>nil then begin
+OQOQQ00OQ0:=O0QQQ00OQ0.O0QOOOOOQ0.OCCCO0COQ0;
+if OQOQQ00OQ0>0 then
+OOOQQ00OQ0:=O0QQQ00OQ0.OOO0OOOOQ0(OCOQQ00OQ0,O00QQ00OQ0)
 else
-Result:=OOOCCCOOQ0;
+OOOQQ00OQ0:=nil;
 end
+else begin
+OQOQQ00OQ0:=0;
+OOOQQ00OQ0:=nil;
 end;
-function O00QQ0QOQ0.OOOCCCOOQ0:sb4;
-begin
-{$IFDEF NEXTGEN}
-Result:=Encoding.Default.CodePage;
-{$ELSE}
-{$IFNDEF MSWINDOWS}
-Result:=0;
-{$ELSE}
-{$IFDEF VER12P}
-Result:=DefaultSystemCodePage;
-{$ELSE}
-Result:=sb4(GetACP());
-{$ENDIF}
-{$ENDIF}
-{$ENDIF}
-end;
-function O00QQ0QOQ0.OQOCCCOOQ0(OCOCCCOOQ0:word):Encoding;
-begin
-if OOQ00Q0OQ0(OCOCCCOOQ0)then
-Result:=Encoding.UTF8
-else if OCOCCCOOQ0=OOQ0CCOOQ0 then
-Result:=Encoding.Default
-else if OCOCCCOOQ0=1000 then
-Result:=Encoding.Unicode
-else if OCOCCCOOQ0=2000 then
-Result:=Encoding.BigEndianUnicode
+if O0QQQ00OQ0.OQQOOOOOQ0<>nil then
+Marshal.WriteIntPtr(O0OQQ00OQ0,O0QQQ00OQ0.OQQOOOOOQ0)
 else
-Result:={$IFDEF NEXTGEN}Encoding{$ENDIF}(Encoding.GetEncoding(O00CCCOOQ0(OCOCCCOOQ0)));
+Marshal.WriteIntPtr(O0OQQ00OQ0,nil);
+Result:=OCI_SUCCESS;
 end;
-function O00QQ0QOQ0.OQ0CCCOOQ0(OC0CCCOOQ0:sb4;O0OCCCOOQ0:Word):Word;
+function OCIAnyDataConvert_(OOQQQ00OQ0:pOCISvcCtx;OQQQQ00OQ0:pOCIError;OCQQQ00OQ0:OCITypeCode;
+O0CQQ00OQ0:pOCIType;OOCQQ00OQ0:OCIDuration;OQCQQ00OQ0:IntPtr;OCCQQ00OQ0:IntPtr;O00CQ00OQ0:ub4;
+OO0CQ00OQ0:IntPtr):sword;cdecl;
+var
+OQ0CQ00OQ0:OQQ00QQOQ0;
+OC0CQ00OQ0:OCQCOOOOQ0;
+O0OCQ00OQ0:OOCQOQOOQ0;
+OOOCQ00OQ0:OOCQOQOOQ0;
 begin
-case OC0CCCOOQ0 of
-1256:Result:=560;
-1250:Result:=170;
-1251:Result:=171;
-1252:Result:=178;
-1253:Result:=174;
-1254:Result:=177;
-1255:Result:=175;
-1257:Result:=179;
-1258:Result:=45;
-923:Result:=172;
-921:Result:=176;
-949:Result:=846;
-932:Result:=832;
-936:Result:=852;
-950:Result:=867;
-20127:Result:=1;
-437:Result:=4;
-37:Result:=5;
-500:Result:=6;
-1140:Result:=7;
-20285:Result:=8;
-1146:Result:=9;
-850:Result:=10;
-20106:Result:=11;
-20107:Result:=15;
-1148:Result:=$1b;
-858:Result:=$1c;
-28591:Result:=$1f;
-28592:Result:=$20;
-28593:Result:=$21;
-28594:Result:=$22;
-28595:Result:=$23;
-28596:Result:=$24;
-28597:Result:=$25;
-38598:Result:=$26;
-28599:Result:=$27;
-874:Result:=$29;
-28605:Result:=$2e;
-28603:Result:=$2f;
-21866:Result:=$33;
-20420:Result:=70;
-20424:Result:=$5c;
-1026:Result:=$5d;
-20871:Result:=$5e;
-20284:Result:=$5f;
-1145:Result:=$62;
-20924:Result:=$65;
-852:Result:=150;
-866:Result:=$98;
-862:Result:=$9a;
-855:Result:=$9b;
-857:Result:=$9c;
-860:Result:=160;
-861:Result:=$a1;
-20273:Result:=180;
-20280:Result:=$b5;
-20277:Result:=$b6;
-20278:Result:=$b7;
-870:Result:=$b8;
-20297:Result:=$ba;
-1141:Result:=$bd;
-865:Result:=190;
-20866:Result:=$c4;
-1142:Result:=$c6;
-1143:Result:=$c7;
-1144:Result:=200;
-20108:Result:=$cc;
-1147:Result:=$d0;
-20423:Result:=$147;
-51932:Result:=$33d;
-51949:Result:=840;
-863:Result:=390;
-10000:Result:=$15f;
-869:Result:=$181;
-54936:Result:=$356;
-65001:Result:=OCQ00Q0OQ0(OCOQQ0QOQ0);
-1200:Result:=$3e8;
-1201:Result:=$7d0;
-else Result:=O0OCCCOOQ0;
+OQ0CQ00OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OOQQQ00OQ0));
+OC0CQ00OQ0:=OCQCOOOOQ0(GetGCHandleTarget(Marshal.ReadIntPtr(OO0CQ00OQ0)));
+O0OCQ00OQ0:=OOCQOQOOQ0(GetGCHandleTarget(O0CQQ00OQ0));
+if OC0CQ00OQ0=nil then begin
+OOOCQ00OQ0:=OOCQOQOOQ0(OQ0CQ00OQ0.OCOQCOQOQ0('SYS','ANYDATA',OQQQQ00OQ0));
+OC0CQ00OQ0:=OCQCOOOOQ0.Create(OQ0CQ00OQ0.OOQOQOCOQ0,OOOCQ00OQ0,OOCQQ00OQ0)
+end
+else
+OC0CQ00OQ0.OQ0OQQOOQ0;
+OC0CQ00OQ0.OC0OOOOOQ0(OCQQQ00OQ0,O0OCQ00OQ0,O00CQ00OQ0);
+OC0CQ00OQ0.OCQ0OOOOQ0(OQ0CQ00OQ0,OQQQQ00OQ0,OCCQQ00OQ0,O00CQ00OQ0);
+Marshal.WriteIntPtr(OO0CQ00OQ0,OC0CQ00OQ0.O0QOQOCOQ0);
+Result:=OCI_SUCCESS;
 end;
+function OCIAnyDataGetType_(OQOCQ00OQ0:pOCISvcCtx;OCOCQ00OQ0:pOCIError;O0QCQ00OQ0:pOCIAnyData;
+out OOQCQ00OQ0:OCITypeCode;out OQQCQ00OQ0:pOCIType):sword;cdecl;
+var
+OCQCQ00OQ0:OQQ00QQOQ0;
+O0CCQ00OQ0:OCQCOOOOQ0;
+OOCCQ00OQ0:OOCQOQOOQ0;
+begin
+OCQCQ00OQ0:=OQQ00QQOQ0(GetGCHandleTarget(OQOCQ00OQ0));
+O0CCQ00OQ0:=OCQCOOOOQ0(GetGCHandleTarget(O0QCQ00OQ0));
+if O0CCQ00OQ0.O0QOOOOOQ0<>nil then begin
+OOQCQ00OQ0:=O0CCQ00OQ0.O0QOOOOOQ0.OQQQOQOOQ0;
+OOCCQ00OQ0:=O0CCQ00OQ0.OO00OOOOQ0(OCQCQ00OQ0,OCOCQ00OQ0);
+if OOCCQ00OQ0<>nil then
+OQQCQ00OQ0:=OOCCQ00OQ0.O0QOQOCOQ0
+else
+OQQCQ00OQ0:=nil;
+end
+else begin
+OOQCQ00OQ0:=0;
+OQQCQ00OQ0:=nil;
+end;
+Result:=OCI_SUCCESS;
 end;
 initialization
-{$IFDEF MSWINDOWS}
-OO0O0C0OQ0:=0;
-{$ENDIF}
-UseDirectLobs:=true;
+UseDirectLobs:=True;
+UseFastSelect:=True;
 AdvancedSecurity:=True;
 EncryptionLevel:=slAccepted;
 DataIntegrityLevel:=slAccepted;
-PacketSize:=8192;
-SDU:=4096;
+PacketSize:=0;
+SDU:=8192;
 TDU:=32767;
-{$IFDEF NETDIAG}
-NetWriteCallback:=nil;
-NetReadCallback:=nil;
-{$ENDIF}
-OQC00C0OQ0:=TIntValueStringList.Create;
-OQC00C0OQ0.Add('DEFAULT',-1);
-OQC00C0OQ0.Add('ASCII',1);
-OQC00C0OQ0.Add('ISO_LATIN_1',31);
-OQC00C0OQ0.Add('UNICODE_1',870);
-OQC00C0OQ0.Add('US7ASCII',1);
-OQC00C0OQ0.Add('WE8DEC',2);
-OQC00C0OQ0.Add('WE8HP',3);
-OQC00C0OQ0.Add('US8PC437',4);
-OQC00C0OQ0.Add('WE8EBCDIC37',5);
-OQC00C0OQ0.Add('WE8EBCDIC500',6);
-OQC00C0OQ0.Add('WE8EBCDIC285',8);
-OQC00C0OQ0.Add('WE8PC850',10);
-OQC00C0OQ0.Add('D7DEC',11);
-OQC00C0OQ0.Add('F7DEC',12);
-OQC00C0OQ0.Add('S7DEC',13);
-OQC00C0OQ0.Add('E7DEC',14);
-OQC00C0OQ0.Add('SF7ASCII',15);
-OQC00C0OQ0.Add('NDK7DEC',16);
-OQC00C0OQ0.Add('I7DEC',17);
-OQC00C0OQ0.Add('NL7DEC',18);
-OQC00C0OQ0.Add('CH7DEC',19);
-OQC00C0OQ0.Add('YUG7ASCII',20);
-OQC00C0OQ0.Add('SF7DEC',21);
-OQC00C0OQ0.Add('TR7DEC',22);
-OQC00C0OQ0.Add('IW7IS960',23);
-OQC00C0OQ0.Add('IN8ISCII',25);
-OQC00C0OQ0.Add('WE8ISO8859P1',31);
-OQC00C0OQ0.Add('EE8ISO8859P2',32);
-OQC00C0OQ0.Add('SE8ISO8859P3',33);
-OQC00C0OQ0.Add('NEE8ISO8859P4',34);
-OQC00C0OQ0.Add('CL8ISO8859P5',35);
-OQC00C0OQ0.Add('AR8ISO8859P6',36);
-OQC00C0OQ0.Add('EL8ISO8859P7',37);
-OQC00C0OQ0.Add('IW8ISO8859P8',38);
-OQC00C0OQ0.Add('WE8ISO8859P9',39);
-OQC00C0OQ0.Add('NE8ISO8859P10',40);
-OQC00C0OQ0.Add('TH8TISASCII',41);
-OQC00C0OQ0.Add('TH8TISEBCDIC',42);
-OQC00C0OQ0.Add('BN8BSCII',43);
-OQC00C0OQ0.Add('VN8VN3',44);
-OQC00C0OQ0.Add('VN8MSWIN1258',45);
-OQC00C0OQ0.Add('WE8ISO8859P15',46);
-OQC00C0OQ0.Add('BLT8ISO8859P13',47);
-OQC00C0OQ0.Add('CEL8ISO8859P14',48);
-OQC00C0OQ0.Add('CL8ISOIR111',49);
-OQC00C0OQ0.Add('WE8NEXTSTEP',50);
-OQC00C0OQ0.Add('AR8ASMO708PLUS',61);
-OQC00C0OQ0.Add('AR8EBCDICX',70);
-OQC00C0OQ0.Add('AR8XBASIC',72);
-OQC00C0OQ0.Add('EL8DEC',81);
-OQC00C0OQ0.Add('TR8DEC',82);
-OQC00C0OQ0.Add('WE8EBCDIC37C',90);
-OQC00C0OQ0.Add('WE8EBCDIC500C',91);
-OQC00C0OQ0.Add('IW8EBCDIC424',92);
-OQC00C0OQ0.Add('TR8EBCDIC1026',93);
-OQC00C0OQ0.Add('WE8EBCDIC871',94);
-OQC00C0OQ0.Add('WE8EBCDIC284',95);
-OQC00C0OQ0.Add('WE8EBCDIC1047',96);
-OQC00C0OQ0.Add('EEC8EUROASCI',110);
-OQC00C0OQ0.Add('EEC8EUROPA3',113);
-OQC00C0OQ0.Add('LA8PASSPORT',114);
-OQC00C0OQ0.Add('BG8PC437S',140);
-OQC00C0OQ0.Add('EE8PC852',150);
-OQC00C0OQ0.Add('RU8PC866',152);
-OQC00C0OQ0.Add('RU8BESTA',153);
-OQC00C0OQ0.Add('IW8PC1507',154);
-OQC00C0OQ0.Add('RU8PC855',155);
-OQC00C0OQ0.Add('TR8PC857',156);
-OQC00C0OQ0.Add('CL8MACCYRILLIC',158);
-OQC00C0OQ0.Add('CL8MACCYRILLICS',159);
-OQC00C0OQ0.Add('WE8PC860',160);
-OQC00C0OQ0.Add('IS8PC861',161);
-OQC00C0OQ0.Add('EE8MACCES',162);
-OQC00C0OQ0.Add('EE8MACCROATIANS',163);
-OQC00C0OQ0.Add('TR8MACTURKISHS',164);
-OQC00C0OQ0.Add('IS8MACICELANDICS',165);
-OQC00C0OQ0.Add('EL8MACGREEKS',166);
-OQC00C0OQ0.Add('IW8MACHEBREWS',167);
-OQC00C0OQ0.Add('EE8MSWIN1250',170);
-OQC00C0OQ0.Add('CL8MSWIN1251',171);
-OQC00C0OQ0.Add('ET8MSWIN923',172);
-OQC00C0OQ0.Add('BG8MSWIN',173);
-OQC00C0OQ0.Add('EL8MSWIN1253',174);
-OQC00C0OQ0.Add('IW8MSWIN1255',175);
-OQC00C0OQ0.Add('LT8MSWIN921',176);
-OQC00C0OQ0.Add('TR8MSWIN1254',177);
-OQC00C0OQ0.Add('WE8MSWIN1252',178);
-OQC00C0OQ0.Add('BLT8MSWIN1257',179);
-OQC00C0OQ0.Add('D8EBCDIC273',180);
-OQC00C0OQ0.Add('I8EBCDIC280',181);
-OQC00C0OQ0.Add('DK8EBCDIC277',182);
-OQC00C0OQ0.Add('S8EBCDIC278',183);
-OQC00C0OQ0.Add('EE8EBCDIC870',184);
-OQC00C0OQ0.Add('CL8EBCDIC1025',185);
-OQC00C0OQ0.Add('F8EBCDIC297',186);
-OQC00C0OQ0.Add('IW8EBCDIC1086',187);
-OQC00C0OQ0.Add('CL8EBCDIC1025X',188);
-OQC00C0OQ0.Add('N8PC865',190);
-OQC00C0OQ0.Add('BLT8CP921',191);
-OQC00C0OQ0.Add('LV8PC1117',192);
-OQC00C0OQ0.Add('LV8PC8LR',193);
-OQC00C0OQ0.Add('BLT8EBCDIC1112',194);
-OQC00C0OQ0.Add('LV8RST104090',195);
-OQC00C0OQ0.Add('CL8KOI8R',196);
-OQC00C0OQ0.Add('BLT8PC775',197);
-OQC00C0OQ0.Add('F7SIEMENS9780X',201);
-OQC00C0OQ0.Add('E7SIEMENS9780X',202);
-OQC00C0OQ0.Add('S7SIEMENS9780X',203);
-OQC00C0OQ0.Add('DK7SIEMENS9780X',204);
-OQC00C0OQ0.Add('N7SIEMENS9780X',205);
-OQC00C0OQ0.Add('I7SIEMENS9780X',206);
-OQC00C0OQ0.Add('D7SIEMENS9780X',207);
-OQC00C0OQ0.Add('WE8GCOS7',210);
-OQC00C0OQ0.Add('EL8GCOS7',211);
-OQC00C0OQ0.Add('US8BS2000',221);
-OQC00C0OQ0.Add('D8BS2000',222);
-OQC00C0OQ0.Add('F8BS2000',223);
-OQC00C0OQ0.Add('E8BS2000',224);
-OQC00C0OQ0.Add('DK8BS2000',225);
-OQC00C0OQ0.Add('S8BS2000',226);
-OQC00C0OQ0.Add('WE8BS2000',231);
-OQC00C0OQ0.Add('CL8BS2000',235);
-OQC00C0OQ0.Add('WE8BS2000L5',239);
-OQC00C0OQ0.Add('WE8DG',241);
-OQC00C0OQ0.Add('WE8NCR4970',251);
-OQC00C0OQ0.Add('WE8ROMAN8',261);
-OQC00C0OQ0.Add('EE8MACCE',262);
-OQC00C0OQ0.Add('EE8MACCROATIAN',263);
-OQC00C0OQ0.Add('TR8MACTURKISH',264);
-OQC00C0OQ0.Add('IS8MACICELANDIC',265);
-OQC00C0OQ0.Add('EL8MACGREEK',266);
-OQC00C0OQ0.Add('IW8MACHEBREW',267);
-OQC00C0OQ0.Add('US8ICL',277);
-OQC00C0OQ0.Add('WE8ICL',278);
-OQC00C0OQ0.Add('WE8ISOICLUK',279);
-OQC00C0OQ0.Add('WE8MACROMAN8',351);
-OQC00C0OQ0.Add('WE8MACROMAN8S',352);
-OQC00C0OQ0.Add('TH8MACTHAI',353);
-OQC00C0OQ0.Add('TH8MACTHAIS',354);
-OQC00C0OQ0.Add('HU8CWI2',368);
-OQC00C0OQ0.Add('EL8PC437S',380);
-OQC00C0OQ0.Add('EL8EBCDIC875',381);
-OQC00C0OQ0.Add('EL8PC737',382);
-OQC00C0OQ0.Add('LT8PC772',383);
-OQC00C0OQ0.Add('LT8PC774',384);
-OQC00C0OQ0.Add('EL8PC869',385);
-OQC00C0OQ0.Add('EL8PC851',386);
-OQC00C0OQ0.Add('CDN8PC863',390);
-OQC00C0OQ0.Add('HU8ABMOD',401);
-OQC00C0OQ0.Add('AR8ASMO8X',500);
-OQC00C0OQ0.Add('AR8NAFITHA711T',504);
-OQC00C0OQ0.Add('AR8SAKHR707T',505);
-OQC00C0OQ0.Add('AR8MUSSAD768T',506);
-OQC00C0OQ0.Add('AR8ADOS710T',507);
-OQC00C0OQ0.Add('AR8ADOS720T',508);
-OQC00C0OQ0.Add('AR8APTEC715T',509);
-OQC00C0OQ0.Add('AR8NAFITHA721T',511);
-OQC00C0OQ0.Add('AR8HPARABIC8T',514);
-OQC00C0OQ0.Add('AR8NAFITHA711',554);
-OQC00C0OQ0.Add('AR8SAKHR707',555);
-OQC00C0OQ0.Add('AR8MUSSAD768',556);
-OQC00C0OQ0.Add('AR8ADOS710',557);
-OQC00C0OQ0.Add('AR8ADOS720',558);
-OQC00C0OQ0.Add('AR8APTEC715',559);
-OQC00C0OQ0.Add('AR8MSAWIN',560);
-OQC00C0OQ0.Add('AR8NAFITHA721',561);
-OQC00C0OQ0.Add('AR8SAKHR706',563);
-OQC00C0OQ0.Add('AR8ARABICMAC',565);
-OQC00C0OQ0.Add('AR8ARABICMACS',566);
-OQC00C0OQ0.Add('AR8ARABICMACT',567);
-OQC00C0OQ0.Add('LA8ISO6937',590);
-OQC00C0OQ0.Add('US8NOOP',797);
-OQC00C0OQ0.Add('WE8DECTST',798);
-OQC00C0OQ0.Add('JA16VMS',829);
-OQC00C0OQ0.Add('JA16EUC',830);
-OQC00C0OQ0.Add('JA16EUCYEN',831);
-OQC00C0OQ0.Add('JA16SJIS',832);
-OQC00C0OQ0.Add('JA16DBCS',833);
-OQC00C0OQ0.Add('JA16SJISYEN',834);
-OQC00C0OQ0.Add('JA16EBCDIC930',835);
-OQC00C0OQ0.Add('JA16MACSJIS',836);
-OQC00C0OQ0.Add('JA16EUCTILDE',837);
-OQC00C0OQ0.Add('JA16SJISTILDE',838);
-OQC00C0OQ0.Add('KO16KSC5601',840);
-OQC00C0OQ0.Add('KO16DBCS',842);
-OQC00C0OQ0.Add('KO16KSCCS',845);
-OQC00C0OQ0.Add('KO16MSWIN949',846);
-OQC00C0OQ0.Add('ZHS16CGB231280',850);
-OQC00C0OQ0.Add('ZHS16MACCGB231280',851);
-OQC00C0OQ0.Add('ZHS16GBK',852);
-OQC00C0OQ0.Add('ZHS16DBCS',853);
-OQC00C0OQ0.Add('ZHS32GB18030',854);
-OQC00C0OQ0.Add('ZHS16MSWIN936',854);
-OQC00C0OQ0.Add('ZHT32EUC',860);
-OQC00C0OQ0.Add('ZHT32SOPS',861);
-OQC00C0OQ0.Add('ZHT16DBT',862);
-OQC00C0OQ0.Add('ZHT32TRIS',863);
-OQC00C0OQ0.Add('ZHT16DBCS',864);
-OQC00C0OQ0.Add('ZHT16BIG5',865);
-OQC00C0OQ0.Add('ZHT16CCDC',866);
-OQC00C0OQ0.Add('ZHT16MSWIN950',867);
-OQC00C0OQ0.Add('AL24UTFFSS',870);
-OQC00C0OQ0.Add('UTF8',871);
-OQC00C0OQ0.Add('UTFE',872);
-OQC00C0OQ0.Add('AL32UTF8',873);
-OQC00C0OQ0.Add('KO16TSTSET',996);
-OQC00C0OQ0.Add('JA16TSTSET2',997);
-OQC00C0OQ0.Add('JA16TSTSET',998);
-OQC00C0OQ0.Add('US16TSTFIXED',1001);
-OQC00C0OQ0.Add('JA16EUCFIXED',1830);
-OQC00C0OQ0.Add('JA16SJISFIXED',1832);
-OQC00C0OQ0.Add('JA16DBCSFIXED',1833);
-OQC00C0OQ0.Add('KO16KSC5601FIXED',1840);
-OQC00C0OQ0.Add('KO16DBCSFIXED',1842);
-OQC00C0OQ0.Add('ZHS16CGB231280FIXED',1850);
-OQC00C0OQ0.Add('ZHS16GBKFIXED',1852);
-OQC00C0OQ0.Add('ZHS16DBCSFIXED',1853);
-OQC00C0OQ0.Add('ZHT32EUCFIXED',1860);
-OQC00C0OQ0.Add('ZHT32TRISFIXED',1863);
-OQC00C0OQ0.Add('ZHT16DBCSFIXED',1864);
-OQC00C0OQ0.Add('ZHT16BIG5FIXED',1865);
-OQC00C0OQ0.Add('AL16UTF16',2000);
-OQC00C0OQ0.Add('AL16UTF16LE',2002);
-OQC00C0OQ0.Add('UNICODE_2',871);
-OQC00C0OQ0.Sort;
-finalization
-OQC00C0OQ0.Free;
-OCC00C0OQ0.Free;
-O00O0C0OQ0.Free;
-{$IFDEF MSWINDOWS}
-if OO0O0C0OQ0<>0 then begin
-FreeLibrary(OO0O0C0OQ0);
-OO0O0C0OQ0:=0;
-end;
-{$ENDIF}
-{$ENDIF}
+OldAuthMode:=False;
+OldAlterMode:=False;
+OldRxdMode:=False;
 end.

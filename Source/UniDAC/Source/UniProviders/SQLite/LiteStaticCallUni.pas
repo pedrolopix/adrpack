@@ -1,11 +1,10 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
-{$I LiteDac.inc}
 unit LiteStaticCallUni;
 
 {$DEFINE UNIDACPRO}
@@ -20,12 +19,12 @@ implementation
 {$IFNDEF NOSTATIC}
 uses
 {$IFDEF VIRTUAL_QUERY}
-  LiteStaticVirtual;
+  LiteCallVirtual, LiteStaticVirtual;
 {$ELSE}
 {$IFNDEF UNIDACPRO}
-  LiteStatic;
+  LiteCall, LiteStatic;
 {$ELSE}
-  LiteStaticUni;
+  LiteCallUni, LiteStaticUni;
 {$ENDIF}
 {$ENDIF}
 {$ENDIF}
@@ -33,7 +32,7 @@ uses
 function InitStaticFunction(const API: pointer): boolean;
 begin
 {$IFNDEF NOSTATIC}
-  DoInitStaticFunction(API);
+  DoInitStaticFunction(TSQLite3API(API));
   Result := True;
 {$ELSE}
   Result := False;

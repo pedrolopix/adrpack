@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Virtual Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -79,12 +79,16 @@ type
     class function GetDBProvider: Word; override;
     class function GetDBType(const SQLTypeName: string): Word; overload; override;
     class function GetDBType(SQLType: integer): Word; overload; override;
+    class function GetDataType(SQLType: integer): Word;
     class function DataTypeToDBType(DataType: integer): Word;
   end;
 
 procedure InitVirtualTypes;
 
 implementation
+
+uses
+  LiteCallVirtual;
 
 var
   VirtualConverterManager: TVirtualConverterManager;
@@ -150,6 +154,27 @@ end;
 constructor TVirtualConverterManager.Create;
 begin
   inherited;
+
+  AddFetchConverter(vqString, dtString);
+  AddFetchConverter(vqString, dtWideString);
+  AddFetchConverter(vqWideString, dtString);
+  AddFetchConverter(vqWideString, dtWideString);
+  AddFetchConverter(vqFixedChar, dtString);
+  AddFetchConverter(vqFixedChar, dtFixedChar,     dtString);
+  AddFetchConverter(vqFixedChar, dtWideString);
+  AddFetchConverter(vqFixedChar, dtFixedWideChar, dtWideString);
+  AddFetchConverter(vqFixedWideChar, dtString);
+  AddFetchConverter(vqFixedWideChar, dtFixedChar,     dtString);
+  AddFetchConverter(vqFixedWideChar, dtWideString);
+  AddFetchConverter(vqFixedWideChar, dtFixedWideChar, dtWideString);
+  AddFetchConverter(vqMemo, dtMemo);
+  AddFetchConverter(vqMemo, dtWideMemo);
+  AddFetchConverter(vqMemo, dtString,     dtMemo);
+  AddFetchConverter(vqMemo, dtWideString, dtMemo);
+  AddFetchConverter(vqWideMemo, dtMemo);
+  AddFetchConverter(vqWideMemo, dtWideMemo);
+  AddFetchConverter(vqWideMemo, dtString,     dtMemo);
+  AddFetchConverter(vqWideMemo, dtWideString, dtMemo);
 end;
 
 class function TVirtualConverterManager.GetDBProvider: Word;
@@ -199,9 +224,13 @@ begin
     Result := vqSingle
   else if SQLTypeName = 'FLOAT' then
     Result := vqFloat
+  else if SQLTypeName = 'DOUBLE' then
+    Result := vqFloat
   else if SQLTypeName = 'EXTENDED' then
     Result := vqExtended
   else if SQLTypeName = 'MONEY' then
+    Result := vqCurrency
+  else if SQLTypeName = 'CURRENCY' then
     Result := vqCurrency
   else if SQLTypeName = 'DATE' then
     Result := vqDate
@@ -245,6 +274,25 @@ end;
 
 class function TVirtualConverterManager.GetDBType(SQLType: integer): Word;
 begin
+  Result := vqUnknown;
+
+  case SQLType of
+    SQLITE_INTEGER:
+      Result := vqInt64;
+    SQLITE_FLOAT:
+      Result := vqFloat;
+    SQLITE_TEXT,
+    SQLITE_NULL:
+      Result := vqString;
+    SQLITE_BLOB:
+      Result := vqBlob;
+  else
+    Assert(False);
+  end;
+end;
+
+class function TVirtualConverterManager.GetDataType(SQLType: integer): Word;
+begin
   case SQLType of
     vqString:
       Result := dtString;
@@ -255,9 +303,9 @@ begin
     vqExtWideString:
       Result := dtExtWideString;
     vqFixedChar:
-      Result := dtString{dtFixedChar};
+      Result := dtString;
     vqFixedWideChar:
-      Result := dtWideString{dtFixedWideChar};
+      Result := dtWideString;
     vqInt8:
       Result := dtInt8;
     vqByte:

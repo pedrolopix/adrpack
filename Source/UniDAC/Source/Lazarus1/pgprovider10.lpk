@@ -35,7 +35,7 @@
       </Other>
     </CompilerOptions>
     <Description Value="PostgreSQL UniDAC Provider"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
     <Files Count="16">
       <Item1>
         <Filename Value="../UniProviders/PostgreSQL/PostgreSQLUniProvider.pas"/>

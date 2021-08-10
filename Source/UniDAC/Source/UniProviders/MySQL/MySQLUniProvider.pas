@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -21,9 +21,19 @@ uses
 
 type
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TMySQLUniProvider = class(TUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+    procedure CreateScriptOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+    procedure CreateDumpOptions; override;
+  {$ENDIF}
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -45,17 +55,7 @@ type
     function GetFieldTypeMapClass: TDAFieldTypeMapClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
     procedure SetObjectProps(Obj: TObject; Options: TStrings); override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
-    function GetScriptOptions: TOptionsList; override;
-  {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; override;
-    function GetDumpOptions: TOptionsList; override;
-  {$ENDIF}
   end;
 
   TMyConnectDialogService = class (TConnectDialogService)
@@ -204,7 +204,7 @@ begin
   inherited;
 end;
 
-function TMySQLUniProvider.GetConnectionOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -222,7 +222,7 @@ begin
     FConnectionOptions.Add(TEnumeratorOption.Create('IPVersion', prIPVersion, [TMySQLConnection, TMyConnectionParameters], Variant(ivIPv4), TypeInfo(TIPVersion)));
 
     // SSL
-    FConnectionOptions.Add(TStringOption.Create('SSLChipherList', prSSLCipher, [TMySQLConnection, TMyConnectionParameters], ''));
+    FConnectionOptions.Add(TStringOption.Create('SSLCipherList', prSSLCipher, [TMySQLConnection, TMyConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('SSLCACert', prSSLCA, [TMySQLConnection, TMyConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('SSLKey', prSSLKey, [TMySQLConnection, TMyConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('SSLCert', prSSLCert, [TMySQLConnection, TMyConnectionParameters], ''));
@@ -235,20 +235,19 @@ begin
     FConnectionOptions.Add(TIntegerOption.Create('ProxyPort', prProxyPort, [TMySQLConnection, TMyConnectionParameters], 0));
     FConnectionOptions.Add(TStringOption.Create('ProxyUsername', prProxyUsername, [TMySQLConnection, TMyConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('ProxyPassword', prProxyPassword, [TMySQLConnection, TMyConnectionParameters], ''));
+    FConnectionOptions.Add(TBooleanOption.Create('HttpTrustServerCertificate', prHttpTrustServerCertificate, [TMySQLConnection, TMyConnectionParameters], False));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TMySQLUniProvider.GetSQLOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TMySQLCommand], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TMySQLUniProvider.GetDataSetOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -261,19 +260,17 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('CreateConnection', prCreateConnection, [TMySQLRecordSet], True));
     FDataSetOptions.Add(TBooleanOption.Create('BinaryAsString', prBinaryAsString, [TMySQLRecordSet], True));
   end;
-  Result := FDataSetOptions;
 end;
 
-function TMySQLUniProvider.GetScriptOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateScriptOptions;
 begin
   if FScriptOptions = nil then begin
     FScriptOptions := TOptionsList.Create(GetProviderName);
   end;
-  Result := FScriptOptions;
 end;
 
 {$IFNDEF STD}
-function TMySQLUniProvider.GetLoaderOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateLoaderOptions;
 begin
   if FLoaderOptions = nil then begin
     FLoaderOptions := TOptionsList.Create(GetProviderName);
@@ -283,10 +280,9 @@ begin
     FLoaderOptions.Add(TEnumeratorOption.Create('DuplicateKeys', prDuplicateKeys, [TMySQLLoader], Variant(_dkNone), TypeInfo(_TMyDuplicateKeys)));
     FLoaderOptions.Add(TBooleanOption.Create('QuoteNames', prQuoteNames, [TMySQLLoader], False));
   end;
-  Result := FLoaderOptions;
 end;
 
-function TMySQLUniProvider.GetDumpOptions: TOptionsList;
+procedure TMySQLUniProvider.CreateDumpOptions;
 begin
   if FDumpOptions = nil then begin
     FDumpOptions := TOptionsList.Create(GetProviderName);
@@ -299,8 +295,10 @@ begin
     FDumpOptions.Add(TEnumeratorOption.Create('InsertType', prInsertType, [TCustomMyDumpProcessor], Variant(_itInsert), TypeInfo(_TMyInsertType)));
     FDumpOptions.Add(TBooleanOption.Create('BackupTables', prBackupTables, [TCustomMyDumpProcessor], False));
     FDumpOptions.Add(TBooleanOption.Create('BackupViews', prBackupViews, [TCustomMyDumpProcessor], False));
+    FDumpOptions.Add(TBooleanOption.Create('BackupData', prBackupData, [TCustomMyDumpProcessor], True));
+    FDumpOptions.Add(TBooleanOption.Create('BackupTriggers', prBackupTriggers, [TCustomMyDumpProcessor], False));
+    FDumpOptions.Add(TBooleanOption.Create('BackupStoredProcs', prBackupStoredProcs, [TCustomMyDumpProcessor], False));
   end;
-  Result := FDumpOptions;
 end;
 {$ENDIF}
 
@@ -432,6 +430,8 @@ initialization
   MyFunctions.Add('TRIM', 'TRIM(%s)');
   MyFunctions.Add('TRUNCATE', 'TRUNCATE(%s, %s)');
   MyFunctions.Add('CEILING', 'CEILING(%s)');
+  MyFunctions.Add('UPPER',   'UPPER(%s)');
+  MyFunctions.Add('LOWER',   'LOWER(%s)');
   // Date-time
   MyFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   MyFunctions.Add('YEAR', 'YEAR(%s)');

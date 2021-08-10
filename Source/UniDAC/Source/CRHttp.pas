@@ -1,13 +1,11 @@
-/////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//////////////////////////////////////////////////
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
 unit CRHttp;
 
 interface
-
-//{$DEFINE USE_SSL}
 
 uses
 {$IFDEF MSWINDOWS}
@@ -17,21 +15,15 @@ uses
   {$ENDIF}{$ENDIF}
   Windows,
 {$ENDIF}
-  Classes, SysUtils, SyncObjs, Types,
-  CLRClasses, CRTypes, CRFunctions, CRBase64, CRVio, CRVioTcp
-  {$IFDEF USE_SSL}, CRSSLIOHandler{$ENDIF}
-  ;
-
-const
-  DefValMaxPoolSize = 100;
-  StatisticsCount = 8;
+  Classes, SysUtils, SyncObjs, Types, Math,
+  CLRClasses, CRTypes, CRFunctions, CRBase64, CRVio, CRSecureConnection;
 
 type
   //!!! Sync with SRequestMethod
-  TCRRequestMethod = (rmGET, rmHEAD, rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE, rmCONNECT);
+  TScRequestMethod = (rmGET, rmHEAD, rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE, rmCONNECT, rmPATCH);
 
-  //!!! Sync with Http_Status_Code
-  TCRHttpStatusCode = (
+  //!!! Sync with HTTP_STATUS_CODES
+  TScHttpStatusCode = (
     scAccepted, scAmbiguous, scBadGateway, scBadRequest, scConflict, scContinue,
     scCreated, scExpectationFailed, scForbidden, scFound, scGatewayTimeout,
     scGone, scHttpVersionNotSupported, scInternalServerError, scLengthRequired,
@@ -45,89 +37,52 @@ type
     scUnsupportedMediaType, scUnused, scUpgradeRequired, scUseProxy, scUnknown
   );
 
+  TScHttpStatusCodes = set of TScHttpStatusCode;
+
+  TScBeforeSendDataEvent = procedure(Sender: TObject; Offset, Count: Int64; var Cancel: boolean) of object;
+
+  TScOnGetNextChunkDataEvent = procedure(Sender: TObject; out Buffer: TValueArr; out Count: Integer) of object;
+
   TCRHttpWebRequest = class;
   TCRHttpWebResponse = class;
 
-  TCRVersion = class(TPersistent)
-  private
-    FMajor: integer;
-    FMinor: integer;
-    FBuild: integer;
-    FRevision: integer;
+  TScRequestCacheLevel = (clDefault, clNoCacheNoStore, clReload);
 
+  TScRequestCachePolicy = class(TPersistent)
+  private
+    FLevel: TScRequestCacheLevel;
   protected
     procedure AssignTo(Dest: TPersistent); override;
   public
-    constructor Create; overload;
-    constructor Create(AMajor, AMinor: integer); overload;
-    constructor Create(AMajor, AMinor, ABuild: integer); overload;
-    constructor Create(AMajor, AMinor, ABuild, ARevision: integer); overload;
+    constructor Create(RequestCacheLevel: TScRequestCacheLevel = clDefault);
 
-    function IsEqual(Obj: TCRVersion): boolean;
-    procedure Parse(const Value: string);
-    function ToString: string; {$IFDEF VER12P}override;{$ENDIF} {$IFDEF FPC}reintroduce;{$ENDIF}
-
-    property Major: integer read FMajor write FMajor;
-    property Minor: integer read FMinor write FMinor;
-    property Build: integer read FBuild write FBuild;
-    property Revision: integer read FRevision write FRevision;
+  published
+    property Level: TScRequestCacheLevel read FLevel write FLevel default clDefault;
   end;
 
-  TCRNetworkCredential = class(TPersistent)
-  private
-    FDomain: string;
-    FPassword: string;
-    FUserName: string;
-  protected
-    procedure AssignTo(Dest: TPersistent); override;
-  public
-    property Domain: string read FDomain write FDomain;
-    property Password: string read FPassword write FPassword;
-    property UserName: string read FUserName write FUserName;
-  end;
+  TScOnCheckNewStrValueEvent = procedure (const Key, Value: string) of object;
 
-  TCRWebProxy = class(TPersistent)
-  private
-    FAddress: string;
-    FPort: integer;
-    FCredentials: TCRNetworkCredential;
-    procedure SetCredentials(Value: TCRNetworkCredential);
-  protected
-    procedure AssignTo(Dest: TPersistent); override;
-  public
-    constructor Create;
-    destructor Destroy; override;
-
-    property Address: string read FAddress write FAddress;
-    property Port: integer read FPort write FPort;
-    property Credentials: TCRNetworkCredential read FCredentials write SetCredentials;
-  end;
-
-  TCRRequestCacheLevel = (clDefault, clNoCacheNoStore, clReload);
-
-  TCRRequestCachePolicy = class(TPersistent)
-  private
-    FLevel: TCRRequestCacheLevel;
-  protected
-    procedure AssignTo(Dest: TPersistent); override;
-  public
-    constructor Create(RequestCacheLevel: TCRRequestCacheLevel = clDefault);
-
-    property Level: TCRRequestCacheLevel read FLevel write FLevel;
-  end;
-
-  TCRWebHeaderCollection = class(TStrValueStringList)
+  TScWebHeaderCollection = class(TStrValueStringList)
   private
     SB: StringBuilder;
+    FOnCheckNewHeader: TScOnCheckNewStrValueEvent;
+
+    function SaveToString(const Separator: string): string;
+    function GetText: string;
+    procedure SetText(const Value: string);
   public
     constructor Create;
     destructor Destroy; override;
 
     function ToString: string; {$IFDEF VER12P}override;{$ELSE}{$IFDEF FPC}reintroduce;{$ENDIF}virtual;{$ENDIF}
+
+    property Text: string read GetText write SetText;
+    property OnCheckNewHeader: TScOnCheckNewStrValueEvent read FOnCheckNewHeader write FOnCheckNewHeader;
   end;
 
-  TCRWebRequestHeaderCollection = class(TCRWebHeaderCollection)
+  TScWebRequestHeaderCollection = class(TScWebHeaderCollection)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FOwner: TCRHttpWebRequest;
   protected
     procedure CheckNewValue(const Key, Value: string); override;
@@ -137,8 +92,9 @@ type
     function ToString: string; override;
   end;
 
-  TCRWebResponseHeaderCollection = class(TCRWebHeaderCollection)
+  TScWebResponseHeaderCollection = class(TScWebHeaderCollection)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FOwner: TCRHttpWebResponse;
   public
     constructor Create(Owner: TCRHttpWebResponse);
@@ -146,240 +102,107 @@ type
     function ToString: string; override;
   end;
 
-  { Pool }
-
-  ICRTcpConnection = interface;
-
-  TCRTcpConnectionPool = class;
-  TCRTcpConnectionPoolManager = class;
-
-  TCRTcpConnectionsArray = array of ICRTcpConnection;
-  TIntegerArray = array of integer;
-  TStatisticsArray = array [0..StatisticsCount-1] of integer;
-
-  TCRTcpConnectionParameters = class(TPersistent)
-  protected
-    procedure AssignTo(Dest: TPersistent); override;
-
-  public
-    MinPoolSize: integer;
-    MaxPoolSize: integer;
-    ConnectionLifeTime: integer;
-    Validate: boolean;
-
-    ConnectionGroupName: string;
-    Hostname: string;
-    Port: integer;
-    IPVersion: TIPVersion;
-    IsSecure: boolean;
-    Timeout: integer;
-
-    constructor Create;
-    function Equals(ConnectionParameters: TCRTcpConnectionParameters): boolean; reintroduce;
-  end;
-
-  TCRTcpConnectionPool = class
-  private
-    FConnectionParameters: TCRTcpConnectionParameters;
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-    FManager: TCRTcpConnectionPoolManager;
-
-    FPooledConnections: TCRTcpConnectionsArray;
-    FPooledConnectionsCount, FHead, FTail: integer;
-    FVersions: TIntegerArray;
-    FVersion: integer;
-    FStatistics: TStatisticsArray;
-    FDoomedConnectionsCount: integer;
-    FInvalidateVersion, FClearVersion: integer;
-
-    hBusy: TEvent;
-    FLockPooled, FLockTaken, FLockVersion: TCriticalSection;
-
-    function IsLive(Connection: ICRTcpConnection): boolean;
-    function CheckIsValid(Connection: ICRTcpConnection): boolean;
-    procedure ReserveConnection;
-    function InternalGetConnection(out Connection: ICRTcpConnection; out Version: integer;
-      Reserve: boolean = True): boolean;
-    procedure InternalFreeConnection(var Connection: ICRTcpConnection; Reserved: boolean = False);
-
-  protected
-    FTakenConnectionsCount: integer;
-
-    procedure Validate;
-    procedure Clear;
-    function GetTotalConnectionsCount: integer;
-    procedure InternalPutConnection(Connection: ICRTcpConnection);
-    procedure InternalReturnConnection(Connection: ICRTcpConnection; Version: integer);
-
-    function CreateNewConnector: ICRTcpConnection;
-    procedure OpenConnector(Connector: ICRTcpConnection);
-
-  public
-    constructor Create(Manager: TCRTcpConnectionPoolManager; ConnectionParameters: TCRTcpConnectionParameters);
-    destructor Destroy; override;
-
-    function GetConnection: ICRTcpConnection;
-    procedure PutConnection(Connection: ICRTcpConnection);
-    procedure Invalidate;
-
-    property TotalConnectionsCount: integer read GetTotalConnectionsCount;
-    property Manager: TCRTcpConnectionPoolManager read FManager;
-    property ConnectionParameters: TCRTcpConnectionParameters read FConnectionParameters;
-    property PooledConnectionsCount: integer read FPooledConnectionsCount;
-  end;
-
-  TCRValidateThread = class(TThread)
-  private
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-    FManager: TCRTcpConnectionPoolManager;
-    FEvent: TEvent;
-  protected
-    procedure Execute; override;
-  public
-    constructor Create(Manager: TCRTcpConnectionPoolManager);
-    destructor Destroy; override;
-    procedure Terminate;
-  end;
-
-  TCRTcpConnectionPoolManager = class
-  private
-    FPools: TCRObjectList;
-    FValidateThread: TCRValidateThread;
-
-  protected
-    FLockGet: TCriticalSection;
-    FLockList: TCriticalSection;
-
-  protected
-    class function GetPoolManagerIndex: Integer;
-    class procedure SetPoolManagerIndex(Value: Integer);
-    function CreateConnectionPool(ConnectionParameters: TCRTcpConnectionParameters): TCRTcpConnectionPool;
-    function GetConnectionPool(ConnectionParameters: TCRTcpConnectionParameters): TCRTcpConnectionPool;
-
-    procedure InternalClear;
-    function InternalGetConnection(ConnectionParameters: TCRTcpConnectionParameters): ICRTcpConnection;
-  public
-    constructor Create;
-    destructor Destroy; override;
-
-    class function GetConnection(ConnectionParameters: TCRTcpConnectionParameters): ICRTcpConnection;
-    class procedure Clear;
-  end;
-
-  { Connection }
-
-  ICRTcpConnection = interface
-  ['{BBB4ACB4-8E80-45C1-A2EC-A317EA377497}']
-    procedure CreateVio(const Hostname: string; Port: integer; IPVersion: TIPVersion; IsSecure: boolean; Timeout: integer);
-    procedure Connect;
-    procedure Abort;
-    procedure Disconnect;
-    procedure TryReturnToPool;
-    function GetLastError: string;
-    function Vio: TCRVio;
-    function CheckIsValid: boolean;
-
-    function Get_ConnectionTime: integer;
-    procedure Set_ConnectionTime(Value: integer);
-    property ConnectionTime: integer read Get_ConnectionTime write Set_ConnectionTime;
-
-    function Get_PoolVersion: integer;
-    procedure Set_PoolVersion(Value: integer);
-    property PoolVersion: integer read Get_PoolVersion write Set_PoolVersion;
-
-    function Get_Pool: TCRTcpConnectionPool;
-    procedure Set_Pool(Value: TCRTcpConnectionPool);
-    property Pool: TCRTcpConnectionPool read Get_Pool write Set_Pool;
-
-    function Get_IsValid: boolean;
-    procedure Set_IsValid(Value: boolean);
-    property IsValid: boolean read Get_IsValid write Set_IsValid;
-  end;
-
-  TCRTcpConnection = class(TInterfacedObject, ICRTcpConnection)
-  protected
-    FVio: TCRVio;
-    FLock: TCriticalSection;
-    FLastError: string;
-  {$IFDEF USE_SSL}
-    FSSLIOHandler: TCRSSLIOHandler;
-    FSSLOptions: TSSLOptions;
-  {$ENDIF}
-
-    FIsSecure: boolean;
-
-    FConnectionTime: integer;
-    FPoolVersion: integer;
-    FPool: TCRTcpConnectionPool;
-    FIsValid: boolean;
-
-    function Get_ConnectionTime: integer;
-    procedure Set_ConnectionTime(Value: integer);
-    function Get_PoolVersion: integer;
-    procedure Set_PoolVersion(Value: integer);
-    function Get_Pool: TCRTcpConnectionPool;
-    procedure Set_Pool(Value: TCRTcpConnectionPool);
-    function Get_IsValid: boolean;
-    procedure Set_IsValid(Value: boolean);
-
-    function CheckIsValid: boolean;
-  public
-    constructor Create;
-    destructor Destroy; override;
-
-    procedure CreateVio(const Hostname: string; Port: integer; IPVersion: TIPVersion; IsSecure: boolean; Timeout: integer);
-    procedure Connect;
-    procedure Abort;
-    procedure Disconnect;
-    procedure TryReturnToPool;
-    function GetLastError: string;
-    function Vio: TCRVio;
-  end;
-
   TCRHttpWebRequest = class(TInterfacedPersistent, ISequentialStream)
   private
     FAccept: string;
-    FCachePolicy: TCRRequestCachePolicy;
-    // FClientCertificates: ClientCertificates;
+    FCachePolicy: TScRequestCachePolicy;
     FConnection: string;
+    FConnectionGroupName: string;
     FContentLength: Int64;
     FContentType: string;
-    FCookies: string;
-    FCredentials: TCRNetworkCredential;
+    FCookies: TStringList;
+    FCredentials: TScNetworkCredential;
     FDate: TDateTime;
     FExpect: string;
     FFrom: string;
-    FHeaders: TCRWebHeaderCollection;
+    FHeaders: TScWebHeaderCollection;
     FHost: string;
     FIfModifiedSince: TDateTime;
     FKeepAlive: boolean;
-    FMethod: TCRRequestMethod;
-    FProtocolVersion: TCRVersion;
-    FProxy: TCRWebProxy;
-    FReadWriteTimeout: Integer;
+    FMethod: TScRequestMethod;
+    FOldMethod: TScRequestMethod;
+    FProtocolVersion: TScVersion;
+    FProxy: TScWebProxy;
+    FRange: string;
+    FReadWriteTimeout: integer;
     FReferer: string;
+    FRequestUri: string;
     FTransferEncoding: string;
+    FUpgrade: string;
     FUserAgent: string;
-    FConnectionGroupName: string;
     FIPVersion: TIPVersion;
+    FMaximumAutomaticRedirections: integer;
+    FMaximumAutomaticReconnections: integer;
+
+    FContentWrote: Int64;
+    FSendChunked: boolean;
+    FSendBlockSize: integer;
 
     FStatusCode: integer;
     FStatusDescription: string;
+    FAllowedStatuses: TScHttpStatusCodes;
 
+    FRequestStream: TStream;
+    FSendBuffer: TBytes;
+    FOnGetNextChunkData: TScOnGetNextChunkDataEvent;
     FOnConnected: TNotifyEvent;
     FOnAuthenticationNeeded: TNotifyEvent;
+    FBeforeSendRequest: TNotifyEvent;
+    FAfterSendRequest: TNotifyEvent;
+    FAfterRetrieveHeaders: TNotifyEvent;
+    FBeforeSendData: TScBeforeSendDataEvent;
 
-    function GetStatusCode: TCRHttpStatusCode;
-    procedure SetCachePolicy(Value: TCRRequestCachePolicy);
-    procedure SetCredentials(Value: TCRNetworkCredential);
-    procedure SetProtocolVersion(Value: TCRVersion);
-    procedure SetProxy(Value: TCRWebProxy);
-    procedure SetReadWriteTimeout(Value: Integer);
+    FSSLOptions: TSSLOptions;
+    FIOHandler: TCRIOHandler;
+
+    procedure ReadHeadersText(Reader: TReader);
+    procedure WriteHeadersText(Writer: TWriter);
+
+    function GetIsSecure: boolean;
+    function GetStatusCode: TScHttpStatusCode;
+
+    procedure SetAccept(const Value: string);
+    procedure SetCachePolicy(Value: TScRequestCachePolicy);
+    procedure SetConnection(const Value: string);
+    procedure SetConnectionGroupName(const Value: string);
+    procedure SetContentLength(const Value: Int64);
+    procedure SetContentType(const Value: string);
+    procedure SetCookies(Value: TStringList);
+    procedure SetCredentials(Value: TScNetworkCredential);
+    procedure SetDate(const Value: TDateTime);
+    procedure SetExpect(const Value: string);
+    procedure SetFrom(const Value: string);
+    procedure SetHeaders(Value: TScWebHeaderCollection);
+    procedure SetHost(const Value: string);
+    procedure SetIfModifiedSince(const Value: TDateTime);
+    procedure CheckKeepAliveHeader;
+    procedure SetKeepAlive(const Value: boolean);
+    procedure SetMethod(const Value: TScRequestMethod);
+    procedure SetProtocolVersion(Value: TScVersion);
+    procedure SetProxy(Value: TScWebProxy);
+    procedure SetRange(const Value: string);
+    procedure SetReadWriteTimeout(const Value: integer);
+    procedure SetReferer(const Value: string);
+    procedure SetRequestUri(const Value: string);
+    procedure SetTransferEncoding(const Value: string);
+    procedure SetUpgrade(const Value: string);
+    procedure SetUserAgent(const Value: string);
+    procedure SetIPVersion(const Value: TIPVersion);
+    procedure SetMaximumAutomaticRedirections(const Value: integer);
+    procedure SetMaximumAutomaticReconnections(const Value: integer);
+    procedure SetSendChunked(const Value: boolean);
+    procedure SetSendBlockSize(const Value: integer);
+    procedure SetSSLOptions(Value: TSSLOptions);
+    procedure SetRequestStream(Value: TStream);
+
+    procedure DoBeforeSendRequest;
+    procedure DoAfterSendRequest;
+    procedure DoAfterRetrieveHeaders;
 
   protected
-    FTcpConnection: ICRTcpConnection;
+    FSecureConnection: TScSecureConnection;
 
-    FURL: string;
+    FAddress: string;
     // URL specifics
     FScheme: string;
     FPort: string;
@@ -388,28 +211,21 @@ type
     FParameters: string;
     FPath: string;
     FFragment: string;
-
     FNetworkLocation: string;
-    FPortNo: Integer;
-    FBuffer: TBytes;
+    FPortNo: integer;
 
-    procedure SendRequest;
+    procedure Init;
+    procedure GetNextChunkData(out Buffer: TValueArr; out Count: Integer);
+    procedure WriteChunk(Buffer: TValueArr; Count: integer; CancellationToken: TScCancellationToken);
+    procedure WriteChunkSize(Size: integer);
+    procedure InternalWriteData(CancellationToken: TScCancellationToken);
+
+    procedure CheckRequest;
+    procedure SendRequest(CancellationToken: TScCancellationToken = nil);
+    procedure DefineProperties(Filer: TFiler); override;
 
     class function DefaultPort(const Scheme: string): string;
-    class function DateTimeToHttpStr(const Value: TDateTime): string;
-    class function GetToEnd(const FindChar: Char; var ParseString: string; const KeepFirst: Boolean): string;
-    class function ParseFragment(var ParseString: string): string;
-    class function ParseScheme(var ParseString: string): string;
-    class function ParseNetworkLocation(var ParseString: string): string;
-    class function ParseQuery(var ParseString: string): string;
-    class function ParseParameters(var ParseString: string): string;
-    class function ParseResource(var ParseString: string): string;
-    class function ParsePath(var ParseString: string): string;
-    class function ParsePassword(var ParseString: string): string;
-    class function ParseUserPassword(var ParseString: string): string;
-    class function ParsePort(var ParseString: string): string;
-    class procedure ParseURL(const URL: string; var Scheme, User, Password,
-      NetworkLocation, Port, Path, Resource, Parameters, Query, Fragment: string);
+    procedure CheckInactive;
 
   public
   {$IFNDEF FPC}
@@ -430,90 +246,111 @@ type
   {$ELSE}
     function Write(pv: Pointer; cb: DWord; pcbWritten: PDWord): HRESULT; overload; stdcall;
   {$ENDIF}
-    function Write(const Buffer: TValueArr; Offset, Count: integer): integer; overload;
 
-     procedure WriteBuf(const Data: TBytes);
+    procedure WriteBuffer(const Buffer: TValueArr; Offset, Count: integer); overload;
+    procedure WriteBuffer(const Data: TBytes); overload;
+    procedure WriteData(Stream: TStream);
+    function ReadBuffer: TBytes;
+
   public
-    constructor Create(const URL: string);
+    constructor Create(const URL: string); 
     destructor Destroy; override;
 
-    function GetRequestStream: ISequentialStream;
-    function GetResponse: TCRHttpWebResponse;
-    function GetLastError: string;
     procedure Abort;
     procedure Disconnect;
+    function GetResponse(CancellationToken: TScCancellationToken = nil): TCRHttpWebResponse;
 
-    property Accept: string read FAccept write FAccept;
-    property CachePolicy: TCRRequestCachePolicy read FCachePolicy write SetCachePolicy;
-    // property ClientCertificates: ClientCertificates read FClientCertificates;
-    property Connection: string read FConnection write FConnection;
-    property ContentLength: Int64 read FContentLength write FContentLength default -1;
-    property ContentType: string read FContentType write FContentType;
-    property Cookies: string read FCookies write FCookies;
-    property Credentials: TCRNetworkCredential read FCredentials write SetCredentials;
-    property Date: TDateTime read FDate write FDate;
-    property Expect: string read FExpect write FExpect;
-    property From: string read FFrom write FFrom;
-    property Headers: TCRWebHeaderCollection read FHeaders;
-    property Host: string read FHost write FHost;
-    property IfModifiedSince: TDateTime read FIfModifiedSince write FIfModifiedSince;
-    property KeepAlive: boolean read FKeepAlive write FKeepAlive default True;
-    property Method: TCRRequestMethod read FMethod write FMethod;
-    property ProtocolVersion: TCRVersion read FProtocolVersion write SetProtocolVersion;
-    property Proxy: TCRWebProxy read FProxy write SetProxy;
-    property ReadWriteTimeout: Integer read FReadWriteTimeout write SetReadWriteTimeout default 15;
-    property Referer: string read FReferer write FReferer;
-    property TransferEncoding: string read FTransferEncoding write FTransferEncoding;
-    property UserAgent: string read FUserAgent write FUserAgent;
-    property ConnectionGroupName: string read FConnectionGroupName write FConnectionGroupName;
-    property IPVersion: TIPVersion read FIPVersion write FIPVersion;
+    procedure SetAllowedStatuses(const Value: TScHttpStatusCodes);
 
-    property StatusCode: TCRHttpStatusCode read GetStatusCode;
+    property Address: string read FAddress;
+    property IsSecure: boolean read GetIsSecure;
+    property StatusCode: TScHttpStatusCode read GetStatusCode;
     property StatusDescription: string read FStatusDescription;
+
+    property RequestStream: TStream read FRequestStream write SetRequestStream;
+
+    property OnGetNextChunkData: TScOnGetNextChunkDataEvent read FOnGetNextChunkData write FOnGetNextChunkData;
+
+    property IOHandler: TCRIOHandler read FIOHandler write FIOHandler;
+
+  published
+    property Accept: string read FAccept write SetAccept;
+    property CachePolicy: TScRequestCachePolicy read FCachePolicy write SetCachePolicy;
+    property Connection: string read FConnection write SetConnection;
+    property ConnectionGroupName: string read FConnectionGroupName write SetConnectionGroupName;
+    property ContentLength: Int64 read FContentLength write SetContentLength default -1;
+    property ContentType: string read FContentType write SetContentType;
+    property Cookies: TStringList read FCookies write SetCookies;
+    property Credentials: TScNetworkCredential read FCredentials write SetCredentials;
+    property Date: TDateTime read FDate write SetDate;
+    property Expect: string read FExpect write SetExpect;
+    property From: string read FFrom write SetFrom;
+    property Headers: TScWebHeaderCollection read FHeaders write SetHeaders;
+    property Host: string read FHost write SetHost;
+    property IfModifiedSince: TDateTime read FIfModifiedSince write SetIfModifiedSince;
+    property KeepAlive: boolean read FKeepAlive write SetKeepAlive default True;
+    property Method: TScRequestMethod read FMethod write SetMethod default rmGET;
+    property ProtocolVersion: TScVersion read FProtocolVersion write SetProtocolVersion;
+    property Proxy: TScWebProxy read FProxy write SetProxy;
+    property Range: string read FRange write SetRange;
+    property ReadWriteTimeout: integer read FReadWriteTimeout write SetReadWriteTimeout default 15;
+    property Referer: string read FReferer write SetReferer;
+    property RequestUri: string read FRequestUri write SetRequestUri;
+    property TransferEncoding: string read FTransferEncoding write SetTransferEncoding;
+    property Upgrade: string read FUpgrade write SetUpgrade;
+    property UserAgent: string read FUserAgent write SetUserAgent;
+    property IPVersion: TIPVersion read FIPVersion write SetIPVersion default DefValIPVersion;
+    property MaximumAutomaticRedirections: integer read FMaximumAutomaticRedirections write SetMaximumAutomaticRedirections default 50;
+    property MaximumAutomaticReconnections: integer read FMaximumAutomaticReconnections write SetMaximumAutomaticReconnections default 10;
+
+    property SendChunked: boolean read FSendChunked write SetSendChunked default False;
+    property SendBlockSize: integer read FSendBlockSize write SetSendBlockSize default SEND_BLOCK_SIZE;
 
     property OnConnected: TNotifyEvent read FOnConnected write FOnConnected;
     property OnAuthenticationNeeded: TNotifyEvent read FOnAuthenticationNeeded write FOnAuthenticationNeeded;
+    property BeforeSendRequest: TNotifyEvent read FBeforeSendRequest write FBeforeSendRequest;
+    property AfterSendRequest: TNotifyEvent read FAfterSendRequest write FAfterSendRequest;
+    property AfterRetrieveHeaders: TNotifyEvent read FAfterRetrieveHeaders write FAfterRetrieveHeaders;
+    property BeforeSendData: TScBeforeSendDataEvent read FBeforeSendData write FBeforeSendData;
+
+    property SSLOptions: TSSLOptions read FSSLOptions write SetSSLOptions;
   end;
 
   TCRHttpWebResponse = class(TInterfacedPersistent, ISequentialStream)
   private
-    FCookies: string;
-    // FCookies: CookieCollection;
-    FHeaders: TCRWebHeaderCollection;
-    FMethod: TCRRequestMethod;
-    FProtocolVersion: TCRVersion;
+    FCookies: TStringList;
+    FHeaders: TScWebHeaderCollection;
+    FMethod: TScRequestMethod;
+    FProtocolVersion: TScVersion;
     FLocation: string;
     FStatusCode: integer;
     FStatusDescription: string;
+    FResponseUri: string;
+    FRetryAfter: integer;
 
     FContentLength: Int64;
     FContentRead: Int64;
     FChunked: boolean;
-    FBuffer: TBytes;
-    FReadPos: integer;
-    FWritePos: integer;
-
     FTmpBuf: TBytes;
+
+    FOnProgress: TScOnProgressEvent;
 
     function GetContentEncoding: string;
     function GetContentType: string;
     function GetLastModified: TDateTime;
     function GetServer: string;
-    function GetStatusCode: TCRHttpStatusCode;
+    function GetStatusCode: TScHttpStatusCode;
+    function GetIsSecure: boolean;
 
   protected
-    FTcpConnection: ICRTcpConnection;
+    FSecureConnection: TScSecureConnection;
 
-    procedure ClearBuffer;
-    procedure DefragBuffer;
-
-    function ReadLine: string;
+    procedure DoProgress(const Total, Current: Int64);
     function ReadChunk(const Buffer: TValueArr; Offset, Count: integer): integer;
     function InternalRead(const Buffer: TValueArr; Offset, Count: integer): integer;
     procedure SkipAll;
 
-    procedure RetrieveHeaders;
-    class function HttpStrToDateTime(const Value: string): TDateTime;
+    procedure RetrieveHeaders(CancellationToken: TScCancellationToken = nil);
 
   public
   {$IFNDEF FPC}
@@ -535,60 +372,85 @@ type
     function Write(pv: Pointer; cb: DWord; pcbWritten: PDWord): HRESULT; stdcall;
   {$ENDIF}
 
-    function Read(const Buffer: TValueArr; Offset, Count: integer): integer; overload;
+    function ReadBuffer(const Buffer: TValueArr; Offset, Count: integer): integer;
     function ReadAsString: string;
+    function ReadAsBytes: TBytes;
+    function ReadToStream(Stream: TStream): integer;
 
   public
     constructor Create;
     destructor Destroy; override;
 
+    procedure Abort;
+    function GetResponseHeader(const HeaderName: string): string;
+    function WaitForData(MillisecondsTimeout: integer): boolean;
+
+    property IsSecure: boolean read GetIsSecure;
     property ContentEncoding: string read GetContentEncoding;
     property ContentLength: Int64 read FContentLength;
     property ContentType: string read GetContentType;
-    property Cookies: string read FCookies;
-    // property Cookies: CookieCollection read FCookies;
-    property Headers: TCRWebHeaderCollection read FHeaders;
+    property Cookies: TStringList read FCookies;
+    property Headers: TScWebHeaderCollection read FHeaders;
     property LastModified: TDateTime read GetLastModified;
-    property Method: TCRRequestMethod read FMethod;
-    property ProtocolVersion: TCRVersion read FProtocolVersion;
+    property Method: TScRequestMethod read FMethod;
+    property ProtocolVersion: TScVersion read FProtocolVersion;
+    property ResponseUri: string read FResponseUri;
     property Server: string read GetServer;
-    property StatusCode: TCRHttpStatusCode read GetStatusCode;
+    property StatusCode: TScHttpStatusCode read GetStatusCode;
     property StatusDescription: string read FStatusDescription;
 
-    function GetResponseHeader(const HeaderName: string): string;
-    function GetResponseStream: ISequentialStream;
-    function WaitForData(Timeout: integer): boolean;
-    procedure Abort;
+    property OnProgress: TScOnProgressEvent read FOnProgress write FOnProgress;
   end;
 
-  HttpException = class(Exception);
+  HttpException = class(Exception)
+  private
+    FStatusCode: integer;
+    FServerMessage: string;
 
-function NthWord(const InputString: string; const Delimiter: Char; Number: Integer): string;
-function WordsCount(const InputString: string; const Delimiter: Char): Integer;
+    function GetStatusCode: TScHttpStatusCode;
+  public
+    constructor Create(const Msg: string); overload;
+    constructor Create(StatusCode: integer; const Msg: string); overload;
+    constructor Create(StatusCode: TScHttpStatusCode; const Msg: string); overload;
+    constructor Create(StatusCode: integer; const Msg, ServerMessage: string); overload;
 
-const
-  BUF_SIZE = 32 * 1024;
+    property Code: integer read FStatusCode;
+    property StatusCode: TScHttpStatusCode read GetStatusCode;
+    property ServerMessage: string read FServerMessage;
+  end;
+
+  TScHttpWebResponseHelper = class
+    class function GetSecureConnection(Obj: TCRHttpWebResponse): TScSecureConnection;
+    class procedure SetSecureConnection(Obj: TCRHttpWebResponse; Value: TScSecureConnection);
+  end;
 
 const
   Content_Type_WWWForm = 'application/x-www-form-urlencoded';
   Content_Type_Octet = 'application/octet-stream';
   Accept_MediaRange1 = 'www/source, text/html, video/mpeg, image/jpeg, image/x-tiff';
   Accept_MediaRange2 = 'image/x-rgb, image/x-xbm, image/gif, */*, application/postscript';
+  HttpScheme = 'http:';
 
 implementation
 
 resourcestring
-  SMaxConnectionsReached  = 'Maximum connections reached in pool';
+  SRequestExecuted = 'The operation is not allowed when the request is executed';
   SInvalidMessage = 'Protocol error: message is invalid';
   SInvalidMessageLength = 'Protocol error: message length is invalid';
   SUnknownProtocol = 'Unknown protocol';
-  SDateEncodeError = 'Invalid date format';
-  SInvalidVersion = 'Invalid version format';
   SSetProtectedHeader = 'The ''%s'' header must be modified using the appropriate property or method';
   SCannotSendContent = 'Cannot send a content-body with the %s verb-type';
-  SInvalidContentBuffer = 'You must write ContentLength bytes to the request stream before calling GetResponse';
-  SHeaderNameNotFound = 'Header name is not found';
+  SContentLengthNotSet = 'ContentLength must be set for POST or PUT requests';
+  SSendChunkedAndTransferEncoding = 'SendChunked must be set when TransferEncoding is set';
+  SRequestStreamIsNotAssigned = 'RequestStream must be assigned when SendChunked is set';
+  SRequestStreamIsAssigned = 'RequestStream should not be assigned when SendChunked is set';
+  SBufferedDataIsWrote = 'Buffered data should not be wrote when SendChunked is set';
+  SCanNotWriteDataWhenSendChunked = 'You can not write buffered data when SendChunked is set';
+  SInvalidContentBuffer = 'You must write ContentLength bytes to the request buffer before calling GetResponse';
+  SHeaderFieldNotFound = '"%s" header field is not found';
   SCollectionReadonly = 'Collection is readonly';
+  SDataSendingCanceled = 'Data sending canceled';
+  SDataReadingCanceled = 'Data reading canceled';
 
 const
   General_Header_Cache = 'Cache-Control';
@@ -648,33 +510,42 @@ const
   Entity_Header_Expires = 'Expires';
   Entity_Header_LastModified = 'Last-Modified';
 
-  NoCache = 'no-cache';
-  NoStore = 'no-store';
-  KeepAlive = 'Keep-Alive';
+  SNoCache = 'no-cache';
+  SNoStore = 'no-store';
+  SKeepAlive = 'keep-alive';
+  SClose = 'close';
+  SChunked = 'chunked';
 
   HeaderSeparator = ': ';
   CRLF = #13#10;
 
-  SRequestMethod: array [TCRRequestMethod] of string =
-    ('GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'DELETE', 'TRACE', 'CONNECT');
+  SRequestMethod: array [TScRequestMethod] of string =
+    ('GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'DELETE', 'TRACE', 'CONNECT', 'PATCH');
 
-  Http_Status_Code: array[TCRHttpStatusCode] of integer = (
-    202, 300, 502, 400, 409, 100, 201, 417, 403, 302, 504, 410, 505, 500,
-    411, 405, 301, 301, 300, 204, 203, 406, 404, 501, 304, 200, 206, 402,
-    412, 407, 302, 307, 303, 416, 413, 408, 414, 205, 303, 503, 101, 307,
-    401, 415, 306, 426, 305, 0
+  HTTP_STATUS_CODES: array[TScHttpStatusCode] of integer = (
+    202{scAccepted}, 300{scAmbiguous}, 502{scBadGateway}, 400{scBadRequest},
+    409{scConflict}, 100{scContinue}, 201{scCreated}, 417{scExpectationFailed},
+    403{scForbidden}, 302{scFound}, 504{scGatewayTimeout}, 410{scGone},
+    505{scHttpVersionNotSupported}, 500{scInternalServerError},
+    411{scLengthRequired}, 405{scMethodNotAllowed}, 301{scMoved}, 301{scMovedPermanently},
+    300{scMultipleChoices}, 204{scNoContent}, 203{scNonAuthoritativeInformation},
+    406{scNotAcceptable}, 404{scNotFound}, 501{scNotImplemented}, 304{scNotModified},
+    200{scOK}, 206{scPartialContent}, 402{scPaymentRequired},
+    412{scPreconditionFailed}, 407{scProxyAuthenticationRequired}, 302{scRedirect},
+    307{scRedirectKeepVerb}, 303{scRedirectMethod}, 416{scRequestedRangeNotSatisfiable},
+    413{scRequestEntityTooLarge}, 408{scRequestTimeout}, 414{scRequestUriTooLong},
+    205{scResetContent}, 303{scSeeOther}, 503{scServiceUnavailable},
+    101{scSwitchingProtocols}, 307{scTemporaryRedirect}, 401{scUnauthorized},
+    415{scUnsupportedMediaType}, 306{scUnused}, 426{scUpgradeRequired}, 305{scUseProxy},
+    0{scUnknown}
   );
 
-  MonthNames: array[1..12] of string =
-    ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec');
-
-  WkDay: array[1..7] of string = ('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat');
-
   PortDefault = '80';
-  SchemeDefault = 'http:';
-  PORTS: array[1..16, 1..2] of string = (
+  PORTS: array[1..18, 1..2] of string = (
     ('http:',    '80'),
     ('https:',  '443'),
+    ('ws:',      '80'),
+    ('wss:',    '443'),
     ('ftp:',     '21'),
     ('telnet:',  '23'),
     ('smtp:',    '25'),
@@ -691,215 +562,48 @@ const
     ('ldap:',   '389')
   );
 
-var
-  CreateLock: TCriticalSection;
-  PoolManagerList: TCRObjectList;
-  PoolManagerIndex: integer = -1;
-
-function ConvertToStatusCode(Value: integer): TCRHttpStatusCode;
-var
-  sc: TCRHttpStatusCode;
+function ConvertToStatusCode(Value: integer): TScHttpStatusCode;
 begin
-  for sc := Low(TCRHttpStatusCode) to High(TCRHttpStatusCode) do
-    if Value = Http_Status_Code[sc] then begin
-      Result := sc;
+  for Result := Low(TScHttpStatusCode) to High(TScHttpStatusCode) do
+    if Value = HTTP_STATUS_CODES[Result] then
       Exit;
-    end;
 
   Result := scUnknown;
 end;
 
-{ TCRVersion }
+{ TScRequestCachePolicy }
 
-constructor TCRVersion.Create;
-begin
-  inherited Create;
-
-  FMajor := 0;
-  FMinor := 0;
-  FBuild := -1;
-  FRevision := -1;
-end;
-
-constructor TCRVersion.Create(AMajor, AMinor: integer);
-begin
-  inherited Create;
-
-  FMajor := AMajor;
-  FMinor := AMinor;
-  FBuild := -1;
-  FRevision := -1;
-end;
-
-constructor TCRVersion.Create(AMajor, AMinor, ABuild: integer);
-begin
-  inherited Create;
-
-  FMajor := AMajor;
-  FMinor := AMinor;
-  FBuild := ABuild;
-  FRevision := -1;
-end;
-
-constructor TCRVersion.Create(AMajor, AMinor, ABuild, ARevision: integer);
-begin
-  inherited Create;
-
-  FMajor := AMajor;
-  FMinor := AMinor;
-  FBuild := ABuild;
-  FRevision := ARevision;
-end;
-
-procedure TCRVersion.AssignTo(Dest: TPersistent);
-begin
-  if IsClass(Dest, TCRVersion) then begin
-    TCRVersion(Dest).FMajor := FMajor;
-    TCRVersion(Dest).FMinor := FMinor;
-    TCRVersion(Dest).FBuild := FBuild;
-    TCRVersion(Dest).FRevision := FRevision;
-  end
-  else
-    inherited;
-end;
-
-function TCRVersion.IsEqual(Obj: TCRVersion): boolean;
-begin
-  Result := (Obj.FMajor = FMajor) and (Obj.FMinor = FMinor) and
-    (Obj.FBuild = FBuild) and (Obj.FRevision = FRevision);
-end;
-
-function TCRVersion.ToString: string;
-begin
-  Result := IntToStr(FMajor) + '.' + IntToStr(FMinor);
-  if FBuild > -1 then
-    Result := Result + '.' + IntToStr(FBuild);
-  if FRevision > -1 then
-    Result := Result + '.' + IntToStr(FRevision);
-end;
-
-procedure TCRVersion.Parse(const Value: string);
-var
-  Pos: array[1..4] of integer;
-  DotCount: integer;
-  i: integer;
-begin
-  DotCount := 0;
-  for i := 1 to Length(Value) do begin
-    if Value[i] = '.' then begin
-      Inc(DotCount);
-      if DotCount > 3 then
-        raise EConvertError.CreateRes(@SInvalidVersion);
-      Pos[DotCount] := i;
-      Pos[DotCount + 1] := Length(Value) + 1;
-    end
-    else
-    if not CharInSet(Value[i], ['0'..'9']) then
-      raise EConvertError.CreateRes(@SInvalidVersion);
-  end;
-  
-  if DotCount = 0 then
-    raise EConvertError.CreateRes(@SInvalidVersion);
-    
-  if not TryStrToInt(Copy(Value, 1, Pos[1] - 1), FMajor) then
-    raise EConvertError.CreateRes(@SInvalidVersion);
-  if not TryStrToInt(Copy(Value, Pos[1] + 1, Pos[2] - Pos[1] - 1), FMinor) then
-    raise EConvertError.CreateRes(@SInvalidVersion);
-
-  if DotCount >= 2 then begin
-    if not TryStrToInt(Copy(Value, Pos[2] + 1, Pos[3] - Pos[2] - 1), FBuild) then
-      raise EConvertError.CreateRes(@SInvalidVersion);
-  end
-  else
-    FBuild := -1;
-
-  if DotCount = 3 then begin
-    if not TryStrToInt(Copy(Value, Pos[3] + 1, Length(Value) - Pos[3]), FRevision) then
-      raise EConvertError.CreateRes(@SInvalidVersion);
-  end
-  else
-    FRevision := -1;
-end;
-
-
-{ TCRNetworkCredential }
-
-procedure TCRNetworkCredential.AssignTo(Dest: TPersistent);
-begin
-  if IsClass(Dest, TCRNetworkCredential) then begin
-    TCRNetworkCredential(Dest).FDomain := FDomain;
-    TCRNetworkCredential(Dest).FPassword := FPassword;
-    TCRNetworkCredential(Dest).FUserName := FUserName;
-  end
-  else
-    inherited;
-end;
-
-{ TCRWebProxy }
-
-constructor TCRWebProxy.Create;
-begin
-  inherited;
-
-  FCredentials := TCRNetworkCredential.Create;
-  FPort := 8080;
-end;
-
-destructor TCRWebProxy.Destroy;
-begin
-  FCredentials.Free;
-  inherited;
-end;
-
-procedure TCRWebProxy.AssignTo(Dest: TPersistent);
-begin
-  if IsClass(Dest, TCRWebProxy) then begin
-    TCRWebProxy(Dest).FAddress := FAddress;
-    TCRWebProxy(Dest).FPort := FPort;
-    TCRWebProxy(Dest).FCredentials.Assign(FCredentials);
-  end
-  else
-    inherited;
-end;
-
-procedure TCRWebProxy.SetCredentials(Value: TCRNetworkCredential);
-begin
-  FCredentials.Assign(Value);
-end;
-
-{ TCRRequestCachePolicy }
-
-constructor TCRRequestCachePolicy.Create(RequestCacheLevel: TCRRequestCacheLevel = clDefault);
+constructor TScRequestCachePolicy.Create(RequestCacheLevel: TScRequestCacheLevel = clDefault);
 begin
   inherited Create;
 
   FLevel := RequestCacheLevel;
 end;
 
-procedure TCRRequestCachePolicy.AssignTo(Dest: TPersistent);
+procedure TScRequestCachePolicy.AssignTo(Dest: TPersistent);
 begin
-  if IsClass(Dest, TCRRequestCachePolicy) then begin
-    TCRRequestCachePolicy(Dest).FLevel := FLevel;
+  if IsClass(Dest, TScRequestCachePolicy) then begin
+    TScRequestCachePolicy(Dest).FLevel := FLevel;
   end
   else
     inherited;
 end;
 
-{ TCRWebHeaderCollection }
+{ TScWebHeaderCollection }
 
-constructor TCRWebHeaderCollection.Create;
+constructor TScWebHeaderCollection.Create;
 begin
   inherited Create;
   SB := StringBuilder.Create(1024);
 end;
 
-destructor TCRWebHeaderCollection.Destroy;
+destructor TScWebHeaderCollection.Destroy;
 begin
   SB.Free;
   inherited;
 end;
 
-function TCRWebHeaderCollection.ToString: string;
+function TScWebHeaderCollection.SaveToString(const Separator: string): string;
 var
   i: integer;
 begin
@@ -907,7 +611,7 @@ begin
 
   for i := 0 to Count - 1 do begin
     SB.Append(Keys[i]);
-    SB.Append(HeaderSeparator);
+    SB.Append(Separator);
     SB.Append(Values[i]);
     SB.Append(CRLF);
   end;
@@ -915,45 +619,87 @@ begin
   Result := SB.ToString;
 end;
 
-{ TCRWebRequestHeaderCollection }
+function TScWebHeaderCollection.GetText: string;
+begin
+  Result := SaveToString('=');
+end;
 
-constructor TCRWebRequestHeaderCollection.Create(Owner: TCRHttpWebRequest);
+procedure TScWebHeaderCollection.SetText(const Value: string);
+var
+  List: TStringList;
+  i: integer;
+begin
+  Clear;
+  List := TStringList.Create;
+  try
+    List.Text := Value;
+
+    for i := 0 to List.Count - 1 do
+      if List.Names[i] <> '' then
+        Add(List.Names[i], List.Values[List.Names[i]])
+      else
+        Add(List[i], '');
+  finally
+    List.Free;
+  end;
+end;
+
+function TScWebHeaderCollection.ToString: string;
+begin
+  Result := SaveToString(HeaderSeparator);
+end;
+
+{ TScWebRequestHeaderCollection }
+
+constructor TScWebRequestHeaderCollection.Create(Owner: TCRHttpWebRequest);
 begin
   inherited Create;
 
   FOwner := Owner;
 end;
 
-procedure TCRWebRequestHeaderCollection.CheckNewValue(const Key, Value: string);
+procedure TScWebRequestHeaderCollection.CheckNewValue(const Key, Value: string);
 const
-  ProtectedHeaders: array [1..18] of string =
-    (Request_Header_Accept, General_Header_Connection, Entity_Header_ContentLength, Entity_Header_ContentType,
-     Request_Header_Expect, General_Header_Date, Request_Header_Host, Request_Header_IfModifiedSince,
-     Request_Header_Range, Request_Header_Referer, General_Header_TransferEncoding, Request_Header_UserAgent,
-     Request_Header_ProxyConnection, Request_Header_Port, General_Header_Cache, General_Header_Pragma,
-     Request_Header_From, Request_Header_Cookie);
+  ProtectedHeaders: array [0..18] of string = (
+    Request_Header_Accept,
+    General_Header_Cache,
+    General_Header_Connection,
+    Entity_Header_ContentLength,
+    Entity_Header_ContentType,
+    Request_Header_Cookie,
+    General_Header_Date,
+    Request_Header_Expect,
+    Request_Header_From,
+    Request_Header_Host,
+    Request_Header_IfModifiedSince,
+    Request_Header_Port,
+    General_Header_Pragma,
+    Request_Header_ProxyConnection,
+    Request_Header_Range,
+    Request_Header_Referer,
+    General_Header_TransferEncoding,
+    General_Header_Upgrade,
+    Request_Header_UserAgent
+  );
 var
   i: integer;
 begin
-  for i := Low(ProtectedHeaders) to High(ProtectedHeaders) do
-    if AnsiCompareText(Key, ProtectedHeaders[i]) = 0 then
-      raise Exception.CreateFmt(SSetProtectedHeader, [Key]);
+  if Assigned(FOnCheckNewHeader) then
+    FOnCheckNewHeader(Key, Value)
+  else
+    for i := Low(ProtectedHeaders) to High(ProtectedHeaders) do
+      if AnsiSameText(Key, ProtectedHeaders[i]) then
+        raise Exception.CreateFmt(SSetProtectedHeader, [Key]);
 end;
 
-function TCRWebRequestHeaderCollection.ToString: string;
+function TScWebRequestHeaderCollection.ToString: string;
 var
   AuthBuf: TBytes;
   s: string;
   i: integer;
 begin
+  SetLength(AuthBuf, 0);
   SB.Length := 0;
-
-  if FOwner.Proxy.Address <> '' then begin
-    SB.Append(Request_Header_ProxyConnection);
-    SB.Append(HeaderSeparator);
-    SB.Append(KeepAlive);
-    SB.Append(CRLF);
-  end;
 
   if FOwner.Host <> '' then begin
     SB.Append(Request_Header_Host);
@@ -964,109 +710,165 @@ begin
   else begin
     SB.Append(Request_Header_Host);
     SB.Append(HeaderSeparator);
-    SB.Append(FOwner.FNetworkLocation);
+    SB.Append(FOwner.FNetworkLocation + FOwner.FPort);
     SB.Append(CRLF);
   end;
 
   if FOwner.Proxy.Address <> '' then begin
+    if FOwner.KeepAlive then begin
+      SB.Append(Request_Header_ProxyConnection);
+      SB.Append(HeaderSeparator);
+      SB.Append(SKeepAlive);
+      SB.Append(CRLF);
+    end;
+
     SB.Append(Request_Header_Port);
     SB.Append(HeaderSeparator);
     SB.Append(IntToStr(FOwner.FPortNo));
     SB.Append(CRLF);
-  end;
 
-  case FOwner.CachePolicy.Level of
-    clDefault:
-      ;
-    clNoCacheNoStore: begin
-      SB.Append(General_Header_Cache + HeaderSeparator + NoStore + ',' + NoCache + CRLF);
-      SB.Append(General_Header_Pragma + HeaderSeparator + NoCache + CRLF);
+    if (FOwner.Proxy.Credentials.UserName <> '') and (FOwner.Proxy.Credentials.Password <> '') then begin
+      s := FOwner.Proxy.Credentials.UserName + ':' + FOwner.Proxy.Credentials.Password;
+      AuthBuf := TBase64.Encode(Encoding.Default.GetBytes(s));
+
+      SB.Append(Request_Header_ProxyAuthorization);
+      SB.Append(HeaderSeparator);
+      SB.Append('Basic ');
+      SB.Append(Encoding.Default.GetString(AuthBuf));
+      SB.Append(CRLF);
     end;
-    clReload: begin
-      SB.Append(General_Header_Cache + HeaderSeparator + NoCache + CRLF);
-      SB.Append(General_Header_Pragma + HeaderSeparator + NoCache + CRLF);
-    end
-  else
-    Assert(False);
   end;
 
-  if FOwner.Connection <> '' then begin
-    SB.Append(General_Header_Connection);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.Connection);
-    SB.Append(CRLF);
-  end;
+  if (FOwner.FMethod <> rmCONNECT) or (FOwner.FOldMethod = rmCONNECT) then begin
+    case FOwner.CachePolicy.Level of
+      clDefault:
+        ;
+      clNoCacheNoStore: begin
+        SB.Append(General_Header_Cache + HeaderSeparator + SNoStore + ',' + SNoCache + CRLF);
+        SB.Append(General_Header_Pragma + HeaderSeparator + SNoCache + CRLF);
+      end;
+      clReload: begin
+        SB.Append(General_Header_Cache + HeaderSeparator + SNoCache + CRLF);
+        SB.Append(General_Header_Pragma + HeaderSeparator + SNoCache + CRLF);
+      end
+    else
+      Assert(False);
+    end;
 
-  if FOwner.Date <> 0 then begin
-    SB.Append(General_Header_Date);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.DateTimeToHttpStr(FOwner.Date));
-    SB.Append(CRLF);
-  end;
+    if (FOwner.Credentials.UserName <> '') and (FOwner.Credentials.Password <> '') then begin
+      s := FOwner.Credentials.UserName + ':' + FOwner.Credentials.Password;
+      AuthBuf := TBase64.Encode(Encoding.Default.GetBytes(s));
 
-  if FOwner.TransferEncoding <> '' then begin
-    SB.Append(General_Header_TransferEncoding);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.TransferEncoding);
-    SB.Append(CRLF);
-  end;
+      SB.Append(Request_Header_Authorization);
+      SB.Append(HeaderSeparator);
+      SB.Append('Basic ');
+      SB.Append(Encoding.Default.GetString(AuthBuf));
+      SB.Append(CRLF);
+    end;
 
-  if FOwner.Accept <> '' then begin
-    SB.Append(Request_Header_Accept);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.Accept);
-    SB.Append(CRLF);
-  end;
+    if FOwner.Upgrade <> '' then begin
+      SB.Append(General_Header_Upgrade);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Upgrade);
+      SB.Append(CRLF);
+    end;
 
-  SetLength(AuthBuf, 0);
-  if (FOwner.Credentials.UserName <> '') and (FOwner.Credentials.Password <> '') then begin
-    s := FOwner.Credentials.UserName + ':' + FOwner.Credentials.Password;
-    AuthBuf := TBase64.Encode(Encoding.Default.GetBytes(s));
 
-    SB.Append(Request_Header_Authorization);
-    SB.Append(HeaderSeparator);
-    SB.Append('Basic ');
-    SB.Append(Encoding.Default.GetString(AuthBuf));
-    SB.Append(CRLF);
-  end;
+    FOwner.CheckKeepAliveHeader;
+    if FOwner.Connection <> '' then begin
+      SB.Append(General_Header_Connection);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Connection);
+      SB.Append(CRLF);
+    end;
 
-  if (FOwner.Proxy.Credentials.UserName <> '') and (FOwner.Proxy.Credentials.Password <> '') then begin
-    s := FOwner.Proxy.Credentials.UserName + ':' + FOwner.Proxy.Credentials.Password;
-    AuthBuf := TBase64.Encode(Encoding.Default.GetBytes(s));
+    if FOwner.Date <> 0 then begin
+      SB.Append(General_Header_Date);
+      SB.Append(HeaderSeparator);
+      SB.Append(DateTimeToHttpStr(FOwner.Date));
+      SB.Append(CRLF);
+    end;
 
-    SB.Append(Request_Header_ProxyAuthorization);
-    SB.Append(HeaderSeparator);
-    SB.Append('Basic ');
-    SB.Append(Encoding.Default.GetString(AuthBuf));
-    SB.Append(CRLF);
-  end;
+    if FOwner.TransferEncoding <> '' then begin
+      SB.Append(General_Header_TransferEncoding);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.TransferEncoding);
+      SB.Append(CRLF);
+    end;
 
-  if FOwner.Expect <> '' then begin
-    SB.Append(Request_Header_Expect);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.Expect);
-    SB.Append(CRLF);
-  end;
+    if FOwner.Accept <> '' then begin
+      SB.Append(Request_Header_Accept);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Accept);
+      SB.Append(CRLF);
+    end;
 
-  if FOwner.From <> '' then begin
-    SB.Append(Request_Header_From);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.From);
-    SB.Append(CRLF);
-  end;
+    if FOwner.Expect <> '' then begin
+      SB.Append(Request_Header_Expect);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Expect);
+      SB.Append(CRLF);
+    end;
 
-  if FOwner.IfModifiedSince <> 0 then begin
-    SB.Append(Request_Header_IfModifiedSince);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.DateTimeToHttpStr(FOwner.IfModifiedSince));
-    SB.Append(CRLF);
-  end;
+    if FOwner.From <> '' then begin
+      SB.Append(Request_Header_From);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.From);
+      SB.Append(CRLF);
+    end;
 
-  if FOwner.Referer <> '' then begin
-    SB.Append(Request_Header_Referer);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.Referer);
-    SB.Append(CRLF);
+    if FOwner.IfModifiedSince <> 0 then begin
+      SB.Append(Request_Header_IfModifiedSince);
+      SB.Append(HeaderSeparator);
+      SB.Append(DateTimeToHttpStr(FOwner.IfModifiedSince));
+      SB.Append(CRLF);
+    end;
+
+    if FOwner.Range <> '' then begin
+      SB.Append(Request_Header_Range);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Range);
+      SB.Append(CRLF);
+    end;
+
+    if FOwner.Referer <> '' then begin
+      SB.Append(Request_Header_Referer);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Referer);
+      SB.Append(CRLF);
+    end;
+
+    if FOwner.Cookies.Count > 0 then begin
+      SB.Append(Request_Header_Cookie);
+      SB.Append(HeaderSeparator);
+      SB.Append(FOwner.Cookies.DelimitedText);
+      SB.Append(CRLF);
+    end;
+
+    case FOwner.Method of
+      rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE, rmPATCH: begin
+        if FOwner.ContentType <> '' then begin
+          SB.Append(Entity_Header_ContentType);
+          SB.Append(HeaderSeparator);
+          SB.Append(FOwner.ContentType);
+          SB.Append(CRLF);
+        end;
+
+        if (FOwner.ContentLength > -1) and not FOwner.SendChunked then begin
+          SB.Append(Entity_Header_ContentLength);
+          SB.Append(HeaderSeparator);
+          SB.Append(IntToStr(FOwner.ContentLength));
+          SB.Append(CRLF);
+        end;
+      end;
+    end;
+
+    for i := 0 to Count - 1 do begin
+      SB.Append(Keys[i]);
+      SB.Append(HeaderSeparator);
+      SB.Append(Values[i]);
+      SB.Append(CRLF);
+    end;
   end;
 
   if FOwner.UserAgent <> '' then begin
@@ -1076,51 +878,19 @@ begin
     SB.Append(CRLF);
   end;
 
-  if FOwner.Cookies <> '' then begin
-    SB.Append(Request_Header_Cookie);
-    SB.Append(HeaderSeparator);
-    SB.Append(FOwner.Cookies);
-    SB.Append(CRLF);
-  end;
-
-  case FOwner.Method of
-    rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE: begin
-      if FOwner.ContentType <> '' then begin
-        SB.Append(Entity_Header_ContentType);
-        SB.Append(HeaderSeparator);
-        SB.Append(FOwner.ContentType);
-        SB.Append(CRLF);
-      end;
-
-      if FOwner.ContentLength > -1 then begin
-        SB.Append(Entity_Header_ContentLength);
-        SB.Append(HeaderSeparator);
-        SB.Append(IntToStr(FOwner.ContentLength));
-        SB.Append(CRLF);
-      end;
-    end;
-  end;
-
-  for i := 0 to Count - 1 do begin
-    SB.Append(Keys[i]);
-    SB.Append(HeaderSeparator);
-    SB.Append(Values[i]);
-    SB.Append(CRLF);
-  end;
-
   Result := SB.ToString;
 end;
 
-{ TCRWebResponseHeaderCollection }
+{ TScWebResponseHeaderCollection }
 
-constructor TCRWebResponseHeaderCollection.Create(Owner: TCRHttpWebResponse);
+constructor TScWebResponseHeaderCollection.Create(Owner: TCRHttpWebResponse);
 begin
   inherited Create;
 
   FOwner := Owner;
 end;
 
-function TCRWebResponseHeaderCollection.ToString: string;
+function TScWebResponseHeaderCollection.ToString: string;
 var
   i: integer;
 begin
@@ -1136,846 +906,274 @@ begin
   Result := SB.ToString;
 end;
 
-{ TCRTcpConnectionParameters }
+{ TScHttpWebRequest }
 
-constructor TCRTcpConnectionParameters.Create;
-begin
-  inherited Create;
-
-  MaxPoolSize := DefValMaxPoolSize;
-end;
-
-function TCRTcpConnectionParameters.Equals(ConnectionParameters: TCRTcpConnectionParameters): boolean;
-begin
-  Result := False;
-  if ConnectionParameters <> nil then
-    Result :=
-      (MinPoolSize = ConnectionParameters.MinPoolSize) and
-      (MaxPoolSize = ConnectionParameters.MaxPoolSize) and
-      (ConnectionLifeTime = ConnectionParameters.ConnectionLifeTime) and
-      SameText(ConnectionGroupName, ConnectionParameters.ConnectionGroupName) and
-      SameText(Hostname, ConnectionParameters.Hostname) and
-      (Port = ConnectionParameters.Port) and
-      (IPVersion = ConnectionParameters.IPVersion) and
-      (IsSecure = ConnectionParameters.IsSecure);
-end;
-
-procedure TCRTcpConnectionParameters.AssignTo(Dest: TPersistent);
-begin
-  if Dest is TCRTcpConnectionParameters then begin
-    TCRTcpConnectionParameters(Dest).MinPoolSize := MinPoolSize;
-    TCRTcpConnectionParameters(Dest).MaxPoolSize := MaxPoolSize;
-    TCRTcpConnectionParameters(Dest).ConnectionLifeTime := ConnectionLifeTime;
-    TCRTcpConnectionParameters(Dest).Validate := Validate;
-
-    TCRTcpConnectionParameters(Dest).ConnectionGroupName := ConnectionGroupName;
-    TCRTcpConnectionParameters(Dest).Hostname := Hostname;
-    TCRTcpConnectionParameters(Dest).Port := Port;
-    TCRTcpConnectionParameters(Dest).IPVersion := IPVersion;
-    TCRTcpConnectionParameters(Dest).IsSecure := IsSecure;
-    TCRTcpConnectionParameters(Dest).Timeout := Timeout;
-  end
-  else
-    inherited;
-end;
-
-{ TCRTcpConnectionPool }
-
-constructor TCRTcpConnectionPool.Create(Manager: TCRTcpConnectionPoolManager; ConnectionParameters: TCRTcpConnectionParameters);
-begin
-  inherited Create;
-
-  FConnectionParameters := TCRTcpConnectionParameters.Create;
-  FConnectionParameters.Assign(ConnectionParameters);
-  FManager := Manager;
-
-  SetLength(FPooledConnections, Self.ConnectionParameters.MaxPoolSize);
-  SetLength(FVersions, Self.ConnectionParameters.MaxPoolSize);
-  hBusy := TEvent.Create(nil, True, True, '');
-  FLockPooled := TCriticalSection.Create;
-  FLockTaken := TCriticalSection.Create;
-  FLockVersion := TCriticalSection.Create;
-end;
-
-destructor TCRTcpConnectionPool.Destroy;
-begin
-  Clear;
-
-  FLockVersion.Free;
-  FLockTaken.Free;
-  FLockPooled.Free;
-  hBusy.Free;
-  FConnectionParameters.Free;
-
-  inherited;
-end;
-
-function TCRTcpConnectionPool.GetTotalConnectionsCount: integer;
-begin
-  FLockPooled.Enter;
-  try
-    FLockTaken.Enter;
-    try
-      Result := FTakenConnectionsCount + FPooledConnectionsCount;
-    finally
-      FLockTaken.Leave;
-    end;
-  finally
-    FLockPooled.Leave;
-  end;
-end;
-
-procedure TCRTcpConnectionPool.Invalidate;
-begin
-  Inc(FInvalidateVersion);
-end;
-
-procedure TCRTcpConnectionPool.Validate;
-var
-  Connection: ICRTcpConnection;
-  i, FirstVersion, LastVersion, Doomed, Removed, Version: integer;
-begin
-  FirstVersion := FStatistics[0];
-  LastVersion := FStatistics[StatisticsCount - 1];
-  for i := StatisticsCount - 1 downto 1 do
-    FStatistics[i] := FStatistics[i - 1];
-  FStatistics[0] := FVersion;
-  Doomed := (FDoomedConnectionsCount + StatisticsCount - 2) div StatisticsCount;
-  FDoomedConnectionsCount := FPooledConnectionsCount - ConnectionParameters.MinPoolSize - Doomed;
-
-  i := FTail;
-  Removed := 0;
-  while (FHead <> i) and InternalGetConnection(Connection, Version) do begin
-    if (Version <= LastVersion) or not IsLive(Connection) or
-      (Connection.PoolVersion < FClearVersion) or
-      ((Version <= FirstVersion) or (Connection.PoolVersion < FInvalidateVersion))
-      and not CheckIsValid(Connection)
-    then begin
-      InternalFreeConnection(Connection);
-      Inc(Removed);
-    end
-    else
-      InternalReturnConnection(Connection, Version);
-  end;
-
-  if Removed < Doomed then begin
-    Doomed := Doomed - Removed;
-    for i := 0 to Doomed - 1 do
-      if InternalGetConnection(Connection, Version) then
-        InternalFreeConnection(Connection)
-      else
-        break;
-  end;
-end;
-
-procedure TCRTcpConnectionPool.Clear;
-var
-  Connection: ICRTcpConnection;
-  Version: integer;
-begin
-  while InternalGetConnection(Connection, Version) do
-    InternalFreeConnection(Connection);
-end;
-
-procedure TCRTcpConnectionPool.PutConnection(Connection: ICRTcpConnection);
-begin
-  InternalPutConnection(Connection);
-end;
-
-function TCRTcpConnectionPool.IsLive(Connection: ICRTcpConnection): boolean;
-var
-  LifeTime: Cardinal;
-begin
-  Result := FConnectionParameters.ConnectionLifeTime = 0;
-  if Result then // If connector life time is zero then does not remove connector
-    Exit;
-
-  LifeTime := GetTickInterval(Connection.ConnectionTime, GetTickCount);
-  Result := LifeTime <= Cardinal(FConnectionParameters.ConnectionLifeTime);
-end;
-
-function TCRTcpConnectionPool.CheckIsValid(Connection: ICRTcpConnection): boolean;
-begin
-  Result := Connection.CheckIsValid;
-  Connection.PoolVersion := FInvalidateVersion;
-end;
-
-procedure TCRTcpConnectionPool.ReserveConnection;
-begin
-  Inc(FTakenConnectionsCount);
-  if FTakenConnectionsCount >= ConnectionParameters.MaxPoolSize then
-    hBusy.ResetEvent;
-end;
-
-function TCRTcpConnectionPool.InternalGetConnection(out Connection: ICRTcpConnection;
-  out Version: integer; Reserve: boolean = True): boolean;
-begin
-  FLockPooled.Enter;
-  try
-    if Reserve then
-      FLockTaken.Enter;
-    try
-      Result := False;
-      if not Reserve or (FTakenConnectionsCount < ConnectionParameters.MaxPoolSize) then
-        if FPooledConnectionsCount > 0 then begin
-          Connection := FPooledConnections[FHead];
-          FPooledConnections[FHead] := nil;
-          Version := FVersions[FHead];
-          Inc(FHead);
-          if FHead = ConnectionParameters.MaxPoolSize then
-            FHead := 0;
-          Dec(FPooledConnectionsCount);
-          if Reserve then
-            ReserveConnection;
-          Result := True;
-        end;
-    finally
-      if Reserve then
-        FLockTaken.Leave;
-    end;
-  finally
-    FLockPooled.Leave;
-  end;
-end;
-
-procedure TCRTcpConnectionPool.InternalFreeConnection(var Connection: ICRTcpConnection; Reserved: boolean = False);
-begin
-  try
-    try
-      Connection.Disconnect; // for NEXTGEN
-    finally
-      Connection._Release;
-      Connection := nil;
-    end;
-  except
-  end;
-
-  if not Reserved then begin
-    FLockTaken.Enter;
-    try
-      Dec(FTakenConnectionsCount);
-      hBusy.SetEvent;
-    finally
-      FLockTaken.Leave;
-    end;
-  end;
-end;
-
-function TCRTcpConnectionPool.CreateNewConnector: ICRTcpConnection;
-var
-  Connector: TCRTcpConnection;
-begin
-  Connector := TCRTcpConnection.Create;
-  try
-    Connector.CreateVio(ConnectionParameters.Hostname, ConnectionParameters.Port, ConnectionParameters.IPVersion,
-      ConnectionParameters.IsSecure, ConnectionParameters.Timeout);
-  except
-    Connector.Free;
-    raise;
-  end;
-
-  Result := Connector;
-end;
-
-procedure TCRTcpConnectionPool.OpenConnector(Connector: ICRTcpConnection);
-begin
-  try
-    Connector.Connect;
-  except
-    InternalFreeConnection(Connector);
-    raise;
-  end;
-end;
-
-function TCRTcpConnectionPool.GetConnection: ICRTcpConnection;
-const
-{$IFDEF UNIX}
-  Timeout: Cardinal = $FFFFFFFF;
-{$ELSE}
-  Timeout: Cardinal = 30000;
-{$ENDIF}
-var
-  Version: integer;
-begin
-  if hBusy.WaitFor(Timeout) = wrTimeout then
-    raise Exception.Create(SMaxConnectionsReached);
-
-  FLockTaken.Enter;
-  try
-    if FTakenConnectionsCount < ConnectionParameters.MaxPoolSize then
-      ReserveConnection
-    else
-      raise Exception.Create(SMaxConnectionsReached);
-  finally
-    FLockTaken.Leave;
-  end;
-
-  if InternalGetConnection(Result, Version, False) then begin
-    if (Result.PoolVersion < FClearVersion) or
-      (ConnectionParameters.Validate or (Result.PoolVersion < FInvalidateVersion))
-      and not CheckIsValid(Result)
-    then begin
-      InternalFreeConnection(Result, True);
-      Result := nil;
-    end;
-  end
-  else
-    Result := nil;
-
-  if Result = nil then begin
-    Result := CreateNewConnector;
-    OpenConnector(Result);
-  end;
-  Result.Pool := Self;
-  Result.PoolVersion := FInvalidateVersion;
-end;
-
-procedure TCRTcpConnectionPool.InternalPutConnection(Connection: ICRTcpConnection);
-var
-  Version: integer;
-begin
-  Assert(Connection.Pool = Self);
-  Connection.Pool := nil; // protection from PutConnection call on already pooled connection
-  if not IsLive(Connection) or not Connection.IsValid or
-    (Connection.PoolVersion < FClearVersion) or
-    (Connection.PoolVersion < FInvalidateVersion) and not CheckIsValid(Connection)
-  then
-    InternalFreeConnection(Connection)
-  else begin
-    FLockVersion.Enter;
-    try
-      Inc(FVersion);
-      Version := FVersion;
-    finally
-      FLockVersion.Leave;
-    end;
-    InternalReturnConnection(Connection, Version);
-  end;
-end;
-
-procedure TCRTcpConnectionPool.InternalReturnConnection(Connection: ICRTcpConnection; Version: integer);
-begin
-  FLockPooled.Enter;
-  try
-    FPooledConnections[FTail] := Connection;
-    FVersions[FTail] := Version;
-    Inc(FTail);
-    if FTail = ConnectionParameters.MaxPoolSize then
-      FTail := 0;
-    Inc(FPooledConnectionsCount);
-
-    FLockTaken.Enter;
-    try
-      Dec(FTakenConnectionsCount);
-      hBusy.SetEvent;
-    finally
-      FLockTaken.Leave;
-    end;
-  finally
-    FLockPooled.Leave;
-  end;
-end;
-
-{ TCRTcpConnectionPoolManager }
-
-constructor TCRTcpConnectionPoolManager.Create;
-begin
-  inherited;
-
-  FPools := TCRObjectList.Create;
-  FLockGet := TCriticalSection.Create;
-  FLockList := TCriticalSection.Create;
-  FValidateThread := TCRValidateThread.Create(Self);
-
-  SetPoolManagerIndex(PoolManagerList.Add(Self));
-end;
-
-destructor TCRTcpConnectionPoolManager.Destroy;
-begin
-  SetPoolManagerIndex(-1);
-  PoolManagerList.Remove(Self);
-
-  if FValidateThread <> nil then begin
-    FValidateThread.Terminate;
-  {$IFDEF MSWINDOWS}
-    if IsLibrary then
-      TerminateThread(FValidateThread.Handle, 0);
-  {$ENDIF}
-    FValidateThread.WaitFor;
-    FValidateThread.Free;
-  end;
-
-  if (FPools <> nil) and (FLockGet <> nil) and (FLockList <> nil) then
-    InternalClear;
-  FPools.Free;
-  FLockGet.Free;
-  FLockList.Free;
-
-  inherited;
-end;
-
-class function TCRTcpConnectionPoolManager.GetPoolManagerIndex: Integer;
-begin
-  Result := PoolManagerIndex;
-end;
-
-class procedure TCRTcpConnectionPoolManager.SetPoolManagerIndex(Value: Integer);
-begin
-  PoolManagerIndex := Value;
-end;
-
-// Conn parameters used for creating new pool with initial parameters
-function TCRTcpConnectionPoolManager.GetConnectionPool(ConnectionParameters: TCRTcpConnectionParameters): TCRTcpConnectionPool;
-var
-  i: integer;
-  Pool: TCRTcpConnectionPool;
-begin
-  Result := nil;
-
-  // Search if pool with same connection string exist
-  for i := 0 to FPools.Count - 1 do begin
-    Pool := TCRTcpConnectionPool(FPools.Items[i]);
-    if Pool.FConnectionParameters.Equals(ConnectionParameters) then begin
-      Result := Pool;
-      break;
-    end;
-  end;
-
-  // Create new pool object if existing not found
-  if Result = nil then begin
-    Result := CreateConnectionPool(ConnectionParameters);
-    FPools.Add(Result);
-  end;
-end;
-
-procedure TCRTcpConnectionPoolManager.InternalClear;
-begin
-  FLockList.Enter;
-  try
-    FPools.Clear;
-  finally
-    FLockList.Leave;
-  end;
-end;
-
-function TCRTcpConnectionPoolManager.InternalGetConnection(ConnectionParameters: TCRTcpConnectionParameters): ICRTcpConnection;
-begin
-  FLockGet.Enter;
-  try
-    Result := GetConnectionPool(ConnectionParameters).GetConnection;
-  finally
-    FLockGet.Leave;
-  end;
-end;
-
-class function TCRTcpConnectionPoolManager.GetConnection(ConnectionParameters: TCRTcpConnectionParameters): ICRTcpConnection;
-var
-  Index: Integer;
-  PoolManager: TCRTcpConnectionPoolManager;
-begin
-  CreateLock.Enter;
-  try
-    Index := GetPoolManagerIndex;
-    if Index = -1 then
-      PoolManager := Self.Create
-    else
-      PoolManager := TCRTcpConnectionPoolManager(PoolManagerList[Index]);
-  finally
-    CreateLock.Leave;
-  end;
-
-  Result := PoolManager.InternalGetConnection(ConnectionParameters);
-end;
-
-class procedure TCRTcpConnectionPoolManager.Clear;
-var
-  Index: Integer;
-  PoolManager: TCRTcpConnectionPoolManager;
-begin
-  Index := GetPoolManagerIndex;
-  if Index <> -1 then begin
-    PoolManager := TCRTcpConnectionPoolManager(PoolManagerList[Index]);
-    PoolManager.InternalClear;
-  end;
-end;
-
-function TCRTcpConnectionPoolManager.CreateConnectionPool(ConnectionParameters: TCRTcpConnectionParameters): TCRTcpConnectionPool;
-begin
-  Result := TCRTcpConnectionPool.Create(Self, ConnectionParameters);
-end;
-
-procedure ClearPoolManager;
-begin
-  PoolManagerList.Free;
-  PoolManagerList := nil;
-end;
-
-{ TCRValidateThread }
-
-constructor TCRValidateThread.Create(Manager: TCRTcpConnectionPoolManager);
-begin
-  FManager := Manager;
-  FEvent := TEvent.Create(nil, True, False, '');
-
-  inherited Create(False);
-end;
-
-destructor TCRValidateThread.Destroy;
-begin
-  inherited;
-  FEvent.Free;
-end;
-
-procedure TCRValidateThread.Terminate;
-begin
-  inherited;
-  FEvent.SetEvent;
-end;
-
-procedure TCRValidateThread.Execute;
-const
-  Timeout = 30000;
-var
-  i, Count: integer;
-  Pool: TCRTcpConnectionPool;
-  Ticks, BeginTickCount: cardinal;
-begin
-  try
-    Ticks := 0;
-    while not Terminated do begin
-      if (Ticks < Timeout) and (FEvent.WaitFor(Timeout - Ticks) = wrSignaled) then
-        Exit;
-
-      BeginTickCount := GetTickCount;
-
-      FManager.FLockList.Enter;
-      try
-        for i := FManager.FPools.Count - 1 downto 0 do begin
-          if Terminated then
-            Exit;
-          Pool := TCRTcpConnectionPool(FManager.FPools[i]);
-          Pool.Validate;
-
-          FManager.FLockGet.Enter;
-          try
-            Count := Pool.TotalConnectionsCount;
-            if Count = 0 then
-              FManager.FPools.Delete(i);
-          finally
-            FManager.FLockGet.Leave;
-          end;
-        end;
-      finally
-        FManager.FLockList.Leave;
-      end;
-
-      Ticks := GetTickInterval(BeginTickCount, GetTickCount);
-    end;
-  except
-  end;
-end;
-
-{ TCRTcpConnection }
-
-constructor TCRTcpConnection.Create;
-begin
-  inherited;
-
-  FLock := TCriticalSection.Create;
-{$IFDEF USE_SSL}
-  FSSLIOHandler := TCRSSLIOHandler.Create(nil);
-  FSSLOptions := TSSLOptions.Create;
-  FSSLOptions.Enabled := True;
-{$ENDIF}
-
-  FIsValid := True;
-end;
-
-destructor TCRTcpConnection.Destroy;
-begin
-  try
-    Disconnect;
-  finally
-    FVio.Free;
-    FLock.Free;
-  {$IFDEF USE_SSL}
-    FSSLIOHandler.Free;
-    FSSLOptions.Free;
-  {$ENDIF}
-  end;
-
-  inherited;
-end;
-
-function TCRTcpConnection.GetLastError: string;
-begin
-  if FVio <> nil then
-    Result := FVio.LastError
-  else
-    Result := FLastError;
-end;
-
-function TCRTcpConnection.Vio: TCRVio;
-begin
-  Result := FVio;
-end;
-
-procedure TCRTcpConnection.CreateVio(const Hostname: string; Port: integer; IPVersion: TIPVersion;
-  IsSecure: boolean; Timeout: integer);
-begin
-  Assert(FVio = nil);
-
-  FLock.Acquire;
-  try
-    FLastError := '';
-    FIsSecure := IsSecure;
-
-  {$IFDEF USE_SSL}
-    if IsSecure then
-      FVio := TCRVioHandler.Create(Hostname, Port, FSSLIOHandler, nil, FSSLOptions, nil, IPVersion)
-    else
-  {$ENDIF}
-      FVio := TCRVioTcp.Create(Hostname, Port, IPVersion);
-
-    FVio.ConnectionTimeout := Timeout;
-    FVio.ReceiveTimeout := Timeout;
-  finally
-    FLock.Release;
-  end;
-end;
-
-procedure TCRTcpConnection.Connect;
-begin
-  FConnectionTime := GetTickCount;
-  FIsValid := True;
-
-  FVio.Connect;
-
-{$IFDEF USE_SSL}
-  if FIsSecure then
-    (FVio as TCRVioHandler).IsSecure := True;
-{$ENDIF}
-end;
-
-procedure TCRTcpConnection.Abort;
-begin
-  FLock.Acquire;
-  try
-    if FVio <> nil then
-      FVio.Close;
-  finally
-    FLock.Release;
-  end;
-end;
-
-procedure TCRTcpConnection.Disconnect;
-begin
-  FLock.Acquire;
-  try
-    FIsValid := False;
-    if (FPool <> nil) and (PoolManagerList <> nil) then begin
-      FPool.Invalidate;
-      FPool.PutConnection(Self);
-    end
-    else
-    if FVio <> nil then begin
-      FLastError := FVio.LastError;
-      FVio.Close;
-    end;
-
-    FreeAndNil(FVio);
-  finally
-    FLock.Release;
-  end;
-end;
-
-procedure TCRTcpConnection.TryReturnToPool;
-begin
-  if (FPool <> nil) and (PoolManagerList <> nil) then
-    FPool.PutConnection(Self);
-end;
-
-function TCRTcpConnection.CheckIsValid: boolean;
-begin
-  FIsValid := (FVio <> nil) and FVio.Connected;
-  Result := FIsValid;
-end;
-
-function TCRTcpConnection.Get_ConnectionTime: integer;
-begin
-  Result := FConnectionTime;
-end;
-
-procedure TCRTcpConnection.Set_ConnectionTime(Value: integer);
-begin
-  FConnectionTime := Value;
-end;
-
-function TCRTcpConnection.Get_PoolVersion: integer;
-begin
-  Result := FPoolVersion;
-end;
-
-procedure TCRTcpConnection.Set_PoolVersion(Value: integer);
-begin
-  FPoolVersion := Value;
-end;
-
-function TCRTcpConnection.Get_Pool: TCRTcpConnectionPool;
-begin
-  Result := FPool;
-end;
-
-procedure TCRTcpConnection.Set_Pool(Value: TCRTcpConnectionPool);
-begin
-  FPool := Value;
-end;
-
-function TCRTcpConnection.Get_IsValid: boolean;
-begin
-  Result := FIsValid;
-end;
-
-procedure TCRTcpConnection.Set_IsValid(Value: boolean);
-begin
-  FIsValid := Value;
-end;
-
-{ TCRHttpWebRequest }
 
 constructor TCRHttpWebRequest.Create(const URL: string);
 begin
   inherited Create;
 
-  FCachePolicy := TCRRequestCachePolicy.Create;
-  FCredentials := TCRNetworkCredential.Create;
-  FHeaders := TCRWebRequestHeaderCollection.Create(Self);
-  FProtocolVersion := TCRVersion.Create(1, 1);
-  FProxy := TCRWebProxy.Create;
+  Init;
+  FRequestUri := Trim(URL);
+  FAddress := FRequestUri;
+end;
 
+procedure TCRHttpWebRequest.Init;
+begin
+  FCachePolicy := TScRequestCachePolicy.Create;
+  FCredentials := TScNetworkCredential.Create;
+  FHeaders := TScWebRequestHeaderCollection.Create(Self);
+  FProtocolVersion := TScVersion.Create(1, 1);
+  FProxy := TScWebProxy.Create;
+  FSSLOptions := TSSLOptions.Create;
+  FCookies := TStringList.Create;
+{$IFDEF VER11P}
+  FCookies.StrictDelimiter := True;
+{$ENDIF}
+  FCookies.Delimiter := ';';
+
+  FIPVersion := DefValIPVersion;
   FContentLength := -1;
   FKeepAlive := True;
   FReadWriteTimeout := 15;
-  FIPVersion := ivIPv4;
-  FMethod := rmGet;
+  FMaximumAutomaticRedirections := 50;
+  FMaximumAutomaticReconnections := 10;
 
-  FURL := URL;
+  FSendChunked := False;
+  FSendBlockSize := SEND_BLOCK_SIZE;
+
+  FAllowedStatuses := [];
+  FMethod := rmGET;
 end;
 
 destructor TCRHttpWebRequest.Destroy;
 begin
+  FSecureConnection.Release;
+
   FCachePolicy.Free;
   FCredentials.Free;
   FHeaders.Free;
   FProtocolVersion.Free;
   FProxy.Free;
-
-  FTcpConnection := nil;
+  FSSLOptions.Free;
+  FCookies.Free;
 
   inherited;
 end;
 
-function TCRHttpWebRequest.GetStatusCode: TCRHttpStatusCode;
+procedure TCRHttpWebRequest.CheckInactive;
 begin
-  Result := ConvertToStatusCode(FStatusCode);
+  if FSecureConnection <> nil then
+    raise HttpException.CreateRes(@SRequestExecuted);
 end;
 
-procedure TCRHttpWebRequest.SetCachePolicy(Value: TCRRequestCachePolicy);
+procedure TCRHttpWebRequest.DefineProperties(Filer: TFiler);
 begin
-  FCachePolicy.Assign(Value);
+  inherited;
+
+  Filer.DefineProperty('HeadersText', ReadHeadersText, WriteHeadersText, FHeaders.Text <> '');
 end;
 
-procedure TCRHttpWebRequest.SetCredentials(Value: TCRNetworkCredential);
+procedure TCRHttpWebRequest.ReadHeadersText(Reader: TReader);
 begin
-  FCredentials.Assign(Value);
+  FHeaders.Text := Reader.ReadString();
 end;
 
-procedure TCRHttpWebRequest.SetProtocolVersion(Value: TCRVersion);
+procedure TCRHttpWebRequest.WriteHeadersText(Writer: TWriter);
 begin
-  FProtocolVersion.Assign(Value);
+  Writer.WriteString(FHeaders.Text);
 end;
 
-procedure TCRHttpWebRequest.SetProxy(Value: TCRWebProxy);
+procedure TCRHttpWebRequest.WriteChunk(
+  Buffer: TValueArr; Count: integer; CancellationToken: TScCancellationToken);
+var
+  Cancel: boolean;
 begin
-  FProxy.Assign(Value);
+  if Assigned(FBeforeSendData) then begin
+    Cancel := False;
+    FBeforeSendData(Self, FContentWrote, FContentLength, Cancel);
+    if Cancel then
+      raise OperationCanceledException.Create(SDataSendingCanceled);
+  end;
+
+  FSecureConnection.Write(Buffer, 0, Count);
+  Inc(FContentWrote, Count);
+
+  if CancellationToken <> nil then
+    CancellationToken.ThrowIfCancellationRequested;
 end;
 
-procedure TCRHttpWebRequest.SetReadWriteTimeout(Value: Integer);
+procedure TCRHttpWebRequest.WriteChunkSize(Size: integer);
 begin
-  if FReadWriteTimeout <> Value then begin
-    FReadWriteTimeout := Value;
-    if (FTcpConnection <> nil) and (FTcpConnection.Vio <> nil) then begin
-      FTcpConnection.Vio.ReceiveTimeout := Value;
-      FTcpConnection.Vio.ConnectionTimeout := Value;
+  FSecureConnection.WriteLine(IntToHex(Size, 1));
+end;
+
+procedure TCRHttpWebRequest.GetNextChunkData(
+  out Buffer: TValueArr; out Count: Integer);
+begin
+  if FRequestStream <> nil then begin
+    if FContentLength = -1 then
+      Count := FRequestStream.Read(FSendBuffer[0], Length(FSendBuffer))
+    else begin
+      Count := FContentLength - FContentWrote;
+      if Count > Length(FSendBuffer) then
+        Count := Length(FSendBuffer);
+
+      Count := FRequestStream.Read(FSendBuffer[0], Count);
+    end;
+
+    Buffer := TValueArr(FSendBuffer);
+  end
+  else
+    FOnGetNextChunkData(Self, Buffer, Count);
+end;
+
+procedure TCRHttpWebRequest.InternalWriteData(
+  CancellationToken: TScCancellationToken);
+var
+  Buffer: TValueArr;
+  Count: integer;
+begin
+  FContentWrote := 0;
+
+  if FSendChunked then begin
+    if (FRequestStream = nil) and not Assigned(FOnGetNextChunkData) then
+      raise HttpException.Create(SRequestStreamIsNotAssigned);
+
+    if FRequestStream <> nil then // else - data will be received from the OnGetNextChunkData event
+      if FSendBlockSize > 0 then
+        SetLength(FSendBuffer, FSendBlockSize)
+      else
+      if FContentLength > 0 then
+        SetLength(FSendBuffer, FContentLength)
+      else
+        SetLength(FSendBuffer, SEND_BLOCK_SIZE);
+
+    while (FContentLength = -1) or (FContentWrote < FContentLength) do begin
+      GetNextChunkData(Buffer, Count);
+      if Count = 0 then
+        Break;
+
+      WriteChunkSize(Count);
+      WriteChunk(Buffer, Count, CancellationToken);
+      FSecureConnection.Write(TValueArr(AnsiString(CRLF)), 0, 2);
+    end;
+
+    WriteChunkSize(0);
+    FSecureConnection.Write(TValueArr(AnsiString(CRLF)), 0, 2); // empty Headers
+  end
+  else begin
+    while FContentWrote < FContentLength do begin
+      Count := FContentLength - FContentWrote;
+      if (FSendBlockSize > 0) and (Count > FSendBlockSize) then
+        Count := FSendBlockSize;
+
+      WriteChunk(@FSendBuffer[FContentWrote], Count, CancellationToken);
     end;
   end;
 end;
 
-procedure TCRHttpWebRequest.SendRequest;
+procedure TCRHttpWebRequest.CheckRequest;
+begin
+  if (FMethod in [rmGET, rmHEAD]) and ((FContentLength > -1) or FSendChunked) then
+    raise HttpException.CreateFmt(SCannotSendContent, [SRequestMethod[Method]]);
+
+  if (FMethod in [rmPOST, rmPUT]) and (FContentLength = -1) and not FSendChunked then
+    raise HttpException.Create(SContentLengthNotSet);
+
+  if FSendChunked then begin
+    if (FRequestStream = nil) and not Assigned(FOnGetNextChunkData) then
+      raise HttpException.Create(SRequestStreamIsNotAssigned);
+    if Length(FSendBuffer) > 0 then
+      raise HttpException.Create(SBufferedDataIsWrote);
+  end
+  else begin
+    if FRequestStream <> nil then
+      raise HttpException.Create(SRequestStreamIsAssigned);
+
+    if (FContentLength > 0) and (Length(FSendBuffer) < FContentLength) then
+      raise HttpException.CreateRes(@SInvalidContentBuffer);
+
+    if TransferEncoding <> '' then
+      raise HttpException.Create(SSendChunkedAndTransferEncoding);
+  end;
+end;
+
+procedure TCRHttpWebRequest.SendRequest(
+  CancellationToken: TScCancellationToken = nil);
 var
   Selector: string;
   Header: string;
-  i: Integer;
+  i: integer;
 begin
-  Assert((FTcpConnection <> nil) and (FTcpConnection.Vio <> nil));
+  if FSendChunked and (FTransferEncoding = '') then
+    FTransferEncoding := SChunked;
 
-  if (FMethod in [rmGET, rmHEAD]) and (FContentLength > -1) then
-    raise HttpException.CreateFmt(SCannotSendContent, [SRequestMethod[Method]]);
-
-  if (FContentLength > 0) and (Length(FBuffer) < FContentLength) then
-    raise HttpException.Create(SInvalidContentBuffer);
-
-  if FProxy.Address <> '' then
-    Selector := FURL
+  if FMethod = rmCONNECT then
+    Selector := FNetworkLocation + ':' + IntToStr(FPortNo)
   else
     Selector := FPath + FResource + FParameters + FQuery + FFragment;
 
-  i := Pos(' ', Selector);
-  while i > 0 do begin
-    Selector[i] := '+';
-    i := Pos(' ', Selector);
-  end;
+  for i := 1 to Length(Selector) do
+    if Selector[i] = ' ' then
+      Selector[i] := '+';
 
   Header := SRequestMethod[FMethod] + ' ' + Selector + ' HTTP/' + FProtocolVersion.ToString + CRLF;
   Header := Header + FHeaders.ToString;
   Header := Header + CRLF;
 
-  FTcpConnection.Vio.Write(TValueArr(AnsiString(Header)), 0, Length(Header));
-  if FTcpConnection.Vio.LastErrorCode <> 0 then
-    raise SocketException.Create(FTcpConnection.Vio.LastError, FTcpConnection.Vio.LastErrorCode);
+  Assert(FSecureConnection <> nil);
+  FSecureConnection.Write(TValueArr(AnsiString(Header)), 0, Length(Header));
+  if CancellationToken <> nil then
+    CancellationToken.ThrowIfCancellationRequested;
 
-  case FMethod of
-    rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE: begin
-      if FContentLength > 0 then begin
-        FTcpConnection.Vio.Write(@FBuffer[0], 0, FContentLength);
-        if FTcpConnection.Vio.LastErrorCode <> 0 then
-          raise SocketException.Create(FTcpConnection.Vio.LastError, FTcpConnection.Vio.LastErrorCode);
-      end;
-    end;
-  end;
+  if FMethod in [rmOPTIONS, rmPOST, rmPUT, rmDELETE, rmTRACE, rmPATCH] then
+    InternalWriteData(CancellationToken);
 end;
 
-function TCRHttpWebRequest.GetResponse: TCRHttpWebResponse;
+function TCRHttpWebRequest.GetResponse(CancellationToken: TScCancellationToken = nil): TCRHttpWebResponse;
+
+  function StatusIsTimeout(StatusCode: integer): boolean;
+  begin
+    Result := (StatusCode = 502) or (StatusCode = 503) or (StatusCode = 504);
+  end;
+
+  function StatusIsRedirection(StatusCode: integer): boolean;
+  begin
+    Result := (StatusCode >= 300) and (StatusCode <= 307);
+  end;
+
 var
-  ConnectionParameters: TCRTcpConnectionParameters;
+  ConnectionParameters: TScSecureConnectionParameters;
   Hostname: string;
   Port: integer;
   UserName, Password: string;
-  tmp: string;
-  RetryCount: integer;
-  IsSecure, UsePooling: boolean;
+  ServerMessage: string;
+  RetryCount, Redirections: integer;
+  IsInternalTimeout: boolean;
+  IsSecure: boolean;
+  UsePooling: boolean;
 begin
+  CheckInactive;
+  CheckRequest;
+
   FStatusCode := 0;
   FStatusDescription := '';
+  ServerMessage := '';
+  RetryCount := 0;
+  Redirections := 0;
+  IsInternalTimeout := False;
 
   Result := TCRHttpWebResponse.Create;
   try
     try
-      RetryCount := 0;
-
       repeat
-        ParseURL(FURL, FScheme, UserName, Password, FNetworkLocation, FPort,
-          FPath, FResource, FParameters, FQuery, FFragment);
+        DoBeforeSendRequest;
+
+        TScHttpParser.ParseURL(FAddress, FScheme, UserName, Password,
+          FNetworkLocation, FPort, FPath, FResource, FParameters, FQuery, FFragment);
+        if FScheme = '' then
+          FScheme := HttpScheme;
 
         if (UserName <> '') or (Password <> '') then begin
           FCredentials.UserName := UserName;
@@ -1987,154 +1185,230 @@ begin
         else
           FPortNo := StrToInt(Copy(FPort, 2, Length(FPort)));
 
+        if FProxy.Address = '' then begin
+          Hostname := FNetworkLocation;
+          Port := FPortNo;
+        end
+        else begin
+          Hostname := FProxy.Address;
+          Port := FProxy.Port;
+        end;
+
+        IsInternalTimeout := False;
+        IsSecure := AnsiSameText(FScheme, 'https:') or AnsiSameText(FScheme, 'wss:');
+        FSSLOptions.IdentityDNSName := FNetworkLocation;
+
+        Assert(FSecureConnection = nil);
+        UsePooling := (FConnectionGroupName <> '') and FKeepAlive;
+
+        ConnectionParameters := TScSecureConnectionParameters.Create;
         try
-          if FProxy.Address = '' then begin
-            Hostname := FNetworkLocation;
-            Port := FPortNo;
-          end
-          else begin
-            Hostname := FProxy.Address;
-            Port := FProxy.Port;
-          end;
+          ConnectionParameters.ConnectionGroupName := FConnectionGroupName;
+          ConnectionParameters.Hostname := Hostname;
+          ConnectionParameters.Port := Port;
+          ConnectionParameters.IPVersion := FIPVersion;
+          ConnectionParameters.Timeout := FReadWriteTimeout;
+          ConnectionParameters.IsSecure := IsSecure;
+          ConnectionParameters.SSLOptions.Assign(FSSLOptions);
 
-          IsSecure := AnsiCompareText(FScheme, 'https:') = 0;
+          ConnectionParameters.IOHandler := FIOHandler;
 
-          Assert(FTcpConnection = nil);
-          UsePooling := (FConnectionGroupName <> '') and FKeepAlive;
           if UsePooling then begin
-            ConnectionParameters := TCRTcpConnectionParameters.Create;
-            try
-              ConnectionParameters.ConnectionGroupName := FConnectionGroupName;
-              ConnectionParameters.Hostname := Hostname;
-              ConnectionParameters.Port := Port;
-              ConnectionParameters.IPVersion := FIPVersion;
-              ConnectionParameters.IsSecure := IsSecure;
-              ConnectionParameters.Timeout := FReadWriteTimeout;
-
-              FTcpConnection := TCRTcpConnectionPoolManager.GetConnection(ConnectionParameters);
-            finally
-              ConnectionParameters.Free;
-            end;
+            FSecureConnection := TScConnectionPoolManager.GetConnection(ConnectionParameters);
+            FSecureConnection.AddRef;
+            FSecureConnection.SetReadWriteTimeout(FReadWriteTimeout);
           end
           else begin
-            FTcpConnection := TCRTcpConnection.Create;
-            FTcpConnection.CreateVio(Hostname, Port, FIPVersion, IsSecure, FReadWriteTimeout);
-            FTcpConnection.Connect;
+            FSecureConnection := TScSecureConnection.Create;
+            FSecureConnection.CreateVio(ConnectionParameters);
           end;
+        finally
+          ConnectionParameters.Free;
+        end;
 
-          Assert(FTcpConnection <> nil);
-          Result.FTcpConnection := FTcpConnection;
+        Result.FSecureConnection := FSecureConnection;
+        Result.FSecureConnection.AddRef;
+        Result.FStatusCode := 0;
 
-          try
-            SendRequest;
+        if CancellationToken <> nil then
+          CancellationToken.ThrowIfCancellationRequested;
+
+        if not FSecureConnection.IsConnected then begin
+          FSecureConnection.Connect;
+          if CancellationToken <> nil then
+            CancellationToken.ThrowIfCancellationRequested;
+
+          if (FProxy.Address <> '') and (FMethod <> rmCONNECT) then begin
+            FOldMethod := FMethod;
+            try
+              FMethod := rmCONNECT;
+              SendRequest(CancellationToken);
+              Result.FMethod := FMethod;
+              Result.RetrieveHeaders(CancellationToken);
+            finally
+              FMethod := FOldMethod;
+            end;
+          end;
+        end;
+
+        try
+          if (Result.FStatusCode = 0) or (Result.FStatusCode = 200) then begin
+            Result.FStatusCode := 0;
+            if IsSecure then
+              FSecureConnection.IsSecure := True;
+
+            FOldMethod := FMethod;
+
+            SendRequest(CancellationToken);
+
+            DoAfterSendRequest;
+
             if Assigned(FOnConnected) then
               FOnConnected(Self);
 
             Result.FMethod := FMethod;
-            Result.RetrieveHeaders;
-          except
-            on E: SocketException do
-              if UsePooling then
-                Result.FStatusCode := 503
-              else
-                raise;
+            Result.RetrieveHeaders(CancellationToken);
+            DoAfterRetrieveHeaders;
           end;
-
-          if (Result.FStatusCode = 502) or (Result.FStatusCode = 503) or (Result.FStatusCode = 504) then begin
-            Inc(RetryCount);
-            if RetryCount > 10 then
-              raise HttpException.Create(Result.FStatusDescription);
-
-            Sleep(RetryCount * 50);
-          end
-          else
-          if (Result.FStatusCode >= 300) and (Result.FStatusCode <= 302) then
-            FURL := Result.FLocation
-          else
-          if Result.FStatusCode > 399 then
-            raise HttpException.Create(Result.FStatusDescription);
-
-        finally
-          if not FKeepAlive or ((Result.FStatusCode >= 299) and (Result.FStatusCode <= 399)) or
-            (Result.FStatusCode = 502) or (Result.FStatusCode = 503) or (Result.FStatusCode = 504) then begin
-            FTcpConnection.Disconnect;
-            FTcpConnection := nil;
-            Result.FTcpConnection := nil;
-          end;
+        except
+          on SocketException do
+            if UsePooling then begin
+              IsInternalTimeout := True;
+              Result.FStatusCode := 504;
+            end
+            else
+              raise;
         end;
 
-        if (Result.FStatusCode > 299) and (Result.FStatusCode < 399) then begin
-          if Result.FCookies <> '' then
-            FCookies := Result.FCookies;
+        if StatusIsTimeout(Result.FStatusCode) then begin
+          Inc(RetryCount);
+          if RetryCount > FMaximumAutomaticReconnections then
+            if IsInternalTimeout then
+              FSecureConnection.RaiseLastError
+            else
+              raise HttpException.Create(Result.FStatusCode, Result.FStatusDescription);
 
-          FMethod := rmGET;
-
-          // FURL := 'http://' + Host + '/' + FURL;
-          if Pos('//', FURL) = 0 then
-            if Pos('/', FURL) <> 1 then begin
-              tmp := FURL;
-              FURL := FScheme + '//' + FNetworkLocation;
-
-              if FPort <> '' then
-                FURL := FURL + FPort;
-
-              FURL := FURL + FPath + tmp;
-            end;
+          if Result.FStatusCode = 503 then begin
+            if Result.FRetryAfter > 0 then
+              Sleep(Result.FRetryAfter * 1000)
+            else
+              raise HttpException.Create(Result.FStatusCode, Result.FStatusDescription);
+          end
+          else
+            Sleep(RetryCount * 1000);
         end
         else
-        if Result.FStatusCode = 401 then
-          if Assigned(FOnAuthenticationNeeded) then
-            FOnAuthenticationNeeded(Self);
+        if StatusIsRedirection(Result.FStatusCode) then begin
+          Inc(Redirections);
+          if (Redirections > FMaximumAutomaticRedirections) or (FAddress = Result.FLocation) or (Result.FLocation = '') then
+            raise HttpException.Create(Result.FStatusCode, Result.FStatusDescription)
+          else
+          if Result.FStatusCode = 305 then
+            FProxy.Address := Result.FLocation
+          else
+            FAddress := Result.FLocation;
 
-      until ((Result.FStatusCode < 299) or (Result.FStatusCode > 399)) and
-            (Result.FStatusCode <> 502) and (Result.FStatusCode <> 503) and (Result.FStatusCode <> 504);
+          if Result.FCookies.Count > 0 then begin
+            FCookies.Clear;
+            FCookies.AddStrings(Result.FCookies);
+          end;
+
+          if FMethod = rmCONNECT then
+            FMethod := rmGET;
+
+          // FURL := 'http://' + Host + '/' + FURL;
+          if (FAddress <> '') and (Pos('//', FAddress) = 0) and (FAddress[1] = '/') then begin
+            if FPath = '/' then
+              FPath := '';
+            FAddress := FScheme + '//' + FNetworkLocation + FPort + FPath + FAddress;
+          end;
+        end
+        else
+        if (Result.FStatusCode = 401) and Assigned(FOnAuthenticationNeeded) then
+          FOnAuthenticationNeeded(Self)
+        else
+        if Result.FStatusCode >= 400 then begin
+          if (Result.ContentLength > 0) or Result.FChunked then
+            ServerMessage := Result.ReadAsString;
+
+          if not (ConvertToStatusCode(Result.FStatusCode) in FAllowedStatuses) then
+            raise HttpException.Create(Result.FStatusCode, Result.FStatusDescription, ServerMessage);
+        end;
+
+        if StatusIsRedirection(Result.FStatusCode) or StatusIsTimeout(Result.FStatusCode) then begin
+          if FSecureConnection <> nil then begin
+            FSecureConnection.Disconnect;
+            FSecureConnection.Release;
+            FSecureConnection := nil;
+          end;
+          Result.FSecureConnection.Release;
+          Result.FSecureConnection := nil;
+        end;
+
+      until not StatusIsRedirection(Result.FStatusCode) and not StatusIsTimeout(Result.FStatusCode);
     finally
       if Assigned(FOnConnected) then
         FOnConnected(Self);
     end;
+
+    Result.FResponseUri := FAddress;
+
   except
     on E: Exception do begin
       FStatusCode := Result.FStatusCode;
       FStatusDescription := Result.FStatusDescription;
       if FStatusDescription = '' then
         FStatusDescription := E.Message;
-      FTcpConnection := nil;
+
+      if FSecureConnection <> nil then begin
+        FSecureConnection.Disconnect;
+        FSecureConnection.Release;
+        FSecureConnection := nil;
+      end;
 
       Result.Free;
 
-      raise;
+      if not IsInternalTimeout and (FStatusCode <> 0) and (FStatusCode <> 200) then
+        raise HttpException.Create(FStatusCode, FStatusDescription, ServerMessage)
+      else
+        raise;
     end;
   end;
 end;
 
-function TCRHttpWebRequest.GetLastError: string;
+procedure TCRHttpWebRequest.DoBeforeSendRequest;
 begin
-  if FTcpConnection <> nil then
-    Result := FTcpConnection.GetLastError
-  else
-    Result := '';
+  if Assigned(FBeforeSendRequest) then
+    FBeforeSendRequest(Self);
+end;
+
+procedure TCRHttpWebRequest.DoAfterSendRequest;
+begin
+  if Assigned(FAfterSendRequest) then
+    FAfterSendRequest(Self);
+end;
+
+procedure TCRHttpWebRequest.DoAfterRetrieveHeaders;
+begin
+  if Assigned(FAfterRetrieveHeaders) then
+    FAfterRetrieveHeaders(Self);
 end;
 
 procedure TCRHttpWebRequest.Abort;
 begin
-  if FTcpConnection <> nil then
-    FTcpConnection.Abort;
+  if FSecureConnection <> nil then
+    FSecureConnection.Abort;
 end;
 
 procedure TCRHttpWebRequest.Disconnect;
 begin
-  if FTcpConnection <> nil then
-    FTcpConnection.Disconnect;
-  SetLength(FBuffer, 0);
-end;
+  if FSecureConnection <> nil then begin
+    FSecureConnection.Disconnect;
+    FSecureConnection.Release;
+    FSecureConnection := nil;
+  end;
 
-function TCRHttpWebRequest.GetRequestStream: ISequentialStream;
-begin
-  if FMethod in [rmGET, rmHEAD] then
-    raise HttpException.CreateFmt(SCannotSendContent, [SRequestMethod[Method]]);
-
-  SetLength(FBuffer, 0);
-  Result := Self;
+  SetLength(FSendBuffer, 0);
 end;
 
 {$IFNDEF FPC}
@@ -2147,9 +1421,31 @@ function TCRHttpWebRequest.Read(pv: IntPtr; cb: Longint; pcbRead: PLongint): HRe
 function TCRHttpWebRequest.Read(pv: Pointer; cb: DWord; pcbRead: PDWord): HRESULT;
 {$ENDIF}
 begin
+  if (FContentLength <> -1) and (FContentLength < cb) then
+    cb := FContentLength;
+  if Length(FSendBuffer) < integer(cb) then
+    cb := Length(FSendBuffer);
+
   if pcbRead <> nil then
-    pcbRead^ := 0;
-  Result := S_FALSE;
+    pcbRead^ := cb;
+
+  if (pv <> nil) and (cb > 0) then
+    Move(FSendBuffer[0], pv^, cb);
+
+  Result := S_OK;
+end;
+
+function TCRHttpWebRequest.ReadBuffer: TBytes;
+var
+  cnt: integer;
+begin
+  cnt := Length(FSendBuffer);
+  if (FContentLength <> -1) and (FContentLength < cnt) then
+    cnt := FContentLength;
+
+  SetLength(Result, cnt);
+  if cnt > 0 then
+    Move(FSendBuffer[0], Result[0], cnt);
 end;
 
 {$IFNDEF FPC}
@@ -2164,284 +1460,347 @@ function TCRHttpWebRequest.Write(pv: Pointer; cb: DWord; pcbWritten: PDWord): HR
 var
   OldLen: integer;
 begin
+  if FSendChunked then
+    raise HttpException.Create(SCanNotWriteDataWhenSendChunked);
+
   if pcbWritten <> nil then
     pcbWritten^ := cb;
 
   if pv <> nil then begin
-    OldLen := Length(FBuffer);
-    SetLength(FBuffer, OldLen + integer(cb));
-    Move(pv^, FBuffer[OldLen], cb);
+    OldLen := Length(FSendBuffer);
+    SetLength(FSendBuffer, OldLen + integer(cb));
+    Move(pv^, FSendBuffer[OldLen], cb);
   end;
 
   Result := S_OK;
 end;
 
-function TCRHttpWebRequest.Write(const Buffer: TValueArr; Offset, Count: integer): integer;
+procedure TCRHttpWebRequest.WriteBuffer(const Buffer: TValueArr; Offset, Count: integer);
 var
   OldLen: integer;
 begin
+  if FSendChunked then
+    raise HttpException.Create(SCanNotWriteDataWhenSendChunked);
+
   if Count > 0 then begin
-    OldLen := Length(FBuffer);
-    SetLength(FBuffer, OldLen + Count);
-    Move(Buffer[Offset], FBuffer[OldLen], Count);
-  end;
-
-  Result := Count;
-end;
-
-procedure TCRHttpWebRequest.WriteBuf(const Data: TBytes);
-var
-  Offset: integer;
-begin
-  if Length(Data) > 0 then begin
-    Offset := Length(FBuffer);
-    SetLength(FBuffer, Offset + Length(Data));
-    Move(Data[0], FBuffer[Offset], Length(Data));
+    OldLen := Length(FSendBuffer);
+    SetLength(FSendBuffer, OldLen + Count);
+    Move(Buffer[Offset], FSendBuffer[OldLen], Count);
   end;
 end;
 
-class function TCRHttpWebRequest.DateTimeToHttpStr(const Value: TDateTime): string;
-
-  function Str2(Value: word): string;
-  begin
-    if Value < 10 then
-      Result := '0' + Chr(Value + Ord('0'))
-    else
-      Result := Chr((Value div 10) + Ord('0')) + Chr((Value mod 10) + Ord('0'));
-  end;
-
-var
-  Year, Month, Day, DOW, Hour, Min, Sec, MSec: word;
+procedure TCRHttpWebRequest.WriteBuffer(const Data: TBytes);
 begin
-  DecodeDateFully(Value, Year, Month, Day, DOW);
-  DecodeTime(Value, Hour, Min, Sec, MSec);
-  Assert(DOW in [1..7]);
-  Assert(Month in [1..12]);
+  WriteBuffer(TValueArr(Data), 0, Length(Data));
+end;
 
-  /// 'Mon, 01 Jan 2001 01:01:01 GMT'
-  Result := Format('%s, %s %s %s %s:%s:%s GMT', [WkDay[DOW], Str2(Day), MonthNames[Month], IntToStr(Year), Str2(Hour), Str2(Min), Str2(Sec)]);
+procedure TCRHttpWebRequest.WriteData(Stream: TStream);
+var
+  Count: integer;
+begin
+  if FSendChunked then
+    raise HttpException.Create(SCanNotWriteDataWhenSendChunked);
+
+  Count := Stream.Size - Stream.Position;
+  SetLength(FSendBuffer, Count);
+  if Count > 0 then
+    Stream.Read(FSendBuffer[0], Count);
 end;
 
 class function TCRHttpWebRequest.DefaultPort(const Scheme: string): string;
 var
-  i: Integer;
+  i: integer;
 begin
   Result := PortDefault;
 
   if Scheme <> '' then
     for i := Low(PORTS) to High(PORTS) do
-      if AnsiCompareText(Scheme, PORTS[i, 1]) = 0 then begin
+      if AnsiSameText(Scheme, PORTS[i, 1]) then begin
         Result := PORTS[i, 2];
         break;
       end;
 end;
 
-class procedure TCRHttpWebRequest.ParseURL(const URL: string; var Scheme, User, Password,
-  NetworkLocation, Port, Path, Resource, Parameters, Query, Fragment: string);
-var
-  ParseString: string;
+function TCRHttpWebRequest.GetStatusCode: TScHttpStatusCode;
 begin
-  ParseString := URL;
+  Result := ConvertToStatusCode(FStatusCode);
+end;
 
-  Fragment := ParseFragment(ParseString);
-  Scheme := ParseScheme(ParseString);
-  NetworkLocation := ParseNetworkLocation(ParseString);
-  Query := ParseQuery(ParseString);
-  Parameters := ParseParameters(ParseString);
-  Resource := ParseResource(ParseString);
-  Path := ParsePath(ParseString);
-  If Path = '' then
-    Path := '/';
+function TCRHttpWebRequest.GetIsSecure: boolean;
+begin
+  if FSecureConnection <> nil then
+    Result := FSecureConnection.IsSecure
+  else
+    Result := False;
+end;
 
-  if NetworkLocation <> '' then begin
-    User := ParseUserPassword(NetworkLocation);
-    Password := ParsePassword(User);
-    Port := ParsePort(NetworkLocation);
+procedure TCRHttpWebRequest.SetAccept(const Value: string);
+begin
+  CheckInactive;
+  FAccept := Value;
+end;
+
+procedure TCRHttpWebRequest.SetCachePolicy(Value: TScRequestCachePolicy);
+begin
+  CheckInactive;
+  FCachePolicy.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetConnection(const Value: string);
+begin
+  CheckInactive;
+  FConnection := Value;
+end;
+
+procedure TCRHttpWebRequest.SetConnectionGroupName(const Value: string);
+begin
+  CheckInactive;
+  FConnectionGroupName := Value;
+end;
+
+procedure TCRHttpWebRequest.SetContentLength(const Value: Int64);
+begin
+  CheckInactive;
+  FContentLength := Value;
+end;
+
+procedure TCRHttpWebRequest.SetContentType(const Value: string);
+begin
+  CheckInactive;
+  FContentType := Value;
+end;
+
+procedure TCRHttpWebRequest.SetCookies(Value: TStringList);
+begin
+  CheckInactive;
+  FCookies.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetCredentials(Value: TScNetworkCredential);
+begin
+  CheckInactive;
+  FCredentials.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetDate(const Value: TDateTime);
+begin
+  CheckInactive;
+  FDate := Value;
+end;
+
+procedure TCRHttpWebRequest.SetExpect(const Value: string);
+begin
+  CheckInactive;
+  FExpect := Value;
+end;
+
+procedure TCRHttpWebRequest.SetFrom(const Value: string);
+begin
+  CheckInactive;
+  FFrom := Value;
+end;
+
+procedure TCRHttpWebRequest.SetHeaders(Value: TScWebHeaderCollection);
+begin
+  CheckInactive;
+  FHeaders.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetHost(const Value: string);
+begin
+  CheckInactive;
+  FHost := Value;
+end;
+
+procedure TCRHttpWebRequest.SetIfModifiedSince(const Value: TDateTime);
+begin
+  CheckInactive;
+  FIfModifiedSince := Value;
+end;
+
+procedure TCRHttpWebRequest.CheckKeepAliveHeader;
+begin
+  if FKeepAlive then begin
+    if FConnection = '' then
+      FConnection := SKeepAlive
+    else
+      if Pos(SKeepAlive, FConnection) = 0 then
+        FConnection := SKeepAlive + ', ' + FConnection;
   end
   else begin
-    User := '';
-    Password := '';
-    Port := '';
-  end;
-end;
-
-class function TCRHttpWebRequest.GetToEnd(const FindChar: Char; var ParseString: string; const KeepFirst: Boolean): string;
-var
-  i, len: Integer;
-begin
-  Result := '';
-
-  if ParseString <> '' then begin
-    i := Pos(FindChar, ParseString);
-    if i > 0 then begin
-      len := Length(ParseString) - i + 1;
-      Result := Copy(ParseString, i, len);
-      Delete(ParseString, i, len);
-    end;
-
-    if not KeepFirst then
-      Delete(Result, 1, 1);
-  end;
-end;
-
-class function TCRHttpWebRequest.ParseFragment(var ParseString: string): string;
-begin
-  Result := GetToEnd('#', ParseString, True);
-end;
-
-class function TCRHttpWebRequest.ParseScheme(var ParseString: string): string;
-var
-  i, len: Integer;
-begin
-  Result := SchemeDefault;
-
-  len := Length(ParseString);
-  if len > 2 then begin
-    i := 1;
-    while (i < len - 1) and CharInSet(ParseString[i], ['0'..'9', 'A'..'Z', 'a'..'z', '+', '.', '-']) do
-      Inc(i);
-
-    if (ParseString[i] = ':') and (ParseString[i + 1] = '/') then begin
-      Result := Copy(ParseString, 1, i);
-      Delete(ParseString, 1, i);
-    end;
-  end;
-end;
-
-class function TCRHttpWebRequest.ParseNetworkLocation(var ParseString: string): string;
-var
-  i, len: Integer;
-begin
-  Result := '';
-
-  if ParseString <> '' then begin
-    len := Length(ParseString);
-    if (len >= 2) and (ParseString[1] = '/') and (ParseString[2] = '/') then begin
-      i := 3;
-      while (i <= len) and (ParseString[i] <> '/') do
-        Inc(i);
-
-      Result := Copy(ParseString, 3, i - 3);
-      Delete(ParseString, 1, i - 1);
-    end
-    else begin
-      i := Pos('/', ParseString);
-      if i > 1 then begin
-        Result := Copy(ParseString, 1, i - 1);
-        Delete(ParseString, 1, i - 1);
-      end
-      else
-        if i = 0 then begin
-          Result := ParseString;
-          ParseString := '';
-        end
-    end;
-  end;
-end;
-
-class function TCRHttpWebRequest.ParseQuery(var ParseString: string): string;
-begin
-  Result := GetToEnd('?', ParseString, True);
-end;
-
-class function TCRHttpWebRequest.ParseParameters(var ParseString: string): string;
-begin
-  Result := GetToEnd(';', ParseString, True);
-end;
-
-class function TCRHttpWebRequest.ParseResource(var ParseString: string): string;
-var
-  i: Integer;
-begin
-  if ParseString <> '' then begin
-    if Pos('.', ParseString) > 0 then begin
-      i := Length(ParseString);
-      while (i > 0) and (ParseString[i] <> '/') do
-        Dec(i);
-
-      if i > 0 then begin
-        Result := Copy(ParseString, i + 1, Length(ParseString));
-        ParseString := Copy(ParseString, 1, i);
-      end
-      else
-        Result := '';
-    end
+    if FConnection = '' then
+      FConnection := SClose
     else
-      Result := '';
+      if Pos(SClose, FConnection) = 0 then
+        FConnection := SClose + ', ' + FConnection;
   end;
 end;
 
-class function TCRHttpWebRequest.ParsePath(var ParseString: string): string;
+procedure TCRHttpWebRequest.SetKeepAlive(const Value: boolean);
 begin
-  Result := ParseString;
-end;
-
-class function TCRHttpWebRequest.ParsePassword(var ParseString: string): string;
-begin
-  Result := GetToEnd(':', ParseString, False);
-end;
-
-class function TCRHttpWebRequest.ParseUserPassword(var ParseString: string): string;
-var
-  i: Integer;
-begin
-  Result := '';
-
-  if ParseString <> '' then begin
-    i := Pos('@', ParseString);
-    if i > 0 then begin
-      Result := Copy(ParseString, 1, i - 1);
-      Delete(ParseString, 1, i);
-    end;
+  if FKeepAlive <> Value then begin
+    CheckInactive;
+    FKeepAlive := Value;
+    CheckKeepAliveHeader;
   end;
 end;
 
-class function TCRHttpWebRequest.ParsePort(var ParseString: string): string;
+procedure TCRHttpWebRequest.SetMethod(const Value: TScRequestMethod);
 begin
-  Result := GetToEnd(':', ParseString, True);
+  CheckInactive;
+  FMethod := Value;
 end;
 
-{ TCRHttpWebResponse }
+procedure TCRHttpWebRequest.SetProtocolVersion(Value: TScVersion);
+begin
+  CheckInactive;
+  FProtocolVersion.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetProxy(Value: TScWebProxy);
+begin
+  CheckInactive;
+  FProxy.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetRange(const Value: string);
+begin
+  CheckInactive;
+  FRange := Value;
+end;
+
+procedure TCRHttpWebRequest.SetReadWriteTimeout(const Value: integer);
+begin
+  if FReadWriteTimeout <> Value then begin
+    CheckInactive;
+    FReadWriteTimeout := Value;
+    if FSecureConnection <> nil then
+      FSecureConnection.SetReadWriteTimeout(Value);
+  end;
+end;
+
+procedure TCRHttpWebRequest.SetReferer(const Value: string);
+begin
+  CheckInactive;
+  FReferer := Value;
+end;
+
+procedure TCRHttpWebRequest.SetRequestUri(const Value: string);
+begin
+  CheckInactive;
+  FRequestUri := Trim(Value);
+  FAddress := FRequestUri;
+end;
+
+procedure TCRHttpWebRequest.SetTransferEncoding(const Value: string);
+begin
+  CheckInactive;
+  FTransferEncoding := Value;
+end;
+
+procedure TCRHttpWebRequest.SetUpgrade(const Value: string);
+begin
+  CheckInactive;
+  FUpgrade := Value;
+end;
+
+procedure TCRHttpWebRequest.SetUserAgent(const Value: string);
+begin
+  CheckInactive;
+  FUserAgent := Value;
+end;
+
+procedure TCRHttpWebRequest.SetIPVersion(const Value: TIPVersion);
+begin
+  CheckInactive;
+  FIPVersion := Value;
+end;
+
+procedure TCRHttpWebRequest.SetMaximumAutomaticRedirections(const Value: integer);
+begin
+  CheckInactive;
+  FMaximumAutomaticRedirections := Value;
+end;
+
+procedure TCRHttpWebRequest.SetMaximumAutomaticReconnections(const Value: integer);
+begin
+  CheckInactive;
+  FMaximumAutomaticReconnections := Value;
+end;
+
+procedure TCRHttpWebRequest.SetSendChunked(const Value: boolean);
+begin
+  CheckInactive;
+  FSendChunked := Value;
+end;
+
+procedure TCRHttpWebRequest.SetSendBlockSize(const Value: integer);
+begin
+  CheckInactive;
+  FSendBlockSize := Value;
+end;
+
+procedure TCRHttpWebRequest.SetSSLOptions(Value: TSSLOptions);
+begin
+  CheckInactive;
+  FSSLOptions.Assign(Value);
+end;
+
+procedure TCRHttpWebRequest.SetRequestStream(Value: TStream);
+begin
+  CheckInactive;
+  FRequestStream := Value;
+end;
+
+procedure TCRHttpWebRequest.SetAllowedStatuses(const Value: TScHttpStatusCodes);
+begin
+  CheckInactive;
+  FAllowedStatuses := Value;
+end;
+
+{ TScHttpWebResponse }
 
 constructor TCRHttpWebResponse.Create;
 begin
   inherited;
 
-  FHeaders := TCRWebResponseHeaderCollection.Create(Self);
-  FProtocolVersion := TCRVersion.Create;
+  FHeaders := TScWebResponseHeaderCollection.Create(Self);
+  FProtocolVersion := TScVersion.Create;
+  FCookies := TStringList.Create;
+{$IFDEF VER11P}
+  FCookies.StrictDelimiter := True;
+{$ENDIF}
+  FCookies.Delimiter := ';';
 
-  SetLength(FBuffer, BUF_SIZE);
   FContentLength := -1;
-  FMethod := rmGet;
+  FMethod := rmGET;
 end;
 
 destructor TCRHttpWebResponse.Destroy;
 begin
   try
-    if FTcpConnection <> nil then
+    if FSecureConnection <> nil then
       SkipAll;
   except
   end;
 
   FHeaders.Free;
   FProtocolVersion.Free;
+  FCookies.Free;
 
-  if FTcpConnection <> nil then
-    FTcpConnection.TryReturnToPool;
-  FTcpConnection := nil;
+  if FSecureConnection <> nil then begin
+    FSecureConnection.TryReturnToPool;
+    FSecureConnection.Release;
+    FSecureConnection := nil;
+  end;
 
   inherited;
 end;
 
 procedure TCRHttpWebResponse.Abort;
 begin
-  if FTcpConnection <> nil then
-    FTcpConnection.Abort;
-end;
-
-function TCRHttpWebResponse.GetResponseStream: ISequentialStream;
-begin
-  Result := Self;
+  if FSecureConnection <> nil then
+    FSecureConnection.Abort;
 end;
 
 {$IFNDEF FPC}
@@ -2462,11 +1821,6 @@ begin
   Result := S_OK;
 end;
 
-function TCRHttpWebResponse.Read(const Buffer: TValueArr; Offset, Count: integer): integer;
-begin
-  Result := InternalRead(Buffer, Offset, Count);
-end;
-
 {$IFNDEF FPC}
 {$IFDEF VER22P}
 function TCRHttpWebResponse.Write(pv: IntPtr; cb: FixedUInt; pcbWritten: PFixedUInt): HResult;
@@ -2483,6 +1837,11 @@ begin
   Result := S_FALSE;
 end;
 
+function TCRHttpWebResponse.ReadBuffer(const Buffer: TValueArr; Offset, Count: integer): integer;
+begin
+  Result := InternalRead(Buffer, Offset, Count);
+end;
+
 function TCRHttpWebResponse.ReadAsString: string;
 var
   Offset, Count: integer;
@@ -2491,7 +1850,7 @@ begin
 
   repeat
     if Length(FTmpBuf) - Offset < 1024 then
-      SetLength(FTmpBuf, Length(FTmpBuf) + BUF_SIZE);
+      SetLength(FTmpBuf, Length(FTmpBuf) + READ_BUFFER_SIZE);
 
     Count := InternalRead(TValueArr(FTmpBuf), Offset, Length(FTmpBuf) - Offset);
     Inc(Offset, Count);
@@ -2500,63 +1859,109 @@ begin
   Result := Encoding.UTF8.GetString(FTmpBuf, 0, Offset);
 end;
 
-procedure TCRHttpWebResponse.RetrieveHeaders;
+function TCRHttpWebResponse.ReadAsBytes: TBytes;
+var
+  Offset, Count: integer;
+begin
+  SetLength(Result, 0);
+  Offset := 0;
+
+  repeat
+    if Length(Result) - Offset < 1024 then
+      SetLength(Result, Length(Result) + READ_BUFFER_SIZE);
+
+    Count := InternalRead(TValueArr(Result), Offset, Length(Result) - Offset);
+    Inc(Offset, Count);
+  until Count <= 0;
+
+  SetLength(Result, Offset);
+end;
+
+function TCRHttpWebResponse.ReadToStream(Stream: TStream): integer;
+var
+  Count: integer;
+begin
+  if Length(FTmpBuf) < READ_BUFFER_SIZE then
+    SetLength(FTmpBuf, READ_BUFFER_SIZE);
+
+  Result := 0;
+
+  repeat
+    Count := InternalRead(TValueArr(FTmpBuf), 0, Length(FTmpBuf));
+    Stream.Write(FTmpBuf[0], Count);
+    Inc(Result, Count);
+  until Count <= 0;
+end;
+
+procedure TCRHttpWebResponse.RetrieveHeaders(CancellationToken: TScCancellationToken = nil);
 var
   ReplyMsg, Key, Value: string;
-  Idx: integer;
+  Index, p: integer;
+  i: integer;
+  CookieArr: TStringArray;
 begin
-  ClearBuffer;
+  FSecureConnection.ClearBuffer;
   FStatusCode := 0;
   FStatusDescription := '';
-  FCookies := '';
+  FRetryAfter := 0;
   FContentLength := -1;
   FContentRead := 0;
   FChunked := False;
   FHeaders.Clear;
 
-  ReplyMsg := ReadLine;
+  ReplyMsg := FSecureConnection.ReadLine(CancellationToken);
   if UpperCase(Copy(ReplyMsg, 1, 5)) <> 'HTTP/' then
     raise HttpException.CreateRes(@SUnknownProtocol);
 
-  Idx := Pos(' ', ReplyMsg);
-  FProtocolVersion.Parse(Trim(Copy(ReplyMsg, 6, Idx - 6)));
-  Delete(ReplyMsg, 1, Idx);
+  p := Pos(' ', ReplyMsg);
+  FProtocolVersion.Parse(Trim(Copy(ReplyMsg, 6, p - 6)));
+  Delete(ReplyMsg, 1, p);
 
-  Idx := Pos(' ', ReplyMsg);
-  FStatusCode := StrToIntDef(Copy(ReplyMsg, 1, Idx - 1), 0);
-  Delete(ReplyMsg, 1, Idx);
+  p := Pos(' ', ReplyMsg);
+  FStatusCode := StrToIntDef(Copy(ReplyMsg, 1, p - 1), 0);
+  Delete(ReplyMsg, 1, p);
   FStatusDescription := ReplyMsg;
 
   while True do begin
-    ReplyMsg := Trim(ReadLine);
+    ReplyMsg := Trim(FSecureConnection.ReadLine(CancellationToken));
     if ReplyMsg = '' then
       Break;
 
-    Key := NthWord(ReplyMsg, ':', 1);
-    Value := Trim(Copy(ReplyMsg, Length(Key) + 2, Length(ReplyMsg)));
+    TScHttpParser.ParseKeyValue(ReplyMsg, Key, Value);
     FHeaders.Add(Key, Value);
+  end;
 
-    if AnsiCompareText(Key, Response_Header_SetCookie) = 0 then begin
-      if Pos(';', Value) > 0 then
-        FCookies := Copy(Value, 1, Pos(';', Value) - 1)
-      else
-        FCookies := Value;
-    end
-    else
-    if AnsiCompareText(Key, Response_Header_Location) = 0 then begin
-      FLocation := Value;
-    end
-    else
-    if AnsiCompareText(Key, Entity_Header_ContentLength) = 0 then begin
-      if not FChunked then
-        FContentLength := StrToInt64Def(Value, 0);
-    end
-    else
-    if AnsiCompareText(Key, General_Header_TransferEncoding) = 0 then begin
+  // Set-Cookie
+  FCookies.Clear;
+  if FHeaders.Find(Response_Header_SetCookie, Index) then begin
+    Value := FHeaders.Values[Index];
+    if Value <> '' then begin
+      SetLength(CookieArr, 0);
+      CookieArr := TScHttpParser.ParseTokens(Value, ';');
+      for i := 0 to Length(CookieArr) - 1 do
+        FCookies.Add(CookieArr[i]);
+    end;
+  end;
+
+  // Location
+  if FHeaders.Find(Response_Header_Location, Index) then
+    FLocation := FHeaders.Values[Index];
+
+  // Retry-After
+  if FHeaders.Find(Response_Header_RetryAfter, Index) then
+    FRetryAfter := StrToIntDef(FHeaders.Values[Index], 0);
+
+  // Transfer-Encoding
+  if FHeaders.Find(General_Header_TransferEncoding, Index) then begin
+    if TScHttpParser.FindToken(SChunked, FHeaders.Values[Index], ',') >= 0 then begin
       FChunked := True;
       FContentLength := 0;
     end;
-  end;
+  end
+  else
+  // Content-Length
+  if FHeaders.Find(Entity_Header_ContentLength, Index) then
+    FContentLength := StrToInt64Def(FHeaders.Values[Index], 0);
 end;
 
 function TCRHttpWebResponse.GetResponseHeader(const HeaderName: string): string;
@@ -2565,112 +1970,28 @@ var
 begin
   Idx := FHeaders.IndexOf(HeaderName);
   if Idx = -1 then
-    raise Exception.Create(SHeaderNameNotFound)
+    raise Exception.CreateFmt(SHeaderFieldNotFound, [HeaderName])
   else
     Result := FHeaders.Values[Idx];
 end;
 
-procedure TCRHttpWebResponse.ClearBuffer;
+function TCRHttpWebResponse.WaitForData(MillisecondsTimeout: integer): boolean;
 begin
-  SetLength(FBuffer, BUF_SIZE);
-  FReadPos := 0;
-  FWritePos := 0;
-end;
-
-procedure TCRHttpWebResponse.DefragBuffer;
-begin
-  if FWritePos = FReadPos then begin
-    FReadPos := 0;
-    FWritePos := 0;
-  end
-  else
-  if FReadPos >= BUF_SIZE then begin
-    Move(FBuffer[FReadPos], FBuffer[0], FWritePos - FReadPos);
-    Dec(FWritePos, FReadPos);
-    FReadPos := 0;
-  end;
-end;
-
-function TCRHttpWebResponse.WaitForData(Timeout: integer): boolean;
-begin
-  Result := (FWritePos > FReadPos) or FChunked;
+  Result := FChunked or ((FSecureConnection <> nil) and (FSecureConnection.CheckForDataOnSource(-1) > 0{check the data was read}));
 
   if not Result then
     if FContentLength <> -1 then
       Result := FContentLength > FContentRead
     else
-      Result := (FTcpConnection <> nil) and (FTcpConnection.Vio <> nil) and FTcpConnection.Vio.WaitForData(0);
-end;
-
-function TCRHttpWebResponse.ReadLine: string;
-var
-  FindPos, TmpPos: integer;
-  Count: integer;
-  Prev: byte;
-  i: integer;
-begin
-  Result := '';
-  if (FTcpConnection = nil) or (FTcpConnection.Vio = nil) then
-    Exit;
-
-  Prev := 0;
-  TmpPos := FReadPos;
-  FindPos := -1;
-
-  repeat
-    for i := TmpPos to FWritePos - 1 do begin
-      if (Prev = 13) and (FBuffer[i] = 10) then begin
-        FindPos := i;
-        Break;
-      end;
-      Prev := FBuffer[i];
-    end;
-
-    if FindPos < 0 then begin
-      if FWritePos >= Length(FBuffer) then
-        SetLength(FBuffer, Length(FBuffer) + BUF_SIZE);
-
-      Count := FTcpConnection.Vio.ReadNoWait(@FBuffer[0], FWritePos, Length(FBuffer) - FWritePos);
-      if Count <= 0 then begin
-        if FTcpConnection.Vio.LastError <> '' then
-          raise SocketException.Create(FTcpConnection.Vio.LastError, FTcpConnection.Vio.LastErrorCode)
-        else
-          raise HttpException.CreateRes(@SInvalidMessage);
-      end;
-
-      TmpPos := FWritePos;
-      Inc(FWritePos, Count);
-    end;
-  until FindPos >= 0;
-
-  Count := FindPos - FReadPos + 1;
-  Result := Encoding.Default.GetString(FBuffer, FReadPos, Count - 2{CRLF});
-  Inc(FReadPos, Count);
-  DefragBuffer;
+      Result := (FSecureConnection <> nil) and FSecureConnection.WaitForData(MillisecondsTimeout);
 end;
 
 function TCRHttpWebResponse.ReadChunk(const Buffer: TValueArr; Offset, Count: integer): integer;
-
-  procedure CopyData(var ReadCount: integer);
-  begin
-    if ReadCount > 0 then begin
-      if ReadCount > Count then
-        ReadCount := Count;
-
-      if Buffer <> nil then
-        Move(FBuffer[FReadPos], Buffer[Offset], ReadCount);
-      Inc(FReadPos, ReadCount);
-      Inc(Offset, ReadCount);
-      Dec(Count, ReadCount);
-      DefragBuffer;
-    end;
-  end;
-
 var
   ReadCount: integer;
 begin
   Result := 0;
-  if (FTcpConnection = nil) or (FTcpConnection.Vio = nil) then
+  if (FSecureConnection = nil) or not FSecureConnection.IsValid then
     Exit;
 
   if FContentLength <> -1 then begin
@@ -2680,32 +2001,35 @@ begin
       Count := FContentLength - FContentRead;
   end;
 
-  ReadCount := FWritePos - FReadPos;
-  CopyData(ReadCount);
+  ReadCount := FSecureConnection.Read(Buffer, Offset, Min(Count, FSecureConnection.CheckForDataOnSource(-1){check the data was read}));
+  Inc(Offset, ReadCount);
+  Dec(Count, ReadCount);
   Result := ReadCount;
 
-  while (Count > 0) and ((Result = 0) or (FContentLength <> -1) or FTcpConnection.Vio.WaitForData(0)) do begin
-    if (Buffer = nil) or (Count < (BUF_SIZE shr 1)) then begin
-      Assert(FWritePos = 0);
-      ReadCount := FTcpConnection.Vio.ReadNoWait(@FBuffer[0], 0, BUF_SIZE);
-      if ReadCount <= 0 then
-        Break;
+  while (Count > 0) and ((Result = 0) or (FContentLength <> -1) or FSecureConnection.WaitForData(0)) do begin
+    ReadCount := FSecureConnection.Read(Buffer, Offset, Count);
+    if ReadCount <= 0 then
+      Break;
 
-      Inc(FWritePos, ReadCount);
-      CopyData(ReadCount);
-    end
-    else begin
-      ReadCount := FTcpConnection.Vio.ReadNoWait(Buffer, Offset, Count);
-      if ReadCount <= 0 then
-        Break;
-
-      Inc(Offset, ReadCount);
-      Dec(Count, ReadCount);
-    end;
+    Inc(Offset, ReadCount);
+    Dec(Count, ReadCount);
     Inc(Result, ReadCount);
   end;
 
   Inc(FContentRead, Result);
+  DoProgress(FContentLength, FContentRead);
+end;
+
+procedure TCRHttpWebResponse.DoProgress(const Total, Current: Int64);
+var
+  Cancel: boolean;
+begin
+  if Assigned(FOnProgress) then begin
+    Cancel := False;
+    FOnProgress(Self, Total, Current, Cancel);
+    if Cancel then
+      raise OperationCanceledException.Create(SDataReadingCanceled);
+  end;
 end;
 
 function TCRHttpWebResponse.InternalRead(const Buffer: TValueArr; Offset, Count: integer): integer;
@@ -2714,12 +2038,11 @@ function TCRHttpWebResponse.InternalRead(const Buffer: TValueArr; Offset, Count:
   var
     ReplyMsg, Key, Value: string;
   begin
-    ReplyMsg := ReadLine;
+    ReplyMsg := FSecureConnection.ReadLine;
     while ReplyMsg <> '' do begin
-      Key := NthWord(ReplyMsg, ':', 1);
-      Value := Trim(Copy(ReplyMsg, Length(Key) + 2, Length(ReplyMsg)));
+      TScHttpParser.ParseKeyValue(ReplyMsg, Key, Value);
       FHeaders.Add(Key, Value);
-      ReplyMsg := ReadLine;
+      ReplyMsg := FSecureConnection.ReadLine;
     end;
   end;
 
@@ -2728,8 +2051,13 @@ function TCRHttpWebResponse.InternalRead(const Buffer: TValueArr; Offset, Count:
     ReplyMsg: string;
     ChunkSize: integer;
   begin
-    ReplyMsg := ReadLine;
-    ChunkSize := StrToInt('$' + NthWord(ReplyMsg, ';', 1));
+    ReplyMsg := FSecureConnection.ReadLine;
+    if ReplyMsg = '' then begin
+      FChunked := False;
+      Exit;
+    end;
+
+    ChunkSize := StrToInt('$' + TScHttpParser.NthWord(ReplyMsg, ';', 1));
     if ChunkSize = 0 then
       FChunked := False
     else
@@ -2738,9 +2066,13 @@ function TCRHttpWebResponse.InternalRead(const Buffer: TValueArr; Offset, Count:
 
 var
   Read: integer;
+  DataCount: integer;
+  TmpBuffer: array[0..1] of byte;
 begin
   if FChunked then begin
     Result := 0;
+    if FSecureConnection = nil then
+      Exit;
 
     if Count > 0 then begin
       if FContentRead = FContentLength then begin
@@ -2759,23 +2091,17 @@ begin
         raise HttpException.CreateRes(@SInvalidMessageLength);
 
       if FContentRead = FContentLength then begin /// read CRLF
-        if (FWritePos - FReadPos) < 2 then begin
-          if (FWritePos + 2) >= Length(FBuffer) then
-            SetLength(FBuffer, Length(FBuffer) + BUF_SIZE);
-          Read := FTcpConnection.Vio.ReadNoWait(@FBuffer[0], FWritePos, Length(FBuffer) - FWritePos);
-          Inc(FWritePos, Read);
-          if (FWritePos - FReadPos) < 2 then begin
-            FChunked := False;
-            raise HttpException.CreateRes(@SInvalidMessage);
-          end;
-        end;
-
-        if (FBuffer[FReadPos] <> 13) or (FBuffer[FReadPos + 1] <> 10) then begin
+        DataCount := FSecureConnection.CheckForDataOnSource(2);
+        if DataCount < 2 then begin
           FChunked := False;
           raise HttpException.CreateRes(@SInvalidMessage);
         end;
 
-        Inc(FReadPos, 2);
+        FSecureConnection.Read(@TmpBuffer[0], 0, 2);
+        if (TmpBuffer[0] <> 13) or (TmpBuffer[1] <> 10) then begin
+          FChunked := False;
+          raise HttpException.CreateRes(@SInvalidMessage);
+        end;
       end;
     end;
   end
@@ -2785,10 +2111,27 @@ end;
 
 procedure TCRHttpWebResponse.SkipAll;
 begin
-  InternalRead(nil, 0, $7FFFFFFF);
+  if FSecureConnection = nil then
+    Exit;
+
+  if FContentLength = -1 then
+    FSecureConnection.Read(nil, 0, FSecureConnection.CheckForDataOnSource(-1){check the data was read})
+  else begin
+    InternalRead(nil, 0, $7FFFFFFF);
+    while FChunked do
+      InternalRead(nil, 0, $7FFFFFFF);
+  end;
 end;
 
-function TCRHttpWebResponse.GetStatusCode: TCRHttpStatusCode;
+function TCRHttpWebResponse.GetIsSecure: boolean;
+begin
+  if FSecureConnection <> nil then
+    Result := FSecureConnection.IsSecure
+  else
+    Result := False;
+end;
+
+function TCRHttpWebResponse.GetStatusCode: TScHttpStatusCode;
 begin
   Result := ConvertToStatusCode(FStatusCode);
 end;
@@ -2811,7 +2154,7 @@ begin
   if Value = '' then
     Result := 0
   else
-    Result := HttpStrToDateTime(Value);
+    Result := InternetStrToDateTime(Value);
 end;
 
 function TCRHttpWebResponse.GetServer: string;
@@ -2819,168 +2162,52 @@ begin
   FHeaders.TryGetValue(Response_Header_Server, Result);
 end;
 
-class function TCRHttpWebResponse.HttpStrToDateTime(const Value: string): TDateTime;
+{ HttpException }
 
-  function GetMonthByName(const Name: string): word;
-  var
-    i: integer;
-  begin
-    Result := 0;
-    for i := Low(MonthNames) to High(MonthNames) do
-      if AnsiCompareText(Name, MonthNames[i]) = 0 then begin
-        Result := i;
-        break;
-      end;
-  end;
-
-var
-  Year, Month, Day, Hour, Min, Sec: word;
-  LTime: TDateTime;
-  p: integer;
+constructor HttpException.Create(const Msg: string);
 begin
-  if Copy(Value, Length(Value) - 2, 3) = 'GMT' then begin
-    if Value[4] = ',' then begin
-      /// 'Mon, 01 Jan 2001 01:01:01 GMT'
+  inherited Create(Msg);
 
-      if Length(Value) <> 29 then
-        raise EConvertError.CreateRes(@SDateEncodeError);
-
-      Day := (Ord(Value[6]) - Ord('0')) * 10 + (Ord(Value[7]) - Ord('0'));
-      Month := GetMonthByName(Copy(Value, 9, 3));
-
-      Year := (Ord(Value[13]) - Ord('0')) * 1000 + (Ord(Value[14]) - Ord('0')) * 100 + (Ord(Value[15]) - Ord('0')) * 10 + (Ord(Value[16]) - Ord('0'));
-      Hour := (Ord(Value[18]) - Ord('0')) * 10 + (Ord(Value[19]) - Ord('0'));
-      Min := (Ord(Value[21]) - Ord('0')) * 10 + (Ord(Value[22]) - Ord('0'));
-      Sec := (Ord(Value[24]) - Ord('0')) * 10 + (Ord(Value[25]) - Ord('0'));
-    end
-    else begin
-      /// 'Monday, 01-Jan-01 01:01:01 GMT'
-
-      p := Pos(',', Value);
-      if Length(Value) <> p + 23 then
-        raise EConvertError.CreateRes(@SDateEncodeError);
-
-      Inc(p, 2);
-      Day := (Ord(Value[p]) - Ord('0')) * 10 + (Ord(Value[p + 1]) - Ord('0'));
-      Month := GetMonthByName(Copy(Value, p + 3, 3));
-
-      Year := (Ord(Value[p + 7]) - Ord('0')) * 10 + (Ord(Value[p + 8]) - Ord('0'));
-      if Year > 51 then
-        Inc(Year, 1900)
-      else
-        Inc(Year, 2000);
-      Hour := (Ord(Value[p + 10]) - Ord('0')) * 10 + (Ord(Value[p + 11]) - Ord('0'));
-      Min := (Ord(Value[p + 13]) - Ord('0')) * 10 + (Ord(Value[p + 14]) - Ord('0'));
-      Sec := (Ord(Value[p + 16]) - Ord('0')) * 10 + (Ord(Value[p + 17]) - Ord('0'));
-    end;
-  end
-  else begin
-    // 'Sun Nov  1 01:01:01 2001'
-    if Length(Value) <> 24 then
-      raise EConvertError.CreateRes(@SDateEncodeError);
-
-    if Value[9] = ' ' then
-      Day := (Ord(Value[10]) - Ord('0'))
-    else
-      Day := (Ord(Value[9]) - Ord('0')) * 10 + (Ord(Value[10]) - Ord('0'));
-    Month := GetMonthByName(Copy(Value, 5, 3));
-
-    Hour := (Ord(Value[12]) - Ord('0')) * 10 + (Ord(Value[13]) - Ord('0'));
-    Min := (Ord(Value[15]) - Ord('0')) * 10 + (Ord(Value[16]) - Ord('0'));
-    Sec := (Ord(Value[18]) - Ord('0')) * 10 + (Ord(Value[19]) - Ord('0'));
-    Year := (Ord(Value[21]) - Ord('0')) * 1000 + (Ord(Value[22]) - Ord('0')) * 100 + (Ord(Value[23]) - Ord('0')) * 10 + (Ord(Value[24]) - Ord('0'));
-  end;
-
-  Result := EncodeDate(Year, Month, Day);
-  LTime := EncodeTime(Hour, Min, Sec, 0);
-  if Result >= 0 then
-    Result := Result + LTime
-  else
-    Result := Result - LTime;
+  FStatusCode := 0;
 end;
 
-{*******************************************************************************************
-Get Nth Word in a string
-  InputString: The string on which the Nth Word is to be found
-  Delimiter: The seperator for words - normally the space charachter but can be anything else
-             for example if you are parsing an URL it can be the '/' charachter
-  Number: The Nth word to be found . ie if you want the third Number:=3
-  Result: The Nth Word as a string
-********************************************************************************************}
-
-function NthWord(const InputString: string; const Delimiter: Char; Number: Integer): string;
-var
-  i, n: Integer;
-  StartPos: Integer;
+constructor HttpException.Create(StatusCode: integer; const Msg: string);
 begin
-  if InputString <> '' then begin
-    n := 0;
-    StartPos := 1;
+  inherited Create(Msg);
 
-    for i := 1 to Length(InputString) do begin
-      if InputString[i] = Delimiter then begin
-        Inc(n);
-        if n = Number - 1 then
-          StartPos := i + 1
-        else
-        if n = Number then
-          Break;
-      end;
-    end;
-
-    if (StartPos > 1) or (Number = 1) then
-      Result := Copy(InputString, StartPos, i - StartPos)
-    else
-      Result := '';
-  end
-  else
-    Result := '';
+  FStatusCode := StatusCode;
 end;
 
-function WordsCount(const InputString: string; const Delimiter: Char): Integer;
-var
-  i: Integer;
+constructor HttpException.Create(StatusCode: TScHttpStatusCode; const Msg: string);
 begin
-  if Length(InputString) > 0 then
-    Result := 1
-  else
-    Result := 0;
+  inherited Create(Msg);
 
-  for i := 1 to Length(InputString) do
-    if InputString[i] = Delimiter then
-      Inc(Result);
+  FStatusCode := HTTP_STATUS_CODES[StatusCode];
 end;
 
-{$IFDEF MSWINDOWS}
-{$IFNDEF FPC}
-var
-  OldDLLProc: TDLLProc;
-
-procedure LibraryProc(Reason: integer);
+constructor HttpException.Create(StatusCode: integer; const Msg, ServerMessage: string);
 begin
-  if Reason = DLL_PROCESS_DETACH then begin
-    PoolManagerList.Free;
-    PoolManagerList := nil;
-  end;
+  inherited Create(Msg);
 
-  if Assigned(OldDLLProc) then
-    OldDLLProc(Reason);
+  FStatusCode := StatusCode;
+  FServerMessage := ServerMessage;
 end;
-{$ENDIF}
-{$ENDIF}
 
-initialization
-{$IFDEF MSWINDOWS}
-{$IFNDEF FPC}
-  OldDLLProc := DLLProc;
-  DLLProc := @LibraryProc;
-{$ENDIF}
-{$ENDIF}
-  CreateLock := TCriticalSection.Create;
-  PoolManagerList := TCRObjectList.Create;
+function HttpException.GetStatusCode: TScHttpStatusCode;
+begin
+  Result := ConvertToStatusCode(FStatusCode);
+end;
 
-finalization
-  ClearPoolManager;
-  CreateLock.Free;
+{ TScHttpWebResponseHelper }
+
+class function TScHttpWebResponseHelper.GetSecureConnection(Obj: TCRHttpWebResponse): TScSecureConnection;
+begin
+  Result := Obj.FSecureConnection;
+end;
+
+class procedure TScHttpWebResponseHelper.SetSecureConnection(Obj: TCRHttpWebResponse; Value: TScSecureConnection);
+begin
+  Obj.FSecureConnection := Value;
+end;
 
 end.

@@ -111,9 +111,9 @@ RootDir=
 [Version Info]
 IncludeVerInfo=1
 AutoIncBuild=0
-MajorVer=9
-MinorVer=7
-Release=28
+MajorVer=11
+MinorVer=3
+Release=1
 Build=0
 Debug=0
 PreRelease=0
@@ -123,10 +123,10 @@ DLL=0
 [Version Info Keys]
 CompanyName=Devart
 FileDescription=
-FileVersion=9.7.28.0
+FileVersion=11.3.1.0
 InternalName=
 LegalCopyright=
 LegalTrademarks=
 OriginalFilename=
 ProductName=Devart Controls
-ProductVersion=9.7.28.0
+ProductVersion=11.3.1.0

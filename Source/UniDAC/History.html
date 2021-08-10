@@ -4,7 +4,7 @@
 <meta name="description" content="Universal Data Access Components History. View product improvements and new features made in each new build and release version." />
 <meta name="keywords" content="universal data access components history" />
 <meta name="author" content="Devart" />
-<meta name="copyright" content="&copy; 2017 Devart" />
+<meta name="copyright" content="&copy; 2020 Devart" />
 <style type="text/css">
 body
 {
@@ -127,7 +127,7 @@ margin-top: 10px;
 <table class="projectnametable" cellspacing="0">
 <tr>
 <td>
-<h1>Universal Data Access Components - www.Downloadly.ir</h1>
+<h1>Universal Data Access Components</h1>
 <h2>History</h2>
 </td>
 <td align="right">
@@ -140,6 +140,981 @@ margin-top: 10px;
 <div id="pagebody">
 <!-- end header -->
 <!-- begin content -->
+
+
+<br><p><b>8.3.1 26-Aug-20</b></p>
+<ul>
+  <li>Lazarus 2.0.10 and FPC 3.2.0 are supported
+  <li>Performance of Batch Insert, Update, and Delete operations is improved
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Oracle 20c is supported
+  <li>Connection via SSL protocol is supported
+  <li>Connection via SSH protocol is supported
+  <li>Connection via HTTP tunnel is supported
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>SQL Server 2019 is supported
+  <li>Failure to connect in the Direct mode with different credentials after unsuñcessful initial connection attempt is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with Data Type Mapping to the ftLargeint field type is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Native dBase functions in a SQL statement are supported
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>Bug with using special characters in a username or password is fixed
+  <li>Bug with the "Out of memory" error when retrieving data from huge collections is fixed
+</ul>
+<h5>ODBC data provider</h5>
+<ul>
+  <li>Error message retrieving from SQL Anywhere ODBC driver is improved
+</ul>
+
+<br><p><b>8.2.5 09-Jun-20</b></p>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with describing sorted procedure parameters is fixed
+</ul>
+
+<br><p><b>8.2.4 01-Jun-20</b></p>
+<ul>
+  <li>RAD Studio 10.4 Sydney is supported
+  <li>Lazarus 2.0.8 is supported
+  <li>macOS 64-bit in Lazarus is supported
+  <li>Bug with data loss in the column of type ftLargeint in the VirtualTable component in Lazarus is fixed
+  <li>Bug with locating a record by a fixed string column in the Chinese locale is fixed
+  <li>Bug with LocalMasterDetail when DataTypeMapping is enabled is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Mapping the FLOAT Oracle data type to the ftNumber field is added
+  <li>Bug with SELECT RowId using Database Link in Direct mode is fixed
+  <li>Bug with retrieving implicit result sets after calling the Execute method is fixed
+  <li>Bug with retrieving unchanged parameter values in the Direct mode is fixed
+  <li>Bug with SQL statements containing a JAVA clause in TUniScript is fixed
+  <li>Bug with Charset when Pooling is enabled is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with setting a value for the TrustServerCertificate option is fixed
+  <li>Bug with switching databases in Direct mode is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with an invalid refresh query for calculated fields if the roBeforeEdit option is set is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>The Line geometric type is supported
+  <li>Bug with the Dump component in PostgreSQL 12 is fixed
+  <li>Bug with reading zero-valued geometric fields as nulls is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with an incorrect value in the DBSQLDialect property is fixed
+  <li>Bug with using a case-sensitive Role name is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>The AllFieldsAsNullable specific option is added
+  <li>Bug with indexes containing date fields is fixed
+  <li>Bug with VisualFoxPro indexes containing double fields is fixed
+  <li>Bug with using tables whose fields match SQL keywords is fixed
+  <li>Bug with JOIN on fields that have NULL values is fixed
+  <li>Bug with table file locking after executing UPDATE with ConnectMode = cmUnsafe is fixed
+  <li>Bug with an application hanging when trying to reopen a table with ConnectMode = cmExclusive is fixed
+</ul>
+<h5>NexusDB data provider</h5>
+<ul>
+  <li>Support for the Pipe protocol is added
+  <li>Support for the Secure Pipe protocol is added
+  <li>Support for the Secure TCP protocol is added
+  <li>Now an #INMEM alias is created automatically when it is specified in the Database property
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>Bug with connecting to a database that contains documents with a huge amount of fields is fixed
+</ul>
+<h5>ODBC data provider</h5>
+<ul>
+  <li>Bug with scale when reading a NUMERIC column as the ftFloat field is fixed
+</ul>
+<h5>MS Access data provider</h5>
+<ul>
+  <li>Bug with obtaining metadata in Delphi 7 is fixed
+</ul>
+<h5>BigCommerce data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>Dynamics CRM data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>FreshBooks data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>Magento data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>MailChimp data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>NetSuite data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>QuickBooks data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>Salesforce data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>Salesforce MC data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>SugarCRM data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+<h5>Zoho CRM data provider</h5>
+<ul>
+  <li>Bug with connection is fixed
+</ul>
+
+<br><p><b>8.1.3 10-Mar-20</b></p>
+<ul>
+  <li>Bug with installing different editions of two or more DAC's in a single system is fixed
+  <li>Bug with SQL statements that contain fields with the same name from different tables is fixed
+  <li>Bug with executing SQL statements that contain comments using the Script component is fixed
+  <li>Bug with resetting the value of the parameter after adding a new TDACondition is fixed
+  <li>Bug with reading a field value using the AsBytes method in Lazarus is fixed
+  <li>Bug with using constraints after calling the Refresh method is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with fetching data in the NonBlocking mode is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>The UuidWithBraces specific option is added
+  <li>Performance of loading data with TUniLoader in Direct mode is improved
+  <li>Bug with reconnecting to the server is fixed
+  <li>Bug with connecting after a server connection failure is fixed
+  <li>Bug with performing a TLS 1.2 handshake during connection attempt to the server is fixed
+  <li>Bug with getting the value of the RETURN_VALUE parameter from SP is fixed
+  <li>Bug with the "Function is not linked" error when connecting to the server on iOS is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with TMyDump when the TMyDump.Options.FieldsAsString = True is fixed
+  <li>Bug with an empty error message when invoking the TMyQuery.Prepare method is fixed
+  <li>Bug with handling comments in a SQL statement is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with an incorrect value of the RowsAffected property when executing an INSERT ... RETURNING statement is fixed
+  <li>Bug with AV on closing an application that uses the Alerter component is fixed
+  <li>Bug with executing a query which has a param of type date is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with the incorrect default value of the TField.Required property for columns of type DOUBLE PRECISION is fixed
+  <li>Bug with assertion failure when changing BLOB fields with the CacheBlobs property set to False is fixed
+  <li>Bug with using ftFMTBCD datatype params in batch operations is fixed
+  <li>Bug with loading Memo fields in TUniLoader is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with opening a query containing aggregate fields with the SmartFetch property set to True is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Bug with using the CHRTRAN and DELETED functions in index expressions is fixed
+  <li>Bug with executing an ALTER TABLE statement is fixed
+  <li>Bug with executing an UPDATE statement is fixed
+  <li>Bug with deleting a record is fixed
+</ul>
+<h5>ASE data provider</h5>
+<ul>
+  <li>Performance of loading data with TUniLoader in Direct mode is improved
+</ul>
+<h5>Redshift data provider</h5>
+<ul>
+  <li>Bug with reading a newly inserted record within the explicitly started transaction is fixed
+</ul>
+
+<br><p><b>8.1.2 26-Nov-19</b></p>
+<ul>
+  <li>Android 64-bit is supported
+  <li>Lazarus 2.0.6 is supported
+  <li>Now Trial edition for macOS and Linux is fully functional
+  <li>Bug with mapping a MEMO field to a floating-point field type in the TVirtualQuery is fixed
+  <li>Bug with the Loader component when UniDirectional set to True for source dataset is fixed
+  <li>Bug with "Record changed by another user" error when LockMode <> lmNone is fixed
+  <li>Bug with mapping to BCD fields when TClientDataSet is used is fixed
+  <li>Bug with resetting the range values when executing the Refresh method is fixed
+  <li>Bug with AV failure when using encryption is fixed
+  <li>Bug with using the FieldOrigins property is fixed
+  <li>Several bugs that occurred when using DataSet Manager are fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Oracle 19c is supported
+  <li>Long database object names is supported
+  <li>Bug with UTF-8 encoding for Oracle 9 in the Direct mode is fixed
+  <li>Bug with memory leak on session connect in the Direct mode is fixed
+  <li>Bug with init session timezone in the Direct mode is fixed
+  <li>Bug with rounding float values in the Direct mode is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>TLS 1.2 support in the Direct mode is added
+  <li>The connection option MultiSubnetFailover for the MSOLEDB provider is added
+  <li>Updating data after invoking the Refresh method is fixed
+  <li>Bug with connecting to SQL Server 2000 in the Direct mode is fixed
+  <li>Use of the Server property that contains Port in the Direct mode is added
+  <li>Bug with the NativeClientVersion connection option being set from ConnectionString is fixed
+  <li>Bug with establishing SSL connection is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>OpenSSL 1.1 library is supported
+  <li>Bug with freezing of the TUniConnection design-time editor for MySQL versions older than 4.1 is fixed
+  <li>Bug with international characters in error messages when UseUnocode = True is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>PostgreSQL 12 is supported
+  <li>OpenSSL 1.1 library is supported
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Interbase 2020 is supported
+  <li>Improved performance when using pooling
+  <li>Bug with using the array data type in a table with quoted name is fixed
+  <li>Bug with executing the CREATE DATABASE statement when Pooling is enabled is fixed
+  <li>Bug with the UniLoader component when BooleanDomainFields set to True is fixed
+  <li>Bug with the "segment buffer length shorter than expected" error is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with AV when executing the INSERT operation is fixed
+  <li>Bug with a wrong default value of a DATETIME field when inserting a record is fixed
+  <li>Bug with mapping a MEMO field to a floating-point field type is fixed
+</ul>
+<h5>NexusDB data provider</h5>
+<ul>
+  <li>Bug with executing batch operations is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>The LowerCaseObjectId specific option for the Connection component is added
+  <li>Bug with reading documents containing array values is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>The IdentifierCase specific option is added
+  <li>The cmUnsafe value for the ConnectMode specific option is added
+  <li>Bug with refreshing a dataset after adding records via another connection is fixed
+  <li>Bug with inserting records with empty field values is fixed
+  <li>Bug with adding a field of type MEMO to a table is fixed
+  <li>Bug with updating date fields is fixed
+  <li>Bug with using native indexes when executing SQL queries is fixed
+  <li>Bug with mapping a MEMO field to a floating-point field type is fixed
+  <li>Bug with upditing records in a table, which has a compound index, is fixed
+  <li>Bug with detecting dBaseIV file format is fixed
+  <li>Bug with using character fields in a WHERE clause is fixed
+  <li>Bug with opening tables, which table path contains a dot, is fixed
+  <li>Bug with using date fields in a WHERE clause on Linux is fixed
+</ul>
+
+<br><p><b>8.0.1 22-Jul-19</b></p>
+<ul>
+  <li>macOS 64-bit is supported
+  <li>Release 2 for RAD Studio 10.3 Rio, Delphi 10.3 Rio, and C++Builder 10.3 Rio is now required
+  <li>Bug with using the AsMemo method in batch operations is fixed
+  <li>Bug with AV failure on TUniDump.RestoreFromStream is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with re-executing some prepared SQL statements in the Direct mode is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with the "StoredProc has too many arguments specified" error when executing SP is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with memory leak when using connection pooling is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with applying aggregate functions on fields with null values is fixed
+  <li>Bug with AV when using user-defined functions is fixed
+  <li>Bug with using both UniDAC Express and LiteDAC Professional is fixed
+  <li>Bug with possible data corruption when encrypting a database which contains open datasets is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Bug with opening tables that use SQL keywords as field names
+</ul>
+
+<br><p><b>7.5.13 24-Jun-19</b></p>
+<ul>
+  <li>Lazarus 2.0.2 is supported
+  <li>The DefaultSortType property for TVirtualTable is added
+  <li>Performance of the SaveToFile/LoadFromFile methods of TVirtualTable is significantly increased
+  <li>Bug with the AV failure when executing the Refresh method is fixed
+  <li>Bug with calculating percentage in the OnRestoreProgress event in the TDADump class is fixed
+  <li>Bug with the StackOverflow exception when using batch operations in CBuilder is fixed
+  <li>Bug with using the SetRange method is fixed
+  <li>Bug with handling BLOB fields in TVirtualTable on the Linux platform is fixed
+  <li>Bug with attempting to save data to read-only fields when modifying a dataset is fixed
+  <li>Bug with AV in applications built with C++ Builder for Windows 64-bit when the server connection fails is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Support for using the ChangePassword method is added
+  <li>Bug with the UTF-8 character set for Oracle 9 in the Direct mode is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Working with multiple threads sharing a single connection is supported
+  <li>Support for using the ChangePassword method is added
+  <li>Bug with the 'OnError' event generation is fixed
+  <li>Bug with setting the connection options for the MSOLEDB provider is fixed
+  <li>Bug with an assertion failure when saving a datetime value is fixed
+  <li>Bug with using the FieldOrigins property is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Performance of TMyDump for data dumping from a query is improved
+  <li>Performance of describing stored procedures is improved
+  <li>Bug with processing data that include international characters when using the EUC-KR character set is fixed
+  <li>Bug with a memory leak when using an SSL connection is fixed
+  <li>Bug with updating a dataset containing a composite primary key is fixed
+  <li>Bug with using the STATUS literal in a query is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>The pmAuto value for the ProtocolVersion specific option is added
+  <li>Now ProtocolVersion is set to pmAuto by default, which significantly improved performance
+  <li>The mVerifyCA and smVerifyFull options for the SSLMode specific option of the TUniConnection component are added
+  <li>Possibility to use function calls in batch operations is added
+  <li>Bug in TPgDump with backing up sequences in PostgreSQL 10 or later is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Local connection is supported
+  <li>The URL-style connection string format is supported
+  <li>The IPVersion specific option for the InterBase data provider is added
+  <li>Improved performance when inserting data into a table with BLOB fields using the Loader component
+  <li>Bug with QueryRecCount when using the GROUP BY clause is fixed
+  <li>Bug with the "Cannot perform operation on connected connection" error when using pooling is fixed
+  <li>Bug with changing BLOB fields when the CacheBlobs property set to False is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Now the Direct mode is based on the version 3.27.2 of the SQLite engine
+  <li>Bug with using the LIKE clause in a query is fixed
+</ul>
+<h5>ASE data provider</h5>
+<ul>
+  <li>Working with multiple threads sharing a single connection is supported
+  <li>The MultipleConnections connection option is added
+  <li>The OpenNext method for opening a next result set is added
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Compatibility with BDE and ADO is improved
+  <li>The IgnoreDataErrors specific option is added
+  <li>The IgnoreMetadataErrors specific option is added
+  <li>The CodePage specific option is improved
+  <li>Bug with inserting records with empty fields is fixed
+  <li>Bug with executing a CREATE TABLE statement is fixed
+  <li>Bug with executing a CREATE INDEX statement is fixed
+  <li>Bug with updating an index when modifying table data is fixed
+  <li>Bug with reading floating-point values is fixed
+  <li>Bug with reading MEMO field values is fixed
+  <li>Bug with updating MEMO fields is fixed
+  <li>Bug with using tables whose names match SQL keywords is fixed
+  <li>Bug with using an index containing fully qualified field names is fixed
+  <li>Bug with a wrong default value of the AUTOINC field is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>The SQLEngine specific option is added
+  <li>Bug with querying documents by ObjectId is fixed
+</ul>
+<h5>ODBC data provider</h5>
+<ul>
+  <li>The OpenNext method for opening the next result set is added
+  <li>Bug with using BLOB parameters in Informix ODBC Driver is fixed
+</ul>
+
+<br><p><b>7.4.12 21-Jan-19</b></p>
+<ul>
+  <li>Bug with using the datetime literals in SQL statements in TVirtualQuery is fixed
+  <li>Bug with AV failure in the Refresh method in RAD Studio 10.2 Tokyo on Linux is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with authentication of old users in Oracle 12c is fixed
+  <li>Bug with the DML arrays that contain the TIMESTAMP values is fixed
+  <li>Bug with describe of SYNONYM for stored procedures in the Direct mode is fixed
+  <li>Bug with fetch data when the FieldsAsString option is set to True in the Direct mode is fixed
+  <li>Bug with open REFCURSOR is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with the "Cannot modify a read-only dataset" error in Android is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with setting the data type of the parameter to BOOLEAN for all TINYINT system data types in the functions is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with reading and writing of the floating point values is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with using the AsBytes property is fixed
+  <li>Bug with the AV failure when using the BLOB data type in Lazarus is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Now the Direct mode is based on the SQLite engine version 3.26.0
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Bug with wrong selection of deleted records is fixed
+  <li>Bug with storing numeric values is fixed
+  <li>Bug with using the CTOD, DTOC, DTOS, TTOC, TTOD and EMPTY functions in index expressions is fixed
+  <li>Bug with using a field named RECNO in the index expressions is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>Bug with reading string values in the BSON format is fixed
+</ul>
+<h5>NexusDB data provider</h5>
+<ul>
+  <li>Bug with missing files for NexusDB for RAD Studio Rio (10.3) is fixed
+</ul>
+<h5>ODBC data provider</h5>
+<ul>
+  <li>The UnknownAsSring specific option is added
+</ul>
+
+<br><p><b>7.4.11 26-Nov-18</b></p>
+<ul>
+  <li>RAD Studio 10.3 Rio is supported
+  <li>Support of UPPER and LOWER functions for Unified SQL is added
+  <li>Bug with using the FieldOrigins property is fixed
+  <li>Bug with using the TrimFixedChar property is fixed
+  <li>Bug with saving a dataset that contains BLOB fields to XML is fixed
+  <li>Bug with the Refresh method of TVirualQuery is fixed
+  <li>Bug with handling BCD fields in TVirtualQuery is fixed
+  <li>Bug with updating fields which have data type mapping in TVirtualQuery is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Oracle 18c is supported
+  <li>Implicit result sets in Oracle 12 are supported
+  <li>Bug with detecting time zone when connecting in the Direct mode is fixed
+  <li>Bug with using an extended string in DML statements in Oracle 12 is fixed 
+  <li>Bug with using the IFILE option in TNSNAMES.ORA is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>QuoteNames option in TUniLoader to escape field names is added
+  <li>Bug with mapping a TEXT field to ftWideMemo in Delphi is fixed
+  <li>Bug with SQL statements containing a CONTAINS predicate in the WHERE clause is fixed
+  <li>Bug with application freezing when executing a stored procedure is fixed
+  <li>Bug with editing the ConnectString property in TUniConnection in design-time editor is fixed
+  <li>Bug with XML field types when clearing data is fixed
+  <li>Bug with setting "MSOLEDBSQL.1" value for the TUniConnection.ConnectString property is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Support for PAM and Windows authentications is added
+  <li>Bug in TUniDump with backuping stored procedures in MySQL 8 is fixed
+  <li>Bug with describing binary fields is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Possibility to write large blobs by pieces is added
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>PostgreSQL 11 is supported
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Support for the BreakExec method in the Query component is added
+  <li>Bug in TUniDump with dumping national characters when UseUnicode is True is fixed
+</ul>
+<h5>ASE data provider</h5>
+<ul>
+  <li>Bug with AssignConnect is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>Bug with re-setting a query for the Query component is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Detection of the file format when the DBFFormat option is set to dfAuto is improved
+  <li>Work with databases which contain a large number of files is improved
+  <li>Bug with incorrect query result when using local indexes is fixed
+  <li>Bug with mapping DATE fields is fixed
+</ul>
+<h5>BigCommerce data provider</h5>
+<ul>
+  <li>OAuth authentication is supported
+</ul>
+
+<br><p><b>7.3.10 17-Sep-18</b></p>
+<ul>
+  <li>Automatic detection of the initial value of an AutoInc field in TVirtualTable is supported
+  <li>Support for SpecificOptions in FastReport components is added
+  <li>Now the SetRange method supports Null values
+  <li>The enumerated property FieldOrigins is added
+  <li>The Boolean property FieldsOrigin is deprecated
+  <li>Bug with AV when using custom constraints is fixed
+  <li>Bug with using FilterSQL in the SmartFetch mode is fixed
+  <li>Bug with editing data in TVirtualQuery having TVirtualTable as a source is fixed
+  <li>Bug with mapping an error when a query contains functions like SUM is fixed
+  <li>Bug with freezing an application when a query contains UNION ALL is fixed
+  <li>Bug with updating data in TVirtualQuery is fixed
+  <li>Bug with editing data in TVirtualQuery when the SELECT statement contains the ROWID column is fixed
+  <li>Several bugs with handling BLOBs in TVirtualQuery are fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with reading LOB data in Oracle 12 is fixed
+  <li>Bug with the RawAsString option in the Direct mode is fixed
+  <li>Bug with the MERGE statement in the Direct mode is fixed
+  <li>Bug with memory leak when SQL statement contains trailing ";" is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Support for Microsoft OLE DB Driver for SQL Server (MSOLEDBSQL) is added
+  <li>Support for connecting to SQL Server using a server alias in Direct mode is added
+  <li>Bug with Runtime error 231 when getting a lot of database errors in one statement under Windows x64 is fixed
+  <li>Bug with getting a list of key fields for SQL Server Compact Edition is fixed
+  <li>Bug with "Windows Authentication is not supported under non Windows environment" when connecting to a database on Android is fixed
+  <li>Bug with application freezing when using NonBlocking in the Direct mode is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with filling default values in MariaDB 10.2.7 and higher for Delphi 7 and older is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with assertion failure when using BLOB data type in batch operations is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with reading large double values from NUMERIC fields is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with reading DATETIME field values that have milliseconds is fixed
+</ul>
+<h5>ASE data provider</h5>
+<ul>
+  <li>Bug with locking a record is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Possibility to explicitly specify a database file format is added
+  <li>Bug with reading fields having a space (null) as a value is fixed
+  <li>Bug with opening tables having field names equal to SQL keywords is fixed
+  <li>Bug with using the DTOC function in index expressions is fixed
+  <li>Bug with using fields that have null values in conditional expressions is fixed
+</ul>
+
+<br><p><b>7.3.9 13-Jul-18</b></p>
+<ul>
+  <li>Bug with detection of field data types in DBF, SQLite and VirtualQuery is fixed
+</ul>
+
+<br><p><b>7.3.8 09-Jul-18</b></p>
+<ul>
+  <li>Lazarus 1.8.4 is supported
+  <li>Performance of batch operations is improved
+  <li>Demo projects for IntraWeb 14 are added
+  <li>The LocalUpdate property for TVirtualQuery is added
+  <li>The AutoOpenSources option for TVirtualQuery is added
+  <li>Memory leak in NEXTGEN is fixed
+  <li>Bug with updating a record when using the OnFilterRecord event handler is fixed
+  <li>Bug with using encryption and CacheCalcFields option is fixed
+  <li>Bug with using a backslash in the Filter property is fixed
+  <li>Bug with using First method in the Master-Detail relationship is fixed 
+  <li>Bug with reading BLOB fields data on mobile platforms in TVirtualTable is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Now non-compiled stored procedures can be described in the Direct mode
+  <li>Performance of data fetching in the Direct mode is improved
+  <li>Performance of describing stored procedures in the Direct mode is improved
+  <li>Support for TIMESTAMP WITH TIMEZONE in the Direct mode is improved
+  <li>Bug with AV on destroying Query that executed batch DML with LOB parameters after connection was closed is fixed
+  <li>Bug with writing trash in the BLOB fields on executing batch DML operations in the Direct mode is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>MARS in TDS is supported
+  <li>NonBlocking mode in TDS is supported
+  <li>Query notifications in TDS are supported
+  <li>Bug with processing parameters with ftUnknown data type is fixed
+  <li>Bug with processing transaction descriptors is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>MySQL 8 is supported
+  <li>Support for sha2_password, caching_sha2_password authentications is added
+  <li>Bug with application freezing when using stored procedure is fixed
+  <li>Bug with using the LongStrings option is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Now the "Data type is not supported" exception is not raised by the Query component when the DescribeParams property is set to True
+  <li>Bug with loading GUID values using the Loader component is fixed
+  <li>Bug with loading VARCHAR values using the Loader component is fixed
+  <li>Bug with the BreakExec method is fixed
+  <li>Bug with the "Stream read error" error is fixed
+  <li>Bug with the "Incomplete multibyte char" error for non-Windows platforms is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Support for HTTP/HTTPS tunnel is added
+  <li>Bug with retrieving the result recordset when using an INSERT ... RETURNING statement in batch operations is fixed
+  <li>Bug with a connection error using SSL on some servers is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>WAL in the Direct Mode for non-Windows platforms is supported
+  <li>Bug with retrieving data in a Detail dataset having SmartFetch enabled is fixed
+  <li>Bug with AV on macOS High Sierra is fixed
+</ul>
+<h5>ASE data provider</h5>
+<ul>
+  <li>Retrieving the OUTPUT parameters is improved
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>The Decimal128 data type is supported
+  <li>Precompiled MongoDB client libraries are included in the Professional Edition
+  <li>Performance of fetching large documents is improved
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Support for Clipper/Harbour is added
+  <li>Support for native indexes based on complex expressions is added
+  <li>Compatibility with Codebase is improved
+  <li>Bug with opening some dBaseIII/dBaseIV tables is fixed
+  <li>Bug with creating a table having the hyphen in the name is fixed
+</ul>
+<h5>ExactTarget data provider</h5>
+<ul>
+  <li>App center client authentication is supported
+</ul>
+<h5>FreshBooks data provider</h5>
+<ul>
+  <li>FreshBooks new version is supported
+</ul>
+<h5>Magento data provider</h5>
+<ul>
+  <li>Magento version 2.x is supported
+</ul>
+<h5>NetSuite data provider</h5>
+<ul>
+  <li>Sandbox is supported
+</ul>
+<h5>ZohoCRM data provider</h5>
+<ul>
+  <li>Domain is supported
+</ul>
+
+<br><p><b>7.2.7 10-Apr-18</b></p>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with the "Attempt to reopen open cursor" error when trying to execute the Refresh method is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with missing libs for static linking in Lazarus is fixed
+</ul>
+
+<br><p><b>7.2.6 02-Apr-18</b></p>
+<ul>
+  <li>Lazarus 1.8.2 is supported
+  <li>Now Detail dataset is not refreshed when Master dataset editing is started
+  <li>Bug with executing batch operations with iteration = 1 and offset = 0 is fixed
+  <li>Bug with re-opening a filtered dataset is fixed
+  <li>Bug with data decryption in SmartFetch mode is fixed
+  <li>Bug with data truncation while decrypting is fixed
+  <li>Bug with using field aliases in the SELECT of a source dataset of TVirtualQuery is fixed
+  <li>Bug with AV failure when ftVariant fields are used in TVirtualDataSet is fixed
+  <li>Bug with using OR in the WHERE of a source dataset of TVirtualQuery is fixed
+  <li>Bug with a WHERE clause with a boolean field in TVirtualQuery is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>ACCEPT SQL*Plus command is supported
+  <li>Oracle 12 Extended Data Types in the Direct mode are supported
+  <li>BFILEs in the Direct mode are supported
+  <li>Bug with LOB prefetch is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with processing parameters with ftUnknown data type is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with creating the list of tables when using TMyServerControl is fixed
+  <li>Bug with assertion failure when executing the prepared query as the field data type is changed is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with the "SQL information exception" error when trying to execute the COMMIT or ROLLBACK statement is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with assertion failure when using the local filter with GUID field is fixed
+  <li>Bug with executing batch operations when a SQL statement contains function calls as values is fixed
+  <li>Bug with loading data into uuid fields using the Loader component and Protocol 3 is fixed
+</ul>
+<h5>MongoDB data provider</h5>
+<ul>
+  <li>Support for "skip" and "limit" fields in the "find" command is added
+  <li>Support for regular expressions in the "find" command is added
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Bug with opening tables containing field names equal to SQL keywords is fixed
+</ul>
+
+<br><p><b>7.2.5 18-Jan-18</b></p>
+<ul>
+  <li>Lazarus 1.8 and FPC 3.0.4 are supported
+  <li>Support for custom constraints is added
+  <li>The UseBlankValues property for the Loader component is added
+  <li>Bug with script parsing in TDAScript is fixed
+  <li>Bug with calling RefreshRecord when setting FullRefresh to True and using encryption is fixed
+  <li>Bug with assertion failure when adding Calculated fields after calling Prepare is fixed
+  <li>Bug with using the AsDateTime property when working with fields of the ftDate or ftTime type is fixed
+  <li>Bug with assertion failure when using the OnFilterRecord event handler is fixed
+  <li>Bug with AutoInc fields in TVirtualTable is fixed
+  <li>Bug with AV in TVirtualDataSet when editing Blob is fixed
+  <li>Bug with a WHERE clause with a string field in TVirtualQuery is fixed
+  <li>Bug with using a query with JOIN as a source dataset for TVirtualQuery is fixed
+  <li>Bug with multiple LIKE in a WHERE clause for TVirtualQuery is fixed
+  <li>Bug with re-execution of DML statements in TVirtualQuery is fixed
+  <li>Bug with querying MS SQL Server source datasets is fixed
+</ul>
+<h5>Redshift data provider</h5>
+<ul>
+  <li>Amazon Redshift provider is added
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with TIMESTAMP(0) format is fixed
+  <li>Bug with LOB prefetch when UseUnicode=True is fixed 
+  <li>Bug with fields order in TClientDataSet when using TOraProvider is fixed
+  <li>Bug when key fields are not reset in TUniTable is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Windows authentication in the Direct mode is supported
+  <li>Bug with memory leak in the Direct mode when UniDirectional is True is fixed
+  <li>Bug with AV failure on processing widestring parameter of large size is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Support for backup/restore of triggers and stored procedures is added
+  <li>Bug with filling default values when TDADataSetOptions.DefaultValues = True for MariaDB 10.2.7 and higher is fixed
+  <li>Bug with parsing SQL that contains a table name with spaces after the point is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Loading of the default client library for 64-bit applications is improved
+  <li>Bug with memory leak when using BLOB data type in batch operations is fixed
+  <li>Bug with resetting a previously set parameter value when using DescribeParams is fixed
+  <li>Bug with backup/restore a database containing national characters in a database path in Firebird 3 is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with the FieldDefs.Update method of a dataset when using the protocol version 3.0 is fixed
+  <li>Bug with mapping jsonb fields is fixed
+  <li>Bug with reading GUID data on mobile platforms is fixed
+  <li>Bug with the Locate method work for the TGuidField class is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Direct Mode in Lazarus is supported
+  <li>BIT type is supported
+  <li>The UnknownAsString dataset specific option that allows mapping fields of unknown type as ftString instead of ftMemo is added
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>Direct Mode in Lazarus is supported
+  <li>The IndexOnReading connection specific option that allows using local indexes on reading data is added
+  <li>Bug with Access Violation when opening a database from multiple applications is fixed
+  <li>Bug with CREATE INDEX statement is fixed
+</ul>
+<h5>DB2 data provider</h5>
+<ul>
+  <li>Compatibility with DB2 version 11 is improved
+</ul>
+
+<br><p><b>7.1.4 29-Sep-17</b></p>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with the "Input parameter mismatch" error for procedure is fixed
+  <li>Bug with transactions when working with Firebird 2.5 is fixed
+</ul>
+
+<br><p><b>7.1.3 19-Sep-17</b></p>
+<ul>
+  <li>The performance of TVirtualQuery is significantly improved
+  <li>Application-defined functions in TVirtualQuery are supported
+  <li>Application-defined collations in TVirtualQuery are supported
+  <li>AutoInc fields in TVirtualTable are supported
+  <li>Bug with assertion failure when updating a record in TVirtualQuery is fixed
+  <li>Bug with compatibility with TkbmMemTable in TVirtualQuery is fixed
+  <li>Bug with complex WHERE clauses that have several string fields in TVirtualQuery is fixed
+  <li>Bug with selecting from a dataset with a single record in TVirtualQuery is fixed
+  <li>Bug with generating SQL for batch updates is fixed
+  <li>Bug with the Locate method for non-Windows platforms in Lazarus is fixed
+  <li>Bug with the FindFirst, FindLast, FindNext, FindPrior methods in Lazarus is fixed 
+  <li>Bug with accessing a product help from the IDE menu is fixed
+  <li>Bug with recreating fields when calling Open after Prepare is fixed
+  <li>Bug with an incorrect error message when using the Connect dialog component on mobile platforms is fixed
+  <li>Bug with AV failure when using calculated fields in TClientDataset is fixed
+  <li>Bug with a key violation error when executing batch operations is fixed
+  <li>Bug with Assert when calling the Locate method in the SmartFetch mode is fixed
+  <li>Bug with using DAC components in DataModule for Linux is fixed
+</ul>
+<h5>Cloud data providers</h5>
+<ul>
+  <li>BigCommerce provider is added
+  <li>Dynamics CRM provider is added
+  <li>FreshBooks provider is added
+  <li>Magento provider is added
+  <li>MailChimp provider is added
+  <li>NetSuite provider is added
+  <li>QuickBooks provider is added
+  <li>Salesforce provider is added
+  <li>Salesforce Marketing Cloud provider is added
+  <li>SugarCRM provider is added
+  <li>Zoho CRM provider is added
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Oracle 12c connection modes (SYSBACKUP, SYSDG, SYSKM) in the Direct mode are supported
+  <li>OS authentication in the Direct mode is supported 
+  <li>NChar literal replacement is supported
+  <li>CLOB parameters behavior when UnicodeEnvironment=True is improved
+  <li>Bug with lost chars in a parameter value when ConvertEOL=True is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with processing varchar fields when AutoTranslate is True in the Direct mode is fixed
+  <li>Bug with processing a field with alias for query with the JOIN statement is fixed
+  <li>Bug with date and time fractional seconds precision when DescribeParams = True is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Azure Database for MySQL is supported
+  <li>JSON data type is supported
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Support for Firebird on Android platform is added
+  <li>Support for Firebird 3 packages is added
+  <li>Aliases handling in the RETURNING clause is supported
+  <li>The WireCompression connection parameter for Firebird 3 is supported
+  <li>Bug with using BLOB data type in batch operations is fixed
+  <li>Bug with the OnBackupProgress event handler in TUniDADump is fixed
+  <li>Bug with using batch parameters of the Bytes type is fixed
+  <li>Bug with closing a connection that has an active transaction for Firebird 3 is fixed
+  <li>Bug with recreating a connection on Linux and mobile platforms is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>SSPI authentication is supported
+  <li>Processing GUID data type for the TGuidField class is improved
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Now the Direct mode is based on the SQLite engine version 3.20.0
+  <li>Custom SQL aggregate functions are supported
+  <li>Bug with opening an existing database on iOS 64 is fixed
+  <li>Bug with detecting field types is fixed
+  <li>Bug with international symbols in non-Unicode Delphi versions is fixed
+  <li>Bug with low performance of the LoadFromDataSet method of the Loader component is fixed
+  <li>Bug with index backup using the Dump component when the TableNames property is set is fixed
+</ul>
+<h5>DBF data provider</h5>
+<ul>
+  <li>The CodePage specific options are added
+  <li>The ConnectMode specific options are added
+  <li>Bug with using CDX indexes is fixed
+</ul>
+<h5>DB2 data provider</h5>
+<ul>
+  <li>The DECFLOAT data type is supported
+</ul>
+
+<br><p><b>7.0.2 15-May-17</b></p>
+<ul>
+  <li>Bug with using TVirtualQuery with TVirtualTable is fixed
+  <li>Bug with processing NULL values in the Loader component is fixed
+  <li>Bug with executing a query after executing a batch command is fixed
+  <li>Bug with executing a batch operation inside an explicitly started transaction is fixed
+  <li>Bug with using the AsGuid property is fixed
+</ul>
+<h5>Oracle data provider</h5>
+<ul>
+  <li>Bug with authentication in the Direct mode is fixed
+</ul>
+<h5>MySQL data provider</h5>
+<ul>
+  <li>Bug with processing DATETIME fields is fixed
+</ul>
+<h5>SQLServer data provider</h5>
+<ul>
+  <li>Bug with the "Invalid column name" error when editing a query with the JOIN statement is fixed
+</ul>
+<h5>InterBase data provider</h5>
+<ul>
+  <li>Bug with memory leak when using the SQLMonitor component is fixed
+</ul>
+<h5>PostgreSQL data provider</h5>
+<ul>
+  <li>Bug with AV failure after executing the Ping method is fixed
+</ul>
+<h5>SQLite data provider</h5>
+<ul>
+  <li>Bug with creating a database in the Direct Mode on Android is fixed
+</ul>
 
 <br><p><b>7.0.1 05-Apr-17</b></p>
 <ul>
@@ -2412,7 +3387,7 @@ margin-top: 10px;
 
 <h4>1.00.0.4 23-Apr-08</h4>
 <ul>
-  <li>The first release of UniDAC
+  <li>Initial release of UniDAC
 </ul>
 <!-- end content -->
 <!-- some line breaks -->
@@ -2420,7 +3395,7 @@ margin-top: 10px;
 <br />
 <hr />
 <p>
-&copy; 1997-2017 Devart. All rights reserved.</p>
+&copy; 1997-2020 Devart. All rights reserved.</p>
 </div>
 </body>
 </html>

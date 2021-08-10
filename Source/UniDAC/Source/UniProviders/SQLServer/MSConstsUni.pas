@@ -1,16 +1,14 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Contants and user messages
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 
 {$I Sdac.inc}
 
 unit MSConstsUni;
-{$ENDIF}
 
 interface
 
@@ -27,6 +25,7 @@ const
   DefValMultipleActiveResultSets = False;
   DefValMultipleConnections = True;
   DefValTrustServerCertificate = False;
+  DefValMultiSubnetFailover = False;
 
 resourcestring
   SOLEDBError             = 'OLE DB error occurred. Code %Xh';
@@ -43,7 +42,6 @@ resourcestring
   SCursorTypeChanged      = 'Cursor type changed for statement';
   SObjectOpen             = 'Cannot execute command in current transaction context ' +
                             'until previous opened DataSet (CursorType is ctDefaultResultSet) is fetched to end';
-  SConnectionOpen         = 'Cannot perform this operation on an open connection';
   SBadProviderName        = 'Wrong provider name';
   SWrongDatabaseName      = 'Changing database name to default value is not allowed';
 
@@ -77,8 +75,6 @@ resourcestring
   SServiceBrokerAsync        = 'Cannot perform this operation in AsyncNotification mode';
   SDialogActive              = 'Cannot perform this operation with open conversations';
   SConnectionClosed          = 'Cannot perform operation on closed connection';
-
-  SLocalSortingServerCursor  = 'Local sorting is not compatible with server cursor types';
 
   // DBROWSTATUSENUM
   SRowMultipleChanges        = 'Updating or deleting a single row caused more than one row to be updated or deleted in the data store';
@@ -124,6 +120,7 @@ resourcestring
 
   SSQLOLEDBProviderName      = 'Microsoft OLE DB Provider for SQL Server';
   SProviderSQLOLEDB          = 'SQLOLEDB.1';
+  SProviderMSOLEDBSQL        = 'MSOLEDBSQL.1';
   SProviderNativeClient      = 'SQLNCLI.1';
   SProviderNativeClient10    = 'SQLNCLI10.1';
   SProviderNativeClient11    = 'SQLNCLI11.1';

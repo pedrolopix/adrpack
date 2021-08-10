@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -19,9 +19,13 @@ uses
   CRTypes;
 
 type
-  TPgSeverity = (sError, sFatal, sPanic, sWarning, sNotice, sDebug, sInfo, sLog);
+  TPgSeverity = (sError, sFatal, sPanic, sWarning, sNotice, sDebug, sInfo, sLog, sUnknown);
 
-  EPgError = class({$IFDEF NODBACCESS}Exception{$ELSE}EDAError{$ENDIF})
+{$IFDEF NODBACCESS}
+  EPgError = class(ECRError)
+{$ELSE}
+  EPgError = class(EDAError)
+{$ENDIF}
   private
     FSeverity: TPgSeverity;
     FErrorCode: string;
@@ -33,9 +37,9 @@ type
     FPosition: integer;
     FLineNumber: integer;
   public
-    constructor Create(Severity: TPgSeverity; Msg: string); overload;
-    constructor Create(Severity: TPgSeverity; ErrorCode: integer; Msg: string); overload;
-    constructor Create(Severity: TPgSeverity; ErrorCode, Msg, DetailMsg, Hint, CallStack,
+    constructor Create(Severity: TPgSeverity; const Msg: string); overload;
+    constructor Create(Severity: TPgSeverity; ErrorCode: integer; const Msg: string); overload;
+    constructor Create(Severity: TPgSeverity; const ErrorCode, Msg, DetailMsg, Hint, CallStack,
       FileName, ProcedureName: string; Position, LineNumber: integer); overload;
 
     function IsFatalError: boolean; {$IFNDEF NODBACCESS}override;{$ENDIF}
@@ -66,23 +70,23 @@ implementation
 uses
   {$IFNDEF UNIDACPRO}PgSQLProtocol{$ELSE}PgSQLProtocolUni{$ENDIF};
 
-constructor EPgError.Create(Severity: TPgSeverity; Msg: string);
+constructor EPgError.Create(Severity: TPgSeverity; const Msg: string);
 begin
-  Create({$IFNDEF NODBACCESS}0, {$ENDIF}Msg);
+  Create(0, Msg);
 end;
 
-constructor EPgError.Create(Severity: TPgSeverity; ErrorCode: integer; Msg: string);
+constructor EPgError.Create(Severity: TPgSeverity; ErrorCode: integer; const Msg: string);
 begin
-  inherited Create({$IFNDEF NODBACCESS}ErrorCode,{$ENDIF} Msg);
+  inherited Create(ErrorCode, Msg);
 
   FSeverity := Severity;
   FErrorCode := IntToStr(ErrorCode);
 end;
 
-constructor EPgError.Create(Severity: TPgSeverity; ErrorCode, Msg, DetailMsg, Hint, CallStack,
+constructor EPgError.Create(Severity: TPgSeverity; const ErrorCode, Msg, DetailMsg, Hint, CallStack,
   FileName, ProcedureName: string; Position, LineNumber: Integer);
 begin
-  inherited Create({$IFNDEF NODBACCESS}StrToIntDef(ErrorCode, 0),{$ENDIF} Msg);
+  inherited Create(StrToIntDef(ErrorCode, 0), Msg);
 
   FSeverity := Severity;
   FErrorCode := ErrorCode;

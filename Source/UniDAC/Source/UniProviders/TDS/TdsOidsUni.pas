@@ -1,3 +1,7 @@
+//////////////////////////////////////////////////
+//  SecureBridge Components
+//  Copyright © 2007-2020 Devart. All right reserved.
+//////////////////////////////////////////////////
 {$I Tds.inc}
 unit TdsOidsUni;
 interface
@@ -10,7 +14,7 @@ OId:string;
 Desc:string;
 end;
 const
-O000O0QOQ0:array[0..2059]of TOID_DESC=(
+O0QOQQOOQ0:array[0..2059]of TOID_DESC=(
 (OId:'0.2.262.1.10';Desc:'Telesec'),
 (OId:'0.2.262.1.10.0';Desc:'extension'),
 (OId:'0.2.262.1.10.1';Desc:'mechanism'),
@@ -2072,39 +2076,39 @@ O000O0QOQ0:array[0..2059]of TOID_DESC=(
 (OId:'2.54.1775.7';Desc:'Set Qualifier'),
 (OId:'2.54.1775.99';Desc:'Set-data')
 );
-function OO00O0QOQ0(const OQ00O0QOQ0:string):string;
-function O0O0O0QOQ0(const OOO0O0QOQ0:string):string;
+function OOQOQQOOQ0(const OQQOQQOOQ0:string):string;
+function O0COQQOOQ0(const OOCOQQOOQ0:string):string;
 implementation
 var
-OCO0O0QOQ0:TStrValueStringList;
-O0Q0O0QOQ0:integer;
-function OO00O0QOQ0(const OQ00O0QOQ0:string):string;
+OCCOQQOOQ0:TStrValueStringList;
+O00QOOOOQ0:integer;
+function OOQOQQOOQ0(const OQQOQQOOQ0:string):string;
 var
-OC00O0QOQ0:integer;
+OCQOQQOOQ0:integer;
 begin
-OC00O0QOQ0:=OCO0O0QOQ0.IndexOf(OQ00O0QOQ0);
-if OC00O0QOQ0>=0 then
-Result:=OCO0O0QOQ0.Values[OC00O0QOQ0]
+OCQOQQOOQ0:=OCCOQQOOQ0.IndexOf(OQQOQQOOQ0);
+if OCQOQQOOQ0>=0 then
+Result:=OCCOQQOOQ0.Values[OCQOQQOOQ0]
 else
 Result:='';
 end;
-function O0O0O0QOQ0(const OOO0O0QOQ0:string):string;
+function O0COQQOOQ0(const OOCOQQOOQ0:string):string;
 var
-OQO0O0QOQ0:integer;
+OQCOQQOOQ0:integer;
 begin
-for OQO0O0QOQ0:=Low(O000O0QOQ0)to High(O000O0QOQ0)do begin
-if CompareText(O000O0QOQ0[OQO0O0QOQ0].Desc,OOO0O0QOQ0)=0 then begin
-Result:=O000O0QOQ0[OQO0O0QOQ0].OId;
+for OQCOQQOOQ0:=Low(O0QOQQOOQ0)to High(O0QOQQOOQ0)do begin
+if CompareText(O0QOQQOOQ0[OQCOQQOOQ0].Desc,OOCOQQOOQ0)=0 then begin
+Result:=O0QOQQOOQ0[OQCOQQOOQ0].OId;
 Exit;
 end;
 end;
 Result:='';
 end;
 initialization
-OCO0O0QOQ0:=TStrValueStringList.Create;
-for O0Q0O0QOQ0:=Low(O000O0QOQ0)to High(O000O0QOQ0)do
-OCO0O0QOQ0.Add(O000O0QOQ0[O0Q0O0QOQ0].OId,O000O0QOQ0[O0Q0O0QOQ0].Desc);
-OCO0O0QOQ0.Sort;
+OCCOQQOOQ0:=TStrValueStringList.Create;
+for O00QOOOOQ0:=Low(O0QOQQOOQ0)to High(O0QOQQOOQ0)do
+OCCOQQOOQ0.Add(O0QOQQOOQ0[O00QOOOOQ0].OId,O0QOQQOOQ0[O00QOOOOQ0].Desc);
+OCCOQQOOQ0.Sort;
 finalization
-OCO0O0QOQ0.Free;
+OCCOQQOOQ0.Free;
 end.

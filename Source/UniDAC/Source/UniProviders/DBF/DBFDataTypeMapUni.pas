@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -54,7 +54,7 @@ type
   public
     class function GetDBProvider: Word; override;
   {$IFDEF ODBC_PROVIDER}
-    class function GetDBType(SQLType: Integer): Word; override;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; override;
   {$ENDIF}
   end;
 
@@ -114,9 +114,9 @@ begin
 end;
 
 {$IFDEF ODBC_PROVIDER}
-class function TDBFConverterManager.GetDBType(SQLType: Integer): Word;
+class function TDBFConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
-  Result := inherited GetDBType(SQLType) + dbfOffset;
+  Result := inherited GetDBType(SQLType, Unsigned) + dbfOffset;
 end;
 {$ENDIF}
 

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Advantage Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -53,7 +53,7 @@ type
   TADSConverterManager = class(TODBCConverterManager)
   public
     class function GetDBProvider: Word; override;
-    class function GetDBType(SQLType: Integer): Word; override;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; override;
   end;
 
   procedure InitADSTypes;
@@ -109,9 +109,9 @@ begin
   Result := adsBase;
 end;
 
-class function TADSConverterManager.GetDBType(SQLType: Integer): Word;
+class function TADSConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
-  Result := inherited GetDBType(SQLType) + adsOffset;
+  Result := inherited GetDBType(SQLType, Unsigned) + adsOffset;
 end;
 
 initialization

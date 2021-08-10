@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -28,7 +28,7 @@ const
   aseVarchar        = {$IFNDEF ODBC_PROVIDER}3{$ELSE}odbcVarChar{$ENDIF}          + aseOffset;
   aseUniVarChar     = {$IFNDEF ODBC_PROVIDER}4{$ELSE}odbcWideVarChar{$ENDIF}      + aseOffset;
   aseSmallint       = {$IFNDEF ODBC_PROVIDER}5{$ELSE}odbcSmallInt{$ENDIF}         + aseOffset;
-  aseTinyInt        = {$IFNDEF ODBC_PROVIDER}6{$ELSE}odbcTinyInt{$ENDIF}          + aseOffset;
+  aseTinyInt        = {$IFNDEF ODBC_PROVIDER}6{$ELSE}odbcUTinyInt{$ENDIF}         + aseOffset;
   aseInteger        = {$IFNDEF ODBC_PROVIDER}7{$ELSE}odbcInteger{$ENDIF}          + aseOffset;
   aseBigint         = {$IFNDEF ODBC_PROVIDER}8{$ELSE}odbcBigint{$ENDIF}           + aseOffset;
   aseDecimal        = {$IFNDEF ODBC_PROVIDER}9{$ELSE}odbcDecimal{$ENDIF}          + aseOffset;
@@ -46,6 +46,9 @@ const
   aseText           = {$IFNDEF ODBC_PROVIDER}21{$ELSE}odbcLongVarChar{$ENDIF}     + aseOffset;
   aseUniText        = {$IFNDEF ODBC_PROVIDER}22{$ELSE}odbcWideLongVarChar{$ENDIF} + aseOffset;
   aseXML            = {$IFNDEF ODBC_PROVIDER}23{$ELSE}odbcXml{$ENDIF}             + aseOffset;
+  aseUSmallint      = {$IFNDEF ODBC_PROVIDER}24{$ELSE}odbcUSmallInt{$ENDIF}        + aseOffset;
+  aseUInteger       = {$IFNDEF ODBC_PROVIDER}25{$ELSE}odbcUInteger{$ENDIF}        + aseOffset;
+  aseUBigint        = {$IFNDEF ODBC_PROVIDER}26{$ELSE}odbcUBigint{$ENDIF}         + aseOffset;
 
   aseNChar          = 51 {$IFDEF ODBC_PROVIDER}+ odbcBase{$ENDIF}                 + aseOffset;
   aseNVarChar       = 52 {$IFDEF ODBC_PROVIDER}+ odbcBase{$ENDIF}                 + aseOffset;
@@ -72,7 +75,7 @@ type
 
     class function GetDBProvider: Word; override;
   {$IFDEF ODBC_PROVIDER}
-    class function GetDBType(SQLType: Integer): Word; override;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; override;
   {$ENDIF}
   end;
 
@@ -98,13 +101,18 @@ var
 procedure InitASETypes;
 begin
   DBTypeInfos.Add(aseChar,           'Char',             True,  False);
+  DBTypeInfos.Add(aseNChar,          'NChar',            True,  False);
   DBTypeInfos.Add(aseUniChar,        'UniChar',          True,  False);
+  DBTypeInfos.Add(aseNVarChar,       'NVarChar',         True,  False);
   DBTypeInfos.Add(aseVarchar,        'VarChar',          True,  False);
   DBTypeInfos.Add(aseUniVarChar,     'UniVarChar',       True,  False);
-  DBTypeInfos.Add(aseSmallint,       'SmallInt',         False, False);
   DBTypeInfos.Add(aseTinyInt,        'TinyInt',          False, False);
+  DBTypeInfos.Add(aseSmallint,       'SmallInt',         False, False);
+  DBTypeInfos.Add(aseUSmallint,      'USmallInt',        False, False);
   DBTypeInfos.Add(aseInteger,        'Integer',          False, False);
+  DBTypeInfos.Add(aseUInteger,       'UInteger',         False, False);
   DBTypeInfos.Add(aseBigint,         'Bigint',           False, False);
+  DBTypeInfos.Add(aseUBigint,        'UBigint',          False, False);
   DBTypeInfos.Add(aseDecimal,        'Decimal',          False, False);
   DBTypeInfos.Add(aseFloat,          'Float',            False, False);
   DBTypeInfos.Add(aseDouble,         'Double',           False, False);
@@ -161,14 +169,19 @@ begin
   AddFetchConverter(aseTinyint, dtString,     dtUInt8);
   AddFetchConverter(aseTinyint, dtWideString, dtUInt8);
 
+
   AddFetchConverter(aseChar, dtString);
+  AddFetchConverter(aseChar, dtFixedChar, dtString);
   AddFetchConverter(aseChar, dtWideString);
+  AddFetchConverter(aseChar, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(aseVarchar, dtString);
   AddFetchConverter(aseVarchar, dtWideString);
 
   AddFetchConverter(aseUniChar, dtString);
+  AddFetchConverter(aseUniChar, dtFixedChar, dtString);
   AddFetchConverter(aseUniChar, dtWideString);
+  AddFetchConverter(aseUniChar, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(aseUniVarchar, dtString);
   AddFetchConverter(aseUniVarchar, dtWideString);
@@ -222,9 +235,9 @@ end;
 
 {$IFDEF ODBC_PROVIDER}
 
-class function TASEConverterManager.GetDBType(SQLType: Integer): Word;
+class function TASEConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
-  Result := inherited GetDBType(SQLType) + aseOffset;
+  Result := inherited GetDBType(SQLType, Unsigned) + aseOffset;
 end;
 
 {$ENDIF}

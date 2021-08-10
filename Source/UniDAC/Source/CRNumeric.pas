@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Numeric
 //////////////////////////////////////////////////
 
@@ -110,8 +110,17 @@ begin
 
   Len := PtrSubstract(@Buf[High(Buf)], PBuf) div SizeOf(Char);
 
-  if Len <= 0 then
-    Result := '0'
+  if Len <= 0 then begin
+    if Value.Scale > 0 then begin
+      SetLength(Result, Value.Scale + 2);
+      Result[1] := '0';
+      Result[2] := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator;
+      for i := 3 to Length(Result) do
+        Result[i] := '0';
+    end
+    else
+      Result := '0';
+  end
   else begin
     IsNegative := Value.Sign <> 1;
 
@@ -209,8 +218,83 @@ begin
 end;
 
 function DBNumericToDouble(const Value: TDBNumeric): double;
+var
+  Quotient: array[0..7] of word;
+  Remainder: word;
+  Dividend: cardinal;
+  i, Index: integer;
+  Digits: Integer;
+  i1, i2: Integer;
+  i64: Int64;
+  mantissa: array[0..30] of byte;
 begin
-  Result := StrToFloat(DBNumericToStr(Value));
+  Move(Value.Val[0], Quotient[0], sizeof(Quotient));
+  Index := High(Quotient);
+  while (Index >= 0) and (Quotient[Index] = 0) do
+    Dec(Index);
+
+  Digits := 0;
+  while Index >= 0 do begin
+    i := Index;
+    Remainder := 0;
+    while i >= 0 do begin
+      Dividend := (cardinal(Remainder) shl 16) or Quotient[i];
+      Remainder := Dividend mod 100;
+      Quotient[i] := Dividend div 100;
+      Dec(i);
+    end;
+
+    if Quotient[Index] = 0 then
+      Dec(Index);
+
+    mantissa[Digits] := Remainder;
+    Inc(Digits);
+  end;
+
+  Index := Digits - 1;
+  i1 := 0;
+  while (Index >= 0) and (Digits - Index <= 4) do begin
+    i1 := i1 * 100 + mantissa[Index];
+    Dec(Index);
+  end;
+
+  if Index >= 0 then begin
+    i2 := 0;
+    repeat
+      i2 := i2 * 100 + mantissa[Index];
+      Dec(Index);
+    until (Index < 0) or (Digits - Index > 8);
+
+    case Digits - Index of
+      6:
+        i64 := Int64(i1) * 100 + i2;
+      7:
+        i64 := Int64(i1) * 10000 + i2;
+      8:
+        i64 := Int64(i1) * 1000000 + i2;
+      else
+        i64 := Int64(i1) * 100000000 + i2;
+    end;
+
+    Result := i64;
+  end
+  else
+    Result := i1;
+
+  if Index >= 0 then
+    Result := Result + mantissa[Index] / 100;
+
+  i := -Value.scale;
+  if Value.precision > 16 then
+    i := i + (Index + 1) * 2;
+
+  if i > 0 then
+    Result := Result * Exponent10(i)
+  else if i < 0 then
+    Result := Result / Exponent10(-i);
+
+  if Value.Sign <> 1 then
+    Result := -Result;
 end;
 
 function BcdToDBNumeric(const Bcd: TBcd): TDBNumeric;

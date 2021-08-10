@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Memory Data Set
 //  Created:            01.02.98
 //////////////////////////////////////////////////
@@ -79,14 +79,16 @@ type
     BufferType: Word;
     NativeBuffer: boolean;
     FieldNo: integer;
+    MasterFieldValue: Variant;
   end;
+  PLocalMDLink = ^TLocalMDLink;
 
   TLocalMDLinks = array of TLocalMDLink;
 
   TFieldTypeMap = class
   public
     class function GetFieldType(DataType: Word): TFieldType; virtual;
-    class function GetDataType(FieldType: TFieldType; SubDataType: Word = 0): integer; virtual;
+    class function GetDataType(FieldType: TFieldType; SubDataType: Word = 0): Integer; virtual;
   end;
 
   TFieldTypeMapClass = class of TFieldTypeMap;
@@ -223,11 +225,16 @@ type
 
   { Range }
     procedure CheckSetKeyMode;
-    procedure SetRangeBuffer(Buffer: TRecordBuffer; const Values: array of const; Clear: Boolean);
+    procedure ClearRangeBuffer(Buffer: TRecordBuffer);
+    procedure InitRangeBuffer(Buffer: TRecordBuffer; Clear: Boolean);
+    procedure SetRangeBuffer(Buffer: TRecordBuffer; const Values: array of const);
     function GetKeyExclusive: Boolean;
     procedure SetKeyExclusive(Value: Boolean);
-    procedure InitRangeBuffer(Buffer: TRecordBuffer);
     procedure ResetRange;
+
+  { Constraints }
+    procedure CreateCheckConstraints;
+    procedure CreateFieldConstrain;
 
   protected
     Data: TData;  // FIRecordSet
@@ -255,6 +262,8 @@ type
 
     FMasterFields: string;
     FDetailFields: string;
+
+    function IsConstraintsStored: boolean;
 
     procedure SetModified(Value: Boolean); reintroduce;
     function SetTempState(const Value: TDataSetState): TDataSetState; reintroduce;
@@ -292,6 +301,7 @@ type
     procedure InternalInitFieldDefs; override;
     function NeedCreateFieldDefs: boolean; virtual;
     function CreateFieldDef(FieldDesc: TFieldDesc): TFieldDef; virtual;
+    function CreateObjectFields(ObjType: TObjectType; Parent: TFieldDef; FieldNo: Integer): Integer;
     procedure CreateFieldDefs; virtual;
   {$IFNDEF FPC}
     procedure UpdateFieldDefList;
@@ -463,9 +473,9 @@ type
     function GetDataSource: TDataSource; override;
     function IsMasterDatasetActive: boolean;
     function IsConnectedToMaster: boolean;
-    function SetLocalMDLinks: boolean; virtual;
-    function MDLinksRefreshed: boolean; virtual;
-    procedure MasterRecordChanged;
+    function SetLocalMDLinks(Field: TField): boolean; virtual;
+    function MDLinksRefreshed(Field: TField): boolean; virtual;
+    procedure MasterRecordChanged(Field: TField);
     procedure RefreshDetail(Sender: TObject); virtual;
     function LocalDetailFilter(RecBuf: IntPtr): boolean;
     function UseLocalMasterDetailFilter: boolean; virtual;
@@ -553,6 +563,9 @@ type
     function GetBlob(const FieldName: string): TBlob; overload;
     function GetBlob(Field: TField): TBlob; overload;
 
+  { Constraints }
+    procedure CreateConstraints;
+
   { Edit }
     procedure Post; override;
     procedure Cancel; override;
@@ -574,6 +587,12 @@ type
       Options: TLocateExOptions): boolean; overload;
     function Lookup(const KeyFields: string; const KeyValues: variant;
       const ResultFields: string): variant; override;
+  {$IFDEF FPC}
+    function FindFirst: boolean; override;
+    function FindLast: boolean; override;
+    function FindNext: boolean; override;
+    function FindPrior: boolean; override;
+  {$ENDIF}
 
   { CachedUpdates }
     function UpdateStatus: TUpdateStatus; override;
@@ -640,6 +659,7 @@ type
   public
     constructor Create(Field: TBlobField; Mode: TBlobStreamMode);
     destructor Destroy; override;
+
     function Read(var Buffer; Count: Longint): Longint; override;
     function Write(const Buffer; Count: Longint): Longint; override;
     function Seek(Offset: Longint; Origin: Word): Longint; override;
@@ -647,6 +667,7 @@ type
   end;
 
 {$IFNDEF FPC}
+{$IFNDEF VER14P}
   TDASQLTimeStampField = class(TSQLTimeStampField)
   private
     function GetValue(var Value: TSQLTimeStamp): Boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
@@ -670,8 +691,13 @@ type
     procedure SetVarValue(const Value: Variant); override;
   public
     constructor Create(AOwner: TComponent); override;
+
     property Value: TSQLTimeStampOffset read GetAsSQLTimeStampOffset write SetAsSQLTimeStampOffset;
   end;
+{$ELSE}
+  TDASQLTimeStampField = TSQLTimeStampField;
+  TDASQLTimeStampOffsetField = TSQLTimeStampOffsetField;
+{$ENDIF}
 {$ENDIF}
 
   TMemDSUtils = class
@@ -793,7 +819,13 @@ begin
     dtMemo:
       Result := ftMemo;
     dtWideMemo:
-      Result := {$IFDEF VER10P}ftWideMemo;{$ELSE}ftMemo;{$ENDIF}
+    {$IFDEF VER10P}
+      Result := ftWideMemo;
+    {$ELSE}{$IFDEF FPC}
+      Result := ftWideMemo;
+    {$ELSE}
+      Result := ftMemo;
+    {$ENDIF}{$ENDIF}
     dtBlob:
       Result := ftBlob;
     dtObject:
@@ -840,7 +872,7 @@ begin
   end;
 end;
 
-class function TFieldTypeMap.GetDataType(FieldType: TFieldType; SubDataType: Word = 0): integer;
+class function TFieldTypeMap.GetDataType(FieldType: TFieldType; SubDataType: Word = 0): Integer;
 begin
 {$IFNDEF FPC}
 {$IFNDEF VER10P}
@@ -874,7 +906,7 @@ begin
       not (csDestroying in FDataSet.ComponentState) and
       Active
   then
-    FDataSet.MasterRecordChanged;
+    FDataSet.MasterRecordChanged(nil);
 end;
 
 procedure TDADetailDataLink.RecordChanged(Field: TField);
@@ -883,7 +915,7 @@ begin
     FDataSet.Active and
     not ((Field <> nil) and ((FDataSet.State in [dsEdit, dsInsert]) or
     ((DataSet.State in [dsInsert]) and not RefreshParamsOnInsert) )) then
-      FDataSet.MasterRecordChanged;
+      FDataSet.MasterRecordChanged(Field);
 end;
 
 procedure TDADetailDataLink.CheckBrowseMode;
@@ -927,6 +959,11 @@ begin
   SetDataSetService(nil);
 
   inherited;
+end;
+
+function  TMemDataSet.IsConstraintsStored: boolean;
+begin
+  Result := Constraints.Count > 0;
 end;
 
 procedure TMemDataSet.SetModified(Value: Boolean);
@@ -1058,23 +1095,28 @@ begin
 end;
 
 {$IFDEF FPC}
+
 procedure TMemDataSet.CreateFields;
 const
   ObjectFieldTypes = [ftADT, ftArray, ftReference, ftDataSet];
 var
   i: integer;
   Field: TField;
+  FieldDef: TFieldDef;
 begin
-  for i := 0 to FieldDefs.Count - 1 do
-    with FieldDefs[i] do begin
-      if (DataType <> ftUnknown) and not (DataType in ObjectFieldTypes) and
-        not ((faHiddenCol in Attributes) and not FieldDefs.HiddenFields) then
-        Field := CreateField(Self);
+  for i := 0 to FieldDefs.Count - 1 do begin
+    FieldDef := FieldDefs[i];
+    if (FieldDef.DataType <> ftUnknown) and
+        not (FieldDef.DataType in ObjectFieldTypes) and
+       (not (faHiddenCol in FieldDef.Attributes) or FieldDefs.HiddenFields)
+    then
+      Field := FieldDef.CreateField(Self);
 
-      if ((faFixed in Attributes) or (DataType = ftFixedChar)) and (Field <> nil) and (Field is TStringField) then
-        TStringField(Field).FixedChar := True;
-    end;
+    if ((faFixed in FieldDef.Attributes) or (FieldDef.DataType = ftFixedChar)) and (Field <> nil) and (Field is TStringField) then
+      TStringField(Field).FixedChar := True;
+  end;
 end;
+
 {$ENDIF}
 
 procedure TMemDataSet.InternalOpen;
@@ -1158,13 +1200,15 @@ begin
   if (Data is TMemData) and (TMemData(Data).IndexFieldCount > 0) then
     TMemData(Data).SortItems;
 
+  CreateConstraints;
+
   NeedFilter := False;
   if Filtered then begin
     ActivateFilters;
     NeedFilter := True;
   end;
   if IsMasterDatasetActive and UseLocalMasterDetailFilter then begin
-    MDLinksRefreshed;
+    MDLinksRefreshed(nil);
     NeedFilter := True;
   end;
   if CachedUpdates then
@@ -1197,6 +1241,7 @@ begin
         DestroyFields;
 
       Data.Close;
+      DeactivateFilters;
     end;
   finally
     for i := 0 to Length(FLocalMDLinks) - 1 do
@@ -1271,12 +1316,85 @@ begin
 end;
 
 procedure TMemDataSet.InternalRefresh;
+
+  type
+    TRangeColumn = record
+      DataType: Word;
+      Name: string;
+      UseForRangeStart: boolean;
+      UseForRangeEnd: boolean;
+    end;
+    PRangeColumn = ^TRangeColumn;
+
+    TRangeColumns = array of TRangeColumn;
+
+  function SaveRangeColumns: TRangeColumns;
+  var
+    i: Integer;
+    SortColumn: TSortColumn;
+  begin
+    SetLength(Result, TMemData(Data).IndexFieldCount);
+    for i := 0 to TMemData(Data).IndexFieldCount - 1 do begin
+      SortColumn := TMemData(Data).IndexFields[i];
+      if SortColumn.FieldDesc <> nil then begin
+        Result[i].DataType := SortColumn.FieldDesc.DataType;
+        Result[i].Name := SortColumn.FieldDesc.Name;
+      end
+      else begin
+        Result[i].DataType := dtUnknown;
+        Result[i].Name := '';
+      end;
+      Result[i].UseForRangeStart := SortColumn.UseForRangeStart;
+      Result[i].UseForRangeEnd := SortColumn.UseForRangeEnd;
+    end;
+  end;
+
+  procedure RestoreRangeColumns(const RangeColumns: TRangeColumns);
+  var
+    i: Integer;
+    SortColumn: TSortColumn;
+  begin
+    for i := 0 to TMemData(Data).IndexFieldCount - 1 do begin
+      if i >= Length(RangeColumns) then
+        Exit;
+
+      SortColumn := TMemData(Data).IndexFields[i];
+      if (SortColumn.FieldDesc <> nil) and
+         (SortColumn.FieldDesc.DataType = RangeColumns[i].DataType) and
+         (SortColumn.FieldDesc.Name = RangeColumns[i].Name)
+      then begin
+        SortColumn.UseForRangeStart := RangeColumns[i].UseForRangeStart;
+        SortColumn.UseForRangeEnd := RangeColumns[i].UseForRangeEnd;
+      end;
+    end;
+  end;
+
+var
+  RangeColumns: TRangeColumns;
 begin
   FreeRefBuffers;
   //ClearBuffers; /// CR11512
-  DataReopen;
-  if (Data is TMemData) and (TMemData(Data).IndexFieldCount > 0) then
+
+{$IFNDEF VER9P}
+  SetLength(RangeColumns, 0); // anti-warning
+{$ENDIF}
+  if (Data is TMemData) and (TMemData(Data).IndexFieldCount > 0)  then begin
+    if FRanged and Data.IsFullReopen then
+      RangeColumns := SaveRangeColumns;
+
+    DataReopen;
+
+    if FRanged and Data.IsFullReopen then begin
+      RestoreRangeColumns(RangeColumns);
+      TMemData(Data).ClearItemsOmittedStatus;
+    end;
+
     TMemData(Data).SortItems;
+  end
+  else
+    DataReopen;
+
+  CreateConstraints;
 end;
 
 procedure TMemDataSet.DoAfterOpen;
@@ -1440,71 +1558,6 @@ begin
 end;
 
 function TMemDataSet.CreateFieldDef(FieldDesc: TFieldDesc): TFieldDef;
-
-  function GetFieldName(const ParentFieldName, FieldName: string; Index: integer): string;
-  var
-    NewFieldName: string;
-  begin
-    if Index = 0 then
-      NewFieldName := FieldName
-    else
-      NewFieldName := FieldName + '_' + IntToStr(Index);
-
-    if (FieldDefs.IndexOf(ParentFieldName + '.' + NewFieldName) <> -1) then
-      Result := GetFieldName(ParentFieldName, FieldName, Index + 1)
-    else
-      Result := NewFieldName;
-  end;
-
-  procedure CreateObjectFields(ObjType: TObjectType; Parent: TFieldDef);
-  var
-    i: integer;
-    Attribute: TAttribute;
-    FieldDef: TFieldDef;
-    FieldType: TFieldType;
-    aSize: word;
-    Item,CountItem: integer;
-    FieldName: string;
-  begin
-    if (ObjType.DataType = dtObject) or SparseArrays then
-      CountItem := 1
-    else begin
-      CountItem := ObjType.Size;
-      if CountItem > MaxArrayItem then // Restriction of array length
-        CountItem := MaxArrayItem;
-    end;
-
-    for i := 0 to ObjType.AttributeCount - 1 do begin
-      for Item := 0 to CountItem - 1 do begin
-        Attribute := ObjType.Attributes[i];
-
-        FieldType := GetFieldType(Attribute.DataType);
-
-        aSize := 0;
-        case FieldType of
-          ftString, ftWideString:
-            aSize := Attribute.Length;
-        end;
-
-        FieldDef := TFieldDef.Create(Parent.{$IFNDEF FPC}ChildDefs{$ELSE}Collection{$ENDIF});
-        if ObjType.DataType = dtObject then
-          FieldName := Attribute.Name
-        else
-          FieldName := GetObjectFieldDefName(Parent, Item, ObjType);
-        FieldDef.Name := GetFieldName(Parent.Name, FieldName, 0);
-
-        FieldDef.DataType := FieldType;
-        FieldDef.Size := aSize;
-        FieldDef.Required := False;
-        if DB.faReadonly in Parent.Attributes then
-          FieldDef.Attributes := FieldDef.Attributes + [DB.faReadonly];
-
-        if FieldType in [ftADT,ftArray] then
-          CreateObjectFields(Attribute.ObjectType, FieldDef);
-      end;
-    end;
-  end;
-
 var
   FieldSize: Integer;
   FieldLength: Integer;
@@ -1530,9 +1583,8 @@ begin
       Result.Precision := FieldLength;
       Result.Size := FieldScale;
     end
-    else
-      if FieldType in [ftADT, ftArray] then
-        CreateObjectFields(FieldDesc.ObjectType, Result);
+    else if FieldType in [ftADT, ftArray] then
+      CreateObjectFields(FieldDesc.ObjectType, Result, FieldDesc.FieldNo + 1);
 
     if FieldDesc.Hidden then
       Result.Attributes := Result.Attributes + [DB.faHiddenCol];
@@ -1541,6 +1593,80 @@ begin
   end
   else
     DatabaseError(SDataTypeNotSupported, Self);
+end;
+
+function TMemDataSet.CreateObjectFields(ObjType: TObjectType; Parent: TFieldDef; FieldNo: Integer): Integer;
+
+  function GetObjectFieldName(const ParentFieldName, FieldName: string; Index: integer): string;
+  var
+    NewFieldName: string;
+  begin
+    if Index = 0 then
+      NewFieldName := FieldName
+    else
+      NewFieldName := FieldName + '_' + IntToStr(Index);
+
+    if (FieldDefs.IndexOf(ParentFieldName + '.' + NewFieldName) <> -1) then
+      Result := GetObjectFieldName(ParentFieldName, FieldName, Index + 1)
+    else
+      Result := NewFieldName;
+  end;
+
+var
+  i: integer;
+  Attribute: TAttribute;
+  Field: TFieldDesc;
+  FieldDef: TFieldDef;
+  FieldType: TFieldType;
+  FieldSize: Integer;
+  FieldLength: Integer;
+  FieldScale: Integer;
+  Item, CountItem: integer;
+  FieldName: string;
+begin
+  if (ObjType.DataType = dtObject) or SparseArrays then
+    CountItem := 1
+  else begin
+    CountItem := ObjType.Size;
+    if CountItem > MaxArrayItem then // Restriction of array length
+      CountItem := MaxArrayItem;
+  end;
+
+  for i := 0 to ObjType.AttributeCount - 1 do begin
+    for Item := 0 to CountItem - 1 do begin
+      Attribute := ObjType.Attributes[i];
+      Field := Data.Fields[FieldNo - 1];
+
+      FieldType := GetFieldType(Field, FieldSize, FieldLength, FieldScale);
+      if ObjType.DataType = dtObject then
+        FieldName := Attribute.Name
+      else
+        FieldName := GetObjectFieldDefName(Parent, Item, ObjType);
+      FieldName := GetObjectFieldName(Parent.Name, FieldName, 0);
+
+      FieldDef := TFieldDef.Create(Parent.{$IFNDEF FPC}ChildDefs{$ELSE}Collection as TFieldDefs{$ENDIF}, FieldName, FieldType, FieldSize,
+        False, Parent.FieldNo + i * CountItem + Item + 1);
+
+      if DB.faReadonly in Parent.Attributes then
+        FieldDef.Attributes := FieldDef.Attributes + [DB.faReadonly];
+
+      if (Field <> nil) and (FieldType in [ftSmallint, ftWord, ftInteger, ftLargeint,
+        {$IFDEF VER12P}ftByte, ftShortint, ftLongword,{$ENDIF}
+        {$IFDEF VER14P}ftSingle,{$ENDIF} ftFloat])
+      then
+        FieldDef.Precision := FieldLength
+      else if FieldType in [ftBCD, ftFMTBCD] then begin
+        FieldDef.Precision := FieldLength;
+        FieldDef.Size := FieldScale;
+      end;
+
+      Inc(FieldNo);
+      if FieldType in [ftADT, ftArray] then
+        FieldNo := CreateObjectFields(Attribute.ObjectType, FieldDef, FieldNo);
+    end;
+  end;
+
+  Result := FieldNo;
 end;
 
 procedure TMemDataSet.CreateFieldDefs;
@@ -1742,12 +1868,20 @@ end;
 function TMemDataSet.GetFieldData(Field: TField; {$IFDEF VER18P}var{$ENDIF} Buffer: TValueBuffer): boolean;
 begin
   Result := GetFieldData(Field, IntPtr(Buffer));
+{$IFDEF VER25P}
+  if Result and (Field.DataType in [ftBCD, ftSmallint, ftWord]) then
+    Result := InternalDataConvert(Field, Buffer, Buffer, True);
+{$ENDIF}
 end;
 
 function TMemDataSet.GetFieldData(Field: TField; {$IFDEF VER18P}var{$ENDIF} Buffer: TValueBuffer; NativeFormat: Boolean): Boolean;
 begin
   if (Field.DataType = ftWideString) and (Buffer <> nil) then
     Result := inherited GetFieldData(Field, Buffer, True)
+{$IFDEF VER25P}
+  else if Field.DataType in [ftBCD, ftSmallint, ftWord] then
+    Result := GetFieldData(Field, IntPtr(Buffer))
+{$ENDIF}
   else
     Result := inherited GetFieldData(Field, Buffer, NativeFormat);
 end;
@@ -1756,9 +1890,7 @@ end;
 {$IFNDEF FPC}
 function TMemDataSet.GetFieldData(FieldNo: integer; Buffer: IntPtr): boolean;
 var
-  IsBlank: boolean;
   RecBuf: TRecordBuffer;
-  FieldDesc: TFieldDesc;
   Field: TField;
 begin
 //if BlockReadSize > 0 then
@@ -1766,16 +1898,14 @@ begin
   Result := GetActiveRecBuf(RecBuf);
   if Result then begin
     Assert(Data <> nil);
-
-    FieldDesc := GetFieldDesc(FieldNo);
-    Data.GetField(FieldDesc, RecBuf, Buffer, True, IsBlank);
-    Result := not IsBlank;
-
-    if Result then begin
-      Field := FieldByNumber(FieldNo);
-      if Field.DataType in [ftBCD, ftSmallint, ftWord] then
+    Field := FieldByNumber(FieldNo);
+    if Field <> nil then begin
+      Result := GetFieldData(Field, Buffer);
+      if Result and (Field.DataType in [ftBCD, ftSmallint, ftWord]) then
         Result := InternalDataConvert(Field, Buffer, Buffer, True);
-    end;
+    end
+    else
+      Result := False;
   end;
 end;
 {$ENDIF}
@@ -1866,10 +1996,26 @@ begin
 end;
 
 function TMemDataSet.InternalDataConvert(Field: TField; Source, Dest: IntPtr; ToNative: Boolean): boolean;
+var
+  TimeStamp: TTimeStamp;
 begin
   Result := True;
 
   case Field.DataType of
+    ftDate, ftTime: begin
+      Result := False;
+      if GetFieldDesc(Field).MappedDataType = dtDateTime then begin
+    {$IFDEF FPC}
+        TimeStamp := MSecsToTimeStamp(Trunc(Double(Source^)));
+    {$ELSE}
+        TimeStamp := MSecsToTimeStamp(Double(Source^));
+    {$ENDIF}
+        if Field.DataType = ftDate then
+          Integer(Source^) := TimeStamp.Date
+        else
+          Integer(Source^) := TimeStamp.Time;
+      end;
+    end;
     ftBCD:
       if ToNative then begin
         if Source <> nil then
@@ -1889,6 +2035,15 @@ begin
       StrLCopy(PAChar(Dest), PAChar(Source), Field.Size);
   {$ENDIF}
     else
+  {$IFDEF FPC}
+    if (Field.DataType <> ftDateTime) and
+       (Field.DataType <> ftTimeStamp) and
+       (Field.DataType <> ftFMTBCD) and
+       (Field.DataType <> ftWideString)
+    then
+      CopyBuffer(Source, Dest, GetFieldDesc(Field).Size)
+    else
+  {$ENDIF}
       Result := False;
   end;
 end;
@@ -1955,6 +2110,7 @@ begin
         Data.PutField(FieldDesc, RecBuf, Buffer, True)
       else begin
         FieldDesc := GetFieldDesc(Field.FieldNo);
+        Assert(FieldDesc <> nil);
         Data.PutField(FieldDesc, RecBuf, Buffer, True);
       end;
     end
@@ -1991,12 +2147,18 @@ procedure TMemDataSet.SetFieldData(Field: TField; Buffer: IntPtr; NativeFormat: 
 begin
   if Field is TWideStringField then begin
     //Assert(Buffer <> nil);
-    inherited SetFieldData(Field, Buffer, {$IFDEF VER12P}NativeFormat{$ELSE}True{$ENDIF});
+    inherited SetFieldData(Field, TValueBuffer(Buffer), {$IFDEF VER12P}NativeFormat{$ELSE}True{$ENDIF});
   end
   else if Field is TBcdField then
     SetFieldData(Field, Buffer)
+{$IFDEF VER17P}
+  {$IFNDEF NEXTGEN}
+  else if Field is TVariantField then // memory leak when TValueBuffer is used
+    inherited SetFieldData(Field, Buffer, NativeFormat)
+  {$ENDIF}
+{$ENDIF}
   else
-    inherited SetFieldData(Field, Buffer, NativeFormat);
+    inherited SetFieldData(Field, TValueBuffer(Buffer), NativeFormat);
 end;
 
 {$IFNDEF NEXTGEN}
@@ -2081,7 +2243,9 @@ begin
       Compatible := FieldDef.DataType = Field.DataType;
   else
   {$IFNDEF FPC}
-    if (Field.DataType = TFieldType(ftDATimeStampOffset)) and (FieldDef.DataType = TFieldType(ftDATimeStampOffset)) then
+    if ((Field.DataType = TFieldType(ftDATimeStampOffset)){$IFDEF VER14P} or (Field.DataType = TFieldType(ftTimeStampOffset)){$ENDIF}) and
+       (FieldDef.DataType = TFieldType(ftDATimeStampOffset))
+    then
       Compatible := True
     else
   {$ENDIF}
@@ -2172,6 +2336,16 @@ begin
   end
   else
     Result := nil;
+end;
+
+{ Constraints }
+procedure TMemDataSet.CreateConstraints;
+begin
+  if (Data = nil) or not Data.Active then
+    Exit;
+
+  CreateCheckConstraints;
+  CreateFieldConstrain;
 end;
 
 function TMemDataSet.InternalSetBlob(FieldDesc: TFieldDesc; Blob: TBlob): boolean;
@@ -2595,7 +2769,7 @@ begin
         TMemData(Data).ClearItemsOmittedStatus;
       end;
       TMemData(Data).SetIndexFieldNames(Value);
-      if Active then
+      if Active and not UseLocalMasterDetailFilter then
         Resync([]);
     end;
 
@@ -2609,18 +2783,54 @@ begin
     DatabaseError(SNotEditing, Self);
 end;
 
-procedure TMemDataSet.SetRangeBuffer(Buffer: TRecordBuffer; const Values: array of const; Clear: Boolean);
+procedure TMemDataSet.ClearRangeBuffer(Buffer: TRecordBuffer);
+var
+  i: Integer;
+begin
+  FillChar(Buffer, FRecBufSize, 0);
+  for i := 0 to Data.Fields.Count - 1 do
+    Data.SetNull(Data.Fields[i], Buffer, True);
+end;
+
+procedure TMemDataSet.InitRangeBuffer(Buffer: TRecordBuffer; Clear: Boolean);
 var
   i: integer;
+  IndexField: TSortColumn;
 begin
   if TMemData(Data).IndexFieldCount = 0 then
     DatabaseError(SNoFieldIndexes, Self);
+
   SetState(dsSetKey);
   FRangeCurrentBuffer := Buffer;
+
   if Clear then
-    InitRangeBuffer(FRangeCurrentBuffer);
-  for i := 0 to High(Values) do
-    FieldByNumber(TMemData(Data).IndexFields[i].FieldDesc.FieldNo).AssignValue(Values[i]);
+    ClearRangeBuffer(FRangeCurrentBuffer);
+
+  for i := 0 to TMemData(Data).IndexFieldCount - 1 do begin
+    IndexField := TMemData(Data).IndexFields[i];
+    if Buffer = FRangeStartBuffer then
+      IndexField.UseForRangeStart := True
+    else if Buffer = FRangeEndBuffer then
+      IndexField.UseForRangeEnd := True;
+  end;
+end;
+
+procedure TMemDataSet.SetRangeBuffer(Buffer: TRecordBuffer; const Values: array of const);
+var
+  i: integer;
+  IndexField: TSortColumn;
+begin
+  InitRangeBuffer(Buffer, True);
+
+  for i := 0 to TMemData(Data).IndexFieldCount - 1 do begin
+    IndexField := TMemData(Data).IndexFields[i];
+    if i <= High(Values) then
+      FieldByNumber(IndexField.FieldDesc.FieldNo).AssignValue(Values[i])
+    else if Buffer = FRangeStartBuffer then
+      IndexField.UseForRangeStart := False
+    else if Buffer = FRangeEndBuffer then
+      IndexField.UseForRangeEnd := False;
+  end;
 end;
 
 function TMemDataSet.GetKeyExclusive: Boolean;
@@ -2636,21 +2846,62 @@ begin
   SetModified(True);
 end;
 
-procedure TMemDataSet.InitRangeBuffer(Buffer: TRecordBuffer);
-var
-  i: Integer;
-begin
-  FillChar(Buffer, FRecBufSize, 0);
-  for i := 0 to Data.Fields.Count - 1 do
-    Data.SetNull(Data.Fields[i], Buffer, True);
-end;
-
 procedure TMemDataSet.ResetRange;
 begin
-  InitRangeBuffer(FRangeStartBuffer);
-  InitRangeBuffer(FRangeEndBuffer);
+  ClearRangeBuffer(FRangeStartBuffer);
+  ClearRangeBuffer(FRangeEndBuffer);
   Data.FilterRangeFunc := nil;
   FRanged := False;
+end;
+
+{ Constraints }
+procedure TMemDataSet.CreateCheckConstraints;
+var
+  Constraint: TConstraint;
+  i: integer;
+begin
+  Data.Constraints.Clear;
+  if Constraints.Count > 0 then
+    for i := 0 to Constraints.Count - 1 do begin
+      if Constraints.Items[i].CustomConstraint = '' then
+        Continue;
+
+      Constraint := TConstraint.Create(Data, Constraints.Items[i].CustomConstraint, Constraints.Items[i].ErrorMessage, True);
+      Data.Constraints.Add(Constraint);
+    end;
+end;
+
+procedure TMemDataSet.CreateFieldConstrain;
+var
+  FieldConstraint: TFieldConstraint;
+  Field: TField; FieldDesc: TFieldDesc;
+  i: integer;
+begin
+  Data.FieldConstraints.Clear;
+  for i := 0 to Fields.Count - 1 do begin
+    Field := Fields[i];
+    if (Field.FieldNo <= Data.Fields.Count) and (Field.FieldNo > 0) then begin
+      FieldDesc := GetFieldDesc(Field);
+
+      FieldConstraint := FieldDesc.CustomConstraint;
+
+      if (FieldConstraint = nil) and (Field.CustomConstraint = '') then
+        Continue;
+
+      if Field.CustomConstraint <> '' then begin
+        if FieldConstraint = nil then begin
+          FieldConstraint := TFieldConstraint.Create(Data, Field.CustomConstraint, Field.ConstraintErrorMessage, FieldDesc, True);
+          FieldDesc.CustomConstraint := FieldConstraint;
+          Data.FieldConstraints.Add(FieldDesc.CustomConstraint);
+        end
+        else
+          FieldConstraint.UpdateConstraint(Field.CustomConstraint, Field.ConstraintErrorMessage, FieldDesc);
+      end
+      else
+        if FieldConstraint <> nil then
+          FieldConstraint.EmptyConstraint;
+    end;
+  end;
 end;
 
 procedure TMemDataSet.InternalFirst;
@@ -2726,11 +2977,15 @@ begin
   inherited;
 
   Assert(Data <> nil);
+
+  Data.CheckConstraints(IntPtr(ActiveBuffer), Data.Constraints);
+  Data.CheckConstraints(IntPtr(ActiveBuffer), Data.FieldConstraints);
+
   for i := 0 to FieldCount - 1 do begin
     Field := Fields[i];
     FieldDesc := GetFieldDesc(Field);
     if (FieldDesc <> nil) and FieldDesc.IsBlob then begin
-      Blob := Data.GetObject(FieldDesc, IntPtr(ActiveBuffer)) as TBlob;
+      Blob := Data.GetBlob(FieldDesc, IntPtr(ActiveBuffer));
       if Blob.CanRollback and (Field is TBlobField) then
         TBlobField(Field).Modified := True;
     end;
@@ -2782,13 +3037,12 @@ begin
     inherited;
   finally
     if CancelBuf <> nil then begin
-      if (Data is TMemData) and (TMemData(Data).GetRefreshIteration = OldIteration) then
+      if not (Data is TMemData) or (TMemData(Data).GetRefreshIteration = OldIteration) then
         Data.FreeComplexFields(CancelBuf, True);
       Marshal.FreeHGlobal(CancelBuf);
     end;
   end;
 end;
-
 
 procedure TMemDataSet.InternalCancel;
 begin
@@ -3104,28 +3358,37 @@ end;
 
 function TMemDataSet.RecordFilterRange(RecBuf: IntPtr): boolean;
 var
-  i, CompareResult: Integer;
-  FieldDesc: TFieldDesc;
-  RecInfo: PRecInfo;
+  IndexField: TSortColumn;
+  StartKeyExclusive, EndKeyExclusive: boolean;
+  CompareResult1, CompareResult2: integer;
+  i: integer;
 begin
   Result := True;
+  StartKeyExclusive := PRecInfo(PtrOffset(FRangeStartBuffer, FRecInfoOfs)).KeyExclusive;
+  EndKeyExclusive := PRecInfo(PtrOffset(FRangeEndBuffer, FRecInfoOfs)).KeyExclusive;
+
+  CompareResult1 := 0;
+  CompareResult2 := 0;
   for i := 0 to TMemData(Data).IndexFieldCount - 1 do begin
-    FieldDesc := TMemData(Data).IndexFields[i].FieldDesc;
-    if not Data.GetNull(FieldDesc, FRangeStartBuffer) then begin
-      CompareResult := Data.CompareFields(FRangeStartBuffer, RecBuf, TMemData(Data).IndexFields[i].FieldDesc, [], True);
-      RecInfo := PRecInfo(PtrOffset(FRangeStartBuffer, FRecInfoOfs));
-      if (CompareResult > 0) or ((CompareResult = 0) and RecInfo.KeyExclusive) then begin
-        Result := False;
-        Exit;
+    IndexField := TMemData(Data).IndexFields[i];
+    if IndexField.UseForRangeStart or IndexField.UseForRangeEnd then begin
+      if CompareResult1 = 0 then begin
+        CompareResult1 := Data.CompareFields(FRangeStartBuffer, RecBuf, IndexField.FieldDesc, [], True);
+        if (CompareResult1 > 0) or ((CompareResult1 = 0) and StartKeyExclusive) then begin
+          Result := False;
+          Exit;
+        end;
       end;
-    end;
-    if not Data.GetNull(FieldDesc, FRangeEndBuffer) then begin
-      CompareResult := Data.CompareFields(FRangeEndBuffer, RecBuf, TMemData(Data).IndexFields[i].FieldDesc, [], True);
-      RecInfo := PRecInfo(PtrOffset(FRangeEndBuffer, FRecInfoOfs));
-      if (CompareResult < 0) or ((CompareResult = 0) and RecInfo.KeyExclusive) then begin
-        Result := False;
-        Exit;
+
+      if CompareResult2 = 0 then begin
+        CompareResult2 := Data.CompareFields(FRangeEndBuffer, RecBuf, IndexField.FieldDesc, [], True);
+        if (CompareResult2 < 0) or ((CompareResult2 = 0) and EndKeyExclusive) then begin
+          Result := False;
+          Exit;
+        end;
       end;
+      if (CompareResult1 < 0) and (CompareResult2 > 0) then
+        Exit;
     end;
   end;
 end;
@@ -3262,6 +3525,28 @@ begin
     DoAfterScroll;
 end;
 
+{$IFDEF FPC}
+function TMemDataSet.FindFirst: boolean;
+begin
+  Result := FindRecord(True, True);
+end;
+
+function TMemDataSet.FindLast: boolean;
+begin
+  Result := FindRecord(True, False);
+end;
+
+function TMemDataSet.FindNext: boolean;
+begin
+  Result := FindRecord(False, True);
+end;
+
+function TMemDataSet.FindPrior: boolean;
+begin
+  Result := FindRecord(False, False);
+end;
+{$ENDIF}
+
 { Master/Detail }
 
 {$IFDEF VER17P}
@@ -3325,10 +3610,21 @@ begin
   Result := (MasterSource <> nil) and (FMasterFields <> '') and (FDetailFields <> '');
 end;
 
-function TMemDataSet.SetLocalMDLinks: boolean;
+function TMemDataSet.SetLocalMDLinks(Field: TField): boolean;
+
+  procedure SetBuffer(LocalMDLink: PLocalMDLink; CurrNativeBuffer: boolean; CurrBuffer: IntPtr; CurrBufferType: Word; CurrIsNull: boolean; Value: Variant);
+  begin
+    LocalMDLink.NativeBuffer := CurrNativeBuffer;
+    if not LocalMDLink.NativeBuffer then
+      Marshal.FreeHGlobal(LocalMDLink.Buffer);
+    LocalMDLink.Buffer := CurrBuffer;
+    LocalMDLink.BufferType := CurrBufferType;
+    LocalMDLink.IsNull := CurrIsNull;
+    LocalMDLink.MasterFieldValue := Value;
+  end;
+
 var
   MemDataSet: TMemDataSet;
-  i: integer;
   RecBuf: TRecordBuffer;
 
   MasterField: TField;
@@ -3340,12 +3636,12 @@ var
   MasterName: string;
   DetailName: string;
   LinksCount: integer;
+  CurrBuffer: IntPtr;
+  EmptyMDLinks, CurrIsNull, CurrNativeBuffer: boolean;
+  LocalMDLink: PLocalMDLink;
+  CurrBufferType: Word;
 begin
-  Result := True;
-  if Length(FLocalMDLinks) > 0 then
-    for i := 0 to Length(FLocalMDLinks) - 1 do
-      if not FLocalMDLinks[i].NativeBuffer then
-        Marshal.FreeHGlobal(FLocalMDLinks[i].Buffer);
+  Result := False;
 
   if IsConnectedToMaster and IsMasterDatasetActive then begin
     if not (DataSource.DataSet is TMemDataSet) then
@@ -3355,6 +3651,7 @@ begin
     LinksCount := 0;
     MasterPos := 1;
     DetailPos := 1;
+    EmptyMDLinks := Length(FLocalMDLinks) = 0;
     while True do begin
       MasterName := ExtractFieldName(FMasterFields, MasterPos);
       DetailName := ExtractFieldName(FDetailFields, DetailPos);
@@ -3363,25 +3660,42 @@ begin
         if Assigned(MasterField) then begin
           DetailField := FindField(DetailName);
           if Assigned(DetailField) then begin
-            SetLength(FLocalMDLinks, LinksCount + 1);
-            with FLocalMDLinks[LinksCount] do begin
-              DetailFieldDesc := Data.FindField(DetailField.FieldName);
-              MasterFieldDesc := MemDataSet.GetFieldDesc(MasterField);
-              if DetailFieldDesc = nil then
-                raise Exception.Create(Format(SFieldNotFound, [DetailField.FieldName]));
-              if MasterFieldDesc = nil then
-                raise Exception.Create(Format(SFieldNotFound, [MasterField.FieldName])); //TODO: Field : cannot be used for local master/detail link
-              FieldNo := DetailFieldDesc.FieldNo;
-              Buffer := nil;
-              IsNull := MasterField.IsNull;
-              NativeBuffer := False;
-              if not IsNull then
-                if MemDataSet.Data.IsEqualDataType(DetailFieldDesc, MasterFieldDesc) then begin
-                  if MemDataSet.GetActiveRecBuf(RecBuf) then
-                    Buffer := MemDataSet.Data.GetFieldBuf(RecBuf, MasterFieldDesc, BufferType, IsNull, NativeBuffer);
-                end
-                else
-                  CopyFieldValue(MasterField.Value, Buffer, BufferType, DetailFieldDesc.MappedDataType);
+            if EmptyMDLinks then
+              SetLength(FLocalMDLinks, LinksCount + 1);
+            LocalMDLink := @FLocalMDLinks[LinksCount];
+            DetailFieldDesc := Data.FindField(DetailField.FieldName);
+            MasterFieldDesc := MemDataSet.GetFieldDesc(MasterField);
+            if DetailFieldDesc = nil then
+              raise Exception.Create(Format(SFieldNotFound, [DetailField.FieldName]));
+            if MasterFieldDesc = nil then
+              raise Exception.Create(Format(SFieldNotFound, [MasterField.FieldName])); //TODO: Field : cannot be used for local master/detail link
+            LocalMDLink.FieldNo := DetailFieldDesc.FieldNo;
+            LocalMDLink.IsNull := MasterField.IsNull;
+            if not LocalMDLink.IsNull then begin
+              if MemDataSet.Data.IsEqualDataType(DetailFieldDesc, MasterFieldDesc) then begin
+                if MemDataSet.GetActiveRecBuf(RecBuf) then begin
+                  CurrBuffer := MemDataSet.Data.GetFieldBuf(RecBuf, MasterFieldDesc, CurrBufferType, CurrIsNull, CurrNativeBuffer);
+                  if (LocalMDLink.Buffer = nil) or Data.GetNull(MasterFieldDesc, RecBuf) or
+                    not (Data.CompareFieldValue(LocalMDLink.Buffer, LocalMDLink.BufferType, MasterFieldDesc, RecBuf, [], True) = 0) or
+                    (LocalMDLink.MasterFieldValue <> MasterField.Value)
+                  then begin
+                    SetBuffer(LocalMDLink, CurrNativeBuffer, CurrBuffer, CurrBufferType, CurrIsNull, MasterField.Value);
+                    Result := True;
+                  end
+                  else
+                    SetBuffer(LocalMDLink, CurrNativeBuffer, LocalMDLink.Buffer, CurrBufferType, CurrIsNull, MasterField.Value);
+                end;
+              end
+              else begin
+                CopyFieldValue(MasterField.Value, LocalMDLink.Buffer, LocalMDLink.BufferType, DetailFieldDesc.MappedDataType);
+                Result := True;
+              end;
+              if Field = MasterField then
+                Result := True;
+            end
+            else begin
+              SetBuffer(LocalMDLink, LocalMDLink.NativeBuffer, nil, LocalMDLink.BufferType, LocalMDLink.IsNull, MasterField.Value);
+              Result := True;
             end;
             Inc(LinksCount);
           end;
@@ -3393,12 +3707,12 @@ begin
   end;
 end;
 
-function TMemDataSet.MDLinksRefreshed: boolean;
+function TMemDataSet.MDLinksRefreshed(Field: TField): boolean;
 begin
-  Result := SetLocalMDLinks;
+  Result := SetLocalMDLinks(Field);
 end;
 
-procedure TMemDataSet.MasterRecordChanged;
+procedure TMemDataSet.MasterRecordChanged(Field: TField);
 var
   DataSet: TDataSet;
 begin
@@ -3408,7 +3722,7 @@ begin
     DataSet := FDataLink.DataSource.DataSet;
     if DataSet <> nil then
       if DataSet.Active and (DataSet.State <> dsSetKey) then begin
-        if MDLinksRefreshed then begin // need refresh
+        if MDLinksRefreshed(Field) then begin // need refresh
         {$IFDEF MSWINDOWS}
           if (FDetailRefreshTimer <> nil) and (FDetailRefreshTimer.Interval <> 0) then begin
             FDetailRefreshTimer.Enabled := False; //reset time period
@@ -3469,7 +3783,7 @@ begin
       if IsNull or Data.GetNull(FieldDesc, RecBuf) then
         Result := IsNull and Data.GetNull(FieldDesc, RecBuf)
       else
-        Result := Data.CompareFieldValue(Buffer, BufferType, FieldDesc, RecBuf, [], True) = 0;
+        Result := Data.CompareFieldValue(Buffer, BufferType, FieldDesc, RecBuf, [], False) = 0;
     end;
 end;
 
@@ -3507,7 +3821,7 @@ end;
 procedure TMemDataSet.MDPropertiesChanged;
 begin
   if Active then begin
-    MDLinksRefreshed;
+    MDLinksRefreshed(nil);
     Data.FilterUpdated;
     Resync([]);
   end;
@@ -3580,6 +3894,8 @@ var
   c: currency;
   ui64: UInt64;
   bcd: TBcd;
+  SafeArray: PVarArray;
+  ArraySize: integer;
 begin
   if VarType(Value) in [varEmpty, varNull] then begin
     ValuePtr := nil;
@@ -3629,7 +3945,7 @@ begin
       end;
     end
     else
-      if not (FieldType in [dtBoolean, dtBytes, dtVarBytes, dtExtVarBytes,
+      if not (FieldType in [dtBoolean, dtBytes, dtVarBytes, dtExtVarBytes, dtBlob,
         {$IFDEF IS_UNICODE}dtString, dtExtString, dtMemo, dtGuid{$ELSE}dtWideString, dtExtWideString, dtWideMemo{$ENDIF}]) then
         ValueType := {$IFDEF IS_UNICODE}dtWideString{$ELSE}dtString{$ENDIF};
   end;
@@ -3638,45 +3954,48 @@ begin
     dtBoolean: begin
       b := Value;
       ValuePtr := Marshal.AllocHGlobal(SizeOf(Byte));
-      Marshal.WriteByte(ValuePtr, Byte(b));
+      Byte(ValuePtr^) := Byte(b);
     end;
     dtInt8, dtUInt8, dtInt16, dtUInt16, dtInt32: begin
-      ValuePtr := Marshal.AllocHGlobal(SizeOf(integer));
-      Marshal.WriteInt32(ValuePtr, Value);
+      ValuePtr := Marshal.AllocHGlobal(SizeOf(Integer));
+      Integer(ValuePtr^) := Value;
     end;
     dtUInt32: begin
       ValuePtr := Marshal.AllocHGlobal(SizeOf(Cardinal));
       lw := Value;
-      Marshal.WriteInt32(ValuePtr, integer(lw));
+      Cardinal(ValuePtr^) := lw;
     end;
     dtInt64: begin
       ValuePtr := Marshal.AllocHGlobal(SizeOf(Int64));
       i64 := Value;
-      Marshal.WriteInt64(ValuePtr, i64);
+      Int64(ValuePtr^) := i64;
     end;
     dtUInt64: begin
-      ValuePtr := Marshal.AllocHGlobal(SizeOf(Int64));
+      ValuePtr := Marshal.AllocHGlobal(SizeOf(UInt64));
       ui64 := Value;
-      Marshal.WriteInt64(ValuePtr, Int64(ui64));
+      UInt64(ValuePtr^) := ui64;
     end;
     dtFloat, dtCurrency: begin
-      ValuePtr := Marshal.AllocHGlobal(SizeOf(Int64));
-      Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
+      ValuePtr := Marshal.AllocHGlobal(SizeOf(Double));
+      Double(ValuePtr^) := Value;
     end;
     dtSingle: begin
-      ValuePtr := Marshal.AllocHGlobal(SizeOf(integer));
-      Marshal.WriteInt32(ValuePtr, CRBitConverter.SingleToInt32Bits(Value));
+      ValuePtr := Marshal.AllocHGlobal(SizeOf(Single));
+      Single(ValuePtr^) := Value;
+    end;
+    dtExtended: begin
+      ValuePtr := Marshal.AllocHGlobal(SizeOf(Extended));
+      Extended(ValuePtr^) := Value;
     end;
     dtBCD: begin
       ValuePtr := Marshal.AllocHGlobal(SizeOf(Currency));
       c := Value;
-      i64 := Int64((@c)^);
-      Marshal.WriteInt64(ValuePtr, i64);
+      Currency(ValuePtr^) := c;
     end;
     dtFmtBCD: begin
       ValuePtr := Marshal.AllocHGlobal(SizeOfTBcd);
       bcd := VarToBcd(Value);
-      PBcd(ValuePtr)^ := bcd;
+      TBcd(ValuePtr^) := bcd;
     end;
     dtString, dtExtString: begin
       sa := AnsiString(Value);
@@ -3745,9 +4064,12 @@ begin
       end
       else begin
         Assert(VarType(Value) = varArray + varByte);
-        GetMem(ValuePtr, TVarData(Value).VArray.Bounds[0].ElementCount + SizeOf(Word));
-        Move(TVarData(Value).VArray.Data^, PtrOffset(ValuePtr, SizeOf(Word))^, TVarData(Value).VArray.Bounds[0].ElementCount);
-        Word(ValuePtr^) := TVarData(Value).VArray.Bounds[0].ElementCount;
+        SafeArray := VarArrayAsPSafeArray(Value);
+        ArraySize := SafeArray.Bounds[0].ElementCount;
+        GetMem(ValuePtr, ArraySize + SizeOf(Word));
+        if ArraySize > 0 then
+          Move(SafeArray.Data^, PtrOffset(ValuePtr, SizeOf(Word))^, ArraySize);
+        Word(ValuePtr^) := Word(ArraySize);
       end;
     end;
   else
@@ -4085,7 +4407,11 @@ begin
               Result := (Values[i] = nil) and FieldBlank
             else begin
               Res := Data.CompareFieldValue(Values[i], Types[i], FieldDesc, RecBuf, CompareOptions, True);
-              Result := (Res = 0) or (Res < 0) and (lxNearest in Options);
+              Result := (Res = 0);
+              if (Res < 0) and(lxNearest in Options) then begin
+                Result := true;
+                break;
+              end;
             end;
             Inc(i);
           end;
@@ -4455,9 +4781,9 @@ end;
 procedure TMemDataSet.SetRange(const StartValues, EndValues: array of const; StartExlusive: Boolean = False; EndExclusive: Boolean = False);
 begin
   CheckBrowseMode;
-  SetRangeBuffer(FRangeStartBuffer, StartValues, True);
+  SetRangeBuffer(FRangeStartBuffer, StartValues);
   PRecInfo(PtrOffset(FRangeStartBuffer, FRecInfoOfs)).KeyExclusive := StartExlusive;
-  SetRangeBuffer(FRangeEndBuffer, EndValues, True);
+  SetRangeBuffer(FRangeEndBuffer, EndValues);
   PRecInfo(PtrOffset(FRangeEndBuffer, FRecInfoOfs)).KeyExclusive := EndExclusive;
   ApplyRange;
 end;
@@ -4474,8 +4800,8 @@ begin
       Data.FilterUpdated;
       Resync([]);
       First;
-      FRanged := True;
     end;
+    FRanged := True;
   end;
 end;
 
@@ -4492,22 +4818,22 @@ end;
 
 procedure TMemDataSet.SetRangeStart;
 begin
-  SetRangeBuffer(FRangeStartBuffer, [], True);
+  InitRangeBuffer(FRangeStartBuffer, True);
 end;
 
 procedure TMemDataSet.SetRangeEnd;
 begin
-  SetRangeBuffer(FRangeEndBuffer, [], True);
+  InitRangeBuffer(FRangeEndBuffer, True);
 end;
 
 procedure TMemDataSet.EditRangeStart;
 begin
-  SetRangeBuffer(FRangeStartBuffer, [], False);
+  InitRangeBuffer(FRangeStartBuffer, False);
 end;
 
 procedure TMemDataSet.EditRangeEnd;
 begin
-  SetRangeBuffer(FRangeEndBuffer, [], False);
+  InitRangeBuffer(FRangeEndBuffer, False);
 end;
 
 function TMemDataSet.GetRecordSize: word;
@@ -4751,6 +5077,8 @@ begin
     {except
       Application.HandleException(Self);
     end;}
+
+  inherited;
 end;
 
 function TBlobStream.Read(var Buffer; Count: Longint): Longint;
@@ -4762,8 +5090,10 @@ begin
     else
       Result := Count;
     if Result > 0 then begin
-      Result := FDataSet.Data.ReadBlob(FFieldDesc, FBuffer, FPosition, Count, @Buffer,
-        (FDataSet.State = dsOldValue){$IFDEF VER10P}, (FField is TWideMemoField){$ENDIF});
+      Result := FDataSet.Data.ReadBlob(FFieldDesc, FBuffer, FPosition, Count, @Buffer, (FDataSet.State = dsOldValue)
+                                       {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF}
+                                       {$IFDEF FPC}, FField is TWideMemoField{$ENDIF}
+                                      );
       Inc(FPosition, Result);
     end;
   end;
@@ -4773,7 +5103,10 @@ function TBlobStream.Write(const Buffer; Count: Longint): Longint;
 begin
   Result := 0;
   if FOpened then begin
-    FDataSet.Data.WriteBlob(FFieldDesc, FBuffer, FPosition, Count, @Buffer{$IFDEF VER10P}, FField is TWideMemoField{$ENDIF});
+    FDataSet.Data.WriteBlob(FFieldDesc, FBuffer, FPosition, Count, @Buffer
+                            {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF}
+                            {$IFDEF FPC}, FField is TWideMemoField{$ENDIF}
+                           );
     Inc(FPosition, Count);
     Result := Count;
     FModified := True;
@@ -4798,7 +5131,9 @@ procedure TBlobStream.Truncate;
 begin
   if FOpened then begin
     FDataSet.Data.TruncateBlob(FFieldDesc, FBuffer, FPosition
-      {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF});
+                               {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF}
+                               {$IFDEF FPC}, FField is TWideMemoField{$ENDIF}
+                              );
     FModified := True;
 //    FDataSet.SetBlobData(FField, FBuffer, '');
   end;
@@ -4809,13 +5144,18 @@ begin
   Result := 0;
   if FOpened then
     Result := FDataSet.Data.GetBlobSize(FFieldDesc, FBuffer, (FDataSet.State = dsOldValue)
-    {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF});
+                                        {$IFDEF VER10P}, FField is TWideMemoField{$ENDIF}
+                                        {$IFDEF FPC}, FField is TWideMemoField{$ENDIF}
+                                       );
 end;
 
 procedure TBlobStream.SetSize(NewSize: Longint);
 begin
   if FOpened then
-    FDataSet.Data.SetBlobSize(FFieldDesc, FBuffer, NewSize, (FDataSet.State = dsOldValue){$IFDEF VER10P}, (FField is TWideMemoField){$ENDIF});
+    FDataSet.Data.SetBlobSize(FFieldDesc, FBuffer, NewSize, (FDataSet.State = dsOldValue)
+                              {$IFDEF VER10P}, (FField is TWideMemoField){$ENDIF}
+                              {$IFDEF FPC}, FField is TWideMemoField{$ENDIF}
+                             );
 end;
 
 { TMemDSUtils }
@@ -5075,9 +5415,15 @@ begin
       FDataSet.CheckFieldCompatibility(Field, FieldDef);
       FieldDesc := FDataSet.Data.FindField(FieldDef.Name);
       if FieldDef.DataType in [ftSmallint, ftInteger] then begin
+      {$IFNDEF FPC}
         Assert(Field is TIntegerField);
         TIntegerField(Field).MaxValue := Round(IntPower(10, FieldDesc.Length)) - 1;
         TIntegerField(Field).MinValue := -TIntegerField(Field).MaxValue;
+      {$ELSE}
+        Assert(Field is TLongintField);
+        TLongintField(Field).MaxValue := Round(IntPower(10, FieldDesc.Length)) - 1;
+        TLongintField(Field).MinValue := -TIntegerField(Field).MaxValue;
+      {$ENDIF}
       end
       else
       if FieldDef.DataType = ftLargeint then begin
@@ -5544,10 +5890,9 @@ begin
       Blob := FDataSet.InternalGetBlob(FieldDesc);
       Piece := Blob.FirstPiece;
       SetLength(StrValue, Blob.Size * 2);
-      sbOffset := 0;
+      sbOffset := 1;
       while Piece <> nil do begin
-        BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)),
-          PChar(PtrOffset(PChar(StrValue), sbOffset)), Piece.Used);
+        BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)), PChar(@StrValue[sbOffset]), Piece.Used);
         sbOffset := sbOffset + Piece.Used * 2;
         Piece := Piece.Next;
       end;
@@ -5561,12 +5906,18 @@ begin
       if Field is TWideMemoField then
         Result := Field.AsWideString
     {$ENDIF}
+    {$IFDEF FPC}
+      else
+      if Field is TWideMemoField then
+        Result := Field.AsWideString
+    {$ENDIF}
       else
         Result := WideString(Field.AsString);
   end;
 end;
 
 {$IFNDEF FPC}
+{$IFNDEF VER14P}
 
 { TDASQLTimeStampField }
 
@@ -5634,6 +5985,31 @@ begin
   SetDataType(TFieldType(ftDATimeStampOffset));
 end;
 
+function TDASQLTimeStampOffsetField.GetValue(var Value: TSQLTimeStampOffset): Boolean;
+var
+  Data: TValueBuffer;
+begin
+{$IFDEF VER17P}
+  SetLength(Data, SizeOf(TSQLTimeStampOffset));
+{$ELSE}
+  Data := Marshal.AllocHGlobal(SizeOf(TSQLTimeStampOffset));
+{$ENDIF}
+
+  Result := GetData(Data, True);
+  if not Result then
+    Value := NullSqlTimeStampOffset
+  else
+  {$IFDEF VER22P}
+    Value := TDBBitConverter.UnsafeInto<TSQLTimeStampOffset>(Data);
+  {$ELSE}
+  {$IFDEF VER17P}
+    Value := TBitConverter.ToSQLTimeStampOffset(Data);
+  {$ELSE}
+    Move(Data^, Value, SizeOf(TSQLTimeStampOffset));
+  {$ENDIF}
+  {$ENDIF}
+end;
+
 function TDASQLTimeStampOffsetField.GetAsDateTime: TDateTime;
 var
   D: TSQLTimeStampOffset;
@@ -5644,11 +6020,6 @@ begin
   end
   else
     Result := 0;
-end;
-
-function TDASQLTimeStampOffsetField.GetAsSQLTimeStampOffset: TSQLTimeStampOffset;
-begin
-  if not GetValue(Result) then Result := NullSQLTimeStampOffset;
 end;
 
 function TDASQLTimeStampOffsetField.GetAsVariant: Variant;
@@ -5668,6 +6039,11 @@ begin
   end
   else
     Result := Null;
+end;
+
+function TDASQLTimeStampOffsetField.GetAsSQLTimeStampOffset: TSQLTimeStampOffset;
+begin
+  if not GetValue(Result) then Result := NullSQLTimeStampOffset;
 end;
 
 function TDASQLTimeStampOffsetField.GetDataSize: Integer;
@@ -5706,41 +6082,9 @@ begin
     Text := '';
 end;
 
-function TDASQLTimeStampOffsetField.GetValue(
-  var Value: TSQLTimeStampOffset): Boolean;
-var
-  Data: TValueBuffer;
-begin
-{$IFDEF VER17P}
-  SetLength(Data, SizeOf(TSQLTimeStampOffset));
-{$ELSE}
-  Data := Marshal.AllocHGlobal(SizeOf(TSQLTimeStampOffset));
-{$ENDIF}
-
-  Result := GetData(Data, True);
-  if not Result then
-    Value := NullSqlTimeStampOffset
-  else
-  {$IFDEF VER22P}
-    Value := TDBBitConverter.UnsafeInto<TSQLTimeStampOffset>(Data);
-  {$ELSE}
-  {$IFDEF VER17P}
-    Value := TBitConverter.ToSQLTimeStampOffset(Data);
-  {$ELSE}
-    Move(Data^, Value, SizeOf(TSQLTimeStampOffset));
-  {$ENDIF}
-  {$ENDIF}
-end;
-
 procedure TDASQLTimeStampOffsetField.SetAsDateTime(Value: TDateTime);
 begin
   SetAsSQLTimeStampOffset(DateTimeToSQLTimeStampOffset(Value));
-end;
-
-procedure TDASQLTimeStampOffsetField.SetAsSQLTimeStampOffset(
-  const Value: TSQLTimeStampOffset);
-begin
-  SetData(BytesOf(@Value, SizeOf(TSQLTimeStampOffset)), True);
 end;
 
 procedure TDASQLTimeStampOffsetField.SetAsString(const Value: string);
@@ -5749,6 +6093,12 @@ begin
     Clear
   else
     SetAsSQLTimeStampOffset(CRTimeStamp.StrToSQLTimeStampOffset(Value));
+end;
+
+procedure TDASQLTimeStampOffsetField.SetAsSQLTimeStampOffset(
+  const Value: TSQLTimeStampOffset);
+begin
+  SetData(BytesOf(@Value, SizeOf(TSQLTimeStampOffset)), True);
 end;
 
 procedure TDASQLTimeStampOffsetField.SetVarValue(const Value: Variant);
@@ -5770,6 +6120,7 @@ begin
 {$ENDIF}
   SetAsSQLTimeStampOffset(TSO);
 end;
+{$ENDIF}
 {$ENDIF}
 
 end.

@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  BigInteger
 //////////////////////////////////////////////////
 
@@ -21,27 +21,36 @@ interface
 {$ENDIF}
 
 uses
-  SysUtils,
-  FMTBcd, CLRClasses, CRTypes, CRRNG;
+  Classes, SysUtils, SyncObjs,
+  FMTBcd, CLRClasses, CRTypes, CRFunctions, CRRNG;
 
 type
-  TBigInteger = class
+  TBigInteger = class(TPersistent)
   private
-    FData: array of cardinal; // stores bytes from the Big Integer
-    FDataLength: integer;     // number of actual chars used
+    FData: TLongWordArr; // stores bytes from the Big Integer
+    FDataLength: integer; // number of actual chars used
+    FLock: TCriticalSection;
+    FIsPrepared: boolean;
+    FR1, FR2, FConstant: TBigInteger;
+    FPolyArrray: TIntArr;
 
+    procedure ClearBarrettReduction;
     procedure Truncate;
-    class function ShiftLeft(var Buffer: array of cardinal; ShiftVal: integer): integer;
-    class function ShiftRight(var Buffer: array of cardinal; ShiftVal: integer): integer;
+    class function ShiftLeft(var Buffer: TLongWordArr; DataLength: integer; ShiftVal: integer): integer;
+    class function ShiftRight(var Buffer: TLongWordArr; ShiftVal: integer): integer;
     class procedure MultiByteDivide(bi1, bi2: TBigInteger;
-      var outQuotient, outRemainder: TBigInteger);
+      outQuotient, outRemainder: TBigInteger);
     class procedure SingleByteDivide(bi1, bi2: TBigInteger;
-      var outQuotient, outRemainder: TBigInteger);
-    class function BarrettReduction(x, n, Constant: TBigInteger; r1, r2: TBigInteger): TBigInteger;
+      outQuotient, outRemainder: TBigInteger);
     function RabinMillerTest(Confidence: integer): boolean;
 
+    class procedure Mul_1x1_GF2m(out r1, r0: cardinal; const a, b: cardinal);
+    class procedure Mul_2x2_GF2m(var R: array of cardinal; a1, a0, b1, b0: cardinal);
+
   public
+    constructor Create; overload;
     constructor Create(Value: Int64); overload;
+    constructor Create(Value: Int64; IsPositive: boolean); overload;
     constructor Create(Src: TBigInteger); overload;
     constructor Create(const Value: string; Radix: integer); overload;
     constructor Create(const Data: TBytes); overload;
@@ -50,17 +59,27 @@ type
     constructor Create(const Value: TBcd); overload;
     destructor Destroy; override;
 
+    procedure Assign(Source: TPersistent); override;
+
+    procedure SetToZero;
+
+    procedure PrepareForBarrettReduction;
     function Add(bi: TBigInteger): TBigInteger; overload;
     function Add(Value: Int64): TBigInteger; overload;
     function Minus(bi: TBigInteger): TBigInteger; overload;
     function Minus(Value: Int64): TBigInteger; overload;
     function IsNegative: boolean;
+    function IsNegativeOrZero: boolean;
     function Negate: TBigInteger;
+    function ModMul(bi, modulus: TBigInteger): TBigInteger;
+    function BarrettReduction(n: TBigInteger): TBigInteger;
     function Mul(bi: TBigInteger): TBigInteger; overload;
     function Mul(Value: Int64): TBigInteger; overload;
     function Shl_(ShiftVal: integer): TBigInteger;
     function Shr_(ShiftVal: integer): TBigInteger;
+    procedure Shr_1;
     procedure SetBit(BitNum: integer);
+    function GetBit(BitNum: integer): integer;
     function Equal(bi: TBigInteger): boolean;
     function NotEqual(bi: TBigInteger): boolean;
     function Greater(bi: TBigInteger): boolean;
@@ -75,20 +94,33 @@ type
     function Min_(bi: TBigInteger): TBigInteger;
     function Or_(bi: TBigInteger): TBigInteger;
     function And_(bi: TBigInteger): TBigInteger;
+    function Xor_(bi: TBigInteger): TBigInteger;
+    procedure XorSelf(bi: TBigInteger);
     function Abs: TBigInteger;
     function ToString: string; overload; {$IFDEF VER12P}override;{$ENDIF}{$IFDEF FPC}override;{$ENDIF}
     function ToString(Radix: integer): string; {$IFDEF VER12P}reintroduce;{$ENDIF} overload;
     function ModPow(exp, n: TBigInteger): TBigInteger;
     function gcd(bi: TBigInteger): TBigInteger;
-    procedure GenRandomBits(Bits: integer; Rand: TScRandom);
+    procedure GenRandomBits(Bits: integer; Rand: IScRandom);
     function BitCount: integer;
+    function IsOdd: boolean;
     function LongValue: UInt64;
+    function IntValue: cardinal;
     function GetBytes: TBytes; overload;
     function GetBytes(Count: integer): TBytes; overload;
     function GetBytesLE: TBytes;
+    function GetData: TLongWordArr;
     class function GenPseudoPrime(Bits: integer; Confidence: integer;
-      Rand: TScRandom): TBigInteger;
+      Rand: IScRandom): TBigInteger;
     function IsProbablePrime(Confidence: integer): boolean;
+
+    function GetSetBitsArray: TIntArr;
+    procedure PrepareForGF2mCalc;
+    function ModSqr_GF2m(modulus: TBigInteger): TBigInteger;
+    function ModMul_GF2m(bi: TBigInteger; modulus: TBigInteger): TBigInteger;
+    function ModInv_GF2m(modulus: TBigInteger): TBigInteger;
+    function ModDiv_GF2m(bi: TBigInteger; modulus: TBigInteger): TBigInteger;
+    function Mod_GF2m(modulus: TBigInteger): TBigInteger;
 
     class function PutBigIntegerLE(bi: TBigInteger; var Dest: TBytes; Offset: integer): integer;
     class function GetBigIntegerLE(const Src: TBytes; Offset: integer; Count: integer): TBytes; overload;
@@ -101,10 +133,10 @@ uses
   DAConsts;
 
 var
-  TestRandom: TScRandom;
+  TestRandom: IScRandom;
 
 // primes smaller than 2000 to test the generated prime number
-const PrimesBelow2000: array[0..302] of Integer = (
+const PrimesBelow2000: array[0..302] of integer = (
         2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
         101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199,
         211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293,
@@ -129,12 +161,46 @@ const PrimesBelow2000: array[0..302] of Integer = (
 
 { TBigInteger }
 
+destructor TBigInteger.Destroy;
+begin
+  // to provide security
+  if Length(FData) > 0 then
+    FillChar(FData[0], Length(FData)* SizeOf(cardinal), 0);
+
+  FR1.Free;
+  FR2.Free;
+  FConstant.Free;
+  FLock.Free;
+
+  inherited;
+end;
+
 //***********************************************************************
 // Constructor (Default Value provided by long)
 //***********************************************************************
-constructor TBigInteger.Create(Value: Int64);
+constructor TBigInteger.Create;
 begin
   inherited Create;
+
+  FLock := TCriticalSection.Create;
+end;
+
+constructor TBigInteger.Create(Value: Int64);
+begin
+  Create(Value, False);
+end;
+
+constructor TBigInteger.Create(Value: Int64; IsPositive: boolean);
+var
+  IsNeg: boolean;
+  Carry, Val: UInt64;
+  i: integer;
+begin
+  Create;
+
+  IsNeg := Value < 0;
+  if IsNeg and not IsPositive then
+    Value := -Value;
 
   SetLength(FData, 3);
   FData[0] := cardinal(Value);
@@ -144,6 +210,24 @@ begin
     FDataLength := 1
   else
     FDataLength := 2;
+
+  if IsNeg and not IsPositive then begin
+    // 1's complement
+    for i := 0 to Length(FData) - 1 do
+      FData[i] := cardinal(not FData[i]);
+
+    // add one to Result of 1's complement
+    Carry := UInt64(1);
+    i := 0;
+    while (Carry <> 0) and (i < FDataLength) do begin
+      Val := UInt64(FData[i]);
+      Inc(Val);
+
+      FData[i] := cardinal(Val);
+      Carry := {$IFDEF VER7P}UInt64{$ENDIF}(Val shr 32);
+      Inc(i);
+    end;
+  end;
 end;
 
 //***********************************************************************
@@ -151,7 +235,7 @@ end;
 //***********************************************************************
 constructor TBigInteger.Create(Src: TBigInteger);
 begin
-  inherited Create;
+  Create;
 
   SetLength(FData, Length(Src.FData));
   FDataLength := Src.FDataLength;
@@ -182,7 +266,7 @@ var
   Val: string;
   i: integer;
 begin
-  inherited Create;
+  Create;
 
   Multiplier := TBigInteger.Create(1);
   Result := TBigInteger.Create(0);
@@ -191,6 +275,13 @@ begin
     Limit := 1;
     if Val[1] = '-' then
       Limit := 2;
+
+    for i := Limit to Length(Val) do begin
+      if Val[i] = '0' then
+        Inc(Limit)
+      else
+        break;
+    end;
 
     for i := Length(Val) downto Limit do begin
       PosVal := Ord(Val[i]);
@@ -268,7 +359,7 @@ var
   LeftOver: integer;
   i, j: integer;
 begin
-  inherited Create;
+  Create;
 
   if (Offset + Count) > Length(Data) then
     raise Exception.Create(seInvalidInputArgs);
@@ -310,7 +401,7 @@ constructor TBigInteger.Create(const Data: array of cardinal);
 var
   i, j: integer;
 begin
-  inherited Create;
+  Create;
 
   FDataLength := Length(Data);
   if FDataLength = 0 then
@@ -327,70 +418,119 @@ begin
 end;
 
 constructor TBigInteger.Create(const Value: TBcd);
+
+  procedure GetSubValue(var Index: Integer; Total: Integer; out SubValue, Radix: {$IFNDEF CPU64}Integer{$ELSE}Int64{$ENDIF});
+  var
+    Last: Integer;
+  begin
+    if Total - Index <= {$IFNDEF CPU64}3{$ELSE}8{$ENDIF} then
+      Last := Total
+    else
+      Last := Index + {$IFNDEF CPU64}3{$ELSE}8{$ENDIF};
+
+    SubValue := 0;
+    Radix := 1;
+    while Index <= Last do begin
+      if Index = Total then
+        if (Value.Precision and 1) = 0 then begin
+          Radix := Radix * 100;
+          SubValue := SubValue * 100 + ((Value.Fraction[Index] and $F0) shr 4) * 10 + (Value.Fraction[Index] and $0F);
+        end
+        else begin
+          Radix := Radix * 10;
+          SubValue := SubValue * 10 + ((Value.Fraction[Index] and $F0) shr 4)
+        end
+      else begin
+        Radix := Radix * 100;
+        SubValue := SubValue * 100 + ((Value.Fraction[Index] and $F0) shr 4) * 10 + (Value.Fraction[Index] and $0F);
+      end;
+      Inc(Index);
+    end;
+  end;
+
 var
-  Result, Multiplier: TBigInteger;
-  Tmp1, Tmp2: TBigInteger;
-  Radix: integer;
-  PosVal: Integer;
   i: Integer;
   k: integer;
+{$IFNDEF CPU64}
+  Radix1: Integer;
+  Radix2: Integer;
+  PosVal1: Integer;
+  PosVal2: Integer;
+{$ENDIF}
+  Radix: Int64;
+  PosVal: Int64;
+  Tmp: TBigInteger;
+  Result: TBigInteger;
 begin
-  inherited Create;
+  Create;
 
-  Result := TBigInteger.Create(0);
-  Multiplier := TBigInteger.Create(1);
-
+  Result := nil;
   try
     k := Value.Precision div 2;
     if (Value.Precision mod 2) = 0 then
       Dec(k);
 
-    for i := k downto 0 do begin
-      Radix := 100;
-      if i = k then begin
-        if (Value.Precision mod 2) = 0 then
-          PosVal := (Value.Fraction[i] and $0F) + ((Value.Fraction[i] and $F0) shr 4) * 10
+    i := 0;
+    repeat
+    {$IFNDEF CPU64}
+      GetSubValue(i, k, PosVal1, Radix1);
+
+      if i > k then begin
+        if Result = nil then
+          Result := TBigInteger.Create(PosVal1)
         else begin
-          PosVal := (Value.Fraction[i] and $F0) shr 4;
-          Radix := 10;
+          Tmp := Result.Mul(Radix1);
+          Result.Free;
+          Result := Tmp.Add(PosVal1);
+          Tmp.Free;
         end;
-      end
-      else
-        PosVal := (Value.Fraction[i] and $0F) + ((Value.Fraction[i] and $F0) shr 4) * 10;
-
-      Assert(PosVal < Radix);
-
-      Tmp1 := Multiplier.Mul(PosVal);
-      Tmp2 := Result;
-      Result := Tmp2.Add(Tmp1); // Result := Result + Multiplier * PosVal;
-      Tmp1.Free;
-      Tmp2.Free;
-
-      if i >= 1 then begin
-        Tmp2 := Multiplier;
-        Multiplier := Tmp2.Mul(Radix);
-        Tmp2.Free;
+        Break;
       end;
-    end;
+
+      GetSubValue(i, k, PosVal2, Radix2);
+      PosVal := Int64(PosVal1) * Radix2 + PosVal2;
+      Radix := Int64(Radix1) * Radix2;
+    {$ELSE}
+      GetSubValue(i, k, PosVal, Radix);
+    {$ENDIF}
+
+      if Result = nil then
+        Result := TBigInteger.Create(PosVal)
+      else begin
+        Tmp := Result.Mul(Radix);
+        Result.Free;
+        Result := Tmp.Add(PosVal);
+        Tmp.Free;
+      end;
+    until i > k;
 
     FDataLength := Result.FDataLength;
     SetLength(FData, Length(Result.FData));
     if Length(FData) > 0 then
       Buffer.BlockCopy(Result.FData, 0, FData, 0, Length(FData) * SizeOf(cardinal));
-
   finally
     Result.Free;
-    Multiplier.Free;
   end;
 end;
 
-destructor TBigInteger.Destroy;
+procedure TBigInteger.Assign(Source: TPersistent);
 begin
-  // to provide security
-  if Length(FData) > 0 then
-    FillChar(FData[0], Length(FData)* SizeOf(cardinal), 0);
+  if IsClass(Source, TBigInteger) then begin
+    SetLength(FData, Length(TBigInteger(Source).FData));
+    FDataLength := TBigInteger(Source).FDataLength;
+    if Length(FData) > 0 then
+      Buffer.BlockCopy(TBigInteger(Source).FData, 0, FData, 0, Length(FData) * SizeOf(cardinal));
+  end
+  else
+    inherited Assign(Source);
+end;
 
-  inherited;
+procedure TBigInteger.SetToZero;
+begin
+  SetLength(FData, 2);
+  FData[0] := 0;
+  FData[1] := 0;
+  FDataLength := 1;
 end;
 
 procedure TBigInteger.Truncate;
@@ -572,6 +712,11 @@ begin
   Result := (Length(FData) > FDataLength) and (FData[FDataLength] = $FFFFFFFF);
 end;
 
+function TBigInteger.IsNegativeOrZero: boolean;
+begin
+  Result := IsNegative or (FDataLength = 0) or ((FDataLength = 1) and (FData[0] = 0));
+end;
+
 function TBigInteger.Negate: TBigInteger;
 var
   Carry, Val: UInt64;
@@ -697,6 +842,18 @@ begin
 end;
 {$ENDIF}
 
+function TBigInteger.ModMul(bi, modulus: TBigInteger): TBigInteger;
+var
+  Tmp: TBigInteger;
+begin
+  Tmp := Self.Mul(bi);
+  try
+    Result := Tmp.BarrettReduction(modulus);
+  finally
+    Tmp.Free;
+  end;
+end;
+
 function TBigInteger.Mul(bi: TBigInteger): TBigInteger;
 
 {$IFNDEF PUREPASCAL}
@@ -817,7 +974,7 @@ function TBigInteger.Shl_(ShiftVal: integer): TBigInteger;
 begin
   Result := TBigInteger.Create(Self);
   try
-    Result.FDataLength := ShiftLeft(Result.FData, ShiftVal);
+    Result.FDataLength := ShiftLeft(Result.FData, Result.FDataLength, ShiftVal);
   except
     Result.Free;
     raise;
@@ -825,17 +982,16 @@ begin
 end;
 
 // least significant Bits at lower part of Buffer
-class function TBigInteger.ShiftLeft(var Buffer: array of cardinal; ShiftVal: integer): integer;
+class function TBigInteger.ShiftLeft(var Buffer: TLongWordArr; DataLength: integer; ShiftVal: integer): integer;
 var
   Carry, Val: UInt64;
-  ShiftAmount, BufLen: integer;
+  ShiftAmount: integer;
   i, Count: integer;
 begin
   ShiftAmount := 32;
-  BufLen := Length(Buffer);
 
-  while (BufLen > 1) and (Buffer[BufLen - 1] = 0) do
-    Dec(BufLen);
+  while (DataLength > 1) and (Buffer[DataLength - 1] = 0) do
+    Dec(DataLength);
 
   Count := ShiftVal;
   while Count > 0 do begin
@@ -843,7 +999,7 @@ begin
       ShiftAmount := Count;
 
     Carry := UInt64(0);
-    for i := 0 to BufLen - 1 do begin
+    for i := 0 to DataLength - 1 do begin
       Val := {$IFDEF VER7P}UInt64{$ENDIF}(UInt64(Buffer[i]) shl ShiftAmount);
       Val := {$IFDEF VER7P}UInt64{$ENDIF}(Val or Carry);
 
@@ -852,16 +1008,17 @@ begin
     end;
 
     if Carry <> 0 then begin
-      if (BufLen + 1) <= Length(Buffer) then begin
-        Buffer[BufLen] := cardinal(Carry);
-        Inc(BufLen);
-      end;
+      if DataLength >= Length(Buffer) then
+        SetLength(Buffer, DataLength + 1);
+
+      Buffer[DataLength] := cardinal(Carry);
+      Inc(DataLength);
     end;
 
     Count := Count - ShiftAmount;
   end;
 
-  Result := BufLen;
+  Result := DataLength;
 end;
 
 //***********************************************************************
@@ -897,7 +1054,7 @@ begin
   end;
 end;
 
-class function TBigInteger.ShiftRight(var Buffer: array of cardinal; ShiftVal: integer): integer;
+class function TBigInteger.ShiftRight(var Buffer: TLongWordArr; ShiftVal: integer): integer;
 var
   Carry, Val: UInt64;
   ShiftAmount, BufLen: integer;
@@ -932,6 +1089,24 @@ begin
   Result := BufLen;
 end;
 
+procedure TBigInteger.Shr_1;
+var
+  Val, Carry: cardinal;
+  i: integer;
+begin
+  Carry := 0;
+  for i := FDataLength - 1 downto 0 do begin
+    Val := FData[i];
+    FData[i] := (Val shr 1) or Carry;
+    if (Val and 1) <> 0 then
+      Carry := $80000000
+    else
+      Carry := 0;
+  end;
+
+  Truncate;
+end;
+
 //***********************************************************************
 // Sets the Value of the specified Bit to 1
 // The Least Significant Bit position is 0.
@@ -939,20 +1114,31 @@ end;
 procedure TBigInteger.SetBit(BitNum: integer);
 var
   BytePos: integer;
-  Mask: cardinal;
   BitPos: byte;
 begin
   BytePos := BitNum shr 5;
   BitPos := byte(BitNum and $1F); // get the lowest 5 Bits
 
-  Mask := cardinal(1 shl BitPos);
   if BytePos >= (Length(FData) - 1) then
     SetLength(FData, BytePos + 1 + 1{digit});
-
-  FData[BytePos] := FData[BytePos] or Mask;
-
   if BytePos >= FDataLength then
     FDataLength := integer(BytePos) + 1;
+
+  FData[BytePos] := FData[BytePos] or cardinal(1 shl BitPos);
+end;
+
+function TBigInteger.GetBit(BitNum: integer): integer;
+var
+  BytePos: integer;
+  BitPos: byte;
+begin
+  BytePos := BitNum shr 5;
+  BitPos := byte(BitNum and $1F); // get the lowest 5 Bits
+
+  if (BytePos >= FDataLength) or (BytePos >= Length(FData)) then
+    Result := 0
+  else
+    Result := (FData[BytePos] shr BitPos) and $1;
 end;
 
 //***********************************************************************
@@ -963,6 +1149,8 @@ var
   i: integer;
 begin
   Result := False;
+  if bi = nil then
+    Exit;
 
   if IsNegative <> bi.IsNegative then
     Exit;
@@ -1128,9 +1316,9 @@ end;
 // Algorithm taken from [1]
 //***********************************************************************
 class procedure TBigInteger.MultiByteDivide(bi1, bi2: TBigInteger;
-  var outQuotient, outRemainder: TBigInteger);
+  outQuotient, outRemainder: TBigInteger);
 var
-  Result, Remainder: array of cardinal;
+  Result, Remainder: TLongWordArr;
   Mask, Val: cardinal;
   Shift, ResultPos: integer;
   FirstDivisorByte, SecondDivisorByte: cardinal;
@@ -1164,7 +1352,7 @@ begin
     Move(bi1.FData[0], Remainder[0], bi1.FDataLength * SizeOf(cardinal));
 
   kk := nil;
-  ShiftLeft(Remainder, Shift);
+  ShiftLeft(Remainder, bi1.FDataLength, Shift);
   nbi2 := bi2.Shl_(Shift);
   try
     i := bi1.FDataLength - nbi2.FDataLength + 1;
@@ -1211,8 +1399,8 @@ begin
         t1 := UInt64(q_hat * SecondDivisorByte);
         t2 := UInt64(UInt64(r_hat shl 32) + Remainder[pos-2]);
       {$ELSE}
-        t1 := TBigInteger.Create(Int64(q_hat * SecondDivisorByte));
-        t2 := TBigInteger.Create(Int64((r_hat shl 32) + Remainder[pos-2]));
+        t1 := TBigInteger.Create(Int64(q_hat * SecondDivisorByte), True);
+        t2 := TBigInteger.Create(Int64((r_hat shl 32) + Remainder[pos-2]), True);
         try
       {$ENDIF}
 
@@ -1293,9 +1481,9 @@ end;
 // a divisor that has only 1 digit.
 //***********************************************************************
 class procedure TBigInteger.SingleByteDivide(bi1, bi2: TBigInteger;
-  var outQuotient, outRemainder: TBigInteger);
+  outQuotient, outRemainder: TBigInteger);
 var
-  Result: array of cardinal;
+  Result: TLongWordArr;
   Divisor: cardinal;
   Quotient, Remainder: UInt64;
 {$IFNDEF PUREPASCAL}
@@ -1446,6 +1634,7 @@ var
   DividendNeg, DivisorNeg: boolean;
 begin
   Quotient := nil;
+  temp := nil;
   DividendNeg := IsNegative;
   if DividendNeg then
     nbi1 := Self.Negate
@@ -1460,7 +1649,10 @@ begin
 
   try
     if nbi1.Less(nbi2) then begin
-      Result := TBigInteger.Create(Self);
+      if DividendNeg then
+        Result := Self.Add(nbi2)
+      else
+        Result := TBigInteger.Create(Self);
       Exit;
     end;
 
@@ -1472,10 +1664,10 @@ begin
       else
         MultiByteDivide(nbi1, nbi2, Quotient, Result);
 
-      if DividendNeg then begin
-        temp := Result;
-        Result := Result.Negate;
-        temp.Free;
+      if DividendNeg and ((Result.FDataLength > 1) or (Result.FData[0] <> 0)) then begin
+        temp := Result.Negate;
+        FreeAndNil(Result);
+        Result := temp.Add(nbi2);
       end;
     except
       Result.Free;
@@ -1487,6 +1679,7 @@ begin
       nbi1.Free;
     if DivisorNeg then
       nbi2.Free;
+    temp.Free;
   end;
 end;
 
@@ -1513,6 +1706,11 @@ var
   Quotient, Remainder: TBigInteger;
   Step: integer;
 begin
+  if (FDataLength = 1) and (FData[0] = 1) then begin
+    Result := TBigInteger.Create(1);
+    Exit;
+  end;
+
   a := nil;
   b := nil;
   Val1 := nil;
@@ -1525,7 +1723,10 @@ begin
   r[1] := TBigInteger.Create; // Remainders
   Quotient := TBigInteger.Create;
   Remainder := TBigInteger.Create;
+
+{$IFNDEF VER25P}
   Result := nil;
+{$ENDIF}
 
   try
     a := TBigInteger.Create(modulus);
@@ -1629,7 +1830,6 @@ function TBigInteger.Or_(bi: TBigInteger): TBigInteger;
 var
   term1, term2: TBigInteger;
   Digit: cardinal;
-  Sum: cardinal;
   i: integer;
 begin
   Result := TBigInteger.Create;
@@ -1655,10 +1855,8 @@ begin
       FillChar(Result.FData[term2.FDataLength], (term1.FDataLength - term2.FDataLength) * SizeOf(cardinal), byte(Digit));
     term2 := Result;
 
-    for i := 0 to Result.FDataLength - 1 do begin
-      Sum := cardinal(term1.FData[i] or term2.FData[i]);
-      Result.FData[i] := Sum;
-    end;
+    for i := 0 to Result.FDataLength - 1 do
+      Result.FData[i] := term1.FData[i] or term2.FData[i];
 
     Result.Truncate;
   except
@@ -1674,7 +1872,6 @@ function TBigInteger.And_(bi: TBigInteger): TBigInteger;
 var
   term1, term2: TBigInteger;
   Digit: cardinal;
-  Sum: cardinal;
   i: integer;
 begin
   Result := TBigInteger.Create;
@@ -1700,16 +1897,74 @@ begin
       FillChar(Result.FData[term2.FDataLength], (term1.FDataLength - term2.FDataLength) * SizeOf(cardinal), byte(Digit));
     term2 := Result;
 
-    for i := 0 to Result.FDataLength - 1 do begin
-      Sum := cardinal(term1.FData[i] and term2.FData[i]);
-      Result.FData[i] := Sum;
-    end;
+    for i := 0 to Result.FDataLength - 1 do
+      Result.FData[i] := term1.FData[i] and term2.FData[i];
 
     Result.Truncate;
   except
     Result.Free;
     raise;
   end;
+end;
+
+//***********************************************************************
+// Overloading of Bitwise XOR operator
+//***********************************************************************
+function TBigInteger.Xor_(bi: TBigInteger): TBigInteger;
+var
+  term1, term2: TBigInteger;
+  i: integer;
+begin
+  Result := TBigInteger.Create;
+  try
+    if FDataLength > bi.FDataLength then begin
+      term1 := Self;
+      term2 := bi;
+    end
+    else begin
+      term1 := bi;
+      term2 := Self;
+    end;
+
+    Result.FDataLength := term1.FDataLength;
+    SetLength(Result.FData, Result.FDataLength + 1{digit});
+
+    for i := 0 to term2.FDataLength - 1 do
+      Result.FData[i] := term1.FData[i] xor term2.FData[i];
+
+    if term1.FDataLength > term2.FDataLength then
+      Move(term1.FData[term2.FDataLength], Result.FData[term2.FDataLength], (term1.FDataLength - term2.FDataLength) * SizeOf(cardinal));
+    Result.Truncate;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+procedure TBigInteger.XorSelf(bi: TBigInteger);
+var
+  term1, term2: TBigInteger;
+  i: integer;
+begin
+  if FDataLength > bi.FDataLength then begin
+    term1 := Self;
+    term2 := bi;
+  end
+  else begin
+    term1 := bi;
+    term2 := Self;
+  end;
+
+  for i := 0 to term2.FDataLength - 1 do
+    FData[i] := term1.FData[i] xor term2.FData[i];
+
+  if bi.FDataLength > FDataLength then begin
+    SetLength(FData, bi.FDataLength + 1{digit});
+    Move(bi.FData[FDataLength], FData[FDataLength], (bi.FDataLength - FDataLength) * SizeOf(cardinal));
+    FDataLength := bi.FDataLength;
+  end;
+
+  Truncate;
 end;
 
 //***********************************************************************
@@ -1750,7 +2005,7 @@ begin
   if (Radix < 2) or (Radix > 36) then
     raise Exception.Create(seInvalidBigIntegerRadix);
 
-  Charset := 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  Charset := '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   Result  := '';
 
   Quotient := nil;
@@ -1773,11 +2028,7 @@ begin
 
       while (a.FDataLength > 1) or ((a.FDataLength = 1) and (a.FData[0] <> 0)) do begin
         SingleByteDivide(a, biRadix, Quotient, Remainder);
-
-        if Remainder.FData[0] < 10 then
-          Result := IntToStr(Remainder.FData[0]) + Result
-        else
-          Result := Charset[Remainder.FData[0] - 10 + 1] + Result;
+        Result := Charset[Remainder.FData[0] + 1] + Result;
 
         FreeAndNil(a);
         a := TBigInteger.Create(Quotient);
@@ -1800,51 +2051,29 @@ end;
 function TBigInteger.ModPow(exp, n: TBigInteger): TBigInteger;
 var
   Temp, TempNum: TBigInteger;
-  nn, Constant: TBigInteger;
-  r1, r2: TBigInteger;
+  nn: TBigInteger;
   nNegative: boolean;
   Mask: cardinal;
   TotalBits, Count: integer;
-  kPlusOne: integer;
-  k2, Pos, Index: integer;
+  Pos, Index: integer;
 begin
   if exp.IsNegative or IsNegative then
     raise Exception.Create(seNotPositiveExponents);
 
   nNegative := n.IsNegative;
-  if nNegative then   // negative n
+  if nNegative then // negative n
     nn := n.Negate
   else
     nn := n;
 
+  nn.PrepareForBarrettReduction;
   Temp := nil;
   TempNum := nil;
-  Constant := nil;
-  r1 := nil;
-  r2 := nil;
   try
-    // r1, r2, Constant for BarrettReduction
-    kPlusOne := nn.FDataLength + 1;
-    r1 := TBigInteger.Create;
-    r1.FDataLength := kPlusOne;
-    SetLength(r1.FData, r1.FDataLength + 1{digit});
-
-    r2 := TBigInteger.Create;
-    r2.FDataLength := kPlusOne;
-    SetLength(r2.FData, r2.FDataLength + 1{digit});
-
-    // calculate Constant = b^(2k) / n , where b = 2^32, k = Length(n)
-    Temp := TBigInteger.Create;
-    k2 := nn.FDataLength shl 1;
-    Temp.FDataLength := k2 + 1;
-    SetLength(Temp.FData, Temp.FDataLength + 1{digit});
-    Temp.FData[k2] := $01;
-
-    Constant := Temp.Div_(nn);
-    FreeAndNil(Temp);
     TotalBits := exp.BitCount;
     Count := 0;
-    TempNum := BarrettReduction(Self, nn, Constant, r1, r2); // ensures (Self * Self) < b^(2k)
+
+    TempNum := Self.Mod_(nn); // ensures (Self * Self) < b^(2k)
 
     Result := TBigInteger.Create(1);
     try
@@ -1862,7 +2091,7 @@ begin
               Temp := nil;
             end
             else begin
-              Result := BarrettReduction(Temp, nn, Constant, r1, r2);
+              Result := Temp.BarrettReduction(nn);
               FreeAndNil(Temp);
             end;
           end;
@@ -1881,7 +2110,7 @@ begin
             Temp := nil;
           end
           else begin
-            TempNum := BarrettReduction(Temp, nn, Constant, r1, r2);
+            TempNum := Temp.BarrettReduction(nn);
             FreeAndNil(Temp);
           end;
 
@@ -1899,9 +2128,6 @@ begin
       nn.Free;
     Temp.Free;
     TempNum.Free;
-    Constant.Free;
-    r1.Free;
-    r2.Free;
   end;
 end;
 
@@ -1912,7 +2138,59 @@ end;
 //
 // Reference [4]
 //***********************************************************************
-class function TBigInteger.BarrettReduction(x, n, Constant: TBigInteger; r1, r2: TBigInteger): TBigInteger;
+
+procedure TBigInteger.PrepareForBarrettReduction;
+var
+  Temp: TBigInteger;
+begin
+  if FIsPrepared then
+    Exit;
+
+  FLock.Enter;
+  try
+    if FIsPrepared then
+      Exit;
+
+    // FR1, FR2, FConstant for BarrettReduction
+    FR1 := TBigInteger.Create;
+    FR1.FDataLength := FDataLength + 1;
+    SetLength(FR1.FData, FR1.FDataLength + 1{digit});
+
+    FR2 := TBigInteger.Create;
+    FR2.FDataLength := FDataLength + 1;
+    SetLength(FR2.FData, FR2.FDataLength + 1{digit});
+
+    // calculate FConstant = b^(2k) / n , where b = 2^32, k = Length(n)
+    Temp := TBigInteger.Create;
+    try
+      Temp.FDataLength := (FDataLength shl 1) + 1; //2k + 1
+      SetLength(Temp.FData, Temp.FDataLength + 1{digit});
+      Temp.FData[FDataLength shl 1] := $01;
+      FConstant := Temp.Div_(Self);
+    finally
+      Temp.Free;
+    end;
+
+    FIsPrepared := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TBigInteger.ClearBarrettReduction;
+begin
+  FLock.Enter;
+  try
+    FIsPrepared := False;
+    FreeAndNil(FR1);
+    FreeAndNil(FR2);
+    FreeAndNil(FConstant);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TBigInteger.BarrettReduction(n: TBigInteger): TBigInteger;
 
 {$IFNDEF PUREPASCAL}
 {$IFNDEF FPC}
@@ -1942,120 +2220,128 @@ var
   i, j, t: integer;
 {$ENDIF}
 begin
-  q1 := nil;
-  q2 := nil;
-  q3 := nil;
-  r := nil;
+  if not n.FIsPrepared then
+    raise Exception.Create(seInvalidInputArgs);
+
+  n.FLock.Enter;
   try
-    kMinusOne := n.FDataLength - 1;
-    kPlusOne := n.FDataLength + 1;
+    q1 := nil;
+    q2 := nil;
+    q3 := nil;
+    r := nil;
+    try
+      kMinusOne := n.FDataLength - 1;
+      kPlusOne := n.FDataLength + 1;
 
-    // q1 = x / b^(k-1)
-    q1 := TBigInteger.Create;
-    q1.FDataLength := x.FDataLength - kMinusOne;
-    if q1.FDataLength <= 0 then begin
-      q1.FDataLength := 1;
-      SetLength(q1.FData, 1 + 1{digit});
-    end
-    else begin
-      SetLength(q1.FData, q1.FDataLength + 1{digit});
-      Move(x.FData[kMinusOne], q1.FData[0], q1.FDataLength * sizeof(cardinal));
-    end;
-
-    // q2 = q1 * C
-    q2 := q1.Mul(Constant);
-
-    // q2 = q2 / b^(k+1)
-    q2.FDataLength := q2.FDataLength - kPlusOne;
-    if q2.FDataLength <= 0 then begin
-      q2.FDataLength := 1;
-      q2.FData[0] := 0;
-    end
-    else
-      Move(q2.FData[kPlusOne], q2.FData[0], q2.FDataLength * sizeof(cardinal));
-    SetLength(q2.FData, q2.FDataLength + 1{digit});
-    q2.FData[q2.FDataLength] := 0;
-
-    // r1 = x mod b^(k+1)
-    // i.e. keep the lowest (k+1) words
-    if x.FDataLength > kPlusOne then
-      r1.FDataLength := kPlusOne
-    else
-      r1.FDataLength := x.FDataLength;
-    Move(x.FData[0], r1.FData[0], r1.FDataLength * sizeof(cardinal));
-    FillChar(r1.FData[r1.FDataLength], (Length(r1.FData) - r1.FDataLength) * sizeof(cardinal), 0);
-
-    // r2 = (q2 * n) mod b^(k+1)
-    // partial multiplication of q2 and n
-    r2.FDataLength := kPlusOne;
-    FillChar(r2.FData[0], Length(r2.FData) * sizeof(cardinal), 0);
-
-  {$IFNDEF PUREPASCAL}
-    InternalMul(q2.FDataLength, @q2.FData[0], @n.FData[0], @n.FData[n.FDataLength], @r2.FData[0], @r2.FData[kPlusOne]);
-  {$ELSE}
-    for i := 0 to q2.FDataLength - 1 do begin
-      if q2.FData[i] = 0 then
-        continue;
-
-      Carry := 0;
-      t := i;
-      j := 0;
-      while (j < n.FDataLength) and (t < kPlusOne) do begin
-      {$OVERFLOWCHECKS OFF}
-        // t = i + j
-        //Val := (UInt64(q2.FData[i]) * UInt64(n.FData[j]));
-      {$IFNDEF PUREPASCAL}
-      {$IFNDEF FPC}
-        b1 := q2.FData[i];
-        b2 := n.FData[j];
-        Val := MulUInt(b1, b2);
-      {$ELSE}
-        Val := Int64(q2.FData[i]) * Int64(n.FData[j]);
-      {$ENDIF}
-      {$ELSE}
-        Val := Int64(q2.FData[i]) * Int64(n.FData[j]);
-      {$ENDIF}
-        Val := Val + Int64(r2.FData[t]) + Carry;
-
-        r2.FData[t] := cardinal(Val);
-        Carry := Val shr 32;
-        Inc(j);
-        Inc(t);
+      // q1 = x / b^(k-1)
+      q1 := TBigInteger.Create;
+      q1.FDataLength := FDataLength - kMinusOne;
+      if q1.FDataLength <= 0 then begin
+        q1.FDataLength := 1;
+        SetLength(q1.FData, 1 + 1{digit});
+      end
+      else begin
+        SetLength(q1.FData, q1.FDataLength + 1{digit});
+        Move(FData[kMinusOne], q1.FData[0], q1.FDataLength * sizeof(cardinal));
       end;
 
-      if t < kPlusOne then
-        r2.FData[t] := cardinal(Carry);
+      // q2 = q1 * C
+      q2 := q1.Mul(n.FConstant);
+
+      // q2 = q2 / b^(k+1)
+      q2.FDataLength := q2.FDataLength - kPlusOne;
+      if q2.FDataLength <= 0 then begin
+        q2.FDataLength := 1;
+        q2.FData[0] := 0;
+      end
+      else
+        Move(q2.FData[kPlusOne], q2.FData[0], q2.FDataLength * sizeof(cardinal));
+      SetLength(q2.FData, q2.FDataLength + 1{digit});
+      q2.FData[q2.FDataLength] := 0;
+
+      // FR1 = x mod b^(k+1)
+      // i.e. keep the lowest (k+1) words
+      if FDataLength > kPlusOne then
+        n.FR1.FDataLength := kPlusOne
+      else
+        n.FR1.FDataLength := FDataLength;
+      Move(FData[0], n.FR1.FData[0], n.FR1.FDataLength * sizeof(cardinal));
+      FillChar(n.FR1.FData[n.FR1.FDataLength], (Length(n.FR1.FData) - n.FR1.FDataLength) * sizeof(cardinal), 0);
+
+      // FR2 = (q2 * n) mod b^(k+1)
+      // partial multiplication of q2 and n
+      n.FR2.FDataLength := kPlusOne;
+      FillChar(n.FR2.FData[0], Length(n.FR2.FData) * sizeof(cardinal), 0);
+
+    {$IFNDEF PUREPASCAL}
+      InternalMul(q2.FDataLength, @q2.FData[0], @n.FData[0], @n.FData[n.FDataLength], @n.FR2.FData[0], @n.FR2.FData[kPlusOne]);
+    {$ELSE}
+      for i := 0 to q2.FDataLength - 1 do begin
+        if q2.FData[i] = 0 then
+          continue;
+
+        Carry := 0;
+        t := i;
+        j := 0;
+        while (j < n.FDataLength) and (t < kPlusOne) do begin
+        {$OVERFLOWCHECKS OFF}
+          // t = i + j
+          //Val := (UInt64(q2.FData[i]) * UInt64(n.FData[j]));
+        {$IFNDEF PUREPASCAL}
+        {$IFNDEF FPC}
+          b1 := q2.FData[i];
+          b2 := n.FData[j];
+          Val := MulUInt(b1, b2);
+        {$ELSE}
+          Val := Int64(q2.FData[i]) * Int64(n.FData[j]);
+        {$ENDIF}
+        {$ELSE}
+          Val := Int64(q2.FData[i]) * Int64(n.FData[j]);
+        {$ENDIF}
+          Val := Val + Int64(n.FR2.FData[t]) + Carry;
+
+          n.FR2.FData[t] := cardinal(Val);
+          Carry := Val shr 32;
+          Inc(j);
+          Inc(t);
+        end;
+
+        if t < kPlusOne then
+          n.FR2.FData[t] := cardinal(Carry);
+      end;
+    {$ENDIF}
+
+      while (n.FR2.FDataLength > 1) and (n.FR2.FData[n.FR2.FDataLength - 1] = 0) do
+        Dec(n.FR2.FDataLength);
+
+      r := n.FR1.Minus(n.FR2);
+
+      if r.IsNegative then begin // negative
+        q3 := TBigInteger.Create;
+        q3.FDataLength := kPlusOne + 1;
+        SetLength(q3.FData, q3.FDataLength + 1{digit});
+        q3.FData[kPlusOne] := $01;
+        temp := r;
+        r := r.Add(q3);
+        temp.Free;
+      end;
+
+      if r.GreaterOrEqual(n) then begin
+        temp := r;
+        r := r.Minus(n);
+        temp.Free;
+      end;
+
+      Result := r;
+      r := nil;
+    finally
+      q1.Free;
+      q2.Free;
+      q3.Free;
+      r.Free;
     end;
-  {$ENDIF}
-
-    while (r2.FDataLength > 1) and (r2.FData[r2.FDataLength - 1] = 0) do
-      Dec(r2.FDataLength);
-
-    r := r1.Minus(r2);
-
-    if r.IsNegative then begin // negative
-      q3 := TBigInteger.Create;
-      q3.FDataLength := kPlusOne + 1;
-      SetLength(q3.FData, q3.FDataLength + 1{digit});
-      q3.FData[kPlusOne] := $01;
-      temp := r;
-      r := r.Add(q3);
-      temp.Free;
-    end;
-
-    if r.GreaterOrEqual(n) then begin
-      temp := r;
-      r := r.Minus(n);
-      temp.Free;
-    end;
-
-    Result := r;
-    r := nil;
   finally
-    q1.Free;
-    q2.Free;
-    q3.Free;
-    r.Free;
+    n.FLock.Leave;
   end;
 end;
 
@@ -2098,11 +2384,16 @@ end;
 //***********************************************************************
 // Populates "this" with the specified amount of Random Bits
 //***********************************************************************
-procedure TBigInteger.GenRandomBits(Bits: integer; Rand: TScRandom);
+procedure TBigInteger.GenRandomBits(Bits: integer; Rand: IScRandom);
 var
   Mask: cardinal;
   DWords, RemBits: integer;
 begin
+  if Rand = nil then
+    raise Exception.Create(SInternalError);
+
+  ClearBarrettReduction;
+
   DWords := Bits shr 5;
   RemBits := Bits and $1F;
   if RemBits <> 0 then
@@ -2138,16 +2429,29 @@ end;
 function TBigInteger.BitCount: integer;
 var
   Value, Mask: cardinal;
-  Len: integer;
 begin
   if FDataLength = 0 then begin
     Result := 0;
     Exit;
   end;
 
-  Len := FDataLength;
-  while (Len > 1) and (FData[Len - 1] = 0) do
-    Dec(Len);
+  if IsNegative then
+    raise Exception.Create(seNegativeUnderflow);
+
+  // Truncate
+  while (FDataLength > 1) and (FData[FDataLength - 1] = 0) do
+    Dec(FDataLength);
+
+  if FDataLength = 1 then begin
+    if FData[0] = 0 then begin
+      Result := 0;
+      Exit;
+    end;
+    if FData[0] = 1 then begin
+      Result := 1;
+      Exit;
+    end;
+  end;
 
   Value := FData[FDataLength - 1];
   Mask := $80000000;
@@ -2160,6 +2464,10 @@ begin
   Result := Result + ((FDataLength - 1) shl 5);
 end;
 
+function TBigInteger.IsOdd: boolean;
+begin
+  Result := (FDataLength > 0) and ((FData[0] and 1) <> 0);
+end;
 //***********************************************************************
 // Returns the lowest 8 bytes of the BigInteger as a long.
 //***********************************************************************
@@ -2172,6 +2480,14 @@ begin
       Result := UInt64(FData[0])
     else
       Result := {$IFDEF VER7P}UInt64{$ENDIF}(UInt64(FData[0]) or {$IFDEF VER7P}UInt64{$ENDIF}(UInt64(FData[1]) shl 32));
+end;
+
+function TBigInteger.IntValue: cardinal;
+begin
+  if FDataLength = 0 then
+    Result := 0
+  else
+    Result := FData[0];
 end;
 
 //***********************************************************************
@@ -2275,11 +2591,17 @@ begin
   end;
 end;
 
+function TBigInteger.GetData: TLongWordArr;
+begin
+  SetLength(Result, FDataLength);
+  Move(FData[0], Result[0], FDataLength * sizeof(cardinal));
+end;
+
 //***********************************************************************
 // Generates a positive BigInteger that is probably prime.
 //***********************************************************************
 class function TBigInteger.GenPseudoPrime(Bits: integer; Confidence: integer;
-  Rand: TScRandom): TBigInteger;
+  Rand: IScRandom): TBigInteger;
 var
   Done: boolean;
 begin
@@ -2372,6 +2694,9 @@ var
   i, j, s, Index: integer;
   Bits, Round1, TestBits, ByteLen: integer;
 begin
+  if TestRandom = nil then
+    raise Exception.Create(SInternalError);
+
   if IsNegative then      // negative
     SelfVal := Self.Negate
   else
@@ -2535,10 +2860,554 @@ begin
     Result[i] := Src[len - 1 - i]; // Reverse
 end;
 
+{ GF2m }
+
+function TBigInteger.GetSetBitsArray: TIntArr;
+begin
+  PrepareForGF2mCalc;
+  Result := FPolyArrray;
+end;
+
+procedure TBigInteger.PrepareForGF2mCalc;
+var
+  Mask: cardinal;
+  Len: integer;
+  i, j: integer;
+begin
+  if FIsPrepared then
+    Exit;
+
+  FLock.Enter;
+  try
+    if FIsPrepared then
+      Exit;
+
+    Len := 0;
+
+    for i := FDataLength - 1 downto 0 do begin
+      if FData[i] = 0 then
+        Continue;
+
+      Mask := $80000000;
+      for j := 32 - 1 downto 0 do begin
+        if (FData[i] and Mask) <> 0 then begin
+          SetLength(FPolyArrray, Len + 1);
+          FPolyArrray[Len] := (i shl 5) + j; // i * 32 + j
+          Inc(Len);
+        end;
+        Mask := Mask shr 1;
+      end;
+    end;
+
+    if (Len <> 3) and (Len <> 5) then begin
+      SetLength(FPolyArrray, 0);
+      raise Exception.Create(seInvalidInputArgs);
+    end;
+
+    FIsPrepared := True;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+class procedure TBigInteger.Mul_1x1_GF2m(out r1, r0: cardinal; const a, b: cardinal);
+var
+  h, l, s: cardinal;
+  tab: array[0..7] of cardinal;
+  a1, a2, a4: cardinal;
+begin
+  a1 := a and $3FFFFFFF;
+  a2 := a1 shl 1;
+  a4 := a2 shl 1;
+
+  tab[0] := 0;
+  tab[1] := a1;
+  tab[2] := a2;
+  tab[3] := a1 xor a2;
+  tab[4] := a4;
+  tab[5] := a1 xor a4;
+  tab[6] := a2 xor a4;
+  tab[7] := a1 xor a2 xor a4;
+
+  s := tab[b          and 7]; l := s;
+  s := tab[(b shr  3) and 7]; l := l xor (s shl  3); h := s shr 29;
+  s := tab[(b shr  6) and 7]; l := l xor (s shl  6); h := h xor (s shr 26);
+  s := tab[(b shr  9) and 7]; l := l xor (s shl  9); h := h xor (s shr 23);
+  s := tab[(b shr 12) and 7]; l := l xor (s shl 12); h := h xor (s shr 20);
+  s := tab[(b shr 15) and 7]; l := l xor (s shl 15); h := h xor (s shr 17);
+  s := tab[(b shr 18) and 7]; l := l xor (s shl 18); h := h xor (s shr 14);
+  s := tab[(b shr 21) and 7]; l := l xor (s shl 21); h := h xor (s shr 11);
+  s := tab[(b shr 24) and 7]; l := l xor (s shl 24); h := h xor (s shr  8);
+  s := tab[(b shr 27) and 7]; l := l xor (s shl 27); h := h xor (s shr  5);
+  s := tab[b shr 30        ]; l := l xor (s shl 30); h := h xor (s shr  2);
+
+  // compensate for the top two bits of a
+  if ((a shr 30) and 1) <> 0 then begin
+    l := l xor (b shl 30);
+    h := h xor (b shr 2);
+  end;
+
+  if ((a shr 30) and 2) <> 0 then begin
+    l := l xor (b shl 31);
+    h := h xor (b shr 1);
+  end;
+
+  r1 := h;
+  r0 := l;
+end;
+
+class procedure TBigInteger.Mul_2x2_GF2m(var r: array of cardinal; a1, a0, b1, b0: cardinal);
+var
+  m1, m0: cardinal;
+begin
+  /// r[3] = h1, r[2] = h0; r[1] = l1; r[0] = l0
+  Mul_1x1_GF2m(r[3], r[2], a1, b1);
+  Mul_1x1_GF2m(r[1], r[0], a0, b0);
+  Mul_1x1_GF2m(m1, m0, a0 xor a1, b0 xor b1);
+
+  // Correction on m1 ^= l1 ^ h1; m0 ^= l0 ^ h0;
+  r[2] := r[2] xor m1 xor r[1] xor r[3];  // h0 ^= m1 ^ l1 ^ h1;
+  r[1] := r[3] xor r[2] xor r[0] xor m1 xor m0;  // l1 ^= l0 ^ h0 ^ m0;
+end;
+
+function TBigInteger.ModSqr_GF2m(modulus: TBigInteger): TBigInteger;
+const
+  SQR_: array[0..15] of cardinal = (
+    0, 1, 4, 5, 16, 17, 20, 21, 64, 65, 68, 69, 80, 81, 84, 85);
+
+  function SQR1(const w: cardinal): cardinal;
+  begin
+    Result := (SQR_[(w shr 28) and $F] shl 24) or
+              (SQR_[(w shr 24) and $F] shl 16) or
+              (SQR_[(w shr 20) and $F] shl 8) or
+               SQR_[(w shr 16) and $F];
+  end;
+
+  function SQR0(const w: cardinal): cardinal;
+  begin
+    Result := (SQR_[(w shr 12) and $F] shl 24) or
+              (SQR_[(w shr  8) and $F] shl 16) or
+              (SQR_[(w shr  4) and $F] shl 8) or
+               SQR_[w and $F];
+  end;
+
+var
+  Res: TBigInteger;
+  i: integer;
+begin
+  Res := TBigInteger.Create;
+  try
+    SetLength(Res.FData, 2 * FDataLength + 1);
+
+    for i := FDataLength - 1 downto 0 do begin
+      Res.FData[2 * i + 1] := SQR1(FData[i]);
+      Res.FData[2 * i] := SQR0(FData[i]);
+    end;
+
+    Res.FDataLength := 2 * FDataLength;
+    Res.Truncate;
+
+    Result := Res.Mod_GF2m(modulus);
+  finally
+    Res.Free;
+  end;
+end;
+
+function TBigInteger.ModMul_GF2m(bi: TBigInteger; modulus: TBigInteger): TBigInteger;
+var
+  Res: TBigInteger;
+  i, j, k: integer;
+  a1, a0, b1, b0: cardinal;
+  r: array[0..3] of cardinal;
+begin
+  if Self = bi then begin
+    Result := ModSqr_GF2m(modulus);
+    Exit;
+  end;
+
+  Res := TBigInteger.Create;
+  try
+    Res.FDataLength := FDataLength + bi.FDataLength + 4;
+    SetLength(Res.FData, Res.FDataLength + 1);
+
+    j := 0;
+    while j < bi.FDataLength do begin
+      b0 := bi.FData[j];
+      if (j + 1) = bi.FDataLength then
+        b1 := 0
+      else
+        b1 := bi.FData[j + 1];
+
+      i := 0;
+      while i < FDataLength do begin
+        a0 := FData[i];
+        if (i + 1) = FDataLength then
+          a1 := 0
+        else
+          a1 := FData[i + 1];
+
+        Mul_2x2_GF2m(r, a1, a0, b1, b0);
+
+        for k := 0 to 3 do
+          Res.FData[i + j + k] := Res.FData[i + j + k] xor r[k];
+
+        Inc(i, 2);
+      end;
+
+      Inc(j, 2);
+    end;
+
+    Res.Truncate;
+    Result := Res.Mod_GF2m(modulus);
+  finally
+    Res.Free;
+  end;
+end;
+
+function TBigInteger.Mod_GF2m(modulus: TBigInteger): TBigInteger;
+var
+  n, dN, d0, d1: integer;
+  j, k: integer;
+  r, tmp: cardinal;
+begin
+  if (modulus = nil) or (Length(modulus.FPolyArrray) = 0) then
+    raise Exception.Create(seInvalidInputArgs);
+
+  if modulus.FPolyArrray[0] = 0 then begin
+    // reduction mod 1 => return 0
+    Result := TBigInteger.Create(0);
+    Exit;
+  end;
+
+  Result := TBigInteger.Create(Self);
+  try
+    // start reduction
+    dN := modulus.FPolyArrray[0] shr 5; // div 32
+    j := Result.FDataLength - 1;
+    while j > dN do begin
+      r := Result.FData[j];
+      if r = 0 then begin
+        Dec(j);
+        Continue;
+      end;
+      Result.FData[j] := 0;
+
+      k := 1;
+      while modulus.FPolyArrray[k] <> 0 do begin
+        // reducing component t^p[k]
+        n := modulus.FPolyArrray[0] - modulus.FPolyArrray[k];
+        d0 := n and 31; // mod 32
+        d1 := 32 - d0;
+        n := n shr 5; // div 32
+        Result.FData[j - n] := Result.FData[j - n] xor (r shr d0);
+        if d0 <> 0 then
+          Result.FData[j - n - 1] := Result.FData[j - n - 1] xor (r shl d1);
+        Inc(k);
+      end;
+
+      // reducing component t^0
+      n := dN;
+      d0 := modulus.FPolyArrray[0] and 31; // mod 32;
+      d1 := 32 - d0;
+      Result.FData[j - n] := Result.FData[j - n] xor (r shr d0);
+      if d0 <> 0 then
+        Result.FData[j - n - 1] := Result.FData[j - n - 1] xor (r shl d1);
+    end;
+
+    // final round of reduction
+    while j = dN do begin
+      d0 := modulus.FPolyArrray[0] and 31; // mod 32;
+      r := Result.FData[dN] shr d0;
+      if r = 0 then
+        Break;
+      d1 := 32 - d0;
+
+      if d0 <> 0 then
+        Result.FData[dN] := (Result.FData[dN] shl d1) shr d1; // clear up the top d1 bits
+      Result.FData[0] := Result.FData[0] xor r; // reduction t^0 component
+
+      k := 1;
+      while modulus.FPolyArrray[k] <> 0 do begin
+        // reducing component t^p[k]
+        n := modulus.FPolyArrray[k] shr 5; // div 32;
+        d0 := modulus.FPolyArrray[k] and 31; // mod 32;
+        d1 := 32 - d0;
+        Result.FData[n] := Result.FData[n] xor (r shl d0);
+        tmp := r shr d1;
+        if (d0 <> 0) and (tmp <> 0) then
+          Result.FData[n + 1] := Result.FData[n + 1] xor tmp;
+
+        Inc(k);
+      end;
+    end;
+
+    Result.Truncate;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+(*
+function TBigInteger.ModInv_GF2m(modulus: TBigInteger): TBigInteger;
+var
+  b, c, u, v, tmp: TBigInteger;
+begin
+{$IFNDEF VER25P}
+  Result := nil;
+{$ENDIF}
+  u := Self.Mod_GF2m(modulus);
+  v := TBigInteger.Create(modulus);
+  b := TBigInteger.Create(1);
+  c := TBigInteger.Create(0);
+
+  try
+    if u.BitCount = 0 then
+      raise Exception.Create(seInvalidInputArgs);
+
+    while True do begin
+      while not u.IsOdd do begin
+        u.Shr_1;
+        if b.IsOdd then
+          b.XorSelf(modulus);
+        b.Shr_1;
+      end;
+
+      if (u.FDataLength = 1) and (u.FData[0] = 1) then
+        Break;
+
+      if u.BitCount < v.BitCount then begin
+        tmp := u; u := v; v := tmp;
+        tmp := b; b := c; c := tmp;
+      end;
+
+      u.XorSelf(v);
+      b.XorSelf(c);
+    end;
+
+    Result := b;
+    b := nil;
+    Result.Truncate;
+  finally
+    u.Free;
+    v.Free;
+    b.Free;
+    c.Free;
+  end;
+end;
+*)
+function TBigInteger.ModInv_GF2m(modulus: TBigInteger): TBigInteger;
+
+  function NBitCount(n: cardinal): integer;
+  const
+    bits: array [0..255] of byte = (
+      0,1,2,2,3,3,3,3,4,4,4,4,4,4,4,4,
+      5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
+      6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,
+      6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,
+      7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+      7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+      7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+      7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,
+      8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8
+    );
+  begin
+    if (n and $ffff0000) > 0 then begin
+      if (n and $ff000000) > 0 then
+        Result := bits[n shr 24] + 24
+      else
+        Result := bits[n shr 16] + 16;
+    end
+    else begin
+      if (n and $ff00) > 0 then
+        Result := bits[n shr 8] + 8
+      else
+        Result := bits[n];
+    end;
+  end;
+
+var
+  b, c, u, v, tmp: TBigInteger;
+  uData, bData: TCardinalArray;
+  i, uBits, vBits, TopDataLen, uTop: integer;
+  u0, u1, b0, b1, uTmp: cardinal;
+begin
+{$IFNDEF VER25P}
+  Result := nil;
+{$ENDIF}
+  u := Self.Mod_GF2m(modulus);
+  v := TBigInteger.Create(modulus);
+  b := TBigInteger.Create;
+  c := TBigInteger.Create;
+
+  try
+    uBits := u.BitCount;
+    vBits := v.BitCount;
+    TopDataLen := modulus.FDataLength;
+    SetLength(u.FData, TopDataLen + 1);
+    u.FDataLength := TopDataLen;
+    uData := @u.FData[0];
+
+    SetLength(b.FData, TopDataLen + 1);
+    b.FDataLength := TopDataLen;
+    b.FData[0] := 1;
+    bData := @b.FData[0];
+
+    SetLength(c.FData, TopDataLen + 1);
+    c.FDataLength := TopDataLen;
+
+    while True do begin
+      while (uBits > 0) and ((uData[0] and 1) = 0) do begin
+        u0 := uData[0];
+        b0 := bData[0];
+
+        if (b0 and 1) = 1 then begin
+          b0 := b0 xor modulus.FData[0];
+          for i := 0 to TopDataLen - 2 do begin
+            u1 := uData[i + 1];
+            uData[i] := (u0 shr 1) or (u1 shl 31);
+            u0 := u1;
+            b1 := bData[i + 1] xor modulus.FData[i + 1];
+            bData[i] := (b0 shr 1) or (b1 shl 31);
+            b0 := b1;
+          end;
+        end
+        else begin
+          for i := 0 to TopDataLen - 2 do begin
+            u1 := uData[i + 1];
+            uData[i] := (u0 shr 1) or (u1 shl 31);
+            u0 := u1;
+            b1 := bData[i + 1];
+            bData[i] := (b0 shr 1) or (b1 shl 31);
+            b0 := b1;
+          end;
+        end;
+
+        uData[TopDataLen - 1] := u0 shr 1;
+        bData[TopDataLen - 1] := b0 shr 1;
+
+        Dec(uBits);
+      end;
+
+      if uBits <= 32 then begin
+        if uData[0] = 0 then // poly was reducible
+          raise Exception.Create(seInvalidInputArgs);
+        if uData[0] = 1 then
+          Break;
+      end;
+
+      if uBits < vBits then begin
+        i := uBits; uBits := vBits; vBits := i;
+        tmp := u; u := v; v := tmp;
+        tmp := b; b := c; c := tmp;
+        uData := @u.FData[0];
+        bData := @b.FData[0];
+      end;
+
+      for i := 0 to TopDataLen - 1 do begin
+        uData[i] := uData[i] xor v.FData[i];
+        bData[i] := bData[i] xor c.FData[i];
+      end;
+
+      if uBits = vBits then begin
+        uTop := (uBits - 1) div 32;
+        uTmp := uData[uTop];
+        while (uTmp = 0) and (uTop <> 0) do begin
+          Dec(uTop);
+          uTmp := uData[uTop];
+        end;
+        uBits := uTop * 32 + NBitCount(uTmp);
+      end;
+    end;
+
+    Result := b;
+    b := nil;
+    Result.Truncate;
+  finally
+    u.Free;
+    v.Free;
+    b.Free;
+    c.Free;
+  end;
+end;
+
+function TBigInteger.ModDiv_GF2m(bi: TBigInteger; modulus: TBigInteger): TBigInteger;
+var
+  biInv: TBigInteger;
+//  a, b, u, v: TBigInteger;
+begin
+  biInv := bi.ModInv_GF2m(modulus);
+  try
+    Result := Self.ModMul_GF2m(biInv, modulus);
+  finally
+    biInv.Free;
+  end;
+(*
+  // Algorithm Modular_Division_GF(2^m) from Chang-Shantz, S.
+  // reduce x and y mod p
+  u := Self.Mod_GF2m(modulus);
+  a := bi.Mod_GF2m(modulus);
+  b := TBigInteger.Create(modulus);
+  v := TBigInteger.Create(0);
+
+  try
+    while not a.IsOdd do begin
+      a.Shr_1;
+      if u.IsOdd then
+        u.XorSelf(modulus);
+      u.Shr_1;
+    end;
+
+    repeat
+      if b.Greater(a) then begin
+        b.XorSelf(a);
+        v.XorSelf(u);
+
+        repeat
+          b.Shr_1;
+          if v.IsOdd then
+            v.XorSelf(modulus);
+          v.Shr_1;
+        until b.IsOdd;
+      end
+      else
+      if (a.FDataLength = 1) and (a.FData[0] = 1) then
+        Break
+      else begin
+        a.XorSelf(b);
+        u.XorSelf(v);
+
+        repeat
+          a.Shr_1;
+          if u.IsOdd then
+            u.XorSelf(modulus);
+          u.Shr_1;
+        until a.IsOdd;
+      end;
+    until False;
+
+    Result := u;
+    u := nil;
+    Result.Truncate;
+  finally
+    u.Free;
+    a.Free;
+    b.Free;
+    v.Free;
+  end;
+*)
+end;
+
 initialization
   TestRandom := TScRandomLFSR.Create;
 
 finalization
-  TestRandom.Free;
+  TestRandom := nil;
 
 end.

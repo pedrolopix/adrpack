@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1996-2016 Devart. All right reserved.
+//  Copyright © 1996-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -38,6 +38,7 @@ type
 
   TCustomIBCDataSetUpdater = class(TDADataSetUpdater)
   protected
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FDataSetService: TCustomIBCDataSetService;
 
     procedure GetGeneratorVal;
@@ -79,8 +80,8 @@ type
     function IsAutoCommit: boolean;
 
     procedure SetNumberRange(FieldDef: TFieldDef); override;
-    function DetectHiddenFields: TFieldArray; override;
     procedure FillFieldsDefaultValues; override;
+    function DetectHiddenFields: TFieldArray; override;
     function DetectCanModify: boolean; override;
     function GetRecCount: integer; override;
 
@@ -88,6 +89,8 @@ type
     function SetProp(Prop: integer; const Value: variant): boolean; override;
 
     function GetDBKeyList(const TableName, IndexName: string): string; override;
+    function NeedParamValuesOnPrepare: boolean; override;
+    procedure ResetTableKeyFields; override;
   end;
 
   TCustomIBCFieldTypeMap = class(TDAFieldTypeMap)
@@ -103,6 +106,7 @@ type
   TCustomIBCDumpProcessor = class(TDADumpProcessor)
   protected
     function GetFieldValueForDump(Field: TField): string; override;
+    function CreateQuery: TCustomDADataSet; override;
   end;
 
 implementation
@@ -619,6 +623,17 @@ begin
   end;
 end;
 
+function TCustomIBCDataSetService.NeedParamValuesOnPrepare: boolean;
+begin
+  Result := True;
+end;
+
+procedure TCustomIBCDataSetService.ResetTableKeyFields;
+begin
+  if (AnsiUpperCase(FDataSet.KeyFields) <> 'RDB$DB_KEY') then
+    FDataSet.KeyFields := '';
+end;
+
 { TCustomIBCFieldTypeMap }
 
 class function TCustomIBCFieldTypeMap.GetDataType(FieldType: TFieldType; SubDataType: Word = 0): integer;
@@ -660,6 +675,16 @@ begin
     Result := BoolStrs[Field.AsBoolean]
   else
     Result := inherited GetFieldValueForDump(Field);
+end;
+
+function TCustomIBCDumpProcessor.CreateQuery: TCustomDADataSet;
+begin
+  Result := GetConnection.CreateDataSet;
+  Result.ReadOnly := True;
+  Result.UniDirectional := True;
+  Result.Options.QueryRecCount := True;
+  TDBAccessUtils.CheckConnection(Result);
+  TDBAccessUtils.GetIRecordSet(Result).SetProp(prFetchAll, False);
 end;
 
 end.

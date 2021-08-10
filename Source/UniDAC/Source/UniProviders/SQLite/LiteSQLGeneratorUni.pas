@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -29,6 +29,9 @@ type
 
     function GenerateRecCountSQL(UseBaseSQL: boolean = False): string; override;
     function GenerateTableSQL(const TableName, OrderFields: string): string; override;
+  {$IFNDEF LITE}
+    function GenerateSmartFetchMetaInfoSQL: string; override;
+  {$ENDIF}
 
     property Limit: integer write FLimit;
     property Offset: integer write FOffset;
@@ -94,5 +97,12 @@ begin
   if (FLimit <> -1) or (FOffset <> 0) then
     Result := Result + ' LIMIT ' + IntToStr(FOffset) + ', ' + IntToStr(FLimit);
 end;
+
+{$IFNDEF LITE}
+function TCustomLiteSQLGenerator.GenerateSmartFetchMetaInfoSQL: string;
+begin
+  Result := 'SELECT * FROM (' + FIRecordSet.OriginalSQL + ') LIMIT 1';
+end;
+{$ENDIF}
 
 end.

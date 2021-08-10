@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -14,10 +14,14 @@ uses
   CRTypes;
 {$ENDIF}
 
+const
+  DBaseFieldSize = $20;
+  DBase7FieldSize = $30;
+
 type
   TVFPTimeStamp = packed record
     Date: Integer; // the day under the Julian Day System (JDS)
-    Time: Integer; // he number of milliseconds since midnight
+    Time: Integer; // the number of milliseconds since midnight
   end;
 
   { Numeric }
@@ -55,19 +59,8 @@ type
     // 0x02   file has a Memo field
     // 0x04   file is a database (.dbc)
     flags: Byte;
-
     // Language driver ID
-    // 001 - code page 437
-    // 002 - code page 850
-    // 100 - code page 852
-    // 102 - code page 865
-    // 101 - code page 866
-    // 104 - code page 895
-    // 200 - code page 1250
-    // 201 - code page 1251
-    // 003 - code page 1252
     langDrv: Byte;
-
     reserved2: Word;
   end;
 
@@ -97,12 +90,12 @@ type
             DB3eserved: array[0 .. 12] of Byte;
             DB3FlagMDX: Byte; // dBASE IV only
           );
-          1:( // FoxPro
+          1:( // VisualFoxPro
             FPFlags: Byte;                                // 18
               //0x01   System Column (not visible to user)
               //0x02   Column can store null values
-              //0x04   Binary column (for CHAR and MEMO only)
-              //0x06   (0x02+0x04) When a field is NULL and binary (Integer, Currency, and Character/Memo fields)
+              //0x04   Binary column (CHAR, MEMO, Integer, Currency ...)
+              //0x06   (0x02+0x04) When a field nullable and binary (Integer, Currency, and Character/Memo fields)
               //0x0C   Column is autoincrementing
             FPAutoincNextValue: integer;                  // 19 - 22
             FPAutoincStepValue: Byte;                     // 23
@@ -206,6 +199,8 @@ type
     ForeignTableTagNameLength: Word; // 20-21 	16-bit number 	Size of previous value.
   end;
 
+  { Memo }
+
   { DBT }
 
   // mapped to block size: 512 dBase3 or from BlockSize
@@ -230,8 +225,23 @@ type
     Size: integer; // including header
   end;
 
+  { HiPer-Six }
+
+  PSMTHeader = ^TSMTHeader;
+  TSMTHeader = packed record
+    NextBlock: integer; // in block sizes
+    BlockSize: integer; // $40
+    TableName: array[0 .. 7] of AnsiChar; // 'SIxMemo'
+  end;
+
+  PSMTMemoLink = ^TSMTMemoLink;
+  TSMTMemoLink = packed record
+    Signature: Word;
+    Len: integer;
+    Offset: integer; // in blocks
+  end;
+
   { FPT }
-  // BigEndian
 
   PFPTHeader = ^TFPTHeader;
   TFPTHeader = packed record
@@ -340,9 +350,9 @@ type
 
   PMDXTag = ^TMDXTag;
   TMDXTag = packed record
-    HeaderPageNo   : Integer;      // 0..3
-    case Integer of                // MDX header version
-      2:                           // dBase 4
+    HeaderPageNo: Integer;      // 0..3
+    case Integer of             // MDX header version
+      2:                        // dBase 4
         (
           Ver2TagName: array[0 .. 10] of AnsiChar;
           Ver2TagInfo: TMDXTagInfo;
@@ -375,7 +385,7 @@ type
     Version        : Byte;     // 20 not clear, 1 - empty, after block been split 2 (filled to maxentries) changed to 3 (filled half+1) - leaf depth?
     Dummy2         : Word;     // 21..22
     Unique         : Byte;     // 23 like $20
-    KeyDesc        : array[0 .. 219] of AnsiChar; // 24..243, field name
+    Expression     : array[0 .. 219] of AnsiChar; // 24..243, field name or expression
     Dummy3         : Byte;     // 244
     ForExist       : Byte;     // 245
     KeyExist       : Byte;     // 246 0 if empty, 1 if any added
@@ -420,22 +430,23 @@ type
   PCDXHeader = ^TCDXHeader;
   TCDXHeader = packed record
     RootNode:   Integer;
-    FreeList:   Integer;    // -1 if empty
-    Version:    Integer;    // no of pages in file ?
+    FreeList:   Integer;    // 0 if empty
+    Version:    Integer;    // some counter
     KeyLength:  Word;
-    Options:    Byte;       // 1: unique, 8: FOR clause, $10h: Bit vector (SoftC), $20: Compact index format, $40h: Compounding index header, $80: Structure index
+    Options:    Byte;       // 1: unique, 2: nullable, 8: FOR clause, $10h: Bit vector (SoftC), $20: Compact index format, $40h: Compounding index header, $80: Structure index
     Signature:  Byte;                                      // 15
     Reserved:   array [0 .. 485] of Byte;                  // 16    501
     Desc:       Word;     {0 = ascending; 1=descending}    // 502   2
-    TotalExprLen:   Word;                                  // 504   2
-    ForExprLen: Word;     {length of FOR clause}           // 506   2
+    ExpressionLen:   Word;                                  // 504   2
+    FilterLen:  Word;     {length of FOR clause}           // 506   2
     Reserved2:  Word;                                      // 508   2
     KeyExprLen: Word;     {length of index expression}     // 510   2
     KeyPool:    array [0 .. 511] of AnsiChar;              // 512 – 1023 	Key expression pool (uncompiled)
   end;
 
-  PCDXNodeKeyInfo = ^TCDXNodeKeyInfo;
-  TCDXNodeKeyInfo = packed record
+  // "Key + RecNo + Offset" , as in Index nodes
+  PCDXKeyInfo = ^TCDXKeyInfo;
+  TCDXKeyInfo = packed record
     RecNo: integer; // big endian
     Offset: integer; // big endian
   end;
@@ -467,6 +478,263 @@ type
         data_pool: array [0 .. 499] of Byte; // array of key of keysize + TCDXNodeKeyInfo
         );
   end;
+
+  { NSX }
+
+const
+  NSX_TAGNAME       = 11;
+  NSX_MAXTAGS       = 50;
+  NSX_PAGELEN_BITS  = 10;
+  NSX_PAGELEN       = 1 shl NSX_PAGELEN_BITS;
+  NSX_MAXEXPLEN     = 256;
+  NSX_LEAFKEYOFFSET = 6;
+  NSX_STACKSIZE     = 32;
+
+type
+  PNSXTagItem = ^TNSXTagItem;
+  TNSXTagItem = packed record
+   TagName: array[0..NSX_TAGNAME] of AnsiChar;  //* name of tag in ASCIIZ */
+   TagOffset: Cardinal;                         //* Tag header offset */
+  end;
+
+  PNSXHeader = ^TNSXHeader;
+  TNSXHeader = packed record
+    Signature: Byte;           //* "i" = 0x69 */
+    IndexFlags: Byte;          //* 0x00 */
+    TagCount: Word;            //* number of tags in index file */
+    Version: Word;             //* cyclic counter for concurrent access */
+    FreePage: Cardinal;        //* offset of first free page in index file */
+    FileSize: Cardinal;        //* the index file length */
+    TagList: array[0..NSX_MAXTAGS - 1] of TNSXTagItem;
+    Unused: array[0..NSX_PAGELEN - 14 - NSX_MAXTAGS * sizeof(TNSXTagItem) - 1] of Byte;
+  end;
+
+  PNSXTagHeader = ^TNSXTagHeader;
+  TNSXTagHeader = packed record
+    Signature: Byte;           //* "i" = 0x69 */
+    TagFlags: Byte;            //* update flags: NSX_TAG_* */
+    RootPage: Cardinal;        //* offset of tag root page */
+    KeyType: Word;             //* index key type: NSX_TYPE_* */
+    KeySize: Word;             //* index key size */
+    Unique: Word;              //* 0x0001 for UNIQUE indexes */
+    Descend: Word;             //* 0x0001 for descend indexes */
+    KeyExpr: array[0..NSX_MAXEXPLEN - 1] of AnsiChar; //* index KEY expression ASCIIZ */
+    ForExpr: array[0..NSX_MAXEXPLEN - 1] of AnsiChar; //* index FOR expression ASCIIZ */
+    Unused: array[0..NSX_PAGELEN - 14 - NSX_MAXEXPLEN - NSX_MAXEXPLEN - 1] of Byte;
+  end;
+
+  PNSXTagHeaderUpdt = ^TNSXTagHeaderUpdt;
+  TNSXTagHeaderUpdt = packed record
+    Signature: Byte;           //* "i" = 0x69 */
+    TagFlags: Byte;            //* update flags: NSX_TAG_* */
+    RootPage: Cardinal;        //* offset of tag root page */
+  end;
+
+  PNSXBranchPage = ^TNSXBranchPage;
+  TNSXBranchPage = packed record
+    NodeID: Byte;              //* NSX_BRANCHPAGE | ( lRoot ? NSX_ROOTPAGE : 0 ) */
+    RecNoLen: Byte;            //* number of bytes for recno in branch keys - seems to be unused */
+    KeyCount: Word;            //* number of key in page */
+    LowerPage: Cardinal;       //* offset to the page with lower keys */
+    KeyData: array[0..NSX_PAGELEN - 9] of Byte;  //* with branch keys */
+  end;
+
+  PNSXLeafPage = ^TNSXLeafPage;
+  TNSXLeafPage = packed record
+    NodeID: Byte;              //* NSX_LEAFPAGE | ( lRoot ? NSX_ROOTPAGE : 0 ) */
+    RecNoLen: Byte;            //* number of bytes for recno in leaf keys */
+    KeyCount: Word;            //* number of key in page */
+    UsedArea: Word;            //* area used in page -> offset to free area */
+    KeyData: array[0..NSX_PAGELEN - NSX_LEAFKEYOFFSET - 1] of Byte;  //* with branch keys */
+  end;
+
+  PNSXKeyInfo = ^TNSXKeyInfo;
+  TNSXKeyInfo = packed record
+    page: Cardinal;     //* page number */
+    rec: Cardinal;      //* record number */
+    mode: Cardinal;     //* comparison mode NSX_CMP_* */
+    val: Byte;          //* key value */
+  end;
+
+  PNSXTreeStack = ^TNSXTreeStack;
+  TNSXTreeStack = packed record
+    page: Cardinal;
+    ikey: integer;
+    value: Pointer;
+  end;
+
+  PNSXPageInfo = ^TNSXPageInfo;
+  PPNSXPageInfo =^PNSXPageInfo;
+  TNSXPageInfo = packed record
+    Page: Cardinal;
+    Changed: boolean;
+    iUsed: Cardinal;
+    uiKeys: Word;
+    uiOffset: Word;
+    pNext: PNSXPageInfo;
+    pPrev: PNSXPageInfo;
+    buffer: array[0..NSX_PAGELEN - 1] of Byte;
+    rootHeader: TNSXHeader;
+    tagHeader: TNSXTagHeader;
+  end;
+
+  TNSXPageHead = packed record
+    case Byte of
+      0:(
+        buffer: Pointer;
+        );
+      1:(
+        header: PNSXHeader;
+        );
+  end;
+
+  PNSXScope = ^TNSXScope;
+  TNSXScope = packed record
+    scopeItem: Pointer;
+    scopeKey: PNSXKeyInfo;
+    scopeKeyLen: Word;
+  end;
+
+  PNSXIndex = ^TNSXIndex;
+
+  PNSXTagInfo = ^TNSXTagInfo;
+  PPNSXTagInfo = ^PNSXTagInfo;
+  TNSXTagInfo = packed record
+    TagName: PAnsiChar;
+    KeyExpr: PAnsiChar;
+    ForExpr: PAnsiChar;
+    pKeyItem: Pointer;
+    pForItem: Pointer;
+    top: TNSXScope;
+    bottom: TNSXScope;
+    fUsrDescend: boolean;
+    AscendKey: boolean;
+    UniqueKey: boolean;
+    Custom: boolean;
+    ChgOnly: boolean;
+    Partial: boolean;
+    Template: boolean;
+    MultiKey: boolean;
+    HdrChanged: boolean;
+    TagBOF: boolean;
+    TagEOF: boolean;
+    HotFor: boolean;
+    HeadBlock: Cardinal;
+    RootBlock: Cardinal;
+    TagFlags: Byte;
+    KeyType: Byte;
+    TrailChar: Byte;
+    KeyLength: Word;
+    nField: Word;
+    uiNumber: Word;
+    MaxKeys: Word;
+    CurKeyOffset: Word;
+    CurKeyNo: Word;
+    stackSize: Word;
+    stackLevel: Word;
+    stack: PNSXTreeStack;
+    keyCount: Cardinal;
+    CurKeyInfo: PNSXKeyInfo;
+    HotKeyInfo: PNSXKeyInfo;
+    pIndex: PNSXIndex;
+  end;
+
+  TNSXLockData = packed record
+    offset: Cardinal;
+    size: Cardinal;
+    next: Cardinal;
+    tolock: Cardinal;
+    ltype: integer;
+    count: integer;
+  end;
+
+{TODO: }
+//  PNSXArea = ^TNSXArea;
+  PNSXArea = Pointer;
+
+  TNSXIndex = packed record
+    IndexName: PAnsiChar;
+    RealName: PAnsiChar;
+    Version: Cardinal;       //* index VERSION filed to signal index updates for other stations */
+    NextAvail: Cardinal;     //* next free page in index file */
+    FileSize: Cardinal;      //* index file size */
+    pArea: PNSXArea;
+    pFile: Pointer;          // PHB_FILE
+    fDelete: boolean;       //* delete on close flag */
+    fReadonly: boolean;
+    fShared: boolean;
+    fFlush: boolean;
+    LargeFile: boolean;
+    Changed: boolean;
+    Update: boolean;
+    Production: boolean;    //* Production index */
+    lockData: TNSXLockData;   //* index lock data */
+    lockWrite: integer;     //* number of write lock set */
+    lockRead: integer;      //* number of read lock set */
+    HeaderBuff: TNSXHeader;
+    fValidHeader: boolean;
+    iTags: integer;
+    lpTags: PPNSXTagInfo;
+    ulPages: Cardinal;
+    ulPageLast: Cardinal;
+    ulPagesDepth: Cardinal;
+    pages: PPNSXPageInfo;
+    pChanged: PNSXPageInfo;
+    pFirst: PNSXPageInfo;
+    pLast: PNSXPageInfo;
+    pNext: PNSXIndex;   //* The next index in the list */
+  end;
+
+  PNSXSwapPage = ^TNSXSwapPage;
+  TNSXSwapPage = packed record
+    nOffset: Cardinal;    //* offset in temporary file */
+    ulKeys: Cardinal;     //* number of keys in page */
+    ulKeyBuf: Cardinal;   //* number of keys in memory buffer */
+    ulCurKey: Cardinal;   //* current key in memory buffer */
+    pKeyPool: PByte;   //* memory buffer */
+  end;
+
+  PNSXSortInfo = ^TNSXSortInfo;
+  TNSXSortInfo = packed record
+    pTag: PNSXTagInfo;           //* current Tag */
+    pTempFile: Pointer;      // (PHB_FILE) * handle to temporary file */
+    szTempFileName: PAnsiChar; //* temporary file name */
+    keyLen: integer;         //* key length */
+    trailChar: byte;      //* index key trail character */
+    recSize: byte;        //* record size in leaf keys */
+    fUnique: boolean;        //* HB_TRUE if index is unique */
+    fReindex: boolean;       //* HB_TRUE if reindexing is in process */
+    ulMaxRec: Cardinal;       //* the highest record number */
+    ulTotKeys: Cardinal;      //* total number of keys indexed */
+    ulKeys: Cardinal;         //* keys in currently created page */
+    ulPages: Cardinal;        //* number of pages */
+    ulCurPage: Cardinal;      //* current page */
+    ulPgKeys: Cardinal;       //* maximum number of key in page memory buffer */
+    ulMaxKey: Cardinal;       //* maximum number of keys in single page */
+    pKeyPool: Pointer;       // (HB_UCHAR *) * memory buffer for current page then for pages */
+    pStartKey: Pointer;      //* beginning of key pool after sorting */
+    pSwapPage: PNSXSwapPage;   //* list of pages */
+    NodeList: array[0..NSX_STACKSIZE - 1] of PNSXPageInfo; //* Stack of pages */
+    ulFirst: Cardinal;
+    pSortedPages: Pointer; // HB_ULONG *
+    pLastKey: array[0..NSX_STACKSIZE - 1] of byte; //* last key val */
+    ulLastRec: Cardinal;
+    ulLastLeaf: Cardinal;     //* last non empty leaf page written to tag */
+    pBuffIO: Pointer;        // (HB_UCHAR *) * index IO buffer */
+    ulSizeIO: Cardinal;       //* size of IO buffer in index pages */
+    ulPagesIO: Cardinal;      //* number of index pages in buffer */
+    ulFirstIO: Cardinal;      //* first page in buffer */
+    ulLastIO: Cardinal;       //* last page in buffer */
+  end;
+
+//  TNSXArea = packed record
+//   DBFAREA dbfarea;
+//   HB_BOOL        fIdxAppend;       /* HB_TRUE if new record is added */
+//   HB_BOOL        fSetTagNumbers;   /* Tag number should be recreated */
+//   LPNSXINDEX     lpIndexes;        /* Pointer to list of indexes */
+//   LPTAGINFO      lpCurTag;         /* Pointer to current order */
+//   LPNSXSORTINFO  pSort;            /* Index build structure */
+//  end;
 
 implementation
 

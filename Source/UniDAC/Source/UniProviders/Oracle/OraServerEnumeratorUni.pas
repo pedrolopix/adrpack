@@ -1,9 +1,8 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Server Enumerator
-//  Created:            27.05.15
 //////////////////////////////////////////////////
 
 {$I Odac.inc}
@@ -102,7 +101,7 @@ end;
 
 procedure TOraServerEnumerator.GetServerList(List: TStrings);
 var
-  i, j: integer;
+  i, j, p: integer;
   Home: TOracleHome;
   IFile, F, LoadedFiles: TStrings;
   Parser: TTNSParser;
@@ -128,9 +127,7 @@ begin
     exit;
 
   F := TStringList.Create;
-  Parser := TTNSParser.Create('');
   try
-    Parser.OmitBlank := True;
     F.LoadFromFile(FileName);
 
     IFile := TStringList.Create;
@@ -140,30 +137,35 @@ begin
     LoadedFiles := TStringList.Create;
     try
       while i < F.Count do begin
-        if Pos('IFILE', UpperCase(F[i])) > 0 then begin
+        p := Pos('IFILE', UpperCase(F[i]));
+        if p > 0 then begin
           LoadedFiles.Add(FileName);
-          Parser.SetText(F[i]);
-          Parser.OmitComment := False;
-          repeat
-            Code := Parser.GetNext(St);
-            if Code = lcComment then // skip commented row #IFILE=filename.ora
-              break;
 
-            FileName := Trim(Copy(F[i], Pos('=',F[i]) + 1, MaxInt));
-
-            F.Delete(i);
-            if LoadedFiles.IndexOf(FileName) < 0  then //skip duplicate file name
-              LoadedFiles.Add(FileName)
-            else
-              break;
-
-            if FileExists(FileName) then begin
-              IFile.LoadFromFile(FileName);
-              for j := IFile.Count - 1 downto 0 do
-                F.Insert(i, IFile[j]);
-              Continue;
+          for j := p - 1 downto 1 do
+            if F[i][j] = '#' then begin
+              p := 0;
+              Break;
             end;
-          until Code = lcEnd;;
+
+          if p = 0 then begin
+            Inc(i);
+            continue;
+          end;
+
+          FileName := Trim(Copy(F[i], Pos('=',F[i]) + 1, MaxInt));
+
+          F.Delete(i);
+
+          if LoadedFiles.IndexOf(FileName) < 0  then //skip duplicate file name
+            LoadedFiles.Add(FileName)
+          else
+            break;
+
+          if FileExists(FileName) then begin
+            IFile.LoadFromFile(FileName);
+            for j := IFile.Count - 1 downto 0 do
+              F.Insert(i, IFile[j]);
+          end;
         end;
         Inc(i);
       end;
@@ -173,29 +175,34 @@ begin
       IFile.Free;
     end;
 
-    Parser.OmitComment := True;
-    Parser.SetText(F.Text);
-    Code := 0;
-    St := '';
-    Alias := '';
-    Bracket := 0;
-    List.Clear;
-    repeat
-      if (Bracket = 0) and ((Code = lcIdent) or (Code = lcNumber) or (St = '-') or (St = '.')) then
-        Alias := Alias + St;
+    Parser := TTNSParser.Create('');
+    try
+      Parser.OmitBlank := True;
+      Parser.OmitComment := True;
+      Parser.SetText(F.Text);
+      Code := 0;
+      St := '';
+      Alias := '';
+      Bracket := 0;
+      List.Clear;
+      repeat
+        if (Bracket = 0) and ((Code = lcIdent) or (Code = lcNumber) or (St = '-') or (St = '.')) then
+          Alias := Alias + St;
 
-      Code := Parser.GetNext(St);
-      if Code = lxLeftBracket then
-        Inc(Bracket)
-      else if Code = lxRightBracket then
-        Dec(Bracket)
-      else if ((Code = lxEqual) or (Code = lxComma)) and (Bracket = 0) then begin
-        List.Add(Alias);
-        Alias := '';
-      end;
-    until Code = lcEnd;
+        Code := Parser.GetNext(St);
+        if Code = lxLeftBracket then
+          Inc(Bracket)
+        else if Code = lxRightBracket then
+          Dec(Bracket)
+        else if ((Code = lxEqual) or (Code = lxComma)) and (Bracket = 0) then begin
+          List.Add(Alias);
+          Alias := '';
+        end;
+      until Code = lcEnd;
+    finally
+      Parser.Free;
+    end;
   finally
-    Parser.Free;
     F.Free;
   end;
 end;

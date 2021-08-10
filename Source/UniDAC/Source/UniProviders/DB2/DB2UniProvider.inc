@@ -41,44 +41,49 @@
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "db2provider210.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "db2provider210.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER22} { RAD Studio XE8 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "db2provider220.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "db2provider220.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER23} { RAD Studio 10 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "db2provider230.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "db2provider230.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER24} { RAD Studio 10.1 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "db2provider240.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "db2provider240.a"'}
 {$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "db2provider250.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "db2provider260.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "db2provider270.bpi"'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#else'}
@@ -154,6 +159,27 @@
 {$HPPEMIT '#pragma comment(lib, "db2provider240.lib")'}
 {$ELSE}
 {$HPPEMIT '#pragma comment(lib, "db2provider240.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "db2provider250.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "db2provider250.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "db2provider260.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "db2provider260.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "db2provider270.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "db2provider270.a")'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#endif'}

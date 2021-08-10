@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -52,7 +52,7 @@ type
   TDB2ConverterManager = class(TODBCConverterManager)
   public
     class function GetDBProvider: Word; override;
-    class function GetDBType(SQLType: Integer): Word; override;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; override;
   end;
 
   procedure InitDB2Types;
@@ -107,9 +107,9 @@ begin
   Result := db2Base;
 end;
 
-class function TDB2ConverterManager.GetDBType(SQLType: Integer): Word;
+class function TDB2ConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
-  Result := inherited GetDBType(SQLType) + db2Offset;
+  Result := inherited GetDBType(SQLType, Unsigned) + db2Offset;
 end;
 
 initialization

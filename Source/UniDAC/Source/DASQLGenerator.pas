@@ -23,6 +23,7 @@ type
 { TSQLGeneratorService }
 
   TSQLGeneratorServiceClass = class of TSQLGeneratorService;
+  TDASQLGeneratorClass = class of TDASQLGenerator;
 
   TSQLGeneratorService = class
   public
@@ -72,6 +73,7 @@ type
     FDMLRefresh: boolean;
     FSubstituteParamName: boolean;
     FRefreshSQLFields: string;
+    FIsUsedIndexNameForFields: boolean;
 
     function GetIConnection: TCRConnection;
     procedure SetIRecordSet(Value: TCRRecordSet);
@@ -99,7 +101,7 @@ type
     function FieldModified(FieldDesc: TCRFieldDesc): boolean; overload; virtual;
 
     function GetActualFieldName(FieldDesc: TCRFieldDesc; FullRefresh: boolean): string;
-
+    function GetFullTableName(FieldDesc: TCRFieldDesc): string; virtual;
     function GenerateIndexName(const Name: string): string; virtual;
     function MaxIdentLength: integer; virtual;
 
@@ -152,6 +154,7 @@ type
     procedure GenerateLockSQL(ParamsInfo: TDAParamsInfo;
       const KeyAndDataFields: TKeyAndDataFields;
       const Index: integer = -1); virtual;
+    procedure GenerateFullRefreshSQL;
     procedure GenerateRefreshSQLSelectPart(const KeyAndDataFields: TKeyAndDataFields); virtual;
     procedure GenerateRefreshSQLFromPart; virtual;
     procedure GenerateRefreshSQL(ParamsInfo: TDAParamsInfo;
@@ -170,6 +173,8 @@ type
   public
     constructor Create(ServiceClass: TSQLGeneratorServiceClass); virtual;
     destructor Destroy; override;
+
+    function CloneGenerator: TSQLGenerator; override;
 
     function IndexedPrefix: string;
     function DecodeFieldIndex(const FieldName: string): integer; virtual;
@@ -195,18 +200,20 @@ type
 
     function GenerateEmptyTableSQL(const TableName: String): string; override;
 
+  {$IFNDEF LITE}
     function GenerateSmartFetchMetaInfoSQL: string; override;
     function GenerateSmartFetchKeyOnlySQL(const PrefetchedFields: TFieldDescArray): string; override;
     procedure PrepareSmartFetchDataByKeySQL(const Sql: string; SmartFetchInfo: TSmartFetchInfo); override;
     function GenerateSmartFetchDataByKeySQL(SmartFetchInfo: TSmartFetchInfo;
       ParamsInfo: TDAParamsInfo; FirstItem: PItemHeader; RowCount: integer): string; override;
+  {$ENDIF}
 
     property IRecordSet: TCRRecordSet write SetIRecordSet;
     property DesignMode: boolean write FDesignMode;
     property DMLRefresh: boolean write FDMLRefresh;
     property SubstituteParamName: boolean write FSubstituteParamName;
     property KeySequence: string read FKeySequence write FKeySequence;
-
+    property IsUsedIndexNameForFields: boolean read FIsUsedIndexNameForFields;
     property RefreshSQLFields: string read FRefreshSQLFields;
     property Service: TSQLGeneratorService read FService;
   end;
@@ -215,7 +222,7 @@ implementation
 
 uses
   CRProps, MemUtils;
-  
+
 { TSQLGeneratorService }
 
 constructor TSQLGeneratorService.Create;
@@ -464,11 +471,10 @@ end;
 function TDASQLGenerator.BlobModified(FieldDesc: TCRFieldDesc; Data: TData; OldRecBuf, NewRecBuf: IntPtr): boolean;
 begin
   if Data.InCacheProcessing then
-    Result := Data.GetObject(FieldDesc, NewRecBuf) <> Data.GetObject(FieldDesc, OldRecBuf)
-  else begin
-    Result := TBlob(Data.GetObject(FieldDesc, NewRecBuf)).CanRollback or
-      FService.BlobFieldModified(FieldDesc);
-  end;
+    Result := Data.GetBlob(FieldDesc, NewRecBuf) <> Data.GetBlob(FieldDesc, OldRecBuf)
+  else
+    Result := Data.GetBlob(FieldDesc, NewRecBuf).CanRollback or
+              FService.BlobFieldModified(FieldDesc);
 end;
 
 function TDASQLGenerator.FieldModified(FieldDesc: TCRFieldDesc; Data: TData; OldRecBuf, NewRecBuf: IntPtr): boolean;
@@ -494,7 +500,7 @@ begin
     end;
   end
   else
-    Result := TMemData(Data).CompareFields(OldRecBuf, NewRecBuf, FieldDesc, [coOrdinalCompare], True) <> 0;
+    Result := TMemData(Data).CompareFields(OldRecBuf, NewRecBuf, FieldDesc, [coOrdinalCompare], False) <> 0;
 end;
 
 function TDASQLGenerator.FieldModified(FieldDesc: TCRFieldDesc): boolean;
@@ -517,9 +523,25 @@ begin
   end;
 end;
 
+function TDASQLGenerator.GetFullTableName(FieldDesc: TCRFieldDesc): string;
+begin
+  Result := FieldDesc.TableInfo.TableNameFull;
+end;
+
 function TDASQLGenerator.GenerateIndexName(const Name: string): string;
 begin
   Result := '_' + Name;
+end;
+
+function TDASQLGenerator.CloneGenerator: TSQLGenerator;
+var
+  SQLGeneratorClass: TDASQLGeneratorClass;
+  SQLGeneratorServiceClass: TSQLGeneratorServiceClass;
+begin
+  SQLGeneratorClass := TDASQLGeneratorClass(Self.ClassType);
+  SQLGeneratorServiceClass := TSQLGeneratorServiceClass(FService.ClassType);
+  Result := SQLGeneratorClass.Create(SQLGeneratorServiceClass);
+  TDASQLGenerator(Result).IRecordSet := FIRecordSet;
 end;
 
 function TDASQLGenerator.DecodeFieldIndex(const FieldName: string): integer;
@@ -594,6 +616,9 @@ var
   ParamInfo: TDAParamInfo;
 begin
   ParamName := FieldDesc.Name;
+  if not SQLInfo.ParamQuoteAllowed and not IsSubstituteParamName then
+    ParamName := StringReplace(ParamName, ' ', '_', [rfReplaceAll]);
+
   CheckQuoteNeeded := True;
 
   if Old then
@@ -603,7 +628,7 @@ begin
     if FService.ParamExists(ParamName) then
       Index := 1;
 
-  if Index > - 1 then
+  if Index > -1 then
     Prefix := IndexedPrefix + IntToStr(Index) + '_' + Prefix;
 
   if Length(Prefix + ParamName) <= MaxIdentLength then
@@ -721,8 +746,11 @@ var
 begin
   for i := 0 to High(KeyAndDataFields.DataFieldDescs) do begin
     FieldDesc := KeyAndDataFields.DataFieldDescs[i];
+
     // Insert all(!) field values
-    if not ModifiedFieldsOnly or not FieldIsNull(FieldDesc, False) or FieldIsChanged(FieldDesc) then
+    if not ModifiedFieldsOnly  then
+      AddFieldToInsertSQL(ParamsInfo, FieldDesc, Index)
+    else if not FieldIsNull(FieldDesc, False) or FieldIsChanged(FieldDesc) then
       AddFieldToInsertSQL(ParamsInfo, FieldDesc, Index);
   end;
 
@@ -764,7 +792,9 @@ begin
   for i := 0 to High(KeyAndDataFields.DataFieldDescs) do begin
     FieldDesc := KeyAndDataFields.DataFieldDescs[i];
 
-    if not ModifiedFieldsOnly or FieldModified(FieldDesc) then
+    if not ModifiedFieldsOnly  then
+      AddFieldToUpdateSQL(ParamsInfo, FieldDesc, ModifiedFieldsOnly, Index)
+    else if FieldModified(FieldDesc) then
       AddFieldToUpdateSQL(ParamsInfo, FieldDesc, ModifiedFieldsOnly, Index);
   end;
 
@@ -818,36 +848,87 @@ begin
   if not FDesignMode then begin
     IndexName := GenerateIndexName(IntToStr(FIRecordSet.Fields.IndexOf(FieldDesc)));
     FFldSB.Append(' AS ' + IndexName);
+  {$IFNDEF LITE}
     if Assigned(FieldDesc.Encryptor) then
       FRefreshSQLFields := FRefreshSQLFields + ';' + IndexName;
+  {$ENDIF}
+  end;
+end;
+
+procedure TDASQLGenerator.GenerateFullRefreshSQL;
+var
+  i: integer;
+  FieldDescs: TFieldDescs;
+  FieldDesc: TCRFieldDesc;
+  TableName: string;
+  TableNames: TStringList;
+  IndexName: string;
+begin
+  TableNames := TStringList.Create;
+  try
+    // SELECT ... FROM ... WHERE ... {WITH NOLOCK}
+    // Add SELECT section
+    FHeaderSB.Append('SELECT ');
+    FieldDescs := FIRecordSet.Fields;
+    for i := 0 to FieldDescs.Count - 1 do begin
+      FieldDesc := TCRFieldDesc(FieldDescs[i]);
+
+      if FieldDesc.FieldDescKind = fdkData then begin
+        if FieldDesc.TableInfo <> nil then begin
+          TableName := GetFullTableName(FieldDesc);
+
+          if TableNames.IndexOf(TableName) = - 1 then
+            TableNames.Add(TableName);
+
+          FHeaderSB.Append(GetActualFieldName(FieldDesc, True));
+          if not FDesignMode then begin
+            IndexName := GenerateIndexName(IntToStr(FIRecordSet.Fields.IndexOf(FieldDesc)));
+            FHeaderSB.Append(' AS ' + IndexName);
+          {$IFNDEF LITE}
+            if Assigned(FieldDesc.Encryptor) then
+              FRefreshSQLFields := FRefreshSQLFields + ';' + IndexName;
+          {$ENDIF}
+          end;
+
+          FHeaderSB.Append(', ');
+        end;
+      end;
+    end;
+    FHeaderSB.Length := FHeaderSB.Length - 2;
+
+    // Add FROM section
+    FHeaderSB.Append(' FROM ');
+    for i := 0 to TableNames.Count - 1 do
+      FHeaderSB.Append(SQLInfo.NormalizeName(TableName, True) + ', ');
+    FHeaderSB.Length := FHeaderSB.Length - 2;
+
+    // Add WHERE section
+    if FCondSB.Length > 0 then
+      FMiddleSB.Append(' WHERE ');
+
+    FIsUsedIndexNameForFields := True;
+  finally
+    TableNames.Free;
   end;
 end;
 
 procedure TDASQLGenerator.GenerateRefreshSQLSelectPart(const KeyAndDataFields: TKeyAndDataFields);
 var
   i: integer;
-  FieldArrHigh: integer;
-  UseDataFields: boolean;
-  FieldDesc: TCRFieldDesc;
 begin
   FHeaderSB.Append('SELECT ');
 
-  UseDataFields := Length(KeyAndDataFields.DataFieldDescs) > 0;
-  if UseDataFields then
-    FieldArrHigh := Length(KeyAndDataFields.DataFieldDescs) - 1
-  else
-    FieldArrHigh := High(KeyAndDataFields.KeyFieldDescs);
-
   // SELECT ... FROM .... {WITH NOLOCK}
   // Add SELECT section
-  for i := 0 to FieldArrHigh do begin
-    if UseDataFields then
-      FieldDesc := KeyAndDataFields.DataFieldDescs[i]
-    else
-      FieldDesc := KeyAndDataFields.KeyFieldDescs[i];
+  if Length(KeyAndDataFields.DataFieldDescs) > 0 then begin
+    for i := 0 to High(KeyAndDataFields.DataFieldDescs) do
+      AddFieldToRefreshSQL(KeyAndDataFields.DataFieldDescs[i]);
+  end
+  else
+    for i := 0 to High(KeyAndDataFields.KeyFieldDescs) do
+      AddFieldToRefreshSQL(KeyAndDataFields.KeyFieldDescs[i]);
 
-    AddFieldToRefreshSQL(FieldDesc);
-  end;
+  FIsUsedIndexNameForFields := True;
 end;
 
 procedure TDASQLGenerator.GenerateRefreshSQLFromPart;
@@ -859,8 +940,26 @@ begin
   end;
 end;
 
-procedure TDASQLGenerator.GenerateRefreshSQL(ParamsInfo: TDAParamsInfo;
-  const KeyAndDataFields: TKeyAndDataFields);
+procedure TDASQLGenerator.GenerateRefreshSQL(ParamsInfo: TDAParamsInfo; const KeyAndDataFields: TKeyAndDataFields);
+{
+  function HasEncryptor(const KeyAndDataFields: TKeyAndDataFields): boolean;
+  var
+    i: integer;
+  begin
+    for i := 0 to High(KeyAndDataFields.DataFieldDescs) do
+      if Assigned(KeyAndDataFields.DataFieldDescs[i].Encryptor) then begin
+        Result := True;
+        Exit;
+      end;
+    for i := 0 to High(KeyAndDataFields.KeyFieldDescs) do
+      if Assigned(KeyAndDataFields.KeyFieldDescs[i].Encryptor) then begin
+        Result := True;
+        Exit;
+      end;
+
+    Result := False;
+  end;
+}
 var
   SelectSQL: string;
 begin
@@ -973,6 +1072,8 @@ var
   KeyAndDataFields: TKeyAndDataFields;
   ForceUseAllFields: boolean;
 begin
+  FIsUsedIndexNameForFields := False;
+
   Assert(FIRecordSet <> nil);
   if FIRecordSet.UpdatingTableInfoIdx = -1 then
     Result := ''
@@ -1026,6 +1127,7 @@ begin
   Result := 'DELETE FROM ' + SQLInfo.NormalizeName(TableName, QuoteNames);
 end;
 
+{$IFNDEF LITE}
 function TDASQLGenerator.GenerateSmartFetchMetaInfoSQL: string;
 begin
   Result := SQLAddWhere(FIRecordSet.OriginalSQL, '1=0');
@@ -1098,41 +1200,6 @@ begin
   end;
 end;
 
-function TDASQLGenerator.AddParamDesc(ParamsInfo: TDAParamsInfo;
-  SB: StringBuilder; FieldDesc: TCRFieldDesc;
-  const StatementType: _TStatementType; const ParamType: TParamDirection;
-  Index: integer = -1): TParamDesc;
-var
-  ParamInfo: TDAParamInfo;
-  ParamDesc: TParamDesc;
-begin
-  AddParam(ParamsInfo, SB, FieldDesc, StatementType, ParamType, Index);
-  ParamInfo := ParamsInfo[ParamsInfo.Count - 1];
-
-  ParamDesc := FICommand.AddParam;
-  ParamDesc.SetName(ParamInfo.ParamName);
-  ParamDesc.SetParamType(ParamInfo.ParamType);
-
-  case ParamInfo.FieldDesc.DataType of
-    dtExtString:
-      ParamDesc.SetDataType(dtString);
-    dtExtWideString:
-      ParamDesc.SetDataType(dtWideString);
-    dtExtVarBytes:
-      ParamDesc.SetDataType(dtVarBytes);
-  else
-    ParamDesc.SetDataType(ParamInfo.FieldDesc.DataType);
-  end;
-  ParamDesc.SetSubDataType(ParamInfo.FieldDesc.SubDataType);
-  ParamDesc.SetNational(ParamInfo.FieldDesc.IsNational);
-  ParamDesc.SetSize(ParamInfo.FieldDesc.Length);
-  ParamDesc.SetConvertEOL(FIRecordSet.NeedConvertEOL);
-  ParamDesc.SetEncryptor(ParamInfo.FieldDesc.Encryptor);
-
-  ParamInfo.ParamRef := ParamDesc;
-  Result := ParamDesc;
-end;
-
 procedure TDASQLGenerator.PrepareSmartFetchDataByKeySQL(const Sql: string; SmartFetchInfo: TSmartFetchInfo);
 var
   ParamInfo: TDAParamInfo;
@@ -1160,7 +1227,7 @@ begin
   end;
 
   SmartFetchInfo.SqlBeforeWhere := Copy(Sql, 1, EndPos) + Condition;
-  if StartPos <> EndPos then
+  if StartPos <= EndPos then
     Insert('(', SmartFetchInfo.SqlBeforeWhere, StartPos);
   SmartFetchInfo.SqlAfterWhere := Copy(Sql, EndPos + 1, MaxInt);
 end;
@@ -1251,6 +1318,43 @@ begin
     if ParamInfo.SB = FCondSB then
       Break;
   end;
+end;
+{$ENDIF}
+
+function TDASQLGenerator.AddParamDesc(ParamsInfo: TDAParamsInfo;
+  SB: StringBuilder; FieldDesc: TCRFieldDesc;
+  const StatementType: _TStatementType; const ParamType: TParamDirection;
+  Index: integer = -1): TParamDesc;
+var
+  ParamInfo: TDAParamInfo;
+  ParamDesc: TParamDesc;
+begin
+  AddParam(ParamsInfo, SB, FieldDesc, StatementType, ParamType, Index);
+  ParamInfo := ParamsInfo[ParamsInfo.Count - 1];
+
+  ParamDesc := FICommand.AddParam;
+  ParamDesc.SetName(ParamInfo.ParamName);
+  ParamDesc.SetParamType(ParamInfo.ParamType);
+
+  case ParamInfo.FieldDesc.DataType of
+    dtExtString:
+      ParamDesc.SetDataType(dtString);
+    dtExtWideString:
+      ParamDesc.SetDataType(dtWideString);
+    dtExtVarBytes:
+      ParamDesc.SetDataType(dtVarBytes);
+  else
+    ParamDesc.SetDataType(ParamInfo.FieldDesc.DataType);
+  end;
+  ParamDesc.SetSubDataType(ParamInfo.FieldDesc.SubDataType);
+  ParamDesc.SetNational(ParamInfo.FieldDesc.IsNational);
+  ParamDesc.SetSize(ParamInfo.FieldDesc.Length);
+  ParamDesc.SetConvertEOL(FIRecordSet.NeedConvertEOL);
+{$IFNDEF LITE}
+  ParamDesc.SetEncryptor(ParamInfo.FieldDesc.Encryptor);
+{$ENDIF}
+  ParamInfo.ParamRef := ParamDesc;
+  Result := ParamDesc;
 end;
 
 end.

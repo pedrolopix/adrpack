@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  DB Access constants
 //////////////////////////////////////////////////
 
@@ -32,6 +32,7 @@ const
   DefValValidate = False;
   DefValConnectionTimeout = 15;
   DefValUseUnicode = False;
+  DefValProxyPort = 0;
 
 resourcestring
   SUnknownDataType       = 'Unknown data type';
@@ -40,6 +41,7 @@ resourcestring
   SAttributeNotFount     = 'Attribute %s not found';
   SCannotConvertType     = 'Cannot convert type';
   SIllegalFilter         = 'Illegal filter expression';
+  SIllegalConstraint     = 'Illegal constraint expression';
   SNeedBlobType          = 'Field is not BLOB';
   SInvalidSharedObject   = 'Invalid SharedObject';
   SInvalidBlob           = 'Invalid BLOB';
@@ -69,6 +71,8 @@ resourcestring
 
   SConnectionNotDefined   = 'Connection is not defined';
   SConnectionNotConnected = 'Connection is not connected';
+  SConnectionOpen         = 'Cannot perform this operation on an opened connection';
+  SConnectionClosed       = 'Cannot perform this operation on an closed connection';
   SCannotConnect          = 'Cannot connect to database';
   SMacroNotFound          = 'Macro %s not found';
   SNotInTransaction       = 'Can''t perform operation on inactive transaction';
@@ -160,6 +164,7 @@ resourcestring
   SNotEditing = 'Dataset not in edit or insert mode';
 {$ENDIF}
 
+  SInternalError = 'Internal Error';
   SNumericOverflow = 'Numeric overflow';
   SEInvalidInputArgs = 'Invalid input arguments';
   SEPositiveOverflow = 'Value positive overflow';
@@ -170,13 +175,17 @@ resourcestring
 
   SProtectionCircular     = 'Circular Protection detected, Protection Object is invalid';
   SNotInitialized         = '%s is not initialized. Set Key first';
+  SInvalidInputArgs       = 'Invalid input arguments';
   SInvalidIV              = 'Invalid Initialization Vector';
   SInvalidKey             = 'Key is invalid. Set Key or Password first';
   SInvalidKeySize         = 'Length from Encryption key is invalid.'#13#10 +
                             'Keysize for %s must be %d-%d bytes';
+  SHashChangedAfterWrite  = 'Hash key cannot be changed after the first write to the stream';
+  SGCMModeMustBeUsed      = 'GCM mode must be used';
+  SGCMCannotBeUsed        = 'GCM supports only symmetric block ciphers whose block size is 128 bits';
   SEncryptionNotSupported = 'Data type cannot be encrypted: %s';
   SInvalidEncDataSize     = 'Invalid encrypted data size';
-  SInvalidEncData         = 'Encrypted data is corrupt - Invalid encrypted data';
+  SInvalidEncData         = 'Encrypted data is corrupt';
   SInvalidHash            = 'Encrypted data is corrupt - Invalid hash';
   SEncryptorNotDefined    = 'Encryptor is not defined';
   SEncrFieldsNotDefined   = 'Fields for encryption are not defined';
@@ -248,6 +257,9 @@ resourcestring
 
   SInvalidRecordNumber = 'Invalid record number';
   SOpeningWasCanceled = 'Query opening was canceled during data fetching';
+  SLocalSortingServerCursor  = 'Local sorting is not compatible with server cursor types';
+
+  SIncorrectConnectionType = 'Incorrect connection type. Expected: %s; Actual: %s';
 
 implementation
 

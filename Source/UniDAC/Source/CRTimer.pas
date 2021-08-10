@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SQLMonitor supports
 //  Created:            17.11.99
 //////////////////////////////////////////////////
@@ -16,7 +16,7 @@ uses
 {$IFDEF MSWINDOWS}
   Windows, Messages,
 {$ENDIF}
-  MemData, DAConsts;
+  MemData, DAConsts, CRFunctions;
 
 type
 {$IFDEF MSWINDOWS}
@@ -42,7 +42,7 @@ type
   end;
 {$ENDIF}
 
-  TCRIntevalTread = class(TThread)
+  TCRIntervalThread = class(TThread)
   private
     FIntervalEvent: TEvent;
     FInterval: Cardinal;
@@ -64,12 +64,12 @@ type
     property OnTimer: TNotifyEvent read FOnTimer write SetOnTimer;
   end;
 
-  TCRIntevalProcessor = class
+  TCRIntervalProcessor = class
   private
   {$IFDEF MSWINDOWS}
     FTimer: TCRTimer;
   {$ENDIF}
-    FIntevalTread: TCRIntevalTread;
+    FIntervalThread: TCRIntervalThread;
 
     function GetEnabled: Boolean;
     procedure SetEnabled(Value: Boolean);
@@ -89,9 +89,9 @@ type
 
 implementation
 
-{ TCRIntevalProcessor }
+{ TCRIntervalProcessor }
 
-constructor TCRIntevalProcessor.Create(AOwner: TComponent);
+constructor TCRIntervalProcessor.Create(AOwner: TComponent);
 begin
   inherited Create;
 
@@ -100,92 +100,89 @@ begin
     FTimer := TCRTimer.Create(AOwner)
   else
 {$ENDIF}
-  begin
-    FIntevalTread := TCRIntevalTread.Create(AOwner);
-    FIntevalTread.Suspended := True;
-  end;
+    FIntervalThread := TCRIntervalThread.Create(AOwner);
 end;
 
-destructor TCRIntevalProcessor.Destroy;
+destructor TCRIntervalProcessor.Destroy;
 begin
 {$IFDEF MSWINDOWS}
   FTimer.Free;
 {$ENDIF}
-  FIntevalTread.Free;
+  FIntervalThread.Free;
   inherited;
 end;
 
-function TCRIntevalProcessor.GetEnabled: Boolean;
+function TCRIntervalProcessor.GetEnabled: Boolean;
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     Result := FTimer.Enabled
   else
 {$ENDIF}
-    Result := FIntevalTread.Enabled;
+    Result := FIntervalThread.Enabled;
 end;
 
-procedure TCRIntevalProcessor.SetEnabled(Value: Boolean);
+procedure TCRIntervalProcessor.SetEnabled(Value: Boolean);
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     FTimer.Enabled := Value
   else
 {$ENDIF}
-    FIntevalTread.Enabled := Value;
+    FIntervalThread.Enabled := Value;
 end;
 
-function TCRIntevalProcessor.GetInterval: Cardinal;
+function TCRIntervalProcessor.GetInterval: Cardinal;
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     Result := FTimer.Interval
   else
 {$ENDIF}
-    Result := FIntevalTread.Interval;
+    Result := FIntervalThread.Interval;
 end;
 
-procedure TCRIntevalProcessor.SetInterval(Value: Cardinal);
+procedure TCRIntervalProcessor.SetInterval(Value: Cardinal);
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     FTimer.Interval := Value
   else
 {$ENDIF}
-    FIntevalTread.Interval := Value;
+    FIntervalThread.Interval := Value;
 end;
 
-function TCRIntevalProcessor.GetOnTimer: TNotifyEvent;
+function TCRIntervalProcessor.GetOnTimer: TNotifyEvent;
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     Result := FTimer.OnTimer
   else
 {$ENDIF}
-    Result := FIntevalTread.OnTimer;
+    Result := FIntervalThread.OnTimer;
 end;
 
-procedure TCRIntevalProcessor.SetOnTimer(Value: TNotifyEvent);
+procedure TCRIntervalProcessor.SetOnTimer(Value: TNotifyEvent);
 begin
 {$IFDEF MSWINDOWS}
   if FTimer <> nil then
     FTimer.OnTimer := Value
   else
 {$ENDIF}
-    FIntevalTread.OnTimer := Value;
+    FIntervalThread.OnTimer := Value;
 end;
 
-{ TCRIntevalTread }
+{ TCRIntervalThread }
 
-constructor TCRIntevalTread.Create(AOwner: TComponent);
+constructor TCRIntervalThread.Create(AOwner: TComponent);
 begin
-  FIntervalEvent := TEvent.Create(nil, True, False, '');
+  FIntervalEvent := CreateEvent;
   FEnabled := True;
   FInterval := 1000;
   inherited Create(False); /// Input\Output error(5) for non-Windows platforms
 end;
 
-destructor TCRIntevalTread.Destroy;
+destructor TCRIntervalThread.Destroy;
 begin
   Terminate;
   FEnabled := False;
@@ -194,15 +191,13 @@ begin
   FIntervalEvent.Free;
 end;
 
-procedure TCRIntevalTread.UpdateThread;
+procedure TCRIntervalThread.UpdateThread;
 begin
-  if (FInterval > 0) and FEnabled and Assigned(FOnTimer) then begin
+  if (FInterval > 0) and FEnabled and Assigned(FOnTimer) then
     FIntervalEvent.SetEvent;
-    Suspended := False;
-  end;
 end;
 
-procedure TCRIntevalTread.SetEnabled(Value: Boolean);
+procedure TCRIntervalThread.SetEnabled(Value: Boolean);
 begin
   if Value <> FEnabled then begin
     FEnabled := Value;
@@ -210,7 +205,7 @@ begin
   end;
 end;
 
-procedure TCRIntevalTread.SetInterval(Value: Cardinal);
+procedure TCRIntervalThread.SetInterval(Value: Cardinal);
 begin
   if Value <> FInterval then begin
     FInterval := Value;
@@ -218,7 +213,7 @@ begin
   end;
 end;
 
-procedure TCRIntevalTread.SetOnTimer(Value: TNotifyEvent);
+procedure TCRIntervalThread.SetOnTimer(Value: TNotifyEvent);
 begin
   if @Value <> @FOnTimer then begin
     FOnTimer := Value;
@@ -226,11 +221,11 @@ begin
   end;
 end;
 
-procedure TCRIntevalTread.Execute;
+procedure TCRIntervalThread.Execute;
 begin
   try
     while not Terminated do begin
-      if FInterval = 0 then
+      if (FInterval = 0) or not FEnabled or not Assigned(FOnTimer) then
         FIntervalEvent.WaitFor(INFINITE)
       else begin
         case FIntervalEvent.WaitFor(FInterval) of
@@ -238,8 +233,9 @@ begin
             if FEnabled and Assigned(FOnTimer) then
               FOnTimer(Self);
         end;
-        FIntervalEvent.ResetEvent;
       end;
+
+      FIntervalEvent.ResetEvent;
     end;
   except
     on E: Exception do

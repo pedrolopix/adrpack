@@ -1,26 +1,16 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I MyDac.inc}
 unit MySqlResultSetUni;
-{$ENDIF}
 
 interface
 
 uses
-{$IFDEF VER6P}
-  Variants,
-{$ENDIF}
-{$IFDEF CLR}
-  System.Text, System.Collections,
-{$ELSE}
-  CLRClasses,
-{$ENDIF}
-  SysUtils, CRTypes,
+  Variants, SysUtils, CLRClasses, CRTypes,
 {$IFNDEF UNIDACPRO}
   MyCall, MySqlBind, MySqlSession;
 {$ELSE}
@@ -30,11 +20,11 @@ uses
 type
   TMySqlResultSet = class
   protected
-    ffieldCount: int;
+    ffieldCount: integer;
     frowBuffer: TValueArr;
     ffields: TMySqlFieldInfos;
     fsession: TMySqlSession;
-    feof: bool;
+    feof: boolean;
     FBinds: TMySqlBinds;
     FIsPrepared: boolean;
 
@@ -44,25 +34,25 @@ type
     procedure FetchPreparedFields(var resultBinds: TMySqlBinds);
     procedure FetchFields(var resultBinds: TMySqlBinds);
     procedure ReceiveRows(Count: integer);
-    function ReceiveRow: bool;
+    function ReceiveRow: boolean;
     procedure ReadStatus;
 
   public
     constructor Create(session: TMySqlSession); overload;
-    constructor Create(session: TMySqlSession; const fields: TMySqlFieldInfos; fieldCount: int); overload;
+    constructor Create(session: TMySqlSession; const fields: TMySqlFieldInfos; fieldCount: integer); overload;
     destructor Destroy; override;
 
     procedure ClearBuffer;
     procedure SkipRows(Count: integer);
-    function Fetch(var resultBinds: TMySqlBinds): bool;
-    function ReadRow(var resultBinds: TMySqlBinds; Index: integer): bool;
-    function ReadFieldsInfo(fieldCount: int): TMySqlFieldInfos;
+    function Fetch(var resultBinds: TMySqlBinds): boolean;
+    function ReadRow(var resultBinds: TMySqlBinds; Index: integer): boolean;
+    function ReadFieldsInfo(fieldCount: integer): TMySqlFieldInfos;
     function GCHandleData: IntPtr;
 
     property Session: TMySqlSession read fsession write fsession;
-    property FieldCount: int read ffieldCount;
+    property FieldCount: integer read ffieldCount;
     property Fields: TMySqlFieldInfos read ffields;
-    property Eof: bool read feof;
+    property Eof: boolean read feof;
     property IsPrepared: boolean read FIsPrepared write FIsPrepared;
     property Binds: TMySqlBinds read FBinds;
   end;
@@ -82,7 +72,7 @@ begin
   Create(session, session.fields, session.fieldCount);
 end;
 
-constructor TMySqlResultSet.Create(session: TMySqlSession; const fields: TMySqlFieldInfos; fieldCount: int);
+constructor TMySqlResultSet.Create(session: TMySqlSession; const fields: TMySqlFieldInfos; fieldCount: integer);
 begin
   inherited Create;
   Assert(session <> nil);
@@ -176,7 +166,7 @@ begin
     raise EMySqlException.Create(CR_UNKNOWN_ERROR);
 end;
 
-function TMySqlResultSet.ReceiveRow: bool; // client.c: read_one_row
+function TMySqlResultSet.ReceiveRow: boolean; // client.c: read_one_row
 var
   net: TMySqlNet;
   row: TValueArr;
@@ -186,7 +176,7 @@ begin
   net := fsession.net;
   net.ReceiveRow;
   row := net.Row;
-  if (net.Length > 8) or (Byte(row[0]) <> 254) then begin
+  if (net.Length > 8) or (net.GetPacketType <> ptEOF) then begin
     frowBuffer := row;
     Result := true;
   end
@@ -202,11 +192,8 @@ end;
 
 procedure TMySqlResultSet.FetchPreparedFields(var resultBinds: TMySqlBinds);
 var
-  offset: int;
-  bitMask: int;
-  nullOfs: int;
+  offset, bitMask, nullOfs, length: integer;
   i: integer;
-  length: int;
   bind: TMySqlBind;
 begin
   resultBinds := FBinds;
@@ -278,9 +265,8 @@ end;
 
 procedure TMySqlResultSet.FetchFields(var resultBinds: TMySqlBinds);
 var
-  offset: int;
+  offset, length: integer;
   i: integer;
-  length: int;
   bind: TMySqlBind;
 begin
   if resultBinds = nil then
@@ -323,7 +309,7 @@ begin
   end;
 end;
 
-function TMySqlResultSet.Fetch(var resultBinds: TMySqlBinds): bool;
+function TMySqlResultSet.Fetch(var resultBinds: TMySqlBinds): boolean;
 begin
   if feof then begin
     Result := False;
@@ -335,38 +321,28 @@ begin
       FetchPreparedFields(resultBinds)
     else
       FetchFields(resultBinds);
-  {$IFDEF CLR}
+
     resultBinds.Buffer := frowBuffer;
-  {$ELSE}
-    resultBinds.Buffer := @frowBuffer[0];
-  {$ENDIF}
     Result := True;
   end
   else
     Result := False;
 end;
 
-function TMySqlResultSet.ReadRow(var resultBinds: TMySqlBinds; Index: integer): bool;
+function TMySqlResultSet.ReadRow(var resultBinds: TMySqlBinds; Index: integer): boolean;
 begin
-{$IFDEF CLR}
-  frowBuffer := TBytes(fsession.net.Rows[Index]);
-{$ELSE}
   frowBuffer := @fsession.net.Rows[Index][0];
-{$ENDIF}
 
   if FIsPrepared then
     FetchPreparedFields(resultBinds)
   else
     FetchFields(resultBinds);
-{$IFDEF CLR}
-  resultBinds.Buffer := frowBuffer;
-{$ELSE}
+
   resultBinds.Buffer := @frowBuffer[0];
-{$ENDIF}
   Result := True;
 end;
 
-function TMySqlResultSet.ReadFieldsInfo(fieldCount: int): TMySqlFieldInfos;
+function TMySqlResultSet.ReadFieldsInfo(fieldCount: integer): TMySqlFieldInfos;
 var
   bind: TMySqlBinds;
 
@@ -374,22 +350,14 @@ var
   function GetString(Offset, Length: integer): AnsiString;
   begin
     if Length > 0 then
-    {$IFDEF CLR}
-      Result := Encoding.Default.GetString(bind.Buffer, Offset, Length)
-    {$ELSE}
       Result := Marshal.PtrToStringAnsi(@bind.Buffer[Offset], Length)
-    {$ENDIF}
     else
       Result := '';
   end;
 
   function GetByte(Offset: integer): Byte;
   begin
-  {$IFDEF CLR}
-    Result := bind.Buffer[Offset];
-  {$ELSE}
     Result := Byte(bind.Buffer[Offset]);
-  {$ENDIF}
   end;
 
   function GetInt16(Offset: integer): Int16;
@@ -413,16 +381,17 @@ var
       Integer(bind.Buffer[Offset]) +
       Integer(bind.Buffer[Offset + 1]) shl 8 +
       Integer(bind.Buffer[Offset + 2]) shl 16 +
-      Integer(bind.Buffer[Offset + 3]) shl 32;
+      Integer(bind.Buffer[Offset + 3]) shl 24;
   end;
 
 var
   i: integer;
   {catalog, }database, table, orgTable, name, orgName, defaultValue: AnsiString;
-  charsetnr, length: int;
+  charsetnr: integer;
+  length: cardinal;
   _type: TMySqlFieldType;
-  flags, scale: int;
-  maxLength: int;
+  flags, scale: integer;
+  maxLength: integer;
 begin
   ReceiveRows(fieldCount);
   try
@@ -439,9 +408,8 @@ begin
           orgTable := GetString(bind.Items[3].Offset, bind.Items[3].Length);
           name := GetString(bind.Items[4].Offset, bind.Items[4].Length);
           orgName := GetString(bind.Items[5].Offset, bind.Items[5].Length);
-
           charsetnr := GetInt16(bind.Items[6].Offset);
-          length := GetInt32(bind.Items[6].Offset + 2);
+          length := cardinal(GetInt32(bind.Items[6].Offset + 2));
           _type := TMySqlFieldType(GetByte(bind.Items[6].Offset + 6));
           flags := GetInt16(bind.Items[6].Offset + 7);
           scale := GetInt16(bind.Items[6].Offset + 9);
@@ -456,7 +424,7 @@ begin
           ReadRow(bind, i);
           orgTable := GetString(bind.Items[0].Offset, bind.Items[0].Length);
           name := GetString(bind.Items[1].Offset, bind.Items[1].Length);
-          length := GetInt24(bind.Items[2].Offset);
+          length := cardinal(GetInt24(bind.Items[2].Offset));
           _type := TMySqlFieldType(GetByte(bind.Items[3].Offset));
           if (fsession.serverCapabilities and CLIENT_LONG_FLAG) <> 0 then begin
             flags := GetInt16(bind.Items[4].Offset);

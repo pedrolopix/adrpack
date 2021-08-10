@@ -9,10 +9,10 @@ interface
 uses
   CRTypes, CRFunctions, CRAccess, CRParser, CRBase64, CRDataBuffer, CRBatchMove, 
   CRXml, CRVio, CRVioSocket, CRVioTcp, CRVioUdp, CRHttp, CRVioHttp, CRVioTcpSSL, 
-  CRConnectionPool, DBMonitorMessages, DBMonitorClient, DASQLMonitor, 
-  CLRClasses, MemUtils, MemData, MemDataSet, DBAccess, VirtualTable, VirtualDataSet,
-  DAConsts, DAScript, DADump, DAAlerter, DALoader, DASQLGenerator,
-  MTSCall;
+  CRSecureConnection, CRConnectionPool, CRSspi, DBMonitorMessages, DBMonitorClient, 
+  DASQLMonitor, CLRClasses, MemUtils, MemData, MemDataSet, DBAccess, 
+  VirtualTable, VirtualDataSet, DAConsts, DAScript, DADump, DAAlerter, DALoader, 
+  DASQLGenerator, MTSCall;
 
 implementation
 

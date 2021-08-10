@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2016 Devart. All right reserved.
+//  Copyright © 2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I LiteDac.inc}
@@ -46,6 +46,7 @@ type
     ForceCreateDatabase: boolean;
     EncryptionAlgorithm: TLiteEncryptionAlgorithm;
     ConnectMode: TConnectMode;
+    CipherLicense: string;
 
     function Equals(Obj: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -106,6 +107,7 @@ begin
     TLiteConnectionParameters(Dest).ForceCreateDatabase := ForceCreateDatabase;
     TLiteConnectionParameters(Dest).EncryptionAlgorithm := EncryptionAlgorithm;
     TLiteConnectionParameters(Dest).ConnectMode := ConnectMode;
+    TLiteConnectionParameters(Dest).CipherLicense := CipherLicense;
   end;
 end;
 
@@ -143,7 +145,8 @@ begin
       (DefaultCollations = LiteObj.DefaultCollations) and
       (ForeignKeys = LiteObj.ForeignKeys) and
       (ForceCreateDatabase = LiteObj.ForceCreateDatabase) and
-      (ConnectMode = LiteObj.ConnectMode);
+      (ConnectMode = LiteObj.ConnectMode) and
+      (CipherLicense = LiteObj.CipherLicense);
   end;
 end;
 
@@ -167,11 +170,11 @@ begin
     prEnableLoadExtension:
       EnableLoadExtension := Value;
     prBusyTimeout:
-      BusyTimeout := Value; 
+      BusyTimeout := Value;
     prReadUncommitted:
-      ReadUncommitted := Value; 
+      ReadUncommitted := Value;
     prDefaultCollations:
-      DefaultCollations := Value; 
+      DefaultCollations := Value;
     prDateFormat:
       DateFormat := Value;
     prTimeFormat:
@@ -192,6 +195,8 @@ begin
 {$ENDIF}
     prConnectMode:
       ConnectMode := Value;
+    prCipherLicense:
+      CipherLicense := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -230,6 +235,7 @@ begin
   Connector.SetProp(prEncryptionAlgorithm, TLiteConnectionParameters(ConnectionParameters).EncryptionAlgorithm);
 {$ENDIF}
   Connector.SetProp(prConnectMode, TLiteConnectionParameters(ConnectionParameters).ConnectMode);
+  Connector.SetProp(prCipherLicense, TLiteConnectionParameters(ConnectionParameters).CipherLicense);
 end;
 
 { TLiteConnectionPoolManager }

@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I NexusDac.inc}
@@ -35,6 +35,8 @@ type
     CommandTimeout: integer;
     DatabaseReadOnly: boolean;
     Port: string;
+    Protocol: TNexusProtocol;
+    SecretKey: string;
 
     function Equals(Obj: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -85,7 +87,9 @@ begin
       (WatchdogInterval = NexusObj.WatchdogInterval) and
       (CommandTimeout = NexusObj.CommandTimeout) and
       (DatabaseReadOnly = NexusObj.DatabaseReadOnly) and
-      (Port = NexusObj.Port);
+      (Port = NexusObj.Port) and
+      (Protocol = NexusObj.Protocol) and
+      (SecretKey = NexusObj.SecretKey);
   end;
 end;
 
@@ -109,6 +113,10 @@ begin
       CommandTimeout := Value;
     prDatabaseReadOnly:
       DatabaseReadOnly := Value;
+    prProtocol:
+      Protocol := TNexusProtocol(Value);
+    prSecretKey:
+      SecretKey := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -125,6 +133,8 @@ begin
     TNexusConnectionParameters(Dest).WatchdogInterval := WatchdogInterval;
     TNexusConnectionParameters(Dest).CommandTimeout := CommandTimeout;
     TNexusConnectionParameters(Dest).DatabaseReadOnly := DatabaseReadOnly;
+    TNexusConnectionParameters(Dest).Protocol := Protocol;
+    TNexusConnectionParameters(Dest).SecretKey := SecretKey;
   end;
 
   inherited;
@@ -154,6 +164,8 @@ begin
   Connector.SetProp(prWatchdogInterval, TNexusConnectionParameters(ConnectionParameters).WatchdogInterval);
   Connector.SetProp(prCommandTimeout, TNexusConnectionParameters(ConnectionParameters).CommandTimeout);
   Connector.SetProp(prDatabaseReadOnly, TNexusConnectionParameters(ConnectionParameters).DatabaseReadOnly);
+  Connector.SetProp(prProtocol, Integer(TNexusConnectionParameters(ConnectionParameters).Protocol));
+  Connector.SetProp(prSecretKey, TNexusConnectionParameters(ConnectionParameters).SecretKey);
 
   Connector.OnError := ConnectionParameters.OnError;
 

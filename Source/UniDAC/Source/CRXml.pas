@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CRXml
 //////////////////////////////////////////////////
 
@@ -12,15 +12,17 @@ interface
 
 uses
   Classes, SysUtils,
-{$IFDEF NEXTGEN}
+{$IFDEF VER12P}
+{$IFNDEF NEXTGEN}
+  AnsiStrings,
+{$ENDIF}
+{$ENDIF}
+{$IFDEF POSIX}
   Generics.Collections,
 {$ELSE}
   Contnrs,
 {$ENDIF}
-{$IFNDEF CLR}
-  CLRClasses,
-{$ENDIF}
-  CRTypes;
+  CRTypes, CLRClasses;
 
 type
   StreamWriter = class
@@ -41,10 +43,17 @@ type
 
   XmlException = class(Exception);
 
-  XmlNodeType = (ntNone, ntElement, ntAttribute, ntEndElement, ntComment, ntDeclaration, ntDocumentType, ntText);
+  XmlNodeType = (ntNone, ntStartElement, ntEndElement, ntClosedElement, ntAttribute, ntComment, ntDeclaration, ntDocumentType, ntText);
   XmlReadState = (Initial, Interactive, Error, EndOfFile, Closed);
 
   TBytesArray = array of TBytes;
+
+  TAttribute = record
+    Prefix: TBytes;
+    Name: TBytes;
+    Value: TBytes;
+  end;
+  TAttributeArray = array of TAttribute;
 
   XmlTextReader = class
   private
@@ -59,53 +68,75 @@ type
     FCurPosition: integer;
     FActualPosition: integer;
     FLastBlockSize: integer;
-    FPrefix: string;
-    FValue: string;
-    FName: string;
+    FPrefix: TBytes;
+    FValue: TBytes;
+    FName: TBytes;
+    FCurrElementName: TBytes;
     FNodeType: XmlNodeType;
-    FAttrNames: TStringList;
-    FAttrPrefix: TStringList;
-    FAttrValues: TStringList;
+    FAttributes: TAttributeArray;
+    FAttributeCount: Integer;
     FState: XmlReadState;
-    FCurrElementName: string;
     FDecodeHTMLEntities: boolean;
 
-    function GetHasAttributes: boolean;
+    function GetName: string;
+    function GetFullName: string;
+    function GetPrefix: string;
+    function GetValue: string;
+  {$IFNDEF NEXTGEN}
+    function GetAnsiValue: AnsiString;
+    function GetWideValue: WideString;
+  {$ENDIF}
     function GetDepth: integer;
+    function GetHasAttributes: boolean;
+    function GetAttributeName(Index: Integer): string;
+    function GetAttributePrefix(Index: Integer): string;
+    function GetAttributeValue(Index: Integer): string;
     function GetAttributeCount: integer;
-    procedure GetXMLNodeAttributes(const Node: string; AttrNames, AttrValues: TStrings);
     procedure InitInstance;
     function GetEof: boolean;
     function LoadNextBlock(Count: integer): boolean;
     procedure FreeLastBlocks(Count: integer);
-    function ReadTo(const SubStr: AnsiString; out ResultStr: string;
-      const AdvLenth: integer = 0): Boolean; overload;
+    function ReadTo(const SubStr: AnsiString; out ResultValue: TBytes; const AdvLenth: integer = 0): Boolean;
     function IsToken(const SubStr: AnsiString): Boolean;
     function GetNextSymbol: AnsiChar;
     function MoveTo(const Lexem: AnsiString): Boolean;
   protected
-    property AttrNames: TStringList read FAttrNames;
-    property AttrValues: TStringList read FAttrValues;
+    function GetAttributeIndex(const Name: string): Integer;
+    procedure ParseXMLNodeAttributes(const Node: TBytes);
   public
     constructor Create(Stream: TStream; DecodeHTMLEntities: boolean = True); overload;
     constructor Create(const Str: string {UTF8}; DecodeHTMLEntities: boolean = True); overload; // Parameter "Str" mast content only XML Text, Url for XML not supported
+    constructor Create(const Binary: TBytes; DecodeHTMLEntities: boolean = True); overload;
     destructor Destroy; override;
 
-    procedure MoveToAttribute(i: integer); overload;
-    function MoveToAttribute(const name: string): Boolean; overload;
     function Read: boolean;
-    function Items(const Index: Integer): string; overload; virtual;
+
+    procedure MoveToAttribute(Index: integer); overload;
+    function MoveToAttribute(const Name: string): Boolean; overload;
+    function Items(const AttrIndex: Integer): string; overload; virtual;
     function Items(const AttrName: string): string; overload;
 
-    property Name: string read FName;
-    property Prefix: string read FPrefix;
-    property Value: string read FValue;
+    property Name: string read GetName;
+    property Prefix: string read GetPrefix;
+    property FullName: string read GetFullName;
+    property Value: string read GetValue;
+  {$IFNDEF NEXTGEN}
+    property AnsiValue: AnsiString read GetAnsiValue;
+    property WideValue: WideString read GetWideValue;
+  {$ENDIF}
+
     property NodeType: XmlNodeType read FNodeType;
-    property AttributeCount: integer read GetAttributeCount;
     property Depth: integer read GetDepth;
     property ReadState: XmlReadState read FState;
     property Eof: boolean read GetEof;
+
     property HasAttributes: boolean read GetHasAttributes;
+    property AttributeNames[Index: integer]: string read GetAttributeName;
+    property AttributePrefixes[Index: integer]: string read GetAttributePrefix;
+    property AttributeValues[Index: integer]: string read GetAttributeValue;
+    property AttributeCount: integer read GetAttributeCount;
+
+    property Blocks: TBytesArray read FBlocks;
   end;
 
   XmlFormatting = (fmtNone, fmtIndented);
@@ -120,9 +151,10 @@ type
     FQuoteChar: WideChar;
     FWriteState: XmlWriteState;
     FDepth: Integer;
-    FPosStack: TStack{$IFDEF NEXTGEN}<Pointer>{$ENDIF};
+    FPosStack: TStack{$IFDEF POSIX}<Pointer>{$ENDIF};
     FTagStack: TStringList;
     FWriter: StreamWriter;
+
     function IndentStr: WideString;
     function PopTagName: string;
     procedure PushTagName(const TagName: string);
@@ -164,8 +196,7 @@ type
     property WriteState: XmlWriteState read FWriteState;
   end;
 
-function XMLEncode(const AStr: WideString): WideString;
-function XMLDecode(const AStr: string; DecodeHTMLEntities: boolean = True): string;
+  function XMLDecode(const Value: TBytes; DecodeHTMLEntities: boolean = True): TBytes;
 
 implementation
 
@@ -178,6 +209,30 @@ const
   SInvalidXML = 'Invalid XML';
 
 type
+  TXmlSequence = record
+    Sequence: string;
+    Symbol: Char;
+  end;
+
+const
+  XmlSequences: array[0..13] of TXmlSequence = (
+    (Sequence: '&#x27;'; Symbol: ''''),
+    (Sequence: '&#x39;'; Symbol: ''''),
+    (Sequence: '&#x92;'; Symbol: ''''),
+    (Sequence: '&#x96;'; Symbol: ''''),
+    (Sequence: '&#x22;'; Symbol: '"'),
+    (Sequence: '&#x3c;'; Symbol: '<'),
+    (Sequence: '&#x3e;'; Symbol: '>'),
+    (Sequence: '&#x26;'; Symbol: '&'),
+    (Sequence: '&#13;'; Symbol: #13),
+    (Sequence: '&#10;'; Symbol: #10),
+    (Sequence: '&amp;'; Symbol: '&'),
+    (Sequence: '&quot;'; Symbol: '"'),
+    (Sequence: '&gt;'; Symbol: '>'),
+    (Sequence: '&lt;'; Symbol: '<')
+  );
+
+type
   TXmlParser = class(TParser)
   public
     constructor Create(const Text: string); override;
@@ -185,8 +240,9 @@ type
   end;
 
 var
-  XmlSymbolLexems, XmlKeywordLexems: TIntValueStringList;
-  XmlSymbolChars: TCharSet;
+  XmlSymbolLexems, XmlKeywordLexems: TLexemList;
+
+{ Functions }
 
 procedure DeleteInvisibleSymbol(var s: string);
 var
@@ -197,7 +253,226 @@ begin
       Delete(s, i, 1);
 end;
 
+function XMLEncode(const AStr: WideString): WideString;
+var
+  sb: WideStringBuilder;
+begin
+  sb := WideStringBuilder.Create(AStr, Length(AStr));
+  try
+    sb.Replace('&', '&#x26;');
+    sb.Replace('''', '&#x27;');
+    sb.Replace('"', '&#x22;');
+    sb.Replace('<', '&#x3c;');
+    sb.Replace('>', '&#x3e;');
+    Result := sb.ToString;
+  finally
+    sb.Free;
+  end;
+end;
+
+function XMLDecode(const Value: TBytes; DecodeHTMLEntities: boolean = True): TBytes;
+
+  function CheckSequences(Index: Integer): Integer;
+  var
+    i, cnt: Integer;
+  begin
+    if DecodeHTMLEntities then
+      cnt := Length(XmlSequences)
+    else
+      cnt := Length(XmlSequences) - 4;
+
+    for Result := 0 to cnt - 1 do begin
+      if Index + Length(XmlSequences[Result].Sequence) > Length(Value) then
+        continue;
+      for i := 2 to Length(XmlSequences[Result].Sequence) do
+        if Value[Index + i - 1] <> Byte(XmlSequences[Result].Sequence[i]) then
+          Break
+        else if i = Length(XmlSequences[Result].Sequence) then
+          Exit;
+    end;
+
+    Result := -1;
+  end;
+
+var
+  i, j, k: Integer;
+begin
+  SetLength(Result, Length(Value));
+
+  i := 0;
+  j := 0;
+  while i < Length(Value) do begin
+    if Value[i] <> Byte('&') then begin
+      Result[j] := Value[i];
+      Inc(i);
+    end
+    else begin
+      k := CheckSequences(i);
+      if k >= 0 then begin
+        Result[j] := Byte(XmlSequences[k].Symbol);
+        i := i + Length(XmlSequences[k].Sequence);
+      end
+      else begin
+        Result[j] := Value[i];
+        Inc(i);
+      end;
+    end;
+    Inc(j);
+  end;
+
+  SetLength(Result, j);
+end;
+
 { XmlTextReader }
+
+constructor XmlTextReader.Create(Stream: TStream; DecodeHTMLEntities: boolean = True);
+begin
+  inherited Create;
+
+  FDecodeHTMLEntities := DecodeHTMLEntities;
+
+  FStream := Stream;
+  FStream.Position := 0;
+  FStreamPosition := 0;
+
+  FFullSize := FStream.Size;
+  FBlockSize := 8192;
+  SetLength(FTmpBlock, FBlockSize);
+  FMaxNumBlock := (FFullSize div FBlockSize) + 1;
+  SetLength(FBlocks, FMaxNumBlock);
+
+  FLastBlockSize := 0;
+  FBlockCount := 0;
+  FActualPosition := 0;
+  FCurPosition := 0;
+
+  LoadNextBlock(1);
+  InitInstance;
+end;
+
+constructor XmlTextReader.Create(const Str: string; DecodeHTMLEntities: boolean = True);
+begin
+  inherited Create;
+
+  FDecodeHTMLEntities := DecodeHTMLEntities;
+
+  FMaxNumBlock := 1;
+  SetLength(FBlocks, 1);
+  FBlocks[0] := Encoding.UTF8.GetBytes(Str);
+  FBlockSize := Length(FBlocks[0]);
+  FFullSize := FBlockSize;
+
+  FStream := nil; // When  FStream = nil  procedure NormalizeBuffer not working
+  FStreamPosition := FFullSize;
+
+  FLastBlockSize := FFullSize;
+  FBlockCount := 1;
+  FActualPosition := 0;
+  FCurPosition := 0;
+
+  InitInstance;
+end;
+
+constructor XmlTextReader.Create(const Binary: TBytes; DecodeHTMLEntities: boolean = True);
+begin
+  inherited Create;
+
+  FDecodeHTMLEntities := DecodeHTMLEntities;
+
+  FMaxNumBlock := 1;
+  SetLength(FBlocks, 1);
+  FBlocks[0] := Binary;
+  FBlockSize := Length(FBlocks[0]);
+  FFullSize := FBlockSize;
+
+  FStream := nil; // When  FStream = nil  procedure NormalizeBuffer not working
+  FStreamPosition := FFullSize;
+
+  FLastBlockSize := FFullSize;
+  FBlockCount := 1;
+  FActualPosition := 0;
+  FCurPosition := 0;
+
+  InitInstance;
+end;
+
+destructor XmlTextReader.Destroy;
+begin
+  SetLength(FBlocks, 0);
+  SetLength(FAttributes, 0);
+
+  inherited;
+end;
+
+function XmlTextReader.GetName: string;
+begin
+  Result := Trim(Encoding.UTF8.GetString(FName));
+end;
+
+function XmlTextReader.GetPrefix: string;
+begin
+  Result := Trim(Encoding.UTF8.GetString(FPrefix));
+end;
+
+function XmlTextReader.GetFullName: string;
+var
+  Prefix: string;
+begin
+  Result := GetName;
+
+  Prefix := GetPrefix;
+  if Prefix <> '' then
+    Result := Prefix + ':' + Result;
+end;
+
+function XmlTextReader.GetValue: string;
+begin
+  Result := Trim(Encoding.UTF8.GetString(FValue));
+end;
+
+{$IFNDEF NEXTGEN}
+
+function XmlTextReader.GetAnsiValue: AnsiString;
+begin
+  Result := Trim(Encoding.UTF8.GetAnsiString(FValue));
+end;
+
+function XmlTextReader.GetWideValue: WideString;
+begin
+  Result := Trim(Encoding.UTF8.GetWideString(FValue));
+end;
+
+{$ENDIF}
+
+function XmlTextReader.GetDepth: integer;
+begin
+  Result := 0;
+end;
+
+function XmlTextReader.GetHasAttributes: Boolean;
+begin
+  Result := FAttributeCount > 0;
+end;
+
+function XmlTextReader.GetAttributeName(Index: Integer): string;
+begin
+  Result := Encoding.UTF8.GetString(FAttributes[Index].Name);
+end;
+
+function XmlTextReader.GetAttributeValue(Index: Integer): string;
+begin
+  Result := Encoding.UTF8.GetString(FAttributes[Index].Value);
+end;
+
+function XmlTextReader.GetAttributePrefix(Index: Integer): string;
+begin
+  Result := Encoding.UTF8.GetString(FAttributes[Index].Prefix);
+end;
+
+function XmlTextReader.GetAttributeCount: integer;
+begin
+  Result := FAttributeCount;
+end;
 
 function XmlTextReader.LoadNextBlock(Count: integer): boolean;
 begin
@@ -309,8 +584,7 @@ begin
   Inc(FCurPosition);
 end;
 
-function XmlTextReader.ReadTo(const SubStr: AnsiString; out ResultStr: string;
-  const AdvLenth: integer): boolean;
+function XmlTextReader.ReadTo(const SubStr: AnsiString; out ResultValue: TBytes; const AdvLenth: integer): boolean;
 var
   i, BlockNo, FoundBlockNo, SubStrIndex, SubStrLen,
   CurPos, StartPos, FoundPos, FullLen, Len, Offset, l: integer;
@@ -363,7 +637,7 @@ begin
           Inc(i);
         end;
 
-        ResultStr := Encoding.UTF8.GetString(FTmpBlock, 0, FullLen);
+        ResultValue := copy(FTmpBlock, 0, FullLen);
         FreeLastBlocks(FBlockCount - FoundBlockNo);
 
         FCurPosition := FoundPos;
@@ -383,90 +657,41 @@ begin
   end;
 end;
 
-constructor XmlTextReader.Create(Stream: TStream; DecodeHTMLEntities: boolean = True);
-begin
-  inherited Create;
-
-  FDecodeHTMLEntities := DecodeHTMLEntities;
-
-  FStream := Stream;
-  FStream.Position := 0;
-  FStreamPosition := 0;
-
-  FFullSize := FStream.Size;
-  FBlockSize := 8192;
-  SetLength(FTmpBlock, FBlockSize);
-  FMaxNumBlock := (FFullSize div FBlockSize) + 1;
-  SetLength(FBlocks, FMaxNumBlock);
-
-  FLastBlockSize := 0;
-  FBlockCount := 0;
-  FActualPosition := 0;
-  FCurPosition := 0;
-
-  LoadNextBlock(1);
-  InitInstance;
-end;
-
-constructor XmlTextReader.Create(const Str: string; DecodeHTMLEntities: boolean = True);
-begin
-  inherited Create;
-
-  FDecodeHTMLEntities := DecodeHTMLEntities;
-
-  FMaxNumBlock := 1;
-  SetLength(FBlocks, 1);
-  FBlocks[0] := Encoding.UTF8.GetBytes(Str);
-  FBlockSize := Length(FBlocks[0]);
-  FFullSize := FBlockSize;
-
-  FStream := nil; // When  FStream = nil  procedure NormalizeBuffer not working
-  FStreamPosition := FFullSize;
-
-  FLastBlockSize := FFullSize;
-  FBlockCount := 1;
-  FActualPosition := 0;
-  FCurPosition := 0;
-
-  InitInstance;
-end;
-
-destructor XmlTextReader.Destroy;
-begin
-  SetLength(FBlocks, 0);
-
-  FAttrNames.Free;
-  FAttrPrefix.Free;
-  FAttrValues.Free;
-
-  inherited;
-end;
-
 procedure XmlTextReader.InitInstance;
 begin
   FState := Initial;
   FNodeType := ntNone;
-  FAttrNames := TStringList.Create;
-  FAttrPrefix := TStringList.Create;
-  FAttrValues := TStringList.Create;
-  FCurrElementName := '';
+  SetLength(FAttributes, 0);
+  FAttributeCount := 0;
+  SetLength(FCurrElementName, 0);
 end;
 
 function XmlTextReader.Read: boolean;
+
+  function Pos(B: Byte; const Data: TBytes): Integer;
+  begin
+    for Result := 0 to Length(Data) - 1 do
+      if Data[Result] = B then
+        Exit;
+
+    Result := -1;
+  end;
+
 var
-  EndTagName, Value: string;
+  Ind, Len: Integer;
+  Value: TBytes;
+  EndTagName: string;
   IsTextFound: Boolean;
   a: AnsiChar;
 begin
   Result := False;
 
-  FAttrNames.Clear;
-  FAttrValues.Clear;
-  FAttrPrefix.Clear;
+  FAttributeCount := 0;
+  SetLength(FAttributes, 0);
 
   if FState in [Initial, Interactive] then begin
     IsTextFound := False;
-    if NodeType = ntElement then begin
+    if NodeType in [ntStartElement, ntClosedElement] then begin
       a := GetNextSymbol;
       while (byte(a) <> Ord('<')) and not Eof do begin
         if CharInSet(a, ['a'..'z', 'A'..'Z', '0'..'9', '.', ':']) then begin
@@ -498,25 +723,25 @@ begin
         FNodeType := ntEndElement;
       end
       else
-        FNodeType := ntElement;
+        FNodeType := ntStartElement;
     end;
     FState := Interactive;
   end;
 
-  FName := '';
-  FValue := '';
-  FPrefix := '';
+  SetLength(FName, 0);
+  SetLength(FValue, 0);
+  SetLength(FPrefix, 0);
 
   case FNodeType of
     ntDeclaration: begin
       ReadTo(' ', Value);
-      FName := Trim(Value);
-      if  not ReadTo('?>', Value) then
+      FName := Value;
+      if not ReadTo('?>', Value) then
       begin
         FState := Error;
         raise XmlException.Create('Invalid declaration tag');
       end;
-      FValue := Trim(Value);
+      FValue := Value;
       Result := True;
     end;
 
@@ -526,7 +751,7 @@ begin
         FState := Error;
         raise XmlException.Create('Invalid comment tag');
       end;
-      FValue := Trim(Value);
+      FValue := Value;
       Result := True;
     end;
 
@@ -535,40 +760,67 @@ begin
         FState := Error;
         raise XmlException.Create('Invalid Document type tag');
       end;
-      FName := Trim(Value);
+      FName := Value;
       ReadTo('>]', Value);
-      FValue := Trim(Value);
+      FValue := Value;
       Result := True;
     end;
 
     ntEndElement: begin
       Result := ReadTo('>', Value);
-      FName := Trim(Value);
+      Ind := Pos(Byte(':'), Value);
+      if Ind < 0 then
+        FName := Value
+      else begin
+        FPrefix := Copy(Value, 0, Ind);
+        Inc(Ind);
+        FName := Copy(Value, Ind, Length(Value) - Ind);
+      end;
     end;
 
-    ntElement: begin
+    ntStartElement: begin
       if ReadTo('>', Value, 1) then begin
-        FName := Trim(Copy(Value, 1, Pos(' ', Value) - 1));
-        if FName = '' then
-          FName := Trim(Copy(Value, 1, Pos('>', Value) - 1));
+        Ind := Pos(Byte(' '), Value);
+        if Ind < 0 then begin
+          Len := Length(Value);
+          if (Len >= 2) and (Value[Len - 2] = Byte('/')) then begin
+            FNodeType := ntClosedElement;
+            FName := Copy(Value, 0, Len - 2);
+          end
+          else
+            FName := Copy(Value, 0, Len - 1);
+        end
+        else begin
+          FName := Copy(Value, 0, Ind);
 
-        Delete(Value, 1, Length(FName));
-        GetXMLNodeAttributes(Value, FAttrNames, FAttrValues);
+          Len := Length(Value);
+          if (Len >= 2) and (Value[Len - 2] = Byte('/')) then
+            FNodeType := ntClosedElement;
+
+          Ind := Length(FName);
+          Value := Copy(Value, Ind, Length(Value) - Ind);
+          ParseXMLNodeAttributes(Value);
+        end;
 
         FCurrElementName := FName;
-        if FName[Length(FName)] = '/' then
-          Delete(FName, Length(FName), 1);
+
+        Ind := Pos(Byte(':'), FName);
+        if Ind >= 0 then begin
+          FPrefix := Copy(FName, 0, Ind);
+          Inc(Ind);
+          FName := Copy(FName, Ind, Length(FName) - Ind);
+        end;
 
         Result := True;
       end;
     end;
 
     ntText: begin
-      EndTagName := FCurrElementName;
+      EndTagName := Encoding.UTF8.GetString(FCurrElementName);
       DeleteInvisibleSymbol(EndTagName);
       EndTagname := '</' + EndTagName + '>';
 
-      if FCurrElementName[Length(FCurrElementName)] <> '/' then begin
+      if FCurrElementName[Length(FCurrElementName) - 1] <> Byte('/') then begin
         Inc(FActualPosition);
         ReadTo(AnsiString(EndTagName), Value);
         FValue := XMLDecode(Value, FDecodeHTMLEntities);
@@ -583,163 +835,169 @@ begin
   end;
 end;
 
-procedure XmlTextReader.GetXMLNodeAttributes(const Node: string; AttrNames, AttrValues: TStrings);
+function XmlTextReader.GetAttributeIndex(const Name: string): Integer;
 var
-  Parser: TXmlParser;
-  Code: integer;
-  Lexem, AttrName, AttrValue, AttrPrefix: string;
-  WithColon: boolean;
+  NameUpper: string;
+  AttrName: string;
+  AttrPrefix: string;
 begin
-  Parser := TXmlParser.Create(Node);
-  try
-    while True do begin
-      Code := Parser.GetNextIdent(Lexem);
-      case Code of
-        lcEnd, lxLess, lxMore: // '<', '>'
-          break;
-        lcIdent: begin
-          WithColon := False;
-          AttrName := Lexem;
-          AttrPrefix := '';
-          Code := Parser.GetNextIdent(Lexem);
-          if Code = lcIdent then begin
-            AttrName := Lexem;
-            Code := Parser.GetNextIdent(Lexem);
-          end;
-          if Code in [lxColon, lxEqual] then begin
-            if Code = lxColon then begin // ':'
-              Code := Parser.GetNextIdent(Lexem);
-              if Code <> lcIdent then
-                raise XmlException.Create(SInvalidXML);
-              AttrPrefix := AttrName;
-              AttrName := AttrPrefix + ':' + Lexem;
-              Code := Parser.GetNextIdent(Lexem);
-              WithColon := True;
-            end;
+  NameUpper := UpperCase(Name);
 
-            if Code = lxEqual then begin // '='
-              Code := Parser.GetNext(Lexem);
-              if (Code <> lcIdent) and (Code <> lcString) then
-                raise XmlException.Create(SInvalidXML);
-              AttrValue := XMLDecode(Lexem, FDecodeHTMLEntities);
-              if WithColon and (LowerCase(AttrName) = 'name') then
-                AttrName := ':' + AttrName;
-              AttrNames.Add(AttrName);
-              AttrValues.Add(AttrValue);
-              FAttrPrefix.Add(AttrPrefix);
-            end;
-          end;
-        end;
+  for Result := 0 to FAttributeCount - 1 do begin
+    AttrPrefix := UpperCase(Encoding.UTF8.GetString(FAttributes[Result].Prefix));
+    AttrName := UpperCase(Encoding.UTF8.GetString(FAttributes[Result].Name));
+    if (AttrName = NameUpper) or (AttrPrefix + ':' + AttrName = NameUpper) then
+      Exit;
+  end;
+
+  Result := -1;
+end;
+
+procedure XmlTextReader.ParseXMLNodeAttributes(const Node: TBytes);
+
+  function ReadNext(var CurPos: Integer; out Value: TBytes): Byte;
+  var
+    ValuePos: Integer;
+    InQuotes: boolean;
+  begin
+    Result := 0;
+    if CurPos >= Length(Node) then
+      Exit;
+
+    InQuotes := False;
+    ValuePos := -1;
+    while True do begin
+      Result := Node[CurPos];
+
+      if Result in [$22, $27] then // '"', ''''
+        InQuotes := not InQuotes
+      else if not InQuotes then
+        if Result in [$3A, $3C, $3D, $3E, $2F] then // ':', '<', '=', '>', '/'
+          Break
+        else if Result <= $20 then
+          if (ValuePos < 0) or (ValuePos = CurPos) then
+            ValuePos := CurPos + 1
+          else
+            Break;
+
+      if ValuePos < 0 then
+        ValuePos := CurPos;
+
+      Inc(CurPos);
+      if CurPos >= Length(Node) then begin
+        Result := 0;
+        Break;
       end;
     end;
-  finally
-    Parser.Free;
-  end;
-  Assert(AttrNames.Count = AttrValues.Count);
-end;
 
-function XMLEncode(const AStr: WideString): WideString;
-var
-  sb: WideStringBuilder;
-begin
-  sb := WideStringBuilder.Create(AStr, Length(AStr));
-  try
-    sb.Replace('&', '&#x26;');
-    sb.Replace('''', '&#x27;');
-    sb.Replace('"', '&#x22;');
-    sb.Replace('<', '&#x3c;');
-    sb.Replace('>', '&#x3e;');
-    Result := sb.ToString;
-  finally
-    sb.Free;
-  end;
-end;
+    if ValuePos > 0 then
+      if ((Node[ValuePos] = $22) and (Node[CurPos - 1] = $22)) or // '"'
+         ((Node[ValuePos] = $27) and (Node[CurPos - 1] = $27))    // ''''
+      then
+        Value := Copy(Node, ValuePos + 1, CurPos - ValuePos - 2)
+      else
+        Value := Copy(Node, ValuePos, CurPos - ValuePos)
+    else
+      SetLength(Value, 0);
 
-function XMLDecode(const AStr: string; DecodeHTMLEntities: boolean = True): string;
+    Inc(CurPos);
+  end;
+
 var
-  sb: StringBuilder;
+  CurPos: Integer;
+  Code: integer;
+  Lexem, AttrName, AttrValue, AttrPrefix: TBytes;
 begin
-  sb := StringBuilder.Create(AStr, Length(AStr));
-  try
-    sb.Replace('&#x27;', '''');
-    sb.Replace('&#x39;', '''');
-    sb.Replace('&#x92;', '''');
-    sb.Replace('&#x96;', '''');
-    sb.Replace('&#x22;', '"');
-    sb.Replace('&#x3c;', '<');
-    sb.Replace('&#x3e;', '>');
-    sb.Replace('&#x26;', '&');
-    sb.Replace('&#13;', #13);
-    sb.Replace('&#10;', #10);
-    if DecodeHTMLEntities then begin
-      sb.Replace('&amp;', '&');
-      sb.Replace('&quot;', '"');
-      sb.Replace('&gt;', '>');
-      sb.Replace('&lt;', '<');
+  CurPos := 0;
+  while CurPos < Length(Node) do begin
+    Code := ReadNext(CurPos, Lexem);
+    if Code = $3A then // ':'
+      AttrPrefix := Lexem
+    else if Code = $3D then // '='
+      AttrName := Lexem
+    else if (Code <= $20) or
+            (Code in [$3C, $3E, $2F]) // '<', '=', '>', '/'
+    then begin
+      AttrValue := XMLDecode(Lexem, FDecodeHTMLEntities);
+
+      if Length(FAttributes) = FAttributeCount then
+        if Length(FAttributes) = 0 then
+          SetLength(FAttributes, 16)
+        else
+          SetLength(FAttributes, Length(FAttributes) * 2);
+
+      if Length(AttrName) > 0 then begin
+        FAttributes[FAttributeCount].Prefix := AttrPrefix;
+        FAttributes[FAttributeCount].Name := AttrName;
+        FAttributes[FAttributeCount].Value := AttrValue;
+        Inc(FAttributeCount);
+      end;
+
+      if Code in [$3C, $3E, $2F] then
+        Exit
+      else begin
+        SetLength(AttrPrefix, 0);
+        SetLength(AttrName, 0);
+        SetLength(AttrValue, 0);
+      end;
     end;
-    Result := sb.ToString;
-  finally
-    sb.Free;
   end;
 end;
 
-function XmlTextReader.Items(const Index: Integer): string;
+function XmlTextReader.Items(const AttrIndex: Integer): string;
 begin
-  Result := FAttrValues[Index];
+  Result := GetAttributeValue(AttrIndex);
 end;
 
 function XmlTextReader.Items(const AttrName: string): string;
+var
+  Index: Integer;
 begin
-  Result := Items(FAttrNames.IndexOf(AttrName));
+  Index := GetAttributeIndex(AttrName);
+  Result := Items(Index);
 end;
 
-function XmlTextReader.GetAttributeCount: integer;
-begin
-  Result := FAttrNames.Count;
-end;
-
-procedure XmlTextReader.MoveToAttribute(i: integer);
+procedure XmlTextReader.MoveToAttribute(Index: integer);
 begin
   try
-    FName := FAttrNames[i];
-    FValue := FAttrValues[i];
-    FPrefix := FAttrPrefix[i];
+    FPrefix := FAttributes[Index].Prefix;
+    FName := FAttributes[Index].Name;
+    FValue := FAttributes[Index].Value;
   except
-    raise XmlException.Create(Format('Attribute not found (%d)', [i]));
+    raise XmlException.Create(Format('Attribute not found (%d)', [Index]));
   end;
 end;
 
-function XmlTextReader.MoveToAttribute(const name: string): Boolean;
+function XmlTextReader.MoveToAttribute(const Name: string): Boolean;
+var
+  AttrIndex: Integer;
 begin
   try
-    MoveToAttribute(FAttrNames.IndexOf(name));
-    Result := True;
+    AttrIndex := GetAttributeIndex(Name);
+    if AttrIndex >= 0 then begin
+      MoveToAttribute(AttrIndex);
+      Result := True;
+    end
+    else
+      Result := False;
   except
     Result := False;
   end;
-end;
-
-function XmlTextReader.GetDepth: integer;
-begin
-  Result := 0;
-end;
-
-function XmlTextReader.GetHasAttributes: Boolean;
-begin
-  Result := FAttrNames.Count > 0;
 end;
 
 { XmlTextWriter }
 
 constructor XmlTextWriter.Create(w: StreamWriter);
 begin
+  inherited Create;
+
   FFormatting := fmtNone;
   FIndentation := 2;
   FIndentChar := ' ';
   FQuoteChar := '"';
   FWriteState := wsStart;
   FDepth := 0;
-  FPosStack := TStack{$IFDEF NEXTGEN}<Pointer>{$ENDIF}.Create;
+  FPosStack := TStack{$IFDEF POSIX}<Pointer>{$ENDIF}.Create;
   FTagStack := TStringList.Create;
   FText := WideStringBuilder.Create(8192);
   FWriter := w;
@@ -1066,9 +1324,8 @@ begin
   inherited;
 
   FSymbolLexems := XmlSymbolLexems;
-  FSymbolChars := XmlSymbolChars;
-
   FKeywordLexems := XmlKeywordLexems;
+
   FOmitKeywords := True; // XmlKeywordLexems.Count = 0
 end;
 
@@ -1118,23 +1375,15 @@ begin
 {$ENDIF}
 end;
 
-var
-  i: integer;
-
 initialization
-  XmlSymbolLexems := TIntValueStringList.Create;
-  XmlKeywordLexems := TIntValueStringList.Create;
+  XmlSymbolLexems := TLexemList.Create;
+  XmlKeywordLexems := TLexemList.Create;
 
   XmlSymbolLexems.Add(':', lxColon);
   XmlSymbolLexems.Add('<', lxLess);
   XmlSymbolLexems.Add('=', lxEqual);
   XmlSymbolLexems.Add('>', lxMore);
   XmlSymbolLexems.Sort;
-
-  // Performance optimization
-  XmlSymbolChars := [];
-  for i := 0 to XmlSymbolLexems.Count - 1 do
-    XmlSymbolChars := XmlSymbolChars + [AnsiChar(XmlSymbolLexems[i][1])];
 
 finalization
   XmlSymbolLexems.Free;

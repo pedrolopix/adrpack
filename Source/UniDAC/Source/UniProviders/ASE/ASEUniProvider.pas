@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -18,15 +18,23 @@ uses
   CRConnectionPool, CRConnectionString, CRServerEnumerator,
   {$IFNDEF FPC}MemDS{$ELSE}MemDataSet{$ENDIF}, DBAccess, DAScript,
   {$IFNDEF STD}DADump,{$ENDIF}
-  {$IFDEF ODBC_PROVIDER}ODBCUniProvider,{$ELSE}{$IFDEF NEXTGEN}ODBCUniProvider,{$ENDIF}{$ENDIF}
+  {$IFDEF ODBC_PROVIDER}ODBCUniProvider,{$ELSE}{$IFDEF MOBILE}ODBCUniProvider,{$ENDIF}{$ENDIF}
   UniProvider;
 
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TASEUniProvider = class({$IFDEF ODBC_PROVIDER}TODBCUniProvider{$ELSE}TUniProvider{$ENDIF})
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+  {$ENDIF}
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -52,10 +60,6 @@ type
   {$ENDIF}
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TASEConnectDialogService = class(TConnectDialogService)
@@ -193,7 +197,7 @@ begin
   Result := TASEConverterManager;
 end;
 
-function TASEUniProvider.GetConnectionOptions: TOptionsList;
+procedure TASEUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -211,23 +215,23 @@ begin
     FConnectionOptions.Add(TBooleanOption.Create('Direct', prDirect, [TASEConnection], False));
     FConnectionOptions.Add(TEnumeratorOption.Create('EncryptPassword', prEncryptPassword, [TASEConnection], Variant(epDisable), TypeInfo(TASEEncryptPassword)));
     FConnectionOptions.Add(TEnumeratorOption.Create('IPVersion', prIPVersion, [TASEConnection], DefValIPVersion, TypeInfo(TIPVersion)));
+    FConnectionOptions.Add(TBooleanOption.Create('MultipleConnections', prMultipleConnections, [TASEConnection], True));
     FConnectionOptions.Add(TEnumeratorOption.Create('PrepareMethod', prPrepareMethod, [TASEConnection], Variant(pmPartial), TypeInfo(TASEPrepareMethod)));
+    FConnectionOptions.Add(TBooleanOption.Create('QuotedIdentifier', prQuotedIdentifier, [TASEConnection], False));
     FConnectionOptions.Add(TEnumeratorOption.Create('SelectMethod', prSelectMethod, [TASEConnection], Variant(smDirect), TypeInfo(TASESelectMethod)));
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TASEConnection], False));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TASEUniProvider.GetSQLOptions: TOptionsList;
+procedure TASEUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [{$IFDEF ODBC_PROVIDER}TASECommand{$IFDEF TDS},{$ENDIF}{$ENDIF}{$IFDEF TDS}TTDS5RecordSet{$ENDIF}], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TASEUniProvider.GetDataSetOptions: TOptionsList;
+procedure TASEUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -235,8 +239,17 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [{$IFDEF ODBC_PROVIDER}TASERecordSet{$IFDEF TDS},{$ENDIF}{$ENDIF}{$IFDEF TDS}TTDS5RecordSet{$ENDIF}], True));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [{$IFDEF ODBC_PROVIDER}TASERecordSet{$IFDEF TDS},{$ENDIF}{$ENDIF}{$IFDEF TDS}TTDS5RecordSet{$ENDIF}], False));
   end;
-  Result := FDataSetOptions;
 end;
+
+{$IFNDEF STD}
+procedure TASEUniProvider.CreateLoaderOptions;
+begin
+  if FLoaderOptions = nil then begin
+    FLoaderOptions := TOptionsList.Create(GetProviderName);
+    FLoaderOptions.Add(TIntegerOption.Create('RowsPerBatch', prRowsPerBatch, [{$IFDEF ODBC_PROVIDER}TASELoader{$IFDEF TDS},{$ENDIF}{$ENDIF}{$IFDEF TDS}TTDS5Loader{$ENDIF}], 0));
+  end;
+end;
+{$ENDIF}
 
 { TASEFormatter }
 
@@ -270,6 +283,8 @@ initialization
   ASEFunctions.Add('TRIM', 'LTRIM(RTRIM(%s))');
   ASEFunctions.Add('TRUNCATE', 'ROUND(%s, %s)');
   ASEFunctions.Add('CEILING', 'CEILING(%s)');
+  ASEFunctions.Add('UPPER',       'UPPER(%s)');
+  ASEFunctions.Add('LOWER',       'LOWER(%s)');
   // Date-time
   ASEFunctions.Add('CURRENT_DATE', 'GETDATE');
   ASEFunctions.Add('YEAR', 'YEAR(%s)');

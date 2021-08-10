@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
@@ -16,20 +16,19 @@ uses
   System.Types,
 {$ENDIF}  
   SysUtils, Classes, Variants,
-{$IFDEF CLR}
-  System.Text, System.Runtime.InteropServices,
+  CLRClasses, CRTypes, CRAccess, MemUtils,
+{$IFDEF VIRTUAL_QUERY}
+  LiteCallVirtual, LiteErrorVirtual;
 {$ELSE}
-  CLRClasses,
-{$ENDIF}
-  CRTypes, CRAccess, MemUtils,
 {$IFNDEF UNIDACPRO}
   LiteCall, LiteError;
 {$ELSE}
   LiteCallUni, LiteErrorUni;
 {$ENDIF}
+{$ENDIF}
 
 type
-  TLiteCollation = function({$IFNDEF CLR}const{$ENDIF} Str1, Str2: string): Integer;
+  TLiteCollation = function(const Str1, Str2: string): Integer;
   TLiteCollationMethod = function(const Str1, Str2: string): Integer of object;
 
   TLiteAnsiCollation = function(const Str1, Str2: AnsiString): Integer;
@@ -76,10 +75,12 @@ type
   TLiteAnsiCollationDesc = class(TCustomLiteCollationDesc)
   private
     FLiteAnsiCollation: TLiteAnsiCollation;
+    FLiteAnsiCollationMethod: TLiteAnsiCollationMethod;
   protected
     function DoCollate(StrSize1: Integer; const pStr1: IntPtr; StrSize2: Integer; const pStr2: IntPtr): Integer; override;
   public
     constructor Create(Connection: TCRConnection; const Name: string; LiteAnsiCollation: TLiteAnsiCollation); overload;
+    constructor Create(Connection: TCRConnection; const Name: string; LiteAnsiCollation: TLiteAnsiCollationMethod); overload;
 
     property LiteAnsiCollation: TLiteAnsiCollation read FLiteAnsiCollation write FLiteAnsiCollation;
   end;
@@ -87,10 +88,12 @@ type
   TLiteWideCollationDesc = class(TCustomLiteCollationDesc)
   private
     FLiteWideCollation: TLiteWideCollation;
+    FLiteWideCollationMethod: TLiteWideCollationMethod;    
   protected
     function DoCollate(StrSize1: Integer; const pStr1: IntPtr; StrSize2: Integer; const pStr2: IntPtr): Integer; override;
   public
     constructor Create(Connection: TCRConnection; const Name: string; LiteWideCollation: TLiteWideCollation); overload;
+    constructor Create(Connection: TCRConnection; const Name: string; LiteWideCollation: TLiteWideCollationMethod); overload;
 
     property LiteWideCollation: TLiteWideCollation read FLiteWideCollation write FLiteWideCollation;
   end;
@@ -105,7 +108,6 @@ type
     procedure InternalRemoveCollation(LiteCollationDesc: TCustomLiteCollationDesc);
 
     function FindCollation(Name: string): TCustomLiteCollationDesc;
-    procedure UnRegistrAllCollations;
   public
     constructor Create(Connection: TCRConnection);
     destructor Destroy; override;
@@ -114,76 +116,47 @@ type
     procedure RegisterCollation(const Name: string; LiteCollation: TLiteCollationMethod); overload;
     procedure UnRegisterCollation(const Name: string);
 
-    procedure RegisterAnsiCollation(const Name: string; LiteAnsiCollation: TLiteAnsiCollation);
+    procedure RegisterAnsiCollation(const Name: string; LiteAnsiCollation: TLiteAnsiCollation); overload;
+    procedure RegisterAnsiCollation(const Name: string; LiteAnsiCollation: TLiteAnsiCollationMethod); overload;
     procedure UnRegisterAnsiCollation(const Name: string);
 
-    procedure RegisterWideCollation(const Name: string; LiteWideCollation: TLiteWideCollation);
+    procedure RegisterWideCollation(const Name: string; LiteWideCollation: TLiteWideCollation); overload;
+    procedure RegisterWideCollation(const Name: string; LiteWideCollation: TLiteWideCollationMethod); overload;    
     procedure UnRegisterWideCollation(const Name: string);
 
     procedure RegisterDefaultCollations;
     procedure UnRegisterDefaultCollations;
+
+    procedure UnRegistrAllCollations;
   end;
 
 implementation
 
 uses
-{$IFDEF UNIDACPRO}
-  LiteClassesUni,
-{$ELSE}
+  CRFunctions,
 {$IFDEF VIRTUAL_QUERY}
-  LiteClassesVirtual,
+  LiteClassesVirtual;
 {$ELSE}
-  LiteClasses,
+{$IFDEF UNIDACPRO}
+  LiteClassesUni;
+{$ELSE}
+  LiteClasses;
 {$ENDIF}
 {$ENDIF}
-  CRFunctions;
 
 var
-{$IFDEF CLR}
-  CallBackLiteCollationCode : array[0..39] of byte =
-   ($55,
-    $8B, $EC,
-    $51,
-    $8B, $45, $18, $50,
-    $8B, $45, $14, $50,
-    $8B, $45, $10, $50,
-    $8B, $45, $C, $50,
-    $8B, $45, $8, $50,
-
-    $B8, $00, $00, $00, $00,
-    $FF, $D0,
-
-    $89, $45, $FC,
-    $8B, $45, $FC,
-
-    $59,
-    $5D,
-    $C3);
-{$ENDIF}
-
   CallBackLiteCollationPtr: IntPtr;
-{$IFDEF CLR}
-  HCallBackLiteCollation: GCHandle;
-  CallBackLiteCollationRec: packed record
-    Ptr: TCallBackLiteCollation;
-  end;
-  CallbackRecPtr: IntPtr;
-{$ENDIF}
 
 { Function }
 
 function CallBackLiteCollation(pUserData: IntPtr;
                                StrSize1: Integer; const pStr1: IntPtr;
                                StrSize2: Integer; const pStr2: IntPtr
-                              ): Integer; {$IFNDEF CLR}cdecl;{$ENDIF}
+                              ): Integer; cdecl;
 var
   collationDesc: TCustomLiteCollationDesc;
 begin
-{$IFNDEF CLR}
   collationDesc := TCustomLiteCollationDesc(pUserData);
-{$ELSE}
-  collationDesc := TCustomLiteCollationDesc(GCHandle(pUserData).Target);
-{$ENDIF}
   Result := collationDesc.DoCollate(StrSize1, pStr1, StrSize2, pStr2);
 end;
 
@@ -211,7 +184,7 @@ begin
 
   FConnection := Connection;
   FName := Name;
-  
+
   if TSQLiteConnection(FConnection).IsUnicodeDataBase then
     FTextRepresentation := SQLITE_UTF16
   else
@@ -225,21 +198,15 @@ end;
 
 procedure TCustomLiteCollationDesc.RegisterCollation;
 var
-  pName: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pName: PAnsiChar;
   pSelf: IntPtr;
   sa: AnsiString;
 begin
-{$IFNDEF CLR}
   pSelf := Self;
-{$ELSE}
-  pSelf := IntPtr(GCHandle.Alloc(Self, GCHandleType.Normal));
-{$ENDIF}
   sa := AnsiString(Name);
   pName := Marshal.StringToHGlobalAnsi(sa);
   try
-
-  TSQLiteConnection(FConnection).API.sqlite3_create_collation(TSQLiteConnection(FConnection).API.SQLite, pName, FTextRepresentation, pSelf, CallBackLiteCollationPtr);
-
+    TSQLiteConnection(FConnection).API.sqlite3_create_collation(TSQLiteConnection(FConnection).API.SQLite, pName, FTextRepresentation, pSelf, CallBackLiteCollationPtr);
   finally
     Marshal.FreeCoTaskMem(pName);
   end;
@@ -247,7 +214,7 @@ end;
 
 procedure TCustomLiteCollationDesc.UnregisterCollation;
 var
-  pName: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pName: PAnsiChar;
   sa: AnsiString;
 begin
   if FConnection.GetConnected then begin
@@ -276,12 +243,16 @@ end;
 constructor TLiteCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteCollation: TLiteCollation);
 begin
   inherited Create(Connection, Name);
+
   FLiteCollation := LiteCollation;
+  FLiteCollationMethod := nil;
 end;
 
 constructor TLiteCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteCollation: TLiteCollationMethod);
 begin
   inherited Create(Connection, Name);
+
+  FLiteCollation := nil;
   FLiteCollationMethod := LiteCollation;
 end;
 
@@ -307,16 +278,34 @@ end;
 constructor TLiteAnsiCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteAnsiCollation: TLiteAnsiCollation);
 begin
   inherited Create(Connection, Name);
+
   FLiteAnsiCollation := LiteAnsiCollation;
+  FLiteAnsiCollationMethod := nil;
+end;
+
+constructor TLiteAnsiCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteAnsiCollation: TLiteAnsiCollationMethod);
+begin
+  inherited Create(Connection, Name);
+
+  FLiteAnsiCollation := nil; 
+  FLiteAnsiCollationMethod := LiteAnsiCollation;
 end;
 
 function TLiteAnsiCollationDesc.DoCollate(StrSize1: Integer; const pStr1: IntPtr;
                                           StrSize2: Integer; const pStr2: IntPtr): Integer;
 begin
-  if TSQLiteConnection(FConnection).IsUnicodeDataBase then
-    Result := FLiteAnsiCollation(AnsiString(GetWideStr(StrSize1, pStr1)), AnsiString(GetWideStr(StrSize2, pStr2)))
-  else
-    Result := FLiteAnsiCollation(GetAnsiStr(StrSize1, pStr1), GetAnsiStr(StrSize2, pStr2));
+  if TSQLiteConnection(FConnection).IsUnicodeDataBase then begin
+    if Assigned(FLiteAnsiCollationMethod) then
+      Result := FLiteAnsiCollationMethod(AnsiString(GetWideStr(StrSize1, pStr1)), AnsiString(GetWideStr(StrSize2, pStr2)))
+    else
+      Result := FLiteAnsiCollation(AnsiString(GetWideStr(StrSize1, pStr1)), AnsiString(GetWideStr(StrSize2, pStr2)));
+  end
+  else begin
+    if Assigned(FLiteAnsiCollationMethod) then
+      Result := FLiteAnsiCollationMethod(GetAnsiStr(StrSize1, pStr1), GetAnsiStr(StrSize2, pStr2))
+    else
+      Result := FLiteAnsiCollation(GetAnsiStr(StrSize1, pStr1), GetAnsiStr(StrSize2, pStr2));
+  end;
 end;
 
 { TLiteWideCollationDesc }
@@ -324,16 +313,34 @@ end;
 constructor TLiteWideCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteWideCollation: TLiteWideCollation);
 begin
   inherited Create(Connection, Name);
+
   FLiteWideCollation := LiteWideCollation;
+  FLiteWideCollationMethod := nil;
+end;
+
+constructor TLiteWideCollationDesc.Create(Connection: TCRConnection; const Name: string; LiteWideCollation: TLiteWideCollationMethod);
+begin
+  inherited Create(Connection, Name);
+
+  FLiteWideCollation := nil;
+  FLiteWideCollationMethod := LiteWideCollation;
 end;
 
 function TLiteWideCollationDesc.DoCollate(StrSize1: Integer; const pStr1: IntPtr;
                                           StrSize2: Integer; const pStr2: IntPtr): Integer;
 begin
-  if TSQLiteConnection(FConnection).IsUnicodeDataBase then
-    Result := FLiteWideCollation(GetWideStr(StrSize1, pStr1), GetWideStr(StrSize2, pStr2))
-  else
-    Result := FLiteWideCollation(WideString(GetAnsiStr(StrSize1, pStr1)), WideString(GetAnsiStr(StrSize2, pStr2)));
+  if TSQLiteConnection(FConnection).IsUnicodeDataBase then begin
+    if Assigned(FLiteWideCollationMethod) then
+      Result := FLiteWideCollationMethod(GetWideStr(StrSize1, pStr1), GetWideStr(StrSize2, pStr2))
+    else
+      Result := FLiteWideCollation(GetWideStr(StrSize1, pStr1), GetWideStr(StrSize2, pStr2))
+  end
+  else begin
+    if Assigned(FLiteWideCollationMethod) then
+      Result := FLiteWideCollationMethod(WideString(GetAnsiStr(StrSize1, pStr1)), WideString(GetAnsiStr(StrSize2, pStr2)))
+    else
+      Result := FLiteWideCollation(WideString(GetAnsiStr(StrSize1, pStr1)), WideString(GetAnsiStr(StrSize2, pStr2)));
+  end;  
 end;
 
 { TSQLiteCollationManager }
@@ -387,16 +394,6 @@ begin
   Result := nil;
 end;
 
-procedure TSQLiteCollationManager.UnRegistrAllCollations;
-var
-  i: integer;
-begin
-  // unregister collations
-  for i := 0 to FCollationList.Count - 1 do
-    TCustomLiteCollationDesc(FCollationList[i]).UnregisterCollation;
-  FCollationList.Clear;
-end;
-
 procedure TSQLiteCollationManager.RegisterCollation(const Name: string; LiteCollation: TLiteCollation);
 var
   LiteCollationDesc: TCustomLiteCollationDesc;
@@ -430,6 +427,14 @@ begin
   InternalAddCollation(LiteCollationDesc);
 end;
 
+procedure TSQLiteCollationManager.RegisterAnsiCollation(const Name: string; LiteAnsiCollation: TLiteAnsiCollationMethod);
+var
+  LiteCollationDesc: TCustomLiteCollationDesc;
+begin
+  LiteCollationDesc := TLiteAnsiCollationDesc.Create(FConnection, Name, LiteAnsiCollation);
+  InternalAddCollation(LiteCollationDesc);
+end;
+
 procedure TSQLiteCollationManager.UnRegisterAnsiCollation(const Name: string);
 var
   LiteCollationDesc: TCustomLiteCollationDesc;
@@ -440,6 +445,14 @@ begin
 end;
 
 procedure TSQLiteCollationManager.RegisterWideCollation(const Name: string; LiteWideCollation: TLiteWideCollation);
+var
+  LiteCollationDesc: TCustomLiteCollationDesc;
+begin
+  LiteCollationDesc := TLiteWideCollationDesc.Create(FConnection, Name, LiteWideCollation);
+  InternalAddCollation(LiteCollationDesc);
+end;
+
+procedure TSQLiteCollationManager.RegisterWideCollation(const Name: string; LiteWideCollation: TLiteWideCollationMethod);
 var
   LiteCollationDesc: TCustomLiteCollationDesc;
 begin
@@ -466,30 +479,20 @@ begin
   UnRegisterWideCollation('UniNoCase');
 end;
 
-initialization
-{$IFNDEF CLR}
-  CallBackLiteCollationPtr := @CallBackLiteCollation;
-{$ELSE}
-  CallBackLiteCollationPtr := Marshal.AllocHGlobal(Length(CallBackLiteCollationCode));
-  Marshal.Copy(TBytes(CallBackLiteCollationCode), 0, CallBackLiteCollationPtr, Length(CallBackLiteCollationCode));
+procedure TSQLiteCollationManager.UnRegistrAllCollations;
+var
+  i: integer;
+begin
+  // unregister collations
+  for i := 0 to FCollationList.Count - 1 do
+    TCustomLiteCollationDesc(FCollationList[i]).UnregisterCollation;
+  FCollationList.Clear;
+end;
 
-  CallbackRecPtr := Marshal.AllocHGlobal(20);
-  try
-    CallBackLiteCollationRec.Ptr := CallBackLiteCollation;
-    HCallBackLiteCollation := GCHandle.Alloc(@CallBackLiteCollationRec.Ptr, GCHandleType.Normal);
-    Marshal.StructureToPtr(CallBackLiteCollationRec, CallbackRecPtr, False);
-    Marshal.WriteIntPtr(CallBackLiteCollationPtr, 25, Marshal.ReadIntPtr(CallbackRecPtr));
-  finally
-    Marshal.FreeHGlobal(CallbackRecPtr);
-  end;
-{$ENDIF}
+initialization
+  CallBackLiteCollationPtr := @CallBackLiteCollation;
 
 finalization
-{$IFNDEF CLR}
   CallBackLiteCollationPtr := nil;
-{$ELSE}
-  HCallBackLiteCollation.Free;
-  Marshal.FreeHGlobal(CallBackLiteCollationPtr);
-{$ENDIF}
 
 end.

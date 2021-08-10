@@ -12,9 +12,6 @@ inherited UniParamsFrame: TUniParamsFrame
     end
     inherited lbPValue: TLabel
     end
-    inherited lbSize: TLabel
-      Visible = False
-    end
     inherited lbNullValue: TLabel
       Left = 44
       Top = 125
@@ -39,9 +36,6 @@ inherited UniParamsFrame: TUniParamsFrame
     end
     inherited bEdValue: TButton
       Top = 79
-    end
-    inherited edSize: TEdit
-      Visible = False
     end
     object cbNational: TCheckBox
       Left = 16

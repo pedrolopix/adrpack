@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -70,7 +70,9 @@ type
     function GetRecCount: integer; override;
   public
     constructor Create(AOwner: TMemDataSet); override;
+
     function GetDBKeyList(const TableName, IndexName: string): string; override;
+    function OpenNext: boolean; override;
   end;
 
   TCustomODBCFieldTypeMap = class(TDAFieldTypeMap)
@@ -141,6 +143,7 @@ procedure TCustomODBCSQLGenerator.GenerateLockSQL(ParamsInfo: TDAParamsInfo;
 
 var
   FieldDesc: TCRFieldDesc;
+  Old: Boolean;
 begin
   if High(KeyAndDataFields.DataFieldDescs) > 0 then begin
     FHeaderSB.Append('UPDATE ');
@@ -152,14 +155,8 @@ begin
     FFldSB.Append(FieldDesc.ActualNameQuoted(SQLInfo, QuoteNames));
     FFldSB.Append(' = ');
 
-    case TDBAccessUtils.GetLockMode(TDASQLGeneratorService(FService).Dataset) of
-      lmPessimistic:
-        AddParam(ParamsInfo, FFldSB, FieldDesc, _stLock, pdUnknown, Index, False);
-      lmOptimistic:
-        AddParam(ParamsInfo, FFldSB, FieldDesc, _stLock, pdUnknown, Index, True);
-      else
-        Assert(False, 'Invalid lock mode');
-    end;
+    Old := TDBAccessUtils.GetLockMode(TDASQLGeneratorService(FService).Dataset) = lmOptimistic;
+    AddParam(ParamsInfo, FFldSB, FieldDesc, _stLock, pdUnknown, Index, Old);
 
     FMiddleSB.Append(DALineSeparator + 'WHERE' + DALineSeparator + '  ');
     GenerateLockCondition; // FCondSB
@@ -247,6 +244,56 @@ begin
   inherited;
 end;
 
+procedure TCustomODBCDataSetService.CreateDataSetUpdater;
+begin
+  SetDataSetUpdater(TCustomODBCDataSetUpdater.Create(Self));
+end;
+
+procedure TCustomODBCDataSetService.CreateSQLGenerator;
+begin
+  SetSQLGenerator(TCustomODBCSQLGenerator.Create(TDASQLGeneratorService));
+end;
+
+function TCustomODBCDataSetService.KeysFromSpecialColumns: boolean;
+begin
+  Result := False;
+end;
+
+function TCustomODBCDataSetService.DetectCanModify: boolean;
+begin
+  Result := inherited DetectCanModify or
+    not FDataSet.ReadOnly and FIsAnyFieldCanBeModified;
+end;
+
+function TCustomODBCDataSetService.GetRecCount: integer;
+var
+  St: string;
+  UpdateQuery: TCustomDADataSet;
+  MonitorClass: TDASQLMonitorClass;
+  MessageID: cardinal;
+begin
+  Result := 0;
+  St := FDataSet.FinalSQL;
+  St := _SetOrderBy(St, '', TODBCParser);
+  St := 'SELECT count(*) FROM (' + DALineSeparator + St + DALineSeparator + ') t';
+
+  TCustomODBCDataSetUpdater(FUpdater).CheckUpdateQuery(stCustom);
+  UpdateQuery := TCustomDADataSet(FUpdater.UpdateQuery);
+  UpdateQuery.SQL.Text := St;
+  UpdateQuery.Params.Assign(FDataSet.Params);
+
+  MonitorClass := TDASQLMonitorClass(TDBAccessUtils.SQLMonitorClass(UsedConnection));
+  if MonitorClass.HasMonitor or FDataSet.Debug then
+    MonitorClass.SQLExecute(FDataSet, St, UpdateQuery.Params, 'Get RecordCount', MessageID, True);
+
+  UpdateQuery.Open;
+  if not UpdateQuery.EOF then
+    Result := UpdateQuery.Fields[0].AsInteger;
+
+  if MonitorClass.HasMonitor or FDataSet.Debug then
+    MonitorClass.SQLExecute(FDataSet, St, UpdateQuery.Params, 'Get RecordCount', MessageID, False);
+end;
+
 function TCustomODBCDataSetService.GetDBKeyList(const TableName, IndexName: string): string;
 var
   RecordSet: TODBCMetaDataRecordSet;
@@ -316,54 +363,29 @@ begin
   end;
 end;
 
-procedure TCustomODBCDataSetService.CreateDataSetUpdater;
+function TCustomODBCDataSetService.OpenNext: boolean;
 begin
-  SetDataSetUpdater(TCustomODBCDataSetUpdater.Create(Self));
-end;
+  if not FDataSet.Active then begin
+    FDataSet.Open;
+    Result := True;
+  end
+  else begin
+    GetIRecordSet.SetProp(prOpenNext, True);
+    TDBAccessUtils.SetLockDebug(FDataSet, True);
+    try
+      FDataSet.Close;
 
-procedure TCustomODBCDataSetService.CreateSQLGenerator;
-begin
-  SetSQLGenerator(TCustomODBCSQLGenerator.Create(TDASQLGeneratorService));
-end;
+      Result := TODBCRecordSet(GetIRecordSet).CheckNextResult;
 
-function TCustomODBCDataSetService.KeysFromSpecialColumns: boolean;
-begin
-  Result := False;
-end;
-
-function TCustomODBCDataSetService.DetectCanModify: boolean;
-begin
-  Result := inherited DetectCanModify or
-    not FDataSet.ReadOnly and FIsAnyFieldCanBeModified;
-end;
-
-function TCustomODBCDataSetService.GetRecCount: integer;
-var
-  St: string;
-  UpdateQuery: TCustomDADataSet;
-  MonitorClass: TDASQLMonitorClass;
-  MessageID: cardinal;
-begin
-  Result := 0;
-  St := FDataSet.FinalSQL;
-  St := _SetOrderBy(St, '', TODBCParser);
-  St := 'SELECT count(*) FROM (' + DALineSeparator + St + DALineSeparator + ') t';
-
-  TCustomODBCDataSetUpdater(FUpdater).CheckUpdateQuery(stCustom);
-  UpdateQuery := TCustomDADataSet(FUpdater.UpdateQuery);
-  UpdateQuery.SQL.Text := St;
-  UpdateQuery.Params.Assign(FDataSet.Params);
-
-  MonitorClass := TDASQLMonitorClass(TDBAccessUtils.SQLMonitorClass(UsedConnection));
-  if MonitorClass.HasMonitor or FDataSet.Debug then
-    MonitorClass.SQLExecute(FDataSet, St, UpdateQuery.Params, 'Get RecordCount', MessageID, True);
-
-  UpdateQuery.Open;
-  if not UpdateQuery.EOF then
-    Result := UpdateQuery.Fields[0].AsInteger;
-
-  if MonitorClass.HasMonitor or FDataSet.Debug then
-    MonitorClass.SQLExecute(FDataSet, St, UpdateQuery.Params, 'Get RecordCount', MessageID, False);
+      if Result then begin
+        FDataSet.FieldDefs.Updated := False;
+        FDataSet.Open;
+      end;
+    finally
+      TDBAccessUtils.SetLockDebug(FDataSet, False);
+      GetIRecordSet.SetProp(prOpenNext, False);
+    end;
+  end;
 end;
 
 { TCustomODBCFieldTypeMap }
@@ -433,13 +455,21 @@ begin
 
   Buf := Marshal.AllocHGlobal(BufSize * SizeOf(char));
   try
-    Res := FODBCEnv.Cli.SQLDataSources(FODBCEnv.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$IFDEF USE_UNICODE_DRIVER}
+    Res := FODBCEnv.Cli.SQLDataSourcesW(FODBCEnv.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$ELSE}
+    Res := FODBCEnv.Cli.SQLDataSourcesA(FODBCEnv.SQLHEnv, SQL_FETCH_FIRST, Buf, BufSize, Len, nil, 0, Len2);
+  {$ENDIF}
     repeat
       if Res = SQL_NO_DATA then
         exit;
-      s := PtrToXString(Buf);
+      s := FromODBCString(Buf);
       List.Add(s);
-      Res := FODBCEnv.Cli.SQLDataSources(FODBCEnv.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$IFDEF USE_UNICODE_DRIVER}
+      Res := FODBCEnv.Cli.SQLDataSourcesW(FODBCEnv.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$ELSE}
+      Res := FODBCEnv.Cli.SQLDataSourcesA(FODBCEnv.SQLHEnv, SQL_FETCH_NEXT, Buf, BufSize, Len, nil, 0, Len2);
+    {$ENDIF}
     until False;
   finally
     Marshal.FreeHGlobal(Buf);

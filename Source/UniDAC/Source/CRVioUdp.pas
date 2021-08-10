@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -218,8 +218,8 @@ begin
     if HostAddrInfo <> nil then begin
       if HostAddrInfo.ai_family = AF_INET6 then
         FromHost := (PAddrInfo(FBroadcastHostAddrInfo).ai_addr.sa_family = HostAddrInfo.ai_addr.sa_family) and
-          CompareMem(@{$IFNDEF MSWINDOWS}Psockaddr_in6{$ELSE}PSockAddrIn6{$ENDIF}(PAddrInfo(FBroadcastHostAddrInfo).ai_addr).sin6_addr.s6_addr,
-            @{$IFNDEF MSWINDOWS}Psockaddr_in6{$ELSE}PSockAddrIn6{$ENDIF}(HostAddrInfo.ai_addr).sin6_addr.s6_addr, SizeOf(in6_addr))
+          CompareMem(@PSockAddr_In6(PAddrInfo(FBroadcastHostAddrInfo).ai_addr).sin6_addr.s6_addr,
+            @PSockAddr_In6(HostAddrInfo.ai_addr).sin6_addr.s6_addr, SizeOf(in6_addr))
       else
         FromHost := (PAddrInfo(FBroadcastHostAddrInfo).ai_addr.sa_family = HostAddrInfo.ai_addr.sa_family) and
           ({$IFDEF POSIX}Psockaddr_in{$ENDIF}(PAddrInfo(FBroadcastHostAddrInfo).ai_addr).sin_addr.s_addr = {$IFDEF POSIX}Psockaddr_in{$ENDIF}(HostAddrInfo.ai_addr).sin_addr.s_addr);
@@ -247,7 +247,7 @@ begin
 
   if FIsBroadcast then
     if HostAddrInfo.ai_family = AF_INET6 then
-      System.FillChar({$IFNDEF MSWINDOWS}Psockaddr_in6{$ELSE}PSockAddrIn6{$ENDIF}(HostAddrInfo.ai_addr).sin6_addr, sizeof(in6_addr), $FF)
+      System.FillChar(PSockAddr_In6(HostAddrInfo.ai_addr).sin6_addr, sizeof(in6_addr), $FF)
     else
       System.FillChar({$IFDEF POSIX}Psockaddr_in{$ENDIF}(HostAddrInfo.ai_addr).sin_addr, sizeof(in_addr), $FF);
   {$IFDEF POSIX}Psockaddr_in{$ENDIF}(HostAddrInfo.ai_addr).sin_port := htons(FPort);

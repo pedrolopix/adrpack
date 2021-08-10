@@ -61,7 +61,7 @@ uses
 {$IFNDEF UNIDACPRO}
   MyProps, MyConsts, MyCall, MyParser, MyClasses;
 {$ELSE}
-  MyPropsUni, MyConstsUni, MyCallUni, MyParserUni, MyClassesUni;  
+  MyPropsUni, MyConstsUni, MyCallUni, MyParserUni, MyClassesUni;
 {$ENDIF}                                                          
 
 { TCustomMySQLGenerator }
@@ -104,10 +104,8 @@ procedure TCustomMySQLGenerator.GenerateConditions(ParamsInfo: TDAParamsInfo;
   begin
     Result := nil;
     for i := 0 to High(KeyAndDataFields.DataFieldDescs) do
-      if TMySQLFieldDesc(KeyAndDataFields.DataFieldDescs[i]).MySQLType = FIELD_TYPE_TIMESTAMP then begin
-        if (Result = nil) or TMySQLFieldDesc(KeyAndDataFields.DataFieldDescs[i]).IsCurrentTimestamp then
-          Result := KeyAndDataFields.DataFieldDescs[i];
-      end;
+      if TMySQLFieldDesc(KeyAndDataFields.DataFieldDescs[i]).IsCurrentTimestamp then
+        Result := KeyAndDataFields.DataFieldDescs[i];
   end;
 
 var
@@ -308,6 +306,5 @@ function TCustomMySQLGenerator.GenerateSmartFetchMetaInfoSQL: string;
 begin
   Result := FIRecordSet.OriginalSQL;
 end;
-
 
 end.

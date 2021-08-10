@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}

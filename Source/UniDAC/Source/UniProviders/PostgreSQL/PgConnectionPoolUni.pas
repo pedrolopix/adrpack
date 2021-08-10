@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I PgDac.inc}
@@ -37,12 +37,11 @@ type
     Schema: string;
     ConnectionTimeout: integer;
     IPVersion: TIPVersion;
+    RedshiftConnection: boolean;
 
     SSLMode: TSSLMode;
-    SSLCACert: string;
-    SSLCert: string;
-    SSLKey: string;
-    SSLCipherList: string;
+
+    constructor Create; override;
 
     function Equals(Obj: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -75,7 +74,14 @@ uses
 var
   PoolManagerIndex: Integer;
 
-{ TPgConnectionPoolParamters }
+{ TPgConnectionParameters }
+
+constructor TPgConnectionParameters.Create;
+begin
+  inherited;
+
+  CreateSecureOptions;
+end;
 
 function TPgConnectionParameters.Equals(Obj: TCRConnectionParameters): boolean;
 var
@@ -95,13 +101,8 @@ begin
       (ConnectionTimeout = PgObj.ConnectionTimeout) and
       SameText(ApplicationName, PgObj.ApplicationName) and
       (IPVersion = PgObj.IPVersion) and
-      (SSLMode = PgObj.SSLMode) and
-      ((SSLMode = smDisable) or
-       ((SSLCACert = PgObj.SSLCACert) and
-        (SSLCert = PgObj.SSLCert) and
-        (SSLKey = PgObj.SSLKey) and
-        (SSLCipherList = PgObj.SSLCipherList))
-      );
+      (RedshiftConnection = PgObj.RedshiftConnection) and
+      (SSLMode = PgObj.SSLMode);
   end;
 end;
 
@@ -129,17 +130,10 @@ begin
       ApplicationName:= Value;
     prIPVersion:
       IPVersion := Value;
-
+    prRedshiftConnection:
+      RedshiftConnection := Value;
     prSSLMode:
       SSLMode := TSSLMode(Value);
-    prSSLCA:
-      SSLCACert := Value;
-    prSSLCert:
-      SSLCert := Value;
-    prSSLKey:
-      SSLKey := Value;
-    prSSLCipher:
-      SSLCipherList := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -160,12 +154,8 @@ begin
     TPgConnectionParameters(Dest).ConnectionTimeout := ConnectionTimeout;
     TPgConnectionParameters(Dest).ApplicationName := ApplicationName;
     TPgConnectionParameters(Dest).IPVersion := IPVersion;
-
+    TPgConnectionParameters(Dest).RedshiftConnection := RedshiftConnection;
     TPgConnectionParameters(Dest).SSLMode := SSLMode;
-    TPgConnectionParameters(Dest).SSLCACert := SSLCACert;
-    TPgConnectionParameters(Dest).SSLCert := SSLCert;
-    TPgConnectionParameters(Dest).SSLKey := SSLKey;
-    TPgConnectionParameters(Dest).SSLCipherList := SSLCipherList;
   end;
 end;
 
@@ -195,12 +185,9 @@ begin
   Connector.SetProp(prConnectionTimeout, TPgConnectionParameters(ConnectionParameters).ConnectionTimeout);
   Connector.SetProp(prApplicationName, TPgConnectionParameters(ConnectionParameters).ApplicationName);
   Connector.SetProp(prIPVersion, TPgConnectionParameters(ConnectionParameters).IPVersion);
-
+  Connector.SetProp(prRedshiftConnection, TPgConnectionParameters(ConnectionParameters).RedshiftConnection);
   Connector.SetProp(prSSLMode, Integer(TPgConnectionParameters(ConnectionParameters).SSLMode));
-  Connector.SetProp(prSSLCA, TPgConnectionParameters(ConnectionParameters).SSLCACert);
-  Connector.SetProp(prSSLCert, TPgConnectionParameters(ConnectionParameters).SSLCert);
-  Connector.SetProp(prSSLKey, TPgConnectionParameters(ConnectionParameters).SSLKey);
-  Connector.SetProp(prSSLCipher, TPgConnectionParameters(ConnectionParameters).SSLCipherList);
+
   Connector.IOHandler := ConnectionParameters.IOHandler;
   Connector.OnError := ConnectionParameters.OnError;
 

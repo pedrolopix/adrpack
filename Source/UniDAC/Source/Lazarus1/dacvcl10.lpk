@@ -34,7 +34,7 @@
       </Other>
     </CompilerOptions>
     <Description Value="Devart Data Access Components"/>
-    <Version Major="9" Minor="7" Release="28" Build="0"/>
+    <Version Major="11" Minor="3" Release="1" Build="0"/>
     <Files Count="1">
       <Item1>
         <Filename Value="../DacVcl.pas"/>

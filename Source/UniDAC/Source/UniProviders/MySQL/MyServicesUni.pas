@@ -4,10 +4,7 @@ unit MyServicesUni;
 interface
 
 uses
-{$IFDEF VER6P}
-  Variants, DateUtils,
-{$ENDIF}
-  SysUtils, Classes, DB,
+  Variants, DateUtils, SysUtils, Classes, DB,
   CLRClasses, CRXml, CRTypes, MemData, CRAccess,
   {$IFDEF FPC}MemDataSet{$ELSE}MemDS{$ENDIF}, DBAccess, DADump, DASQLGenerator,
 {$IFNDEF UNIDACPRO}
@@ -31,6 +28,8 @@ const
   prCommitBatchSize = 112;
   prInsertType      = 113;
   prSaveBlobsAsHex  = 114;
+  prBackupTriggers  = 115;
+  prBackupStoredProcs = 116;
 
 type
   TCustomMyDataSetService = class;
@@ -41,7 +40,7 @@ type
     FDataSetService: TCustomMyDataSetService;
 
     function ReturnParamsAsFields: boolean; override;
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
 
     procedure CheckUpdateQuery(const StatementType: TStatementType); override;
     procedure SetUpdateQueryOptions(const StatementType: TStatementType); override;
@@ -77,7 +76,6 @@ type
 
     procedure InitCursor; override;
     procedure FillFieldsDefaultValues; override;
-    procedure SetFieldOrigin(Field: TField; FieldDesc: TCRFieldDesc); override;
 
     function GetRecCount: integer; override;
     procedure BreakExec; override;
@@ -98,6 +96,11 @@ type
     function SetProp(Prop: integer; const Value: variant): boolean; override;
 
     function OpenNext: boolean; override;
+
+    class procedure GetStoredProcNames(Connection: TMySQLConnection; Query: TCustomDADataSet;
+      Database: string; List: TStrings);
+    class procedure GetTriggerNames(Connection: TMySQLConnection; Query: TCustomDADataSet;
+      Database: string; List: TStrings; AllTriggers: boolean = False);
   end;
 
   TCustomMyFieldTypeMap = class(TDAFieldTypeMap)
@@ -107,10 +110,31 @@ type
   _TMyInsertType = (_itInsert, _itInsertIgnore, _itReplaceInto);
 
   TCustomMyDumpProcessor = class(TDADumpProcessor)
+  private
+    FUseUnicode: boolean;
+    FCharset: string;
+    FIConnection: TMySQLConnection;
+    FQueryView: TCustomDADataSet;
+  {$IFNDEF NEXTGEN}
+    FTmpBuf: AnsiString;
+  {$ENDIF}
+    function GetIsView(const TableName: string; TablesList: TStringList = nil): boolean;
+    procedure GetCurrentRow(const KeyAndDataFields: TKeyAndDataFields; CurrentRowSB: {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF});
+    procedure BackupTable(const Query: string; TableName: string; TableNum, TableCount: integer; IsView: boolean);
+    procedure BackupTablesAndData(const Query: string);
+    procedure GetStoredProcNames(List: TStrings);
+    procedure BackupStoredProc(const StoredProcName: string);
+    procedure BackupStoredProcedures;
+    procedure GetTriggerNames(List: TStrings);
+    procedure BackupTrigger(const TableName, TriggerName: string);
+    procedure BackupTriggers;
+
   protected
     FBackupTables: boolean;
     FBackupViews: boolean;
     FBackupData: boolean;
+    FBackupTriggers: boolean;
+    FBackupStoredProcs: boolean;
     FAddLock: boolean;
     FDisableKeys: boolean;
     FHexBlob: boolean;
@@ -119,8 +143,6 @@ type
     FCommitBatchSize: integer;
     FInsertType: _TMyInsertType;
     FFieldsAsString: boolean;
-    FUseUnicode: boolean;
-    FCharset: string;
 
   {$IFDEF VER12P}
     FEncoding: Encoding;
@@ -138,6 +160,7 @@ type
 
   public
     constructor Create(Owner: TDADump); override;
+    destructor Destroy; override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; var Value: variant): boolean; override;
@@ -176,7 +199,7 @@ begin
   Result := True;
 end;
 
-function TCustomMyDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomMyDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 var
   v: variant;
   id: int64;
@@ -185,17 +208,9 @@ begin
   BeginConnection;
   try
     FDataSetService.GetIConnection.GetProp(prLastInsertId, v);
-  {$IFDEF VER6P}
     id := v;
-  {$ELSE}
-    id := PInt64(@TVarData(v).VInteger)^;
-  {$ENDIF}
     if id <> 0 then begin
-    {$IFDEF VER6P}
       Value := id;
-    {$ELSE}
-      Value := Integer(id); // Int64 not supported if Delphi5 variants
-    {$ENDIF}
       Result := True;
     end;
   finally
@@ -237,7 +252,17 @@ var
   ICommand: TCRCommand;
   ParamInfo: TDAParamInfo;
   Offset, i: integer;
+  Field: TField;
+  FieldDesc: TCRFieldDesc;
 begin
+  if stRefresh in StatementTypes then
+    for i := 0 to FDataSet.Fields.Count - 1 do begin
+      Field := FDataSet.Fields[i];
+      FieldDesc := TCRFieldDesc(FDataSet.GetFieldDesc(Field));
+      if Field.FieldKind in [fkCalculated, fkInternalCalc] then
+        FieldDesc.FieldDescKind := fdkCalculated;
+    end;
+
   inherited;
 
   if FParamsInfo.Count = 0 then
@@ -258,7 +283,7 @@ end;
 
 function TCustomMyDataSetUpdater.IsRefreshQuickField(FieldDesc: TFieldDesc): boolean;
 begin
-  Result := TMySQLFieldDesc(FieldDesc).MySQLType = FIELD_TYPE_TIMESTAMP;
+  Result := TMySQLFieldDesc(FieldDesc).IsCurrentTimestamp = True;
 end;
 
 procedure TCustomMyDataSetUpdater.SaveMaxRefreshQuickValue(FieldDesc: TFieldDesc; const Value: variant);
@@ -487,28 +512,68 @@ procedure TCustomMyDataSetService.FillFieldsDefaultValues;
     end;
   end;
 
+  function HexToStr(const Value: string): string;
+  var
+    Buf: TBytes;
+    Len: Integer;
+  begin
+    Len := Length(Value) div 2;
+    SetLength(Buf, Len);
+  {$IFDEF VER12P}
+    HexToBinW(@Value[1], @Buf[0], Len);
+  {$ELSE}
+    HexToBinA(@Value[1], @Buf[0], Len);
+  {$ENDIF}
+    Result := string(Encoding.UTF8.GetString(Buf)); //for international symbols
+  end;
+
+  function TrimBinaryStr(const Str: string): string;
+  var
+    i: integer;
+  begin
+    Result:= Str;
+    for i := 1 to Length(Str) do
+      if (i + 2) <= Length(Str) then
+        if (Str[i + 1] = '\') and (Str[i + 2] = '0') then begin
+          Result:= Copy(Str, 1, i);
+          Exit;
+        end;
+  end;
+
+  function GetIsMariaDBServer1027(Connection: TMySQLConnection): boolean;
+  begin
+    Result := Connection.IsMariaDB and ((Connection.ServerPrimaryVer > 10) or
+      (Connection.ServerPrimaryVer = 10) and (Connection.ServerMinorVer > 2) or
+      (Connection.ServerPrimaryVer = 10) and (Connection.ServerMinorVer = 2) and (Connection.ServerReleaseVer >= 7));
+  end;
+
 var
-  MetaData: TDAMetaData;
-  TableName, Schema: string;
-  p: integer;
+  Connection: TMySQLConnection;
+  IsMariaDBServer1027: boolean;
   NameField, DefField: TField;
-  Field: TField;
   FieldDesc: TMySQLFieldDesc;
+  TableName, Schema: string;
+  MetaData: TDAMetaData;
   FldName, Def: string;
+  Field: TField;
   dt: TDateTime;
-  v: Variant;
+  p: integer;
+  v: variant;
 begin
   if not FDataSet.Options.DefaultValues or (FDataSet.Fields.Count = 0) or (GetIRecordSet.UpdatingTableInfo = nil) then
     Exit;
 
   TableName := GetIRecordSet.UpdatingTableInfo.TableNameFull;
   p := Pos('.', TableName);
+  Connection := GetIConnection;
+  IsMariaDBServer1027 :=  GetIsMariaDBServer1027(Connection);
+
   if p > 0 then begin
     Schema := Copy(TableName, 1, p - 1);
     TableName := Copy(TableName, p + 1, Length(TableName));
   end
   else begin
-    GetIConnection.GetProp(prDatabase, v);
+    Connection.GetProp(prDatabase, v);
     Schema := v;
   end;
 
@@ -530,11 +595,17 @@ begin
           Field := FDataSet.GetField(FieldDesc);
           if Field <> nil then begin
             Def := DefField.AsString;
+            if IsMariaDBServer1027 then begin
+               Def := AnsiDequotedStr(Def, '''');
+               if (UpperCase(Def) = 'NULL')then
+                Def := '';
+            end;
+
             if DefaultExpressionOldBehavior then begin
               case Field.DataType of
                 ftBoolean:
                   Field.DefaultExpression := BoolToStr(Def <> '0', True);
-                ftFloat, ftBCD{$IFDEF VER6P}, ftFMTBCD{$ENDIF}:
+                ftFloat, ftBCD, ftFMTBCD:
                   Field.DefaultExpression := StringReplace(Def, '.', {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, [rfReplaceAll]);
                 ftDateTime:
                   if (Def <> '') and DateTimeFromStr(Def, FieldDesc, dt) then
@@ -554,8 +625,14 @@ begin
                 if (Field.DataType in [ftDateTime, ftDate, ftTime]) and
                   ((Def = '') or not DateTimeFromStr(Def, FieldDesc, dt)) then
                   Def := ''
-                else
+                else begin
+                  if (FieldDesc.DBType = 222) or (FieldDesc.DBType = 223) then {myBinary or myVarBinary}
+                    if not Connection.IsMariaDB and (Connection.ServerPrimaryVer >= 8) then
+                      Def := HexToStr(Copy(Def, 3, Length(Def))) //delete 0x from string represetation
+                    else if IsMariaDBServer1027 and (FieldDesc.DBType = 222) then
+                      Def := TrimBinaryStr(Def);
                   Def := AnsiQuotedStr(Def, '''');
+                end;
               Field.DefaultExpression := Def;
             end;
           end;
@@ -566,21 +643,6 @@ begin
   finally
     MetaData.Free;
   end;
-end;
-
-procedure TCustomMyDataSetService.SetFieldOrigin(Field: TField; FieldDesc: TCRFieldDesc);
-var
-  TblAlias: string;
-begin
-  if FieldDesc.TableInfo <> nil then begin
-    TblAlias := FieldDesc.TableInfo.TableAlias;
-    if TblAlias = '' then
-      TblAlias := FieldDesc.TableInfo.TableName;
-    TblAlias := MySQLInfo.NormalizeName(TblAlias, False, True);
-    Field.Origin := TblAlias + '.' + FieldDesc.ActualName;
-  end
-  else
-    Field.Origin := FieldDesc.ActualName;
 end;
 
 function TCustomMyDataSetService.GetRecCount: integer;
@@ -648,16 +710,13 @@ procedure TCustomMyDataSetService.SetNumberRange(FieldDef: TFieldDef);
 var
   Field: TField;
   FieldDesc: TMySQLFieldDesc;
-{$IFDEF VER6P}
 {$IFNDEF FPC}
   e: Extended;
-{$ENDIF}
 {$ENDIF}
 
 begin
   Field := FDataSet.FindField(FieldDef.Name);
-  if (Field <> nil)
-    and (Field is TNumericField) then begin
+  if (Field <> nil) and (Field is TNumericField) then begin
     FieldDesc := TMySQLFieldDesc(FDataSet.GetFieldDesc(Field));
     case FieldDesc.MySQLType of // Must be sync with ConvertMySQLTypeToInternalFormat
       // Integer fields
@@ -676,7 +735,6 @@ begin
           TBCDField(Field).MinValue := - TBCDField(Field).MaxValue;
         end
         else
-      {$IFDEF VER6P}
       {$IFNDEF FPC}
         if Field is TFMTBCDField then begin
           e :=
@@ -687,81 +745,66 @@ begin
         end
         else
       {$ENDIF}
-      {$ENDIF}
           Assert(False, Field.ClassName);
       end;
       FIELD_TYPE_TINY: // TINYINT
-        if FieldDesc.IsUnsigned then
-        begin
+        if FieldDesc.IsUnsigned then begin
           TIntegerField(Field).MinValue := 0;
           TIntegerField(Field).MaxValue := 255;
         end
-        else
-        begin
+        else begin
           TIntegerField(Field).MinValue := -128;
           TIntegerField(Field).MaxValue := 127;
         end;
 
       FIELD_TYPE_SHORT: // SMALLINT
-        if FieldDesc.IsUnsigned then
-        begin
+        if FieldDesc.IsUnsigned then begin
           TIntegerField(Field).MinValue := 0;
           TIntegerField(Field).MaxValue := 65535;
         end
-        else
-        begin
+        else begin
           TIntegerField(Field).MinValue := -32768;
           TIntegerField(Field).MaxValue := 32767;
         end;
 
       FIELD_TYPE_LONG, FIELD_TYPE_LONGLONG: // INT
         if Field is {$IFNDEF FPC}TIntegerField{$ELSE}TLongintField{$ENDIF} then
-          if FieldDesc.IsUnsigned then
-          begin
+          if FieldDesc.IsUnsigned then begin
             TIntegerField(Field).MinValue := 0;
             TIntegerField(Field).MaxValue := 0; // 4294967295; - not supported by Delphi
           end
-          else
-          begin
+          else begin
             TIntegerField(Field).MinValue := -2147483647;
             TIntegerField(Field).MaxValue := 2147483647;
           end;
 
       // FIELD_TYPE_LONGLONG:; // BIGINT - does not need to set bounds
 
-      FIELD_TYPE_INT24: begin// MEDIUMINT
-        // ??? Error in Delphi? Does not set range value
-        // May be d5/d6?
-
+      FIELD_TYPE_INT24: begin // MEDIUMINT
         Assert(Field is {$IFNDEF FPC}TIntegerField{$ELSE}TLongintField{$ENDIF});
-        if FieldDesc.IsUnsigned then
-        begin
+        if FieldDesc.IsUnsigned then begin
           TIntegerField(Field).MinValue := 0;
           TIntegerField(Field).MaxValue := 16777215;
         end
-        else
-        begin
+        else begin
           TIntegerField(Field).MinValue := -8388608;
           TIntegerField(Field).MaxValue := 8388607;
         end;
       end;
 
       // Float fields
-      FIELD_TYPE_FLOAT: // FLOAT
-      begin
+      FIELD_TYPE_FLOAT: begin // FLOAT
         TFloatField(Field).Precision := FieldDesc.Length;
         TFloatField(Field).MinValue := -3.402823466E+38;
         TFloatField(Field).MaxValue :=  3.402823466E+38;
       end;
-      FIELD_TYPE_DOUBLE: // DOUBLE
-      begin
+      FIELD_TYPE_DOUBLE: begin // DOUBLE
         TFloatField(Field).Precision := FieldDesc.Length;
         TFloatField(Field).MinValue := -1.7976931348623157E+308;
         TFloatField(Field).MaxValue :=  1.7976931348623157E+308;
       end;
 
-      FIELD_TYPE_YEAR:
-      begin
+      FIELD_TYPE_YEAR: begin
         Assert(Field is {$IFNDEF FPC}TIntegerField{$ELSE}TLongintField{$ENDIF});
         case FieldDesc.Length of
           2: begin
@@ -784,22 +827,20 @@ procedure TCustomMyDataSetService.WriteFieldXMLDataType(Field: TField; FieldDesc
 begin
   inherited;
 
-  if FieldDesc is TMySQLFieldDesc then begin
+  if FieldDesc is TMySQLFieldDesc then
     if TMySQLFieldDesc(FieldDesc).IsAutoIncrement
       and not (Field.Required and not Field.ReadOnly) // Already writed in MemDS
     then
       XmlWriter.WriteAttributeString('rs:maybenull', 'false');
-  end;
 end;
 
 procedure TCustomMyDataSetService.WriteFieldXMLAttributeType(Field: TField; FieldDesc: TFieldDesc; const FieldAlias: string; XMLWriter: XMLTextWriter);
 begin
   inherited;
 
-  if FieldDesc is TMySQLFieldDesc then begin
+  if FieldDesc is TMySQLFieldDesc then
     if TMySQLFieldDesc(FieldDesc).MySQLType = FIELD_TYPE_TIMESTAMP then
       XmlWriter.WriteAttributeString('rs:rowver', 'true');
-  end;
 end;
 
 function TCustomMyDataSetService.GetFieldXMLValue(Field: TField; FieldDesc: TFieldDesc): WideString;
@@ -829,9 +870,10 @@ end;
 
 // Open next rowset in statement. if rowset is not returned then OpenNext returns False. If statement has error, then exception is raised
 function TCustomMyDataSetService.OpenNext: boolean;
-var
-  v: variant;
 begin
+  if FDataSet.Prepared then
+    DatabaseError(SOpenNextPreparedSQL);
+
   if not FDataSet.Active then begin
     FDataSet.Open;
     Result := True;
@@ -839,25 +881,25 @@ begin
   else begin
     BeginConnection;
     try
-      if FDataSet.Prepared then
-        DatabaseError(SOpenNextPreparedSQL);
       if IsFetchAll then
         DatabaseError(SOpenNextVsFetchAll);
 
-      FDataSet.Close;
-      FDataSet.Unprepare;
+      GetIRecordSet.SetProp(prOpenNext, True);
+      TDBAccessUtils.SetLockDebug(FDataSet, True);
+      try
+        FDataSet.Close;
+        FDataSet.UnPrepare;
 
-      GetIRecordSet.GetProp(prIsCanOpenNext, v);
-      Result := v;
+        Result := GetIRecordSet.CheckNextResult;
 
-      if Result then
-        try
-          GetIRecordSet.SetProp(prOpenNext, True);
+        if Result then begin
           FDataSet.FieldDefs.Updated := False;
           FDataSet.Open;
-        finally
-          GetIRecordSet.SetProp(prOpenNext, False);
         end;
+      finally
+        TDBAccessUtils.SetLockDebug(FDataSet, False);
+        GetIRecordSet.SetProp(prOpenNext, False);
+      end;
     finally
       EndConnection;
     end;
@@ -875,6 +917,82 @@ begin
   Result := TMySQLRecordSet(inherited GetIRecordSet);
 end;
 
+class procedure TCustomMyDataSetService.GetStoredProcNames(Connection: TMySQLConnection; Query: TCustomDADataSet;
+  Database: string; List: TStrings);
+var
+  Major, Minor, Release: integer;
+begin
+  List.Clear;
+
+  Major := Connection.ServerPrimaryVer;
+  Minor := Connection.ServerMinorVer;
+  Release := Connection.ServerReleaseVer;
+  if Major < 5 then
+    Exit;
+
+  if (Major = 5) and (Minor = 0) and (Release = 0) then
+    Query.SQL.Text := 'SELECT name FROM mysql.proc ORDER BY name'
+  else begin
+    if Database = '' then
+      Database := '''mysql'''
+    else // Can't use LOWER(Database) (5.0.9 bug)
+      Database := '''' + AnsiLowerCase(MySQLInfo.NormalizeName(Database, False, True)) + '''';
+
+    if (Major = 5) and (Minor = 0) and (Release < 4) then
+      Query.SQL.Text := 'SELECT name FROM mysql.proc WHERE LOWER(db) = ' + Database + ' ORDER BY name'
+    else
+      Query.SQL.Text := 'SELECT ROUTINE_NAME FROM information_schema.routines WHERE LOWER(routine_schema) = ' + Database + ' ORDER BY ROUTINE_NAME';
+  end;
+
+  Query.Open;
+  while not Query.Eof do begin
+    List.Add(VarToStr(Query.Fields[0].Value));
+    Query.Next;
+  end;
+end;
+
+class procedure TCustomMyDataSetService.GetTriggerNames(Connection: TMySQLConnection; Query: TCustomDADataSet;
+  Database: string; List: TStrings; AllTriggers: boolean = False);
+const
+  fmtGetTriggersSQL = 'SELECT TRIGGER_SCHEMA, TRIGGER_NAME ' +
+    'FROM information_schema.TRIGGERS ' +
+    '%s ORDER BY TRIGGER_SCHEMA, TRIGGER_NAME ';
+var
+  WhereClause: string;
+  s, Name: string;
+begin
+  List.Clear;
+
+  if Connection.ServerPrimaryVer < 5 then
+    Exit;
+
+  if not AllTriggers then begin
+    if Database = '' then
+      Database := '''mysql'''
+    else // Can't use LOWER(Database) (5.0.9 bug)
+      Database := '''' + AnsiLowerCase(MySQLInfo.NormalizeName(Database, False, True)) + '''';
+
+    WhereClause := 'WHERE LOWER(TRIGGER_SCHEMA) = ' + Database;
+  end
+  else
+    WhereClause := '';
+
+  Query.SQL.Text := Format(fmtGetTriggersSQL, [WhereClause]);
+
+  Query.Open;
+  while not Query.Eof do begin
+    Name := VarToStr(Query.Fields[1].Value);
+    if AllTriggers then begin
+      s := VarToStr(Query.Fields[0].Value);
+      if s <> '' then
+        Name := s + '.' + Name;
+    end;
+    List.Add(Name);
+
+    Query.Next;
+  end;
+end;
+
 { TCustomMyDumpProcessor }
 
 constructor TCustomMyDumpProcessor.Create(Owner: TDADump);
@@ -887,6 +1005,12 @@ begin
 {$ENDIF}
 end;
 
+destructor TCustomMyDumpProcessor.Destroy;
+begin
+  FQueryView.Free;
+  inherited;
+end;
+
 function TCustomMyDumpProcessor.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
@@ -897,6 +1021,10 @@ begin
       FBackupViews := Value;
     prBackupData:
       FBackupData := Value;
+    prBackupTriggers:
+      FBackupTriggers := Value;
+    prBackupStoredProcs:
+      FBackupStoredProcs := Value;
     prAddLock:
       FAddLock := Value;
     prDisableKeys:
@@ -929,6 +1057,10 @@ begin
       Value := FBackupViews;
     prBackupData:
       Value := FBackupData;
+    prBackupTriggers:
+      Value := FBackupTriggers;
+    prBackupStoredProcs:
+      Value := FBackupStoredProcs;
     prAddLock:
       Value := FAddLock;
     prDisableKeys:
@@ -958,17 +1090,16 @@ const
   UnicodeBOM: array[1..2] of byte = ($FF, $FE);
 {$ENDIF}
 var
-  IConnection: TMySQLConnection;
-  v: Variant;
+  v: variant;
 begin
-  IConnection := TMySQLConnection(TDBAccessUtils.GetIConnection(GetConnection));
-  IConnection.GetProp(prUseUnicode, v);
+  FIConnection := TMySQLConnection(TDBAccessUtils.GetIConnection(GetConnection));
+  FIConnection.GetProp(prUseUnicode, v);
   FUseUnicode := v;
 
   if FUseUnicode then
     FCharset := 'utf8'
   else begin
-    IConnection.GetProp(prCharset, v);
+    FIConnection.GetProp(prCharset, v);
     FCharset := LowerCase(v);
   end;
 
@@ -989,11 +1120,11 @@ begin
 
   inherited;
 {$ELSE}
-  IConnection.SetProp(prUseUnicode, False);
+  FIConnection.SetProp(prUseUnicode, False);
   try
     inherited;
   finally
-    IConnection.SetProp(prUseUnicode, FUseUnicode);
+    FIConnection.SetProp(prUseUnicode, FUseUnicode);
   end;
 {$ENDIF}
 end;
@@ -1088,514 +1219,698 @@ begin
   end;
 end;
 
-procedure TCustomMyDumpProcessor.BackupObjects(const Query: string);
+function TCustomMyDumpProcessor.GetIsView(const TableName: string; TablesList: TStringList = nil): boolean;
 var
-  IConnection: TMySQLConnection;
-  TableCount: integer;
-{$IFNDEF NEXTGEN}
-  TmpBuf: AnsiString;
-{$ENDIF}
+  v: variant;
+  Database: string;
+  ObjName: string;
+  NewSQL, WhereSQL: string;
+  i: integer;
+begin
+  Result := False;
+  if (FIConnection.ServerPrimaryVer < 5) or (TableName = '') then
+    Exit;
 
-  procedure BackupTablesAndData;
-  var
-    MyQueryView: TCustomDADataSet;
+  MySQLInfo.SplitObjectName(TableName, Database, ObjName);
+  Database := MySQLInfo.NormalizeName(Database, False, True);
+  ObjName := MySQLInfo.NormalizeName(ObjName, False, True);
 
-    function GetIsView(const TableName: string; TablesList: TStringList = nil): boolean;
-    var
-      Database: string;
-      ObjName: string;
-      NewSQL, WhereSQL: string;
-      v: variant;
-      i: integer;
-    begin
-      Result := False;
-      if (IConnection.ServerPrimaryVer < 5) or (TableName = '') then
-        Exit;
-
-      MySQLInfo.SplitObjectName(TableName, Database, ObjName);
-      Database := MySQLInfo.NormalizeName(Database, False, True);
-      ObjName := MySQLInfo.NormalizeName(ObjName, False, True);
-
-      if MyQueryView = nil then begin
-        MyQueryView := GetConnection.CreateDataSet;
-        MyQueryView.ReadOnly := True;
-        //MyQueryView.FetchAll := True;
-
-        if Database = '' then begin
-          IConnection.GetProp(prDatabase, v);
-          Database := v;
-        end;
-
-        NewSQL := 'SHOW TABLE STATUS FROM ' + QuoteName(Database);
-        if (GetTables.Count <> 0) and Assigned(TablesList) and (TablesList.Count > 0) then begin
-          WhereSQL := 'WHERE NAME IN (';
-          for i := 0 to TablesList.Count - 1 do begin
-            WhereSQL := WhereSQL +  AnsiQuotedStr(TablesList[i], '''');
-            if (i = TablesList.Count - 1) then
-              WhereSQL := WhereSQL + ')'
-            else
-              WhereSQL := WhereSQL + ',';
-          end;
-          NewSQL := NewSQL + DALineSeparator + WhereSQL;
-        end;
-        MyQueryView.SQL.Text := NewSQL;
-        MyQueryView.Open;
-      end;
-
-      if MyQueryView.LocateEx('Name', ObjName, [lxCaseInsensitive]) then
-        Result := MyQueryView.FieldByName('Engine').AsString = '';
+  if not FQueryView.Active then begin
+    if Database = '' then begin
+      FIConnection.GetProp(prDatabase, v);
+      Database := v;
     end;
 
-    procedure BackupTable(TableName: string; TableNum: integer; IsView: boolean);
-    var
-      KeyAndDataFields: TKeyAndDataFields;
-
-      procedure GetCurrentRow(CurrentRowSB: {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF});
-      var
-        OldCurrentRowSBLen: integer;
-
-        procedure ProcessField(Field: TField);
-        var
-          SValue: {$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF};
-          sa: AnsiString;
-          FieldDesc: TMySQLFieldDesc;
-          Blob: TBlob;
-          sbOffset: integer;
-        {$IFDEF VER12P}
-          ws: WideString;
-        {$ENDIF}
-          Piece: PPieceHeader;
-          Value: variant;
-        {$IFNDEF NEXTGEN}
-          Len: integer;
-        {$ENDIF}
-        begin
-          if CurrentRowSB.Length > OldCurrentRowSBLen then
-            CurrentRowSB.Append(',');
-
-          if Field.DataSet = FQuery then
-            FieldDesc := FQuery.GetFieldDesc(Field) as TMySQLFieldDesc
-          else
-            FieldDesc := FQuery.GetFieldDesc(Field.FieldName) as TMySQLFieldDesc; // Just in case.
-
-          Blob := nil;
-          if FieldDesc.IsBlob then
-            Blob := TMemDSUtils.GetBlob(FQuery, FieldDesc);
-
-          if Field.IsNull then
-            CurrentRowSB.Append('NULL')
-          else begin
-            if FHexBlob and
-              ((FieldDesc.IsBinary and (FieldDesc.MySQLType in [FIELD_TYPE_VAR_STRING, FIELD_TYPE_VARCHAR, FIELD_TYPE_STRING])) or
-               (FieldDesc.DataType = dtBlob)) then begin
-              if FieldDesc.DataType = dtBlob then begin
-                Piece := Blob.FirstPiece;
-                SetLength(SValue, Integer(Blob.Size) * 2);
-                sbOffset := 0;
-                while Piece <> nil do begin
-                  BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)), {$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}({$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}(SValue) + sbOffset), Piece.Used);
-                  sbOffset := sbOffset + Integer(Piece.Used) * 2;
-                  Piece := Piece.Next;
-                end;
-              end
-              else begin
-                // dtString, dtExtString, dtWideString, dtExtWideString, dtBytes, dtVarBytes, dtExtVarBytes
-              {$IFDEF NEXTGEN}
-                if FieldDesc.DataType in [dtBytes, dtVarBytes, dtExtVarBytes] then
-                  sa := AnsiString(Field.AsBytes)
-                else
-                  sa := AnsiString(Field.AsString);
-              {$ELSE}
-                sa := AnsiString(Field.{$IFDEF VER12P}AsAnsiString{$ELSE}AsString{$ENDIF});
-              {$ENDIF}
-
-                SetLength(SValue, Length(sa) * 2);
-                BinToHex(PAnsiChar(sa), {$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}(SValue), Length(sa));
-              end;
-
-              if Length(SValue) > 0 then begin
-                CurrentRowSB.Append('0x');
-                CurrentRowSB.Append(SValue);
-              end
-              else
-                CurrentRowSB.Append('''''');
-            end
-            else begin
-            {$IFDEF VER12P}
-              if FUseUnicode and
-                (FieldDesc.DataType in [dtWideString, dtExtWideString]) then begin
-                ws := Field.AsString;
-                ws := IConnection.EscapeAndQuoteWideStr(ws, Length(ws));
-                CurrentRowSB.Append(CRFunctions.UTF8Encode(ws));
-              end
-              else
-            {$ENDIF}
-            {$IFNDEF NEXTGEN}
-              if (FieldDesc.DataType in [dtString, dtExtString]) then begin
-                if Field.DataSize > Length(TmpBuf) then
-                  SetLength(TmpBuf, Field.DataSize);
-                if not Field.GetData(PAnsiChar(TmpBuf)) then
-                  Len := 0
-                else
-                  Len := StrLen(PAnsiChar(TmpBuf));
-
-                if FieldDesc.MySQLType in [FIELD_TYPE_DECIMAL, FIELD_TYPE_TINY, FIELD_TYPE_SHORT,
-                  FIELD_TYPE_LONG, FIELD_TYPE_FLOAT,  FIELD_TYPE_DOUBLE,
-                  FIELD_TYPE_LONGLONG, FIELD_TYPE_INT24, FIELD_TYPE_YEAR, FIELD_TYPE_NEWDECIMAL]
-                then
-                  CurrentRowSB.Append(TmpBuf, 0, Len)
-                else
-                if FieldDesc.MySQLType in [FIELD_TYPE_TIMESTAMP, FIELD_TYPE_DATE, FIELD_TYPE_TIME,
-                  FIELD_TYPE_DATETIME, FIELD_TYPE_NEWDATE]
-                then begin
-                  CurrentRowSB.Append('''');
-                  CurrentRowSB.Append(TmpBuf, 0, Len);
-                  CurrentRowSB.Append('''');
-                end
-                else
-                  CurrentRowSB.Append(IConnection.EscapeAndQuoteStr(TmpBuf, Len));
-              end
-              else
-            {$ENDIF}
-              begin
-                Value := Unassigned;
-                if Blob = nil then
-                  Value := Field.AsVariant
-                else begin
-                  TVarData(Value).VType := varSharedObject;
-                  TVarData(Value).VPointer := Blob;
-                end;
-
-                // Data already is encoded in Unicode, therefore there's no need to encode it once again
-                IConnection.AppendValueToSQL(CurrentRowSB, FieldDesc.DataType, Value, False,
-                  {$IFDEF VER12P}(Blob <> nil) and FUseUnicode{$ELSE}False{$ENDIF} {$IFDEF HAVE_COMPRESS}, False{$ENDIF});
-              end;
-            end;
-          end;
-        end;
-
-      var
-        i: integer;
-      begin
-        OldCurrentRowSBLen := CurrentRowSB.Length;
-
-        if Length(KeyAndDataFields.DataFieldDescs) = 0 then begin
-          for i := 0 to FQuery.FieldCount - 1 do
-            ProcessField(FQuery.Fields[i]);
-        end
+    NewSQL := 'SHOW TABLE STATUS FROM ' + QuoteName(Database);
+    if (GetTables.Count <> 0) and Assigned(TablesList) and (TablesList.Count > 0) then begin
+      WhereSQL := 'WHERE NAME IN (';
+      for i := 0 to TablesList.Count - 1 do begin
+        WhereSQL := WhereSQL +  AnsiQuotedStr(TablesList[i], '''');
+        if (i = TablesList.Count - 1) then
+          WhereSQL := WhereSQL + ')'
         else
-          for i := 0 to Length(KeyAndDataFields.DataFieldDescs) - 1 do
-            ProcessField(FQuery.GetField(KeyAndDataFields.DataFieldDescs[i]));
+          WhereSQL := WhereSQL + ',';
       end;
-
-    var
-      InsSize, RecordCount: integer;
-      s: string;
-      CurrentRowSB: {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF};
-      InsHeader: string;
-      NeedInsHeader: boolean;
-      FieldList, FieldName: string;
-      i, p: integer;
-      SQLSelect1: string;
-      ShortTableName: string;
-      dbName: string;
-      ReplaceTableNameNeed: boolean;
-      v: variant;
-
-      procedure GetFieldList(var List: string);
-      var
-        j: integer;
-      begin
-        TDBAccessUtils.GetKeyAndDataFields(FQuery, KeyAndDataFields, False);
-        for j := 0 to Length(KeyAndDataFields.DataFieldDescs) - 1 do begin
-          FieldName := QuoteName(KeyAndDataFields.DataFieldDescs[j].Name);
-          if List = '' then
-            List := FieldName
-          else
-            List := List + ', ' + FieldName;
-        end;
-      end;
-
-    begin
-      if Query <> '' then begin  // if BackupQuery, no optimization
-        FQuery.SQL.Text := Query;
-        FQuery.AddWhere('0=1');
-        FQuery.Open;
-
-        if TDBAccessUtils.GetTablesInfo(FQuery).Count > 0 then begin
-          TableName := QuoteName(TDBAccessUtils.GetTablesInfo(FQuery)[0].TableName);
-          IsView := GetIsView(TableName);
-        end;
-      end;
-
-      if (FBackupTables and not IsView) or (FBackupViews and IsView) then begin
-        ReplaceTableNameNeed := False;
-        if TableName[1] = '`' then begin
-          i := 0;
-          for p := 2 to Length(TableName) - 1 do
-            if TableName[p] = '`' then begin
-              if TableName[p + 1] = '.' then
-                i := p + 1;
-              break;
-            end;
-        end
-        else
-          i := Pos('.', TableName);
-
-        if i <> 0 then begin
-          dbName := SQLInfo.UnQuote(Copy(TableName, 1, i - 1));
-          IConnection.GetProp(prDatabase, v);
-          if dbName <> v then begin
-            ReplaceTableNameNeed := True;
-            ShortTableName := '`' + SQLInfo.UnQuote(Copy(TableName, i + 1, Length(TableName) - i)) + '`';
-            TableName := '`' + dbName + '`' + '.' + ShortTableName;
-          end;
-        end;
-
-        if FOwner.Options.GenerateHeader then
-          AddLineToSQL(SBHTableStruct, [TableName]);
-
-        if FOwner.Options.AddDrop then begin
-          if IsView then
-            Add('DROP VIEW IF EXISTS ' + TableName + ';')
-          else
-            Add('DROP TABLE IF EXISTS ' + TableName + ';');
-        end;
-
-        FQuery.SQL.Text := 'SHOW CREATE TABLE ' + TableName;
-        FQuery.Open;
-
-      {$IFDEF VER12P}
-        if FQuery.Fields[1].DataType = ftVarBytes then // for MySQL ver 4.x
-          s := string(AnsiString(FQuery.Fields[1].{$IFDEF NEXTGEN}AsBytes{$ELSE}AsAnsiString{$ENDIF})) + ';'
-        else
-      {$ENDIF}
-          s := FQuery.Fields[1].AsString + ';';
-
-        if ReplaceTableNameNeed then
-          s := StringReplace(s, ShortTableName, TableName, []);
-
-        AddLineToSQL(s);
-        Add('');
-
-        DoBackupProgress(TableName, TableNum, TableCount, 0);
-      end;
-
-      if FBackupData and not IsView then begin
-        if FOwner.Options.GenerateHeader then
-          AddLineToSQL(SBHTableData, [TableName]);
-
-        if FOwner.Options.AddDrop and not FBackupTables then
-          Add('TRUNCATE TABLE ' + TableName + ';');
-
-        FQuery.SQL.Text := 'SELECT COUNT(*) FROM ' + TableName;
-        FQuery.Open;
-        RecordCount := FQuery.Fields[0].AsInteger;
-
-        DoBackupProgress(TableName, TableNum, TableCount, 0);
-
-        if RecordCount > 0 then begin
-          if FAddLock and not FUseDelayedIns then
-            Add('LOCK TABLES ' + TableName + ' WRITE;');
-          if FDisableKeys then
-            Add('/*!40000 ALTER TABLE ' + TableName + ' DISABLE KEYS */;');
-
-          if Query = '' then
-            SQLSelect1 := 'SELECT * FROM ' + TableName
-          else
-            SQLSelect1 := Query;
-
-          FQuery.SQL.Text := SQLSelect1;
-          TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prFieldsAsString, FFieldsAsString);
-          TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prNumberFieldsAsString, True);
-          TDBAccessUtils.GetIRecordSet(FQuery).DataTypeMap.Enabled := False;
-          FQuery.Open;
-          FieldList := '';
-          if (Query <> '') or FOwner.Options.CompleteInsert then
-            GetFieldList(FieldList);
-
-          case FInsertType of
-            _itInsert:
-              if FUseDelayedIns then
-                InsHeader := 'INSERT DELAYED INTO '
-              else
-                InsHeader := 'INSERT INTO ';
-            _itInsertIgnore:
-              if FUseDelayedIns then
-                InsHeader := 'INSERT DELAYED IGNORE INTO '
-              else
-                InsHeader := 'INSERT IGNORE INTO ';
-            _itReplaceInto:
-              if FUseDelayedIns then
-                InsHeader := 'REPLACE DELAYED INTO '
-              else
-                InsHeader := 'REPLACE INTO ';
-          else
-            Assert(False);
-          end;
-
-          if FieldList = '' then
-            InsHeader := InsHeader + TableName + ' VALUES'
-          else
-            InsHeader := InsHeader + TableName + '(' + FieldList + ') VALUES';
-
-          if FieldList <> '' then
-            TDBAccessUtils.GetKeyAndDataFields(FQuery, KeyAndDataFields, False);
-
-          CurrentRowSB := {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF}.Create;
-          try
-            if not FUseExtSyntax then begin
-              while not FQuery.Eof do begin
-                DoBackupProgress(TableName, TableNum, TableCount, Trunc((FQuery.RecNo / RecordCount) * 100));
-
-                if (FCommitBatchSize > 0) and (FQuery.RecNo mod FCommitBatchSize = 1) then
-                  Add('BEGIN;');
-
-                CurrentRowSB.Length := 0;
-              {$IFDEF VER12P}
-                if FUseUnicode then
-                  CurrentRowSB.Append(CRFunctions.UTF8Encode(InsHeader))
-                else
-              {$ENDIF}
-                  CurrentRowSB.Append(AnsiString(InsHeader));
-                CurrentRowSB.Append(' (');
-                GetCurrentRow(CurrentRowSB);
-                CurrentRowSB.Append(');');
-
-                {$IFDEF NEXTGEN}Add{$ELSE}AddAnsiLine{$ENDIF}(CurrentRowSB.ToString);
-                FQuery.Next;
-
-                if (FCommitBatchSize > 0) and ((FQuery.RecNo mod FCommitBatchSize = 1) or FQuery.Eof) then
-                  Add('COMMIT;');
-              end;
-            end
-            else begin
-              InsSize := 0;
-              NeedInsHeader := True;
-              while not FQuery.Eof do begin
-                DoBackupProgress(TableName, TableNum, TableCount, Trunc((FQuery.RecNo / RecordCount) * 100));
-
-                if NeedInsHeader then begin
-                  if FCommitBatchSize > 0 then
-                    Add('BEGIN;');
-
-                  Add(InsHeader);
-                  InsSize := Length(InsHeader) + 2;
-                  NeedInsHeader := False;
-                end;
-
-                CurrentRowSB.Length := 0;
-                CurrentRowSB.Append(' (');
-                GetCurrentRow(CurrentRowSB);
-                CurrentRowSB.Append(')');
-                FQuery.Next;
-
-                Inc(InsSize, CurrentRowSB.Length + 2);
-                if FQuery.Eof or (InsSize > 16384 {default net_buffer_length value} - 2 * CurrentRowSB.Length) then begin
-                  NeedInsHeader := True;
-                  CurrentRowSB.Append(';');
-
-                  if FCommitBatchSize > 0 then
-                    CurrentRowSB.Append(#$D#$A'COMMIT;');
-                end
-                else
-                  CurrentRowSB.Append(',');
-
-                {$IFDEF NEXTGEN}Add{$ELSE}AddAnsiLine{$ENDIF}(CurrentRowSB.ToString);
-              end
-            end;
-          finally
-            CurrentRowSB.Free;
-            TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prFieldsAsString, False);
-            TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prNumberFieldsAsString, False);
-          end;
-
-          if FDisableKeys then
-            Add('/*!40000 ALTER TABLE ' + TableName + ' ENABLE KEYS */;');
-          if FAddLock and not FUseDelayedIns then
-            Add('UNLOCK TABLES;');
-          Add('');
-        end
-        else
-          if FOwner.Options.AddDrop and not FBackupTables then
-            Add('');
-      end;
+      NewSQL := NewSQL + DALineSeparator + WhereSQL;
     end;
+    FQueryView.SQL.Text := NewSQL;
+    FQueryView.Open;
+  end;
 
+  if FQueryView.LocateEx('Name', ObjName, [lxCaseInsensitive]) then
+    Result := FQueryView.FieldByName('Engine').AsString = '';
+end;
+
+procedure TCustomMyDumpProcessor.GetCurrentRow(const KeyAndDataFields: TKeyAndDataFields;
+  CurrentRowSB: {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF});
+var
+  OldCurrentRowSBLen: integer;
+
+  procedure ProcessField(Field: TField);
   var
-    i: integer;
-    TablesList: TStringList;
-    TableName: string;
-    IsView: boolean;
-    ExactNames: boolean;
-
-  begin
-  {$IFNDEF NEXTGEN}
-    SetLength(TmpBuf, dsMaxStringSize + 1);
+    SValue: {$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF};
+    sa: AnsiString;
+    FieldDesc: TMySQLFieldDesc;
+    Blob: TBlob;
+    sbOffset: integer;
+  {$IFDEF VER12P}
+    ws: WideString;
   {$ENDIF}
-    MyQueryView := nil;
-    try
-      if Query = '' then begin
-        TablesList := nil;
-        try
-          TablesList := TStringList.Create;
+    Piece: PPieceHeader;
+    Value: variant;
+  {$IFNDEF NEXTGEN}
+    Len: integer;
+  {$ENDIF}
+  begin
+    if CurrentRowSB.Length > OldCurrentRowSBLen then
+      CurrentRowSB.Append(',');
 
-          if GetTables.Count = 0 then begin
-            GetConnection.GetTableNames(TablesList);
-            ExactNames := True;
-          end
-          else begin
-            TablesList.Assign(GetTables);
-            ExactNames := False;
+    if Field.DataSet = FQuery then
+      FieldDesc := FQuery.GetFieldDesc(Field) as TMySQLFieldDesc
+    else
+      FieldDesc := FQuery.GetFieldDesc(Field.FieldName) as TMySQLFieldDesc; // Just in case.
+
+    Blob := nil;
+    if FieldDesc.IsBlob then
+      Blob := TMemDSUtils.GetBlob(FQuery, FieldDesc);
+
+    if Field.IsNull then
+      CurrentRowSB.Append('NULL')
+    else begin
+      if FHexBlob and
+        ((FieldDesc.IsBinary and (FieldDesc.MySQLType in [FIELD_TYPE_VAR_STRING, FIELD_TYPE_VARCHAR, FIELD_TYPE_STRING])) or
+         (FieldDesc.DataType = dtBlob)) then begin
+        if FieldDesc.DataType = dtBlob then begin
+          Piece := Blob.FirstPiece;
+          SetLength(SValue, Integer(Blob.Size) * 2);
+          sbOffset := 0;
+          while Piece <> nil do begin
+            BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)), {$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}({$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}(SValue) + sbOffset), Piece.Used);
+            sbOffset := sbOffset + Integer(Piece.Used) * 2;
+            Piece := Piece.Next;
           end;
+        end
+        else begin
+          // dtString, dtExtString, dtWideString, dtExtWideString, dtBytes, dtVarBytes, dtExtVarBytes
+        {$IFDEF NEXTGEN}
+          if FieldDesc.DataType in [dtBytes, dtVarBytes, dtExtVarBytes] then
+            sa := AnsiString(Field.AsBytes)
+          else
+            sa := AnsiString(Field.AsString);
+        {$ELSE}
+          sa := AnsiString(Field.{$IFDEF VER12P}AsAnsiString{$ELSE}AsString{$ENDIF});
+        {$ENDIF}
 
-          for i := 0 to TablesList.Count - 1 do begin
-            if ExactNames then
-              TablesList[i] := QuoteName(TablesList[i])
-            else
-              TablesList[i] := SQLInfo.NormalizeName(TablesList[i], FOwner.Options.QuoteNames);
-
-            TablesList.Objects[i] := TObject(GetIsView(TablesList[i], TablesList));
-          end;
-
-          for IsView := False to True do begin
-            for i := 0 to TablesList.Count - 1 do begin
-              if Boolean({$IFDEF FPC}Integer{$ENDIF}(TablesList.Objects[i])) <> IsView then
-                Continue;
-              if (not FBackupTables and not FBackupData)
-                and (not Boolean({$IFDEF FPC}Integer{$ENDIF}(TablesList.Objects[i]))) then
-                Continue;
-              if (not FBackupViews) and (Boolean({$IFDEF FPC}Integer{$ENDIF}(TablesList.Objects[i]))) then
-                Continue;
-
-              TableName := TablesList[i];
-              DoBackupProgress(TableName, i, TablesList.Count, 0);
-
-              TableCount := TablesList.Count;
-              BackupTable(TableName, i, Boolean({$IFDEF FPC}Integer{$ENDIF}(TablesList.Objects[i])));
-            end;
-          end;
-
-        finally
-          TablesList.Free;
+          SetLength(SValue, Length(sa) * 2);
+          BinToHex(PAnsiChar(sa), {$IFDEF NEXTGEN}PChar{$ELSE}PAnsiChar{$ENDIF}(SValue), Length(sa));
         end;
+
+        if Length(SValue) > 0 then begin
+          CurrentRowSB.Append('0x');
+          CurrentRowSB.Append(SValue);
+        end
+        else
+          CurrentRowSB.Append('''''');
       end
       else begin
-        TableCount := 1;
-        BackupTable('', 0, False);
+      {$IFDEF VER12P}
+        if FUseUnicode and
+          (FieldDesc.DataType in [dtWideString, dtExtWideString]) then begin
+          ws := Field.AsString;
+          ws := FIConnection.EscapeAndQuoteWideStr(ws, Length(ws));
+          CurrentRowSB.Append(CRFunctions.UTF8Encode(ws));
+        end
+        else
+      {$ENDIF}
+      {$IFNDEF NEXTGEN}
+        if (FieldDesc.DataType in [dtString, dtExtString]) then begin
+          if Field.DataSize > Length(FTmpBuf) then
+            SetLength(FTmpBuf, Field.DataSize);
+          if not Field.GetData(PAnsiChar(FTmpBuf)) then
+            Len := 0
+          else
+            Len := StrLen(PAnsiChar(FTmpBuf));
+
+          if FieldDesc.MySQLType in [FIELD_TYPE_DECIMAL, FIELD_TYPE_TINY, FIELD_TYPE_SHORT,
+            FIELD_TYPE_LONG, FIELD_TYPE_FLOAT,  FIELD_TYPE_DOUBLE,
+            FIELD_TYPE_LONGLONG, FIELD_TYPE_INT24, FIELD_TYPE_YEAR, FIELD_TYPE_NEWDECIMAL]
+          then
+            CurrentRowSB.Append(FTmpBuf, 0, Len)
+          else
+          if FieldDesc.MySQLType in [FIELD_TYPE_TIMESTAMP, FIELD_TYPE_DATE, FIELD_TYPE_TIME,
+            FIELD_TYPE_DATETIME, FIELD_TYPE_NEWDATE]
+          then begin
+            CurrentRowSB.Append('''');
+            CurrentRowSB.Append(FTmpBuf, 0, Len);
+            CurrentRowSB.Append('''');
+          end
+          else
+            CurrentRowSB.Append(FIConnection.EscapeAndQuoteStr(FTmpBuf, Len));
+        end
+        else
+      {$ENDIF}
+        begin
+          Value := Unassigned;
+          if Blob = nil then
+            Value := Field.AsVariant
+          else begin
+            TVarData(Value).VType := varSharedObject;
+            TVarData(Value).VPointer := Blob;
+          end;
+
+          // Data already is encoded in Unicode, therefore there's no need to encode it once again
+          FIConnection.AppendValueToSQL(CurrentRowSB, FieldDesc.DataType, Value, False,
+            {$IFDEF VER12P}(Blob <> nil) and FUseUnicode{$ELSE}False{$ENDIF} {$IFDEF HAVE_COMPRESS}, False{$ENDIF});
+        end;
       end;
-    finally
-      MyQueryView.Free;
-      FQuery.Close;
     end;
   end;
 
+var
+  i: integer;
 begin
-  IConnection := TMySQLConnection(TDBAccessUtils.GetIConnection(GetConnection));
+  OldCurrentRowSBLen := CurrentRowSB.Length;
+
+  if Length(KeyAndDataFields.DataFieldDescs) = 0 then begin
+    for i := 0 to FQuery.FieldCount - 1 do
+      ProcessField(FQuery.Fields[i]);
+  end
+  else
+    for i := 0 to Length(KeyAndDataFields.DataFieldDescs) - 1 do
+      ProcessField(FQuery.GetField(KeyAndDataFields.DataFieldDescs[i]));
+end;
+
+procedure TCustomMyDumpProcessor.BackupTable(const Query: string; TableName: string; TableNum, TableCount: integer; IsView: boolean);
+var
+  KeyAndDataFields: TKeyAndDataFields;
+  InsSize, RecordCount: integer;
+  s: string;
+  CurrentRowSB: {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF};
+  InsHeader: string;
+  NeedInsHeader: boolean;
+  FieldList, FieldName: string;
+  i, j, p: integer;
+  SQLSelect: string;
+  ShortTableName: string;
+  Database: string;
+  ReplaceTableNameNeed: boolean;
+  v: variant;
+  Percent: Integer;
+begin
+  if (TableName <> '') and ((FBackupTables and not IsView) or (FBackupViews and IsView)) then begin
+    ReplaceTableNameNeed := False;
+    if TableName[1] = '`' then begin
+      i := 0;
+      for p := 2 to Length(TableName) - 1 do
+        if TableName[p] = '`' then begin
+          if TableName[p + 1] = '.' then
+            i := p + 1;
+          break;
+        end;
+    end
+    else
+      i := Pos('.', TableName);
+
+    if i <> 0 then begin
+      Database := SQLInfo.UnQuote(Copy(TableName, 1, i - 1));
+      FIConnection.GetProp(prDatabase, v);
+      if Database <> v then begin
+        ReplaceTableNameNeed := True;
+        ShortTableName := '`' + SQLInfo.UnQuote(Copy(TableName, i + 1, Length(TableName) - i)) + '`';
+        TableName := '`' + Database + '`' + '.' + ShortTableName;
+      end;
+    end;
+
+    if FOwner.Options.GenerateHeader then
+      AddLineToSQL(SBHTableStruct, [TableName]);
+
+    if FOwner.Options.AddDrop then begin
+      if IsView then
+        Add('DROP VIEW IF EXISTS ' + TableName + ';')
+      else
+        Add('DROP TABLE IF EXISTS ' + TableName + ';');
+    end;
+
+    FQuery.SQL.Text := 'SHOW CREATE TABLE ' + TableName;
+    FQuery.Open;
+
+  {$IFDEF VER12P}
+    if FQuery.Fields[1].DataType = ftVarBytes then // for MySQL ver 4.x
+      s := string(AnsiString(FQuery.Fields[1].{$IFDEF NEXTGEN}AsBytes{$ELSE}AsAnsiString{$ENDIF})) + ';'
+    else
+  {$ENDIF}
+      s := FQuery.Fields[1].AsString + ';';
+
+    if ReplaceTableNameNeed then
+      s := StringReplace(s, ShortTableName, TableName, []);
+
+    AddLineToSQL(s);
+    Add('');
+
+    DoBackupProgress(TableName, TableNum, TableCount, 0);
+  end;
+
+  if not FBackupData or IsView then
+    Exit;
+
+  if FOwner.Options.GenerateHeader then
+    AddLineToSQL(SBHTableData, [TableName]);
+
+  if FOwner.Options.AddDrop and not FBackupTables then
+    Add('TRUNCATE TABLE ' + TableName + ';');
+
+  RecordCount := 0;
+  if Query = '' then begin
+    FQuery.SQL.Text := 'SELECT COUNT(*) FROM ' + TableName;
+    FQuery.Open;
+    RecordCount := FQuery.Fields[0].AsInteger;
+  end;
+
+  DoBackupProgress(TableName, TableNum, TableCount, 0);
+
+  if (Query <> '') or (RecordCount > 0) then begin
+    if FAddLock and not FUseDelayedIns then
+      Add('LOCK TABLES ' + TableName + ' WRITE;');
+    if FDisableKeys then
+      Add('/*!40000 ALTER TABLE ' + TableName + ' DISABLE KEYS */;');
+
+    if Query = '' then
+      SQLSelect := 'SELECT * FROM ' + TableName
+    else begin
+      SQLSelect := Query;
+      FQuery.Options.QueryRecCount := True;
+    end;
+
+    FQuery.SQL.Text := SQLSelect;
+    TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prFieldsAsString, FFieldsAsString);
+    TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prNumberFieldsAsString, True);
+    TDBAccessUtils.GetIRecordSet(FQuery).DataTypeMap.Enabled := False;
+
+    FQuery.Open;
+    if Query <> '' then
+      RecordCount := FQuery.RecordCount;
+
+    case FInsertType of
+      _itInsert:
+        if FUseDelayedIns then
+          InsHeader := 'INSERT DELAYED INTO '
+        else
+          InsHeader := 'INSERT INTO ';
+      _itInsertIgnore:
+        if FUseDelayedIns then
+          InsHeader := 'INSERT DELAYED IGNORE INTO '
+        else
+          InsHeader := 'INSERT IGNORE INTO ';
+      _itReplaceInto:
+        if FUseDelayedIns then
+          InsHeader := 'REPLACE DELAYED INTO '
+        else
+          InsHeader := 'REPLACE INTO ';
+    else
+      Assert(False);
+    end;
+
+    TDBAccessUtils.GetKeyAndDataFields(FQuery, KeyAndDataFields, False);
+
+    if (Query <> '') or FOwner.Options.CompleteInsert then begin
+      FieldList := '';
+      for j := 0 to Length(KeyAndDataFields.DataFieldDescs) - 1 do begin
+        FieldName := QuoteName(KeyAndDataFields.DataFieldDescs[j].Name);
+        if FieldList = '' then
+          FieldList := FieldName
+        else
+          FieldList := FieldList + ', ' + FieldName;
+      end;
+
+      InsHeader := InsHeader + TableName + '(' + FieldList + ') VALUES';
+    end
+    else
+      InsHeader := InsHeader + TableName + ' VALUES';
+
+    CurrentRowSB := {$IFDEF NEXTGEN}StringBuilder{$ELSE}AnsiStringBuilder{$ENDIF}.Create;
+    try
+      if not FUseExtSyntax then begin
+        while not FQuery.Eof do begin
+          Percent := Trunc((FQuery.RecNo / RecordCount) * 100);
+          if Percent > 99 then
+            Percent := 99;
+
+          if (FCommitBatchSize > 0) and (FQuery.RecNo mod FCommitBatchSize = 1) then
+            Add('BEGIN;');
+
+          CurrentRowSB.Length := 0;
+        {$IFDEF VER12P}
+          if FUseUnicode then
+            CurrentRowSB.Append(CRFunctions.UTF8Encode(InsHeader))
+          else
+        {$ENDIF}
+            CurrentRowSB.Append(AnsiString(InsHeader));
+          CurrentRowSB.Append(' (');
+          GetCurrentRow(KeyAndDataFields, CurrentRowSB);
+          CurrentRowSB.Append(');');
+
+          {$IFDEF NEXTGEN}Add{$ELSE}AddAnsiLine{$ENDIF}(CurrentRowSB.ToString);
+          FQuery.Next;
+
+          if (FCommitBatchSize > 0) and ((FQuery.RecNo mod FCommitBatchSize = 1) or FQuery.Eof) then
+            Add('COMMIT;');
+          DoBackupProgress(TableName, TableNum, TableCount, Percent);
+        end;
+      end
+      else begin
+        InsSize := 0;
+        NeedInsHeader := True;
+        while not FQuery.Eof do begin
+          Percent := Trunc((FQuery.RecNo / RecordCount) * 100);
+          if Percent > 99 then
+            Percent := 99;
+
+          if NeedInsHeader then begin
+            if FCommitBatchSize > 0 then
+              Add('BEGIN;');
+
+            Add(InsHeader);
+            InsSize := Length(InsHeader) + 2;
+            NeedInsHeader := False;
+          end;
+
+          CurrentRowSB.Length := 0;
+          CurrentRowSB.Append(' (');
+          GetCurrentRow(KeyAndDataFields, CurrentRowSB);
+          CurrentRowSB.Append(')');
+          FQuery.Next;
+
+          Inc(InsSize, CurrentRowSB.Length + 2);
+          if FQuery.Eof or (InsSize > 16384 {default net_buffer_length value} - 2 * CurrentRowSB.Length) then begin
+            NeedInsHeader := True;
+            CurrentRowSB.Append(';');
+
+            if FCommitBatchSize > 0 then
+              CurrentRowSB.Append(#$D#$A'COMMIT;');
+          end
+          else
+            CurrentRowSB.Append(',');
+
+          {$IFDEF NEXTGEN}Add{$ELSE}AddAnsiLine{$ENDIF}(CurrentRowSB.ToString);
+          DoBackupProgress(TableName, TableNum, TableCount, Percent);
+        end
+      end;
+    finally
+      CurrentRowSB.Free;
+      TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prFieldsAsString, False);
+      TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prNumberFieldsAsString, False);
+    end;
+
+    if FDisableKeys then
+      Add('/*!40000 ALTER TABLE ' + TableName + ' ENABLE KEYS */;');
+    if FAddLock and not FUseDelayedIns then
+      Add('UNLOCK TABLES;');
+    Add('');
+  end
+  else
+    if FOwner.Options.AddDrop and not FBackupTables then
+      Add('');
+
+  DoBackupProgress(TableName, TableNum, TableCount, 100);
+end;
+
+procedure TCustomMyDumpProcessor.BackupTablesAndData(const Query: string);
+var
+  TablesList: TStringList;
+  TableName: string;
+  IsView: boolean;
+  ExactNames: boolean;
+  i: integer;
+begin
+  if FQueryView = nil then begin
+    FQueryView := GetConnection.CreateDataSet;
+    FQueryView.ReadOnly := True;
+  end
+  else
+    FQueryView.Connection := GetConnection;
+
+{$IFNDEF NEXTGEN}
+  SetLength(FTmpBuf, dsMaxStringSize + 1);
+{$ENDIF}
+  TablesList := TStringList.Create;
+  try
+    if Query = '' then begin
+        if GetTables.Count = 0 then begin
+          GetConnection.GetTableNames(TablesList);
+          ExactNames := True;
+        end
+        else begin
+          TablesList.Assign(GetTables);
+          ExactNames := False;
+        end;
+
+        for i := 0 to TablesList.Count - 1 do begin
+          if ExactNames then
+            TablesList[i] := QuoteName(TablesList[i])
+          else
+            TablesList[i] := SQLInfo.NormalizeName(TablesList[i], FOwner.Options.QuoteNames);
+
+          TablesList.Objects[i] := TObject(GetIsView(TablesList[i], TablesList));
+        end;
+
+        for IsView := False to True do begin
+          for i := 0 to TablesList.Count - 1 do begin
+            if Boolean({$IFDEF FPC}Integer{$ENDIF}(TablesList.Objects[i])) <> IsView then
+              Continue;
+
+            if IsView then begin
+              if not FBackupViews then
+                Continue;
+            end
+            else
+              if not FBackupTables and not FBackupData then
+                Continue;
+
+            TableName := TablesList[i];
+            DoBackupProgress(TableName, i, TablesList.Count, 0);
+            BackupTable(Query, TableName, i, TablesList.Count, IsView);
+          end;
+        end;
+    end
+    else begin
+      FQuery.SQL.Text := Query;
+      FQuery.AddWhere('0=1');
+      FQuery.Open;
+
+      if TDBAccessUtils.GetTablesInfo(FQuery).Count > 0 then begin
+        TableName := QuoteName(TDBAccessUtils.GetTablesInfo(FQuery)[0].TableName);
+        TablesList.Add(TableName);
+        IsView := GetIsView(TableName, TablesList);
+      end
+      else begin
+        TableName := '';
+        IsView := False;
+      end;
+
+      BackupTable(Query, TableName, 0, 1, IsView);
+    end;
+  finally
+    TablesList.Free;
+    FQueryView.Close;
+    FQuery.Close;
+  {$IFNDEF NEXTGEN}
+    SetLength(FTmpBuf, 0);
+  {$ENDIF}
+  end;
+end;
+
+procedure TCustomMyDumpProcessor.GetStoredProcNames(List: TStrings);
+var
+  Database: string;
+  v: variant;
+begin
+  FIConnection.GetProp(prDatabase, v);
+  Database := v;
+
+  TCustomMyDataSetService.GetStoredProcNames(FIConnection, FQuery, Database, List);
+end;
+
+procedure TCustomMyDumpProcessor.BackupStoredProc(const StoredProcName: string);
+var
+  v: variant;
+  Database: string;
+  PType: string;
+  s: string;
+begin
+  FIConnection.GetProp(prDatabase, v);
+  Database := v;
+
+  if FIConnection.ServerPrimaryVer >= 8 then //No more mysql.proc in MySQL 8.0
+    FQuery.SQL.Text := 'SELECT ROUTINE_TYPE FROM information_schema.routines WHERE (LOWER(routine_schema) = ''' + AnsiLowerCase(Database) + ''') AND (routine_name = ''' + MySQLInfo.UnQuote(StoredProcName) + ''') ORDER BY ROUTINE_TYPE'
+  else
+    FQuery.SQL.Text := 'SELECT type FROM mysql.proc WHERE (name = ''' + MySQLInfo.UnQuote(StoredProcName) + ''') AND (LOWER(db) = ''' + AnsiLowerCase(Database) + ''')';
+
+  FQuery.Execute;
+  PType := FQuery.Fields[0].AsString;
+
+  if FOwner.Options.GenerateHeader then
+    AddLineToSQL(SBHStoredProcStruct, [StoredProcName]);
+
+  Add('DELIMITER $$');
+  if FOwner.Options.AddDrop then
+    Add('DROP ' + PType + ' IF EXISTS ' + QuoteName(StoredProcName) + ' $$');
+
+  FQuery.SQL.Text := 'SHOW CREATE ' + PType + ' ' + StoredProcName;
+  FQuery.Execute;
+  s := FQuery.Fields[2].AsString + ' $$';
+  AddLineToSQL(s);
+  Add('DELIMITER ;');
+  Add('');
+end;
+
+procedure TCustomMyDumpProcessor.BackupStoredProcedures;
+var
+  StoredProcsList: TStringList;
+  StoredProcName: string;
+  ExactNames: boolean;
+  OldBinaryAsString: variant;
+  i: integer;
+begin
+  StoredProcsList := TStringList.Create;
+  try
+    TDBAccessUtils.GetIRecordSet(FQuery).GetProp(prBinaryAsString, OldBinaryAsString);
+    TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prBinaryAsString, True);
+    try
+      if GetStoredProcs.Count = 0 then begin
+        GetStoredProcNames(StoredProcsList);
+        ExactNames := True;
+      end
+      else begin
+        StoredProcsList.Assign(GetStoredProcs);
+        ExactNames := False;
+      end;
+
+      for i := 0 to StoredProcsList.Count - 1 do begin
+        if ExactNames then
+          StoredProcName := QuoteName(StoredProcsList[i])
+        else
+          StoredProcName := SQLInfo.NormalizeName(StoredProcsList[i], FOwner.Options.QuoteNames);
+
+        DoBackupProgress(StoredProcName, i, StoredProcsList.Count, 0);
+
+        BackupStoredProc(StoredProcName);
+        Add('');
+      end;
+
+    finally
+      TDBAccessUtils.GetIRecordSet(FQuery).SetProp(prBinaryAsString, OldBinaryAsString);
+    end;
+  finally
+    StoredProcsList.Free;
+  end;
+end;
+
+procedure TCustomMyDumpProcessor.GetTriggerNames(List: TStrings);
+var
+  Database: string;
+  v: variant;
+begin
+  FIConnection.GetProp(prDatabase, v);
+  Database := v;
+
+  TCustomMyDataSetService.GetTriggerNames(FIConnection, FQuery, Database, List);
+end;
+
+procedure TCustomMyDumpProcessor.BackupTrigger(const TableName, TriggerName: string);
+var
+  s: string;
+  Name: string;
+begin
+  if TableName <> '' then
+    FQuery.SQL.Text := 'SHOW TRIGGERS LIKE ''' + TableName + ''''
+  else
+    FQuery.SQL.Text := 'SHOW TRIGGERS WHERE `trigger` = ''' + TriggerName + '''';
+  FQuery.Execute;
+
+  if FQuery.RecordCount = 0 then
+    Exit;
+
+  Add('DELIMITER $$');
+
+  while not FQuery.Eof do begin
+    Name := FQuery.Fields[0].AsString;
+    s := FQuery.Fields[3].AsString + ' $$';
+
+    if FOwner.Options.GenerateHeader then
+      AddLineToSQL(SBHTriggerStruct, [Name]);
+
+    if FOwner.Options.AddDrop and not FBackupTables then
+      Add('DROP TRIGGER IF EXISTS ' + Name + ' $$');
+
+    Add('CREATE TRIGGER ' + Name + ' ' +
+      FQuery.Fields[4].AsString + ' ' + FQuery.Fields[1].AsString +
+      ' ON ' + FQuery.Fields[2].AsString + ' FOR EACH ROW');
+    AddLineToSQL(s);
+    Add('');
+    FQuery.Next;
+  end;
+
+  Add('DELIMITER ;');
+  Add('');
+end;
+
+procedure TCustomMyDumpProcessor.BackupTriggers;
+var
+  TriggersList: TStringList;
+  TableName, TriggerName: string;
+  i, p: integer;
+begin
+  if (GetTables.Count > 0) and (GetTriggers.Count = 0) then begin
+    for i := 0 to GetTables.Count - 1 do begin
+      TableName := GetTables[i];
+      p := Pos('.', TableName);
+      if p <> 0 then
+        TableName := MySQLInfo.UnQuote(Copy(TableName, p + 1, Length(TableName) - p));
+
+      DoBackupProgress(TableName, i, GetTables.Count, 0);
+      BackupTrigger(TableName, '');
+    end;
+  end
+  else begin
+    TriggersList := TStringList.Create;
+    try
+      if GetTriggers.Count = 0 then
+        GetTriggerNames(TriggersList)
+      else
+        TriggersList.Assign(GetTriggers);
+
+      for i := 0 to TriggersList.Count - 1 do begin
+        TriggerName := TriggersList[i];
+        p := Pos('.', TriggerName);
+        if p <> 0 then
+          TriggerName := MySQLInfo.UnQuote(Copy(TriggerName, p + 1, Length(TriggerName) - p));
+
+        DoBackupProgress(TriggerName, i, TriggersList.Count, 0);
+        BackupTrigger('', TriggerName);
+      end;
+    finally
+      TriggersList.Free;
+    end;
+  end;
+end;
+
+procedure TCustomMyDumpProcessor.BackupObjects(const Query: string);
+begin
+  Assert(FIConnection <> nil);
   CheckQuery;
 
-  if FBackupTables or FBackupData or FBackupViews then
-    BackupTablesAndData;
+  try
+    if FBackupStoredProcs then
+      BackupStoredProcedures;
+
+    if FBackupTables or FBackupData or FBackupViews then
+      BackupTablesAndData(Query);
+
+    if FBackupTriggers then
+      BackupTriggers;
+  finally
+    FQuery.Close;
+  end;
 end;
 
 end.

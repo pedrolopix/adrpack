@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -12,7 +12,7 @@ interface
 
 uses
   Classes, SysUtils, Variants, DB, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
-  CRTypes, CRAccess, DBAccess, DAScript;
+  CRTypes, CLRClasses, CRAccess, DBAccess, DAScript;
 
 type
   TDADump = class;
@@ -49,6 +49,8 @@ type
     function GetConnection: TCustomDAConnection;
     function GetSQL: TStrings;
     function GetTables: TStringList;
+    function GetTriggers: TStringList;
+    function GetStoredProcs: TStringList;
     function GetStream: TStream;
 
     procedure Add(const Line: string); overload; virtual; // Line must be w/o #$D#$A
@@ -89,6 +91,8 @@ type
     FDebug: boolean;
     FDesignCreate: boolean;
     FTables: TStringList;
+    FTriggers: TStringList;
+    FStoredProcs: TStringList;
 
     FOnBackupProgress: TDABackupProgressEvent;
     FOnRestoreProgress: TDARestoreProgressEvent;
@@ -222,6 +226,16 @@ end;
 function TDADumpProcessor.GetTables: TStringList;
 begin
   Result := FOwner.FTables;
+end;
+
+function TDADumpProcessor.GetTriggers: TStringList;
+begin
+  Result := FOwner.FTriggers;
+end;
+
+function TDADumpProcessor.GetStoredProcs: TStringList;
+begin
+  Result := FOwner.FStoredProcs;
 end;
 
 function TDADumpProcessor.GetStream: TStream;
@@ -576,10 +590,14 @@ begin
   FOptions := CreateOptions;
   FSQL := TStringList.Create;
   FTables := TStringList.Create;
+  FTriggers := TStringList.Create;
+  FStoredProcs := TStringList.Create;
 end;
 
 destructor TDADump.Destroy;
 begin
+  FStoredProcs.Free;
+  FTriggers.Free;
   FTables.Free;
   FSQL.Free;
   FOptions.Free;
@@ -799,11 +817,18 @@ begin
   Script := CreateScript;
   try
     percent := 0;
-    TotalCount := Stream.Size;
     Script.Connection := Connection;
     Script.Debug := Debug;
     Script.OnError := OnError;
     TDAScriptUtils.Open(Script, Stream);
+
+    Script.CheckProcessor;
+    Script.Processor.Init(Stream);
+    if Script.Processor.GetEncoding = Encoding.Unicode then
+      TotalCount := (Stream.Size - Stream.Position) div 2
+    else
+      TotalCount := Stream.Size - Stream.Position;
+
     try
       while Script.ExecuteNext do
         if Assigned(FOnRestoreProgress) and (TotalCount > 0) then begin

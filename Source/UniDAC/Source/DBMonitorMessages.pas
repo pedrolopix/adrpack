@@ -22,9 +22,6 @@ uses
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
-{$IFDEF LINUX}
-  unix,
-{$ENDIF}
 {$IFDEF VER6P}
   Types,
 {$ENDIF}
@@ -216,9 +213,6 @@ type
     property SendTimeout: cardinal read FSendTimeout write FSendTimeout;
   end;
 
-{$IFDEF LINUX}
-function GetTickCount: Cardinal;
-{$ENDIF}
 function GetTickInterval(StartTickCount, FinishTickCount: Cardinal): Cardinal;
 
 implementation
@@ -605,17 +599,6 @@ begin
     Dec(Len, cnt);
   end;
 end;
-
-{$IFDEF LINUX}
-function GetTickCount: Cardinal;
-var
-  tv: timeval;
-begin
-  fpgettimeofday(@tv, nil);
-  {$RANGECHECKS OFF}
-  Result := int64(tv.tv_sec) * 1000 + tv.tv_usec div 1000;
-end;
-{$ENDIF}
 
 function GetTickInterval(StartTickCount, FinishTickCount: Cardinal): Cardinal;
 begin

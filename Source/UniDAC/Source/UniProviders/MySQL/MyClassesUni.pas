@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  MyClasses
 //////////////////////////////////////////////////
 
@@ -40,24 +40,25 @@ type
 { EMyError }
 //  TMyErrorProc = procedure (E: {$IFDEF LITE}Exception{$ELSE}EDAError{$ENDIF}; var Fail: boolean) of object;
 
-  EMyError = class({$IFDEF NODBACCESS}Exception{$ELSE}EDAError{$ENDIF})
+{$IFDEF NODBACCESS}
+  EMyError = class(ECRError)
+{$ELSE}
+  EMyError = class(EDAError)
+{$ENDIF}
   protected
-  {$IFDEF NODBACCESS}
-    FErrorCode: integer;
-  {$ELSE}
+  {$IFNDEF NODBACCESS}
     FLineNumber: integer;
   {$ENDIF}
 
   public
-    constructor Create(ErrorCode: integer; Msg: string);
+    constructor Create(ErrorCode: integer; const Msg: string);
+
   {$IFNDEF NODBACCESS}
     function IsFatalError: boolean; override;
     function IsKeyViolation: boolean; override;
   {$ENDIF}
 
-  {$IFDEF NODBACCESS}
-    property ErrorCode: integer read FErrorCode;
-  {$ELSE}
+  {$IFNDEF NODBACCESS}
     property LineNumber: integer read FLineNumber;
   {$ENDIF}
   end;
@@ -68,9 +69,6 @@ type
 
   TMyProtocol = (mpDefault, mpTCP, mpPipe, mpMemory, mpSSL, mpHttp, mpSSLHttp);
 
-  TMySQLConnection = class;
-  TGetMySQLConnection = function: TMySQLConnection of object;
-  TReturnMySQLConnection = procedure(var CRConnection: TMySQLConnection) of object;
   TExecuteProc = procedure(const NativeSQL: string) of object;
 
   TParamInfo = record
@@ -83,18 +81,23 @@ type
   TParamInfos = array of TParamInfo;
 
   TMySQLConnection = class (TCRConnection)
+  private
+    FLock: TCriticalSection;
+
   protected
+    FOnDialogAuthPlugin: TMyDialogAuthPluginEvent;
+
     FMySQLAPI: TMySQLAPI;
     FMySQL: PMYSQL_CON;
 
   { Session }
-    FDatabase: string;
     FPort: integer;
     FCompress: boolean;
     FUseUnicode: boolean;
     FCharset: string;
+    FUsedCharset: string;
+    FIsUtf8: boolean;
     FConnectionTimeout: integer;
-    //FDoError: TMyErrorProc;
     FProtocol: TMyProtocol;
     FOptimizedBigInt: boolean;
     FNullForZeroDelphiDate: boolean;
@@ -107,22 +110,22 @@ type
     FInteractive: boolean;
     FEmbParams: TStringList;
     FDBCharLength: word;
-
-    FAdditional: boolean; // This is additional connection for FetchAl = False mode
+    //FDoError: TMyErrorProc;
 
   { Server info }
     FServerVer: string;
     FServerPrimaryVer, FServerMinorVer, FServerReleaseVer: integer;
-
-  { Pooling for FetchAll = False }
-    FGetMySQLConnection: TGetMySQLConnection;
-    FReturnMySQLConnection: TReturnMySQLConnection;
+    FIsMariaDB: boolean;
 
     function GetIsClient41: boolean;
     function GetIsServer41: boolean;
+  {$IFDEF MSWINDOWS}
+    function DetectSystemEncoding: string;
+  {$ENDIF}
+    procedure DetectUsedCharser;
 
     procedure SetDatabase(const Value: string);
-    procedure TryToApplyUseUnicode;
+    procedure TryToApplyCharset;
     procedure CheckNoBackslashEscapesMode;
 
     procedure SetMySQLAPI;
@@ -136,6 +139,9 @@ type
   public
     constructor Create; override;
     destructor Destroy; override;
+
+    procedure Lock;
+    procedure Release;
 
     function GetCommandClass: TCRCommandClass; override;
     function GetRecordSetClass: TCRRecordSetClass; override;
@@ -194,32 +200,47 @@ type
 
     function GetThreadId: cardinal;
 
+
+    function IsFractionSupported: boolean;
+
     property IsClient41: boolean read GetIsClient41;
     property IsServer41: boolean read GetIsServer41;
     property ServerPrimaryVer: integer read FServerPrimaryVer;
     property ServerMinorVer: integer read FServerMinorVer;
     property ServerReleaseVer: integer read FServerReleaseVer;
+    property IsMariaDB: boolean read FIsMariaDB;
     property UseUnicode: boolean read FUseUnicode write FUseUnicode;
+    property IsUtf8: boolean read FIsUtf8 write FIsUtf8;
+    property UsedCharset: string read FUsedCharset;
+    property DBCharLength: word read FDBCharLength;
+    property Reconnected: boolean read FReconnected write FReconnected;
 
     property MySQLAPI: TMySQLAPI read FMySQLAPI;
     property MySQL: PMYSQL_CON read FMySQL;
 
-    property GetMySQLConnection: TGetMySQLConnection read FGetMySQLConnection write FGetMySQLConnection;
-    property ReturnMySQLConnection: TReturnMySQLConnection read FReturnMySQLConnection write FReturnMySQLConnection;
-
-    property Additional: boolean read FAdditional write FAdditional; // This is additional connection for FetchAl = False mode
-    property Reconnected: boolean read FReconnected write FReconnected;
+    property OnDialogAuthPlugin: TMyDialogAuthPluginEvent write FOnDialogAuthPlugin;
   end;
 
 { TMySQLCommand }
 
   TMySQLCommand = class (TCRCommand)
+  private
+    // Params processing (see PlaceParamValues)
+    FCachedSQL: TStringList; // SQL without comments. One line for each parameter
+    FCreateConnection: boolean;
+    FUseCreateConnection: boolean;
+
+    procedure FillCachedSQL;
+    function GetParam(const ParamIdx: integer; var IOParamCnt: integer): TParamDesc;
+
   protected
     FConnection: TMySQLConnection;
     FConnectionSwap: TMySQLConnection; // Used to store main connection on FetchAll = False
     FCommandTimeout: integer;
 
     FCursorState: TCursorState;
+
+    FEnableBoolean: boolean;
 
     FRowsAffected: integer;
     FRowsAffectedPrev: integer; // For SP with out param
@@ -232,9 +253,6 @@ type
     FCanReadParams: boolean;
     FIsSelectParams: boolean;
     FRequestResultset: boolean; // Indicate current command owner - MyCommand(False) or MyDataSet(True)
-
-    // Params processing (see PlaceParamValues)
-    FCachedSQL: TStringList; // SQL without comments. One line for each parameter
 
     FPrepared: boolean;
     Fstmt: PMYSQL_STMT;
@@ -255,17 +273,18 @@ type
 
     procedure SetLimit0;
 
+    procedure PlaceParamValues(SQL: AnsiStringBuilder);
     procedure GetSPParams(const Name: string; out IsFunc: boolean; out ParamList: string; out ReturnParam: string);
-    procedure DescribeParams(const ParamList: string; const IsResult: boolean; var ParamsInfo: TParamInfos; ParamDescs: TParamDescs);
+    procedure DescribeParams(const ParamList: string; const IsResult: boolean; var ParamsInfo: TParamInfos; ParamDescs: TParamDescs; const EnableBoolean: boolean);
     procedure InternalExecute;
 
     function GetBatchSQL(Iters, Offset: integer): string; override;
     function NeedBatchTransaction: boolean; override;
     procedure InternalExecuteBatch(Iters, Offset: integer); override;
 
+    function IsLabelSyntax(Code: integer; PrevCode: integer): boolean; override;
+
     property Params;
-    property EnableBCD;
-    property EnableFMTBCD;
 
   public
     constructor Create; override;
@@ -277,6 +296,8 @@ type
     procedure Prepare; override;
     procedure Unprepare; override;
     function GetPrepared: boolean; override;
+
+    function ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string; override;
 
     function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; override;
     procedure CreateProcCallByParams(const Name: string; IsFunc: boolean; const ParamsInfo: TParamInfos; out ASQL, AUserSQL: string);
@@ -297,6 +318,9 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     procedure BreakExec; override;
+
+    property EnableBCD;
+    property EnableFMTBCD;
 
     property OnExecute: TExecuteProc read FOnExecute write FOnExecute;
   end;
@@ -345,9 +369,10 @@ type
     function Quote(const Value: string; const LeftQ: Char; const RightQ: Char): string; override;
     function UnQuote(const Value: string): string; override;
 
-    procedure SplitObjectName(const Name: string; out DataBase: string; out ObjName: string); reintroduce;
-    function NamesFromList(List: TStrings): string; override;
-    procedure NamesToList(Value: string; List: TStrings); override;
+    procedure SplitObjectName(const Name: string; out DataBase: string; out ObjName: string); reintroduce; overload;
+    procedure SplitObjectName(const Name: string; out Info: TSQLObjectInfo);  overload; override;
+
+    function NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string; override;
   end;
 
   TMyOpenNextState = (
@@ -362,10 +387,12 @@ type
   private
     FIsClient41: boolean;
     FUseUnicode: boolean;
+    FIsUtf8: boolean;
     FOptimizedBigInt: boolean;
     FNullForZeroDelphiDate: boolean;
     FServerPrimaryVer: integer;
     FServerMinorVer: integer;
+    FServerReleaseVer: integer;
 
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FMySQLAPI: TMySQLAPI;
@@ -380,10 +407,12 @@ type
 
     function GetIsClient41: boolean;
     function GetUseUnicode: boolean;
+    function GetIsUtf8: boolean;
     function GetOptimizedBigInt: boolean;
     function GetNullForZeroDelphiDate: boolean;
     function GetServerPrimaryVer: integer;
     function GetServerMinorVer: integer;
+    function GetServerReleaseVer: integer;
 
     procedure ReadParams;
     function CreateBlob(Field: TFieldDesc): TBlob;
@@ -394,6 +423,8 @@ type
     procedure ReadFieldValue(Field: TMySQLFieldDesc; pData: IntPtr; RecNo: integer; const row: PMYSQL_ROW);
     procedure GetDataFromRow(pData: IntPtr; RecNo: integer; const row: PMYSQL_ROW); overload;
     procedure GetDataFromRowPrepClient(const pData: IntPtr);
+    procedure FillTablesAliases(Parser: TSQLParser);
+    procedure InternalCreateFieldDescs(Parser: TSQLParser);
 
   protected
     FCommand: TMySQLCommand;
@@ -428,6 +459,7 @@ type
     procedure IncFetchBlockOffset(var FetchBlockOffset: integer; FieldDesc: TFieldDesc);
     function IsNeedFetchBlock(const DataType: word): boolean;
     procedure AllocFetchBuffer; override;
+    function NeedInitFieldsOnFetch: boolean; override;
 
     procedure FreeResult(const TryGetNextResult, TryToFinishFetch: boolean);
     procedure DrainResults;
@@ -440,17 +472,22 @@ type
       ForceUseAllKeyFields: boolean); override;
     procedure FillDataFieldDescs(out DataFieldDescs: TFieldDescArray;
       ForceUseAllKeyFields: boolean); override;
+    function RequiredReInitFields: boolean; override;
 
   { Fetch }
     function GetCorrectedDataType(const FieldDesc: TFieldDesc): word;
 
+    function IsFractionSupported: boolean;
+
     //PreCached FConection properties
     property IsClient41: boolean read GetIsClient41;
     property UseUnicode: boolean read GetUseUnicode;
+    property IsUtf8: boolean read GetIsUtf8;
     property OptimizedBigInt: boolean read GetOptimizedBigInt;
     property NullForZeroDelphiDate: boolean read GetNullForZeroDelphiDate;
     property ServerPrimaryVer: integer read GetServerPrimaryVer;
     property ServerMinorVer: integer read GetServerMinorVer;
+    property ServerReleaseVer: integer read GetServerReleaseVer;
   public
     constructor Create; override;
 
@@ -458,6 +495,10 @@ type
     function GetFieldDescType: TFieldDescClass; override;
     procedure ExplicitInitFields; override;
     function GetTimestampField: TCRFieldDesc;
+    procedure DetectIdentityField; override;
+    procedure DetectFieldType({$IFNDEF LITE}const FieldName: string;{$ENDIF} DBType: Word; DBLength, DBScale: Integer;
+      const LengthInBytes: cardinal; const TableName: AnsiString;
+      out InternalType, SubDataType: word; out Length, Scale: Integer; out Fixed: boolean);
 
   { Open / Close }
     procedure Reopen; override;
@@ -474,8 +515,8 @@ type
     procedure SetToEnd; override;
     procedure BreakFetch; override;
 
+    function CheckNextResult: boolean;
     function CanDisconnect: boolean; override;
-
     function RowsReturn: boolean; override;
 
     function GetSQLObjectIndex(const ObjName: string; out IsAlias: boolean): integer; overload; // MySQL specific - Search by name and by alias!!!
@@ -622,17 +663,15 @@ uses
   Debug,
 {$ENDIF}
   FMTBcd, DateUtils,
-{$IFDEF HAVE_DIRECT}
-  {$IFNDEF UNIDACPRO}
-    MySqlApiDirect, MySqlSession,
-  {$ELSE}
-    MySqlApiDirectUni, MySqlSessionUni,
-  {$ENDIF}
+{$IFNDEF UNIDACPRO}
+  MySqlApiDirect, MySqlSession,
+{$ELSE}
+  MySqlApiDirectUni, MySqlSessionUni,
 {$ENDIF}
   SysConst, Math, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
   CRProps, CRFunctions, CRTimeStamp, MemUtils, DAConsts,
 {$IFNDEF UNIDACPRO}
-  MyProps, MyParser, MyConsts, MySqlNet{$IFNDEF LITE}, MyDataTypeMap{$ENDIF};
+  MyProps, MyParser, MyConsts, MySqlNet, MyDataTypeMap;
 {$ELSE}
   MyPropsUni, MyParserUni, MyConstsUni, MySqlNetUni, MyDataTypeMapUni;
 {$ENDIF}
@@ -648,14 +687,47 @@ begin
 
   if not AddNull then
     Dec(Result)
-  else
+  else begin
+  {$IFNDEF FPC}
     if Result = 0 then begin
       Marshal.WriteInt16(Dest, 0);
       Inc(Result);
     end;
+  {$ELSE}
+    Marshal.WriteInt16(Dest, (Result - 1) * sizeof(WideChar), 0);
+  {$ENDIF}
+  end;
 
- Result := Result * sizeof(WideChar);
+  Result := Result * sizeof(WideChar);
 end;
+
+{$IFNDEF FPC}
+function WsToAnsi(
+  const Dest: TValueArr; MaxDestBytes{w/wo #0}: Cardinal;
+  const Source: TValueArr; SourceBytes: Cardinal;
+  const AddNull: boolean): Cardinal{bytes w/wo #0};
+begin
+  Result := LocaleCharsFromUnicode(CP_ACP, 0, PWideChar(Source), SourceBytes div sizeof(WideChar), Dest, MaxDestBytes, nil, nil);
+
+  if AddNull then begin
+    Marshal.WriteByte(Dest, Result, 0);
+    Inc(Result);
+  end;
+end;
+
+function AnsiToWs(
+  const Dest: TValueArr; MaxDestBytes{w/wo #0}: Cardinal;
+  const Source: TValueArr; SourceBytes: Cardinal;
+  const AddNull: boolean): Cardinal{bytes w/wo #0};
+begin
+  Result := UnicodeFromLocaleChars(CP_ACP, 0, Source, SourceBytes, PWideChar(Dest), MaxDestBytes) * sizeof(WideChar);
+
+  if AddNull then begin
+    Marshal.WriteInt16(Dest, Result, 0);
+    Result := Result + sizeof(WideChar);
+  end;
+end;
+{$ENDIF}
 
 procedure CheckDirParam(EmbParams: TStrings; const ParamName: string);
 var
@@ -685,6 +757,7 @@ begin
     FIELD_TYPE_TINY_BLOB, // TINYBLOB, TINYTEXT
     FIELD_TYPE_MEDIUM_BLOB, // MEDIUMBLOB, MEDIUMTEXT
     FIELD_TYPE_LONG_BLOB, // LONGBLOB, LONGTEXT
+    FIELD_TYPE_JSON, // JSON
     FIELD_TYPE_BLOB // BLOB, TEXT
   ];
 end;
@@ -708,19 +781,18 @@ begin
     Result := Format('%s', [MySQLInfo.QuoteIfNeed(TableName)])
 end;
 
-procedure ConvertMySQLTypeToInternalFormat(const MySQLType: TMySqlFieldType;
-  const FieldLengthInBytes, Decimals, CharsetNr: integer;
-  const IsBinary, IsUnsigned, EnableBoolean, OptimizedBigInt, BinaryAsString,
+procedure ConvertMySQLTypeToInternalFormat(DBType: Word; FieldLengthInBytes: cardinal; Decimals: Integer;
+  EnableBoolean, OptimizedBigInt, BinaryAsString,
   UseUnicode, EnableBCD, EnableFMTBCD, CheckPrecision: boolean;
   out InternalType: word; out Fixed: boolean);
 var
-  Prec: integer;
+  Prec: cardinal;
 begin
   Fixed := False;
 
-  case MySQLType of // Must be sync with TCustomMyDataSet.SetNumberRange
+  case DBType of // Must be sync with TCustomMyDataSet.SetNumberRange
     // Integer fields
-    FIELD_TYPE_DECIMAL, FIELD_TYPE_NEWDECIMAL: begin // DECIMAL
+    myDecimal: begin // DECIMAL
       if CheckPrecision then begin
         Prec := FieldLengthInBytes - 1;
         if Decimals > 0 then
@@ -745,89 +817,99 @@ begin
           InternalType := dtFloat;
       end;
     end;
-    FIELD_TYPE_BIT: // MySQL 5.0
+    myBit: // MySQL 5.0
       if (FieldLengthInBytes < 32{bit}) and OptimizedBigInt then
         InternalType := dtInt32
       else
         InternalType := dtInt64;
-    FIELD_TYPE_TINY: begin // TINYINT
+    myTiny: // TINYINT
       if (FieldLengthInBytes = 1) and EnableBoolean then
         InternalType := dtBoolean
       else
-        if IsUnsigned then
-          InternalType := dtUInt8
-        else
-          InternalType := dtInt8;
-    end;
-    FIELD_TYPE_SHORT: // SMALLINT
-      if IsUnsigned then
-        InternalType := dtUInt16
+        InternalType := dtInt8;
+    myTinyUnsigned: // TINYINT
+      if (FieldLengthInBytes = 1) and EnableBoolean then
+        InternalType := dtBoolean
       else
-        InternalType := dtInt16;
-    FIELD_TYPE_LONG: // INT
-      if IsUnsigned then
-        InternalType := dtUInt32
-      else
-        InternalType := dtInt32;
-    FIELD_TYPE_LONGLONG: // BIGINT
+        InternalType := dtUInt8;
+    mySmall: // SMALLINT
+      InternalType := dtInt16;
+    mySmallUnsigned: // SMALLINT
+      InternalType := dtUInt16;
+    myInt: // INT
+      InternalType := dtInt32;
+    myIntUnsigned: // INT
+      InternalType := dtUInt32;
+    myMedium, myMediumUnsigned: // MEDIUMINT
+      // 'Unsigned' flag is not used. dtInt32 may contain both signed or unsigned 24-bit values
+      InternalType := dtInt32;
+    myBigint:  // BIGINT
       if (FieldLengthInBytes <= 11) and OptimizedBigInt then
         InternalType := dtInt32
       else
-          InternalType := dtInt64; // 'Unsigned' flag is not used. For details see manual.html#Column_types
-    FIELD_TYPE_INT24: // MEDIUMINT
-      InternalType := dtInt32; // 'Unsigned' flag is not used. dtInt32 may contain both signed or unsigned 24-bit values
+        InternalType := dtInt64;
+    myBigintUnsigned:  // BIGINT
+      if (FieldLengthInBytes <= 11) and OptimizedBigInt then
+        InternalType := dtInt32
+      else
+        InternalType := dtInt64;
 
     // Float fields
-    FIELD_TYPE_FLOAT: begin // FLOAT
+    myFloat: // FLOAT
       InternalType := dtFloat;
-    end;
-    FIELD_TYPE_DOUBLE: // DOUBLE
+    myDouble: // DOUBLE
       InternalType := dtFloat;
 
     // DateTime fields
-    FIELD_TYPE_TIMESTAMP: // TIMESTAMP14, TIMESTAMP12, TIMESTAMP8, TIMESTAMP6
+    myTimestamp: // TIMESTAMP14, TIMESTAMP12, TIMESTAMP8, TIMESTAMP6
       InternalType := dtDateTime;
-    FIELD_TYPE_DATE, FIELD_TYPE_NEWDATE: // DATE
+    myDate: // DATE
       InternalType := dtDate;
-    FIELD_TYPE_TIME: // TIME
+    myTime: // TIME
       InternalType := dtTime;
-    FIELD_TYPE_DATETIME: // DATETIME
+    myDateTime: // DATETIME
       InternalType := dtDateTime;
-    FIELD_TYPE_YEAR: // YEAR4, YEAR2
+    myYear: // YEAR4, YEAR2
       InternalType := dtUInt16;
 
     // String fields
-    FIELD_TYPE_VAR_STRING, FIELD_TYPE_VARCHAR: // CHAR(?), VARCHAR
-      if IsBinary and (CharsetNr = 63) and not BinaryAsString then
-        InternalType := dtVarBytes
-      else
-        InternalType := dtString;
-    FIELD_TYPE_STRING: begin // CHAR(?), ENUM, SET
-      if IsBinary and (CharsetNr = 63) and not BinaryAsString then
+    myChar: begin
+      InternalType := dtString;
+      Fixed := True;
+    end;
+    myVarchar:
+      InternalType := dtString;
+
+    myBinary: begin
+      if not BinaryAsString then
         InternalType := dtBytes
       else
         InternalType := dtString;
       Fixed := True;
     end;
-    FIELD_TYPE_NULL:
+    myVarbinary:
+      if not BinaryAsString then
+        InternalType := dtVarBytes
+      else
+        InternalType := dtString;
+
+    myEnum: begin
       InternalType := dtString;
-    FIELD_TYPE_ENUM:
+      Fixed := True;
+    end;
+    mySet: begin
       InternalType := dtString;
-    FIELD_TYPE_SET:
+      Fixed := True;
+    end;
+    myNull:
       InternalType := dtString;
 
-    FIELD_TYPE_GEOMETRY,
-    FIELD_TYPE_TINY_BLOB, // TINYBLOB, TINYTEXT
-    FIELD_TYPE_BLOB, // BLOB, TEXT
-    FIELD_TYPE_MEDIUM_BLOB, // MEDIUMBLOB, MEDIUMTEXT
-    FIELD_TYPE_LONG_BLOB: begin // LONGBLOB, LONGTEXT
-      if IsBinary then
-        InternalType := dtBlob
-      else
-        InternalType := dtMemo;
-    end;
+    myTinyBlob, myMediumBlob, myLongBlob, myBlob:
+      InternalType := dtBlob;
+    myTinyText, myMediumText, myLongText, myText, myJSON:
+      InternalType := dtMemo;
   else
-    Assert(False, 'Unknown MySQL datatype (' + IntToStr(MySQLType) + ')');
+    Assert(False, 'Unknown MySQL datatype (' + IntToStr(DBType) + ')');
   end;
 
   if UseUnicode {and not IsBinary }then
@@ -855,14 +937,13 @@ begin
   DatabaseError(Format(Message, Args), Component);
 end;
 
-constructor EMyError.Create(ErrorCode: integer; Msg: string);
+constructor EMyError.Create(ErrorCode: integer; const Msg: string);
 begin
-  inherited Create(Msg);
-  FErrorCode := ErrorCode;
+  inherited Create(ErrorCode, Msg);
 end;
 
 {$ELSE}
-constructor EMyError.Create(ErrorCode: integer; Msg: string);
+constructor EMyError.Create(ErrorCode: integer; const Msg: string);
 var
   s: string;
   i, j: integer;
@@ -933,30 +1014,37 @@ end;
 constructor TMySQLConnection.Create;
 begin
   inherited;
-  FConnectionTimeout := DefValConnectionTimeout;
 
-  FMySQL := nil;
-
-{$IFDEF HAVE_DIRECT}
   FDirect := True;
   FIPVersion := ivIPv4;
   FMySQLAPI := MyAPIDirect;
-{$ELSE}
-  FMySQLAPI := MyAPIClient;
-{$ENDIF}
+  FMySQL := nil;
 
+  FConnectionTimeout := DefValConnectionTimeout;
   FProtocol := DefValProtocol;
   FEmbParams := TStringList.Create;
   FCheckBackslashes := False;
   FNeedBackslashes := True;
   FPort := MYSQL_PORT;
   FDBCharLength := 1;
+  FLock := TCriticalSection.Create;
 end;
 
 destructor TMySQLConnection.Destroy;
 begin
+  FLock.Free;
   FEmbParams.Free;
   inherited;
+end;
+
+procedure TMySQLConnection.Lock;
+begin
+  FLock.Enter;
+end;
+
+procedure TMySQLConnection.Release;
+begin
+  FLock.Leave;
 end;
 
 function TMySQLConnection.GetCommandClass: TCRCommandClass;
@@ -1025,15 +1113,10 @@ var
   Fail: boolean;
   Err: EMyError;
   Code: cardinal;
-  MsgBuf: AnsiString;
   Msg: string;
 begin
   Code := FMySQLAPI.mysql_errno(FMySQL);
-  MsgBuf := AnsiString(FMySQLAPI.mysql_error(FMySQL));
-  if FUseUnicode then
-    Msg := string(CRFunctions.UTF8Decode(MsgBuf))
-  else
-    Msg := string(MsgBuf);
+  Msg := FMySQLAPI.mysql_error(FMySQL);
 
   Err := EMyError.Create(Code, Msg);
   try
@@ -1066,15 +1149,10 @@ var
   Fail: boolean;
   Err: EMyError;
   Code: cardinal;
-  MsgBuf: AnsiString;
   Msg: string;
 begin
   Code := FMySQLAPI.mysql_stmt_errno(stmt);
-  MsgBuf := AnsiString(FMySQLAPI.mysql_stmt_error(stmt));
-  if FUseUnicode then
-    Msg := string(CRFunctions.UTF8Decode(MsgBuf))
-  else
-    Msg := string(MsgBuf);
+  Msg := FMySQLAPI.mysql_stmt_error(stmt);
 
   Err := EMyError.Create(Code, Msg);
 {$IFNDEF NODBACCESS}
@@ -1089,78 +1167,98 @@ begin
     Abort;
 end;
 
-procedure TMySQLConnection.TryToApplyUseUnicode;
-
-
-  function GetDBCharLength: word;
-  begin
-    if FUseUnicode then begin
-      if FCharset = 'utf8mb4' then
-        Result := 4
-      else
-        Result := 3
-    end
-    else
-      if FCharset = 'utf32' then
-        Result := 4
-      else if FCharset = 'utf16le' then
-        Result := 4
-      else if FCharset = 'utf16' then
-        Result := 4
-      else if FCharset = 'utf8mb4' then
-        Result := 4
-      else if FCharset = 'eucjpms' then
-        Result := 3
-      else if FCharset = 'utf8' then
-        Result := 3
-      else if FCharset = 'ujis' then
-        Result := 3
-      else if FCharset = 'cp932' then
-        Result := 2
-      else if FCharset = 'ucs2' then
-        Result := 2
-      else if FCharset = 'gbk' then
-        Result := 2
-      else if FCharset = 'gb2312' then
-        Result := 2
-      else if FCharset = 'euckr' then
-        Result := 2
-      else if FCharset = 'sjis' then
-        Result := 2
-      else if FCharset = 'big5' then
-        Result := 2
-      else
-        Result := 1;
-  end;
-
+{$IFDEF MSWINDOWS}
+function TMySQLConnection.DetectSystemEncoding: string;
 var
-  SQL, Encoding: string;
+  cp: word;
 begin
-  FDBCharLength := 1;
-
-  if (FServerPrimaryVer >= 4) and ((FServerPrimaryVer <> 4) or (FServerMinorVer <> 0)) then begin // Ignore 4.0 and below for ODAC compatibility
-    if FUseUnicode then begin
-      if FCharset = 'utf8mb4' then
-        SQL := 'SET NAMES utf8mb4'
-      else
-        SQL := 'SET NAMES utf8';
-    end
-    else begin
-        Encoding := FCharset;
-
-      if Encoding <> '' then
-        SQL := Format('SET NAMES ''%s''', [Encoding])
-      else
-        SQL := '';
-    end;
-
-    if SQL <> '' then
-      ExecCommand(SQL);
-
-    FDBCharLength := GetDBCharLength;
-  end
+  cp := GetACP;
+  case cp of
+    437: Result := 'cp850';
+    850: Result := 'cp850';
+    852: Result := 'cp852';
+    858: Result := 'cp850';
+    866: Result := 'cp866';
+    874: Result := 'tis620';
+    932: Result := 'cp932';
+    936: Result := 'gbk';
+    949: Result := 'euckr';
+    950: Result := 'big5';
+    1250: Result := 'latin2';
+    1251: Result := 'cp1251';
+    1252: Result := 'latin1';
+    1253: Result := 'greek';
+    1254: Result := 'latin5';
+    1255: Result := 'hebrew';
+    1256: Result := 'cp1256';
+    1257: Result := 'cp1257';
+    10000: Result := 'macroman';
+    10001: Result := 'sjis';
+    10002: Result := 'big5';
+    10008: Result := 'gb2312';
+    10021: Result := 'tis620';
+    10029: Result := 'macce';
+    20107: Result := 'swe7';
+    20127: Result := 'ascii';
+    20866: Result := 'koi8r';
+    20932: Result := 'ujis';
+    20936: Result := 'gb2312';
+    20949: Result := 'euckr';
+    21866: Result := 'koi8u';
+    28591: Result := 'latin1';
+    28592: Result := 'latin2';
+    28597: Result := 'greek';
+    28598: Result := 'hebrew';
+    28599: Result := 'latin5';
+    28603: Result := 'latin7';
+    38598: Result := 'hebrew';
+    51932: Result := 'ujis';
+    51936: Result := 'gb2312';
+    51949: Result := 'euckr';
+    51950: Result := 'big5';
+    65001: Result := 'utf8';
   else
+    Result := '';
+  end;
+end;
+{$ENDIF}
+
+procedure TMySQLConnection.DetectUsedCharser;
+begin
+  if FUseUnicode then begin
+    if FCharset = 'utf8mb4' then
+      FUsedCharset := 'utf8mb4'
+    else
+      FUsedCharset := 'utf8';
+  end
+  else begin
+    FUsedCharset := FCharset;
+  {$IFDEF IS_UTF8}
+    if FCharset = '' then
+      FUsedCharset := 'utf8';
+  {$ELSE}
+    {$IFDEF MSWINDOWS}
+      if FCharset = '' then
+        FUsedCharset := DetectSystemEncoding;
+    {$ENDIF}
+  {$ENDIF}
+  end;
+end;
+
+procedure TMySQLConnection.TryToApplyCharset;
+begin
+  if (FServerPrimaryVer >= 4) and ((FServerPrimaryVer <> 4) or (FServerMinorVer <> 0)) then begin // Ignore 4.0 and below for ODAC compatibility
+    DetectUsedCharser;
+    if FUsedCharset <> '' then
+      ExecuteSQL(Format('SET NAMES ''%s''', [FUsedCharset]));
+
+    FDBCharLength := GetCharSetWidth(FUsedCharset);
+  end
+  else begin
     FUseUnicode := False; // To prevent errors on decode
+    FIsUtf8 := False;
+    FDBCharLength := 1;
+  end;
 end;
 
 procedure TMySQLConnection.CheckNoBackslashEscapesMode;
@@ -1187,7 +1285,7 @@ procedure TMySQLConnection.CheckNoBackslashEscapesMode;
         RecordSet.FreeRecBuf(RecBuf);
       end;
     finally
-      RecordSet.Free;
+      ReleaseRecordSet(RecordSet);
     end;
   end;
 
@@ -1201,7 +1299,7 @@ end;
 procedure TMySQLConnection.DoError(E: Exception; var Fail: boolean);
 var
   Reconnect: boolean;
-{$IFNDEF LITE}  
+{$IFNDEF LITE}
   Reexecute: boolean;
   ConnLostCause: TConnLostCause;
 {$ENDIF}
@@ -1221,7 +1319,6 @@ end;
 procedure TMySQLConnection.Connect(const ConnectString: string);
 var
   MemoryName: string;
-  Utf8CharsetUsed: boolean;
 
   procedure SetOptions;
   var
@@ -1231,23 +1328,29 @@ var
   begin
     // Setting options
     Check(FMySQLAPI.mysql_options(FMySQL, MYSQL_OPT_CONNECT_TIMEOUT, FConnectionTimeout), Component);
-    Utf8CharsetUsed := FUseUnicode or (FCharset = 'utf8') or (FCharset = 'utf8mb4');
-    if Utf8CharsetUsed then
+
+    DetectUsedCharser;
+    FIsUtf8 := (FUsedCharset = 'utf8') or (FUsedCharset = 'utf8mb4');
+    if FIsUtf8 then
       Check(FMySQLAPI.mysql_options(FMySQL, MYSQL_SET_CHARSET_NAME, 'utf8'), Component);
 
-  {$IFDEF HAVE_DIRECT}
     if FMySQLAPI is TMySQLAPIDirect then begin
+      if not FIsUtf8 and (FUsedCharset <> '') then
+        Check(FMySQLAPI.mysql_options(FMySQL, MYSQL_SET_CHARSET_NAME, FUsedCharset), Component);
+      TMySQLAPIDirect(FMySQLAPI).SetOnDialogAuthPlugin(FMySQL, FOnDialogAuthPlugin);
+      TMySQLAPIDirect(FMySQLAPI).SetIsUTF8(FMySQL, FIsUtf8);
+
     {$IFNDEF LITE}
       TMySQLAPIDirect(FMySQLAPI).SetIOHandler(FMySQL, FIOHandler);
-      TMySQLAPIDirect(FMySQLAPI).SetOptions(FMySQL, FHttpOptions, FSSLOptions);
+      TMySQLAPIDirect(FMySQLAPI).SetOptions(FMySQL, FHttpOptions, FProxyOptions, FSSLOptions);
     {$ELSE}
-      TMySQLAPIDirect(FMySQLAPI).SetOptions(FMySQL, nil, FSSLOptions);
+      TMySQLAPIDirect(FMySQLAPI).SetOptions(FMySQL, nil, nil, FSSLOptions);
     {$ENDIF}
       TMySQLAPIDirect(FMySQLAPI).SetIPVersion(FMySQL, FIPVersion);
     end;
-  {$ENDIF}
 
   {$IFNDEF LITE}
+    FSSLOptions.Enabled := (FIOHandler <> nil) and (FProtocol <> mpHttp);
     FHttpOptions.Enabled := FProtocol in [mpHttp, mpSSLHttp];
   {$ENDIF}
 
@@ -1310,6 +1413,7 @@ begin
     FServerVer := '';
     FServerPrimaryVer := 0;
     FServerMinorVer := 0;
+    FIsMariaDB := False;
     CheckMySQLLib;
     try
       if FMySQL <> nil then
@@ -1343,7 +1447,7 @@ begin
           Server := FServer;
       end;
 
-      if Utf8CharsetUsed then begin
+      if FIsUtf8 then begin
         Database := string({$IFNDEF NEXTGEN}CRFunctions.{$ELSE}System.{$ENDIF}Utf8Encode(WideString(FDatabase)));
         Username := string({$IFNDEF NEXTGEN}CRFunctions.{$ELSE}System.{$ENDIF}Utf8Encode(WideString(FUsername)));
         Password := string({$IFNDEF NEXTGEN}CRFunctions.{$ELSE}System.{$ENDIF}Utf8Encode(WideString(FPassword)));
@@ -1362,8 +1466,8 @@ begin
 
       FServerVer := FMySQLAPI.mysql_get_server_info(FMySQL);
 
-      DecodeVersion(FServerVer, FServerPrimaryVer, FServerMinorVer, FServerReleaseVer);
-      TryToApplyUseUnicode;
+      DecodeVersion(FServerVer, FServerPrimaryVer, FServerMinorVer, FServerReleaseVer, FIsMariaDB);
+      TryToApplyCharset;
       CheckNoBackslashEscapesMode;
       if FIsolationLevel <> ilReadCommitted then
         SetIsolationLevel(FIsolationLevel);
@@ -1400,13 +1504,13 @@ begin
   if FConnected then
     case Value of
       ilReadCommitted:
-        ExecCommand('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        ExecuteSQL('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
       ilReadUnCommitted:
-        ExecCommand('SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED');
+        ExecuteSQL('SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED');
       ilRepeatableRead:
-        ExecCommand('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        ExecuteSQL('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
       ilIsolated:
-        ExecCommand('SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE');
+        ExecuteSQL('SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE');
     else
       raise Exception.Create(SUnsupportedIsolationLevel);
     end;
@@ -1468,11 +1572,14 @@ var
   MSecs, Seconds: Int64;
   HourCount, MinCount, SecCount: integer;
   c: Currency;
+
 begin
   if IsNull then
     Append('NULL')
   else
-  if (DataType in [dtDate, dtTime, dtDateTime]) and (VarToDateTime(Value) = ZeroDate) then
+  if (DataType in [dtDate, dtTime, dtDateTime]) and
+     (VarToDateTime(Value) = ZeroDate)
+  then
     Append('''0000-00-00 00:00:00''')
   else begin
     case DataType of
@@ -1482,11 +1589,14 @@ begin
         AppendA(EscapeAndQuoteVar(Value, UseUnicode {$IFDEF HAVE_COMPRESS}, SendBlobCompressed{$ENDIF}));
       dtDateTime, dtSQLTimeStamp: begin
         Append('''');
-        MSecs := Round(TDateTime(Value) * MSecsPerDay) mod 1000;
-        if MSecs > 0 then
-          Append(FormatDateTime('YYYY-MM-DD HH:NN:SS.ZZZ', Value))
-        else
+          MSecs := Round(TDateTime(Value) * MSecsPerDay) mod 1000;
+
+        if MSecs > 0 then begin
+          Append(FormatDateTime('YYYY-MM-DD HH:NN:SS.ZZZ', Value));
+        end
+        else begin
           Append(FormatDateTime('YYYY-MM-DD HH:NN:SS', Value));
+        end;
         Append('''');
       end;
       dtDate: begin
@@ -1555,6 +1665,7 @@ begin
 end;
 
 function TMySQLConnection.EscapeAndQuoteVar(const Data: variant; UseUnicode: boolean{$IFDEF HAVE_COMPRESS}; SendBlobCompressed: boolean{$ENDIF}): AnsiString;
+
   procedure SendBlobAsIs(Blob: TBlob);
   begin
     if Blob.Size = 0 then begin
@@ -1564,6 +1675,9 @@ function TMySQLConnection.EscapeAndQuoteVar(const Data: variant; UseUnicode: boo
 
     Blob.Defrag;
     if not UseUnicode then
+      if Blob.IsUnicode then
+        Result := AnsiString(EscapeAndQuoteWideStr(PWideChar(PtrOffset(Blob.FirstPiece, sizeof(TPieceHeader))), Blob.FirstPiece.Used div 2))
+      else
         Result := EscapeAndQuoteStr(PAnsiChar(Blob.FirstPiece) + sizeof(TPieceHeader), Blob.FirstPiece.Used)
     else
       if Blob.IsUnicode then
@@ -1578,6 +1692,7 @@ var
   s: AnsiString;
   ws: WideString;
 {$IFDEF HAVE_COMPRESS}
+  b: TBytes;
   SwapBlob: TBlob;
 {$ENDIF}
 begin
@@ -1626,13 +1741,23 @@ begin
       then
         SendBlobAsIs(Blob)
       else begin {uncompr.c} // Does not use SendBlobAsIs for performance reason
-        if not UseUnicode then
-          Result := EscapeAndQuoteStr(Blob.AsAnsiString, Blob.Size)
+      {$IFNDEF VER9P}
+        SetLength(b, 0); // anti-warning
+      {$ENDIF}
+        if not UseUnicode then begin
+          if Blob.IsUnicode then
+            b := Encoding.Default.GetBytes(Blob.AsWideString)
+          else
+            b := Blob.AsBytes;
+          Result := EscapeAndQuoteStr(PAChar(b), Blob.Size);
+        end
         else
           if Blob.IsUnicode then
             Result := CRFunctions.UTF8Encode(EscapeAndQuoteWideStr(Blob.AsWideString, Blob.Size div 2))
-          else
-            Result := CRFunctions.AnsiToUTF8(EscapeAndQuoteStr(Blob.AsAnsiString, Blob.Size));
+          else begin
+            b := Blob.AsBytes;
+            Result := CRFunctions.AnsiToUTF8(EscapeAndQuoteStr(PAChar(b), Blob.Size));
+          end;
       end;
     end;
   {$ELSE}
@@ -1643,35 +1768,93 @@ begin
   if pData.VType = varArray + varByte then
     Result := EscapeAndQuoteStr(pData.VArray.Data, pData.VArray.Bounds[0].ElementCount)
   else
+  if TVarData(Data).VPointer = nil then
+    Result := ''''''
+  else
   if UseUnicode then begin
-    if TVarData(Data).VPointer = nil then
-      Result := ''''''
+    if (pData.VType = varOleStr) {$IFDEF VER12P}or (pData.VType = varUString){$ENDIF} then begin
+      ws := EscapeAndQuoteWideStr(TVarData(Data).VPointer, StrLenW(TVarData(Data).VPointer));
+      Result := CRFunctions.UTF8Encode(ws);
+    end
     else begin
-      if (pData.VType = varOleStr) {$IFDEF VER12P}or (pData.VType = varUString){$ENDIF} then begin
-        ws := EscapeAndQuoteWideStr(TVarData(Data).VPointer, StrLenW(TVarData(Data).VPointer));
-        Result := CRFunctions.UTF8Encode(ws);
-      end
-      else begin
-        s := EscapeAndQuoteStr(TVarData(Data).VPointer,
-          {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}StrLen(PAChar(TVarData(Data).VPointer)));
-        Result := CRFunctions.AnsiToUTF8(s);
-      end;
+      s := EscapeAndQuoteStr(TVarData(Data).VPointer,
+        {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}StrLen(PAChar(TVarData(Data).VPointer)));
+      Result := CRFunctions.AnsiToUTF8(s);
     end;
   end
-  else begin
-    s := AnsiString(Data);
-    Result := EscapeAndQuoteStr(s, LengthA(s));
-  end;
+  else
+    if (pData.VType = varOleStr) {$IFDEF VER12P}or (pData.VType = varUString){$ENDIF} then begin
+      ws := EscapeAndQuoteWideStr(TVarData(Data).VPointer, StrLenW(TVarData(Data).VPointer));
+      Result := AnsiString(ws);
+    end
+    else begin
+      s := AnsiString(Data);
+      Result := EscapeAndQuoteStr(s, LengthA(s));
+    end;
 end;
 
 function TMySQLConnection.EscapeAndQuoteStr(const p: PAnsiChar; Len: integer): AnsiString;
+
   function mysql_real_escape_string(_to, from: PAnsiChar; length: cardinal): cardinal;
+
+    procedure EscapeSpesialCharacter;
+    begin
+      case from^ of
+        #0: begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := '0';
+          Inc(_to);
+        end;
+        #$A: begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := 'n';
+          Inc(_to);
+        end;
+        #$D: begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := 'r';
+          Inc(_to);
+        end;
+        '\': begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := '\';
+          Inc(_to);
+        end;
+        '''': begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := '''';
+          Inc(_to);
+        end;
+        '"': begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := '"';
+          Inc(_to);
+        end;
+        #$1A: begin
+          _to^ := '\';
+          Inc(_to);
+          _to^ := 'Z';
+          Inc(_to);
+        end;
+        else begin
+          _to^ := from^;
+          Inc(_to);
+        end;
+      end
+    end;
+
   var
     to_start, _end: PAnsiChar;
     IsGbkOrEuckr, IsEuckr: boolean;
   begin
-    IsEuckr := FCharset = 'euckr';
-    IsGbkOrEuckr := (FCharset = 'gbk') or IsEuckr;
+    IsEuckr := FUsedCharset = 'euckr';
+    IsGbkOrEuckr := (FUsedCharset = 'gbk') or IsEuckr;
 
     to_start := _to;
     _end := from + length;
@@ -1699,65 +1882,15 @@ function TMySQLConnection.EscapeAndQuoteStr(const p: PAnsiChar; Len: integer): A
 
           if IsEuckr then begin
             Inc(from);
-            if from <> _end then begin
-              _to^ := from^;
-              Inc(_to);
-            end;
+            if from <> _end then
+              EscapeSpesialCharacter;
           end;
         end
         else
-          case from^ of
-            #0: begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := '0';
-              Inc(_to);
-            end;
-            #$A: begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := 'n';
-              Inc(_to);
-            end;
-            #$D: begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := 'r';
-              Inc(_to);
-            end;
-            '\': begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := '\';
-              Inc(_to);
-            end;
-            '''': begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := '''';
-              Inc(_to);
-            end;
-            '"': begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := '"';
-              Inc(_to);
-            end;
-            #$1A: begin
-              _to^ := '\';
-              Inc(_to);
-              _to^ := 'Z';
-              Inc(_to);
-            end;
-          else
-            begin
-              _to^ := from^;
-              Inc(_to);
-            end;
-          end;
-      end;
+          EscapeSpesialCharacter;
 
-      Inc(from);
+        Inc(from);
+      end;
     end;
 
     _to^ := #0;
@@ -1776,6 +1909,7 @@ begin
 end;
 
 function TMySQLConnection.EscapeAndQuoteWideStr(const p: PWideChar; Len: integer{in characters}): WideString;
+
   function mysql_real_escape_string(_to: PWideChar; from: PWideChar; length: cardinal): cardinal;
   var
     to_start, _end: PWideChar;
@@ -1872,22 +2006,25 @@ begin
   inherited;
 
   Src := TMySQLConnection(Source);
-  FConnectionTimeout := Src.FConnectionTimeout;
   FDatabase := Src.FDatabase;
   FPort := Src.FPort;
   FCompress := Src.FCompress;
   FUseUnicode := Src.FUseUnicode;
   FCharset := Src.FCharset;
+  FUsedCharset := Src.FUsedCharset;
+  FIsUtf8 := Src.FIsUtf8;
+  FConnectionTimeout := Src.FConnectionTimeout;
   FProtocol := Src.FProtocol;
-  FMySQLAPI := Src.FMySQLAPI;
-  FDirect := Src.FDirect;
-  FIPVersion := Src.FIPVersion;
-  FEmbedded := Src.FEmbedded;
-  FEmbParams.Text := Src.FEmbParams.Text;
   FOptimizedBigInt := Src.FOptimizedBigInt;
   FNullForZeroDelphiDate := Src.FNullForZeroDelphiDate;
+  FEmbedded := Src.FEmbedded;
+  FDirect := Src.FDirect;
+  FIPVersion := Src.FIPVersion;
   FCheckPrecision := Src.FCheckPrecision;
+  FCheckBackslashes := Src.FCheckBackslashes;
   FInteractive := Src.FInteractive;
+  FEmbParams.Text := Src.FEmbParams.Text;
+  FMySQLAPI := Src.FMySQLAPI;
 end;
 
 procedure TMySQLConnection.AssignConnect(Source: TCRConnection);
@@ -1907,21 +2044,14 @@ begin
   end;
 end;
 
-procedure TMySQLConnection.InitCommandProp(Command: TCRCommand);
-begin
-  TMySQLCommand(Command).FCommandTimeout := FConnectionTimeout;
-end;
-
 procedure TMySQLConnection.SetMySQLAPI;
 begin
   if FEmbedded then
     FMySQLAPI := MyAPIEmbedded
   else
-  {$IFDEF HAVE_DIRECT}
     if FDirect then
       FMySQLAPI := MyAPIDirect
     else
-  {$ENDIF}
       FMySQLAPI := MyAPIClient;
 end;
 
@@ -1945,7 +2075,7 @@ begin
       if FCharset <> LowerCase(Value) then begin
         FCharset := LowerCase(Value);
         if FConnected and not FUseUnicode then
-          TryToApplyUseUnicode;
+          TryToApplyCharset;
       end;
     end;
     prCheckBackslashes: begin
@@ -1992,7 +2122,7 @@ begin
       if FUseUnicode <> Value then begin
         FUseUnicode := Value;
         if FConnected then
-          TryToApplyUseUnicode;
+          TryToApplyCharset;
       end;
     end;
   else
@@ -2056,14 +2186,17 @@ begin
   end;
 end;
 
+procedure TMySQLConnection.InitCommandProp(Command: TCRCommand);
+begin
+  TMySQLCommand(Command).FCommandTimeout := FConnectionTimeout;
+end;
+
 function TMySQLConnection.GetIsClient41: boolean;
 begin
   Assert(FMySQLAPI <> nil);
   Result := (FMySQLAPI.ClientStructVer = cv410)
     or (FMySQLAPI.ClientStructVer = cv411)
-  {$IFDEF HAVE_DIRECT}
     or (FMySQLAPI.ClientStructVer = cvDirect)
-  {$ENDIF}
   ;
 end;
 
@@ -2098,6 +2231,14 @@ begin
   Result := FIsValid;
 end;
 
+
+function TMySQLConnection.IsFractionSupported: boolean;
+begin
+  Assert(FMySQLAPI <> nil);
+  Result := (ServerPrimaryVer >= 6) or
+    (IsMariaDB and (ServerPrimaryVer = 5) and (ServerMinorVer >= 3) or
+    (ServerPrimaryVer = 5) and (ServerMinorVer >= 6));
+end;
 
 { TMySQLCommand }
 
@@ -2137,6 +2278,9 @@ begin
   FCursorState := csInactive;
   FCachedSQL := TStringList.Create;
   FBreakExecCS := TCriticalSection.Create;
+  FEnableBoolean := True;
+  FCreateConnection := False;
+  FUseCreateConnection := False;
 end;
 
 destructor TMySQLCommand.Destroy;
@@ -2145,6 +2289,7 @@ begin
   FBreakExecCS.Free;
   inherited;
 end;
+
 
 procedure TMySQLCommand.QuerySwapConnection;
 begin
@@ -2162,17 +2307,13 @@ begin
   FConnectionSwap := FConnection;
   FConnection := nil;
 
-  if Assigned(FConnectionSwap.FGetMySQLConnection) then begin
-    Assert(Assigned(FConnectionSwap.FReturnMySQLConnection));
-    FConnection := FConnectionSwap.FGetMySQLConnection; // pooling
-  end
+  if Assigned(FConnectionSwap.GetPooledConnection) then
+    FConnection := TMySQLConnection(FConnectionSwap.GetPooledConnection)
   else begin
-    Assert(not Assigned(FConnectionSwap.FReturnMySQLConnection));
     FConnection := TMySQLConnection.Create;
   {$IFDEF AUTOTEST}
     Inc(__SwapConnectionCount);
   {$ENDIF}
-
     FConnection.Assign(FConnectionSwap);
   end;
 
@@ -2191,11 +2332,18 @@ begin
     if FConnection.GetInternalTransaction.GetInTransaction and not ForbidQueries then // CR-DbxMda12849
       FConnection.GetInternalTransaction.Commit;
     FConnection.Additional := True;
-    if Assigned(FConnectionSwap.FReturnMySQLConnection) then begin
+  {$IFNDEF NODBACCESS}
+    if Assigned(FConnectionSwap.GetPooledConnection) then begin
       FConnection.IsValid := not ForbidQueries; // CR15836
-      FConnectionSwap.FReturnMySQLConnection(FConnection);
+
+      if FConnection.Pool <> nil then
+        FConnection.ReturnToPool
+      else
+        FConnection.Free;
     end
-    else begin
+    else
+  {$ENDIF}
+    begin
       FConnection.Disconnect; // Quick destroy FSQLResult without fetching all. WAR: if fetched all records then not optimal
       FreeAndNil(FConnection);
     {$IFDEF AUTOTEST}
@@ -2211,6 +2359,7 @@ end;
 procedure TMySQLCommand.Prepare;
 var
   u: AnsiString;
+  Connection, UsedConnection: TMySQLConnection;
 begin
   if GetPrepared then
     Exit;
@@ -2221,27 +2370,44 @@ begin
   if not FConnection.IsServer41 then
     DatabaseError(SPrepareNotSupportedS);
 
-  Fstmt := FConnection.FMySQLAPI.mysql_stmt_init(FConnection.FMySQL);
-  Check(Fstmt);
-
+  Connection := FConnection;
+  Connection.Lock;
   try
-    FConnection.FMySQLAPI.SetTimeout(FConnection.FMySQL, FCommandTimeout);
-    if FConnection.FUseUnicode then
-      u := CRFunctions.UTF8Encode(WideString(FSQL))
-    else
-      u := AnsiString(FSQL);
-    CheckStmt(FConnection.FMySQLAPI.mysql_stmt_prepare(Fstmt, PAnsiChar(u), LengthA(u)));
-  {$IFDEF AUTOTEST}
-    Inc(__ServerPrepareCount);
-  {$ENDIF}
-  except
-    if Fstmt <> nil then begin
-      FConnection.FMySQLAPI.mysql_stmt_close(Fstmt);
-      Fstmt := nil;
+    if FCreateConnection and FUseCreateConnection then
+      QuerySwapConnection;
+    UsedConnection := FConnection;
+    UsedConnection.Lock;
+    try
+      Connection.Release;
+      Connection := nil;
+
+      Fstmt := FConnection.FMySQLAPI.mysql_stmt_init(FConnection.FMySQL);
+      Check(Fstmt);
+      try
+        FConnection.FMySQLAPI.SetTimeout(FConnection.FMySQL, FCommandTimeout);
+        if FConnection.FIsUtf8 then
+          u := CRFunctions.UTF8Encode(WideString(FSQL))
+        else
+          u := AnsiString(FSQL);
+        CheckStmt(FConnection.FMySQLAPI.mysql_stmt_prepare(Fstmt, PAnsiChar(u), LengthA(u)));
+      {$IFDEF AUTOTEST}
+        Inc(__ServerPrepareCount);
+      {$ENDIF}
+      except
+        if Fstmt <> nil then begin
+          FConnection.FMySQLAPI.mysql_stmt_close(Fstmt);
+          Fstmt := nil;
+        end;
+        raise;
+      end;
+    finally
+      UsedConnection.Release;
     end;
-    raise;
+    FPrepared := True;
+  finally
+    if Connection <> nil then
+      Connection.Release;
   end;
-  FPrepared := True;
 
   inherited;
 end;
@@ -2249,9 +2415,11 @@ end;
 procedure TMySQLCommand.Unprepare;
 begin
   if GetPrepared and (Fstmt <> nil) then begin
+    FConnection.Lock;
     try
       FConnection.FMySQLAPI.mysql_stmt_close(Fstmt);
     finally
+      FConnection.Release;
       Fstmt := nil;
       inherited;
       FPrepared := False;
@@ -2339,14 +2507,14 @@ procedure TMySQLCommand.GetSPParams(const Name: string; out IsFunc: boolean;
           end
           else begin
             if not RecordSet.GetNull(RecordSet.Fields[1], RecBuf) then begin
-              Blob := RecordSet.GetObject(RecordSet.Fields[1], RecBuf) as TBlob;
+              Blob := RecordSet.GetBlob(RecordSet.Fields[1], RecBuf);
               if Blob.Size > 0 then
                 ReturnParam := Blob.{$IFDEF IS_UNICODE}AsWideString{$ELSE}AsString{$ENDIF};
             end;
           end;
 
           if not RecordSet.GetNull(RecordSet.Fields[2], RecBuf) then begin
-            Blob := RecordSet.GetObject(RecordSet.Fields[2], RecBuf) as TBlob;
+            Blob := RecordSet.GetBlob(RecordSet.Fields[2], RecBuf) as TBlob;
             if Blob.Size > 0 then
               ParamList := Blob.{$IFDEF IS_UNICODE}AsWideString{$ELSE}AsString{$ENDIF};
           end;
@@ -2356,7 +2524,7 @@ procedure TMySQLCommand.GetSPParams(const Name: string; out IsFunc: boolean;
       end;
 
     finally
-      RecordSet.Free;
+      FConnection.ReleaseRecordSet(RecordSet);
     end;
   end;
 
@@ -2374,37 +2542,23 @@ procedure TMySQLCommand.GetSPParams(const Name: string; out IsFunc: boolean;
       Database := FConnection.FDatabase;
     ProcName := SQLInfo.NormalizeName(ProcName, False, True);
 
-    RecordSet := FConnection.OpenRecordSet('SELECT ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE (ROUTINE_NAME = ''' +
-      ProcName + ''') AND (ROUTINE_SCHEMA = ''' + Database + ''')');
+    IsFunc := False;
+    Result := 'SHOW CREATE PROCEDURE ' + Database + '.' + SQLInfo.QuoteIfNeed(ProcName);
     try
-      if RecordSet = nil then
-        RecordSet := FConnection.OpenRecordSet('SELECT ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE (ROUTINE_NAME = ''' +
-          ProcName + ''') AND (LOWER(ROUTINE_SCHEMA) = ''' + AnsiLowerCase(Database) + ''')');
-
-      if RecordSet = nil then
-        Exit;
-
-      RecordSet.AllocRecBuf(RecBuf);
-      try
-        RecordSet.GetNextRecord(RecBuf);
-        if not RecordSet.Eof then begin
-          RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v);
-          IsFunc := UpperCase(v)= 'FUNCTION';
-        end;
-      finally
-        RecordSet.FreeRecBuf(RecBuf);
-      end;
-
-    finally
-      RecordSet.Free;
+      RecordSet := FConnection.OpenRecordSet(Result);
+    except
+      on E: EMyError do
+        if E.ErrorCode = ER_SP_DOES_NOT_EXIST then begin
+          Result := 'SHOW CREATE FUNCTION ' + Database + '.' + SQLInfo.QuoteIfNeed(ProcName);
+          RecordSet := FConnection.OpenRecordSet(Result);
+          IsFunc := True;
+        end
+        else
+          raise;
+      else
+        raise;
     end;
 
-    if IsFunc then
-      Result := 'SHOW CREATE FUNCTION ' + Database + '.' + SQLInfo.QuoteIfNeed(ProcName)
-    else
-      Result := 'SHOW CREATE PROCEDURE ' + Database + '.' + SQLInfo.QuoteIfNeed(ProcName);
-
-    RecordSet := FConnection.OpenRecordSet(Result);
     try
       if RecordSet = nil then
         Exit;
@@ -2422,7 +2576,7 @@ procedure TMySQLCommand.GetSPParams(const Name: string; out IsFunc: boolean;
         RecordSet.FreeRecBuf(RecBuf);
       end;
     finally
-      RecordSet.Free;
+      FConnection.ReleaseRecordSet(RecordSet);
     end;
   end;
 
@@ -2528,7 +2682,7 @@ begin
 end;
 
 procedure TMySQLCommand.DescribeParams(const ParamList: string; const IsResult: boolean;
-  var ParamsInfo: TParamInfos; ParamDescs: TParamDescs);
+  var ParamsInfo: TParamInfos; ParamDescs: TParamDescs; const EnableBoolean: boolean);
 var
   Parser: TMyParser;
   StLex: string;
@@ -2728,6 +2882,9 @@ begin
         if s = 'MULTIPOLYGON' then
           Param.SetDataType(dtBlob)
         else
+        if s = 'JSON' then
+          Param.SetDataType(dtMemo)
+        else
           raise Exception.Create('Unknown column type "' + s + '" in "' + ParamList + '"');
       end;
 
@@ -2745,7 +2902,7 @@ begin
                 if Param <> nil then begin
                   if Param.GetDataType = dtString then
                     Param.SetSize(ParamsInfo[pii].Size);
-                  if Param.GetDataType = dtInt8 then
+                  if (Param.GetDataType = dtInt8) and FEnableBoolean and (CodeLexem = lcNumber) and (StLex = '1')  then
                     Param.SetDataType(dtBoolean);
                 end;
               end;
@@ -2911,11 +3068,126 @@ begin
 end;
 
 procedure TMySQLCommand.InternalExecuteBatch(Iters, Offset: integer);
+var
+  i: integer;
 begin
-  inherited;
+  if (FParsedSQLType = qtInsert) or FConnection.IsServer41 then begin
+    inherited InternalExecuteBatch(Iters, Offset);
+    FRowsAffected := TMySQLCommand(GetBatchCommand).FRowsAffected;
+  end
+  else begin
+    FRowsAffected := 0;
+    for i := 0 to Iters - 1 do begin
+      inherited InternalExecuteBatch(1, Offset + i);
+      FRowsAffected := FRowsAffected + TMySQLCommand(GetBatchCommand).FRowsAffected;
+    end;
+  end;
 
-  FRowsAffected := TMySQLCommand(GetBatchCommand).FRowsAffected;
   FParamsProcessed := Iters;
+end;
+
+function TMySQLCommand.ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string;
+var
+  ParsedSQL: AnsiStringBuilder;
+  Parser: TMyParser;
+  PrevCode, Code, l: integer;
+  St: String;
+  ParamName: string;
+  Param: TParamDesc;
+
+  LeftQuote, RightQuote: char;
+  IsParam: boolean;
+begin
+{$IFDEF IS_UNICODE}
+  if (FConnection <> nil) and FConnection.UseUnicode then
+    Result := inherited ParseSQL(SQL, Params, RenamePrefix)
+  else
+{$ENDIF}
+  begin
+    FParamsInfo.Clear;
+    if FScanParams and (Params <> nil) then
+      Params.Clear;
+
+    if (Pos(':', SQL) = 0) then begin
+      Result := SQL;
+      Exit;
+    end;
+
+    ParseSQLType(SQL);
+
+    Code := lcEnd;
+    ParsedSQL := AnsiStringBuilder.Create(Length(SQL) + Length(SQL) div 2);
+    try
+      Parser := TMyParser.Create(SQL);
+      try
+        Parser.OmitBlank := False;
+        Parser.OmitComment := False;
+        Parser.QuotedString := True;
+        Parser.Uppered := False;
+        Parser.DecSeparator := '.';
+        Parser.ToBegin;
+
+        LeftQuote := '`';
+        RightQuote := '`';
+
+        repeat
+          IsParam := False;
+          repeat
+            PrevCode := Code;
+            Code := Parser.GetNext(St);
+
+            if (Code = lxColon) then begin
+              Code := Parser.GetNext(St);
+              ParamName := St;
+              if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) and not IsLabelSyntax(Code, PrevCode) then begin
+                IsParam := True;
+                if Code = lcNumber then begin
+                  Code := Parser.GetNext(St);
+                  if Code = lcIdent then
+                    ParamName := ParamName + St
+                  else
+                    Parser.Back;
+                end;
+              end
+	            else
+                ParsedSQL.Append(':');
+            end;
+
+            if not IsParam then
+              ParsedSQL.Append(AnsiString(St));
+          until (Code = lcEnd) or IsParam;
+
+          if IsParam then begin
+            l := Length(ParamName);
+            if (ParamName[1] = LeftQuote) and (ParamName[l] = RightQuote) then
+              ParamName := Copy(ParamName, 2, l - 2);
+
+            if Params <> nil then begin
+              if FScanParams then begin
+                Param := AddParam;
+                Param.SetName(ParamName);
+              end
+              else
+                if Params.Count > FParamsInfo.Count then
+                  Param := Params[FParamsInfo.Count]
+                else
+                  Param := nil;
+
+              l := ParsedSQL.Length + 1;
+              ParsedSQL.Append('?');
+              AddParamPosition(ParamName, l, ParsedSQL.Length + 1, Param);
+            end;
+          end;
+        until Code = lcEnd;
+      finally
+        Parser.Free;
+      end;
+
+      Result := string(ParsedSQL.ToString);
+    finally
+      ParsedSQL.Free;
+    end;
+  end;
 end;
 
 function TMySQLCommand.CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string;
@@ -2940,8 +3212,8 @@ begin
   ParamsInfo := nil;
   if NeedDescribe or (Params.Count > 0) then begin
     if IsFunc then
-      DescribeParams(ReturnParam, True, ParamsInfo, pd);
-    DescribeParams(ParamList, False, ParamsInfo, pd);
+      DescribeParams(ReturnParam, True, ParamsInfo, pd, FEnableBoolean);
+    DescribeParams(ParamList, False, ParamsInfo, pd, FEnableBoolean);
     Assert(Params.Count <= Length(ParamsInfo));
   end;
 
@@ -3103,162 +3375,162 @@ begin
   end;
 end;
 
+procedure TMySQLCommand.FillCachedSQL;
+var
+  Parser: TMyParser;
+  StartPos: integer;
+  Code: Integer;
+begin
+  Parser := TMyParser.Create(FSQL);
+  try
+    Parser.OmitBlank := False;
+    Parser.OmitComment := True;
+    Parser.QuotedString := True;
+
+    StartPos := Parser.CurrPos;
+    repeat
+      Code := Parser.GetNextToken;
+      if Code = lxQuestion then begin
+        FCachedSQL.Append(Copy(FSQL, StartPos + 1, Parser.CurrPos - StartPos - 1));
+        StartPos := Parser.CurrPos;
+      end;
+    until Code = lcEnd;
+    FCachedSQL.Append(Copy(FSQL, StartPos + 1, Parser.CurrPos - StartPos));
+  finally
+    Parser.Free;
+  end;
+end;
+
+function TMySQLCommand.GetParam(const ParamIdx: integer; var IOParamCnt: integer): TParamDesc;
+var
+  i, j: integer;
+begin
+  if not FStoredProc then begin
+    Result := FParams[ParamIdx];
+    Exit;
+  end;
+
+  if IOParamCnt = -1 then begin
+    IOParamCnt := 0;
+    for i := 0 to FParams.Count - 1 do
+      if FParams[i].GetParamType = pdInputOutput then
+        Inc(IOParamCnt);
+  end;
+
+  if ParamIdx < IOParamCnt then begin // Search pdInputOutput param
+    j := 0;
+    for i := 0 to FParams.Count - 1 do begin
+      Result := FParams[i];
+      if Result.GetParamType = pdInputOutput then begin
+        if j = ParamIdx then
+          Exit;
+        Inc(j);
+      end;
+    end;
+  end
+  else begin // Search pdInput param
+    j := IOParamCnt;
+    for i := 0 to FParams.Count - 1 do begin
+      Result := FParams[i];
+      if Result.GetParamType = pdInput then begin
+        if j = ParamIdx then
+          Exit;
+        Inc(j);
+      end;
+    end;
+  end;
+
+  Result := nil;
+  // CR 19492 Assert(False, IntToStr(ParamIdx) + #$D#$A + FSQL);
+end;
+
+procedure TMySQLCommand.PlaceParamValues(SQL: AnsiStringBuilder);
+var
+{$IFDEF HAVE_COMPRESS}
+  SendBlobCompressed: boolean;
+{$ENDIF}
+  IOParamCnt: integer;
+  i, Prev: integer;
+  Param: TParamDesc;
+  ParamIdx: integer;
+  u: AnsiString;
+begin
+{$IFDEF HAVE_COMPRESS}
+  case FCompressBlob of
+    cbServer, cbClientServer:
+      SendBlobCompressed := True;
+    else
+      SendBlobCompressed := False;
+  end;
+{$ENDIF}
+
+  SQL.Length := 0;
+  IOParamCnt := -1;
+  if FParamsInfo.Count = 0 then begin // dbExpress or ParamCheck = False case
+    if FCachedSQL.Count = 0 then
+      FillCachedSQL;
+
+    ParamIdx := 0;
+    for i := 0 to FCachedSQL.Count - 1 do begin
+      if FConnection.FIsUtf8 then
+        u := CRFunctions.UTF8Encode(WideString(FCachedSQL[i]))
+      else
+        u := AnsiString(FCachedSQL[i]);
+      SQL.Append(u);
+      if i <> FCachedSQL.Count - 1 then begin
+        Param := GetParam(ParamIdx, IOParamCnt);
+        if Param <> nil then begin
+          if Param.GetParamType = pdResult then begin  // cr-mda 21751
+            Inc(ParamIdx);
+            Param := GetParam(ParamIdx, IOParamCnt);
+          end;
+          if Param <> nil then
+            FConnection.AppendValueToSQL(SQL, Param.GetDataType, Param.GetItemPtr(0)^, Param.GetNull, FConnection.FUseUnicode{$IFDEF HAVE_COMPRESS}, SendBlobCompressed{$ENDIF});
+        end;
+      end;
+      Inc(ParamIdx);
+    end;
+  end
+  else begin
+    if not FStoredProc and (FParamsInfo.Count <> Params.Count) then
+      DatabaseErrorFmt(SIncorrectParamCount, [FParamsInfo.Count, Params.Count]);
+
+    Prev := 1;
+    for i := 0 to FParamsInfo.Count - 1 do begin
+      if FConnection.FIsUtf8 then begin
+        u := CRFunctions.UTF8Encode(WideString(Copy(FSQL, Prev, FParamsInfo[i].StartPosition - Prev)));
+        SQL.Append(u);
+      end
+      else begin
+        u := AnsiString(FSQL);
+        SQL.Append(u, Prev - 1, FParamsInfo[i].StartPosition - Prev);
+      end;
+      Prev := FParamsInfo[i].EndPosition;
+
+      if (FParamsInfo[i].ParamRef <> nil) and not FStoredProc then
+        Param := FParamsInfo[i].ParamRef
+      else
+        Param := GetParam(i, IOParamCnt);
+
+      if Param <> nil then
+        FConnection.AppendValueToSQL(SQL, Param.GetDataType, Param.GetItemPtr(0)^, Param.GetNull, FConnection.FUseUnicode{$IFDEF HAVE_COMPRESS}, SendBlobCompressed{$ENDIF});
+    end;
+    if FConnection.FIsUtf8 then begin
+      u := CRFunctions.UTF8Encode(WideString(Copy(FSQL, Prev, Length(FSQL) - Prev + 1)));
+      SQL.Append(u);
+    end
+    else begin
+      u := AnsiString(FSQL);
+      SQL.Append(u, Prev - 1, LengthA(u) - Prev + 1);
+    end;
+  end;
+end;
+
 procedure TMySQLCommand.InternalExecute;
 
   procedure DoExecute;
   var
-    SQL: AnsiStringBuilder;
-
-    procedure PlaceParamValues; // Convert TParamDescs
-      procedure FillCachedSQL;
-      var
-        Parser: TMyParser;
-        StartPos: integer;
-        Code: Integer;
-      begin
-        Parser := TMyParser.Create(FSQL);
-        try
-          Parser.OmitBlank := False;
-          Parser.OmitComment := True;
-          Parser.QuotedString := True;
-
-          StartPos := Parser.CurrPos;
-          repeat
-            Code := Parser.GetNextToken;
-            if Code = lxQuestion then begin
-              FCachedSQL.Append(Copy(FSQL, StartPos + 1, Parser.CurrPos - StartPos - 1));
-              StartPos := Parser.CurrPos;
-            end;
-          until Code = lcEnd;
-          FCachedSQL.Append(Copy(FSQL, StartPos + 1, Parser.CurrPos - StartPos));
-        finally
-          Parser.Free;
-        end;
-      end;
-
-    var
-      IOParamCnt: integer;
-
-      function GetParam(const ParamIdx: integer): TParamDesc;
-      var
-        i, j: integer;
-      begin
-        if not FStoredProc then begin
-          Result := FParams[ParamIdx];
-          Exit;
-        end;
-
-        if IOParamCnt = -1 then begin
-          IOParamCnt := 0;
-          for i := 0 to FParams.Count - 1 do
-            if FParams[i].GetParamType = pdInputOutput then
-              Inc(IOParamCnt);
-        end;
-
-        if ParamIdx < IOParamCnt then begin // Search pdInputOutput param
-          j := 0;
-          for i := 0 to FParams.Count - 1 do begin
-            Result := FParams[i];
-            if Result.GetParamType = pdInputOutput then begin
-              if j = ParamIdx then
-                Exit;
-              Inc(j);
-            end;
-          end;
-        end
-        else begin // Search pdInput param
-          j := IOParamCnt;
-          for i := 0 to FParams.Count - 1 do begin
-            Result := FParams[i];
-            if Result.GetParamType = pdInput then begin
-              if j = ParamIdx then
-                Exit;
-              Inc(j);
-            end;
-          end;
-        end;
-
-        Result := nil;
-        // CR 19492 Assert(False, IntToStr(ParamIdx) + #$D#$A + FSQL);
-      end;
-
-    var
-      i, Prev: integer;
-      Param: TParamDesc;
-    {$IFDEF HAVE_COMPRESS}
-      SendBlobCompressed: boolean;
-    {$ENDIF}
-      ParamIdx: integer;
-      u: AnsiString;
-    begin
-    {$IFDEF HAVE_COMPRESS}
-      case FCompressBlob of
-        cbServer, cbClientServer:
-          SendBlobCompressed := True;
-        else
-          SendBlobCompressed := False;
-      end;
-    {$ENDIF}
-
-      SQL.Length := 0;
-      IOParamCnt := -1;
-      if FParamsInfo.Count = 0 then begin // dbExpress or ParamCheck = False case
-        if FCachedSQL.Count = 0 then
-          FillCachedSQL;
-
-        ParamIdx := 0;
-        for i := 0 to FCachedSQL.Count - 1 do begin
-          if FConnection.FUseUnicode then
-            u := CRFunctions.UTF8Encode(WideString(FCachedSQL[i]))
-          else
-            u := AnsiString(FCachedSQL[i]);
-          SQL.Append(u);
-          if i <> FCachedSQL.Count - 1 then begin
-            Param := GetParam(ParamIdx);
-            if Param <> nil then begin
-              if Param.GetParamType = pdResult then begin  // cr-mda 21751
-                Inc(ParamIdx);
-                Param := GetParam(ParamIdx);
-              end;
-              if Param <> nil then
-                FConnection.AppendValueToSQL(SQL, Param.GetDataType, Param.Value, Param.GetNull, FConnection.FUseUnicode{$IFDEF HAVE_COMPRESS}, SendBlobCompressed{$ENDIF});
-            end;
-          end;
-          Inc(ParamIdx);
-        end;
-      end
-      else begin
-        if not FStoredProc and (FParamsInfo.Count <> Params.Count) then
-          DatabaseErrorFmt(SIncorrectParamCount, [FParamsInfo.Count, Params.Count]);
-
-        Prev := 1;
-        for i := 0 to FParamsInfo.Count - 1 do begin
-          if FConnection.FUseUnicode then begin
-            u := CRFunctions.UTF8Encode(WideString(Copy(FSQL, Prev, FParamsInfo[i].StartPosition - Prev)));
-            SQL.Append(u);
-          end
-          else
-            SQL.Append(AnsiString(FSQL), Prev - 1, FParamsInfo[i].StartPosition - Prev);
-          Prev := FParamsInfo[i].EndPosition;
-
-          if (FParamsInfo[i].ParamRef <> nil) and not FStoredProc then
-            Param := FParamsInfo[i].ParamRef
-          else
-            Param := GetParam(i);
-
-          if Param <> nil then
-            FConnection.AppendValueToSQL(SQL, Param.GetDataType, Param.Value, Param.GetNull, FConnection.FUseUnicode{$IFDEF HAVE_COMPRESS}, SendBlobCompressed{$ENDIF});
-        end;
-        if FConnection.FUseUnicode then begin
-          u := CRFunctions.UTF8Encode(WideString(Copy(FSQL, Prev, Length(FSQL) - Prev + 1)));
-          SQL.Append(u);
-        end
-        else
-          SQL.Append(AnsiString(FSQL), Prev - 1, Length(FSQL) - Prev + 1);
-      end;
-    end;
-
-  var
+    SB: AnsiStringBuilder;
     i, Cnt: integer;
     u: AnsiString;
     OpenNextStatus: integer;
@@ -3273,7 +3545,7 @@ procedure TMySQLCommand.InternalExecute;
       if (FParams.Count = 0) or (Pos('?', FSQL) = 0) then begin // query without parameters
         if Assigned(FOnExecute) then
           FOnExecute(FSQL);
-        if FConnection.FUseUnicode and (FBatchIters = 1) and (FBatchOffset = 0) then
+        if FConnection.FIsUtf8 and (FBatchIters = 1) and (FBatchOffset = 0) then
           u := CRFunctions.UTF8Encode(WideString(FSQL))
         else
           u := AnsiString(FSQL);
@@ -3283,25 +3555,25 @@ procedure TMySQLCommand.InternalExecute;
         Cnt := 0;
         for i := 0 to FParams.Count - 1 do
           Inc(Cnt, FParams[i].GetSize);
-        SQL := AnsiStringBuilder.Create(Cnt * 2 + Length(FSQL));
+        SB := AnsiStringBuilder.Create(Cnt * 2 + Length(FSQL));
         try
         {$IFDEF PERF_COUNTER}
           PerfCounters[5].Start;
         {$ENDIF}
-          PlaceParamValues;
+          PlaceParamValues(SB);
         {$IFDEF PERF_COUNTER}
           PerfCounters[5].Stop;
         {$ENDIF}
           if Assigned(FOnExecute) then
-            if FConnection.FUseUnicode then
-              FOnExecute(string(CRFunctions.UTF8Decode(SQL.ToString)))
+            if FConnection.FIsUtf8 then
+              FOnExecute(string(CRFunctions.UTF8Decode(SB.ToString)))
             else
-              FOnExecute(string(SQL.ToString));
+              FOnExecute(string(SB.ToString));
 
           Check(FConnection.FMySQLAPI.mysql_real_query(
-            FConnection.FMySQL, PAnsiChar(SQL.ToString), SQL.Length));
+            FConnection.FMySQL, PAnsiChar(SB.ToString), SB.Length));
         finally
-          SQL.Free;
+          SB.Free;
         end;
       end;
     end;
@@ -3391,10 +3663,8 @@ begin
   FIsSelectParams := False;
 
   FConnection.FMySQLAPI.SetTimeout(FConnection.FMySQL, FCommandTimeout);
-{$IFDEF HAVE_DIRECT}
   if FConnection.FMySQLAPI is TMySQLAPIDirect then
     TMySqlSession(FConnection.FMySQL).SkipPacket := FStoredProc;
-{$ENDIF}
 
   FExecuting := True;
   FWaitForBreak := False;
@@ -3418,32 +3688,51 @@ end;
 procedure TMySQLCommand.Execute;
 var
   OldCursorState: TCursorState;
+  Connection, UsedConnection: TMySQLConnection;
 begin
   if (FCursorState <> csInactive) and (FCursorState <> csPrepared) then
     Exit;
 
-  Assert(FConnection <> nil);
-
-  OldCursorState := GetCursorState;
+  Connection := FConnection;
+  Connection.Lock;
   try
-    InternalExecute;
+    Assert(FConnection <> nil);
+    if FCreateConnection and FUseCreateConnection then
+      QuerySwapConnection;
+    UsedConnection := FConnection;
+    UsedConnection.Lock;
+    try
+      Connection.Release;
+      Connection := nil;
 
-  {$IFDEF AUTOTEST}
-    inherited Execute;
-  {$ENDIF}
-  except
-    if GetCursorState <> csInactive then  // ODAC: on lost connection
-      SetCursorState(OldCursorState);
+      OldCursorState := GetCursorState;
+      try
+        InternalExecute;
+
+      {$IFDEF AUTOTEST}
+        inherited Execute;
+      {$ENDIF}
+      except
+        if GetCursorState <> csInactive then  // ODAC: on lost connection
+          SetCursorState(OldCursorState);
+        if Assigned(FAfterExecute) then
+          FAfterExecute(False);
+        if FWaitForBreak then
+          Abort
+        else
+          raise;
+      end;
+
+    finally
+      UsedConnection.Release;
+    end;
+
     if Assigned(FAfterExecute) then
-      FAfterExecute(False);
-    if FWaitForBreak then
-      Abort
-    else
-      raise;
+      FAfterExecute(True);
+  finally
+    if Connection <> nil then
+      Connection.Release;
   end;
-
-  if Assigned(FAfterExecute) then
-    FAfterExecute(True);
 end;
 
 procedure TMySQLCommand.Close;
@@ -3456,13 +3745,10 @@ begin
       SQLResult := FConnection.FMySQLAPI.mysql_use_result(FConnection.FMySQL)
     else
       SQLResult := FSQLResult;
-  {$IFDEF HAVE_DIRECT}
     if FConnection.FMySQLAPI is TMySQLAPIDirect then
       TMySqlSession(FConnection.FMySQL).SkipPacket := False;
-  {$ENDIF}
     if SQLResult <> nil then
       FConnection.FMySQLAPI.mysql_free_result(SQLResult);
-    FSQLResult := nil;
 
     if FConnection.IsClient41 then begin
       res := ShortInt(FConnection.FMySQLAPI.mysql_next_result(FConnection.FMySQL));
@@ -3587,6 +3873,13 @@ begin
   end;
 end;
 
+function TMySQLCommand.IsLabelSyntax(Code: integer; PrevCode: integer): boolean;
+begin
+  Result :=  (PrevCode = lcIdent) and
+             ((Code = lxBEGIN) or (Code = lxLOOP) or
+             (Code = lxREPEAT) or (Code = LxWHILE));
+end;
+
 class function TMySQLCommand.GetTableInfoClass: TTableInfoClass;
 begin
   Result := TMyTableInfo;
@@ -3679,40 +3972,16 @@ begin
   ObjName := Info.Name;
 end;
 
-function TMySQLInfo.NamesFromList(List: TStrings): string;
-var
-  i: integer;
+procedure TMySQLInfo.SplitObjectName(const Name: string; out Info: TSQLObjectInfo);
 begin
-  Result := '';
-  for i := 0 to List.Count - 1 do begin
-    if i > 0 then
-      Result := Result + ', ';
-    Result := Result + NormalizeName(List[i]);
-  end;
+  inherited SplitObjectName(Name, Info);
+  Info.Catalog := Info.Schema;
+  Info.Schema := '';
 end;
 
-procedure TMySQLInfo.NamesToList(Value: string; List: TStrings);
-var
-  St: string;
-  i: integer;
+function TMySQLInfo.NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string;
 begin
-  Value := Trim(Value);
-  List.Clear;
-
-  St := '';
-  for i := 1 to Length(Value) do
-    if (Value[i] = ',') or (Value[i] = ';') then begin
-      St := NormalizeName(Trim(St), False, True);
-      if St <> '' then
-        List.Add(St);
-      St := '';
-    end
-    else
-      St := St + Value[i];
-
-  St := NormalizeName(Trim(St), False, True);
-  if St <> '' then
-    List.Add(St);
+  Result := inherited NamesFromList(List, NormalizedName, ',');
 end;
 
 { TMySQLRecordset }
@@ -3774,6 +4043,9 @@ var
 begin
   Cmd := TMySQLCommand.Create;
   Cmd.FRequestResultset := True;
+  Cmd.FEnableBoolean := FEnableBoolean;
+  Cmd.FCreateConnection := FCreateConnection;
+  Cmd.FUseCreateConnection := not FFetchAll;
   SetCommand(Cmd);
 end;
 
@@ -3796,6 +4068,13 @@ begin
   if (FCommand <> nil) and (FCommand.FConnection <> nil) then
     FUseUnicode := FCommand.FConnection.FUseUnicode;
   Result := FUseUnicode;
+end;
+
+function TMySQLRecordset.GetIsUtf8: boolean;
+begin
+  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
+    FIsUtf8 := FCommand.FConnection.FIsUtf8;
+  Result := FIsUtf8;
 end;
 
 function TMySQLRecordset.GetOptimizedBigInt: boolean;
@@ -3826,6 +4105,13 @@ begin
   Result := FServerMinorVer;
 end;
 
+function TMySQLRecordset.GetServerReleaseVer: integer;
+begin
+  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
+    FServerReleaseVer := FCommand.FConnection.FServerReleaseVer;
+  Result := FServerReleaseVer;
+end;
+
 function TMySQLRecordset.CanDisconnect: boolean;
 begin
   Result := inherited CanDisconnect;
@@ -3845,17 +4131,25 @@ begin
     Result := (FCommand.FSQLResult <> nil) or (FCommand.FOpenNext and (FCommand.FSQLResultNext <> nil));
 end;
 
+function TMySQLRecordset.RequiredReInitFields: boolean;
+var
+  OldFieldCount, NewFieldCount: integer;
+begin
+  Result := False;
+
+  if FCommand.FStoredProc and (FCommand.FSQLResult <> nil) then begin
+    OldFieldCount := Length(FValueLens); // using FFields.Count is incorrect if there are dkCalculated fields
+    NewFieldCount := FCommand.FConnection.FMySQLAPI.mysql_num_fields(FCommand.FSQLResult);
+    if (OldFieldCount > 0) and (OldFieldCount <> NewFieldCount) then
+      Result := True;
+  end;
+end;
+
 procedure TMySQLRecordset.ExecCommand(Iters: integer = 1; Offset: integer = 0);
 begin
-  if not FCommand.FOpenNext and (FCommand.FSQLResultNext <> nil) and (FOpenNextState = osMoreResults) then
-    DrainResults;
-
   try
     FOpenNextState := osNotChecked;
     try
-      if not FFetchAll and FCreateConnection then
-        FCommand.QuerySwapConnection;
-
       inherited;
 
       if FCommand.FOpenNext and (FCommand.CommandType = ctUnknown) then
@@ -3892,23 +4186,20 @@ procedure TMySQLRecordset.Disconnect;
 begin
   if not Prepared then
     FreeResult(False, True);
-    
+
   GetIsClient41;
   GetUseUnicode;
   GetOptimizedBigInt;
   GetServerPrimaryVer;
   GetServerMinorVer;
-  
+
   inherited;
 end;
 
 procedure TMySQLRecordset.InternalPrepare;
 var
-  cColumns: UINT;
+  cColumns: cardinal;
 begin
-  if not FFetchAll and FCreateConnection then
-    FCommand.QuerySwapConnection;
-    
   try
     inherited;
 
@@ -3942,18 +4233,23 @@ end;
 
 procedure TMySQLRecordset.FreeResult(const TryGetNextResult, TryToFinishFetch: boolean);
 var
-  LastResultsetProcessed: boolean;
   i: integer;
   s: AnsiString;
   row: PMYSQL_ROW;
   ForbidQueries: boolean; // CR-M14748
   OpenNextStatus: integer;
+  Connection: TMySQLConnection;
 begin
   {OFS('+TMySQLRecordset.FreeResult (TryGetNextResult = ' + BoolToStr(TryGetNextResult, True) + ', TryToFinishFetch = ' + BoolToStr(TryToFinishFetch, True) + ')');
   OFS('OpenNextState = ' + IntToStr(Integer(FOpenNextState)));
   OFS('CommandType = ' + IntToStr(Integer(CommandType)));
   if FCommand <> nil then
     OFS('Command.CursorState = ' + IntToStr(Integer(FCommand.FCursorState)));}
+  Connection := nil;
+  if (FCommand.FConnectionSwap = nil) and (FCommand.FConnection <> nil) then begin
+    Connection := FCommand.FConnection;
+    Connection.Lock;
+  end;
   try
     // Called with TryGetNextResult = True on
     //   - Executing command with first non-SELECT statement (INSERT;SELECT;SELECT;) - TMySQLRecordset.ExecCommand
@@ -3978,7 +4274,6 @@ begin
       Exit;
     end;
 
-    LastResultsetProcessed := False;
     if (FCommand = nil) or
       (FCommand.FConnection = nil) or
       (FCommand.FConnection.FMySQLAPI = nil) or
@@ -3989,66 +4284,61 @@ begin
         FCommand.CommandType := ctUnknown;
         FCommand.FCursorState := csInactive;
       end;
-    end
-    else begin
-      if FCommand.FSQLResult <> nil then begin
-        Assert(FCommand <> nil);
-        Assert(FCommand.FConnection <> nil);
-
-        if FFetchAll
-          or not FCreateConnection{prCreateConnection}
-          // or (FConnectionSwap = nil) // Disconnected mode
-          or not FIsCanFastClose then begin
-          if TryToFinishFetch then begin
-            if FWaitForFetchBreak then begin
-              FCommand.Executing := True;
-              try
-                FCommand.BreakExec;
-              finally
-                FCommand.Executing := False;
-              end;
-            end;
-            while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do;
-          end;
-        end
-        else begin
-          Assert(FCommand.FConnectionSwap <> nil);
-
-          // Quick terminate http:/devart.com/forums/viewtopic.php?p=9095
-          i := FFetchRows;
-          while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do begin
-            Dec(i);
-            if i = 0 then begin
-              s := AnsiString('KILL ' + IntToStr(FCommand.FConnection.FMySQLAPI.mysql_thread_id(FCommand.FConnection.MySQL)));
-              FCommand.FConnectionSwap.FMySQLAPI.mysql_real_query(FCommand.FConnectionSwap.FMySQL, PAnsiChar(s), LengthA(s)); // may return error if connection already terminated
-              ForbidQueries := True;
-              while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do;
-              Break;
-            end;
-          end;
-        end;
-
-        if IsClient41 and
-          (FCommand.FConnection.FMySQLAPI.mysql_more_results(FCommand.FConnection.MySQL) <> 0) then
-          FOpenNextState := osMoreResults
-        else begin
-          FOpenNextState := osNoMoreResults;
-          LastResultsetProcessed := True;
-          FCommand.ReleaseSwapConnection(ForbidQueries); //! Before FCommand.FConnection.FMySQLAPI.mysql_free_result to bypass mem leaks
-        end;
-        FCommand.FConnection.FMySQLAPI.mysql_free_result(FCommand.FSQLResult);
-        FCommand.FSQLResult := nil;
-      end
-      else
-        if (FOpenNextState <> osNoMoreResults) and ((FCommand.FSQLResultNext <> nil) or (FCommand.FSQLResult = nil)) then
-          FOpenNextState := osMoreResults;
+      Exit;
     end;
 
-    if LastResultsetProcessed or
-      not TryGetNextResult or
-      (FOpenNextState = osNoMoreResults) or
-      not IsClient41
-    then
+    if FCommand.FSQLResult <> nil then begin
+      Assert(FCommand <> nil);
+      Assert(FCommand.FConnection <> nil);
+
+      if FFetchAll
+        or not FCreateConnection{prCreateConnection}
+        // or (FConnectionSwap = nil) // Disconnected mode
+        or not FIsCanFastClose then begin
+        if TryToFinishFetch then begin
+          if FWaitForFetchBreak then begin
+            FCommand.Executing := True;
+            try
+              FCommand.BreakExec;
+            finally
+              FCommand.Executing := False;
+            end;
+          end;
+          while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do;
+        end;
+      end
+      else begin
+        Assert(FCommand.FConnectionSwap <> nil);
+
+        // Quick terminate http:/devart.com/forums/viewtopic.php?p=9095
+        i := FFetchRows;
+        while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do begin
+          Dec(i);
+          if i = 0 then begin
+            s := AnsiString('KILL ' + IntToStr(FCommand.FConnection.FMySQLAPI.mysql_thread_id(FCommand.FConnection.MySQL)));
+            FCommand.FConnectionSwap.FMySQLAPI.mysql_real_query(FCommand.FConnectionSwap.FMySQL, PAnsiChar(s), LengthA(s)); // may return error if connection already terminated
+            ForbidQueries := True;
+            while FCommand.FConnection.FMySQLAPI.mysql_fetch_row(FCommand.FSQLResult) <> nil do;
+            Break;
+          end;
+        end;
+      end;
+
+      if IsClient41 and
+        (FCommand.FConnection.FMySQLAPI.mysql_more_results(FCommand.FConnection.MySQL) <> 0) then
+        FOpenNextState := osMoreResults
+      else begin
+        FOpenNextState := osNoMoreResults;
+        FCommand.ReleaseSwapConnection(ForbidQueries); //! Before FCommand.FConnection.FMySQLAPI.mysql_free_result to bypass mem leaks
+      end;
+      FCommand.FConnection.FMySQLAPI.mysql_free_result(FCommand.FSQLResult);
+      FCommand.FSQLResult := nil;
+    end
+    else
+      if (FOpenNextState <> osNoMoreResults) and ((FCommand.FSQLResultNext <> nil) or (FCommand.FSQLResult = nil)) then
+        FOpenNextState := osMoreResults;
+
+    if (FOpenNextState = osNoMoreResults) or not TryGetNextResult or not IsClient41 then
       Exit;
 
     try
@@ -4096,9 +4386,12 @@ begin
         FCommand.ReleaseSwapConnection(ForbidQueries);
     end;
   finally
-    if (FCommand <> nil)
-      and ((FCommand.GetCursorState = csFetching) or (FCommand.GetCursorState = csFetchingAll)) then
-      FCommand.SetCursorState(csFetched);
+    if (FCommand <> nil) then begin
+      if ((FCommand.GetCursorState = csFetching) or (FCommand.GetCursorState = csFetchingAll)) then
+        FCommand.SetCursorState(csFetched);
+      if Connection <> nil then
+        Connection.Release;
+    end;
 
     {OFS('OpenNextState = ' + IntToStr(Integer(FOpenNextState)));
     OFS('CommandType = ' + IntToStr(Integer(CommandType)));
@@ -4119,10 +4412,14 @@ end;
 
 procedure TMySQLRecordset.Reopen;
 begin
-  if not IsFullReopen then
-    DrainResults;
+  DrainResults;
 
   inherited;
+end;
+
+function TMySQLRecordset.CheckNextResult: boolean;
+begin
+  Result := FOpenNextState = osMoreResults;
 end;
 
 procedure TMySQLRecordset.InternalOpen(DisableInitFields: boolean = False);
@@ -4140,10 +4437,10 @@ var
   i: integer;
   FieldDesc: TMySQLFieldDesc;
 begin
-  if FFetchAll then
-    DrainResults // OpenNext method isn't compatible with FetchAll = True.
+  if (FCommand <> nil) and FCommand.FOpenNext then
+    FreeResult(True, True)
   else
-    FreeResult(True, True);
+    DrainResults;
 
   if FCommand <> nil then begin
     FCommand.FCursorState := csInactive;
@@ -4161,594 +4458,486 @@ begin
   inherited;
 end;
 
-procedure TMySQLRecordset.CreateFieldDescs;
+procedure TMySQLRecordset.FillTablesAliases(Parser: TSQLParser);
 var
-  Parser: TMyParser;
-
-  procedure FillTablesAliases;
-  var
-    SQLObjName: string;// Table name
-    StLex, Alias: string;
-    Code: integer;
-    Field: TFieldDesc;
-    ObjNameFull: string;
-    HandlerSyntax: boolean;
-    TableInfo: TCRTableInfo;
-    BracketCount: integer;
-    InNestedQuery: boolean;
-    i, j: integer;
-  begin
-    Parser.ToBegin;
-    HandlerSyntax := FUseHandler and (Parser.ToLexem(lxHANDLER) <> lcEnd);
-    if HandlerSyntax or (Parser.ToLexem(lxSELECT) <> lcEnd) then begin
-      if HandlerSyntax or (Parser.ToLexem(lxFROM, True) <> lcEnd) then
+  SQLObjName: string;// Table name
+  StLex, Alias: string;
+  Code, PrevCode: integer;
+  Field: TFieldDesc;
+  ObjNameFull: string;
+  HandlerSyntax: boolean;
+  TableInfo: TCRTableInfo;
+  InNestedQuery, PrevWasNestedQuery: boolean;
+  i, j: integer;
+begin
+  InNestedQuery := False;
+  PrevWasNestedQuery := False;
+  Parser.ToBegin;
+  HandlerSyntax := FUseHandler and (Parser.ToLexem(lxHANDLER) <> lcEnd);
+  if HandlerSyntax or (Parser.ToLexem(lxSELECT) <> lcEnd) then begin
+    if HandlerSyntax or (Parser.ToLexem(lxFROM, True) <> lcEnd) then
+      repeat
         repeat
-          repeat
-            Code := Parser.GetNext(StLex); // Omit blank
-          until Code <> lcBlank;
+          Code := Parser.GetNext(StLex); // Omit blank
+        until Code <> lcBlank;
 
-          Alias := '';
+        Alias := '';
 
-          if not HandlerSyntax then begin
-            InNestedQuery := False;
-            if Code = lxLeftBracket then begin
-              BracketCount := 0;
-              repeat
-                Code := Parser.GetNextToken;
-                if Code = lxLeftBracket then
-                  Inc(BracketCount)
-                else
-                if Code = lxRightBracket then begin
-                  if BracketCount > 0 then
-                    Dec(BracketCount)
-                  else
-                    break;
+        if not HandlerSyntax then begin
+          if not PrevWasNestedQuery then begin
+            if InNestedQuery then begin
+              if Code = lxLeftBracket then begin
+                Code := Parser.ToLexem([], True); // goto lxRightBracket
+
+                if Code <> lcEnd then begin
+                  repeat
+                    Code := Parser.GetNext(StLex); // Omit blank
+                  until Code <> lcBlank;
+                  SQLObjName := StLex;
                 end
                 else
-                if BracketCount = 0 then
-                  if Code = lxFROM then begin
-                    InNestedQuery := True;
-                    break;
-                  end;
-              until Code = lcEnd;
-
-              if InNestedQuery then begin
-                repeat
-                  Code := Parser.GetNext(StLex); // Omit blank
-                until Code <> lcBlank;
-                SQLObjName := StLex;
+                  SQLObjName := '';
               end
               else
-                SQLObjName := '';
+                SQLObjName := StLex;
             end
-            else
-              SQLObjName := StLex;
+            else begin
+              if Code = lxLeftBracket then begin
+                Code := Parser.ToLexem([lxFROM], True);
+
+                if Code = lxFROM then begin
+                  InNestedQuery := True;
+
+                  repeat
+                    Code := Parser.GetNext(StLex); // Omit blank
+                  until Code <> lcBlank;
+                  SQLObjName := StLex;
+                end
+                else
+                  SQLObjName := '';
+              end
+              else
+                SQLObjName := StLex;
+            end;
 
             // TableName
+            PrevCode := 0;
             while True do begin
               Code := Parser.GetNext(StLex);
 
-              if (Code in [lxComma, lxSemicolon]) then 
-                Break;
+              if Code = lcBlank then begin
+                repeat
+                  Code := Parser.GetNext(StLex); // Omit blank
+                until Code <> lcBlank;
 
-              if (Code <> lcEnd) and (Code <> lcBlank) then
-                SQLObjName := SQLObjName + StLex
-              else
-                Break;
-            end;
-
-            if InNestedQuery then begin
-              BracketCount := 0;
-              repeat
-                Code := Parser.GetNextToken;
-                if Code = lxLeftBracket then
-                  Inc(BracketCount)
-                else
-                if Code = lxRightBracket then begin
-                  if BracketCount > 0 then
-                    Dec(BracketCount)
-                  else
-                    break;
-                end;
-              until Code = lcEnd;
-
-              if Code = lxRightBracket then
-                Code := Parser.GetNext(StLex);
-            end;
-
-            while Code = lcBlank do
-              Code := Parser.GetNext(StLex); // Omit blank
-              
-            if not (Code in [lcEnd, lxComma, lxSemicolon]) then begin
-              if Code = lxAS then begin
-                Parser.GetNextToken; // blank
-                Parser.GetNext(Alias);
-                Code := Parser.GetNextToken;
-              end
-              else
-              if Code = lcIdent then begin
-                Alias := StLex;
-                Code := Parser.GetNextToken;
-              end
-              else begin
-                Alias := '';
-                Parser.Back;
+                if (Code <> lxPoint) and (PrevCode <> lxPoint) then
+                  Break;
               end;
 
-              if Code <> lxComma then begin
-                Code := Parser.ToLexem([lxComma, lxJOIN, lxWHERE, lxHAVING, lxGROUP, lxORDER, lxUNION]);
+              if (Code in [lxComma, lxSemicolon, lxRightBracket, lcEnd]) or ((Code >= lxSQLFirst) and (PrevCode <> lxPoint)) then
+                Break;
 
-                if Code in [lxWHERE, lxHAVING, lxGROUP, lxORDER] then
-                  Code := Parser.ToLexem(lxUNION, True);
-
-                if Code = lxUNION then
-                  Code := Parser.ToLexem(lxFROM, True);
-
-                if Code <> lcEnd then
-                  Code := lxComma;
-              end;
+              PrevCode := Code;
+              SQLObjName := SQLObjName + StLex;
             end;
           end
           else
-            SQLObjName := StLex; // TableName
+            SQLObjName := '';
 
-          if SQLObjName <> '' then begin
-            SQLObjName := MySQLInfo.NormalizeName(SQLObjName, False, True);
+          if not (Code in [lcEnd, lxComma, lxSemicolon]) then begin
+            if Code = lxAS then begin
+              repeat
+                Code := Parser.GetNext(Alias); // Omit blank
+              until Code <> lcBlank;
 
-            // Remove Database name (not supported in this version of MySQL)
-            ObjNameFull := SQLObjName;
-            while True do begin
-              i := Pos('.', SQLObjName);
-              if i = 0 then
-                Break;
-              SQLObjName := Copy(SQLObjName, i + 1, 1000);
-            end;
-            if SQLObjName = '' then
-              DatabaseError('TableName cannot be empty');
-
-            if Alias = '' then begin
-              i := GetSQLObjectIndex(SQLObjName);
-              // i may be -1 for queries like "SELECT count(uid) FROM ALL_TYPES"
-              if i <> - 1 then begin
-                TableInfo := FTablesInfo[i];
-                if not AnsiSameText(TableInfo.TableName, TableInfo.TableAlias) and
-                    AnsiSameText(TableInfo.TableAlias, SQLObjName) then begin //IsView
-                  TableInfo.IsView := True;
-                  for j := 0 to FFields.Count - 1 do
-                    if TCRFieldDesc(FFields[j]).TableInfo = TableInfo then
-                      FFields[j].ActualName := Fields[j].Name;
-                end;
-
-                TableInfo.TableAlias := '';
-              end
-              else
-                if ServerPrimaryVer >= 5 then
-                  i := AddSQLObjectIfNeed(SQLObjName, True);
+              Code := Parser.GetNextToken;
+            end
+            else
+            if Code = lcIdent then begin
+              Alias := StLex;
+              Code := Parser.GetNextToken;
             end
             else begin
-              i := AddSQLObjectIfNeed(Alias{MySQL specific}, False);
-              FTablesInfo[i].TableName := MySQLInfo.NormalizeName(SQLObjName);
-              FTablesInfo[i].TableAlias := Alias;
+              Alias := '';
+              Parser.Back;
             end;
 
-            // i may be -1 for queries like "SELECT count(uid) FROM ALL_TYPES"
-            if i <> - 1 then
-              FTablesInfo[i].TableNameFull := MySQLInfo.NormalizeName(ObjNameFull);
+            if PrevWasNestedQuery then begin
+              SQLObjName := Alias;
+              PrevWasNestedQuery := False;
+            end;
+
+            if Code <> lxComma then begin
+              Code := Parser.ToLexem([lxComma, lxJOIN, lxWHERE, lxHAVING, lxGROUP, lxORDER, lxUNION], InNestedQuery);
+
+              if Code in [lxWHERE, lxHAVING, lxGROUP, lxORDER] then
+                Code := Parser.ToLexem([lxUNION], InNestedQuery);
+
+              if Code = lxUNION then
+                Code := Parser.ToLexem(lxFROM, True);
+
+              if InNestedQuery and (Code = lxRightBracket) then begin
+                InNestedQuery := False;
+                PrevWasNestedQuery := True;
+              end
+              else
+              if Code <> lcEnd then
+                Code := lxComma;
+            end;
           end;
-        until Code <> lxComma;
+        end
+        else
+          SQLObjName := StLex; // TableName
+
+        if SQLObjName <> '' then begin
+          SQLObjName := MySQLInfo.NormalizeName(SQLObjName, False, True);
+
+          // Remove Database name (not supported in this version of MySQL)
+          ObjNameFull := SQLObjName;
+          while True do begin
+            i := Pos('.', SQLObjName);
+            if i = 0 then
+              Break;
+            SQLObjName := Copy(SQLObjName, i + 1, 1000);
+          end;
+          if SQLObjName = '' then
+            DatabaseError('TableName cannot be empty');
+
+          if Alias = '' then begin
+            i := GetSQLObjectIndex(SQLObjName);
+            // i may be -1 for queries like "SELECT count(uid) FROM ALL_TYPES"
+            if i <> - 1 then begin
+              TableInfo := FTablesInfo[i];
+              if not AnsiSameText(TableInfo.TableName, TableInfo.TableAlias) and
+                  AnsiSameText(TableInfo.TableAlias, SQLObjName) then begin //IsView
+                TableInfo.IsView := True;
+                for j := 0 to FFields.Count - 1 do
+                  if TCRFieldDesc(FFields[j]).TableInfo = TableInfo then
+                    FFields[j].ActualName := Fields[j].Name;
+              end;
+
+              TableInfo.TableAlias := '';
+            end
+            else
+              if ServerPrimaryVer >= 5 then
+                i := AddSQLObjectIfNeed(SQLObjName, True);
+          end
+          else begin
+            i := AddSQLObjectIfNeed(Alias{MySQL specific}, False);
+            FTablesInfo[i].TableName := MySQLInfo.NormalizeName(SQLObjName);
+            FTablesInfo[i].TableAlias := Alias;
+          end;
+
+          // i may be -1 for queries like "SELECT count(uid) FROM ALL_TYPES"
+          if i <> - 1 then
+            FTablesInfo[i].TableNameFull := MySQLInfo.NormalizeName(ObjNameFull);
+        end;
+      until (Code <> lxComma) and (Code <> lxRightBracket);
+  end
+  else begin
+    Parser.ToBegin;
+    // Correct MySQL "SHOW COLUMNS" bug and "DESC" bug
+    Code := Parser.ToLexem([lxSHOW, lxDESC]);
+    if Code = lxSHOW then
+      Code := Parser.ToLexem(lxCOLUMNS);
+
+    if Code <> lcEnd then begin
+      Field := Fields.FindField('Type');
+      if Field <> nil then begin
+        Field.Length := 256;
+        if not FLongStrings then
+          Field.DataType := dtMemo;
+      end;
+    end;
+  end;
+
+  // correct ObjNameFull
+  for i := 0 to FTablesInfo.Count - 1 do
+    if FTablesInfo[i].TableNameFull = '' then
+      FTablesInfo[i].TableNameFull := FTablesInfo[i].TableName;
+end;
+
+procedure TMySQLRecordset.InternalCreateFieldDescs(Parser: TSQLParser);
+var
+  ShowStatement, ExplainStatement4{CR11007}: boolean;
+  LenInChar: cardinal;
+
+  function IsFlagSetted(const Flags: cardinal; const Flag: cardinal): boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  begin
+    Result := (Flags and Flag) <> 0;
+  end;
+
+  function GetFieldLengthInChars(const pField: TMYSQL_FIELD): cardinal;
+  var
+    lcFieldName: string; IsCharTypes: boolean;
+  begin
+    IsCharTypes := (pField.MyType in [FIELD_TYPE_VAR_STRING, FIELD_TYPE_VARCHAR,
+      FIELD_TYPE_STRING, FIELD_TYPE_NULL, FIELD_TYPE_ENUM, FIELD_TYPE_SET,
+      FIELD_TYPE_GEOMETRY, FIELD_TYPE_TINY_BLOB, FIELD_TYPE_MEDIUM_BLOB,
+      FIELD_TYPE_LONG_BLOB, FIELD_TYPE_BLOB, FIELD_TYPE_JSON]) and
+      (pField.CharsetNr <> 63) and not ShowStatement and
+      not ((pField.OrgTable = '') and (pField.LengthInBytes = 1023));
+    if UseUnicode and IsCharTypes then begin
+      Result := pField.LengthInBytes div FCommand.FConnection.FDBCharLength;
+      LenInChar := Result;
+    end
+    else if (pField.MyType in [FIELD_TYPE_TIMESTAMP, FIELD_TYPE_DATETIME, FIELD_TYPE_DATE, FIELD_TYPE_TIME]) and (pField.CharsetNr <> 63) then begin
+      Result := pField.LengthInBytes div FCommand.FConnection.FDBCharLength;
+      LenInChar := Result;
     end
     else begin
-      Parser.ToBegin;
-      // Correct MySQL "SHOW COLUMNS" bug and "DESC" bug
-      Code := Parser.ToLexem([lxSHOW, lxDESC]);
-      if Code = lxSHOW then
-        Code := Parser.ToLexem(lxCOLUMNS);
-
-      if Code <> lcEnd then begin
-        Field := Fields.FindField('Type');
-        if Field <> nil then begin
-          Field.Length := 256;
-          if not FLongStrings then
-            Field.DataType := dtMemo;
-        end;
-      end;
-    end;
-
-    // correct ObjNameFull
-    for i := 0 to FTablesInfo.Count - 1 do
-      if FTablesInfo[i].TableNameFull = '' then
-        FTablesInfo[i].TableNameFull := FTablesInfo[i].TableName;
-  end;
-
-  procedure InternalCreateFieldDescs;
-  var
-    ShowStatement, ExplainStatement4{CR11007}: boolean;
-
-    function IsFlagSetted(const Flags: cardinal; const Flag: cardinal): boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    begin
-      Result := (Flags and Flag) <> 0;
-    end;
-
-    function GetFieldLengthInChars(const pField: TMYSQL_FIELD): cardinal;
-    var
-      lcFieldName: string;
-    begin
-      if UseUnicode and
-        (pField.MyType in [FIELD_TYPE_VAR_STRING, FIELD_TYPE_VARCHAR,
-        FIELD_TYPE_STRING, FIELD_TYPE_NULL, FIELD_TYPE_ENUM, FIELD_TYPE_SET,
-        FIELD_TYPE_GEOMETRY, FIELD_TYPE_TINY_BLOB, FIELD_TYPE_MEDIUM_BLOB,
-        FIELD_TYPE_LONG_BLOB, FIELD_TYPE_BLOB]) and
-        (pField.CharsetNr <> 63) and not ShowStatement and
-        not ((pField.OrgTable = '') and (pField.LengthInBytes = 1023)) then
-        Result := pField.LengthInBytes div FCommand.FConnection.FDBCharLength
-      else if (pField.MyType in [FIELD_TYPE_TIMESTAMP, FIELD_TYPE_DATETIME, FIELD_TYPE_DATE, FIELD_TYPE_TIME]) and (pField.CharsetNr <> 63) then
-        Result := pField.LengthInBytes div FCommand.FConnection.FDBCharLength
+      Result := pField.LengthInBytes;
+      if IsCharTypes then
+        LenInChar := pField.LengthInBytes div FCommand.FConnection.FDBCharLength
       else
-        Result := pField.LengthInBytes;
+        LenInChar := Result;
+    end;
 
-      // Correct MySQL "SHOW ..." bugs
-      if ShowStatement then begin
-        lcFieldName := LowerCase(string(pField.Name));
-        Parser.ToBegin;
+    // Correct MySQL "SHOW ..." bugs
+    if ShowStatement then begin
+      lcFieldName := LowerCase(string(pField.Name));
+      Parser.ToBegin;
 
-        if (lcFieldName = 'status')
-          and (Result <= 10)
-          and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
+      if (lcFieldName = 'status')
+        and (Result <= 10)
+        and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
+        Result := MaxWord
+      else
+      if ((lcFieldName = 'privilege') or (lcFieldName = 'context'))
+        and (Result < 30)
+        and (Parser.ToLexem(lxPRIVILEGES) <> lcEnd) then
+        Result := 40
+      else
+      if ((lcFieldName = 'state') or (lcFieldName = 'command'))
+        and (Parser.ToLexem(lxPROCESSLIST) <> lcEnd) then
+        Result := Result * 3
+      else
+      if (lcFieldName = 'slave_io_state')
+        and (Result < 80)
+        and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
+        Result := 80
+      else
+      if ((lcFieldName = 'slave_io_running') or (lcFieldName = 'slave_sql_running'))
+        and (Result < 3)
+        and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
+        Result := Result * 3
+      else
+      if ((lcFieldName = 'last_error') or
+          (lcFieldName = 'last_io_error') or
+          (lcFieldName = 'last_sql_error'))
+        and (Result < 80)
+        and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
+        Result := 2048
+      else
+      if ((ServerPrimaryVer = 4) and (ServerMinorVer = 0)) or (ServerPrimaryVer = 5) then begin
+        if (lcFieldName = 'create table') and (Parser.ToLexem(lxCREATE) <> lcEnd) then
           Result := MaxWord
         else
-        if ((lcFieldName = 'privilege') or (lcFieldName = 'context'))
-          and (Result < 30)
-          and (Parser.ToLexem(lxPRIVILEGES) <> lcEnd) then
-          Result := 40
-        else
-        if ((lcFieldName = 'state') or (lcFieldName = 'command'))
-          and (Parser.ToLexem(lxPROCESSLIST) <> lcEnd) then
-          Result := Result * 3
-        else
-        if (lcFieldName = 'slave_io_state')
-          and (Result < 80)
-          and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
-          Result := 80
-        else
-        if ((lcFieldName = 'slave_io_running') or (lcFieldName = 'slave_sql_running'))
-          and (Result < 3)
-          and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
-          Result := Result * 3
-        else
-        if ((lcFieldName = 'last_error') or
-            (lcFieldName = 'last_io_error') or
-            (lcFieldName = 'last_sql_error'))
-          and (Result < 80)
-          and (Parser.ToLexem(lxSLAVE) <> lcEnd) and (Parser.ToLexem(lxSTATUS) <> lcEnd) then
-          Result := 2048
-        else
-        if ((ServerPrimaryVer = 4) and (ServerMinorVer = 0)) or (ServerPrimaryVer = 5) then begin
-          if (lcFieldName = 'create table') and (Parser.ToLexem(lxCREATE) <> lcEnd) then
+        if ServerPrimaryVer = 5 then begin
+          if (lcFieldName = 'create procedure') and (Parser.ToLexem(lxCREATE) <> lcEnd) then
             Result := MaxWord
           else
-          if ServerPrimaryVer = 5 then begin
-            if (lcFieldName = 'create procedure') and (Parser.ToLexem(lxCREATE) <> lcEnd) then
-              Result := MaxWord
+          if ServerReleaseVer > 51 then begin
+            if lcFieldName = 'user' then
+              Result := 16 //max allowed user name
             else
-            if FCommand.FConnection.ServerReleaseVer > 51 then begin
-              if lcFieldName = 'user' then
-                Result := 16 //max allowed user name
-              else
-              if lcFieldName = 'host' then
-                Result := 60;
-            end;
-          end;
-        end;
-
-        if (ServerPrimaryVer = 5) and (ServerMinorVer = 0) then begin
-          Parser.ToBegin;
-          if Parser.ToLexem(lxENGINES) <> lcEnd then
-            Result := Result * 3 + 1;
-        end;
-      end;
-
-      if ExplainStatement4 then
-        if LowerCase({$IFDEF NEXTGEN}string{$ENDIF}(pField.Name)) = 'type' then
-          Result := MaxWord - 1; // to prevent range check error at Field.Size := LengthInChars + 1;
-    end;
-
-    procedure ConvertMYSQL_FIELDToInternalFormat({$IFNDEF LITE}FetchConverter: TFetchConverter;{$ENDIF}
-      const pField: TMYSQL_FIELD; const FieldLengthInChars: integer;
-      out InternalType, SubDataType: word; out Fixed: boolean);
-    var
-      IsUnsigned: boolean;
-      IsBinary: boolean;
-    begin
-      SubDataType := dtUnknown;
-      Fixed := pField.MyType = FIELD_TYPE_STRING;
-
-    {$IFNDEF LITE}
-      if FetchConverter <> nil then begin
-        InternalType := FetchConverter.InternalDataType;
-        if (pField.MyType = FIELD_TYPE_TIME) and (InternalType = dtDateTime) then
-          SubDataType := dtTime;
-      end
-      else
-    {$ENDIF}
-      begin
-        IsUnsigned := IsFlagSetted(pField.Flags, UNSIGNED_FLAG);
-        IsBinary := IsFlagSetted(pField.Flags, BINARY_FLAG);
-
-        // Calc InternalType
-        if FFieldsAsString and
-          not (pField.MyType in
-            [FIELD_TYPE_GEOMETRY,
-            FIELD_TYPE_TINY_BLOB, // TINYBLOB, TINYTEXT (may be BLOB or TEXT!)
-            FIELD_TYPE_BLOB, // BLOB, TEXT
-            FIELD_TYPE_MEDIUM_BLOB, // MEDIUMBLOB, MEDIUMTEXT
-            FIELD_TYPE_LONG_BLOB] // LONGBLOB, LONGTEXT
-          ) then
-          InternalType := dtString
-        else
-        if FNumberFieldsAsString and (pField.MyType in NUMBER_TYPES) then
-          InternalType := dtString
-        else begin
-          Assert(FCommand.FConnection <> nil);
-          ConvertMySQLTypeToInternalFormat(pField.MyType, pField.LengthInBytes,
-            pField.Decimals, pField.CharsetNr, IsBinary, IsUnsigned, FEnableBoolean,
-            OptimizedBigInt, FBinaryAsString, UseUnicode,
-            FCommand.EnableBCD or FCommand.FConnection.EnableBCD,
-            FCommand.EnableFMTBCD or FCommand.FConnection.EnableFMTBCD,
-            FCommand.FConnection.FCheckPrecision, InternalType, Fixed);
-          if pField.MyType = FIELD_TYPE_FLOAT then
-            SubDataType := dtSingle;
-          if Fixed then
-            SubDataType := dtFixedChar;
-        end;
-
-        // Correct MySQL problem with IF and LONGMEMO and LONGBLOB fields   // CR-M20947
-        if (pField.MyType = FIELD_TYPE_VAR_STRING) and (pField.LengthInBytes = 65535)
-          and __Strings65535ToMemo and (pField.Table = '') then
-          if IsBinary then
-            InternalType := dtBlob
-          else
-          if UseUnicode then
-            InternalType := dtWideMemo
-          else
-            InternalType := dtMemo;
-
-        if not FLongStrings and (FieldLengthInChars > 256)
-          {$IFDEF FPC}or (FieldLengthInChars = 0{StoredFunc result}){$ENDIF}
-        then
-          if InternalType = dtString then
-            InternalType := dtMemo
-          else
-          if InternalType = dtWideString then
-            InternalType := dtWideMemo;
-      end;
-
-      // FlatBuffers = False support
-      if (not FFlatBuffers and (FieldLengthInChars >= FlatBufferLimit))
-        {$IFNDEF FPC}or (FieldLengthInChars = 0{StoredFunc result}){$ENDIF}
-      then
-        case InternalType of
-          dtString:
-            InternalType := dtExtString;
-          dtWideString:
-            InternalType := dtExtWideString;
-          dtBytes, dtVarBytes:
-            InternalType := dtExtVarBytes;
-        end;
-    end;
-
-    procedure DescribeFieldDesc(const pField: TMYSQL_FIELD; Field: TMySQLFieldDesc);
-    var
-      Idx: integer;
-      pField_Name, pField_OrgName, pField_Table, pField_OrgTable: string;
-      InternalType, SubDataType: word;
-      Fixed: boolean;
-      FieldLengthInChars: integer;
-
-    {$IFNDEF LITE}
-      FetchConverter: TFetchConverter;
-    {$ENDIF}
-    begin
-      // SELECT FieldName FieldAlias FROM TableName TableAlias
-      // pField.Name = 'FieldAlias'
-      // pField.Table = 'TableAlias'
-
-      if UseUnicode then begin
-        pField_Name := string(CRFunctions.UTF8Decode(pField.Name));
-        pField_OrgName := string(CRFunctions.UTF8Decode(pField.OrgName));
-        pField_Table := string(CRFunctions.UTF8Decode(pField.Table));
-        pField_OrgTable := string(CRFunctions.UTF8Decode(pField.OrgTable));
-      end
-      else begin
-        pField_Name := string(pField.Name);
-        pField_OrgName := string(pField.OrgName);
-        pField_Table := string(pField.Table);
-        pField_OrgTable := string(pField.OrgTable);
-      end;
-
-      Field.Name := pField_Name;
-      // IsView := (pField.OrgTable <> '') and (UpperCase(pField.OrgTable) <> UpperCase(pField.Table));
-      Field.ActualName := pField_OrgName;
-
-      if pField_Table <> '' then begin
-        Idx := AddSQLObjectIfNeed(pField_Table, False);
-        if pField_OrgTable <> '' then
-          FTablesInfo[Idx].TableName := MySQLInfo.NormalizeName(pField_OrgTable);
-        FTablesInfo[Idx].TableAlias := MySQLInfo.NormalizeName(pField_Table); // pField^.table may contain or object name or alias
-        Field.TableInfo := FTablesInfo[Idx];
-      end;
-
-      FieldLengthInChars := GetFieldLengthInChars(pField);
-    {$IFNDEF LITE}
-      Field.DBType := TMyConverterManager.GetDBType(pField.MyType, pField.LengthInBytes, pField.Flags, pField.CharsetNr);
-      Field.DBLength := FieldLengthInChars;
-      if (pField.MyType in [FIELD_TYPE_DECIMAL, FIELD_TYPE_NEWDECIMAL]) and (pField.Decimals = 0) then // MySQL bug
-        Field.DBLength := Field.DBLength - 1;
-      Field.DBScale := pField.Decimals;
-
-      FetchConverter := GetMapFetchConverter(Field.Name, Field.DBType, Field.DBLength, Field.DBScale);
-    {$ENDIF}
-      ConvertMYSQL_FIELDToInternalFormat({$IFNDEF LITE}FetchConverter,{$ENDIF} pField, FieldLengthInChars, InternalType, SubDataType, Fixed);
-      Field.Fixed := Fixed;
-
-      if not (InternalType in [dtBlob, dtMemo, dtWideMemo]) then // Length in symbols. For UTF8 Length(WideString) always smaller then Length(UTF8String)
-        Field.Length := FieldLengthInChars;
-      Field.FMySQLType := pField.MyType;
-
-      Field.DataType := InternalType;
-      Field.SubDataType := SubDataType;
-      Field.FIsUnsigned := IsFlagSetted(pField.Flags, UNSIGNED_FLAG);
-      Field.ReadOnly := {IsFlagSetted(FieldFlags, AUTO_INCREMENT_FLAG) or} (Field.FMySQLType = FIELD_TYPE_NULL){ or (Field.TableName = '') - error on modifying SELECT CAST() ... };
-      Field.IsAutoIncrement := IsFlagSetted(pField.Flags, AUTO_INCREMENT_FLAG);
-      Field.Required := not Field.IsAutoIncrement and (pField.MyType <> FIELD_TYPE_TIMESTAMP)
-        and IsFlagSetted(pField.Flags, NOT_NULL_FLAG);
-      Field.FIsBinary := IsFlagSetted(pField.Flags, BINARY_FLAG);
-      Field.FIsKey := IsFlagSetted(pField.Flags, PRI_KEY_FLAG + UNIQUE_KEY_FLAG + MULTIPLE_KEY_FLAG + PART_KEY_FLAG);
-      Field.FIsPrimaryKey := IsFlagSetted(pField.Flags, PRI_KEY_FLAG);
-      Field.FIsCurrentTimestamp := IsFlagSetted(pField.Flags, TIMESTAMP_FLAG);
-      if (pField.MyType = FIELD_TYPE_TIMESTAMP) and (Field.TableInfo <> nil) then
-        if (TMyTableInfo(Field.TableInfo).FTimestampField = nil) or Field.FIsCurrentTimestamp then
-          TMyTableInfo(Field.TableInfo).FTimestampField := Field;
-
-      if (Field.DataType = dtString) and FNumberFieldsAsString then begin
-        case Field.FMySQLType  of
-          FIELD_TYPE_TINY:
-            Field.Length := 4;
-          FIELD_TYPE_SHORT:
-            Field.Length := 6;
-          FIELD_TYPE_INT24:
-            Field.Length := 9;
-          FIELD_TYPE_LONG:
-            Field.Length := 11;
-          FIELD_TYPE_LONGLONG:
-            Field.Length := 20;
-          FIELD_TYPE_FLOAT:
-            Field.Length := 13;
-          FIELD_TYPE_DOUBLE:
-            Field.Length := 23;
-          FIELD_TYPE_TIMESTAMP, FIELD_TYPE_DATETIME, FIELD_TYPE_NEWDATE:
-            Field.Length := 19;
-          FIELD_TYPE_DATE, FIELD_TYPE_TIME:
-            Field.Length := 10;
-        end;
-      end;
-
-      Field.Size := GetBufferSize(Field.DataType, Field.Length);
-
-      case Field.DataType of
-        dtSingle, dtFloat:
-          Field.Scale := pField.Decimals;
-        dtBCD:
-          Field.Scale := pField.Decimals;
-        dtFmtBCD: begin
-          if Field.Length > MaxFMTBcdFractionSize then begin
-            Field.Size := MaxFMTBcdFractionSize;
-            Field.Length := MaxFMTBcdFractionSize;
-          end
-          else
-            if Field.Length < SizeOfTBcd then
-              Field.Size := SizeOfTBcd
-            else
-              Field.Size := Field.Length + 1 {#0}; // To right notation of large NUMERIC values
-          Field.Scale := pField.Decimals;
-        end;
-        dtDateTime, dtDate, dtTime: begin
-          if (ServerPrimaryVer = 5) and (ServerMinorVer >= 3) then
-            Field.Scale := pField.Decimals;
-        end;
-        dtExtString, dtExtWideString: begin
-          if (Field.Length = 0) and (Field.MySQLType <> FIELD_TYPE_NULL) then
-            Field.Length := SizeForFieldsWithZeroLength;
-        end;
-      end;
-    end;
-
-  (*procedure CorrectFieldDescsTableName;
-    var
-      i, j: integer;
-      Field: TMySQLFieldDesc;
-      IsAlias: boolean;
-    begin
-      for i := 0 to Fields.Count - 1 do begin
-        Field := TMySQLFieldDesc(Fields[i]);
-        if Field.FieldDescKind = fdkData then begin
-          j := GetSQLObjectIndex(Field.TableInfo.TableName, IsAlias);
-          if (j <> - 1) and IsAlias then begin// Field.TableName - is alias and we need to correct it
-            Field.TableName := FTablesInfo[j].TableName;
-            // Field.ActualName := Field.TableName + '.' + Field.Name;
+            if lcFieldName = 'host' then
+              Result := 60;
           end;
         end;
       end;
-    end;*)
-  var
-    Field: TMySQLFieldDesc;
-    pField: TMYSQL_FIELD;
-    i, FieldCount: integer;
-  begin
-    // Optimization
-    if FCommand.FPrepared and (FFields.Count > 0) then
-      Exit;
 
-    // 'SHOW CHARSET'
-    // 'SHOW ENGINES'
-    // 'SHOW INNODB STATUS'
-    // 'SHOW PRIVILEGES' {NonUnicode too - "Create temporary table"}
-    // 'SHOW STATUS'
-    // 'SHOW TABLE STATUS'
-    // 'SHOW VARIABLES'
-    SetLength(FNulls, 0);
-    Parser.ToBegin;
-    ShowStatement := Parser.ToLexem(lxSHOW) <> lcEnd;
-
-    ExplainStatement4 := ServerPrimaryVer <= 4;
-    if ExplainStatement4 then begin
-      Parser.ToBegin;
-      ExplainStatement4 := Parser.ToLexem(lxEXPLAIN) <> lcEnd;
-      if not ExplainStatement4 then begin
+      if (ServerPrimaryVer = 5) and (ServerMinorVer = 0) then begin
         Parser.ToBegin;
-        ExplainStatement4 := Parser.ToLexem(lxDESCRIBE) <> lcEnd;
+        if Parser.ToLexem(lxENGINES) <> lcEnd then
+          Result := Result * 3 + 1;
       end;
     end;
 
-    Assert(FCommand.FSQLResult <> nil); // Query does not return cursor
-    FieldCount := FCommand.FConnection.FMySQLAPI.mysql_num_fields(FCommand.FSQLResult);
-
-    Assert(FTablesInfo <> nil);
-    FTablesInfo.BeginUpdate;
-    try
-      for i := 0 to FieldCount - 1 do begin
-        pField := FCommand.FConnection.FMySQLAPI._mysql_fetch_field_direct(FCommand.FSQLResult, i, UseUnicode);
-
-        Field := TMySQLFieldDesc(CreateFieldDesc);
-        try
-          Field.FieldNo := i + 1;
-          Field.ActualFieldNo := i;
-          DescribeFieldDesc(pField, Field);
-          FFields.Add(Field);
-        except
-          Field.Free;
-          raise;
-        end;
-      end;
-    finally
-      FTablesInfo.EndUpdate;
-    end;
-
-    FillTablesAliases;
-
-    // Set correct values for FieldDesc.TableName and correct FieldDesc.ActualName
-    // Example:
-    //   for 'SELECT FieldName FROM TableName' FieldDesc['FieldName'].TableName = 'TableName'
-    //   for 'SELECT FieldName FROM TableName TableAlias' FieldDesc['FieldName'].TableName = 'TableAlias' (incorrect)
-    // CorrectFieldDescsTableName;
-    // For
-    //   SELECT FieldName FieldAlias FROM TableName TableAlias
-    // must be
-    //   Field.Name = 'FieldAlias'
-    //   Field.ActualName = 'FieldAlias'
-    //   Field.TableName = 'ALL_TYPES'
+    if ExplainStatement4 then
+      if LowerCase({$IFDEF NEXTGEN}string{$ENDIF}(pField.Name)) = 'type' then
+        Result := MaxWord - 1; // to prevent range check error at Field.Size := LengthInChars + 1;
   end;
 
+  procedure DescribeFieldDesc(const pField: TMYSQL_FIELD; Field: TMySQLFieldDesc);
+  var
+    Idx: integer;
+    pField_Name, pField_OrgName, pField_Table, pField_OrgTable: string;
+    InternalType, SubDataType: word;
+    Len, Scale: Integer;
+    Fixed: boolean;
+    FieldLengthInChars: cardinal;
+  begin
+    // SELECT FieldName FieldAlias FROM TableName TableAlias
+    // pField.Name = 'FieldAlias'
+    // pField.Table = 'TableAlias'
+
+    if IsUtf8 then begin
+      pField_Name := string(CRFunctions.UTF8Decode(pField.Name));
+      pField_OrgName := string(CRFunctions.UTF8Decode(pField.OrgName));
+      pField_Table := string(CRFunctions.UTF8Decode(pField.Table));
+      pField_OrgTable := string(CRFunctions.UTF8Decode(pField.OrgTable));
+    end
+    else begin
+      pField_Name := string(pField.Name);
+      pField_OrgName := string(pField.OrgName);
+      pField_Table := string(pField.Table);
+      pField_OrgTable := string(pField.OrgTable);
+    end;
+
+    Field.Name := pField_Name;
+    // IsView := (pField.OrgTable <> '') and (UpperCase(pField.OrgTable) <> UpperCase(pField.Table));
+    Field.ActualName := pField_OrgName;
+
+    if pField_Table <> '' then begin
+      Idx := AddSQLObjectIfNeed(pField_Table, False);
+      if pField_OrgTable <> '' then
+        FTablesInfo[Idx].TableName := MySQLInfo.NormalizeName(pField_OrgTable);
+      FTablesInfo[Idx].TableAlias := MySQLInfo.NormalizeName(pField_Table); // pField^.table may contain or object name or alias
+      Field.TableInfo := FTablesInfo[Idx];
+    end;
+
+    FieldLengthInChars := GetFieldLengthInChars(pField);
+    if not FNumberFieldsAsString and (pField.MyType in [FIELD_TYPE_DECIMAL, FIELD_TYPE_NEWDECIMAL]) then begin // MySQL peculiarity
+      if pField.Decimals = 0 then begin
+        FieldLengthInChars := FieldLengthInChars - 1;
+        LenInChar := LenInChar - 1;
+      end
+      else begin
+        FieldLengthInChars := FieldLengthInChars - 2;
+        LenInChar := LenInChar - 2;
+      end;
+    end;
+
+    Field.FMySQLType := pField.MyType;
+    Field.DBType := TMyConverterManager.GetDBType(pField.MyType, FieldLengthInChars, pField.Flags, pField.CharsetNr);
+    if FieldLengthInChars > cardinal(MaxInt) then
+      Field.DBLength := MaxInt
+    else
+      Field.DBLength := FieldLengthInChars;
+    Field.DBScale := pField.Decimals;
+
+    DetectFieldType({$IFNDEF LITE}Field.Name,{$ENDIF} Field.DBType, Field.DBLength, Field.DBScale, Field.DBLength, pField.Table, InternalType, SubDataType, Len, Scale, Fixed);
+    if LenInChar > cardinal(MaxInt) then  //FieldLengthInChars may contain a value in bytes
+      Field.DBLength := MaxInt
+    else
+      Field.DBLength := LenInChar;
+
+    Field.DataType := InternalType;
+    Field.SubDataType := SubDataType;
+    if Len > High(Word) {maximum TFieldDesc.Length} then
+      Field.Length := High(Word)
+    else
+      Field.Length := Len;
+    Field.Scale := Scale;
+    Field.Fixed := Fixed;
+    Field.FIsUnsigned := IsFlagSetted(pField.Flags, UNSIGNED_FLAG);
+    Field.ReadOnly := {IsFlagSetted(FieldFlags, AUTO_INCREMENT_FLAG) or} (Field.FMySQLType = FIELD_TYPE_NULL){ or (Field.TableName = '') - error on modifying SELECT CAST() ... };
+    Field.IsAutoIncrement := IsFlagSetted(pField.Flags, AUTO_INCREMENT_FLAG);
+    Field.Required := not Field.IsAutoIncrement and (pField.MyType <> FIELD_TYPE_TIMESTAMP)
+      and IsFlagSetted(pField.Flags, NOT_NULL_FLAG);
+    Field.FIsBinary := IsFlagSetted(pField.Flags, BINARY_FLAG);
+    Field.FIsKey := IsFlagSetted(pField.Flags, PRI_KEY_FLAG + UNIQUE_KEY_FLAG + MULTIPLE_KEY_FLAG + PART_KEY_FLAG);
+    Field.FIsPrimaryKey := IsFlagSetted(pField.Flags, PRI_KEY_FLAG);
+    if (ServerPrimaryVer > 5) or ((ServerPrimaryVer = 5) and (ServerMinorVer > 1)) or ((ServerPrimaryVer = 5) and (ServerMinorVer = 1) and (ServerReleaseVer >= 23)) then //https://bugs.mysql.com/bug.php?id=30081 - mysql bug
+      Field.FIsCurrentTimestamp := IsFlagSetted(pField.Flags, TIMESTAMP_FLAG) and IsFlagSetted(pField.Flags, ON_UPDATE_NOW_FLAG)
+    else
+      Field.FIsCurrentTimestamp := IsFlagSetted(pField.Flags, TIMESTAMP_FLAG);
+    if (Field.TableInfo <> nil) and Field.FIsCurrentTimestamp then
+      TMyTableInfo(Field.TableInfo).FTimestampField := Field;
+
+    Field.Size := GetBufferSize(Field.DataType, Field.Length);
+  end;
+
+(*procedure CorrectFieldDescsTableName;
+  var
+    i, j: integer;
+    Field: TMySQLFieldDesc;
+    IsAlias: boolean;
+  begin
+    for i := 0 to Fields.Count - 1 do begin
+      Field := TMySQLFieldDesc(Fields[i]);
+      if Field.FieldDescKind = fdkData then begin
+        j := GetSQLObjectIndex(Field.TableInfo.TableName, IsAlias);
+        if (j <> - 1) and IsAlias then begin// Field.TableName - is alias and we need to correct it
+          Field.TableName := FTablesInfo[j].TableName;
+          // Field.ActualName := Field.TableName + '.' + Field.Name;
+        end;
+      end;
+    end;
+  end;*)
 var
+  Field: TMySQLFieldDesc;
+  pField: TMYSQL_FIELD;
+  i, FieldCount: integer;
+begin
+  // Optimization
+  if FCommand.FPrepared and (FFields.Count > 0) then
+    Exit;
+
+  // 'SHOW CHARSET'
+  // 'SHOW ENGINES'
+  // 'SHOW INNODB STATUS'
+  // 'SHOW PRIVILEGES' {NonUnicode too - "Create temporary table"}
+  // 'SHOW STATUS'
+  // 'SHOW TABLE STATUS'
+  // 'SHOW VARIABLES'
+  SetLength(FNulls, 0);
+  Parser.ToBegin;
+  ShowStatement := Parser.ToLexem(lxSHOW) <> lcEnd;
+
+  ExplainStatement4 := ServerPrimaryVer <= 4;
+  if ExplainStatement4 then begin
+    Parser.ToBegin;
+    ExplainStatement4 := Parser.ToLexem(lxEXPLAIN) <> lcEnd;
+    if not ExplainStatement4 then begin
+      Parser.ToBegin;
+      ExplainStatement4 := Parser.ToLexem(lxDESCRIBE) <> lcEnd;
+    end;
+  end;
+
+  Assert(FCommand.FSQLResult <> nil); // Query does not return cursor
+  FieldCount := FCommand.FConnection.FMySQLAPI.mysql_num_fields(FCommand.FSQLResult);
+
+  Assert(FTablesInfo <> nil);
+  FTablesInfo.BeginUpdate;
+  try
+    for i := 0 to FieldCount - 1 do begin
+      pField := FCommand.FConnection.FMySQLAPI._mysql_fetch_field_direct(FCommand.FSQLResult, i, UseUnicode);
+
+      Field := TMySQLFieldDesc(CreateFieldDesc);
+      try
+        Field.FieldNo := i + 1;
+        Field.ActualFieldNo := i;
+        DescribeFieldDesc(pField, Field);
+        FFields.Add(Field);
+      except
+        Field.Free;
+        raise;
+      end;
+    end;
+  finally
+    FTablesInfo.EndUpdate;
+  end;
+
+  FillTablesAliases(Parser);
+
+  // Set correct values for FieldDesc.TableName and correct FieldDesc.ActualName
+  // Example:
+  //   for 'SELECT FieldName FROM TableName' FieldDesc['FieldName'].TableName = 'TableName'
+  //   for 'SELECT FieldName FROM TableName TableAlias' FieldDesc['FieldName'].TableName = 'TableAlias' (incorrect)
+  // CorrectFieldDescsTableName;
+  // For
+  //   SELECT FieldName FieldAlias FROM TableName TableAlias
+  // must be
+  //   Field.Name = 'FieldAlias'
+  //   Field.ActualName = 'FieldAlias'
+  //   Field.TableName = 'ALL_TYPES'
+end;
+
+procedure TMySQLRecordset.CreateFieldDescs;
+var
+  Parser: TMyParser;
   OldSQL: string;
   OldCachedSQL: string; // CR11914, 12021
 begin
@@ -4778,7 +4967,7 @@ begin
           end;
 
           if FCommand.FSQLResult <> nil then // This is SELECT statement (statement with fields)
-            InternalCreateFieldDescs;
+            InternalCreateFieldDescs(Parser);
 
           Exit;
         finally
@@ -4797,7 +4986,7 @@ begin
         end;
       end;
       ctCursor: begin
-        InternalCreateFieldDescs;
+        InternalCreateFieldDescs(Parser);
 
         if FCommand.FConnectionSwap <> nil then begin
           Parser.ToBegin;
@@ -4834,6 +5023,160 @@ begin
     Result := nil;
 end;
 
+procedure TMySQLRecordset.DetectIdentityField;
+var
+  UpdTableInfo: TCRTableInfo;
+  FieldDesc: TCRFieldDesc;
+  PKCount, i: integer;
+begin
+  FIdentityField := nil;
+  FIdentityIsPartOfComplexPK := False;
+  UpdTableInfo := UpdatingTableInfo;
+  if UpdTableInfo = nil then
+    Exit;
+
+  PKCount := 0;
+  for i := 0 to FFields.Count - 1 do begin
+    FieldDesc := TCRFieldDesc(FFields[i]);
+    if TMySQLFieldDesc(FFields[i]).IsPrimaryKey then
+      Inc(PKCount);
+    if (FieldDesc.FieldDescKind = fdkData) and FieldDesc.IsAutoIncrement and (FieldDesc.TableInfo = UpdTableInfo) then
+      FIdentityField := FieldDesc;
+  end;
+  FIdentityIsPartOfComplexPK := (FIdentityField <> nil) and (PKCount > 1);
+end;
+
+procedure TMySQLRecordset.DetectFieldType({$IFNDEF LITE}const FieldName: string;{$ENDIF} DBType: Word; DBLength, DBScale: Integer;
+  const LengthInBytes: cardinal; const TableName: AnsiString;
+  out InternalType, SubDataType: word; out Length, Scale: Integer; out Fixed: boolean);
+{$IFNDEF LITE}
+var
+  FetchConverter: TFetchConverter;
+{$ENDIF}
+begin
+  Length := 0;
+  Scale := 0;
+  SubDataType := dtUnknown;
+
+{$IFNDEF LITE}
+  FetchConverter := GetMapFetchConverter(FieldName, DBType, DBLength, DBScale);
+  if FetchConverter <> nil then begin
+    InternalType := FetchConverter.InternalDataType;
+    if (DBType = myTime) and (InternalType = dtDateTime) then
+      SubDataType := dtTime;
+    Fixed := (DBType in [myBinary, myEnum, mySet, myChar]);
+  end
+  else
+{$ENDIF}
+  begin
+    // Calc InternalType
+    if FFieldsAsString and
+      not (DBType in [myTinyBlob, myTinyText, myBlob, myText, myMediumBlob, myMediumText, myLongBlob, myLongText, myJSON])
+    then
+      InternalType := dtString
+    else
+    if FNumberFieldsAsString and
+       (DBType in [myDecimal, myBit, myTinyUnsigned, myTiny, mySmallUnsigned, mySmall,
+                   myMediumUnsigned, myMedium, myIntUnsigned, myInt, myBigintUnsigned, myBigint,
+                   myFloat, myDouble,
+                   myTimestamp, myDate, myTime, myDateTime, myYear])
+    then
+      InternalType := dtString
+    else begin
+      Assert(FCommand.FConnection <> nil);
+      ConvertMySQLTypeToInternalFormat(DBType, LengthInBytes, DBScale, FEnableBoolean,
+        OptimizedBigInt, FBinaryAsString, UseUnicode,
+        FCommand.EnableBCD or FCommand.FConnection.EnableBCD,
+        FCommand.EnableFMTBCD or FCommand.FConnection.EnableFMTBCD,
+        FCommand.FConnection.FCheckPrecision, InternalType, Fixed);
+
+      if DBType = myFloat then
+        SubDataType := dtSingle;
+    end;
+
+    // Correct MySQL problem with IF and LONGMEMO and LONGBLOB fields   // CR-M20947
+    if (DBType in [myVarchar, myVarbinary]) and (LengthInBytes = 65535)
+      and __Strings65535ToMemo and (TableName = '') then
+      if DBType = myVarbinary then
+        InternalType := dtBlob
+      else
+      if UseUnicode then
+        InternalType := dtWideMemo
+      else
+        InternalType := dtMemo;
+
+    if not FLongStrings and (DBLength > 255)
+      {$IFDEF FPC}or (DBLength = 0{StoredFunc result}){$ENDIF}
+    then
+      if InternalType = dtString then
+        InternalType := dtMemo
+      else
+      if InternalType = dtWideString then
+        InternalType := dtWideMemo;
+  end;
+
+  if Fixed then
+    SubDataType := dtFixedChar;
+
+  // FlatBuffers = False support
+  if (not FFlatBuffers and (DBLength >= FlatBufferLimit))
+    {$IFNDEF FPC}or (DBLength = 0{StoredFunc result}){$ENDIF}
+  then
+    case InternalType of
+      dtString:
+        InternalType := dtExtString;
+      dtWideString:
+        InternalType := dtExtWideString;
+      dtBytes, dtVarBytes:
+        InternalType := dtExtVarBytes;
+    end;
+
+  if not (InternalType in [dtBlob, dtMemo, dtWideMemo]) then // Length in symbols. For UTF8 Length(WideString) always smaller then Length(UTF8String)
+    Length := DBLength;
+
+  if (InternalType = dtString) and FNumberFieldsAsString then
+    case DBType  of
+      myTiny, myTinyUnsigned:
+        Length := 4;
+      mySmall, mySmallUnsigned:
+        Length := 6;
+      myMedium, myMediumUnsigned:
+        Length := 9;
+      myInt, myIntUnsigned:
+        Length := 11;
+      myBigint, myBigintUnsigned:
+        Length := 20;
+      myFloat:
+        Length := 13;
+      myDouble:
+        Length := 23;
+      myDatetime, myTimestamp:
+        Length := 19;
+      myDate, myTime:
+        Length := 10;
+  end;
+
+  case InternalType of
+    dtSingle, dtFloat:
+      Scale := DBScale;
+    dtBCD:
+      Scale := DBScale;
+    dtFmtBCD: begin
+      if Length > MaxFMTBcdFractionSize then
+        Length := MaxFMTBcdFractionSize;
+      Scale := DBScale;
+    end;
+    dtDateTime, dtDate, dtTime: begin
+      if IsFractionSupported then
+        Scale := DBScale;
+    end;
+    dtExtString, dtExtWideString: begin
+      if (Length = 0) and (DBType <> myNull) then
+        Length := SizeForFieldsWithZeroLength;
+    end;
+  end;
+end;
+
 procedure TMySQLRecordset.FillKeyFieldDescs(out KeyFieldDescs: TFieldDescArray;
   ForceUseAllKeyFields: boolean);
 
@@ -4867,26 +5210,22 @@ var
   FieldDesc: TCRFieldDesc;
   i: integer;
 begin
-  if FKeyFields <> '' then
-    inherited FillKeyFieldDescs(KeyFieldDescs, ForceUseAllKeyFields)
-  else begin
-    SetLength(KeyFieldDescs, 0);
+  SetLength(KeyFieldDescs, 0);
 
-    for i := 0 to FFields.Count - 1 do begin
-      FieldDesc := TCRFieldDesc(FFields[i]);
-      if FieldDesc.FieldDescKind <> fdkData then
-        continue;
+  for i := 0 to FFields.Count - 1 do begin
+    FieldDesc := TCRFieldDesc(FFields[i]);
+    if FieldDesc.FieldDescKind <> fdkData then
+      continue;
 
-      if ForceUseAllKeyFields or (FieldDesc.TableInfo = UpdatingTableInfo) or
-        ((FieldDesc.TableInfo = nil) and not FSetFieldsReadOnly) then
-        if FieldDesc.IsKey then begin
-          SetLength(KeyFieldDescs, Length(KeyFieldDescs) + 1);
-          KeyFieldDescs[High(KeyFieldDescs)] := FieldDesc;
-        end;
-    end;
-
-    CheckPrimaryKeys;
+    if ForceUseAllKeyFields or (FieldDesc.TableInfo = UpdatingTableInfo) or
+      ((FieldDesc.TableInfo = nil) and not FSetFieldsReadOnly) then
+      if FieldDesc.IsKey then begin
+        SetLength(KeyFieldDescs, Length(KeyFieldDescs) + 1);
+        KeyFieldDescs[High(KeyFieldDescs)] := FieldDesc;
+      end;
   end;
+
+  CheckPrimaryKeys;
 end;
 
 procedure TMySQLRecordset.FillDataFieldDescs(out DataFieldDescs: TFieldDescArray;
@@ -4931,6 +5270,13 @@ begin
     Result := dtBCD;
 end;
 
+function TMySQLRecordset.IsFractionSupported: boolean;
+begin
+  Result := False;
+  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
+    Result := FCommand.FConnection.IsFractionSupported
+end;
+
 procedure TMySQLRecordset.IncFetchBlockOffset(var FetchBlockOffset: integer; FieldDesc: TFieldDesc);
 {$IFOPT C+}
 var
@@ -4942,25 +5288,26 @@ begin
 {$ENDIF}
   case FieldDesc.DataType of
     dtVarBytes, dtExtVarBytes, dtExtString:
-      Inc(FetchBlockOffset, sizeof(UInt) + FieldDesc.Length + 2);
+      Inc(FetchBlockOffset, sizeof(cardinal) + FieldDesc.Length + 2);
     dtWideString, dtExtWideString:
-      Inc(FetchBlockOffset, sizeof(UInt) + (FieldDesc.Length + 1) * FCommand.FConnection.FDBCharLength);
+      Inc(FetchBlockOffset, sizeof(cardinal) + (FieldDesc.Length + 1) * FCommand.FConnection.FDBCharLength);
     dtMemo, dtWideMemo, dtBlob:
       case TMySQLFieldDesc(FieldDesc).MySQLType of
         FIELD_TYPE_TINY_BLOB: // TINYBLOB, TINYTEXT
-          Inc(FetchBlockOffset, $FF + sizeof(UInt));
+          Inc(FetchBlockOffset, $FF + sizeof(cardinal));
         FIELD_TYPE_GEOMETRY,
         FIELD_TYPE_MEDIUM_BLOB, // MEDIUMBLOB, MEDIUMTEXT
         FIELD_TYPE_LONG_BLOB, // LONGBLOB, LONGTEXT
         FIELD_TYPE_BLOB, // BLOB, TEXT
+        FIELD_TYPE_JSON, // JSON
         FIELD_TYPE_VAR_STRING,
         FIELD_TYPE_STRING:
-          Inc(FetchBlockOffset, sizeof(UInt) + DefaultPieceSize);
+          Inc(FetchBlockOffset, sizeof(cardinal) + DefaultPieceSize);
       end;
     dtDate, dtTime, dtDateTime:
-      Inc(FetchBlockOffset, sizeof(UInt) + sizeof(MYSQL_TIME));
+      Inc(FetchBlockOffset, sizeof(cardinal) + sizeof(MYSQL_TIME));
     dtSingle, dtFloat{corrected, see GetCorrectedDataType}, dtBCD, dtFMTBCD:
-      Inc(FetchBlockOffset, sizeof(UInt) + FieldDesc.Length + FieldDesc.Scale + 5);
+      Inc(FetchBlockOffset, sizeof(cardinal) + FieldDesc.Length + FieldDesc.Scale + 5);
     else
       Assert(False);
   end;
@@ -4996,7 +5343,7 @@ procedure TMySQLRecordset.AllocFetchBuffer; // Bind fields
     if IsNeedFetchBlock(InternalType) then begin
       OldFetchBlockSize := FFetchBufferSize;
       IncFetchBlockOffset(FFetchBufferSize, FieldDesc);
-      pBnd.buffer_length := FFetchBufferSize - OldFetchBlockSize - sizeof(UInt);
+      pBnd.buffer_length := FFetchBufferSize - OldFetchBlockSize - sizeof(cardinal);
     end
     else
       case InternalType of
@@ -5047,7 +5394,7 @@ begin
   SetLength(FValueLens, FieldCnt);
 
   // Unprepared or PreparedDirect
-  if not Prepared {$IFDEF HAVE_DIRECT}or IsClass(FCommand.FConnection.FMySQLAPI, TMySQLAPIDirect){$ENDIF} then
+  if not Prepared or IsClass(FCommand.FConnection.FMySQLAPI, TMySQLAPIDirect) then
     Exit;
 
   // PreparedClient
@@ -5067,232 +5414,34 @@ begin
     for i := 0 to FieldCnt - 1 do
       if IsNeedFetchBlock(GetCorrectedDataType(FFields[i])) then begin
         FFetchBnd[i].length := PtrOffset(FFetchBuffer, NativeInt(FFetchBnd[i].buffer));
-        FFetchBnd[i].buffer := PtrOffset(FFetchBuffer, NativeInt(NativeUInt(FFetchBnd[i].buffer) + sizeof(UInt)));
+        FFetchBnd[i].buffer := PtrOffset(FFetchBuffer, NativeInt(NativeUInt(FFetchBnd[i].buffer) + sizeof(cardinal)));
       end;
   end;
 end;
 
-{$IFDEF VER9P}
-{$IFNDEF CPU64}
-{$IFNDEF PUREPASCAL}
-function SignificantIntDigitsD7(const pIn: PAnsiChar; Digits: Word): Word; pascal;
-asm
-        PUSH    ESI
-        PUSH    EBX
-        MOV     ESI, pIn
-        MOV     CX,Digits         // start with all digits
-        CLD
-@@1:    CMP     CX,0              // if 0,
-        JE      @@3               // then end
-        LODSB                     // load pIn BYTE into AL and
-        CMP     AL,0              // if 0
-        JNE     @@2
-        SUB     CX,1              // then subtract 1 from CX
-        CMP     CX,0              // make sure it's not 0
-        JE      @@3
-        SUB     CX,1              // subtract 1 again and
-        JMP     @@1               // start again
-@@2:    SHR     AL,4              // check last nibble
-        CMP     AL,0              // if 0, then
-        JNE     @@3
-        SUB     CX,1              // subtract 1 more from CX
-@@3:    MOV     Result,CX         // Result is CX
-        POP     EBX
-        POP     ESI
-end;
-
-procedure _CopyOddFractions;
-asm
-@@1:    CMP     CL,CH            // splitting nibbles:
-        JAE     @@4
-        MOV     AH,DL            // DL contains last nibble
-        ADD     CL,1
-        CMP     CL,CH
-        JNE     @@2
-        MOV     AL,0
-        JMP     @@3
-@@2:    LODSB
-        MOV     DL,AL           // save off nibble
-        SHR     AL,4            // get 1st Nibble of new byte
-@@3:    AND     AH,15           // get 2nd Nibble of saved byte
-        SHL     AH,4            // make 2nd Nibble of saved 1st Nibble of new
-        OR      AH,AL           // make 1st Nibble of new 2nd Nibble of new
-        MOV     AL,AH
-        STOSB
-        ADD     CL,1
-        JMP     @@1
-@@4:
-end;
-
-procedure _CopyRestBlank;
-asm
-@@1:    CMP     CL,1
-        JBE     @@2
-        MOV     AL,0
-        STOSB
-        SUB     CL,2
-        JMP     @@1
-@@2:
-end;
-
-procedure _CopyBytes;
-asm
-@@1:    CMP     CL,0                // set # of bytes to copy
-        JBE     @@2                 // so just
-        LODSB                       // copy all bytes
-        SUB     CL,2
-        STOSB                       // from in to out
-        CMP     CL,0
-        JLE     @@2
-        JMP     @@1
-@@2:
-end;
-
-procedure NormalizeFractionsD7(const pIn: PAnsiChar; InPrec, InScale, OutPrec, outScale: ShortInt; pOut: PAnsiChar); pascal;
-asm
-  // setup
-        PUSH    ESI
-        PUSH    EDI
-        PUSH    EBX
-        PUSH    ECX
-        PUSH    EDX
-        MOV     EDI,pOut
-        MOV     ESI,pIn
-
-        MOV     CL,OutPrec
-        MOV     CH,OutScale
-        CMP     CL,InPrec
-        JA      @@6                // if OutPrec > InPrec ...
-        CMP     CL,InPrec
-        JE      @@4                // if OutPrec = InPrec, move to CheckScale
-        MOV     AH,InPrec
-        SUB     AH,OutPrec
-        MOV     CL,InPrec
-// Case where Output precision is less than input: cut it down
-@@0:    CMP     AH,0
-        JE      @@9
-        LODSB
-        CMP     AL,0
-        JE      @@1
-        MOV     [EDI],AL
-        ADD     EDI,1
-@@1:    SUB     AH,1
-        CMP     AH,0
-        JE      @@2
-        SUB     AH,1
-        SUB     CL,2
-        JMP     @@0
-@@2:    MOV     DL,AL              // save byte to DL: splitting required
-        CMP     CH,InScale         // CH contains OutScale
-        JBE     @@3
-        MOV     CH,InScale         // # of digits to store =
-@@3:    ADD     CH,OutPrec         // Min(InScale,OutScale) + OutPrec
-        MOV     CL,0               // nothing stored yet
-        CALL    _CopyOddFractions;
-        MOV     CL,OutScale
-        CMP     CL,InScale
-        JBE     @@12
-        SUB     CL,InScale
-        CALL    _CopyRestBlank;
-        JMP     @@12
-@@4:    ADD     CL,InScale         // case where outputsize = input size, so just copy bytes
-@@5:    CALL    _CopyBytes          // Otherwise, copy only Prec bytes
-        CMP     CH,InScale
-        JE      @@12
-        MOV     CL,CH
-        CALL    _CopyRestBlank
-        JMP     @@12
-// case where additional blank nibbles to prefixed to Fractions
-@@6:    SUB     CL,InPrec
-@@7:    CMP     CL,0
-        JE      @@9
-        SUB     CL,1
-        CMP     CL,0
-        JE      @@8
-        MOV     AL,0                // add two blank nibbles
-        STOSB
-        SUB     CL,1
-        JMP     @@7
-@@8:    LODSB
-        MOV     DL,AL                // save copy of input byte
-        SHR     AL,4                 // get first nibble
-        OR      AL,0
-        STOSB
-        MOV     AL,DL
-        MOV     AH,InPrec
-        MOV     OutPrec,AH
-        MOV     CL,1               // 1 nibble stored already
-        JMP     @@2
-//      even # of fractions to copy
-@@9:    MOV     CH,OutScale         // CL must be set to scale values to be copies.
-        MOV     CL,InPrec
-        CMP     CH,InScale
-        JAE     @@10
-        ADD     CL,CH
-        JMP     @@11
-@@10:   ADD     CL,InScale
-@@11:   CALL    _CopyBytes
-        MOV     CL,OutPrec
-        CMP     CL,InPrec
-        JBE     @@12
-        SUB     CL,InPrec
-        CALL    _CopyRestBlank;
-@@12:
-        POP     EDX
-        POP     ECX
-        POP     EBX
-        POP     EDI
-        POP     ESI
-end;
-
-function ReverseNegativeD7(SignSpecialPlaces: Byte): Byte;
-begin
-  if (SignSpecialPlaces and (1 shl 7)) <> 0 then
-    Result := (SignSpecialPlaces and 63)
-  else
-    Result := (SignSpecialPlaces and 63) or (1 shl 7);
-end;
-
-function NormalizeBcdD7(const InBcd: TBcd; var OutBcd: TBcd; const Prec, Scale: Word): Boolean;
+function TMySQLRecordset.NeedInitFieldsOnFetch: boolean;
 var
-  PIn, POut: PAnsiChar;
-  I: Integer;
-  Start, DecDigits: SmallInt;
-  Negative: Boolean;
+  Field: TMySQLFieldDesc;
+  pField: TMYSQL_FIELD;
+  i, FieldCount: integer;
 begin
-  Result := True;
-  if (Word(InBcd.Precision) = Prec) and (Word(InBcd.SignSpecialPlaces and 63) = Scale) then
-    OutBcd := InBcd
-  else
-  begin
-    Negative := InBcd.SignSpecialPlaces and (1 shl 7) <> 0;
-    DecDigits := InBcd.SignSpecialPlaces and 63;
-    OutBcd.Precision := Prec;
-    OutBcd.SignSpecialPlaces := Scale;
-    PIn := PAnsiChar(@InBcd.Fraction);
-    POut := PAnsiChar(@OutBcd.Fraction);
-    System.FillChar(POut^, SizeOf(OutBcd.Fraction), 0);
-    if (Prec < Word(InBcd.Precision)) and (SignificantIntDigitsD7(pIn, Word(InBcd.Precision)) > Prec) then
-      Result := False
-    else
-    begin
-      { Precision is IntegerDigits, Scale is Decimal Digits }
-      NormalizeFractionsD7(PIn, SmallInt(InBcd.Precision - DecDigits),
-          DecDigits, Prec-(Scale and 63), Scale and 63, pOut);
-      if Negative and (OutBcd.SignSpecialPlaces and (1 shl 7) = 0) then
-        OutBcd.SignSpecialPlaces := ReverseNegativeD7(OutBcd.SignSpecialPlaces);
+  Result := inherited NeedInitFieldsOnFetch;
+
+  if Prepared and not Result then begin
+    FieldCount := FCommand.FConnection.FMySQLAPI.mysql_num_fields(FCommand.FSQLResult);
+    for i := 0 to FFields.Count - 1 do begin
+      Field := TMySQLFieldDesc(FFields[i]);
+      if (Field.FieldDescKind <> fdkData) or (Field.ActualFieldNo = -1) {KeyOnly SmartFetchState} or (Field.FFieldNo > FieldCount) then
+        continue;
+
+      pField := FCommand.FConnection.FMySQLAPI._mysql_fetch_field_direct(FCommand.FSQLResult, Field.FFieldNo - 1, UseUnicode);
+      if Field.FMySQLType <> pField.MyType then begin
+        Result := True;
+        Break;
+      end;
     end;
   end;
-  { Guarantee unused Nibbles are blank }
-  POut := PAnsiChar(@OutBcd.Fraction);
-  Start := OutBcd.Precision div 2;
-  if (OutBcd.Precision mod 2) = 1 then Inc(Start);
-  for I := Start to SizeOf(OutBcd.Fraction) -1 do
-    POut[I] := #0;
 end;
-{$ENDIF}
-{$ENDIF}
-{$ENDIF}
 
 procedure TMySQLRecordset.ReadParams;
 var
@@ -5334,7 +5483,7 @@ begin
         if Field <> nil then
           case Field.DataType of
             dtBlob, dtMemo, dtWideMemo: begin
-              Blob := TBlob(GetObject(Field, RecBuf));
+              Blob := GetBlob(Field, RecBuf);
               ParamBlob := TBlob(Param.GetObject);
               if Blob.IsUnicode = ParamBlob.IsUnicode then
                 ParamBlob.Assign(Blob)
@@ -5342,7 +5491,7 @@ begin
                 if ParamBlob.IsUnicode then
                   ParamBlob.AsWideString := Blob.AsWideString
                 else
-                  ParamBlob.AsAnsiString := Blob.AsAnsiString;
+                  ParamBlob.AsString := Blob.AsString;
               Param.SetNull(Blob.IsNull);
             end;
             dtExtString: begin
@@ -5350,7 +5499,7 @@ begin
               if Param.GetDataType in [dtBlob, dtMemo, dtWideMemo] then begin
                 ParamBlob := TBlob(Param.GetObject);
                 ParamBlob.Clear;
-                ParamBlob.AsAnsiString := Marshal.PtrToStringAnsi(p);
+                ParamBlob.Write(0, {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}StrLen(PAChar(p)), p);
                 Param.SetNull(ParamBlob.IsNull);
               end
               else
@@ -5433,6 +5582,41 @@ var
   ActualFieldNo: integer;
   ValueBuf: IntPtr;
 
+  function CalcLen(Len, FixedLen: integer): integer;
+  begin
+    if not TrimFixedChar and Field.Fixed then
+      Result := FixedLen
+    else
+      Result := Len;
+  end;
+
+  procedure FillWideChar(X: IntPtr; Count: Integer; Value: Int16);
+  var
+    i: integer;
+  begin
+    i := 0;
+    while i < Count do begin
+      Marshal.WriteInt16(X, i, Value);
+      i := i + 2;
+    end;
+  end;
+
+  function GetAnsiFixedByteLength(Size: integer): Integer;
+  begin
+    if Field.Fixed then
+      Result := Field.Length
+    else
+      Result := Size;
+  end;
+
+  function GetWideFixedByteLength(Size: integer): Integer;
+  begin
+    if Field.Fixed then
+      Result := Field.Length * 2
+    else
+      Result := Size;
+  end;
+
   // For RefreshQuick
   procedure SaveMaxTimestamp(FieldDesc: TMySQLFieldDesc; const Value: TDateTime);
   begin
@@ -5510,6 +5694,7 @@ var
   var
     IsNegative: boolean;
     Hour: Cardinal;
+    Fraction: Word;
   begin
     Result := True;
     Len := FValueLens[ActualFieldNo];
@@ -5557,7 +5742,7 @@ var
         end;
 
         // For RefreshQuick
-        if FieldMySQLType = FIELD_TYPE_TIMESTAMP then
+        if Field.IsCurrentTimestamp then
           SaveMaxTimestamp(Field, Res);
       end;
       FIELD_TYPE_DATE, FIELD_TYPE_NEWDATE: begin // YYYY-MM-DD
@@ -5566,9 +5751,13 @@ var
       end;
       FIELD_TYPE_TIME: begin // HH:MM:SS
         IsNegative := Byte(ValueArr[ValueArrOff]) = Byte('-');
+        if (Len <= 8) or (IsNegative and (Len = 9)) then
+          Fraction := 0
+        else
+          Fraction := Field.Scale;
         Hour := HourAt(ValueArr, ValueArrOff); // don't replace - ValueArrOff is var parameter
         Res := (Hour * 3600000 + WordAt(ValueArr, ValueArrOff + 1) * 60000 + WordAt(ValueArr, ValueArrOff + 4) * 1000 +
-          MSecAt(ValueArr, ValueArrOff + 7, Field.Scale) div 1000) / MSecsPerDay;
+          MSecAt(ValueArr, ValueArrOff + 7, Fraction) div 1000) / MSecsPerDay;
         if IsNegative then
           Res := - Res;
       end;
@@ -5635,7 +5824,8 @@ var
           DatabaseErrorFmt('Invalid FIELD_TYPE_DATETIME Length = %d', [Len]);
         end;
         // For RefreshQuick
-        SaveMaxTimestamp(Field, Res);
+        if Field.IsCurrentTimestamp then
+          SaveMaxTimestamp(Field, Res);
       end;
     end;
   end;
@@ -5777,14 +5967,14 @@ var
       end;
     end;
 
-    function BinToUInt32: UInt32;
+    function BinToUInt32: cardinal;
     begin
       Result := 0;
       case Len of
         1: Result := Marshal.ReadByte(ValueArr, ValueArrOff);
-        2: Result := UInt16(Marshal.ReadInt16(ValueArr, ValueArrOff));
-        4: Result := UInt32(Marshal.ReadInt32(ValueArr, ValueArrOff));
-        8: Result := UInt32(Marshal.ReadInt64(ValueArr, ValueArrOff));
+        2: Result := word(Marshal.ReadInt16(ValueArr, ValueArrOff));
+        4: Result := cardinal(Marshal.ReadInt32(ValueArr, ValueArrOff));
+        8: Result := cardinal(Marshal.ReadInt64(ValueArr, ValueArrOff));
       else
         Assert(False);
       end;
@@ -5831,7 +6021,16 @@ var
     end;
   end;
 
-  function ConvertToFloat: extended; // Nearly copied from TMySqlBind.GetDouble
+  function ConvertToFloat: double;  // Nearly copied from TMySqlBind.GetDouble
+
+    function Pow10(Value: double; Pow: integer): double;
+    begin
+    {$IFDEF VER16P}
+      Result := Power10(Value, Pow);
+    {$ELSE}
+      Result := Value * IntPower(Base10, Pow)
+    {$ENDIF}
+    end;
 
     function GetIntAt(const buffer: TValueArr; off: integer; count: integer): Int32;
     var
@@ -5941,24 +6140,24 @@ var
 
     if end2 <> end1 then begin // long float (length is more than PartLen)
       if point = -1 then // without floating point
-        Result := (Result1 * IntPower(Base10, end2 - end1) + Result2) * IntPower(Base10, e)
+        Result := Pow10(Pow10(Result1, end2 - end1) + Result2, e)
       else
       if point <= end1 then
-        Result := (Result1 * IntPower(Base10, end2 - end1) + Result2) * IntPower(Base10, e + point - end2)
+        Result := Pow10(Pow10(Result1, end2 - end1) + Result2, e + point - end2)
       else
-        Result := (Result1 * IntPower(Base10, end2 - end1 - 1) + Result2) * IntPower(Base10, e + point - end2)
+        Result := Pow10(Pow10(Result1, end2 - end1 - 1) + Result2, e + point - end2)
     end
     else
       if point = -1 then
-        Result := Result1 * IntPower(Base10, e)
+        Result := Pow10(Result1, e)
       else
-        Result := Result1 * IntPower(Base10, e + point - end2);
+        Result := Pow10(Result1, e + point - end2);
 
     if IsNegative then
       Result := - Result;
   end;
 
-  function ConvertToFloatPrep: extended;
+  function ConvertToFloatPrep: double;
   var
     ValueArr: TValueArr;
     ValueArrOff, Len: integer;
@@ -5967,8 +6166,8 @@ var
     ValueArr := FMySQLAPI._mysql_fetch_value_arr(row, ActualFieldNo, ValueArrOff, Len);
 
     case Len of
-      4: Result := PSingle(@ValueArr[ValueArrOff])^;
-      8: Result := PDouble(@ValueArr[ValueArrOff])^;
+      4: Result := Single((@ValueArr[ValueArrOff])^);
+      8: Result := Double((@ValueArr[ValueArrOff])^);
     else
       Result := 0;
       Assert(False);
@@ -5989,12 +6188,14 @@ var
     if {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator <> '.' then begin
       i := ValueArrOff;
       while i <> ValueArrOffEnd do begin
-        if ValueArr[i] = '.' then
+        if ValueArr[i] = '.' then begin
         {$IFDEF NEXTGEN}
           PByte(ValueArr)[i] := byte(FormatSettings.DecimalSeparator);
         {$ELSE}
           ValueArr[i] := AnsiChar({$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator);
         {$ENDIF}
+          Break;
+        end;
         Inc(i);
       end;
     end;
@@ -6017,30 +6218,20 @@ var
     if {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator <> '.' then begin
       i := ValueArrOff;
       while i <> ValueArrOffEnd do begin
-        if ValueArr[i] = '.' then
+        if ValueArr[i] = '.' then begin
         {$IFDEF NEXTGEN}
           PByte(ValueArr)[i] := byte(FormatSettings.DecimalSeparator);
         {$ELSE}
           ValueArr[i] := AnsiChar({$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator);
         {$ENDIF}
+          Break;
+        end;
         Inc(i);
       end;
     end;
 
     Bcd := StrToBcd(string(Copy(ValueArr + ValueArrOff, 1, Len)));
-  {$IFDEF VER9P}
-  {$IFNDEF CPU64}
-  {$IFNDEF PUREPASCAL}
-    NormalizeBcdD7(Bcd, PBcd(ValueBuf)^, Field.Length, Field.Scale);
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(ValueBuf)^, Field.Length, Field.Scale);
-  {$ENDIF}
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(ValueBuf)^, Field.Length, Field.Scale);
-  {$ENDIF}
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(ValueBuf)^, Field.Length, Field.Scale);
-  {$ENDIF}
+    CRFunctions.NormalizeBcd(Bcd, PBcd(ValueBuf)^, Field.Length, Field.Scale);
   end;
 
 
@@ -6051,7 +6242,6 @@ var
     wsLen: integer;
     ValueArr: TValueArr;
     ValueArrOff: integer;
-
   begin
     Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(ValueBuf)));
     if Blob = nil then
@@ -6062,12 +6252,17 @@ var
     ValueArr := FMySQLAPI._mysql_fetch_value_arr(row, ActualFieldNo, ValueArrOff, Len);
 
     if Len > 0 then begin // IsNull already tested
-      if Blob.IsUnicode and UseUnicode then begin
+      if Blob.IsUnicode then begin
         wsLen := (Len + 1) * sizeof(WideChar);
         if wsLen > Length(FWsBuff) then
           SetLength(FWsBuff, wsLen);
 
-        Len := Utf8ToWs(@FWsBuff[0], wsLen, @ValueArr[ValueArrOff], Len, False);
+      {$IFNDEF FPC}
+        if not UseUnicode then
+          Len := AnsiToWs(@FWsBuff[0], wsLen, @ValueArr[ValueArrOff], Len, False)
+        else
+      {$ENDIF}
+          Len := Utf8ToWs(@FWsBuff[0], wsLen, @ValueArr[ValueArrOff], Len, False);
         Blob.Write(0, Len, @FWsBuff[0]);
       end
       else
@@ -6081,52 +6276,110 @@ var
     else
       Blob.Write(0, 0, nil);
 
+
     Marshal.WriteIntPtr(ValueBuf, Blob.GCHandle);
   end;
 
-  procedure ConvertToString;
+  procedure ConvertToString(ExtString: boolean = False);
   var
-    Len: integer;
+    StringPtr: IntPtr;
+    FixedLen, Len: integer;
+  {$IFNDEF FPC}
+    wsLen: integer;
+  {$ENDIF}
   begin
-    Len := ReadMaxPossibleLen;
-    FMySQLAPI._mysql_fetch_value_to_str(row, ActualFieldNo, ValueBuf, Len);
-  end;
-
-  procedure ConvertToExtString;
-  var
-    ExtStringPtr: IntPtr;
-    Len: integer;
-  begin
+    // For ExtString:
     // For some fields which were taken as results of string functions MySQL server returns
     // data length less than real data length
     // If FlatBuffers=False than the size of allocated memory is determined for each string
-    Len := FValueLens[ActualFieldNo];
+    if ExtString then begin
+      Len := FValueLens[ActualFieldNo];
+      StringPtr := nil;
+    end
+    else begin
+      Len := ReadMaxPossibleLen;
+      StringPtr := ValueBuf;
+    end;
+    FixedLen := GetAnsiFixedByteLength(Len);
 
-    ExtStringPtr := FStringHeap.NewBuf(Len + 1);
-    FMySQLAPI._mysql_fetch_value_to_buff(row, ActualFieldNo, ExtStringPtr, Len);
-    Marshal.WriteByte(ExtStringPtr, Len, 0);
-    Marshal.WriteIntPtr(ValueBuf, ExtStringPtr);
+ {$IFNDEF FPC}
+   if UseUnicode then begin
+      if Len + 1 > Length(FUtf8Buff) then
+        SetLength(FUtf8Buff, Len + 1);
+      if Len > 0 then begin
+        FMySQLAPI._mysql_fetch_value_to_buff(row, ActualFieldNo, FUtf8Buff, 0, Len);
+        wsLen := (Len + 1) * SizeOf(WideChar);
+        if wsLen > Length(FWsBuff) then
+          SetLength(FWsBuff, wsLen);
+        wsLen := Utf8ToWs(@FWsBuff[0], wsLen, @FUtf8Buff[0], Len, False);
+      end
+      else
+        wsLen := 0;
+
+      if ExtString then begin
+        StringPtr := FStringHeap.NewBuf(CalcLen(wsLen div 2, FixedLen) + 1);
+        Len := WsToAnsi(StringPtr, (wsLen div 2) + 1, @FWsBuff[0], wsLen, False);
+      end
+      else
+        WsToAnsi(StringPtr, Field.Length + 1, @FWsBuff[0], wsLen, True);
+    end
+    else
+ {$ENDIF}
+      if ExtString then begin
+        StringPtr := FStringHeap.NewBuf(CalcLen(Len, FixedLen) + 1);
+        FMySQLAPI._mysql_fetch_value_to_buff(row, ActualFieldNo, StringPtr, Len);
+      end
+      else
+        FMySQLAPI._mysql_fetch_value_to_str(row, ActualFieldNo, StringPtr, Len);
+
+    if not TrimFixedChar and Field.Fixed and (Len < FixedLen) then begin
+      FillChar(PtrOffset(StringPtr, Len), FixedLen - Len, $20);
+      Marshal.WriteByte(StringPtr, FixedLen, 0);
+    end
+    else begin
+      if ExtString then begin
+        Marshal.WriteByte(StringPtr, Len, 0);
+      end
+      else
+    end;
+
+    if ExtString then
+      Marshal.WriteIntPtr(ValueBuf, StringPtr);
   end;
 
   procedure ConvertToWideString;
   var
-    Len: integer;
+    FixedLen, Len: integer;
   begin
     Len := ReadMaxPossibleLen;
+    FixedLen := GetWideFixedByteLength(Len);
     if Len + 1 > Length(FUtf8Buff) then
       SetLength(FUtf8Buff, Len + 1);
     if Len > 0 then
       FMySQLAPI._mysql_fetch_value_to_buff(row, ActualFieldNo, FUtf8Buff, 0, Len);
 
-    Utf8ToWs(ValueBuf, (Field.Length + 1) * SizeOf(WideChar), @FUtf8Buff[0], Len, True);
+  {$IFNDEF FPC}
+    if not UseUnicode then
+      Len := AnsiToWs(ValueBuf, (Field.Length + 1) * SizeOf(WideChar), @FUtf8Buff[0], Len, True)
+    else
+  {$ENDIF}
+      Len := Utf8ToWs(ValueBuf, (Field.Length + 1) * SizeOf(WideChar), @FUtf8Buff[0], Len, True);
+
+    if not TrimFixedChar and Field.Fixed and (Len < FixedLen + SizeOf(WideChar)) then begin
+      FillWideChar(PtrOffset(ValueBuf, Len - 2), (FixedLen - Len) +  SizeOf(WideChar) , $0020);
+      Marshal.WriteInt16(ValueBuf, FixedLen, 0);
+    end
+    else begin
+    end;
   end;
 
   procedure ConvertToExtWideString;
   var
     ExtStringPtr: IntPtr;
-    Len, wsLen: integer;
+    FixedLen, Len, wsLen: integer;
   begin
     Len := FValueLens[ActualFieldNo];
+    FixedLen := GetWideFixedByteLength(Len);
     if Len + 1 > Length(FUtf8Buff) then
       SetLength(FUtf8Buff, Len + 1);
     if Len > 0 then
@@ -6135,9 +6388,22 @@ var
     wsLen := (Len + 1) * sizeof(WideChar);
     if wsLen > Length(FWsBuff) then
       SetLength(FWsBuff, wsLen);
-    Len := Utf8ToWs(@FWsBuff[0], wsLen, @FUtf8Buff[0], Len, True);
-    ExtStringPtr := FStringHeap.NewBuf(Len);
+  {$IFNDEF FPC}
+    if not UseUnicode then
+      Len := AnsiToWs(@FWsBuff[0], wsLen, @FUtf8Buff[0], Len, True)
+    else
+  {$ENDIF}
+      Len := Utf8ToWs(@FWsBuff[0], wsLen, @FUtf8Buff[0], Len, True);
+    ExtStringPtr := FStringHeap.NewBuf(CalcLen(Len, FixedLen) + SizeOf(WideChar));
     Marshal.Copy(FWsBuff, 0, ExtStringPtr, Len);
+
+    if not TrimFixedChar and Field.Fixed and (Len < FixedLen + SizeOf(WideChar)) then begin
+      FillWideChar(PtrOffset(ExtStringPtr, Len - 2), (FixedLen - Len) + SizeOf(WideChar), $0020);
+      Marshal.WriteInt16(ExtStringPtr, FixedLen, 0);
+    end
+    else begin
+    end;
+
     Marshal.WriteIntPtr(ValueBuf, ExtStringPtr);
   end;
 
@@ -6239,7 +6505,7 @@ begin
       dtString:
         ConvertToString;
       dtExtString: begin
-          ConvertToExtString;
+          ConvertToString(True)
       end;
       dtWideString:
         ConvertToWideString;
@@ -6325,12 +6591,14 @@ var
     if CorrectDecimalSeparator then begin
       i := 0;
       while i <> Len do begin
-        if ValueArr[i] = '.' then
+        if ValueArr[i] = '.' then begin
         {$IFDEF NEXTGEN}
           PByte(ValueArr)[i] := byte(FormatSettings.DecimalSeparator);
         {$ELSE}
           ValueArr[i] := AnsiChar({$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator);
         {$ENDIF}
+          Break;
+        end;
         Inc(i);
       end;
     end;
@@ -6366,30 +6634,20 @@ var
     if CorrectDecimalSeparator then begin
       i := 0;
       while i <> Len do begin
-        if ValueArr[i] = '.' then
+        if ValueArr[i] = '.' then begin
         {$IFDEF NEXTGEN}
           PByte(ValueArr)[i] := byte(FormatSettings.DecimalSeparator);
         {$ELSE}
           ValueArr[i] := AnsiChar({$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator);
         {$ENDIF}
+          Break;
+        end;
         Inc(i);
       end;
     end;
 
     Bcd := StrToBcd(string(Copy(ValueArr, 1, Len)));
-  {$IFDEF VER9P}
-  {$IFNDEF CPU64}
-  {$IFNDEF PUREPASCAL}
-    NormalizeBcdD7(Bcd, PBcd(pValue)^, Field.Length, Field.Scale);
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(pValue)^, Field.Length, Field.Scale);
-  {$ENDIF}
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(pValue)^, Field.Length, Field.Scale);
-  {$ENDIF}
-  {$ELSE}
-    NormalizeBcd(Bcd, PBcd(pValue)^, Field.Length, Field.Scale);
-  {$ENDIF}
+    CRFunctions.NormalizeBcd(Bcd, PBcd(pValue)^, Field.Length, Field.Scale);
   end;
 
 var
@@ -6397,7 +6655,7 @@ var
   FetchBlockOffset: integer;
   Blob: TBlob;
   pc: IntPtr;
-  Len, Len1: UInt;
+  Len, Len1: cardinal;
   wsLen: integer;
   p: cardinal;
   dt: TDateTime;
@@ -6420,14 +6678,14 @@ begin
     DataType := Field.DataType; // not corrected!
     if IsNeedFetchBlock(GetCorrectedDataType(Field)) then begin
       pFetchBlockLen := PtrOffset(FFetchBuffer, FetchBlockOffset);
-      pFetchBlockValue := PtrOffset(pFetchBlockLen, sizeof(UInt));
+      pFetchBlockValue := PtrOffset(pFetchBlockLen, sizeof(cardinal));
 
       case DataType of
         dtWideString:
           if GetNull(Field, pData) then
             Marshal.WriteIntPtr(pValue, nil)
           else begin
-            Len := Uint(Marshal.ReadInt32(pFetchBlockLen));
+            Len := cardinal(Marshal.ReadInt32(pFetchBlockLen));
             Utf8ToWs(pValue, Field.Size, pFetchBlockValue, Len, True);
           end;
         dtExtString, dtExtWideString: begin
@@ -6437,7 +6695,7 @@ begin
             if DataType = dtExtString then
               Marshal.WriteIntPtr(pValue, FStringHeap.AllocStr(pFetchBlockValue, TrimFixedChar))
             else begin
-              Len := Uint(Marshal.ReadInt32(pFetchBlockLen));
+              Len := cardinal(Marshal.ReadInt32(pFetchBlockLen));
 
               wsLen := (Len + 1) * sizeof(WideChar);
               if wsLen > Length(FWsBuff) then
@@ -6454,7 +6712,7 @@ begin
           if GetNull(Field, pData) then
             Marshal.WriteInt16(pValue, 0)
           else begin
-            Len := Uint(Marshal.ReadInt32(pFetchBlockLen));
+            Len := cardinal(Marshal.ReadInt32(pFetchBlockLen));
             CopyBuffer(pFetchBlockValue, PtrOffset(pValue, sizeof(word)), Len);
             Marshal.WriteInt16(pValue, SmallInt(Len));
           end;
@@ -6463,7 +6721,7 @@ begin
           if GetNull(Field, pData) then
             Marshal.WriteIntPtr(pValue, nil)
           else begin
-            Len := Uint(Marshal.ReadInt32(pFetchBlockLen));
+            Len := cardinal(Marshal.ReadInt32(pFetchBlockLen));
             ExtBytesPtr := FStringHeap.NewBuf(Len + sizeof(Word));
             CopyBuffer(pFetchBlockValue, PtrOffset(ExtBytesPtr, sizeof(word)), Len);
             Marshal.WriteInt16(ExtBytesPtr, SmallInt(Len));
@@ -6473,7 +6731,7 @@ begin
         dtMemo, dtWideMemo, dtBlob: begin
           Blob := CreateBlob(Field);
           if not GetNull(Field, pData) then begin
-            Len := Uint(Marshal.ReadInt32(pFetchBlockLen));
+            Len := cardinal(Marshal.ReadInt32(pFetchBlockLen));
             if Len > 0 then begin
               Blob.RollbackEnabled := False;
               pc := pFetchBlockValue;
@@ -6483,7 +6741,7 @@ begin
                 if Blob.IsUnicode and (Integer(Len) > Length(FUtf8Buff)) then
                   SetLength(FUtf8Buff, Len);
 
-                if Len > UInt(DefaultPieceSize) then
+                if Len > cardinal(DefaultPieceSize) then
                   Len1 := DefaultPieceSize
                 else
                   Len1 := Len;
@@ -6588,7 +6846,7 @@ begin
   RowsObtained := 0;
   try
     FMySQLAPI := FCommand.FConnection.FMySQLAPI; // For performance reason
-    Direct := {$IFDEF HAVE_DIRECT}IsClass(FMySQLAPI, TMySQLAPIDirect){$ELSE}False{$ENDIF};
+    Direct := IsClass(FMySQLAPI, TMySQLAPIDirect);
 
     pRec := PtrOffset(Block, sizeof(TBlockHeader) + sizeof(TItemHeader));
     for i := 0 to FFetchRows - 1 do begin
@@ -6721,14 +6979,14 @@ begin
   Result := True;
 
   case Prop of
+    prBinaryAsString:
+      Value := FBinaryAsString;
     prCreateConnection:
       Value := FCreateConnection;
     prCommandTimeout:
       Value := FCommand.FCommandTimeout;
     prEnableBoolean:
       Value := FEnableBoolean;
-    prIsCanOpenNext:
-      Value := FOpenNextState = osMoreResults;
     prOpenNext:
       Value := FCommand.FOpenNext;
   else
@@ -6741,14 +6999,23 @@ begin
   Result := True;
 
   case Prop of
-    prCreateConnection:
+    prFetchAll:
+      if not FLockFetchAll then begin
+        FFetchAll := Value and not FUniDirectional;
+        if FCommand <> nil then
+          FCommand.FUseCreateConnection := not FFetchAll;
+      end;
+    prBinaryAsString:
+      FBinaryAsString := Value;
+    prCreateConnection: begin
       FCreateConnection := Value;
+      if FCommand <> nil then
+        FCommand.FCreateConnection := FCreateConnection;
+    end;
     prCommandTimeout: begin
       Assert(FCommand <> nil);
       FCommand.FCommandTimeout := Value;
     end;
-    prBinaryAsString:
-      FBinaryAsString := Value;
     prEnableBoolean:
       FEnableBoolean := Value;
     prFieldsAsString:
@@ -6822,10 +7089,10 @@ begin
     raise Exception.Create(SUnsupportedIsolationLevel);
   end;
   if Connection.GetIsServer41 then  // multistatement execution is supported since MySQL 4.1
-    Connection.ExecCommand(s + '; BEGIN')
+    Connection.ExecuteSQL(s + '; BEGIN')
   else begin
-    Connection.ExecCommand(s);
-    Connection.ExecCommand('BEGIN');
+    Connection.ExecuteSQL(s);
+    Connection.ExecuteSQL('BEGIN');
   end;
   FActive := True;
   FNativeTransaction := True;
@@ -6835,7 +7102,7 @@ procedure TMySQLTransaction.Commit;
 begin
   CheckActive;
   if FNativeTransaction then
-    GetConnection.ExecCommand('COMMIT');
+    GetConnection.ExecuteSQL('COMMIT');
   FActive := False;
 end;
 
@@ -6843,26 +7110,26 @@ procedure TMySQLTransaction.Rollback;
 begin
   CheckActive;
   if FNativeTransaction then
-    GetConnection.ExecCommand('ROLLBACK');
+    GetConnection.ExecuteSQL('ROLLBACK');
   FActive := False;
 end;
 
 procedure TMySQLTransaction.Savepoint(const Name: string);
 begin
   CheckActive;
-  GetConnection.ExecCommand('SAVEPOINT ' + Name);
+  GetConnection.ExecuteSQL('SAVEPOINT ' + Name);
 end;
 
 procedure TMySQLTransaction.ReleaseSavepoint(const Name: string);
 begin
   CheckActive;
-  GetConnection.ExecCommand('RELEASE SAVEPOINT ' + Name);
+  GetConnection.ExecuteSQL('RELEASE SAVEPOINT ' + Name);
 end;
 
 procedure TMySQLTransaction.RollbackToSavepoint(const Name: string);
 begin
   CheckActive;
-  GetConnection.ExecCommand('ROLLBACK TO SAVEPOINT ' + Name);
+  GetConnection.ExecuteSQL('ROLLBACK TO SAVEPOINT ' + Name);
 end;
 
 {$IFNDEF LITE}
@@ -6871,6 +7138,8 @@ end;
 function TMySQLMetaData.CreateRecordSet: TCRRecordSet;
 begin
   FRecordSet := TMySQLRecordSet.Create;
+  FRecordSet.TrimFixedChar := True;
+
   Result := FRecordSet;
 end;
 
@@ -6900,7 +7169,7 @@ const
   fmtGetTablesSQL = 'SELECT ' +
     'cast('''' as char(1)) TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE ' +
     'FROM information_schema.TABLES ' +
-    '%s ORDER BY TABLE_SCHEMA, TABLE_NAME ';
+    '%s ORDER BY TABLE_SCHEMA, TABLE_NAME COLLATE utf8_unicode_ci ';
 var
   SQL, WhereClause, Schema, TableName, TableTypes, QuotedTypes, Scope: string;
 begin
@@ -7193,8 +7462,8 @@ begin
 
   ParamInfos := nil;
   if IsFunc then
-    FRecordSet.FCommand.DescribeParams(ReturnParam, True, ParamInfos, nil);
-  FRecordSet.FCommand.DescribeParams(ParamList, False, ParamInfos, nil);
+    FRecordSet.FCommand.DescribeParams(ReturnParam, True, ParamInfos, nil, TMySQLCommand(FRecordSet.FCommand).FEnableBoolean);
+  FRecordSet.FCommand.DescribeParams(ParamList, False, ParamInfos, nil, TMySQLCommand(FRecordSet.FCommand).FEnableBoolean);
 
   CreateProcedureParametersFields;
   FMemData.Open;
@@ -7547,14 +7816,10 @@ end;
 
 procedure TMySQLLoader.Clear;
 var
-  v: variant;
-  UseUnicode: boolean;
   s: AnsiString;
 begin
   FBuffer.Length := 0;
-  FConnection.GetProp(prUseUnicode, v);
-  UseUnicode := v;
-  if UseUnicode then
+  if FConnection.FIsUtf8 then
     s := CRFunctions.Utf8Encode(WideString(FInsHeader))
   else
     s := AnsiString(FInsHeader);
@@ -7651,7 +7916,8 @@ begin
     FConnection.AppendValueToSQL(FRowBuffer, Columns[i].DataType, FValues[i],
       VarIsEmpty(FValues[i]) or VarIsNull(FValues[i]), FConnection.FUseUnicode {$IFDEF HAVE_COMPRESS}, False{$ENDIF});
     DoReleaseObjectRef(FValues[i]);
-    FValues[i] := Null;
+    if FUseBlankValues then
+      FValues[i] := Null;
   end;
 end;
 

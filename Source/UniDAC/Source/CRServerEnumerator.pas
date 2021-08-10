@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Core Server Enumerator
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -246,7 +246,9 @@ var
 function NotLink: integer;
 begin
   raise Exception.Create('Function is not linked');
+{$IFDEF FPC}
   Result := 0;
+{$ENDIF}
 end;
 
 procedure LoadNetManagerLib;

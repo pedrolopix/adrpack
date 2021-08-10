@@ -1,16 +1,14 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I Sdac.inc}
 {$IFDEF VER10P}
 {$I SQLServerUniProvider.inc}
 {$ENDIF}
 unit SQLServerUniProvider;
-{$ENDIF}
 
 interface
 
@@ -25,12 +23,12 @@ uses
   UniProvider,
 {$IFNDEF UNIDACPRO}
   {$IFDEF MSWINDOWS}OLEDBAccess,{$ENDIF}
-  {$IFDEF TDS}Tds7Classes,{$ENDIF}
-  MSClasses, MSServerEnumerator;
+  {$IFDEF TDS}TdsClasses, Tds7Classes, {$ENDIF}
+  SqlClasses, MSClasses, MSServerEnumerator;
 {$ELSE}
   {$IFDEF MSWINDOWS}OLEDBAccessUni,{$ENDIF}
-  {$IFDEF TDS}Tds7ClassesUni,{$ENDIF}
-  MSClassesUni, MSServerEnumeratorUni;
+  {$IFDEF TDS}TdsClassesUni, Tds7ClassesUni,{$ENDIF}
+  SqlClassesUni, MSClassesUni, MSServerEnumeratorUni;
 {$ENDIF}
 
 {$IFDEF MSWINDOWS}
@@ -42,9 +40,19 @@ uses
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TSQLServerUniProvider = class(TUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+    procedure CreateScriptOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+    procedure CreateDumpOptions; override;
+  {$ENDIF}
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -56,7 +64,7 @@ type
     function GetConnectionParametersClass: TCRConnectionParametersClass; override;
     function GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass; override;
     function GetConnectionClass: TCRConnectionClass; override;
-    function GetServerEnumeratorClass: TCRServerEnumeratorClass; override;    
+    function GetServerEnumeratorClass: TCRServerEnumeratorClass; override;
     function GetDataSetServiceClass: TDADataSetServiceClass; override;
     function GetScriptProcessorClass: TDAScriptProcessorClass; override;
   {$IFNDEF STD}
@@ -69,15 +77,6 @@ type
     function CheckParamName(const ParamName: string): string; override;
 
     procedure SetObjectProps(Obj: TObject; Options: TStrings); override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
-    function GetScriptOptions: TOptionsList; override;
-  {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; override;
-    function GetDumpOptions: TOptionsList; override;
-  {$ENDIF}
     function DefaultTableSchema: string; override;
   end;
 
@@ -104,6 +103,13 @@ type
     function RightQuote: Char; override;
   end;
 
+  TMSSqlUtils = class
+  private
+    class function GetConnection(Connection: TCustomDAConnection): TMSSQLConnection;
+  public
+    class procedure ChangePassword(Connection: TCustomDAConnection; NewPassword: string);
+  end;
+
 {$IFNDEF FPC}
 procedure RegisterComponent;
 {$ELSE}
@@ -113,7 +119,7 @@ procedure Register;
 implementation
 
 uses
-  TypInfo, CRProps, CRVio,
+  TypInfo, CRProps, CRVio,DAConsts,
 {$IFNDEF UNIDACPRO}
   MSProps, MSParser, MSConnectionPool, MSServices, MSScriptProcessor,
   MSDataTypeMap, MSConnectionString;
@@ -216,22 +222,28 @@ end;
 
 procedure TSQLServerUniProvider.SetObjectProps(Obj: TObject; Options: TStrings);
 begin
-  if Obj is TMSSQLConnection then begin
-    TMSSQLConnection(Obj).SetProp(prSetLockTimeout, True);
-  end
-  else
-  if Obj is TMSSQLCommand then begin
-    TMSSQLCommand(Obj).SetProp(prSensibleBCDMapping, True);
-  end;
+  if Obj is TMSSQLConnection then
+    TMSSQLConnection(Obj).SetProp(prSetLockTimeout, True)
+{$IFDEF TDS}
+ else
+  if Obj is TTDS7Command then
+    TTDS7Command(Obj).SetProp(prSensibleBCDMapping, True)
+{$ENDIF}
+{$IFDEF MSWINDOWS}
+ else
+  if Obj is TOLEDBCommand then
+    TOLEDBCommand(Obj).SetProp(prSensibleBCDMapping, True)
+{$ENDIF}
+  ;
 
   inherited;
 end;
 
-function TSQLServerUniProvider.GetConnectionOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
-
     FConnectionOptions := TOptionsList.Create(GetProviderName);
+
     FConnectionOptions.Add(TBooleanOption.Create('QuotedIdentifier', prQuotedIdentifier, [TMSSQLConnection, TMSConnectionParameters], True));
     FConnectionOptions.Add(TBooleanOption.Create('Encrypt', prEncrypt, [TMSSQLConnection, TMSConnectionParameters], False));
     FConnectionOptions.Add(TEnumeratorOption.Create('Provider', prProvider, [TMSSQLConnection, TMSConnectionParameters, TMSServerEnumerator, TMSConnectDialogService], Variant(prAuto), TypeInfo(TMSProvider)));
@@ -245,6 +257,8 @@ begin
   {$IFDEF MSWINDOWS}
     FConnectionOptions.Add(TEnumeratorOption.Create('Authentication', prAuthentication, [TMSSQLConnection, TMSConnectionParameters, TMSConnectDialogService], Variant(auServer), TypeInfo(TMSAuthentication)));
   {$ENDIF}
+    FConnectionOptions.Add(TEnumeratorOption.Create('ApplicationIntent', prApplicationIntent, [TMSSQLConnection, TMSConnectionParameters], Variant(DefValApplicationIntent), TypeInfo(TApplicationIntent)));
+    FConnectionOptions.Add(TBooleanOption.Create('MultiSubnetFailover', prMultiSubnetFailover, [TMSSQLConnection, TMSConnectionParameters], False));
     FConnectionOptions.Add(TIntegerOption.Create('ConnectionTimeout', prConnectionTimeout, [TMSSQLConnection], 15));
     FConnectionOptions.Add(TStringOption.Create('Language', prLanguage, [TMSSQLConnection, TMSConnectionParameters], ''));
     FConnectionOptions.Add(TBooleanOption.Create('PersistSecurityInfo', prPersistSecurityInfo, [TMSSQLConnection, TMSConnectionParameters], False));
@@ -257,13 +271,11 @@ begin
     FConnectionOptions.Add(TBooleanOption.Create('MultipleActiveResultSets', prMARS, [TMSSQLConnection], False));
     FConnectionOptions.Add(TBooleanOption.Create('MultipleConnections', prMultipleConnections, [TMSSQLConnection], True));
     FConnectionOptions.Add(TStringOption.Create('FailoverPartner', prFailoverPartner, [TMSSQLConnection], ''));
-    FConnectionOptions.Add(TBooleanOption.Create('TrustServerCertificate', prTrustServerCertificate, [TMSSQLConnection], False));
+    FConnectionOptions.Add(TBooleanOption.Create('TrustServerCertificate', prTrustServerCertificate, [TMSSQLConnection, TMSConnectionParameters], False));
     FConnectionOptions.Add(TIntegerOption.Create('LockTimeout', prDefaultLockTimeout, [TMSSQLConnection], DefaultDefaultLockTimeout));
+    FConnectionOptions.Add(TBooleanOption.Create('UuidWithBraces', prUuidWithBraces, [TMSSQLConnection], True));
   {$IFDEF VER10P}
     FConnectionOptions.Add(TBooleanOption.Create('UseWideMemos', prWideMemos, [TMSSQLConnection], True));
-  {$ENDIF}
-  {$IFDEF MSWINDOWS}
-    FConnectionOptions.Add(TEnumeratorOption.Create('ApplicationIntent', prApplicationIntent, [TMSSQLConnection, TMSConnectionParameters], Variant(DefValApplicationIntent), TypeInfo(TApplicationIntent)));
   {$ENDIF}
 
     // TCompactConnection options
@@ -282,10 +294,9 @@ begin
 
     FConnectionOptions.AddDeprecated('OLEDBProvider', FConnectionOptions.OptionByName('Provider'));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TSQLServerUniProvider.GetSQLOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
@@ -293,10 +304,9 @@ begin
     FSQLOptions.Add(TBooleanOption.Create('DescribeParams', prUseDescribeParams, [{$IFDEF MSWINDOWS}TOLEDBCommand{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Command{$ENDIF}], False));
     FSQLOptions.Add(TBooleanOption.Create('NonBlocking', prNonBlocking, [{$IFDEF MSWINDOWS}TOLEDBCommand{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Command{$ENDIF}], False));
   end;
-  Result := FSQLOptions;
 end;
 
-function TSQLServerUniProvider.GetDataSetOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -314,42 +324,39 @@ begin
     FDataSetOptions.Add(TEnumeratorOption.Create('CursorType', prCursorType, [{$IFDEF MSWINDOWS}TOLEDBRecordSet{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7RecordSet{$ENDIF}], Variant(ctDefaultResultSet), TypeInfo(TMSCursorType)));
     FDataSetOptions.Add(TBooleanOption.Create('NonBlocking', prNonBlocking, [{$IFDEF MSWINDOWS}TOLEDBRecordSet{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7RecordSet{$ENDIF}], False));
   end;
-  Result := FDataSetOptions;
 end;
 
-function TSQLServerUniProvider.GetScriptOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateScriptOptions;
 begin
   if FScriptOptions = nil then begin
     FScriptOptions := TOptionsList.Create(GetProviderName);
   end;
-  Result := FScriptOptions;
 end;
 
 {$IFNDEF STD}
-function TSQLServerUniProvider.GetLoaderOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateLoaderOptions;
 begin
   if FLoaderOptions = nil then begin
     FLoaderOptions := TOptionsList.Create(GetProviderName);
   {$IFDEF MSWINDOWS}
-    FLoaderOptions.Add(TBooleanOption.Create('KeepIdentity', prKeepIdentity, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
-    FLoaderOptions.Add(TBooleanOption.Create('KeepNulls', prKeepNulls, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
-    FLoaderOptions.Add(TIntegerOption.Create('RowsPerBatch', prRowsPerBatch, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], 0));
-    FLoaderOptions.Add(TIntegerOption.Create('KilobytesPerBatch', prKilobytesPerBatch, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], 0));
-    FLoaderOptions.Add(TBooleanOption.Create('LockTable', prLockTable, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
-    FLoaderOptions.Add(TBooleanOption.Create('CheckConstraints', prCheckConstraints, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
-    FLoaderOptions.Add(TBooleanOption.Create('FireTrigger', prFireTrigger, [{$IFDEF MSWINDOWS}TOLEDBLoader{$ENDIF} {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TBooleanOption.Create('KeepIdentity', prKeepIdentity, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TBooleanOption.Create('KeepNulls', prKeepNulls, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TIntegerOption.Create('RowsPerBatch', prRowsPerBatch, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], 0));
+    FLoaderOptions.Add(TIntegerOption.Create('KilobytesPerBatch', prKilobytesPerBatch, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], 0));
+    FLoaderOptions.Add(TBooleanOption.Create('LockTable', prLockTable, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TBooleanOption.Create('CheckConstraints', prCheckConstraints, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TBooleanOption.Create('FireTrigger', prFireTrigger, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
+    FLoaderOptions.Add(TBooleanOption.Create('QuoteNames', prQuoteNames, [TOLEDBLoader {$IFDEF BOTH_PROV},{$ENDIF} {$IFDEF TDS}TTDS7Loader{$ENDIF}], False));
   {$ENDIF}
   end;
-  Result := FLoaderOptions;
 end;
 
-function TSQLServerUniProvider.GetDumpOptions: TOptionsList;
+procedure TSQLServerUniProvider.CreateDumpOptions;
 begin
   if FDumpOptions = nil then begin
     FDumpOptions := TOptionsList.Create(GetProviderName);
     FDumpOptions.Add(TBooleanOption.Create('IdentityInsert', prIdentityInsert, [TCustomMSDumpProcessor], False));
   end;
-  Result := FDumpOptions;
 end;
 {$ENDIF}
 
@@ -369,33 +376,33 @@ begin
     prAuthentication:
       FAuthentication := TMSAuthentication(Value);
   else
-    Result := inherited SetProp(Prop, Value);    
-  end;  
+    Result := inherited SetProp(Prop, Value);
+  end;
 end;
 
 function TMSConnectDialogService.UseDatabaseHistory: boolean;
 begin
-  Result := FProvider = prCompact;
+  Result := {$IFDEF MSWINDOWS}FProvider = prCompact{$ELSE}False{$ENDIF};
 end;
 
 function TMSConnectDialogService.UsernameEnabled: boolean;
 begin
-  Result := (FProvider <> prCompact) and (FAuthentication <> auWindows);
+  Result := {$IFDEF MSWINDOWS}(FProvider <> prCompact) and (FAuthentication <> auWindows){$ELSE}True{$ENDIF};
 end;
 
 function TMSConnectDialogService.PasswordEnabled: boolean;
 begin
-  Result := (FProvider = prCompact) or (FAuthentication <> auWindows);
+  Result := {$IFDEF MSWINDOWS}(FProvider = prCompact) or (FAuthentication <> auWindows){$ELSE}True{$ENDIF};
 end;
 
 function TMSConnectDialogService.ServerEnabled: boolean;
 begin
-  Result := FProvider <> prCompact;
+  Result := {$IFDEF MSWINDOWS}FProvider <> prCompact{$ELSE}True{$ENDIF};
 end;
 
 function TMSConnectDialogService.PortEnabled: boolean;
 begin
-  Result := FProvider <> prCompact;
+  Result := {$IFDEF MSWINDOWS}FProvider <> prCompact{$ELSE}True{$ENDIF};
 end;
 
 { TMSSqlFormatter }
@@ -431,6 +438,27 @@ begin
     Result := False;
 end;
 
+{ TMSSqlUtils }
+
+class function TMSSqlUtils.GetConnection(Connection: TCustomDAConnection): TMSSQLConnection;
+var
+  CRConnection: TCRConnection;
+begin
+  CRConnection := TDBAccessUtils.GetIConnection(Connection);
+
+  if CRConnection = nil then
+    raise Exception.Create(SConnectionIsClosed)
+  else if not (CRConnection is TMSSQLConnection) then
+    raise Exception.CreateFmt(SIncorrectConnectionType, ['TMSSQLConnection', CRConnection.ClassName]);
+
+  Result := TMSSQLConnection(CRConnection);
+end;
+
+class procedure TMSSqlUtils.ChangePassword(Connection: TCustomDAConnection; NewPassword: string);
+begin
+  GetConnection(Connection).ChangePassword(NewPassword);
+end;
+
 {$IFNDEF FPC}
 procedure RegisterComponent;
 {$ELSE}
@@ -453,6 +481,8 @@ initialization
   MSFunctions.Add('TRIM', 'LTRIM(RTRIM(%s))');
   MSFunctions.Add('TRUNCATE', 'ROUND(%s, %s, 1)');
   MSFunctions.Add('CEILING', 'CEILING(%s)');
+  MSFunctions.Add('UPPER',   'UPPER(%s)');
+  MSFunctions.Add('LOWER',   'LOWER(%s)');
   // Date-time
   MSFunctions.Add('CURRENT_DATE', 'GETDATE()');
   MSFunctions.Add('YEAR', 'YEAR(%s)');
@@ -477,6 +507,7 @@ initialization
   MSMacros.Add('DATETIME', 'DATETIME');
   MSMacros.Add('DOUBLE', 'FLOAT(53)');
   MSMacros.Add('VARCHAR', 'VARCHAR');
+  MSMacros.Add('CALL', 'EXEC');
 
 finalization
   UniProviders.UnRegisterProvider(TSQLServerUniProvider);

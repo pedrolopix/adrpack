@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DB2Dac.inc}

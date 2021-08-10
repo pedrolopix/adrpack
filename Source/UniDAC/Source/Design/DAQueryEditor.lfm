@@ -20,10 +20,10 @@ inherited DAQueryEditorForm: TDAQueryEditorForm
       OnClick = btExecuteClick
     end
     object btnDataEditor: TBitBtn[4]
-      Left = 94
+      Left = 109
       Height = 25
       Top = 8
-      Width = 80
+      Width = 95
       Anchors = [akLeft, akBottom]
       Caption = '&Data Editor...'
       NumGlyphs = 0

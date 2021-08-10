@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -34,9 +34,18 @@ uses
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TSQLiteUniProvider = class(TUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+    procedure CreateScriptOptions; override;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; override;
+  {$ENDIF}
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -63,14 +72,6 @@ type
     function GetConverterManagerClass: TConverterManagerClass; override;
 
     procedure SetObjectProps(Obj: TObject; Options: TStrings); override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
-    function GetScriptOptions: TOptionsList; override;
-  {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; override;
-  {$ENDIF}
   end;
 
   TLiteConnectDialogService = class(TConnectDialogService)
@@ -100,7 +101,8 @@ type
     class procedure UnRegisterWideCollation(Connection: TCustomDAConnection; Name: string);
 
     { SQLite user functions }
-    class procedure RegisterFunction(Connection: TCustomDAConnection; Name: string; ParamCount: Integer; LiteFunction: TLiteFunction);
+    class procedure RegisterFunction(Connection: TCustomDAConnection; const Name: string; ParamCount: Integer; LiteFunction: TLiteFunction);
+    class procedure RegisterAggregateFunction(Connection: TCustomDAConnection; const Name: string; ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction);
     class procedure UnRegisterFunction(Connection: TCustomDAConnection; Name: string; ParamCount: Integer);
 
     { SQLite encryption }
@@ -242,61 +244,58 @@ begin
   inherited;
 end;
 
-function TSQLiteUniProvider.GetConnectionOptions: TOptionsList;
+procedure TSQLiteUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
     FConnectionOptions.Add(TBooleanOption.Create('ASCIIDataBase', prASCIIDataBase, [TSQLiteConnection, TLiteConnectionParameters], False));
     FConnectionOptions.Add(TIntegerOption.Create('BusyTimeout', prBusyTimeout, [TSQLiteConnection, TLiteConnectionParameters], 0));
     FConnectionOptions.Add(TStringOption.Create('ClientLibrary', prClientLibrary, [TSQLiteConnection, TLiteConnectionParameters], ''));
+    FConnectionOptions.Add(TBooleanOption.Create('Direct', prStaticLibrary, [TSQLiteConnection, TLiteConnectionParameters], False));
+    FConnectionOptions.Add(TEnumeratorOption.Create('EncryptionAlgorithm', prEncryptionAlgorithm, [TSQLiteConnection, TLiteConnectionParameters], Variant(leDefault), TypeInfo(TLiteEncryptionAlgorithm)));
+    FConnectionOptions.Add(TStringOption.Create('EncryptionKey', prEncryptionKey, [TSQLiteConnection, TLiteConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('DateFormat', prDateFormat, [TSQLiteConnection, TLiteConnectionParameters], ''));
     FConnectionOptions.Add(TStringOption.Create('TimeFormat', prTimeFormat, [TSQLiteConnection, TLiteConnectionParameters], ''));
     FConnectionOptions.Add(TBooleanOption.Create('NativeDate', prNativeDate, [TSQLiteConnection, TLiteConnectionParameters], True));
     FConnectionOptions.Add(TBooleanOption.Create('DefaultCollations', prDefaultCollations, [TSQLiteConnection, TLiteConnectionParameters], True));
     FConnectionOptions.Add(TBooleanOption.Create('EnableSharedCache', prEnableSharedCache, [TSQLiteConnection, TLiteConnectionParameters], False));
     FConnectionOptions.Add(TBooleanOption.Create('EnableLoadExtension', prEnableLoadExtension, [TSQLiteConnection, TLiteConnectionParameters], False));
-    FConnectionOptions.Add(TStringOption.Create('EncryptionKey', prEncryptionKey, [TSQLiteConnection, TLiteConnectionParameters], ''));
     FConnectionOptions.Add(TBooleanOption.Create('ReadUncommitted', prReadUncommitted, [TSQLiteConnection, TLiteConnectionParameters], False));
     FConnectionOptions.Add(TBooleanOption.Create('ForeignKeys', prForeignKeys, [TSQLiteConnection, TLiteConnectionParameters], True));
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TSQLiteConnection, TLiteConnectionParameters], False));
     FConnectionOptions.Add(TBooleanOption.Create('ForceCreateDatabase', prForceCreateDatabase, [TSQLiteConnection, TLiteConnectionParameters], False));
-  {$IFNDEF FPC}
-    FConnectionOptions.Add(TBooleanOption.Create('Direct', prStaticLibrary, [TSQLiteConnection, TLiteConnectionParameters], False));
-    FConnectionOptions.Add(TEnumeratorOption.Create('EncryptionAlgorithm', prEncryptionAlgorithm, [TSQLiteConnection, TLiteConnectionParameters], Variant(leDefault), TypeInfo(TLiteEncryptionAlgorithm)));
-  {$ENDIF}
     FConnectionOptions.Add(TEnumeratorOption.Create('ConnectMode', prConnectMode, [TSQLiteConnection, TLiteConnectionParameters], Variant(cmDefault), TypeInfo(TConnectMode)));
+    FConnectionOptions.Add(TStringOption.Create('CipherLicense', prCipherLicense, [TSQLiteConnection, TLiteConnectionParameters], ''));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TSQLiteUniProvider.GetSQLOptions: TOptionsList;
+procedure TSQLiteUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
   end;
-  Result := FSQLOptions;
 end;
 
-function TSQLiteUniProvider.GetDataSetOptions: TOptionsList;
+procedure TSQLiteUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [TSQLiteRecordSet], True));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [TSQLiteRecordSet], False));
+    FDataSetOptions.Add(TBooleanOption.Create('UnknownAsString', prUnknownAsString, [TSQLiteRecordSet], False));
+    FDataSetOptions.Add(TBooleanOption.Create('AdvancedTypeDetection', prAdvancedTypeDetection, [TSQLiteRecordSet], False));
   end;
-  Result := FDataSetOptions;
 end;
 
-function TSQLiteUniProvider.GetScriptOptions: TOptionsList;
+procedure TSQLiteUniProvider.CreateScriptOptions;
 begin
   if FScriptOptions = nil then begin
     FScriptOptions := TOptionsList.Create(GetProviderName);
   end;
-  Result := FScriptOptions;
 end;
 
 {$IFNDEF STD}
-function TSQLiteUniProvider.GetLoaderOptions: TOptionsList;
+procedure TSQLiteUniProvider.CreateLoaderOptions;
 begin
   if FLoaderOptions = nil then begin
     FLoaderOptions := TOptionsList.Create(GetProviderName);
@@ -304,7 +303,6 @@ begin
     FLoaderOptions.Add(TIntegerOption.Create('AutoCommitRowCount', prAutoCommitRowCount, [TSQLiteLoader], 1000));
     FLoaderOptions.Add(TBooleanOption.Create('QuoteNames', prQuoteNames, [TSQLiteLoader], False));
   end;
-  Result := FLoaderOptions;
 end;
 {$ENDIF}
 
@@ -384,9 +382,14 @@ begin
   GetConnection(Connection).GetCollationManager.UnRegisterWideCollation(Name);
 end;
 
-class procedure TLiteUtils.RegisterFunction(Connection: TCustomDAConnection; Name: string; ParamCount: Integer; LiteFunction: TLiteFunction);
+class procedure TLiteUtils.RegisterFunction(Connection: TCustomDAConnection; const Name: string; ParamCount: Integer; LiteFunction: TLiteFunction);
 begin
   GetConnection(Connection).GetFunctionManager.RegisterFunction(Name, ParamCount, LiteFunction);
+end;
+
+class procedure TLiteUtils.RegisterAggregateFunction(Connection: TCustomDAConnection; const Name: string; ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction);
+begin
+  GetConnection(Connection).GetFunctionManager.RegisterAggregateFunction(Name, ParamCount, StepFunction, FinalFunction);
 end;
 
 class procedure TLiteUtils.UnRegisterFunction(Connection: TCustomDAConnection; Name: string; ParamCount: Integer);
@@ -437,6 +440,8 @@ initialization
   LiteFunctions.Add('TRIM',        'TRIM(%s)');
   //LiteFunctions.Add('TRUNCATE',    'TRUNC(%s, %s)');
   //LiteFunctions.Add('CEILING',     'CEILING(%s)');
+  LiteFunctions.Add('UPPER',       'UPPER(%s)');
+  LiteFunctions.Add('LOWER',       'LOWER(%s)');
   // Date-time
   LiteFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   //LiteFunctions.Add('YEAR',         'EXTRACT(YEAR FROM %s)');

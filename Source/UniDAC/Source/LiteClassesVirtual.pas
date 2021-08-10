@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I VirtualQuery.inc}
@@ -16,17 +16,20 @@ uses
 {$ENDIF}
   CLRClasses,
   Classes, SysUtils, Variants, SyncObjs, FMTBcd,
+{$IFNDEF FPC}
+  SqlTimSt,
+{$ENDIF}
 {$IFDEF VER12P}
 {$IFNDEF NEXTGEN}
   AnsiStrings,
 {$ENDIF}
 {$ENDIF}
-  CRTypes, MemData, CRAccess, CRParser,
+  CRTypes, MemData, CRAccess, CRParser, CRTimeStamp,
 {$IFNDEF LITE}
   CRDataTypeMap,
 {$ENDIF}
 {$IFDEF VIRTUAL_QUERY}
-  LiteConstsVirtual, LiteCallVirtual, LiteErrorVirtual, LiteParserVirtual;
+  LiteFunctionVirtual, LiteCollationVirtual, LiteConstsVirtual, LiteCallVirtual, LiteErrorVirtual, LiteParserVirtual;
 {$ELSE}
 {$IFNDEF UNIDACPRO}
   {$IFNDEF LITE}LiteFunction, LiteCollation,{$ENDIF} LiteConsts, LiteCall, LiteError, LiteParser;
@@ -43,18 +46,17 @@ type
 
   TSQLiteConnection = class(TCRConnection)
   private
-    FCommand: TSQLiteCommand;
     FLiteTypes: TSQLiteTypes;
-  {$IFNDEF VIRTUAL_QUERY}
   {$IFNDEF LITE}
     FCollationManager: TSQLiteCollationManager;
-    FFunctionManager: TSQLiteFunctionManager;
-  {$ENDIF}
+    // to avoid compiler crash when building LiteStaticVirtual for CB6
+    FFunctionManager: {$IFNDEF CB6}TSQLiteFunctionManager{$ELSE}TObject{$ENDIF};
   {$ENDIF}
     FDatabase: string;
     FClientLibrary: string;
     FUseUnicode: boolean;
     FASCIIDataBase: boolean;
+    FCharLength: integer;
     FEncryptionKey: string;
     FDateFormat: string;
     FTimeFormat: string;
@@ -75,28 +77,56 @@ type
     FEncryptionAlgorithm: TLiteEncryptionAlgorithm;
     FConnectMode: TConnectMode;
     FAPI: TSQLite3API;
+    FCipherLicense: string;
 
     procedure SetASCIIDataBase(const Value: boolean);
     procedure SetBusyTimeout(const Value: integer);
     procedure SetReadUncommitted(const Value: boolean);
-  {$IFNDEF VIRTUAL_QUERY}
   {$IFNDEF LITE}
     procedure SetDefaultCollations(const Value: boolean);
-  {$ENDIF}
   {$ENDIF}
     procedure SetForeignKeys(const Value: boolean);
     procedure SetUseStaticLibrary(const Value: boolean);
     procedure SetConnectMode(const Value: TConnectMode);
-    procedure CheckCommand;
   protected
     procedure InternalSetBusyTimeout(const Value: integer);
     procedure InternalSetReadUncommitted(const Value: boolean);
-  {$IFNDEF VIRTUAL_QUERY}
   {$IFNDEF LITE}
     procedure InternalSetDefaultCollations(const Value: boolean);
   {$ENDIF}
-  {$ENDIF}
     procedure InternalSetForeignKeys(const Value: boolean);
+
+  {$IFNDEF LITE}
+    procedure InternalCos(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalSin(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalTan(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalCot(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalAcos(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalAsin(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalAtan(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalAtan2(InValues: array of Variant; var ResultValue: Variant);
+
+    procedure InternalDegrees(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalRadians(InValues: array of Variant; var ResultValue: Variant);
+
+    procedure InternalTruncate(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalRound(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalCeiling(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalFloor(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalMod(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalPower(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalSqrt(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalSign(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalRand(InValues: array of Variant; var ResultValue: Variant);
+
+    procedure InternalExp(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalLog(InValues: array of Variant; var ResultValue: Variant);
+    procedure InternalLog10(InValues: array of Variant; var ResultValue: Variant);
+
+    procedure RegisterInternalFunctions;
+  {$ENDIF}
+
+    function GetInternalCommandClass: TCRCommandClass; override;
 
     property EnableBCD;
     property EnableFMTBCD;
@@ -110,10 +140,9 @@ type
   {$IFNDEF LITE}
     function GetLoaderClass: TCRLoaderClass; override;
     function GetMetaDataClass: TCRMetaDataClass; override;
+    function GetFunctionManagerClass: TSQLiteFunctionManagerClass; virtual;
     class function GetMapRulesClass: TCRMapRulesClass; override;
   {$ENDIF}
-
-    procedure ExecCommand(const SQL: string);
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; out Value: variant): boolean; override;
@@ -125,6 +154,7 @@ type
     procedure Disconnect; override;
     procedure Ping; override;
     function CheckIsValid: boolean; override;
+    procedure BreakExec;
 
     procedure Assign(Source: TCRConnection); override;
     procedure AssignConnect(Source: TCRConnection); override;
@@ -134,11 +164,9 @@ type
     function GetClientVersion: string; override;
     function CanChangeDatabase: boolean; override;
     function GetTypes: TSQLiteTypes;
-  {$IFNDEF VIRTUAL_QUERY}
   {$IFNDEF LITE}
     function GetCollationManager: TSQLiteCollationManager;
     function GetFunctionManager: TSQLiteFunctionManager;
-  {$ENDIF}
   {$ENDIF}
 
     { String encoding}
@@ -159,6 +187,7 @@ type
     procedure ReleaseDatabaseMemory;
     function GetDatabaseReadOnly(const DatabaseName: string = ''): integer;
     function Limit(Id: integer; NewVal: integer): integer;
+    function NormalizeTableName(const TableName: string): string;
 
     property ASCIIDataBase: boolean read FASCIIDataBase;
     property UseUnicode: boolean read FUseUnicode;
@@ -170,6 +199,7 @@ type
     property EncryptionAlgorithm: TLiteEncryptionAlgorithm read FEncryptionAlgorithm;
     property ConnectMode: TConnectMode read FConnectMode;
     property API: TSQLite3API read FAPI;
+    property CipherLicense: string read FCipherLicense;
   end;
 
   TSQLiteTransaction = class(TCRTransaction)
@@ -188,26 +218,33 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TSQLiteConnection;
 
-    procedure GetTypeAttr(DataType: Integer; TypeModifier: Integer;
-      var Length, Scale: integer);
+  {$IFDEF LITE}
+    procedure GetTypeAttr(DataType: Integer; TypeModifier: Integer; var Length, Scale: integer);
+    function GetInternalType(TypeCode: integer; var ObjectType: TObjectType): word;
+  {$ENDIF}
   protected
   public
     constructor Create(Connection: TSQLiteConnection);
     destructor Destroy; override;
 
+  {$IFDEF LITE}
     procedure DetectDataType(TypeOID, TypeModifier: integer;
       var DataType, SubDataType: word; var Length, Scale, Size: integer;
       var Fixed: boolean; var ObjectType: TObjectType;
       LongStrings, FlatBuffers, EnableBCD, EnableFMTBCD,
       CursorAsString, FieldsAsText: boolean);
-    function GetInternalType(TypeCode: integer): word; overload;
-    function GetInternalType(TypeCode: integer; var ObjectType: TObjectType): word; overload;
+  {$ENDIF}
 
     function GetSQLiteType(DataType: word; var NeedConvertToText: boolean): word;
     function GetVarType(VarType: TVarType): word;
-    function ConvertToText(DataType: word; Value: Variant): AnsiString;
+    function ConvertToText(DataType, Scale: word; Value: Variant): AnsiString;
     function ConvertBlob(Value: Variant; var DestrType: IntPtr): TBytes;
     function ConvertMemo(Value: Variant): AnsiString;
+  end;
+
+  TSQLiteParamDesc = class(TParamDesc)
+  private
+    FNormalizedName: string;
   end;
 
   TSQLiteCommand = class(TCRCommand)
@@ -219,6 +256,7 @@ type
     FCommandLength: integer;
     FIsCursorPragma: boolean;
 
+    function FindParamByNormalizedName(const Name: string): TSQLiteParamDesc;
   protected
     procedure BindParams(Offset: integer);
     procedure BindBlob(Index: integer; const Value: variant);
@@ -250,8 +288,6 @@ type
     procedure CreateBatchCommand; override;
     procedure InternalExecuteBatch(Iters, Offset: integer); override;
 
-    property EnableBCD;
-    property EnableFMTBCD;
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -259,6 +295,7 @@ type
     class function GetSQLInfoClass: TSQLInfoClass; override;
     class function GetTableInfoClass: TTableInfoClass; override;
     class function GetParserClass: TSQLParserClass; override;
+    class function GetParamDescClass: TParamDescClass; override;
   {$IFNDEF LITE}
     class function GetMapRulesClass: TCRMapRulesClass; override;
   {$ENDIF}
@@ -267,6 +304,8 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; override;
 
     procedure SetConnection(Value: TCRConnection); override;
+
+    procedure BreakExec; override;
 
     procedure Prepare; override;
     procedure Unprepare; override;
@@ -280,13 +319,20 @@ type
 
     function GetCursorState: TCursorState; override;
     procedure SetCursorState(Value: TCursorState); override;
+
+    property EnableBCD;
+    property EnableFMTBCD;
   end;
 
   TSQLiteRecordSet = class(TCRRecordSet)
   private
     FCommand: TSQLiteCommand;
-
-    FDumpData: boolean;
+    FDumpData,
+    FUnknownAsString,
+    FAdvancedTypeDetection,
+    FHasUndefinedFields,
+    FInExplicitInit: boolean;
+    FFieldTypes: array of integer;
 
     procedure DescribeFieldDesc(Field: TCRFieldDesc; Index: integer);
     procedure ReadFieldValues(RecBuf: IntPtr; Row: integer);
@@ -308,20 +354,27 @@ type
     procedure FetchBlock(Block: PBlockHeader; FetchBack: boolean; out RowsObtained: Integer); override;
     function NeedUnPrepareAfterFetch: boolean; override;
 
-  {$IFNDEF LITE}
-    function GetDBType(const SQLTypeName: string; var Len, Scale: integer): word; virtual;
-  {$ENDIF}
-    function GetDataType(const DataTypeName: string; DBType: word; var Len, Scale: integer): word; virtual;
+    function GetDBType(const SQLTypeName: string; var Len, Scale: integer): word; overload; virtual;
+    function GetDBType(SQLType: integer): word; overload; virtual;
+    function GetDBUnknown: word; virtual;
+    function GetDataType(DBType: word): word; virtual;
   public
     constructor Create; override;
     destructor Destroy; override;
 
+    procedure InternalPrefetch;
+    procedure ExplicitInitFields; override;
+    procedure GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean); override;
+    procedure PutDataAsVariant(DataBuf: IntPtr; DataType: Word; DataSize: Integer; Len, Scale: Word; HasParent: boolean; const Value: variant; IsDatabaseValue: boolean); override;
     class procedure GetDateFromBuf(Buf: IntPtr; Date: IntPtr; HasParent: boolean; Format: TDateFormat); override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; out Value: variant): boolean; override;
 
     procedure DetectIdentityField; override;
+    procedure DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
+      out DataType: Word; out Len, Scale: Integer; out Fixed: boolean);
+
     procedure ExecCommand(Iters: integer = 1; Offset: integer = 0); override;
     procedure SetToEnd; override;
   end;
@@ -343,6 +396,7 @@ type
     IsAutoincrement: boolean;
     Default: string;
     Length, Scale: integer;
+    NotNull: boolean;
   end;
 
   TIndexColumnInfo = record
@@ -395,7 +449,7 @@ type
     constructor Create; override;
     destructor Destroy; override;
 
-    class procedure ParseTableSQL(const SQL, TableName: string; var Members: TTableMembers);
+    class procedure ParseTableSQL(const SQL: string; var TableName: string; var Members: TTableMembers);
   end;
 
   TSQLiteInfo = class (TSQLInfo)
@@ -405,7 +459,7 @@ type
     function IdentCase: TIdentCase; override;
     function ParamQuoteAllowed: boolean; override;
     function IsQuoted(const Value: string): boolean; override;
-    procedure SplitObjectName(const Name: string; var Info: TSQLObjectInfo); override;
+    procedure SplitObjectName(const Name: string; out Info: TSQLObjectInfo); override;
     procedure ParseTablesInfo(const SQL: string; TablesInfo: TCRTablesInfo); override;
   end;
 
@@ -475,7 +529,12 @@ var
 function ConvertStrToDateTime(DataType: word; Value: string;
   const ADateSeparator, ATimeSeparator: Char;
   const AShortDateFormat, AShortTimeFormat: string;
-  NativeDate: boolean; out Fractions: string): TDateTime;
+  NativeDate: boolean; out Fractions: string; out Error: boolean): TDateTime;
+function ConvertStrToTimestampOffset(Value: string;
+  const ADateSeparator, ATimeSeparator: Char;
+  const AShortDateFormat, AShortTimeFormat: string): TSQLTimeStampOffset;
+function FractionsToText(Fractions: Cardinal; Scale: Word): string;
+function TimezoneToText(TimeZoneHour, TimeZoneMinute: SmallInt; TimeSeparator: Char): string;
 
 implementation
 
@@ -484,19 +543,18 @@ uses
 {$IFDEF MSWINDOWS}
   Registry,
 {$ENDIF}
-  StrUtils, DateUtils, Math, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
-  CRProps, CRFunctions, CRTimeStamp, MemUtils, DAConsts,
+  StrUtils, DateUtils, Math,
+  CRProps, CRFunctions, MemUtils, DAConsts,
 {$IFDEF VIRTUAL_QUERY}
+  VirtualDataTypeMap,
   LiteStaticCallVirtual, LiteDataTypeMapVirtual, LitePropsVirtual;
 {$ELSE}
 {$IFNDEF UNIDACPRO}
   {$IFNDEF NOSTATIC}{$IFNDEF LITE}LiteStaticCall,{$ELSE}LiteStatic,{$ENDIF}{$ENDIF}
-  {$IFNDEF LITE}LiteDataTypeMap,{$ENDIF}
-  LiteProps;
+  LiteDataTypeMap, LiteProps;
 {$ELSE}
   {$IFNDEF NOSTATIC}LiteStaticCallUni,{$ENDIF}
-  {$IFNDEF LITE}LiteDataTypeMapUni,{$ENDIF}
-  LitePropsUni;
+  LiteDataTypeMapUni, LitePropsUni;
 {$ENDIF}
 {$ENDIF}
 
@@ -546,7 +604,7 @@ end;
 function ConvertStrToDateTime(DataType: word; Value: string;
   const ADateSeparator, ATimeSeparator: Char;
   const AShortDateFormat, AShortTimeFormat: string;
-  NativeDate: boolean; out Fractions: string): TDateTime;
+  NativeDate: boolean; out Fractions: string; out Error: boolean): TDateTime;
 var
 {$IFDEF USE_TFORMATSETTINGS}
   FmtSet: TFormatSettings;
@@ -555,7 +613,9 @@ var
   OldDateFormat, OldTimeFormat: string;
 {$ENDIF}
   i, Len, Separators,
-  LastDigitPos, LastSeparatorPos: integer;
+  LastDigitPos,
+  LastSeparatorPos,
+  PrevSeparatorPos: integer;
 
   procedure SetSeparators;
   begin
@@ -592,44 +652,45 @@ var
 
 begin
   Result := 0;
+  Error := False;
   Separators := 0;
   LastDigitPos := 0;
   LastSeparatorPos := 0;
+  PrevSeparatorPos := 0;
   Len := Length(Value);
   for i := Len downto 2 do begin
     if CharInSet(Value[i], [':', '-', '.', ',', '/']) then begin
       Inc(Separators);
       if Separators = 1 then
-        LastSeparatorPos := i;
+        LastSeparatorPos := i
+      else
+        PrevSeparatorPos := i;
     end
     else if (LastDigitPos = 0) and CharInSet(Value[i], ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) then
       LastDigitPos := i;
     if Separators = 2 then begin
       SetSeparators;
-      if Value[LastSeparatorPos] = '.' then begin
-        if ((LastDigitPos - LastSeparatorPos) > 3) then
-          Fractions := Copy(Value, LastSeparatorPos + 1, 3)
-        else
-          Fractions := Copy(Value, LastSeparatorPos + 1, LastDigitPos - LastSeparatorPos + 1);
-        Value := Copy(Value, 1, LastSeparatorPos - 1) + Copy(Value, LastDigitPos + 1, Len);
-      end
-      else
-        Fractions := '';
-    {$IFDEF USE_TFORMATSETTINGS}
-    {$IFNDEF FPC}
-      Result := StrToDateTimeDef(Value, 0, FmtSet);
-    {$ELSE}
-      if not TryStrToDateTime(Value, Result, FmtSet) then
-        Result := 0;
-    {$ENDIF}
-    {$ELSE}
       try
-        Result := StrToDateTimeDef(Value, 0);
+        if (Value[LastSeparatorPos] = '.') and (Value[PrevSeparatorPos] = {$IFDEF USE_TFORMATSETTINGS}FormatSettings.{$ENDIF}TimeSeparator) then begin
+          if ((LastDigitPos - LastSeparatorPos) > 3) then
+            Fractions := Copy(Value, LastSeparatorPos + 1, 3)
+          else
+            Fractions := Copy(Value, LastSeparatorPos + 1, LastDigitPos - LastSeparatorPos + 1);
+          Value := Copy(Value, 1, LastSeparatorPos - 1) + Copy(Value, LastDigitPos + 1, Len);
+        end
+        else
+          Fractions := '';
+
+        if not TryStrToDateTime(Value, Result{$IFDEF USE_TFORMATSETTINGS}, FmtSet{$ENDIF}) then begin
+          Result := 0;
+          Error := True;
+        end;
       finally
+      {$IFNDEF USE_TFORMATSETTINGS}
         RestoreSeparators;
+      {$ENDIF}
       end;
-    {$ENDIF}
-      break;
+      Break;
     end
     else if i = 2 then
       if Separators > 0 then begin
@@ -661,13 +722,109 @@ begin
   end;
 end;
 
+function ConvertStrToTimestampOffset(Value: string;
+  const ADateSeparator, ATimeSeparator: Char;
+  const AShortDateFormat, AShortTimeFormat: string): TSQLTimeStampOffset;
+var
+  OldDateSeparator, OldTimeSeparator, OldDecimalSeparator: char;
+  OldDateFormat, OldTimeFormat: string;
+
+  procedure SetSeparators;
+  begin
+  {$IFDEF USE_FORMATSETTINGS}
+    OldDateSeparator := FormatSettings.DateSeparator;
+    OldDateFormat := FormatSettings.ShortDateFormat;
+    OldTimeSeparator := FormatSettings.TimeSeparator;
+    OldTimeFormat := FormatSettings.LongTimeFormat;
+    OldDecimalSeparator := FormatSettings.DecimalSeparator;
+    FormatSettings.DateSeparator := ADateSeparator;
+    FormatSettings.ShortDateFormat := AShortDateFormat;
+    FormatSettings.TimeSeparator := ATimeSeparator;
+    FormatSettings.ShortTimeFormat := AShortTimeFormat;
+    FormatSettings.DecimalSeparator := '.';
+  {$ELSE}
+    OldDateSeparator := DateSeparator;
+    OldDateFormat := ShortDateFormat;
+    OldTimeSeparator := TimeSeparator;
+    OldTimeFormat := LongTimeFormat;
+    OldDecimalSeparator := DecimalSeparator;
+    DateSeparator := ADateSeparator;
+    ShortDateFormat := AShortDateFormat;
+    TimeSeparator := ATimeSeparator;
+    ShortTimeFormat := AShortTimeFormat;
+    DecimalSeparator := '.';
+  {$ENDIF}
+  end;
+
+  procedure RestoreSeparators;
+  begin
+  {$IFDEF USE_FORMATSETTINGS}
+    FormatSettings.DateSeparator := OldDateSeparator;
+    FormatSettings.ShortDateFormat := OldDateFormat;
+    FormatSettings.LongTimeFormat := OldTimeFormat;
+    FormatSettings.TimeSeparator := OldTimeSeparator;
+    FormatSettings.DecimalSeparator := OldDecimalSeparator;
+  {$ELSE}
+    DateSeparator := OldDateSeparator;
+    ShortDateFormat := OldDateFormat;
+    LongTimeFormat := OldTimeFormat;
+    TimeSeparator := OldTimeSeparator;
+    DecimalSeparator := OldDecimalSeparator;
+  {$ENDIF}
+  end;
+
+begin
+  SetSeparators;
+  try
+    Result := StrToSQLTimeStampOffset(Value);
+  finally
+    RestoreSeparators;
+  end;
+end;
+
+function FractionsToText(Fractions: Cardinal; Scale: Word): string;
+var
+  i: Integer;
+begin
+  if Fractions > 0 then begin
+    Result := IntToStr(Fractions);
+    for i := 1 to Scale - Length(Result) do
+      Result := '0' + Result;
+    i := Length(Result);
+    while (i > 0) and (Result[i] = '0') do
+      Dec(i);
+    Result := Copy(Result, 1, i);
+    Result := '.' + Result;
+  end
+  else
+    Result := '';
+end;
+
+function TimezoneToText(TimeZoneHour, TimeZoneMinute: SmallInt; TimeSeparator: Char): string;
+var
+  s: string;
+begin
+  if (TimeZoneHour <> 0) or (TimeZoneMinute <> 0) then begin
+    Result := IntToStr(TimeZoneHour);
+    Result := StringOfChar('0', 2 - Length(Result)) + Result;
+    s := IntToStr(TimeZoneMinute);
+    Result := Result + TimeSeparator + StringOfChar('0', 2 - Length(s)) + s;
+    if TimeZoneHour >= 0 then
+      Result := '+' + Result
+    else
+      Result := '-' + Result;
+  end
+  else
+    Result := '';
+end;
+
 { TSQLiteConnection }
 
 constructor TSQLiteConnection.Create;
 begin
   inherited;
 
-  FBusyTimeout := 0;
+  FBusyTimeout := DefValBusyTimeout;
   FEnableSharedCache := False;
   FEnableLoadExtension := False;
   FEncryptionKey := '';
@@ -675,34 +832,29 @@ begin
   FNewEncryptionKey := '';
 {$ENDIF}
   FReadUncommitted := False;
-  FCommand := nil;
   FLiteTypes := nil;
   FForeignKeys := True;
   FDefaultCollations := True;
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
   FCollationManager := nil;
   FFunctionManager := nil;
 {$ENDIF}
-{$ENDIF}
-  FStaticLibrary := False;
+  FStaticLibrary := DefValDirect;
   FForceCreateDatabase := False;
   FNativeDate := True;
   FConnectMode := cmDefault;
   FAPI := TSQLite3API.Create;
+  FCipherLicense := '';
 end;
 
 destructor TSQLiteConnection.Destroy;
 begin
   Disconnect;
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
   FCollationManager.Free;
   FFunctionManager.Free;
 {$ENDIF}
-{$ENDIF}
   FLiteTypes.Free;
-  FCommand.Free;
   FAPI.Free;
 
   inherited;
@@ -764,7 +916,6 @@ begin
   FConnectMode := Value;
 end;
 
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
 procedure TSQLiteConnection.SetDefaultCollations(const Value: boolean);
 begin
@@ -773,29 +924,12 @@ begin
     InternalSetDefaultCollations(Value);
 end;
 {$ENDIF}
-{$ENDIF}
 
 procedure TSQLiteConnection.SetForeignKeys(const Value: boolean);
 begin
   FForeignKeys := Value;
   if FConnected then
     InternalSetForeignKeys(FForeignKeys);
-end;
-
-procedure TSQLiteConnection.CheckCommand;
-begin
-  if FCommand = nil then begin
-    FCommand := TSQLiteCommand.Create;
-    FCommand.SetConnection(Self);
-  end;
-end;
-
-procedure TSQLiteConnection.ExecCommand(const SQL: string);
-begin
-  CheckCommand;
-
-  FCommand.SetSQL(SQL);
-  FCommand.Execute;
 end;
 
 procedure TSQLiteConnection.InternalSetBusyTimeout(const Value: integer);
@@ -806,12 +940,11 @@ end;
 procedure TSQLiteConnection.InternalSetReadUncommitted(const Value: boolean);
 begin
   if Value then
-    ExecCommand('PRAGMA read_uncommitted = true')
+    ExecuteSQL('PRAGMA read_uncommitted = true')
   else
-    ExecCommand('PRAGMA read_uncommitted = false');
+    ExecuteSQL('PRAGMA read_uncommitted = false');
 end;
 
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
 procedure TSQLiteConnection.InternalSetDefaultCollations(const Value: boolean);
 begin
@@ -821,15 +954,224 @@ begin
     GetCollationManager.UnRegisterDefaultCollations
 end;
 {$ENDIF}
-{$ENDIF}
 
 procedure TSQLiteConnection.InternalSetForeignKeys(const Value: boolean);
 begin
   if Value then
-    ExecCommand('PRAGMA foreign_keys = ON')
+    ExecuteSQL('PRAGMA foreign_keys = ON')
   else
-    ExecCommand('PRAGMA foreign_keys = OFF');
+    ExecuteSQL('PRAGMA foreign_keys = OFF');
 end;
+
+{$IFNDEF LITE}
+procedure TSQLiteConnection.InternalCos(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Cos(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalSin(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Sin(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalTan(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Tan(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalCot(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Cot(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalAcos(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := ArcCos(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalAsin(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := ArcSin(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalAtan(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := ArcTan(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalAtan2(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not (VarIsNull(InValues[0]) or VarIsNull(InValues[1])) then
+    ResultValue := ArcTan2(InValues[0], InValues[1])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalDegrees(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := RadToDeg(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalRadians(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := DegToRad(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalTruncate(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not (VarIsNull(InValues[0]) or VarIsNull(InValues[1])) then
+    ResultValue := Trunc(double(InValues[0]) * Power(10, InValues[1])) / Power(10, InValues[1])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalRound(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not (VarIsNull(InValues[0]) or VarIsNull(InValues[1])) then
+    ResultValue := Round(double(InValues[0]) * Power(10, InValues[1])) / Power(10, InValues[1])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalCeiling(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Ceil(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalFloor(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Floor(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalMod(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not (VarIsNull(InValues[0]) or VarIsNull(InValues[1])) then
+    ResultValue := InValues[0] mod InValues[1]
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalPower(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not (VarIsNull(InValues[0]) or VarIsNull(InValues[1])) then
+    ResultValue := Power(InValues[0], InValues[1])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalSqrt(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Sqrt(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalSign(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Sign(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalRand(InValues: array of Variant; var ResultValue: Variant);
+begin
+  ResultValue := Random;
+end;
+
+procedure TSQLiteConnection.InternalExp(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Exp(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalLog(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Ln(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.InternalLog10(InValues: array of Variant; var ResultValue: Variant);
+begin
+  if not VarIsNull(InValues[0]) then
+    ResultValue := Log10(InValues[0])
+  else
+    ResultValue := null;
+end;
+
+procedure TSQLiteConnection.RegisterInternalFunctions;
+var
+  FunctionManager: {$IFNDEF CB6}TSQLiteFunctionManager{$ELSE}TObject{$ENDIF};
+begin
+  FunctionManager := GetFunctionManager;
+
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('COS', 1, InternalCos);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('SIN', 1, InternalSin);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('TAN', 1, InternalTan);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('COT', 1, InternalCot);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('ACOS', 1, InternalAcos);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('ASIN', 1, InternalAsin);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('ATAN', 1, InternalAtan);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('ATAN2', 2, InternalAtan2);
+
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('DEGREES', 1, InternalDegrees);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('RADIANS', 1, InternalRadians);
+
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('TRUNCATE', 2, InternalTruncate);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('ROUND', 2, InternalRound);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('CEILING', 1, InternalCeiling);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('FLOOR', 1, InternalFloor);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('MOD', 2, InternalMod);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('POWER', 2, InternalPower);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('SQRT', 1, InternalSqrt);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('SIGN', 1, InternalSign);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('RAND', 0, InternalRand);
+
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('EXP', 1, InternalExp);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('LOG', 1, InternalLog);
+  TSQLiteFunctionManager(FunctionManager).RegisterFunction('LOG10', 1, InternalLog10);
+
+  Randomize;
+end;
+{$ENDIF}
 
 function TSQLiteConnection.SetProp(Prop: integer; const Value: variant): boolean;
 begin
@@ -859,11 +1201,9 @@ begin
       SetBusyTimeout(Value);
     prReadUncommitted:
       SetReadUncommitted(Value);
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
     prDefaultCollations:
       SetDefaultCollations(Value);
-{$ENDIF}
 {$ENDIF}
     prDateFormat:
       FDateFormat := Value;
@@ -885,6 +1225,8 @@ begin
   {$ENDIF}
     prConnectMode:
       SetConnectMode(Value);
+    prCipherLicense:
+      FCipherLicense := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -936,6 +1278,8 @@ begin
       Value := FEncryptionAlgorithm;
     prConnectMode:
       Value := FConnectMode;
+    prCipherLicense:
+      Value := FCipherLicense;
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -947,7 +1291,7 @@ var
   ErrorMsg: string;
 begin
   if ErrorCode = 0 then
-    exit;
+    Exit;
 
   // check if SQLite can return error
   FAPI.GetLiteErrorCode(liteErrorCode);
@@ -992,6 +1336,42 @@ procedure TSQLiteConnection.Connect(const ConnectString: string);
 var
   OpenMode: integer;
   pKey: PAnsiChar;
+
+  function GetCharLength: integer;
+  {$IFNDEF FPC}{$IFNDEF LINUX}
+  var
+    cp: word;
+  {$ENDIF}{$ENDIF}
+  begin
+    Result := 1;
+
+    if not FUseUnicode then begin
+    {$IFDEF FPC}
+      Result := 4;
+    {$ELSE}
+    {$IFDEF LINUX}
+      Result := 4;
+    {$ELSE}
+      cp := GetACP;
+      case cp of
+        CP_BIG5,
+        CP_GBK,
+        CP_SJIS,
+        CP_UHC: Result := 2;
+        CP_EUC_JP,
+        CP_EUC_JIS_2004,
+        CP_EUC_CN,
+        CP_EUC_KR,
+        CP_EUC_TW,
+        CP_JOHAB: Result := 3;
+        CP_GB18030,
+        CP_UTF_8: Result := 4;
+      end;
+    {$ENDIF}
+    {$ENDIF}
+    end;
+  end;
+
 begin
   if FConnected then
     Exit;
@@ -1045,6 +1425,9 @@ begin
         Limit(SQLITE_LIMIT_EXPR_DEPTH, DEF_LIMIT_EXPR_DEPTH);
     {$ENDIF}
 
+      if not FStaticLibrary and (FCipherLicense <> '') then
+        ExecuteSQL('PRAGMA cipher_license=''' + FCipherLicense + '''')  ;
+
       if FEncryptionKey <> '' then begin
       {$IFNDEF NEXTGEN}
         pKey := Marshal.StringToHGlobalAnsi(AnsiString(FEncryptionKey));
@@ -1060,7 +1443,8 @@ begin
           {$ENDIF}
           end;
         {$ENDIF}
-          ExecCommand('PRAGMA encryption=' + LiteEncryptionAlgorithm[FEncryptionAlgorithm]);
+          if FStaticLibrary then
+            ExecuteSQL('PRAGMA encryption=' + LiteEncryptionAlgorithm[FEncryptionAlgorithm]);
           Check(FAPI.sqlite3_key(FAPI.SQLite, pKey, Length(FEncryptionKey)));
 
         finally
@@ -1076,10 +1460,19 @@ begin
         Check(FAPI.sqlite3_enable_load_extension(FAPI.SQLite, integer(FEnableLoadExtension)));
 
     {$IFNDEF LITE}
-      ExecCommand('select * from sqlite_master');
+      try
+        ExecuteSQL('select * from sqlite_master');
+      except
+        on e: ESQLiteError do begin
+          if not ((e.ErrorCode = SQLITE_BUSY) or (e.ErrorCode = SQLITE_LOCKED) or (e.ErrorCode = SQLITE_LOCKED_SHAREDCACHE)) then
+            raise;
+        end
+        else
+          raise;
+      end;
     {$ELSE}
     {$IFDEF DBX40}
-      ExecCommand('select * from sqlite_master');
+      ExecuteSQL('select * from sqlite_master');
     {$ENDIF}
     {$ENDIF}
 
@@ -1101,22 +1494,20 @@ begin
   {$ENDIF}
 
       FConnected := True;
+      FCharLength := GetCharLength;
 
       InternalSetBusyTimeout(FBusyTimeout);
       InternalSetReadUncommitted(FReadUncommitted);
       InternalSetForeignKeys(FForeignKeys);
-    {$IFNDEF VIRTUAL_QUERY}
     {$IFNDEF LITE}
       if FDefaultCollations then
         InternalSetDefaultCollations(FDefaultCollations);
     {$ENDIF}
-    {$ENDIF}
       FNativeConnection := True;
 
-    {$IFNDEF VIRTUAL_QUERY}
     {$IFNDEF LITE}
+      RegisterInternalFunctions;
       GetFunctionManager.RegistrAllFunctions;
-    {$ENDIF}
     {$ENDIF}
 
       inherited;
@@ -1141,7 +1532,7 @@ end;
 procedure TSQLiteConnection.Disconnect;
 begin
   if not FConnected then
-    exit;
+    Exit;
 
   FConnected := False;
   try
@@ -1157,12 +1548,18 @@ end;
 
 procedure TSQLiteConnection.Ping;
 begin
-  ExecCommand('SELECT 1');
+  ExecuteSQL('SELECT 1');
 end;
 
 function TSQLiteConnection.CheckIsValid: boolean;
 begin
   Result := True;
+end;
+
+procedure TSQLiteConnection.BreakExec;
+begin
+  if FConnected then
+    FAPI.sqlite3_interrupt(FAPI.SQLite);
 end;
 
 procedure TSQLiteConnection.Assign(Source: TCRConnection);
@@ -1186,6 +1583,7 @@ begin
   FAPI.UnInitialize;
   FAPI.Assign(Src.FAPI);
   FAPI.SQLite := nil;
+  FCipherLicense := Src.FCipherLicense;
 end;
 
 procedure TSQLiteConnection.AssignConnect(Source: TCRConnection);
@@ -1220,11 +1618,14 @@ begin
 end;
 
 function TSQLiteConnection.GetClientVersion: string;
+var
+  pVersion: PAnsiChar;
 begin
   if not FAPI.Initialized then
     FAPI.Initialize;
 
-  Result := string(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FAPI.sqlite3_libversion)));
+  pVersion := FAPI.sqlite3_libversion;
+  Result := string(AnsiString(pVersion));
 end;
 
 function TSQLiteConnection.CanChangeDatabase: boolean;
@@ -1239,7 +1640,6 @@ begin
   Result := FLiteTypes;
 end;
 
-{$IFNDEF VIRTUAL_QUERY}
 {$IFNDEF LITE}
 function TSQLiteConnection.GetCollationManager: TSQLiteCollationManager;
 begin
@@ -1252,12 +1652,16 @@ end;
 function TSQLiteConnection.GetFunctionManager: TSQLiteFunctionManager;
 begin
   if FFunctionManager = nil then
-    FFunctionManager := TSQLiteFunctionManager.Create(self);
+    FFunctionManager := GetFunctionManagerClass.Create(self);
 
-  Result := FFunctionManager;
+  Result := TSQLiteFunctionManager(FFunctionManager);
 end;
 {$ENDIF}
-{$ENDIF}
+
+function TSQLiteConnection.GetInternalCommandClass: TCRCommandClass;
+begin
+  Result := TSQLiteCommand;
+end;
 
 function TSQLiteConnection.GetCommandClass: TCRCommandClass;
 begin
@@ -1267,7 +1671,7 @@ end;
 function TSQLiteConnection.GetDatabaseReadOnly(const DatabaseName: string): integer;
 var
   TempDatabaseName: string;
-  pDatabaseName: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pDatabaseName: PAnsiChar;
 begin
   TempDatabaseName := DatabaseName;
   if TempDatabaseName = '' then
@@ -1292,6 +1696,17 @@ begin
   Result := API.sqlite3_limit(API.SQLite, id, newVal);
 end;
 
+function TSQLiteConnection.NormalizeTableName(const TableName: string): string;
+begin
+  Result := TableName;
+  if SQLInfo.IsQuoted(Result) then
+    Result := SQLInfo.UnQuote(Result);
+  if SQLInfo.QuotesNeeded(Result) then
+    Result := SQLInfo.Quote(TableName);
+  if not SQLInfo.IsQuoted(Result) and ((LiteKeywordLexems.IndexOf(AnsiUpperCase(Result)) >= 0) or (Pos('.', Result) > 0)) then
+    Result := SQLInfo.Quote(Result);
+end;
+
 function TSQLiteConnection.GetRecordSetClass: TCRRecordSetClass;
 begin
   Result := TSQLiteRecordSet;
@@ -1307,6 +1722,11 @@ end;
 function TSQLiteConnection.GetMetaDataClass: TCRMetaDataClass;
 begin
   Result := TSQLiteMetaData;
+end;
+
+function TSQLiteConnection.GetFunctionManagerClass: TSQLiteFunctionManagerClass;
+begin
+  Result := TSQLiteFunctionManager;
 end;
 
 class function TSQLiteConnection.GetMapRulesClass: TCRMapRulesClass;
@@ -1381,7 +1801,7 @@ end;
 procedure TSQLiteConnection.EncryptDatabase(const NewKey: string);
 var
   pKey,
-  pNewKey: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pNewKey: PAnsiChar;
 begin
 {$IFDEF CODEC}
   if FStaticLibrary then
@@ -1405,7 +1825,7 @@ begin
   {$ENDIF}
   end;
 {$ENDIF}
-  ExecCommand('PRAGMA encryption=' + LiteEncryptionAlgorithm[FEncryptionAlgorithm]);
+  ExecuteSQL('PRAGMA encryption=' + LiteEncryptionAlgorithm[FEncryptionAlgorithm]);
   Check(FAPI.sqlite3_key(FAPI.SQLite, pKey, Length(FEncryptionKey)));
   Check(FAPI.sqlite3_rekey(FAPI.SQLite, pNewKey, Length(NewKey)));
 
@@ -1446,7 +1866,7 @@ begin
     raise Exception.Create(SUnsupportedIsolationLevel);
   end;
 
-  Connection.ExecCommand(CommandText);
+  Connection.ExecuteSQL(CommandText);
 
   FActive := True;
   FNativeTransaction := True;
@@ -1460,7 +1880,7 @@ begin
 
   Connection := TSQLiteConnection(FConnections[0]);
   if FNativeTransaction then
-    Connection.ExecCommand('COMMIT');
+    Connection.ExecuteSQL('COMMIT');
 
   FActive := False;
 end;
@@ -1473,7 +1893,7 @@ begin
 
   Connection := TSQLiteConnection(FConnections[0]);
   if FNativeTransaction then
-    Connection.ExecCommand('ROLLBACK');
+    Connection.ExecuteSQL('ROLLBACK');
 
   FActive := False;
 end;
@@ -1485,7 +1905,7 @@ begin
   CheckActive;
 
   Connection := TSQLiteConnection(FConnections[0]);
-  Connection.ExecCommand('SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('SAVEPOINT ' + Name);
 end;
 
 procedure TSQLiteTransaction.ReleaseSavepoint(const Name: string);
@@ -1495,7 +1915,7 @@ begin
   CheckActive;
 
   Connection := TSQLiteConnection(FConnections[0]);
-  Connection.ExecCommand('RELEASE SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('RELEASE SAVEPOINT ' + Name);
 end;
 
 procedure TSQLiteTransaction.RollbackToSavepoint(const Name: string);
@@ -1505,7 +1925,7 @@ begin
   CheckActive;
 
   Connection := TSQLiteConnection(FConnections[0]);
-  Connection.ExecCommand('ROLLBACK TO SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('ROLLBACK TO SAVEPOINT ' + Name);
 end;
 
 { TSQLiteTypes }
@@ -1522,6 +1942,8 @@ begin
   inherited;
 end;
 
+{$IFDEF LITE}
+
 procedure TSQLiteTypes.GetTypeAttr(DataType: Integer; TypeModifier: Integer;
   var Length, Scale: integer);
 begin
@@ -1532,6 +1954,23 @@ begin
     dtString:
       if TypeModifier <> -1 then
         Length := TypeModifier - 4;
+  end;
+end;
+
+function TSQLiteTypes.GetInternalType(TypeCode: integer; var ObjectType: TObjectType): word;
+begin
+  ObjectType := nil;
+  case TypeCode of
+    SQLITE_INTEGER:
+      Result := dtInteger;
+    SQLITE_FLOAT:
+      Result := dtFloat;
+    SQLITE_TEXT:
+      Result := dtString;
+    SQLITE_BLOB:
+      Result := dtBlob;
+  else
+    Result := dtUnknown;
   end;
 end;
 
@@ -1603,29 +2042,7 @@ begin
   Size := TSQLiteRecordSet.GetBufferSize(DataType, Length);
 end;
 
-function TSQLiteTypes.GetInternalType(TypeCode: integer): word;
-var
-  ObjectType: TObjectType;
-begin
-  Result := GetInternalType(TypeCode, ObjectType);
-end;
-
-function TSQLiteTypes.GetInternalType(TypeCode: integer; var ObjectType: TObjectType): word;
-begin
-  ObjectType := nil;
-  case TypeCode of
-    SQLITE_INTEGER:
-      Result := dtInteger;
-    SQLITE_FLOAT:
-      Result := dtFloat;
-    SQLITE_TEXT:
-      Result := dtString;
-    SQLITE_BLOB:
-      Result := dtBlob;
-  else
-    Result := dtUnknown;
-  end;
-end;
+{$ENDIF}
 
 function TSQLiteTypes.GetSQLiteType(DataType: word; var NeedConvertToText: boolean): word;
 begin
@@ -1690,11 +2107,12 @@ begin
   end;
 end;
 
-function TSQLiteTypes.ConvertToText(DataType: word; Value: Variant): AnsiString;
+function TSQLiteTypes.ConvertToText(DataType, Scale: word; Value: Variant): AnsiString;
 var
-  i: Integer;
+  Hour, Min, Sec, FSec: word;
   val_date: TDateTime;
   val_ts: TSQLTimeStamp;
+  val_tstz: TSQLTimeStampOffset;
   str_val: string;
 begin
   case DataType of
@@ -1705,28 +2123,40 @@ begin
     end;
     dtTime : begin
       val_date := Value;
-      str_val := FormatDateTime('hh'':''nn'':''ss', val_date);
+      if Scale > 0 then begin
+        DecodeTime(Value, Hour, Min, Sec, FSec);
+        str_val := FractionsToText(FSec, Scale);
+        str_val := FormatDateTime('hh'':''nn'':''ss', val_date) + str_val;
+      end
+      else
+        str_val := FormatDateTime('hh'':''nn'':''ss', val_date);
       Result := AnsiString(str_val);
     end;
     dtDateTime: begin
       val_date := Value;
-      str_val := FormatDateTime('yyyy-mm-dd hh'':''nn'':''ss', val_date);
+      if Scale > 0 then begin
+        DecodeTime(Value, Hour, Min, Sec, FSec);
+        str_val := FractionsToText(FSec, Scale);
+        str_val := FormatDateTime('yyyy-mm-dd hh'':''nn'':''ss', val_date) + str_val;
+      end
+      else
+        str_val := FormatDateTime('yyyy-mm-dd hh'':''nn'':''ss', val_date);
       Result := AnsiString(str_val);
     end;
     dtSQLTimeStamp: begin
       val_ts := VarToSQLTimeStamp(Value);
       val_date := EncodeDateTime(val_ts.Year, val_ts.Month, val_ts.Day, val_ts.Hour, val_ts.Minute, val_ts.Second, 0);
-
-      if val_ts.Fractions > 0 then begin
-        str_val := IntToStr(val_ts.Fractions);
-        for i := 1 to Length(str_val) - 3 do
-          str_val := '0' + str_val;
-        str_val := '.' + str_val;
-      end
-      else
-        str_val := '';
-
+      str_val := FractionsToText(val_ts.Fractions, 3);
       str_val := FormatDateTime('yyyy-mm-dd hh'':''nn'':''ss', val_date) + str_val;
+      Result := AnsiString(str_val);
+    end;
+    dtSQLTimeStampOffset: begin
+      val_tstz := VarToSQLTimeStampOffset(Value);
+      val_date := EncodeDateTime(val_tstz.Year, val_tstz.Month, val_tstz.Day, val_tstz.Hour, val_tstz.Minute, val_tstz.Second, 0);
+      str_val := FractionsToText(val_tstz.Fractions, 3);
+      str_val := FormatDateTime('yyyy-mm-dd hh'':''nn'':''ss', val_date) + str_val;
+      str_val := str_val + ' ' + TimezoneToText(val_tstz.TimeZoneHour, val_tstz.TimeZoneMinute, ':');
+      Result := AnsiString(str_val);
     end;
   else
     Result := AnsiString(VarToStr(Value));
@@ -1758,7 +2188,10 @@ begin
       DestrType := SQLITE_STATIC;
     end;
     varArray or varByte: begin
-      Result := Value;
+      if VarArrayHighBound(Value, 1) < VarArrayLowBound(Value, 1) then
+        SetLength(Result, 0)
+      else
+        Result := Value;
       {
       if VarArrayDimCount(Value) <> 1 then
         raise Exception.Create(SCannotConvertType);
@@ -1787,11 +2220,7 @@ var
 begin
   case VarType(Value) of
     varSharedObject: begin
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not (Obj is TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
@@ -1863,6 +2292,17 @@ end;
 class function TSQLiteCommand.GetParserClass: TSQLParserClass;
 begin
   Result := TLiteParser;
+end;
+
+class function TSQLiteCommand.GetParamDescClass: TParamDescClass;
+begin
+  Result := TSQLiteParamDesc;
+end;
+
+procedure TSQLiteCommand.BreakExec;
+begin
+  if GetCursorState <> csInactive then
+    FConnection.BreakExec;
 end;
 
 procedure TSQLiteCommand.Prepare;
@@ -1942,14 +2382,17 @@ end;
 
 function TSQLiteCommand.ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string;
 var
-  Param: TParamDesc;
+  Param: TSQLiteParamDesc;
   Parser: TLiteParser;
   Code: integer;
-  St: string;
+  St, StNorm: string;
   AllParams: TStringList;
   InPragma: boolean;
   IsFirstLexem: boolean;
   ParamIndex: integer;
+  Builder: StringBuilder;
+  ParamIsQuoted: boolean;
+  LastPos: Int64;
 begin
   FIsCursorPragma := False;
   FParsedSQLType := qtUnknown;
@@ -1957,80 +2400,107 @@ begin
   Result := SQL;
 
   FParamsInfo.Clear;
-  if not FScanParams then
-    exit;
 
   Assert(Params <> nil);
-  Params.Clear;
+  if FScanParams then
+    Params.Clear;
+
   Parser := TLiteParser.Create(SQL);
-  Parser.DecSeparator := '.';
-  Parser.OmitBlank := True;
-  Parser.OmitComment := True;
-  AllParams := TStringList.Create;
-  AllParams.Sorted := True;
-  InPragma := False;
-  IsFirstLexem := True;
-
   try
-    Parser.ToBegin;
-    repeat
-      Code := Parser.GetNext(St);
-      if IsFirstLexem then begin
-        case Code of
-          lxPRAGMA:
-            InPragma := True;
-          lxSELECT, lxWITH:
-            FParsedSQLType := qtSelect;
-          lxINSERT:
-            FParsedSQLType := qtInsert;
-          lxUPDATE:
-            FParsedSQLType := qtUpdate;
-          lxDELETE:
-            FParsedSQLType := qtDelete;
-        end;
+    Parser.DecSeparator := '.';
+    Parser.OmitBlank := True;
+    Parser.OmitComment := True;
+    InPragma := False;
+    IsFirstLexem := True;
 
-        if (Code <> lcBlank) and (Code <> lcComment) then
-          IsFirstLexem := False;
-      end;
+    Builder := StringBuilder.Create(Length(SQL));
+    try
+      AllParams := TStringList.Create;
+      try
+        Parser.ToBegin;
+        LastPos := 1;
+        repeat
+          Code := Parser.GetNext(St);
+          if IsFirstLexem then begin
+            case Code of
+              lxPRAGMA:
+                InPragma := True;
+              lxSELECT, lxWITH:
+                FParsedSQLType := qtSelect;
+              lxINSERT:
+                FParsedSQLType := qtInsert;
+              lxUPDATE:
+                FParsedSQLType := qtUpdate;
+              lxDELETE:
+                FParsedSQLType := qtDelete;
+            end;
 
-      while (Code <> lcEnd) and (Code <> lxColon) do begin
-        Code := Parser.GetNext(St);
-
-        if InPragma and (Code <> lcEnd) then
-          if pos(LowerCase(St) + ' ', CursorPragmas) > 0 then begin
-            FParsedSQLType := qtCursor;
-            FIsCursorPragma := True;
+            if (Code <> lcBlank) and (Code <> lcComment) then
+              IsFirstLexem := False;
           end;
 
-        if Code = lxPRAGMA then
-          InPragma := True;
-      end;
+          while (Code <> lcEnd) and (Code <> lxColon) do begin
+            Code := Parser.GetNext(St);
 
-      if Code = lxColon then begin
-        Code := Parser.GetNext(St);
-        if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) then begin
-          // remove quotes
-          if St[1] = '"' then begin
-            Delete(St, 1, 1);
-            if St[Length(St)] = '"' then
-              SetLength(St, Length(St) - 1);
+            if InPragma and (Code <> lcEnd) then
+              if pos(LowerCase(St) + ' ', CursorPragmas) > 0 then begin
+                FParsedSQLType := qtCursor;
+                FIsCursorPragma := True;
+              end;
+
+            if Code = lxPRAGMA then
+              InPragma := True;
           end;
 
-          ParamIndex := AllParams.IndexOf(St);
-          if ParamIndex < 0 then begin
-            Param := AddParam;
-            Param.SetName(St);
-            AllParams.Add(St);
-          end
-          else
-            Param := Params[ParamIndex];
+          if Code = lxColon then begin
+            Code := Parser.GetNext(St);
+            if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) then begin
+              ParamIsQuoted := SQLInfo.IsQuoted(St);
+              if ParamIsQuoted then begin
+                St := SQLInfo.UnQuote(St);
+                StNorm := StringReplace(St, ' ', '_', [rfReplaceAll]);
+              end;
 
-          AddParamPosition(Parser.CurrPos - Length(St), Parser.CurrPos, Param);
-        end;
+              if FScanParams then begin
+                ParamIndex := AllParams.IndexOf(St);
+                if ParamIndex < 0 then begin
+                  Param := TSQLiteParamDesc(AddParam);
+                  Param.SetName(St);
+                  AllParams.Add(St);
+                end
+                else
+                  Param := TSQLiteParamDesc(Params[ParamIndex]);
+              end
+              else
+                Param := TSQLiteParamDesc(Params.FindParam(St));
+
+              AddParamPosition(St, Parser.CurrPos - Length(St), Parser.CurrPos, Param);
+              if not ParamIsQuoted then begin
+                Builder.Append(Copy(SQL, LastPos, Parser.CurrPos - LastPos + 1));
+                if FScanParams then
+                  Param.FNormalizedName := St;
+              end
+              else begin
+                Builder.Append(Copy(SQL, LastPos, Parser.CurrPos - LastPos - Length(St) - 1));
+                Builder.Append(StNorm);
+                if FScanParams then
+                  Param.FNormalizedName := StNorm;
+              end;
+              LastPos := Parser.CurrPos + 1;
+            end;
+          end;
+        until Code = lcEnd;
+
+        Builder.Append(Copy(SQL, LastPos, Parser.CurrPos - LastPos + 1));
+      finally
+        AllParams.Free;
       end;
-    until Code = lcEnd;
+
+      Result := Builder.ToString;
+    finally
+      Builder.Free;
+    end;
   finally
-    AllParams.Free;
     Parser.Free;
   end;
 end;
@@ -2048,7 +2518,7 @@ begin
     Parser.OmitBlank := True;
     Parser.OmitComment := True;
 
-    Code := Parser.ToLexem([lxCREATE, lxALTER, lxWITH, lxSELECT, lxPRAGMA, lxINSERT, lxUPDATE, lxDELETE]);
+    Code := Parser.ToLexem([lxCREATE, lxALTER, lxWITH, lxSELECT, lxPRAGMA, lxINSERT, lxUPDATE, lxDELETE, lxDROP]);
 
     case Code of
       lxSELECT, lxWITH:
@@ -2059,6 +2529,10 @@ begin
         FParsedSQLType := qtUpdate;
       lxDELETE:
         FParsedSQLType := qtDelete;
+      lxCREATE:
+        FParsedSQLType := qtCreate;
+      lxDROP:
+        FParsedSQLType := qtDrop;
       lxPRAGMA: begin
         while True do begin
           Code := Parser.GetNext(St);
@@ -2157,10 +2631,27 @@ begin
 end;
 
 procedure TSQLiteCommand.InternalPrepare;
+var
+  Start: Cardinal;
+  PrepareResult: integer;
 begin
-  // FStmt will be NULL on error
-  Check(FConnection.FAPI.sqlite3_prepare_v2(FConnection.FAPI.SQLite,
-    FCurrentCommand, FCommandLength, FStmt, FCommandTail));
+  Start := {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF};
+  repeat
+    PrepareResult := FConnection.FAPI.sqlite3_prepare_v2(FConnection.FAPI.SQLite,
+      FCurrentCommand, FCommandLength, FStmt, FCommandTail);
+
+    if (FConnection.FBusyTimeout = 0) or
+       ((PrepareResult <> SQLITE_BUSY) and
+        (PrepareResult <> SQLITE_LOCKED) and
+        (PrepareResult <> SQLITE_LOCKED_SHAREDCACHE))
+    then
+      Break
+    else
+      Sleep(1);
+  until {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF} - Start > Cardinal(FConnection.FBusyTimeout * 1000);
+
+  if PrepareResult <> SQLITE_OK then
+    Check(PrepareResult);
 
   Dec(FCommandLength, NativeUInt(FCommandTail) - NativeUInt(FCurrentCommand));
   if FCommandLength < 0 then
@@ -2178,6 +2669,7 @@ var
   HasNoSemicolon: boolean;
   Iter: integer;
   OldSQL: string;
+  Start: Cardinal;
 begin
   FRowsAffected := 0;
   FParamsProcessed := 0;
@@ -2197,10 +2689,24 @@ begin
       BindParams(FBatchOffset + Iter);
 
       while True do begin
-        FExecResult := FConnection.FAPI.sqlite3_step(FStmt);
-        if not ((FExecResult = SQLITE_ROW) or (FExecResult = SQLITE_DONE))
-        // internal error in sqlite3 when the last line of a multiline query is a comment
-        and not ((FExecResult = SQLITE_MISUSE) and (FCommandLength = 0))then
+        Start := {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF};
+        repeat
+          FExecResult := FConnection.FAPI.sqlite3_step(FStmt);
+
+          if (FConnection.FBusyTimeout = 0) or
+             ((FExecResult <> SQLITE_BUSY) and
+              (FExecResult <> SQLITE_LOCKED) and
+              (FExecResult <> SQLITE_LOCKED_SHAREDCACHE))
+          then
+            Break
+          else
+            Sleep(1);
+        until {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF} - Start > Cardinal(FConnection.FBusyTimeout * 1000);
+
+        if not ((FExecResult = SQLITE_ROW) or (FExecResult = SQLITE_DONE)) and
+           // internal error in sqlite3 when the last line of a multiline query is a comment
+           not ((FExecResult = SQLITE_MISUSE) and (FCommandLength = 0))
+        then
           Check(FExecResult);
 
         if CommandType <> ctCursor then begin
@@ -2267,6 +2773,22 @@ begin
   end;
 end;
 
+function TSQLiteCommand.FindParamByNormalizedName(const Name: string): TSQLiteParamDesc;
+var
+  i: integer;
+  Param: TSQLiteParamDesc;
+begin
+  Result := nil;
+
+  for i := 0 to FParams.Count - 1 do begin
+    Param := TSQLiteParamDesc(FParams[i]);
+    if (Param <> nil) and SameText(Param.FNormalizedName, Name) then begin
+      Result := Param;
+      Break;
+    end;
+  end;
+end;
+
 procedure TSQLiteCommand.BindParams(Offset: integer);
 var
   i, Count: integer;
@@ -2279,14 +2801,13 @@ var
   bool_var: boolean;
   val_date: TDateTime;
   val_ts: TSQLTimeStamp;
+  val_tstz: TSQLTimeStampOffset;
   ParamNull: boolean;
   ParamValuePtr: PVariant;
   ForceBindByName: boolean;
   ParamName: string;
 
   procedure InternalBindValue(Index: integer; DataType: Word; ParamIsNull: boolean; const Value: PVariant);
-  var
-    i: Integer;
   begin
     if ParamIsNull then begin
       Check(FConnection.FAPI.sqlite3_bind_null(FStmt, Index));
@@ -2341,17 +2862,24 @@ var
       dtSQLTimeStamp: begin
         val_ts := VarToSQLTimeStamp(Value^);
         val_date := EncodeDateTime(val_ts.Year, val_ts.Month, val_ts.Day, val_ts.Hour, val_ts.Minute, val_ts.Second, 0);
-        if val_ts.Fractions > 0 then begin
-          str_val := IntToStr(val_ts.Fractions);
-          for i := 1 to Length(str_val) - 3 do
-            str_val := '0' + str_val;
-          str_val := '.' + str_val;
-        end
-        else
-          str_val := '';
+        str_val := FractionsToText(val_ts.Fractions, 3);
         str_val := FormatDateTime(StringReplace(FShortDateFormat, '-', FDateSeparator, [rfReplaceAll]) + ' ' +
-                                  StringReplace(FShortTimeFormat, ':', FTimeSeparator, [rfReplaceAll]), val_date) +
-                   str_val;
+                                  StringReplace(FShortTimeFormat, ':', FTimeSeparator, [rfReplaceAll]), val_date) + str_val;
+        astr_val := AnsiString(str_val);
+        pstr_val := Marshal.StringToHGlobalAnsi(astr_val);
+        try
+          Check(FConnection.FAPI.sqlite3_bind_text(FStmt, Index, pstr_val, LengthA(astr_val), SQLITE_TRANSIENT));
+        finally
+          Marshal.FreeCoTaskMem(pstr_val);
+        end;
+      end;
+      dtSQLTimeStampOffset: begin
+        val_tstz := VarToSQLTimeStampOffset(Value^);
+        val_date := EncodeDateTime(val_tstz.Year, val_tstz.Month, val_tstz.Day, val_tstz.Hour, val_tstz.Minute, val_tstz.Second, 0);
+        str_val := FractionsToText(val_tstz.Fractions, 3);
+        str_val := FormatDateTime(StringReplace(FShortDateFormat, '-', FDateSeparator, [rfReplaceAll]) + ' ' +
+                                  StringReplace(FShortTimeFormat, ':', FTimeSeparator, [rfReplaceAll]), val_date) + str_val;
+        str_val := str_val + ' ' + TimezoneToText(val_tstz.TimeZoneHour, val_tstz.TimeZoneMinute, FTimeSeparator);
         astr_val := AnsiString(str_val);
         pstr_val := Marshal.StringToHGlobalAnsi(astr_val);
         try
@@ -2377,7 +2905,7 @@ begin
       ParamName := string(FConnection.DecodeStringW(AnsiString(FConnection.FAPI.sqlite3_bind_parameter_name(FStmt, i + 1))));
       if ParamName <> '' then begin
         Delete(ParamName, 1, 1);
-        Param := FParams.FindParam(ParamName);
+        Param := FindParamByNormalizedName(ParamName);
         if Param = nil then
           raise Exception.Create(SIncorrectParameter);
       end
@@ -2400,17 +2928,11 @@ var
   Obj: TObject;
   Blob: TBlob;
   BlobData: IntPtr;
-{$IFNDEF CLR}
   lb, hb: integer;
-{$ENDIF}
 begin
   case VarType(Value) of
     varSharedObject: begin
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not (Obj is TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
@@ -2426,7 +2948,6 @@ begin
       else
         Check(FConnection.FAPI.sqlite3_bind_null(FStmt, Index));
     end;
-  {$IFNDEF CLR}
     varArray or varByte: begin
       if VarArrayDimCount(Value) <> 1 then
         raise Exception.Create(SCannotConvertType);
@@ -2440,23 +2961,10 @@ begin
         VarArrayUnlock(Value);
       end;
     end;
-  {$ENDIF}
   else
     s := AnsiString(VarToStr(Value));
-  {$IFNDEF CLR}
     BlobData := PAnsiChar(s);
-  {$ELSE}
-    BlobData := Marshal.AllocHGlobal(Length(s));
-    Marshal.Copy(TBytes(s), 0, BlobData, LengthA(s));
-  {$ENDIF}
-    try
-      Check(FConnection.FAPI.sqlite3_bind_blob(FStmt, Index, BlobData, LengthA(s),
-        SQLITE_TRANSIENT));
-    finally
-    {$IFDEF CLR}
-      Marshal.FreeHGlobal(BlobData);
-    {$ENDIF}
-    end;
+    Check(FConnection.FAPI.sqlite3_bind_blob(FStmt, Index, BlobData, LengthA(s), SQLITE_TRANSIENT));
   end;
 end;
 
@@ -2464,6 +2972,7 @@ procedure TSQLiteCommand.BindMemo(Index: integer; const Value: variant);
 var
   ws: WideString;
   sa: AnsiString;
+  s: string;
   Obj: TObject;
   Blob: TBlob;
   psa: IntPtr;
@@ -2472,23 +2981,24 @@ begin
 
   case VarType(Value) of
     varSharedObject: begin
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not (Obj is TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
       ws := Blob.AsWideString;
     end;
+    varString:
+      s := VarToStr(Value);
   else
     ws := VarToWideStr(Value);
   end;
 
   if (Blob = nil) or (not Blob.IsNull) then begin
     // encode string: UTF8 or ASCII
-    sa := FConnection.EncodeString(ws);
+    if VarType(Value) = varString then
+      sa := FConnection.EncodeString(s)
+    else
+      sa := FConnection.EncodeString(ws);
     psa := Marshal.StringToHGlobalAnsi(sa);
     try
       Check(FConnection.FAPI.sqlite3_bind_text(FStmt, Index, psa, LengthA(sa),
@@ -2526,6 +3036,40 @@ begin
   inherited;
 end;
 
+procedure TSQLiteRecordSet.ExplicitInitFields;
+begin
+  FInExplicitInit := True;
+  try
+    inherited;
+  finally
+    FInExplicitInit := False;
+  end;
+end;
+
+procedure TSQLiteRecordSet.GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean);
+var
+  tso: TSQLTimeStampOffset;
+begin
+  case DataType of
+    dtSQLTimeStampOffset: begin
+      tso := PSQLTimeStampOffset(DataBuf)^;
+      Value := VarSQLTimeStampOffsetCreate(tso);
+    end;
+  else
+    inherited;
+  end;
+end;
+
+procedure TSQLiteRecordSet.PutDataAsVariant(DataBuf: IntPtr; DataType: Word; DataSize: Integer; Len, Scale: Word; HasParent: boolean; const Value: variant; IsDatabaseValue: boolean);
+begin
+  case DataType of
+    dtSQLTimeStampOffset:
+      PSQLTimeStampOffset(DataBuf)^ := VarToSQLTimeStampOffset(Value);
+  else
+    inherited;
+  end;
+end;
+
 class procedure TSQLiteRecordSet.GetDateFromBuf(Buf, Date: IntPtr; HasParent: boolean; Format: TDateFormat);
 begin
   case Format of
@@ -2546,6 +3090,10 @@ begin
   case Prop of
     prDumpData:
       FDumpData := Value;
+    prUnknownAsString:
+      FUnknownAsString := Value;
+    prAdvancedTypeDetection:
+      FAdvancedTypeDetection := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -2553,14 +3101,19 @@ end;
 
 function TSQLiteRecordSet.GetProp(Prop: integer; out Value: variant): boolean;
 begin
-{$IFDEF ODBC_PROVIDER}
-  if Prop = prCommandTimeout then begin
-    Value := 0;
-    Result := True;
-  end
+  Result := True;
+  case Prop of
+  {$IFDEF ODBC_PROVIDER}
+    prCommandTimeout:
+      Value := 0;
+  {$ENDIF}
+    prUnknownAsString:
+      Value := FUnknownAsString;
+    prAdvancedTypeDetection:
+      Value := FAdvancedTypeDetection;
   else
-{$ENDIF}
     Result := inherited GetProp(Prop, Value);
+  end;
 end;
 
 procedure TSQLiteRecordSet.ExecCommand(Iters: integer = 1; Offset: integer = 0);
@@ -2659,20 +3212,92 @@ begin
   end;
 end;
 
-procedure TSQLiteRecordSet.DescribeFieldDesc(Field: TCRFieldDesc; Index: integer);
-var
-  TableName, DatabaseName, DataTypeName: string;
-  TableInfo: TCRTableInfo;
-  DataType, Len, Scale: integer;
+procedure TSQLiteRecordSet.DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
+  out DataType: Word; out Len, Scale: Integer; out Fixed: boolean);
+const
+  MaxStringSize = 8192;
 {$IFNDEF LITE}
-  aDatabaseName,
-  aTableName,
-  aFieldName: TBytes;
-  pDataType,
-  pCollation: IntPtr;
-  NotNull, PrimaryKey, AutoInc: integer;
+var
   FetchConverter: TFetchConverter;
 {$ENDIF}
+begin
+{$IFNDEF LITE}
+  FetchConverter := GetMapFetchConverter(FieldName, DBType, DBLength, DBScale);
+  if FetchConverter <> nil then
+    DataType := FetchConverter.InternalDataType
+  else
+{$ENDIF}
+  begin
+    DataType := GetDataType(DBType);
+
+    if DataType = dtUnknown then
+      DataType := dtString;
+
+    if DataType = dtVarBytes then
+      if DBLength <= 0 then
+        DataType := dtBlob;
+
+    if DataType = dtString then
+      if (DBLength > 8000) or
+         (DBLength >= 255) and not FLongStrings or
+         (DBLength < 0) and not FUnknownAsString 
+      then
+        DataType := dtMemo;
+
+    if FCommand.FConnection.FUseUnicode then
+      case DataType of
+        dtString:
+          DataType := dtWideString;
+        dtMemo:
+          DataType := dtWideMemo;
+      end;
+  end;
+
+  Fixed := DBType = liteChar;
+
+  if DBLength >= 0 then
+    Len := DBLength
+  else
+    Len := 0;
+
+  if DBScale >= 0 then
+    Scale := DBScale
+  else
+    Scale := 0;
+
+  if (not FCommand.FConnection.FUseUnicode) and (DataType in [dtString, dtFixedChar, dtWideString, dtFixedWideChar]) then
+    Len := Len * FCommand.FConnection.FCharLength;
+
+  if DataType = dtVarBytes then begin
+    if Len > 0 then
+      if (Len >= FlatBufferLimit) and not FFlatBuffers then
+        DataType := dtExtVarBytes;
+  end
+  else if DataType = dtFMTBCD then begin
+    if (Len > MaxFMTBcdDigits) or (Len <= 0) then
+      Len := MaxFMTBcdDigits;
+    if Scale > Len then // if length was reduced
+      Scale := Len;
+  end
+  else if DataType = dtBCD then begin
+    if (Len > MaxBcdPrecision) or (Len <= 0) then
+      Len := MaxBcdPrecision;
+    if Scale > MaxBcdScale then
+      Scale := MaxBcdScale;
+  end
+  else if DataType in [dtString, dtWideString] then begin
+    if Len <= 0 then
+      Len := MaxStringSize;
+
+    if not FFlatBuffers and (Len >= FlatBufferLimit) then
+      if DataType = dtString then
+        DataType := dtExtString
+      else if DataType = dtWideString then
+        DataType := dtExtWideString;
+  end;
+end;
+
+procedure TSQLiteRecordSet.DescribeFieldDesc(Field: TCRFieldDesc; Index: integer);
 
   function GetAnsiBytes(const chars: AnsiString): TBytes;
   begin
@@ -2681,9 +3306,21 @@ var
     Result[Length(chars)] := 0;
   end;
 
+var
+  TableName, DatabaseName, DataTypeName: string;
+  TableInfo: TCRTableInfo;
+  DataType: Word;
+  Len, Scale: integer;
+  Fixed: Boolean;
+{$IFNDEF LITE}
+  aDatabaseName,
+  aTableName,
+  aFieldName: TBytes;
+  pDataType,
+  pCollation: IntPtr;
+  NotNull, PrimaryKey, AutoInc: integer;
+{$ENDIF}
 begin
-  Len := 0;
-  Scale := 0;
   Field.FieldNo := Index + 1;
   Field.ActualFieldNo := Index;
   Field.Name := string(FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_name(FCommand.FStmt, Index))));
@@ -2697,15 +3334,14 @@ begin
     TableName := string(FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_table_name(FCommand.FStmt, Index))));
     DatabaseName := string(FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_database_name(FCommand.FStmt, Index))));
     if TableName <> '' then begin
-      // TableName can contain "."
-      TableName := SQLiteInfo.QuoteIfNeed(TableName);
+      TableName := FCommand.FConnection.NormalizeTableName(TableName);
       TableInfo := FTablesInfo.FindByName(TableName);
       if TableInfo = nil then begin
         TableInfo := FTablesInfo.Add;
         TableInfo.TableName := TableName;
         TableInfo.TableAlias := '';
         if DatabaseName <> '' then
-          TableName := DatabaseName + '.' + TableName;
+          TableName := FCommand.FConnection.NormalizeTableName(DatabaseName) + '.' + TableName;
         TableInfo.TableNameFull := TableName;
       end;
       Field.TableInfo := TableInfo;
@@ -2736,8 +3372,12 @@ begin
   end;
 {$ENDIF}
 
-  if FDumpData then
-    Field.DataType := dtWideMemo
+  if FDumpData then begin
+    DataType := dtWideMemo;
+    Len := 0;
+    Scale := 0;
+    Fixed := False;
+  end
   else begin
   {$IFNDEF LITE}
     if DataTypeName = '' then
@@ -2746,133 +3386,51 @@ begin
 
     if DataTypeName <> '' then begin
       GetSQLTypeMeasures(DataTypeName, Len, Scale);
-      Field.DBLength := Len;
-      Field.DBScale := Scale;
 
-    {$IFNDEF LITE}
       Field.DBType := GetDBType(DataTypeName, Len, Scale);
       Field.DBLength := Len;
       Field.DBScale := Scale;
-
-      FetchConverter := GetMapFetchConverter(Field.Name, Field.DBType, Field.DBLength, Field.DBScale);
-
-      if FetchConverter <> nil then
-        Field.DataType := FetchConverter.InternalDataType
-      else
-    {$ENDIF}
-      begin
-        Field.DataType := GetDataType(DataTypeName, Field.DBType, Len, Scale);
-        Field.DBLength := Len;
-        Field.DBScale := Scale;
-      end;
     end
     else if Field.ActualName = '' then begin
       // set DataType basing on type of values from first record
       DataType := FCommand.FConnection.FAPI.sqlite3_column_type(FCommand.FStmt, Index);
-
+      Field.DBType := GetDBType(DataType);
       Field.DBLength := -1;
       Field.DBScale := -1;
-    {$IFNDEF LITE}
-      Field.DBType := TLiteConverterManager.GetDBType(DataType);
-
-      FetchConverter := GetMapFetchConverter(Field.Name, Field.DBType, Field.DBLength, Field.DBScale);
-
-      if FetchConverter <> nil then
-        Field.DataType := FetchConverter.InternalDataType
-      else
-    {$ENDIF}
-      begin
-        case DataType of
-          SQLITE_INTEGER:
-            Field.DataType := dtLargeint;
-          SQLITE_FLOAT:
-            Field.DataType := dtFloat;
-          SQLITE_TEXT, SQLITE_NULL:
-            Field.DataType := dtString;
-          SQLITE_BLOB:
-            Field.DataType := dtBlob;
-        else
-          Assert(False);
-        end;
-      end;
     end
     else begin
-      Field.DataType := dtString;
-    {$IFNDEF LITE}
-      Field.DBType := liteNull;
-    {$ENDIF}
+      Field.DBType := GetDBUnknown;
       Field.DBLength := -1;
       Field.DBScale := -1;
     end;
 
-    if Field.ActualName = '' then
-      Field.ActualName := Field.Name;
-
-    if Field.DataType in [dtString, dtWideString] then begin
-      if ((Field.DBLength >= 255) and (not FLongStrings)) or (Field.DBLength < 0) then
-        if Field.DataType = dtString then
-          Field.DataType := dtMemo
-        else
-          Field.DataType := dtWideMemo;
-    end
-    else if Field.DataType = dtVarBytes then
-      if Field.DBLength <= 0 then
-        Field.DataType := dtBlob;
-
-    if FCommand.FConnection.FUseUnicode then
-      case Field.DataType of
-        dtString:
-          Field.DataType := dtWideString;
-        dtMemo:
-          Field.DataType := dtWideMemo;
-      end;
+    DetectFieldType(Field.Name, Field.DBType, Field.DBLength, Field.DBScale, DataType, Len, Scale, Fixed);
   end;
 
-  if Len < 0 then
-    Len := 0;
-  if Scale < 0 then
-    Scale := 0;
-
+  Field.DataType := DataType;
   Field.Length := Len;
   Field.Scale := Scale;
-
-  if Field.DataType = dtVarBytes then begin
-    if Field.Length > 0 then
-      if (Field.Length >= FlatBufferLimit) and not FFlatBuffers then
-        Field.DataType := dtExtVarBytes;
-  end
-  else if Field.DataType = dtFMTBCD then begin
-    if (Len > MaxFMTBcdDigits) or (Len <= 0) then
-      Field.Length := MaxFMTBcdDigits
-    else
-      Field.Length := Len;
-    if Scale > Field.Length then // if length was reduced
-      Field.Scale := Field.Length
-    else
-      Field.Scale := Scale;
-  end
-  else if Field.DataType = dtBCD then begin
-    if (Len > MaxBcdPrecision) or (Len <= 0) then
-      Field.Length := MaxBcdPrecision
-    else
-      Field.Length := Len;
-    if Scale > MaxBcdScale then
-      Field.Scale := MaxBcdScale
-    else
-      Field.Scale := Scale;
-  end
-  else if Field.DataType in [dtString, dtWideString] then begin
-    if not FFlatBuffers and (Field.Length >= FlatBufferLimit) then
-      if Field.DataType = dtString then
-        Field.DataType := dtExtString
-      else if Field.DataType = dtWideString then
-        Field.DataType := dtExtWideString;
-  end;
+  Field.Fixed := Fixed;
 
   Field.Size := GetBufferSize(Field.DataType, Field.Length);
+
+  if Field.ActualName = '' then
+    Field.ActualName := Field.Name;
+
+  if FAdvancedTypeDetection then
+    if ((Field.TableInfo = nil) or (DataTypeName = '')) and
+       not (Field.DataType in [dtString, dtWideString, dtMemo, dtWideMemo, dtExtString, dtExtWideString])
+    then begin
+      FFieldTypes[Index] := 0;
+      FHasUndefinedFields := True;
+    end
+    else
+      FFieldTypes[Index] := -1;
 end;
 
 procedure TSQLiteRecordSet.CreateFieldDescs;
+const
+  MaxStringSize = 8192;
 var
   OldCursorState: TCursorState;
   Field: TCRFieldDesc;
@@ -2880,8 +3438,11 @@ var
   i: integer;
 begin
   OldCursorState := FCommand.GetCursorState;
-  if (OldCursorState = csInactive) and (FCommand.CommandType <> ctStatement) then
+  if (OldCursorState = csInactive) and (FCommand.CommandType <> ctStatement) then begin
     InternalPrepare;
+    if FInExplicitInit{$IFNDEF LITE} or (SmartFetchState = sfMetaInfo){$ENDIF} then
+      ExecCommand;
+  end;
 
   try
     if FCommand.CommandType <> ctCursor then
@@ -2895,6 +3456,13 @@ begin
       end;
 
       FieldsCount := FCommand.FConnection.FAPI.sqlite3_column_count(FCommand.FStmt);
+
+      FHasUndefinedFields := False;
+      if FAdvancedTypeDetection then
+        SetLength(FFieldTypes, FieldsCount)
+      else
+        SetLength(FFieldTypes, 0);
+
       for i := 0 to FieldsCount - 1 do begin
         Field := TCRFieldDesc(CreateFieldDesc);
         DescribeFieldDesc(Field, i);
@@ -2902,8 +3470,43 @@ begin
         FFields.Add(Field);
       end;
 
+      if FAdvancedTypeDetection and FHasUndefinedFields then
+        InternalPrefetch;
+
       for i := 0 to FieldsCount - 1 do begin
         Field := TCRFieldDesc(FFields[i]);
+
+        if FAdvancedTypeDetection and (FFieldTypes[i] > 0) then begin
+          Field.DataType := FFieldTypes[i];
+
+          if FCommand.FConnection.FUseUnicode then
+            case Field.DataType of
+              dtString:
+                Field.DataType := dtWideString;
+              dtMemo:
+                Field.DataType := dtWideMemo;
+            end;
+
+          if Field.DataType in [dtString, dtWideString] then begin
+            Field.Length := MaxStringSize;
+            Field.Scale := 0;
+
+            if not FUnknownAsString then
+              if Field.DataType = dtString then
+                Field.DataType := dtMemo
+              else
+                Field.DataType := dtWideMemo;
+          end;
+
+          if not FFlatBuffers then
+            if Field.DataType = dtString then
+              Field.DataType := dtExtString
+            else if Field.DataType = dtWideString then
+              Field.DataType := dtExtWideString;
+
+          Field.Size := GetBufferSize(Field.DataType, Field.Length);
+        end;
+
         if (Field.TableInfo <> nil) and (TSQLiteTableInfo(Field.TableInfo).FKeyCount > 1) then
           Field.IsAutoIncrement := False;
       end;
@@ -2912,8 +3515,11 @@ begin
       FTablesInfo.EndUpdate;
     end;
   finally
-    if OldCursorState = csInactive then
+    if OldCursorState = csInactive then begin
       InternalUnPrepare;
+      if FInExplicitInit{$IFNDEF LITE} or (SmartFetchState = sfMetaInfo){$ENDIF} then
+        CloseCommand;
+    end;
   end;
 end;
 
@@ -2953,89 +3559,92 @@ var
 begin
   for i := 0 to High(Tables) do
     with Tables[i] do begin
-      if FFieldsOrigin or (i = FUpdatingTableInfoIdx) then
+      if (FFieldOrigins <> foNone) or (i = FUpdatingTableInfoIdx) then
         Flag := 1
       else
         Flag := 0; // don't query fields for this table
     end;
 
   SQLiteMetaData := TSQLiteMetaData.Create;
-  for i := 0 to High(Tables) do begin
-    if Tables[i].Flag = 0 then
-      continue;
+  try
+    for i := 0 to High(Tables) do begin
+      if Tables[i].Flag = 0 then
+        continue;
 
-    Restr := TStringList.Create;
-    try
-      Restr.Add('TABLE_NAME=' + Tables[i].Name);
-      MetaData := SQLiteMetaData.GetMetaData(FCommand.FConnection, FCommand.FConnection.GetInternalTransaction, 'columns', Restr);
-    finally
-      Restr.Free;
-    end;
+      Restr := TStringList.Create;
+      try
+        Restr.Add('TABLE_NAME=' + Tables[i].Name);
+        MetaData := SQLiteMetaData.GetMetaData(FCommand.FConnection, FCommand.FConnection.GetInternalTransaction, 'columns', Restr);
+      finally
+        Restr.Free;
+      end;
 
-    MetaData.AllocRecBuf(RecBuf);
-    try
-      p := 0;
-      while p < Columns.Count do begin
-        ColumnInfo := Columns[p];
-        if (ColumnInfo.TableIndex <> -1) and (ColumnInfo.TableIndex <> i) then begin
-          Inc(p);
-          continue;
-        end;
-
-        NameField := MetaData.Fields[3];
-        ExprField := MetaData.Fields[10];
-
-        if ColumnInfo.Name = '*' then begin
-          MetaData.SetToBegin;
-          repeat
-            MetaData.GetNextRecord(RecBuf);
-            if MetaData.Eof then
-              break;
-
+      MetaData.AllocRecBuf(RecBuf);
+      try
+        p := 0;
+        while p < Columns.Count do begin
+          ColumnInfo := Columns[p];
+          if (ColumnInfo.TableIndex <> -1) and (ColumnInfo.TableIndex <> i) then begin
             Inc(p);
-            NewColumnInfo := TCRColumnInfo.Create;
-            Columns.Insert(p, NewColumnInfo);
-            NewColumnInfo.Table := ColumnInfo.Table;
-            NewColumnInfo.TableIndex := i;
+            continue;
+          end;
 
-            MetaData.GetFieldAsVariant(NameField, RecBuf, v);
-            NewColumnInfo.Name := VarToStr(v);
-            NewColumnInfo.Alias := NewColumnInfo.Name;
+          NameField := MetaData.Fields[3];
+          ExprField := MetaData.Fields[10];
 
-            if FDefaultValues and (i = FUpdatingTableInfoIdx) then begin
-              MetaData.GetFieldAsVariant(ExprField, RecBuf, v);
-              NewColumnInfo.Expr := VarToStr(v);
-            end;
-          until False;
-        end
-        else
-        if (ColumnInfo.Name <> '') then begin
-          if ColumnInfo.TableIndex <> -1 then begin
-            if FDefaultValues and (i = FUpdatingTableInfoIdx) then
-              Located := Locate(MetaData, RecBuf, NameField, ColumnInfo.Name)
-            else
-              Located := False;
+          if ColumnInfo.Name = '*' then begin
+            MetaData.SetToBegin;
+            repeat
+              MetaData.GetNextRecord(RecBuf);
+              if MetaData.Eof then
+                break;
+
+              Inc(p);
+              NewColumnInfo := TCRColumnInfo.Create;
+              Columns.Insert(p, NewColumnInfo);
+              NewColumnInfo.Table := ColumnInfo.Table;
+              NewColumnInfo.TableIndex := i;
+
+              MetaData.GetFieldAsVariant(NameField, RecBuf, v);
+              NewColumnInfo.Name := VarToStr(v);
+              NewColumnInfo.Alias := NewColumnInfo.Name;
+
+              if FDefaultValues and (i = FUpdatingTableInfoIdx) then begin
+                MetaData.GetFieldAsVariant(ExprField, RecBuf, v);
+                NewColumnInfo.Expr := VarToStr(v);
+              end;
+            until False;
           end
           else
-            Located := Locate(MetaData, RecBuf, NameField, ColumnInfo.Name);
+          if (ColumnInfo.Name <> '') then begin
+            if ColumnInfo.TableIndex <> -1 then begin
+              if FDefaultValues and (i = FUpdatingTableInfoIdx) then
+                Located := Locate(MetaData, RecBuf, NameField, ColumnInfo.Name)
+              else
+                Located := False;
+            end
+            else
+              Located := Locate(MetaData, RecBuf, NameField, ColumnInfo.Name);
 
-          if Located then begin
-            if FDefaultValues then begin
-              MetaData.GetFieldAsVariant(ExprField, RecBuf, v);
-              ColumnInfo.Expr := VarToStr(v);
+            if Located then begin
+              if FDefaultValues then begin
+                MetaData.GetFieldAsVariant(ExprField, RecBuf, v);
+                ColumnInfo.Expr := VarToStr(v);
+              end;
+
+              ColumnInfo.TableIndex := i;
             end;
-
-            ColumnInfo.TableIndex := i;
           end;
-        end;
 
-        inc(p);
+          inc(p);
+        end;
+        MetaData.Close;
+      finally
+        MetaData.FreeRecBuf(RecBuf);
       end;
-      MetaData.Close;
-    finally
-      MetaData.FreeRecBuf(RecBuf);
-      MetaData.Free;
     end;
+  finally
+    SQLiteMetaData.Free;
   end;
 end;
 
@@ -3057,12 +3666,67 @@ begin
     InternalUnprepare;
 end;
 
+procedure TSQLiteRecordSet.InternalPrefetch;
+var
+  Res,
+  FieldsCount,
+  ValueType,
+  FieldType,
+  i, n: integer;
+begin
+  n := 0;
+  FieldsCount := Length(FFieldTypes);
+
+  while True do begin
+    for i := n to FieldsCount - 1 do begin
+      if FFieldTypes[i] >= 0 then begin
+        ValueType := FCommand.FConnection.FAPI.sqlite3_column_type(FCommand.FStmt, i);
+        case ValueType of
+          SQLITE_INTEGER:
+            FieldType := dtLargeint;
+          SQLITE_FLOAT:
+            FieldType := dtFloat;
+          SQLITE_TEXT, SQLITE_NULL:
+            FieldType := dtString;
+          SQLITE_BLOB:
+            FieldType := dtBlob;
+        else
+          FieldType := dtUnknown;
+          Assert(False);
+        end;
+
+        if FFieldTypes[i] = 0 then
+          FFieldTypes[i] := FieldType
+        else if FieldType <> FFieldTypes[i] then begin
+          FFieldTypes[i] := dtString;
+          Inc(n);
+        end;
+      end;
+    end;
+
+    Res := FCommand.FConnection.FAPI.sqlite3_step(FCommand.FStmt);
+    if Res = SQLITE_DONE then begin
+      Res := FCommand.FConnection.FAPI.sqlite3_reset(FCommand.FStmt);
+      if Res <> SQLITE_OK then
+        Check(Res);
+      Res := FCommand.FConnection.FAPI.sqlite3_step(FCommand.FStmt);
+      if (Res <> SQLITE_ROW) and (Res <> SQLITE_DONE) then
+        Check(Res);
+      Break;
+    end
+    else if Res <> SQLITE_ROW then
+      Check(Res);
+  end;
+end;
+
 procedure TSQLiteRecordSet.FetchBlock(Block: PBlockHeader; FetchBack: boolean; out RowsObtained: Integer);
 var
   Item: IntPtr;
   Res: integer;
+  ItemSize: Integer;
 begin
   Item := PtrOffset(Block, SizeOf(TBlockHeader));
+  ItemSize := RecordSize + SizeOf(TItemHeader);
   RowsObtained := 1;
   while True do begin
     if FDumpData then
@@ -3073,15 +3737,15 @@ begin
     Res := FCommand.FConnection.FAPI.sqlite3_step(FCommand.FStmt);
     if Res = SQLITE_DONE then begin
       FCommand.SetCursorState(csFetched);
-      break;
+      Break;
     end
     else
       if Res <> SQLITE_ROW then
         Check(Res);
 
     if RowsObtained = FFetchRows then
-      break;
-    Item := PtrOffset(Item, RecordSize + SizeOf(TItemHeader));
+      Break;
+    Item := PtrOffset(Item, ItemSize);
     Inc(RowsObtained);
   end;
 end;
@@ -3091,126 +3755,93 @@ begin
   Result := not Prepared; {AutoPrepare}
 end;
 
-{$IFNDEF LITE}
 function TSQLiteRecordSet.GetDBType(const SQLTypeName: string; var Len, Scale: integer): word;
 begin
   Result := TLiteConverterManager.GetDBType(SQLTypeName);
 end;
-{$ENDIF}
 
-function TSQLiteRecordSet.GetDataType(const DataTypeName: string; DBType: word; var Len, Scale: integer): word;
+function TSQLiteRecordSet.GetDBType(SQLType: integer): word;
 begin
-  if (DataTypeName = 'INT2') or
-     (DataTypeName = 'SMALLINT') or
-     (DataTypeName = 'SMALL INT') or
-     (DataTypeName = 'TINYINT') or
-     (DataTypeName = 'TINY INT')
-  then
-    Result := dtSmallint // Int16
-  else
-  if (DataTypeName = 'BIGINT') or
-     (DataTypeName = 'BIG INT') or
-     (DataTypeName = 'UNSIGNED BIG INT') or
-     (DataTypeName = 'UNSIGNED BIGINT') or
-     (DataTypeName = 'INT8') or
-     (DataTypeName = 'INT64')
-  then
-    Result := dtLargeint // Int64
-  else
-  if (DataTypeName = 'INT') or
-     (DataTypeName = 'INTEGER') or
-     (DataTypeName = 'MEDIUMINT') or
-     (DataTypeName = 'MEDIUM INT')
-  then
-    Result := dtInteger // Int32
-  else
-  // other integers
-  if Pos('INT', DataTypeName) > 0 then
-    Result := dtInteger
-  else if (Pos('CHAR', DataTypeName) > 0) then
-    Result := dtString
-  else
-  if AnsiStartsStr('TEXT', DataTypeName) or
-     AnsiStartsStr('CLOB', DataTypeName)
-  then
-    Result := dtMemo
-  else
-  if AnsiStartsStr('BLOB', DataTypeName) then
-    Result := dtBlob
-  else if AnsiStartsStr('REAL', DataTypeName) or
-     AnsiStartsStr('FLOAT', DataTypeName) or
-     AnsiStartsStr('DOUBLE', DataTypeName)
-  then
-    Result := dtFloat
-  else
-  if (DataTypeName = 'NUMERIC') or
-     (DataTypeName = 'DECIMAL') or
-     (DataTypeName = 'NUMBER')
-  then begin
-    if FCommand.EnableFMTBCD or FCommand.FConnection.EnableFMTBCD then begin
-      Result := dtFMTBCD;
-    end
-    else
-    if FCommand.EnableBCD or FCommand.FConnection.EnableBCD then begin
-      Result := dtBCD;
-    end
-    else
+  Result := TLiteConverterManager.GetDBType(SQLType);
+end;
+
+function TSQLiteRecordSet.GetDBUnknown: word;
+begin
+  Result := liteNull;
+end;
+
+function TSQLiteRecordSet.GetDataType(DBType: word): word;
+begin
+  case DBType of
+    liteTinyInt,
+    liteSmallint:
+      Result := dtSmallint; // Int16
+    liteInt,
+    liteInteger,
+    liteMediumInt:
+      Result := dtInteger;  // Int32
+    liteBigInt,
+    liteUBigInt:
+      Result := dtLargeint; // Int64
+    liteChar,
+    liteVarChar:
+      Result := dtString;
+    liteText,
+    liteClob:
+      Result := dtMemo;
+    liteBlob:
+      Result := dtBlob;
+    liteReal,
+    liteFloat,
+    liteDouble:
       Result := dtFloat;
-  end
-  else
-  if DataTypeName = 'MONEY' then
-    Result := dtCurrency
-  else
-  if AnsiStartsStr('BOOL', DataTypeName) then
-    Result := dtBoolean
-  else
-  if (DataTypeName = 'BINARY') or
-     (DataTypeName = 'VARBINARY')
-  then
-    Result := dtVarBytes
-  else
-  if DataTypeName = 'DATE' then
-    Result := dtDate
-  else
-  if DataTypeName = 'TIME' then
-    Result := dtTime
-  else
-  if DataTypeName = 'DATETIME' then
-    Result := dtDateTime
-  else if DataTypeName = 'TIMESTAMP' then
-    Result := dtDateTime
-  else
-    Result := dtString;
+    liteNumeric,
+    liteDecimal,
+    liteNumber:
+      if FCommand.EnableFMTBCD or FCommand.FConnection.EnableFMTBCD then
+        Result := dtFMTBCD
+      else if FCommand.EnableBCD or FCommand.FConnection.EnableBCD then
+        Result := dtBCD
+      else
+        Result := dtFloat;
+    liteMoney:
+      Result := dtCurrency;
+    liteBool:
+      Result := dtBoolean;
+    liteBinary,
+    liteVarBinary:
+      Result := dtVarBytes;
+    liteDate:
+      Result := dtDate;
+    liteTime:
+      Result := dtTime;
+    liteDateTime:
+      Result := dtDateTime;
+    liteTimestamp:
+      Result := dtDateTime;
+    liteTimestampTZ:
+      Result := dtSQLTimeStampOffset;
+    liteBit:
+      Result := dtBoolean;
+    else
+      Result := dtUnknown;
+  end;
 end;
 
 procedure TSQLiteRecordSet.ReadFieldValues(RecBuf: IntPtr; Row: integer);
 
   procedure MoveToBufferAnsi(const Str: AnsiString; Buf: IntPtr; Len: integer);
   begin
-  {$IFNDEF CLR}
     Move(Pointer(Str)^, Buf^, Len);
-  {$ELSE}
-    Marshal.Copy(TBytes(Str), 0, Buf, Len);
-  {$ENDIF}
   end;
 
   procedure MoveToBufferUni(const Str: WideString; Buf: IntPtr; Len: integer);
-  {$IFDEF CLR}
-  var
-    Bytes: TBytes;
-  {$ENDIF}
   begin
-  {$IFNDEF CLR}
     Move(Pointer(Str)^, Buf^, Len * 2);
-  {$ELSE}
-    SetLength(Bytes, Len * 2);
-    Encoding.Unicode.GetBytes(Str, 0, Len, Bytes, 0);
-    Marshal.Copy(Bytes, 0, Buf, Len * 2);
-  {$ENDIF}
   end;
 
 var
-  i, ValueType, Len,
+  i, n, ValueType, Len,
   FieldIndex: integer;
   Field: TCRFieldDesc;
   HeapBuf, BlobData: IntPtr;
@@ -3228,10 +3859,12 @@ var
   val_blob: IntPtr;
   val_date: TDateTime;
   val_ts: TSQLTimeStamp;
+  val_tstz: TSQLTimeStampOffset;
   FieldPtr: IntPtr;
   IndPtr: IntPtr;
   FieldDataType: word;
   FieldRecPtr: IntPtr;
+  err: boolean;
 begin
   CreateComplexFields(RecBuf, True);
 
@@ -3261,21 +3894,21 @@ begin
     else begin
       Marshal.WriteByte(IndPtr, 0);
       case FieldDataType of
-        dtSmallint: begin
+        dtInt8, dtUInt8: begin
           val_int := FCommand.FConnection.FAPI.sqlite3_column_int(FCommand.FStmt, FieldIndex);
-          Marshal.WriteInt16(FieldPtr, val_int);
+          Marshal.WriteByte(FieldPtr, Byte(val_int));
+        end;
+        dtSmallint, dtWord: begin
+          val_int := FCommand.FConnection.FAPI.sqlite3_column_int(FCommand.FStmt, FieldIndex);
+          Marshal.WriteInt16(FieldPtr, SmallInt(val_int));
         end;
         dtInteger: begin
           val_int := FCommand.FConnection.FAPI.sqlite3_column_int(FCommand.FStmt, FieldIndex);
           Marshal.WriteInt32(FieldPtr, val_int);
         end;
-        dtWord: begin
-          val_int := FCommand.FConnection.FAPI.sqlite3_column_int(FCommand.FStmt, FieldIndex);
-          Marshal.WriteInt16(FieldPtr, Word(val_int));
-        end;
         dtLongWord: begin
-          val_int := FCommand.FConnection.FAPI.sqlite3_column_int(FCommand.FStmt, FieldIndex);
-          Marshal.WriteInt32(FieldPtr, Cardinal(val_int));
+          val_int64 := FCommand.FConnection.FAPI.sqlite3_column_int64(FCommand.FStmt, FieldIndex);
+          Marshal.WriteInt32(FieldPtr, Integer(Cardinal(val_int64)));
         end;
         dtLargeint: begin
           val_int64 := FCommand.FConnection.FAPI.sqlite3_column_int64(FCommand.FStmt, FieldIndex);
@@ -3309,6 +3942,8 @@ begin
         dtFMTBCD: begin
           if ValueType = SQLITE_INTEGER then
             val_str := IntToStr(FCommand.FConnection.FAPI.sqlite3_column_int64(FCommand.FStmt, FieldIndex))
+          else if ValueType = SQLITE_TEXT then
+            val_str := string(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)))
           else
             val_str := FloatToStr(FCommand.FConnection.FAPI.sqlite3_column_double(FCommand.FStmt, FieldIndex));
           val_bcd := StrToBcd(val_str);
@@ -3320,20 +3955,29 @@ begin
             val_int64 := 1;
           Marshal.WriteInt16(FieldPtr, val_int64);
         end;
+        dtGuid: begin
+          val_int := FCommand.FConnection.FAPI.sqlite3_column_type(FCommand.FStmt, FieldIndex);
+          if val_int = SQLITE_TEXT then begin
+            val_as := AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex));
+            Len := Min(LengthA(val_as), Field.Length);
+            MoveToBufferAnsi(val_as, FieldPtr, Len);
+            Marshal.WriteByte(FieldPtr, Len, 0);
+          end;
+        end;
         dtString: begin
-          val_as := FCommand.FConnection.DecodeStringA(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))));
+          val_as := FCommand.FConnection.DecodeStringA(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)));
           Len := Min(LengthA(val_as), Field.Length);
           MoveToBufferAnsi(val_as, FieldPtr, Len);
           Marshal.WriteByte(FieldPtr, Len, 0);
         end;
         dtWideString: begin
-          val_ws := FCommand.FConnection.DecodeStringW(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))), True);
+          val_ws := FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)), True);
           Len := Min(Length(val_ws), Field.Length);
           MoveToBufferUni(val_ws, FieldPtr, Len);
           Marshal.WriteInt16(FieldPtr, Len * 2, 0);
         end;
         dtExtString: begin
-          val_as := FCommand.FConnection.DecodeStringA(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))));
+          val_as := FCommand.FConnection.DecodeStringA(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)));
           Len := Min(LengthA(val_as), Field.Length);
           HeapBuf := StringHeap.NewBuf(Len + 1);
           MoveToBufferAnsi(val_as, HeapBuf, Len);
@@ -3341,7 +3985,7 @@ begin
           Marshal.WriteIntPtr(FieldPtr, HeapBuf);
         end;
         dtExtWideString: begin
-          val_ws := FCommand.FConnection.DecodeStringW(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))), True);
+          val_ws := FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)), True);
           Len := Min(Length(val_ws), Field.Length);
           HeapBuf := StringHeap.NewBuf((Len + 1) * 2);
           MoveToBufferUni(val_ws, HeapBuf, Len);
@@ -3349,39 +3993,54 @@ begin
           Marshal.WriteIntPtr(FieldPtr, HeapBuf);
         end;
         dtMemo: begin
-          val_as := FCommand.FConnection.DecodeStringA(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))));
+          val_as := FCommand.FConnection.DecodeStringA(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)));
           Len := LengthA(val_as);
+          Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
           if Len > 0 then begin
-            Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
             Blob.AllocPiece(Piece, Len);
             BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
             MoveToBufferAnsi(val_as, BlobData, Len);
             Piece.Used := Len;
             Blob.AppendPiece(Piece);
-          end;
+          end
+          else
+            Blob.AsString := '';
         end;
         dtWideMemo: begin
-          val_ws := FCommand.FConnection.DecodeStringW(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))), True);
+          val_ws := FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex)), True);
           Len := Length(val_ws);
+          Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
           if Len > 0 then begin
-            Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
             Blob.AllocPiece(Piece, Len * 2);
             BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
             MoveToBufferUni(val_ws, BlobData, Len);
             Piece.Used := Len * 2;
             Blob.AppendPiece(Piece);
-          end;
+          end
+          else
+            Blob.AsString := '';
         end;
         dtBlob: begin
           Len := FCommand.FConnection.FAPI.sqlite3_column_bytes(FCommand.FStmt, FieldIndex);
+          Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
           if Len > 0 then begin
             val_blob := FCommand.FConnection.FAPI.sqlite3_column_blob(FCommand.FStmt, FieldIndex);
-            Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(FieldRecPtr)));
             Blob.AllocPiece(Piece, Len);
             BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
             CopyBuffer(val_blob, BlobData, Len);
             Piece.Used := Len;
             Blob.AppendPiece(Piece);
+          end
+          else
+            Blob.AsString := '';
+        end;
+        dtBytes: begin
+          Len := FCommand.FConnection.FAPI.sqlite3_column_bytes(FCommand.FStmt, FieldIndex);
+          if Field.Size < Len then
+            Len := Field.Size;
+          if Len > 0 then begin
+            val_blob := FCommand.FConnection.FAPI.sqlite3_column_blob(FCommand.FStmt, FieldIndex);
+            CopyBuffer(val_blob, FieldPtr, Len);
           end;
         end;
         dtVarBytes: begin
@@ -3407,18 +4066,47 @@ begin
           val_date := ConvertStrToDateTime(Field.DataType, val_str,
                                            FCommand.FDateSeparator, FCommand.FTimeSeparator,
                                            FCommand.FShortDateFormat, FCommand.FShortTimeFormat,
-                                           FCommand.FConnection.FNativeDate, s);
+                                           FCommand.FConnection.FNativeDate, s, err);
           case Field.DataType of
-            dtDate, dtTime, dtDateTime:
+            dtDate:
               Marshal.WriteInt64(FieldPtr, BitConverter.DoubleToInt64Bits(val_date));
+            dtTime, dtDateTime: begin
+              if s <> '' then begin
+                for n := 1 to 3 - Length(s) do
+                  s := s + '0';
+                if Length(s) > 3 then begin
+                  s := Copy(s, 1, 4);
+                  n := (StrToInt(s) + 5) div 10;
+                end
+                else
+                  n := StrToInt(s);
+                val_date := val_date + n / 86400000;
+              end;
+              Marshal.WriteInt64(FieldPtr, BitConverter.DoubleToInt64Bits(val_date));
+            end;
             dtSQLTimeStamp: begin
               val_ts := DateTimeToSQLTimeStamp(val_date);
-              if s <> '' then
-                val_ts.Fractions := StrToInt(s);
+              if s <> '' then begin
+                for n := 1 to 3 - Length(s) do
+                  s := s + '0';
+                if Length(s) > 3 then begin
+                  s := Copy(s, 1, 4);
+                  val_ts.Fractions := (StrToInt(s) + 5) div 10;
+                end
+                else
+                  val_ts.Fractions := StrToInt(s);
+              end;
               PSQLTimeStamp(FieldPtr)^ := val_ts;
             end;
           end;
         end;
+        dtSQLTimeStampOffset: begin
+          val_str := string(FCommand.FConnection.DecodeStringW(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, FieldIndex))));
+          val_tstz := ConvertStrToTimestampOffset(val_str,
+                                                  FCommand.FDateSeparator, FCommand.FTimeSeparator,
+                                                  FCommand.FShortDateFormat, FCommand.FShortTimeFormat);
+          PSQLTimeStampOffset(FieldPtr)^ := val_tstz;
+        end
       else
         Assert(False);
       end;
@@ -3429,18 +4117,8 @@ end;
 procedure TSQLiteRecordSet.ReadFieldValuesForDump(RecBuf: IntPtr);
 
   procedure MoveToBuffer(const Str: WideString; Buf: IntPtr; Len: integer);
-  {$IFDEF CLR}
-  var
-    Bytes: TBytes;
-  {$ENDIF}
   begin
-  {$IFNDEF CLR}
     Move(Pointer(Str)^, Buf^, Len * 2);
-  {$ELSE}
-    SetLength(Bytes, Len * 2);
-    Encoding.Unicode.GetBytes(Str, 0, Len, Bytes, 0);
-    Marshal.Copy(Bytes, 0, Buf, Len * 2);
-  {$ENDIF}
   end;
 
 var
@@ -3452,9 +4130,6 @@ var
   val_str: WideString;
   val_blob: IntPtr;
   s: string;
-{$IFDEF CLR}
-  Bytes, Hex: TBytes;
-{$ENDIF}
 begin
   CreateComplexFields(RecBuf, True);
 
@@ -3470,20 +4145,12 @@ begin
         val_str := WideString(StringReplace(FloatToStr(FCommand.FConnection.FAPI.sqlite3_column_double(FCommand.FStmt, i)),
           {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, '.', []));
       SQLITE_TEXT:
-        val_str := FCommand.FConnection.DecodeStringW(QuotedStr(AnsiString({$IFDEF CLR}Marshal.PtrToStringAnsi{$ENDIF}(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, i)))));
+        val_str := FCommand.FConnection.DecodeStringW(QuotedStr(AnsiString(FCommand.FConnection.FAPI.sqlite3_column_text(FCommand.FStmt, i))));
       SQLITE_BLOB: begin
         Len := FCommand.FConnection.FAPI.sqlite3_column_bytes(FCommand.FStmt, i);
         val_blob := FCommand.FConnection.FAPI.sqlite3_column_blob(FCommand.FStmt, i);
-      {$IFDEF CLR}
-        SetLength(Bytes, Len);
-        Marshal.Copy(val_blob, Bytes, 0, Len);
-        SetLength(Hex, Len * 2);
-        BinToHex(Bytes, 0, Hex, 0, Len);
-        s := AnsiString(Hex);
-      {$ELSE}
         SetLength(s, Len * 2);
         BinToHex(val_blob, PChar(s), Len);
-      {$ENDIF}
         val_str := WideString('X''' + s + '''');
       end;
       SQLITE_NULL:
@@ -3553,12 +4220,16 @@ begin
   Result := TSQLiteRecordSet.Create;
 end;
 
-class procedure TSQLiteMetaData.ParseTableSQL(const SQL, TableName: string; var Members: TTableMembers);
+class procedure TSQLiteMetaData.ParseTableSQL(const SQL: string; var TableName: string; var Members: TTableMembers);
 var
   Lexem, s: string;
   Parser: TLiteParser;
   BracketCount, Code, i, c, j: integer;
-  IsLast, InDataType, InDefault, InConstraints: boolean;
+  IsLast,
+  InDataType,
+  InDefault,
+  InConstraints: boolean;
+  NullClause: string;
 begin
   Members.Columns := nil;
   Members.Constraints := nil;
@@ -3569,6 +4240,22 @@ begin
     Parser.OmitComment := True;
     Parser.Uppered := False;
     Parser.QuotedString := True;
+
+    if TableName = '' then begin
+      repeat
+        Code := Parser.GetNext(Lexem);
+        if SameText(Lexem, 'table') or SameText(Lexem, 'exists') then begin
+          repeat
+            Code := Parser.GetNext(Lexem);
+          until (Code = lcEnd) or not (SameText(Lexem, 'exists') or SameText(Lexem, 'if'));
+          if Code = lcEnd then
+            Exit;
+          TableName := Lexem;
+          Break;
+        end;
+      until Code = lcEnd;
+    end;
+
     if Parser.ToLexem(lxLeftBracket) <> lcEnd then begin
       BracketCount := 0;
       IsLast := False;
@@ -3596,6 +4283,7 @@ begin
 
         InDataType := True;
         InDefault := False;
+        NullClause := '';
         while True do begin
           Code := Parser.GetNext(Lexem);
 
@@ -3618,10 +4306,18 @@ begin
                 Code := Parser.GetNext(Lexem);
               end;
             end
+            else if (s = 'not') or (s = 'null') then begin
+              if s = 'not' then
+                NullClause := s
+              else begin
+                {$IFNDEF VER24P}if (c >= 0) then{$ENDIF}
+                Members.Columns[c].NotNull := NullClause = 'not';
+              end;
+
+              InDataType := False;
+            end
             else
-            if (s = 'foreign') or (s = 'check') or (s = 'autoincrement')
-              or (s = 'not') or (s = 'null')
-            then
+            if (s = 'foreign') or (s = 'check') or (s = 'autoincrement') then
               InDataType := False
             else
             if s = 'default' then begin
@@ -3634,6 +4330,8 @@ begin
               if Members.Columns[c].DataType <> '' then
                 Members.Columns[c].DataType := Members.Columns[c].DataType + ' ';
               Members.Columns[c].DataType := Members.Columns[c].DataType + Lexem;
+              if LowerCase(Members.Columns[c].DataType) = 'autoinc' then
+                Members.Columns[c].IsAutoincrement := True;
               continue;
             end;
           end;
@@ -3929,7 +4627,7 @@ begin
         FMemDataHelper.FieldValues[dnTABLE_NAME] := TableName;
         FMemDataHelper.FieldValues[dnCOLUMN_NAME] := FRecordSetHelper.FieldValues[2];
         FMemDataHelper.FieldValues[dnPOSITION] := FRecordSetHelper.FieldValues[1] + 1;
-        DataType := FRecordSetHelper.FieldValues[3];
+        DataType := VarToStr(FRecordSetHelper.FieldValues[3]);
         GetSQLTypeMeasures(DataType, Len, Scale);
         FMemDataHelper.FieldValues[dnDATA_TYPE] := DataType;
         if Scale <> -1 then begin
@@ -4068,7 +4766,7 @@ begin
   CreateIndexColumnsFields;
   FMemData.Open;
 
-  FRecordSet.SetSQL(Format(SQL1, [LowerCase(SQLiteInfo.NormalizeName(TableName, True))]));
+  FRecordSet.SetSQL(Format(SQL1, [SQLiteInfo.NormalizeName(TableName, True)]));
   FRecordSet.Prepare;
   if FRecordSet.GetCommand.CommandType = ctCursor then begin
     FRecordSet.Open;
@@ -4090,10 +4788,10 @@ begin
         if (IndexName <> '') and (IndexName <> IndName) then
           continue;
         Unique := VarToStr(FRecordSetHelper.FieldValues[3]);
-        if ((Uniqueness <> '0') or (Pos('unique', LowerCase(Unique)) = 0)) and
-          ((Uniqueness <> '1') or (Pos('unique', LowerCase(Unique)) > 0))
+        if ((Uniqueness = '1') and ((Unique = '1') or (Pos('unique', LowerCase(Unique)) > 0))) or
+          (((Uniqueness = '0') or (Uniqueness = '')) and ((Unique = '0') or (Pos('unique', LowerCase(Unique)) = 0)))
         then begin
-          IndexInfo.SetSQL(Format(SQL2, [LowerCase(IndName)]));
+          IndexInfo.SetSQL(Format(SQL2, [IndName]));
           IndexInfo.Prepare;
           if IndexInfo.GetCommand.CommandType = ctCursor then begin
             IndexInfo.Open;
@@ -4267,7 +4965,7 @@ end;
 
 function TSQLiteInfo.ParamQuoteAllowed: boolean;
 begin
-  Result := false;
+  Result := False;
 end;
 
 function TSQLiteInfo.IsQuoted(const Value: string): boolean;
@@ -4278,10 +4976,10 @@ begin
   if (l <= 1) then
     Result := False
   else
-    Result :=  (CharInSet(Value[1], ['`', '"', '['])) and (CharInSet(Value[l], ['`', '"', ']']));
+    Result := (CharInSet(Value[1], ['`', '"', '['])) and (CharInSet(Value[l], ['`', '"', ']']));
 end;
 
-procedure TSQLiteInfo.SplitObjectName(const Name: string; var Info: TSQLObjectInfo);
+procedure TSQLiteInfo.SplitObjectName(const Name: string; out Info: TSQLObjectInfo);
 begin
   inherited;
 
@@ -4433,28 +5131,10 @@ begin
 end;
 
 procedure TSQLiteBackup.Init;
-{$IFDEF CLR}
-var
-  pSourceDatabase,
-  pDestDatabase: IntPtr;
-{$ENDIF}
 begin
-{$IFNDEF CLR}
   FBackupHandle := FSrcConnection.FAPI.sqlite3_backup_init(
     FDestConnection.FAPI.SQLite, PAnsiChar(AnsiString(CRFunctions.UTF8Encode(WideString(FDestinationDatabaseName)))),
     FSrcConnection.FAPI.SQLite, PAnsiChar(AnsiString(CRFunctions.UTF8Encode(WideString(FSourceDatabaseName)))));
-{$ELSE}
-  pSourceDatabase := Marshal.StringToHGlobalAnsi(AnsiString(CRFunctions.UTF8Encode(FSourceDatabaseName)));
-  pDestDatabase := Marshal.StringToHGlobalAnsi(AnsiString(CRFunctions.UTF8Encode(FDestinationDatabaseName)));
-  try
-    FBackupHandle := FSrcConnection.FAPI.sqlite3_backup_init(
-      FDestConnection.FAPI.SQLite, pDestDatabase,
-      FSrcConnection.FAPI.SQLite, pSourceDatabase);
-  finally
-    Marshal.FreeCoTaskMem(pSourceDatabase);
-    Marshal.FreeCoTaskMem(pDestDatabase);
-  end;
-{$ENDIF}
 
   if FBackupHandle = nil then
     FSrcConnection.Check((FSrcConnection.FAPI.sqlite3_errcode(FDestConnection.FAPI.SQLite)));

@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 
 // Type of build
 
@@ -17,4 +17,14 @@
 
 {$IFDEF CPUARM}
   {$DEFINE IBTOGO_STATIC}
+  {$UNDEF IBTOGO_USE_ABI}
+  {$IFDEF VER27P}
+    {$IFDEF ANDROID}
+      {$DEFINE IBTOGO_USE_ABI}
+    {$ENDIF}
+  {$ELSE}
+    {$IFDEF ANDROID64}
+      {$DEFINE IBTOGO_USE_ABI}
+    {$ENDIF}
+  {$ENDIF}
 {$ENDIF}

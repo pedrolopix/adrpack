@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
@@ -20,6 +20,18 @@ const
   lxCREATE     = lxALTER + 1;
   lxPRAGMA     = lxCREATE + 1;
   lxTRIGGER    = lxPRAGMA + 1;
+  lxDROP       = lxTRIGGER + 1;
+  lxDEFAULT    = lxDROP + 1;
+  lxINDEX      = lxDEFAULT + 1;
+  lxFOREIGN    = lxINDEX + 1;
+  lxTABLE      = lxFOREIGN + 1;
+  lxFIELD      = lxTABLE + 1;
+  lxADD        = lxFIELD + 1;
+  lxUNIQUE     = lxADD + 1;
+  lxDATE       = lxUNIQUE + 1;
+  lxTYPE       = lxDATE + 1;
+  lxCHECK      = lxTYPE + 1;
+  lxUSER       = lxCHECK + 1;
 
 type
   TLiteParser = class (TSQLParser)
@@ -30,10 +42,11 @@ type
     procedure InitParser; override;
   end;
 
-implementation
-
 var
-  LiteKeywordLexems: TIntValueStringList;
+  LiteKeywordLexems: TLexemList;
+  LiteClauses: TClauseList;
+
+implementation
 
 procedure TLiteParser.ToRightQuote(RightQuote: char);
 begin
@@ -56,24 +69,43 @@ procedure TLiteParser.InitParser;
 begin
   inherited;
 
-  SetLength(FClauses, Length(FClauses) + 1);
-  FClauses[Length(FClauses) - 1] := lxLIMIT;
-
   FKeywordLexems := LiteKeywordLexems;
+  FClauses := LiteClauses;
 end;
 
+var
+  i: Integer;
+
 initialization
-  LiteKeywordLexems := TIntValueStringList.Create;
+  LiteKeywordLexems := TLexemList.Create;
   LiteKeywordLexems.Assign(SQLKeywordLexems);
 
-  LiteKeywordLexems.Add('ALTER', lxALTER);
-  LiteKeywordLexems.Add('CREATE', lxCREATE);
-  LiteKeywordLexems.Add('PRAGMA', lxPRAGMA);
+  LiteKeywordLexems.Add('ALTER',   lxALTER);
+  LiteKeywordLexems.Add('CREATE',  lxCREATE);
+  LiteKeywordLexems.Add('PRAGMA',  lxPRAGMA);
   LiteKeywordLexems.Add('TRIGGER', lxTRIGGER);
-
+  LiteKeywordLexems.Add('DROP',    lxDROP);
+  LiteKeywordLexems.Add('DEFAULT', lxDEFAULT);
+  LiteKeywordLexems.Add('INDEX',   lxDEFAULT);
+  LiteKeywordLexems.Add('FOREIGN', lxFOREIGN);
+  LiteKeywordLexems.Add('TABLE',   lxTABLE);
+  LiteKeywordLexems.Add('FIELD',   lxFIELD);
+  LiteKeywordLexems.Add('ADD',     lxADD);
+  LiteKeywordLexems.Add('UNIQUE',  lxUNIQUE);
+  LiteKeywordLexems.Add('ORDER',   lxORDER);
+  LiteKeywordLexems.Add('DATE',    lxDATE);
+  LiteKeywordLexems.Add('TYPE',    lxTYPE);
+  LiteKeywordLexems.Add('CHECK',   lxCHECK);
+  LiteKeywordLexems.Add('USER',    lxUSER);
   LiteKeywordLexems.Sort;
+
+  LiteClauses := TClauseList.Create;
+  for i := 0 to SQLClauses.Count - 1 do
+    LiteClauses.Add(SQLClauses[i]);
+  LiteClauses.Add(lxLIMIT);
 
 finalization
   LiteKeywordLexems.Free;
+  LiteClauses.Free;
 
 end.

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DB2Dac.inc}
@@ -24,6 +24,11 @@ type
   [ComponentPlatformsAttribute(pidWin32 or pidWin64)]
 {$ENDIF}
   TDB2UniProvider = class(TODBCUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -38,10 +43,6 @@ type
     function GetScriptProcessorClass: TDAScriptProcessorClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TDB2Formatter = class(TUniSqlFormatter)
@@ -131,7 +132,7 @@ begin
   Result := TDB2ConverterManager;
 end;
 
-function TDB2UniProvider.GetConnectionOptions: TOptionsList;
+procedure TDB2UniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -141,19 +142,17 @@ begin
     FConnectionOptions.Add(TStringOption.Create('Schema', prSchema, [TDB2Connection, TDB2ConnectionParameters], ''));
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TDB2Connection], False));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TDB2UniProvider.GetSQLOptions: TOptionsList;
+procedure TDB2UniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TDB2Command], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TDB2UniProvider.GetDataSetOptions: TOptionsList;
+procedure TDB2UniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -163,7 +162,6 @@ begin
     FDataSetOptions.Add(TStringOption.Create('KeySequence', prKeySequence, [TCustomDB2DataSetService], ''));
     FDataSetOptions.Add(TEnumeratorOption.Create('SequenceMode', prSequenceMode, [TCustomDB2DataSetService], Variant(smPost), TypeInfo(TDB2SequenceMode)));
   end;
-  Result := FDataSetOptions;
 end;
 
 { TDB2Formatter }
@@ -198,6 +196,8 @@ initialization
   DB2Functions.Add('TRIM', 'TRIM(%s)');
   DB2Functions.Add('TRUNCATE', 'TRUNCATE(%s, %s)');
   DB2Functions.Add('CEILING', 'CEILING(%s)');
+  DB2Functions.Add('UPPER',       'UPPER(%s)');
+  DB2Functions.Add('LOWER',       'LOWER(%s)');
   // Date-time
   DB2Functions.Add('CURRENT_DATE', 'CURRENT_DATE');
   DB2Functions.Add('YEAR', 'YEAR(%s)');

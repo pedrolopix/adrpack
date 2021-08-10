@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -16,9 +16,11 @@ uses
   {$IFNDEF STD}DADump,{$ENDIF}
 {$IFNDEF UNIDACPRO}
   {$IFDEF ODBC_PROVIDER}ODBCServices,{$ENDIF}
+  {$IFNDEF STD}SqlClasses,{$ENDIF}
   ASEParser, ASEConnection, ASESQLGenerator;
 {$ELSE}
   {$IFDEF ODBC_PROVIDER}ODBCServicesUni,{$ENDIF}
+  {$IFNDEF STD}SqlClassesUni,{$ENDIF}
   ASEParserUni, ASEConnectionUni, ASESQLGeneratorUni;
 {$ENDIF}
 
@@ -32,7 +34,7 @@ type
     function RefreshByLockAllowed: boolean; override;
     function SavepointAllowed: boolean; override;
     function BatchUpdateAllowed: boolean; override;
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
   end;
 
 { TCustomASEDataSetService }
@@ -45,6 +47,7 @@ type
     function DetectCanModify: boolean; override;
     function GetRecCount: integer; override;
   public
+    function OpenNext: boolean; override;
   {$IFNDEF ODBC_PROVIDER}
     function GetDBKeyList(const TableName, IndexName: string): string; override;
   {$ENDIF}
@@ -106,9 +109,9 @@ begin
   Connection := TASEConnection(TDBAccessUtils.GetIConnection(UsedConnection));
 
   if Connection.Direct and
-     (Connection.Connector <> nil) and
-     ((Connection.Connector.ServerMajorVer >= 16) or
-      (Connection.Connector.ServerMajorVer = 15) and (Connection.Connector.ServerMinorVer >= 7))
+     (Connection.GetConnector <> nil) and
+     ((Connection.GetConnector.ServerMajorVersion >= 16) or
+      (Connection.GetConnector.ServerMajorVersion = 15) and (Connection.GetConnector.ServerMinorVersion >= 7))
   then
     Result := True
   else
@@ -139,7 +142,7 @@ begin
     Result := inherited BatchUpdateAllowed;
 end;
 
-function TCustomASEDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomASEDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Value := SelectDBValue('Get identity value', 'SELECT @@IDENTITY');
   Result := True;
@@ -190,6 +193,42 @@ begin
 
   if MonitorClass.HasMonitor or FDataSet.Debug then
     MonitorClass.SQLExecute(FDataSet, St, UpdateQuery.Params, 'Get RecordCount', MessageID, False);
+end;
+
+function TCustomASEDataSetService.OpenNext: boolean;
+var
+  Connection: TASEConnection;
+begin
+  Connection := TASEConnection(TDBAccessUtils.GetIConnection(UsedConnection));
+
+  if not Connection.Direct then
+    Result := inherited OpenNext
+{$IFNDEF STD}
+  else if not FDataSet.Active then begin
+    FDataSet.Open;
+    Result := True;
+  end
+  else begin
+    GetIRecordSet.SetProp(prOpenNext, True);
+    TDBAccessUtils.SetLockDebug(FDataSet, True);
+    try
+      FDataSet.Close;
+
+      Result := TSqlRecordSet(GetIRecordSet).CheckNextResult;
+
+      if Result then begin
+        FDataSet.FieldDefs.Updated := False;
+        FDataSet.Open;
+      end;
+    finally
+      TDBAccessUtils.SetLockDebug(FDataSet, False);
+      GetIRecordSet.SetProp(prOpenNext, False);
+    end;
+  end;
+{$ELSE}
+  else
+    Result := False;
+{$ENDIF}
 end;
 
 {$IFNDEF ODBC_PROVIDER}

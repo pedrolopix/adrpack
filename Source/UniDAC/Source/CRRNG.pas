@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Linear Feedback Shift Register (LFSR)
 //  Random Number Generator with variable Period
 //  from 2^32 -1 to 2^2032 -1, Standard is 2^128 -1
@@ -27,7 +27,13 @@ uses
   CLRClasses, CRTypes, CRDECUtil, CRSymmetricAlgorithm;
 
 type
-  TScRandom = class    // Basicly RNG, equal to Borland's Random()
+  IScRandom = interface
+    procedure Randomize(const Seed: TBytes);
+    procedure Random(const buf: TBytes; const Offset, Count: integer); overload;
+    procedure Random(buf: TValueArr; Count: integer); overload;
+  end;
+
+  TScRandom = class(TInterfacedObject, IScRandom)    // Basicly RNG, equal to Borland's Random()
   private
     FRegister: Integer;
     FProtection: TSymmetricAlgorithm;
@@ -185,7 +191,7 @@ begin
     end
     else
       if Count < 0 then
-        FRegister := Integer(GetTickCount) + (FCount + 1)
+        FRegister := Integer({$IFDEF FPC}GetTickCount64{$ELSE}GetTickCount{$ENDIF}) + (FCount + 1)
       else
         FRegister := FBasicSeed;
 
@@ -443,7 +449,7 @@ begin
     end
     else
       if Count < 0 then
-        RndXORBuffer(Integer(GetTickCount) + (FCount + 1), @FRegister, Length(FRegister))
+        RndXORBuffer(Integer({$IFDEF FPC}GetTickCount64{$ELSE}GetTickCount{$ENDIF}) + (FCount + 1), @FRegister, Length(FRegister))
       else
         FillChar(FRegister, SizeOf(FRegister), 0);
 

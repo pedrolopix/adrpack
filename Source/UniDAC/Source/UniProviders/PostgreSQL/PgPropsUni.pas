@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  PostgreSQL Properties
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -41,7 +41,8 @@ const
   prEnableDomains          = prPgSQLBase + 31;
   prDistinctParams         = prPgSQLBase + 32;
   prImmediateNotices       = prPgSQLBase + 33;
-  prMessagesCharset        = prPgSQLBase + 35;
+  prMessagesCharset        = prPgSQLBase + 34;
+  prRedshiftConnection     = prPgSQLBase + 35;
 
 implementation
 

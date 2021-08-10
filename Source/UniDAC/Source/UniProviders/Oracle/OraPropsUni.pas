@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Properties
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -87,6 +87,9 @@ const
   prSubscriptionPort     = prOCIBase + 67; // bool
   prProcNamedParams      = prOCIBase + 68; // bool
   prHideRowId            = prOCIBase + 69; // bool
+  prPrefetchLobSize      = prOCIBase + 70; // integer
+
+  prSSLServerCertDN      = prOCIBase + 73; // integer
 
 implementation
 

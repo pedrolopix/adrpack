@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright (c) 1998-2016 Devart. All right reserved.
+//  Copyright (c) 1998-2020 Devart. All right reserved.
 //  Connection Pool
 //////////////////////////////////////////////////
 
@@ -33,8 +33,8 @@ type
     procedure AssignTo(Dest: TPersistent); override;
   public
     Direct: boolean;
-    IPVersion: TIPVersion;
     HomeName: string;
+    IPVersion: TIPVersion;
     Charset: string;
     CharLength: word;
     UseUnicode: boolean;
@@ -52,7 +52,9 @@ type
     ProxyUserName: string;
     ProxyPassword: string;
 
-    function Equals(Obj: TCRConnectionParameters): boolean; override;
+    constructor Create; override;
+
+    function Equals(Parameters: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
   end;
 
@@ -61,6 +63,7 @@ type
     class function GetConnectorClass: TCRConnectionClass; override;
     class procedure InitConnectorOraParams(Connector: TCRConnection; Parameters: TCRConnectionParameters);
     procedure InitConnectorParams(Connector: TCRConnection); override;
+    procedure InitConnectorSecureParams(Connector: TCRConnection); override;
   end;
 
   TOraOCIConnectionPool = class(TCRConnectionPool)
@@ -77,7 +80,7 @@ type
     procedure CreateOCIPool;
     procedure FreeOCIPool;
   protected
-    procedure InternalPutConnection(CRConnection: TCRConnection); override;
+    function InternalPutConnection(CRConnection: TCRConnection): boolean; override;
 
     property OCI8: TOCI8API read GetOCI8;
   public
@@ -90,7 +93,7 @@ type
 {$IFDEF MSWINDOWS}
   TOraMTSConnectionPool = class(TCRConnectionPool)
   protected
-    procedure InternalPutConnection(CRConnection: TCRConnection); override;
+    function InternalPutConnection(CRConnection: TCRConnection): boolean; override;
   public
     function GetConnection: TCRConnection; override;
   end;
@@ -123,14 +126,22 @@ var
 
 { TOraConnectionParameters}
 
+constructor TOraConnectionParameters.Create;
+begin
+  inherited;
+
+  CreateSecureOptions;
+end;
+
 procedure TOraConnectionParameters.AssignTo(Dest: TPersistent);
 begin
   if Dest is TOraConnectionParameters then begin
+    TOraConnectionParameters(Dest).PoolingType := PoolingType;
   {$IFDEF NET}
     TOraConnectionParameters(Dest).Direct := Direct;
   {$ENDIF}
-    TOraConnectionParameters(Dest).IPVersion := IPVersion;
     TOraConnectionParameters(Dest).HomeName := HomeName;
+    TOraConnectionParameters(Dest).IPVersion := IPVersion;
     TOraConnectionParameters(Dest).Charset := Charset;
     TOraConnectionParameters(Dest).CharLength := CharLength;
     TOraConnectionParameters(Dest).UseUnicode := UseUnicode;
@@ -138,7 +149,6 @@ begin
     TOraConnectionParameters(Dest).SubscriptionPort := SubscriptionPort;
     TOraConnectionParameters(Dest).ConnectMode := ConnectMode;
     TOraConnectionParameters(Dest).UseOCI7 := UseOCI7;
-    TOraConnectionParameters(Dest).PoolingType := PoolingType;
     TOraConnectionParameters(Dest).StatementCache := StatementCache;
     TOraConnectionParameters(Dest).StatementCacheSize := StatementCacheSize;
     TOraConnectionParameters(Dest).ConnectionTimeout := ConnectionTimeout;
@@ -150,36 +160,44 @@ begin
   inherited;
 end;
 
-function TOraConnectionParameters.Equals(Obj: TCRConnectionParameters): boolean;
+function TOraConnectionParameters.Equals(Parameters: TCRConnectionParameters): boolean;
 var
-  O: TOraConnectionParameters;
+  OraParameters: TOraConnectionParameters;
 begin
   Result := False;
-  if Obj <> nil then begin
-    O := TOraConnectionParameters(obj);
+  if Parameters <> nil then begin
+    OraParameters := TOraConnectionParameters(Parameters);
     Result :=
-      (MinPoolSize = O.MinPoolSize) and
-      (MaxPoolSize = O.MaxPoolSize) and
-      (ConnectionLifeTime = O.ConnectionLifeTime) and
-      (Validate = O.Validate) and
-      SameText(Server, O.Server) and
-      (IPVersion = O.IPVersion) and
-      (ConnectMode = O.ConnectMode) and
-      (UseOCI7 = O.UseOCI7) and
-      (PoolingType = O.PoolingType) and
-      (StatementCache = O.StatementCache) and
-      (StatementCacheSize = O.StatementCacheSize)and
-      (ConnectionTimeout = O.ConnectionTimeout) and
-      (OptimizerMode = O.OptimizerMode) and
-      (ClientIdentifier = O.ClientIdentifier) and
-      SameText(Schema, O.Schema) and
-      ((SameText(Username, O.Username) and
-      (Password = O.Password)) or (PoolingType = optOCI)) and
-      SameText(Charset, O.Charset) and
-      (CharLength = O.CharLength) and
-      (UseUnicode = O.UseUnicode) and
-      (UnicodeEnvironment = O.UnicodeEnvironment) and
-      (SubscriptionPort = O.SubscriptionPort);
+      (PoolingType = OraParameters.PoolingType) and
+      (MinPoolSize = OraParameters.MinPoolSize) and
+      (MaxPoolSize = OraParameters.MaxPoolSize) and
+      (ConnectionLifeTime = OraParameters.ConnectionLifeTime) and
+      (Validate = OraParameters.Validate) and
+
+    {$IFDEF NET}
+      Direct = OraParameters.Direct and
+    {$ENDIF}
+      SameText(HomeName, OraParameters.HomeName) and
+      (IPVersion = OraParameters.IPVersion) and
+      SameText(Charset, OraParameters.Charset) and
+      (CharLength = OraParameters.CharLength) and
+      (UseUnicode = OraParameters.UseUnicode) and
+      (UnicodeEnvironment = OraParameters.UnicodeEnvironment) and
+      (SubscriptionPort = OraParameters.SubscriptionPort) and
+      (ConnectMode = OraParameters.ConnectMode) and
+      (UseOCI7 = OraParameters.UseOCI7) and
+      (StatementCache = OraParameters.StatementCache) and
+      (StatementCacheSize = OraParameters.StatementCacheSize)and
+      (ConnectionTimeout = OraParameters.ConnectionTimeout) and
+      (OptimizerMode = OraParameters.OptimizerMode) and
+      (ClientIdentifier = OraParameters.ClientIdentifier) and
+      SameText(Schema, OraParameters.Schema) and
+      SameText(Server, OraParameters.Server) and
+      ((SameText(Username, OraParameters.Username) and (Password = OraParameters.Password)) or (PoolingType = optOCI)) and
+
+      FSslOptions.Equals(OraParameters.FSslOptions) and
+      FHttpOptions.Equals(OraParameters.FHttpOptions) and
+      FProxyOptions.Equals(OraParameters.FProxyOptions);
   end;
 end;
 
@@ -197,10 +215,10 @@ begin
     {$ENDIF}
     end;
   {$ENDIF}
-    prIPVersion:
-      IPVersion := Value;
     prHomeName:
       HomeName := Value;
+    prIPVersion:
+      IPVersion := Value;
     prCharset:
       Charset := Value;
     prCharLength:
@@ -229,6 +247,10 @@ begin
       ClientIdentifier := Value;
     prSchema:
       Schema := Value;
+
+    prSSLServerCertDN:
+      FSslOptions.ServerCertDN := Value;
+
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -243,22 +265,25 @@ end;
 
 class procedure TOraLocalConnectionPool.InitConnectorOraParams(Connector: TCRConnection; Parameters: TCRConnectionParameters);
 begin
-  Connector.SetProp(prUseOCI7, TOraConnectionParameters(Parameters).UseOCI7);
-  Connector.SetProp(prConnectMode, Variant(TOraConnectionParameters(Parameters).ConnectMode));
 {$IFDEF NET}
   Connector.SetProp(prDirect, TOraConnectionParameters(Parameters).Direct);
 {$ENDIF}
-  Connector.SetProp(prIPVersion, TOraConnectionParameters(Parameters).IPVersion);
   Connector.SetProp(prHomeName, TOraConnectionParameters(Parameters).HomeName);
+  Connector.SetProp(prIPVersion, TOraConnectionParameters(Parameters).IPVersion);
   Connector.SetProp(prCharset, TOraConnectionParameters(Parameters).Charset);
   Connector.SetProp(prCharLength, TOraConnectionParameters(Parameters).CharLength);
   Connector.SetProp(prUseUnicode, TOraConnectionParameters(Parameters).UseUnicode);
+  Connector.SetProp(prStatementCache, TOraConnectionParameters(Parameters).StatementCache);
+  Connector.SetProp(prSubscriptionPort, TOraConnectionParameters(Parameters).SubscriptionPort);
+  Connector.SetProp(prConnectMode, Variant(TOraConnectionParameters(Parameters).ConnectMode));
+  Connector.SetProp(prUseOCI7, TOraConnectionParameters(Parameters).UseOCI7);
   Connector.SetProp(prStatementCache, TOraConnectionParameters(Parameters).StatementCache);
   Connector.SetProp(prStatementCacheSize, TOraConnectionParameters(Parameters).StatementCacheSize);
   Connector.SetProp(prConnectionTimeOut, TOraConnectionParameters(Parameters).ConnectionTimeout);
   Connector.SetProp(prOptimizerMode, Variant(TOraConnectionParameters(Parameters).OptimizerMode));
   Connector.SetProp(prClientIdentifier, TOraConnectionParameters(Parameters).ClientIdentifier);
   Connector.SetProp(prSchema, TOraConnectionParameters(Parameters).Schema);
+
   Connector.OnError := TOraConnectionParameters(Parameters).OnError;
 end;
 
@@ -267,6 +292,14 @@ begin
   inherited;
 
   InitConnectorOraParams(Connector, ConnectionParameters);
+  InitConnectorSecureParams(Connector);
+end;
+
+procedure TOraLocalConnectionPool.InitConnectorSecureParams(Connector: TCRConnection);
+begin
+  inherited;
+
+  Connector.SetProp(prSSLServerCertDN, TOraConnectionParameters(ConnectionParameters).FSslOptions.ServerCertDN);
 end;
 
 { TOraOciConnectionPool }
@@ -387,10 +420,8 @@ begin
   end;
 
   if FhOCIError <> nil then begin
-    if FhOCIError <> nil then begin
-      FEnvironment.FreeErrorHandle(FhOCIError);
-      FhOCIError := nil;
-    end;
+    FEnvironment.FreeErrorHandle(FhOCIError);
+    FhOCIError := nil;
 
   {$IFNDEF AUTOREFCOUNT}
     FEnvironment.ReleaseRef;
@@ -420,11 +451,12 @@ begin
   end;
 end;
 
-procedure TOraOCIConnectionPool.InternalPutConnection(CRConnection: TCRConnection);
+function TOraOCIConnectionPool.InternalPutConnection(CRConnection: TCRConnection): boolean;
 begin
   CRConnection.Disconnect;
   CRConnection.Free;
   InterlockedDecrement(FTakenConnectionsCount);
+  Result := False;
 end;
 
 {$IFNDEF LITE}
@@ -455,11 +487,12 @@ begin
   end;
 end;
 
-procedure TOraMTSConnectionPool.InternalPutConnection(CRConnection: TCRConnection);
+function TOraMTSConnectionPool.InternalPutConnection(CRConnection: TCRConnection): boolean;
 begin
   CRConnection.Disconnect;
   CRConnection.Free;
   InterlockedDecrement(FTakenConnectionsCount);
+  Result := False;
 end;
 {$ENDIF}
 {$ENDIF}

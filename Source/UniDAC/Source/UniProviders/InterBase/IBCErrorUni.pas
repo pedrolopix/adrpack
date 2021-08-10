@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  InterBase Error
 //////////////////////////////////////////////////
 
@@ -25,17 +25,18 @@ type
 
 { EIBCError }
 
-  EIBCError = class({$IFDEF NODBACCESS}Exception{$ELSE}EDAError{EDatabaseError}{$ENDIF})
+{$IFDEF NODBACCESS}
+  EIBCError = class(ECRError)
+{$ELSE}
+  EIBCError = class(EDAError)
+{$ENDIF}
   private
     FSQLErrorMsg: string;
     FErrorNumber: integer;
-  {$IFDEF NODBACCESS}
-    FErrorCode: integer;
-  {$ENDIF}
     FSender: TComponent;
 
   public
-    constructor Create(ErrorCode: integer; ErrorNumber: integer; ErrorMsg: string; SQLErrorMsg: string);
+    constructor Create(ErrorCode, ErrorNumber: integer; const ErrorMsg, SQLErrorMsg: string);
     destructor Destroy; override;
 
     class function IsFatalError(ErrorNumber: integer): boolean; reintroduce; overload;
@@ -46,15 +47,12 @@ type
 
     property SQLErrorMsg: string read FSQLErrorMsg;
     property ErrorNumber: integer read FErrorNumber;
-  {$IFDEF NODBACCESS}
-    property ErrorCode: integer read FErrorCode;
-  {$ENDIF}
     property Sender: TComponent read FSender write FSender;
   end;
 
   procedure RaiseError(Msg: string);
 
-  procedure RaiseIBCError(ErrorCode, ErrorNumber: integer; ErrorMsg: string; SQLErrorMsg: string);
+  procedure RaiseIBCError(ErrorCode, ErrorNumber: integer; const ErrorMsg, SQLErrorMsg: string);
 
 implementation
 
@@ -63,21 +61,19 @@ begin
   raise Exception.Create(Msg);
 end;
 
-procedure RaiseIBCError(ErrorCode, ErrorNumber: integer; ErrorMsg: string; SQLErrorMsg: string);
+procedure RaiseIBCError(ErrorCode, ErrorNumber: integer; const ErrorMsg, SQLErrorMsg: string);
 begin
   raise EIBCError.Create(ErrorCode, ErrorNumber, ErrorMsg, SQLErrorMsg);
 end;
 
 { EIBCError }
 
-constructor EIBCError.Create(ErrorCode: integer; ErrorNumber: integer; ErrorMsg: string; SQLErrorMsg: string);
+constructor EIBCError.Create(ErrorCode, ErrorNumber: integer; const ErrorMsg, SQLErrorMsg: string);
 begin
-  inherited
+  inherited Create(ErrorCode, ErrorMsg);
 
-  Message := ErrorMsg;
   FSQLErrorMsg := SQLErrorMsg;
   FErrorNumber := ErrorNumber;
-  FErrorCode := ErrorCode;
   FSender := nil;
 end;
 
@@ -94,7 +90,8 @@ begin
     isc_conn_lost,
     isc_net_read_err,
     isc_net_write_err,
-    isc_conn_shutdown_err:
+    isc_conn_shutdown_err,
+    isc_db_shutdown_err:
       Result := True;
   else
     Result := False;

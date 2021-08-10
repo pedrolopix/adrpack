@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ODBCDac.inc}
@@ -22,7 +22,7 @@ uses
 {$ENDIF}
   Classes, SysUtils, SyncObjs,
   {$IFNDEF UNIDACPRO}ODBCError, ODBCConsts,{$ELSE}ODBCErrorUni, ODBCConstsUni,{$ENDIF}
-  CRTypes;
+  CRTypes, CRFunctions;
 
 var
   ODBCDLL: string;
@@ -570,7 +570,7 @@ type
   _SQLAllocHandle = function(
     HandleType:       smallint;
     InputHandle:      TSQLHandle;
-    var OutputHandle: TSQLHandle
+    out OutputHandle: TSQLHandle
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLBindCol = function(
@@ -582,16 +582,16 @@ type
     StrLen_or_Ind:   IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLBindParam = function(
-    StatementHandle:   TSQLHStmt;
-    ParameterNumber:   word;
-    ValueType:         smallint;
-    ParameterType:     smallint;
-    LengthPrecision:   NativeUInt;
-    ParameterScale:    smallint;
-    ParameterValue:    IntPtr;
-    var StrLen_or_Ind: NativeInt
-  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
+//  _SQLBindParam = function(
+//    StatementHandle:   TSQLHStmt;
+//    ParameterNumber:   word;
+//    ValueType:         smallint;
+//    ParameterType:     smallint;
+//    LengthPrecision:   NativeUInt;
+//    ParameterScale:    smallint;
+//    ParameterValue:    IntPtr;
+//    var StrLen_or_Ind: NativeInt
+//  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLCancel = function(
     StatementHandle: TSQLHStmt
@@ -601,13 +601,13 @@ type
     StatementHandle: TSQLHStmt
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLColAttributeStr = function(
+  _SQLColAttribute = function(
     StatementHandle:    TSQLHStmt;
     ColumnNumber:       word;
     FieldIdentifier:    word;
     CharacterAttribute: IntPtr;
     BufferLength:       smallint;
-    var StringLength:   smallint;
+    out StringLength:   smallint;
     NumericAttribute:   IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
@@ -617,8 +617,8 @@ type
     FieldIdentifier:      word;
     CharacterAttribute:   IntPtr;
     BufferLength:         smallint;
-    var StringLength:     smallint;
-    var NumericAttribute: NativeInt
+    out StringLength:     smallint;
+    out NumericAttribute: NativeInt
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLColumns = function(
@@ -653,10 +653,10 @@ type
     Direction:         word;
     ServerName:        IntPtr;
     BufferLength1:     smallint;
-    var NameLength1:   smallint;
+    out NameLength1:   smallint;
     Description:       IntPtr;
     BufferLength2:     smallint;
-    var NameLength2:   smallint
+    out NameLength2:   smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLDescribeCol = function(
@@ -664,11 +664,11 @@ type
     ColumnNumber:      word;
     ColumnName:        IntPtr;
     BufferLength:      smallint;
-    var NameLength:    smallint;
-    var DataType:      smallint;
-    var ColumnSize:    NativeUInt;
-    var DecimalDigits: smallint;
-    var Nullable:      smallint
+    out NameLength:    smallint;
+    out DataType:      smallint;
+    out ColumnSize:    NativeUInt;
+    out DecimalDigits: smallint;
+    out Nullable:      smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLDisconnect = function(
@@ -714,17 +714,17 @@ type
   _SQLGetConnectAttrInt = function(
     ConnectionHandle: TSQLHDbc;
     Attribute:        integer;
-    var ValuePtr:     integer;
+    out ValuePtr:     integer;
     BufferLength:     integer;
     StringLength:     IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLGetConnectAttrStr = function(
+  _SQLGetConnectAttr = function(
     ConnectionHandle: TSQLHDbc;
     Attribute:        integer;
     ValuePtr:         IntPtr;
     BufferLength:     integer;
-    var StringLength: integer
+    out StringLength: integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetConnectOption = function(
@@ -737,7 +737,7 @@ type
     StatementHandle: TSQLHStmt;
     CursorName:      IntPtr;
     BufferLength:    smallint;
-    var NameLength:  smallint
+    out NameLength:  smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetData = function(
@@ -746,14 +746,14 @@ type
     TargetType:      smallint;
     TargetValue:     IntPtr;
     BufferLength:    NativeInt;
-    var StrLen_or_Ind: NativeInt
+    out StrLen_or_Ind: NativeInt
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetDescFieldPtr = function(
     DescriptorHandle: TSQLHDesc;
     RecNumber:        smallint;
     FieldIdentifier:  smallint;
-    var Value:        IntPtr;
+    out Value:        IntPtr;
     BufferLength:     integer;
     StringLength:     IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
@@ -762,18 +762,18 @@ type
     DescriptorHandle: TSQLHDesc;
     RecNumber:        smallint;
     FieldIdentifier:  smallint;
-    var Value:        integer;
+    out Value:        integer;
     BufferLength:     integer;
     StringLength:     IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLGetDescFieldStr = function(
+  _SQLGetDescField = function(
     DescriptorHandle: TSQLHDesc;
     RecNumber:        smallint;
     FieldIdentifier:  smallint;
     Value:            IntPtr;
     BufferLength:     integer;
-    var StringLength: integer
+    out StringLength: integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetDescRec = function(
@@ -781,13 +781,13 @@ type
     RecNumber:        smallint;
     Name:             IntPtr;
     BufferLength:     smallint;
-    var StringLength: smallint;
-    var _Type:        smallint;
-    var SubType:      smallint;
-    var Length:       NativeInt;
-    var Precision:    smallint;
-    var Scale:        smallint;
-    var Nullable:     smallint
+    out StringLength: smallint;
+    out _Type:        smallint;
+    out SubType:      smallint;
+    out Length:       NativeInt;
+    out Precision:    smallint;
+    out Scale:        smallint;
+    out Nullable:     smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetDiagField = function(
@@ -797,7 +797,7 @@ type
     DiagIdentifier:   smallint;
     DiagInfo:         IntPtr;
     BufferLength:     smallint;
-    var StringLength: smallint
+    out StringLength: smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetDiagRec = function(
@@ -805,10 +805,10 @@ type
     Handle:          TSQLHandle;
     RecNumber:       smallint;
     SQLstate:        PChar; // pointer to 5 character buffer
-    var NativeError: integer;
+    out NativeError: integer;
     MessageText:     IntPtr;
     BufferLength:    smallint;
-    var TextLength:  smallint
+    out TextLength:  smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetEnvAttr = function(
@@ -830,29 +830,37 @@ type
   _SQLGetFunctions = function(
     ConnectionHandle: TSQLHDbc;
     FunctionId:       word;
-    var Supported:    word
+    out Supported:    word
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetInfoInt = function(
     ConnectionHandle: TSQLHDbc;
     InfoType:         word;
-    var InfoValue:    NativeInt;
+    out InfoValue:    NativeInt;
     BufferLength:     smallint;
     StringLengthPtr:  IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLGetInfoStr = function(
+  _SQLGetInfo = function(
     ConnectionHandle: TSQLHDbc;
     InfoType:         word;
     InfoValuePtr:     IntPtr;
     BufferLength:     smallint;
-    var StringLength: smallint
+    out StringLength: smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLGetStmtAttrPtr = function(
     StatementHandle:  TSQLHStmt;
     Attribute:        integer;
-    var Value:        IntPtr;
+    out Value:        IntPtr;
+    BufferLength:     integer;
+    StringLength:     IntPtr
+  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
+
+  _SQLGetStmtAttr = function(
+    StatementHandle:  TSQLHStmt;
+    Attribute:        integer;
+    out Value:        IntPtr;
     BufferLength:     integer;
     StringLength:     IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
@@ -870,12 +878,12 @@ type
 
   _SQLNumResultCols = function(
     StatementHandle: TSQLHStmt;
-    var ColumnCount: smallint
+    out ColumnCount: smallint
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLParamData = function(
     StatementHandle: TSQLHStmt;
-    var Value:       IntPtr
+    out Value:       IntPtr
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLPrepare = function(
@@ -892,7 +900,7 @@ type
 
   _SQLRowCount = function(
     StatementHandle: TSQLHStmt;
-    var RowCount:    NativeInt
+    out RowCount:    NativeInt
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLSetConnectAttrInt = function(
@@ -902,7 +910,7 @@ type
     StringLength:     integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLSetConnectAttrStr = function(
+  _SQLSetConnectAttr = function(
     ConnectionHandle: TSQLHDbc;
     Attribute:        integer;
     ValuePtr:         IntPtr;
@@ -919,6 +927,14 @@ type
     StatementHandle: TSQLHStmt;
     CursorName:      IntPtr;
     NameLength:      smallint
+  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
+
+  _SQLSetDescField = function(
+    DescriptorHandle: TSQLHDesc;
+    RecNumber:        smallint;
+    FieldIdentifier:  smallint;
+    Value:            IntPtr;
+    BufferLength:     integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLSetDescFieldPtr = function(
@@ -957,16 +973,16 @@ type
     StringLength:      integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLSetParam = function(
-    StatementHandle:   TSQLHStmt;
-    ParameterNumber:   word;
-    ValueType:         smallint;
-    ParameterType:     smallint;
-    LengthPrecision:   NativeUInt;
-    ParameterScale:    smallint;
-    ParameterValue:    IntPtr;
-    var StrLen_or_Ind: NativeInt
-  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
+//  _SQLSetParam = function(
+//    StatementHandle:   TSQLHStmt;
+//    ParameterNumber:   word;
+//    ValueType:         smallint;
+//    ParameterType:     smallint;
+//    LengthPrecision:   NativeUInt;
+//    ParameterScale:    smallint;
+//    ParameterValue:    IntPtr;
+//    var StrLen_or_Ind: NativeInt
+//  ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
   _SQLSetPos = function(
     StatementHandle: TSQLHStmt;
@@ -989,7 +1005,7 @@ type
     StringLength:    integer
   ): smallint; {$IFDEF MSWINDOWS}stdcall{$ELSE}cdecl{$ENDIF};
 
-  _SQLSetStmtAttrStr = function(
+  _SQLSetStmtAttr = function(
     StatementHandle: TSQLHStmt;
     Attribute:       integer;
     ValuePtr:        IntPtr;
@@ -1395,6 +1411,7 @@ const
   SQL_BLOB              = -98;
   SQL_CLOB              = -99;
   SQL_DBCLOB            = -350;
+  SQL_DECFLOAT          = -360;
   SQL_XML_DB2           = -370;
   SQL_DATALINK          = -400;
   SQL_USER_DEFINED_TYPE = -450;
@@ -2646,63 +2663,101 @@ type
   private
     FODBCEnv: TODBCEnvironment;
   public
+    // Ansi API
+    SQLColAttributeA: _SQLColAttribute;
+    SQLColumnsA: _SQLColumns;
+    SQLConnectA: _SQLConnect;
+    SQLDataSourcesA: _SQLDataSources;
+    SQLDescribeColA: _SQLDescribeCol;
+    SQLDriverConnectA: _SQLDriverConnect;
+    SQLDriversA: _SQLDrivers;
+    SQLExecDirectA: _SQLExecDirect;
+    SQLGetConnectAttrA: _SQLGetConnectAttr;
+    SQLGetCursorNameA: _SQLGetCursorName;
+    SQLGetDescFieldA: _SQLGetDescField;
+    SQLGetDiagFieldA: _SQLGetDiagField;
+    SQLGetDiagRecA: _SQLGetDiagRec;
+    SQLGetInfoA: _SQLGetInfo;
+    SQLGetStmtAttrA: _SQLGetStmtAttr;
+    SQLPrepareA: _SQLPrepare;
+    SQLProcedureColumnsA: _SQLProcedureColumns;
+    SQLProceduresA: _SQLProcedures;
+    SQLSetConnectAttrA: _SQLSetConnectAttr;
+    SQLSetCursorNameA: _SQLSetCursorName;
+    SQLSetDescFieldA: _SQLSetDescField;
+    SQLSetStmtAttrA: _SQLSetStmtAttr;
+    SQLSpecialColumnsA: _SQLSpecialColumns;
+    SQLStatisticsA: _SQLStatistics;
+    SQLTablesA: _SQLTables;
+    SQLPrimaryKeysA: _SQLPrimaryKeys;
+    SQLForeignKeysA: _SQLForeignKeys;
+    SQLColumnPrivilegesA: _SQLColumnPrivileges;
+    SQLTablePrivilegesA: _SQLTablePrivileges;
+    // Wide API
+    SQLColAttributeW: _SQLColAttribute;
+    SQLColumnsW: _SQLColumns;
+    SQLConnectW: _SQLConnect;
+    SQLDataSourcesW: _SQLDataSources;
+    SQLDescribeColW: _SQLDescribeCol;
+    SQLDriverConnectW: _SQLDriverConnect;
+    SQLDriversW: _SQLDrivers;
+    SQLExecDirectW: _SQLExecDirect;
+    SQLGetConnectAttrW: _SQLGetConnectAttr;
+    SQLGetCursorNameW: _SQLGetCursorName;
+    SQLGetDescFieldW: _SQLGetDescField;
+    SQLGetDiagFieldW: _SQLGetDiagField;
+    SQLGetDiagRecW: _SQLGetDiagRec;
+    SQLGetInfoW: _SQLGetInfo;
+    SQLGetStmtAttrW: _SQLGetStmtAttr;
+    SQLPrepareW: _SQLPrepare;
+    SQLProcedureColumnsW: _SQLProcedureColumns;
+    SQLProceduresW: _SQLProcedures;
+    SQLSetConnectAttrW: _SQLSetConnectAttr;
+    SQLSetCursorNameW: _SQLSetCursorName;
+    SQLSetDescFieldW: _SQLSetDescField;
+    SQLSetStmtAttrW: _SQLSetStmtAttr;
+    SQLSpecialColumnsW: _SQLSpecialColumns;
+    SQLStatisticsW: _SQLStatistics;
+    SQLTablesW: _SQLTables;
+    SQLPrimaryKeysW: _SQLPrimaryKeys;
+    SQLForeignKeysW: _SQLForeignKeys;
+    SQLColumnPrivilegesW: _SQLColumnPrivileges;
+    SQLTablePrivilegesW: _SQLTablePrivileges;
+    // Common API
     SQLAllocHandle: _SQLAllocHandle;
     SQLBindCol: _SQLBindCol;
     SQLBindParameter: _SQLBindParameter;
     SQLCloseCursor: _SQLCloseCursor;
     SQLColAttributeInt: _SQLColAttributeInt;
-    SQLColAttributeStr: _SQLColAttributeStr;
-    SQLColumns: _SQLColumns;
-    SQLConnect: _SQLConnect;
-    SQLDataSources: _SQLDataSources;
-    SQLDescribeCol: _SQLDescribeCol;
     SQLDisconnect: _SQLDisconnect;
-    SQLDriverConnect: _SQLDriverConnect;
-    SQLDrivers: _SQLDrivers;
     SQLEndTran: _SQLEndTran;
-    SQLExecDirect: _SQLExecDirect;
     SQLExecute: _SQLExecute;
     SQLFetch: _SQLFetch;
+    SQLFetchScroll: _SQLFetchScroll;
     SQLFreeHandle: _SQLFreeHandle;
     SQLFreeStmt: _SQLFreeStmt;
     SQLGetConnectAttrInt: _SQLGetConnectAttrInt;
-    SQLGetConnectAttrStr: _SQLGetConnectAttrStr;
-    SQLGetCursorName: _SQLGetCursorName;
     SQLGetData: _SQLGetData;
     SQLGetDescFieldInt: _SQLGetDescFieldInt;
-    SQLGetDescFieldStr: _SQLGetDescFieldStr;
-    SQLGetDiagField: _SQLGetDiagField;
-    SQLGetDiagRec: _SQLGetDiagRec;
+    SQLGetDescFieldPtr: _SQLGetDescFieldPtr;
     SQLGetEnvAttrInt: _SQLGetEnvAttrInt;
     SQLGetInfoInt: _SQLGetInfoInt;
-    SQLGetInfoStr: _SQLGetInfoStr;
     SQLGetStmtAttrPtr: _SQLGetStmtAttrPtr;
     SQLMoreResults: _SQLMoreResults;
     SQLNumResultCols: _SQLNumResultCols;
     SQLGetTypeInfo: _SQLGetTypeInfo;
     SQLParamData: _SQLParamData;
-    SQLPrepare: _SQLPrepare;
-    SQLProcedureColumns: _SQLProcedureColumns;
-    SQLProcedures: _SQLProcedures;
     SQLPutData: _SQLPutData;
     SQLRowCount: _SQLRowCount;
     SQLSetConnectAttrInt: _SQLSetConnectAttrInt;
-    SQLSetConnectAttrStr: _SQLSetConnectAttrStr;
-    SQLSetCursorName: _SQLSetCursorName;
     SQLSetDescFieldPtr: _SQLSetDescFieldPtr;
     SQLSetDescFieldInt: _SQLSetDescFieldInt;
     SQLSetEnvAttrInt: _SQLSetEnvAttrInt;
     SQLSetPos: _SQLSetPos;
+    SQLBulkOperations: _SQLBulkOperations;
     SQLSetStmtAttrPtr: _SQLSetStmtAttrPtr;
     SQLSetStmtAttrInt: _SQLSetStmtAttrInt;
-    SQLSetStmtAttrStr: _SQLSetStmtAttrStr;
-    SQLSpecialColumns: _SQLSpecialColumns;
-    SQLPrimaryKeys: _SQLPrimaryKeys;
-    SQLForeignKeys: _SQLForeignKeys;
-    SQLStatistics: _SQLStatistics;
-    SQLTables: _SQLTables;
-    SQLColumnPrivileges: _SQLColumnPrivileges;
-    SQLTablePrivileges: _SQLTablePrivileges;
+
     constructor Create(ODBCEnv: TODBCEnvironment);
 
     function SQLHEnv: TSQLHEnv;
@@ -2736,8 +2791,7 @@ type
 
     function GetProc(const Name: string): IntPtr;
     function CreateAPI: TODBCCliAPI; virtual;
-    procedure InitFunctions(IsUnicode: Boolean); virtual;
-
+    procedure InitAPI(IsUnicode: Boolean); virtual;
   public
     constructor Create;
     destructor Destroy; override;
@@ -2758,7 +2812,10 @@ function GetODBCEnvironment: IODBCEnvironment;
 
 function IsODBCError(ReturnCode: smallint): boolean;
 
-function PtrToXString(P: IntPtr): string; overload;
+function FromODBCString(P: IntPtr): string; overload;
+{$IFNDEF USE_UNICODE_DRIVER}
+function ToODBCString(const Value: string): AnsiString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+{$ENDIF}
 
 implementation
 
@@ -2800,7 +2857,9 @@ end;
 function TODBCCliAPI.GetODBCError(HandleType: smallint; Handle: TSQLHandle;
   ErrorCode: smallint): EODBCError;
 const
-  BufSize = 8192;
+  // bug with 8192 buffer size in SQL Anywhere with UTF-8 encoding
+  // 8192 * 4 = 32768 for SmallInt it is negative value
+  BufSize = 8190;
 var
   Buf: IntPtr;
   State: TSQLState;
@@ -2808,17 +2867,25 @@ var
   Res, Len: smallint;
   Msg: string;
 begin
-  State[0] := #0;
+  FillChar(State[0], 5 * SizeOf(Char), 0);
   NativeError := 0;
-  Buf := Marshal.AllocHGlobal(BufSize * SizeOf(char));
+  Buf := Marshal.AllocHGlobal(BufSize * ODBCCharSize);
   try
-    Res := SQLGetDiagRec(HandleType, Handle, 1, State, NativeError, Buf, BufSize, Len);
+  {$IFDEF USE_UNICODE_DRIVER}
+    Res := SQLGetDiagRecW(HandleType, Handle, 1, State, NativeError, Buf, BufSize, Len);
+  {$ELSE}
+    Res := SQLGetDiagRecA(HandleType, Handle, 1, State, NativeError, Buf, BufSize, Len);
+  {$ENDIF}
     if not IsODBCError(Res) then
-      Msg := PtrToXString(Buf)
+      Msg := FromODBCString(Buf)
     else begin
-      Res := SQLGetDiagRec(SQL_HANDLE_ENV, SQLHEnv, 1, State, NativeError, Buf, BufSize, Len);
+    {$IFDEF USE_UNICODE_DRIVER}
+      Res := SQLGetDiagRecW(SQL_HANDLE_ENV, SQLHEnv, 1, State, NativeError, Buf, BufSize, Len);
+    {$ELSE}
+      Res := SQLGetDiagRecA(SQL_HANDLE_ENV, SQLHEnv, 1, State, NativeError, Buf, BufSize, Len);
+    {$ENDIF}
       if not IsODBCError(Res) then
-        Msg := PtrToXString(Buf);
+        Msg := FromODBCString(Buf);
     end;
   finally
     Marshal.FreeHGlobal(Buf);
@@ -2870,7 +2937,11 @@ begin
       raise Exception.Create('Cannot load client library: ' + ODBCDLL);
 
     try
-      InitFunctions({$IFDEF IS_UNICODE}True{$ELSE}False{$ENDIF});
+    {$IFDEF USE_UNICODE_DRIVER}
+      InitAPI(True);
+    {$ELSE}
+      InitAPI(False);
+    {$ENDIF}
     except
       FreeLib;
       raise;
@@ -2937,109 +3008,189 @@ end;
 
 function TODBCEnvironment.CreateAPI: TODBCCliAPI;
 begin
-  inherited Create;
-
   Result := TODBCCliAPI.Create(self);
 end;
 
-procedure TODBCEnvironment.InitFunctions(IsUnicode: Boolean);
+procedure TODBCEnvironment.InitAPI(IsUnicode: Boolean);
 begin
   if FCli <> nil then
-    exit;
+    Exit;
 
   FCli := CreateAPI;
+  try
+    if IsUnicode then begin
+      FCli.SQLColAttributeW := GetProc('SQLColAttributeW');
+      FCli.SQLColumnsW := GetProc('SQLColumnsW');
+      FCli.SQLConnectW := GetProc('SQLConnectW');
+      FCli.SQLDataSourcesW := GetProc('SQLDataSourcesW');
+      FCli.SQLDescribeColW := GetProc('SQLDescribeColW');
+      FCli.SQLDriverConnectW := GetProc('SQLDriverConnectW');
+      FCli.SQLDriversW := GetProc('SQLDriversW');
+      FCli.SQLExecDirectW := GetProc('SQLExecDirectW');
+      FCli.SQLGetConnectAttrW := GetProc('SQLGetConnectAttrW');
+      FCli.SQLGetCursorNameW := GetProc('SQLGetCursorNameW');
+      FCli.SQLGetDescFieldW := GetProc('SQLGetDescFieldW');
+      FCli.SQLGetDiagFieldW := GetProc('SQLGetDiagFieldW');
+      FCli.SQLGetDiagRecW := GetProc('SQLGetDiagRecW');
+      FCli.SQLGetInfoW := GetProc('SQLGetInfoW');
+      FCli.SQLGetStmtAttrW := GetProc('SQLGetStmtAttr');
+      FCli.SQLPrepareW := GetProc('SQLPrepareW');
+      FCli.SQLProcedureColumnsW := GetProc('SQLProcedureColumnsW');
+      FCli.SQLProceduresW := GetProc('SQLProceduresW');
+      FCli.SQLSetConnectAttrW := GetProc('SQLSetConnectAttrW');
+      FCli.SQLSetCursorNameW := GetProc('SQLSetCursorNameW');
+      FCli.SQLSetDescFieldW := GetProc('SQLSetDescFieldW');
+      FCli.SQLSetStmtAttrW := GetProc('SQLSetStmtAttrW');
+      FCli.SQLSpecialColumnsW := GetProc('SQLSpecialColumnsW');
+      FCli.SQLStatisticsW := GetProc('SQLStatisticsW');
+      FCli.SQLTablesW := GetProc('SQLTablesW');
+      FCli.SQLPrimaryKeysW := GetProc('SQLPrimaryKeysW');
+      FCli.SQLForeignKeysW := GetProc('SQLForeignKeysW');
+      FCli.SQLColumnPrivilegesW := GetProc('SQLColumnPrivilegesW');
+      FCli.SQLTablePrivilegesW := GetProc('SQLTablePrivilegesW');
 
-  if IsUnicode then begin
-    FCli.SQLColAttributeInt := GetProc('SQLColAttributeW');
-    FCli.SQLColumns := GetProc('SQLColumnsW');
-    FCli.SQLConnect := GetProc('SQLConnectW');
-    FCli.SQLDataSources := GetProc('SQLDataSourcesW');
-    FCli.SQLDescribeCol := GetProc('SQLDescribeColW');
-    FCli.SQLDriverConnect := GetProc('SQLDriverConnectW');
-    FCli.SQLDrivers := GetProc('SQLDriversW');
-    FCli.SQLExecDirect := GetProc('SQLExecDirectW');
-    FCli.SQLGetConnectAttrInt := GetProc('SQLGetConnectAttrW');
-    FCli.SQLGetCursorName := GetProc('SQLGetCursorNameW');
-    FCli.SQLGetDescFieldInt := GetProc('SQLGetDescFieldW');
-    FCli.SQLGetDiagField := GetProc('SQLGetDiagFieldW');
-    FCli.SQLGetDiagRec := GetProc('SQLGetDiagRecW');
-    FCli.SQLGetInfoInt := GetProc('SQLGetInfoW');
-    FCli.SQLGetStmtAttrPtr := GetProc('SQLGetStmtAttr');
-    FCli.SQLPrepare := GetProc('SQLPrepareW');
-    FCli.SQLProcedureColumns := GetProc('SQLProcedureColumnsW');
-    FCli.SQLProcedures := GetProc('SQLProceduresW');
-    FCli.SQLSetCursorName := GetProc('SQLSetCursorNameW');
-    FCli.SQLSetConnectAttrInt := GetProc('SQLSetConnectAttrW');
-    FCli.SQLSetDescFieldPtr := GetProc('SQLSetDescFieldW');
-    FCli.SQLSetStmtAttrPtr := GetProc('SQLSetStmtAttrW');
-    FCli.SQLSpecialColumns := GetProc('SQLSpecialColumnsW');
-    FCli.SQLStatistics := GetProc('SQLStatisticsW');
-    FCli.SQLTables := GetProc('SQLTablesW');
-    FCli.SQLPrimaryKeys := GetProc('SQLPrimaryKeysW');
-    FCli.SQLForeignKeys := GetProc('SQLForeignKeysW');
-    FCli.SQLColumnPrivileges := GetProc('SQLColumnPrivilegesW');
-    FCli.SQLTablePrivileges := GetProc('SQLTablePrivilegesW');
-  end
-  else begin
-    FCli.SQLColAttributeInt := GetProc('SQLColAttribute');
-    FCli.SQLColumns := GetProc('SQLColumns');
-    FCli.SQLConnect := GetProc('SQLConnect');
-    FCli.SQLDataSources := GetProc('SQLDataSources');
-    FCli.SQLDescribeCol := GetProc('SQLDescribeCol');
-    FCli.SQLDriverConnect := GetProc('SQLDriverConnect');
-    FCli.SQLDrivers := GetProc('SQLDrivers');
-    FCli.SQLExecDirect := GetProc('SQLExecDirect');
-    FCli.SQLGetConnectAttrInt := GetProc('SQLGetConnectAttr');
-    FCli.SQLGetCursorName := GetProc('SQLGetCursorName');
-    FCli.SQLGetDescFieldInt := GetProc('SQLGetDescField');
-    FCli.SQLGetDiagField := GetProc('SQLGetDiagField');
-    FCli.SQLGetDiagRec := GetProc('SQLGetDiagRec');
-    FCli.SQLGetInfoInt := GetProc('SQLGetInfo');
-    FCli.SQLGetStmtAttrPtr := GetProc('SQLGetStmtAttr');
-    FCli.SQLPrepare := GetProc('SQLPrepare');
-    FCli.SQLProcedureColumns := GetProc('SQLProcedureColumns');
-    FCli.SQLProcedures := GetProc('SQLProcedures');
-    FCli.SQLSetCursorName := GetProc('SQLSetCursorName');
-    FCli.SQLSetConnectAttrInt := GetProc('SQLSetConnectAttr');
-    FCli.SQLSetDescFieldPtr := GetProc('SQLSetDescField');
-    FCli.SQLSetStmtAttrPtr := GetProc('SQLSetStmtAttr');
-    FCli.SQLSpecialColumns := GetProc('SQLSpecialColumns');
-    FCli.SQLStatistics := GetProc('SQLStatistics');
-    FCli.SQLTables := GetProc('SQLTables');
-    FCli.SQLPrimaryKeys := GetProc('SQLPrimaryKeys');
-    FCli.SQLForeignKeys := GetProc('SQLForeignKeys');
-    FCli.SQLColumnPrivileges := GetProc('SQLColumnPrivileges');
-    FCli.SQLTablePrivileges := GetProc('SQLTablePrivileges');
+      FCli.SQLColAttributeA := nil;
+      FCli.SQLColumnsA := nil;
+      FCli.SQLConnectA := nil;
+      FCli.SQLDataSourcesA := nil;
+      FCli.SQLDescribeColA := nil;
+      FCli.SQLDriverConnectA := nil;
+      FCli.SQLDriversA := nil;
+      FCli.SQLExecDirectA := nil;
+      FCli.SQLGetConnectAttrA := nil;
+      FCli.SQLGetCursorNameA := nil;
+      FCli.SQLGetDescFieldA := nil;
+      FCli.SQLGetDiagFieldA := nil;
+      FCli.SQLGetDiagRecA := nil;
+      FCli.SQLGetInfoA := nil;
+      FCli.SQLGetStmtAttrA := nil;
+      FCli.SQLPrepareA := nil;
+      FCli.SQLProcedureColumnsA := nil;
+      FCli.SQLProceduresA := nil;
+      FCli.SQLSetConnectAttrA := nil;
+      FCli.SQLSetCursorNameA := nil;
+      FCli.SQLSetDescFieldA := nil;
+      FCli.SQLSetStmtAttrA := nil;
+      FCli.SQLSpecialColumnsA := nil;
+      FCli.SQLStatisticsA := nil;
+      FCli.SQLTablesA := nil;
+      FCli.SQLPrimaryKeysA := nil;
+      FCli.SQLForeignKeysA := nil;
+      FCli.SQLColumnPrivilegesA := nil;
+      FCli.SQLTablePrivilegesA := nil;
+
+      FCli.SQLColAttributeInt := @FCli.SQLColAttributeW;
+      FCli.SQLGetConnectAttrInt := @FCli.SQLGetConnectAttrW;
+      FCli.SQLGetDescFieldInt := @FCli.SQLGetDescFieldW;
+      FCli.SQLGetDescFieldPtr := @FCli.SQLGetDescFieldW;
+      FCli.SQLGetInfoInt := @FCli.SQLGetInfoW;
+      FCli.SQLGetStmtAttrPtr := @FCli.SQLGetStmtAttrW;
+      FCli.SQLSetConnectAttrInt := @FCli.SQLSetConnectAttrW;
+      FCli.SQLSetDescFieldInt := @FCli.SQLSetDescFieldW;
+      FCli.SQLSetDescFieldPtr := @FCli.SQLSetDescFieldW;
+      FCli.SQLSetStmtAttrInt := @FCli.SQLSetStmtAttrW;
+      FCli.SQLSetStmtAttrPtr := @FCli.SQLSetStmtAttrW;
+    end
+    else begin
+      FCli.SQLColAttributeA := GetProc('SQLColAttribute');
+      FCli.SQLColumnsA := GetProc('SQLColumns');
+      FCli.SQLConnectA := GetProc('SQLConnect');
+      FCli.SQLDataSourcesA := GetProc('SQLDataSources');
+      FCli.SQLDescribeColA := GetProc('SQLDescribeCol');
+      FCli.SQLDriverConnectA := GetProc('SQLDriverConnect');
+      FCli.SQLDriversA := GetProc('SQLDrivers');
+      FCli.SQLExecDirectA := GetProc('SQLExecDirect');
+      FCli.SQLGetConnectAttrA := GetProc('SQLGetConnectAttr');
+      FCli.SQLGetCursorNameA := GetProc('SQLGetCursorName');
+      FCli.SQLGetDescFieldA := GetProc('SQLGetDescField');
+      FCli.SQLGetDiagFieldA := GetProc('SQLGetDiagField');
+      FCli.SQLGetDiagRecA := GetProc('SQLGetDiagRec');
+      FCli.SQLGetInfoA := GetProc('SQLGetInfo');
+      FCli.SQLGetStmtAttrA := GetProc('SQLGetStmtAttr');
+      FCli.SQLPrepareA := GetProc('SQLPrepare');
+      FCli.SQLProcedureColumnsA := GetProc('SQLProcedureColumns');
+      FCli.SQLProceduresA := GetProc('SQLProcedures');
+      FCli.SQLSetCursorNameA := GetProc('SQLSetCursorName');
+      FCli.SQLSetConnectAttrA := GetProc('SQLSetConnectAttr');
+      FCli.SQLSetDescFieldA := GetProc('SQLSetDescField');
+      FCli.SQLSetStmtAttrA := GetProc('SQLSetStmtAttr');
+      FCli.SQLSpecialColumnsA := GetProc('SQLSpecialColumns');
+      FCli.SQLStatisticsA := GetProc('SQLStatistics');
+      FCli.SQLTablesA := GetProc('SQLTables');
+      FCli.SQLPrimaryKeysA := GetProc('SQLPrimaryKeys');
+      FCli.SQLForeignKeysA := GetProc('SQLForeignKeys');
+      FCli.SQLColumnPrivilegesA := GetProc('SQLColumnPrivileges');
+      FCli.SQLTablePrivilegesA := GetProc('SQLTablePrivileges');
+
+      FCli.SQLColAttributeW := nil;
+      FCli.SQLColumnsW := nil;
+      FCli.SQLConnectW := nil;
+      FCli.SQLDataSourcesW := nil;
+      FCli.SQLDescribeColW := nil;
+      FCli.SQLDriverConnectW := nil;
+      FCli.SQLDriversW := nil;
+      FCli.SQLExecDirectW := nil;
+      FCli.SQLGetConnectAttrW := nil;
+      FCli.SQLGetCursorNameW := nil;
+      FCli.SQLGetDescFieldW := nil;
+      FCli.SQLGetDiagFieldW := nil;
+      FCli.SQLGetDiagRecW := nil;
+      FCli.SQLGetInfoW := nil;
+      FCli.SQLGetStmtAttrW := nil;
+      FCli.SQLPrepareW := nil;
+      FCli.SQLProcedureColumnsW := nil;
+      FCli.SQLProceduresW := nil;
+      FCli.SQLSetConnectAttrW := nil;
+      FCli.SQLSetCursorNameW := nil;
+      FCli.SQLSetDescFieldW := nil;
+      FCli.SQLSetStmtAttrW := nil;
+      FCli.SQLSpecialColumnsW := nil;
+      FCli.SQLStatisticsW := nil;
+      FCli.SQLTablesW := nil;
+      FCli.SQLPrimaryKeysW := nil;
+      FCli.SQLForeignKeysW := nil;
+      FCli.SQLColumnPrivilegesW := nil;
+      FCli.SQLTablePrivilegesW := nil;
+
+      FCli.SQLColAttributeInt := @FCli.SQLColAttributeA;
+      FCli.SQLGetConnectAttrInt := @FCli.SQLGetConnectAttrA;
+      FCli.SQLGetDescFieldInt := @FCli.SQLGetDescFieldA;
+      FCli.SQLGetDescFieldPtr := @FCli.SQLGetDescFieldA;
+      FCli.SQLGetInfoInt := @FCli.SQLGetInfoA;
+      FCli.SQLGetStmtAttrPtr := @FCli.SQLGetStmtAttrA;
+      FCli.SQLSetConnectAttrInt := @FCli.SQLSetConnectAttrA;
+      FCli.SQLSetDescFieldInt := @FCli.SQLSetDescFieldA;
+      FCli.SQLSetDescFieldPtr := @FCli.SQLSetDescFieldA;
+      FCli.SQLSetStmtAttrInt := @FCli.SQLSetStmtAttrA;
+      FCli.SQLSetStmtAttrPtr := @FCli.SQLSetStmtAttrA;
+    end;
+  except
+    FCli.Free;
+    raise;
   end;
 
   FCli.SQLAllocHandle := GetProc('SQLAllocHandle');
   FCli.SQLBindCol := GetProc('SQLBindCol');
   FCli.SQLBindParameter := GetProc('SQLBindParameter');
   FCli.SQLCloseCursor := GetProc('SQLCloseCursor');
-  FCli.SQLColAttributeStr := @FCli.SQLColAttributeInt;
   FCli.SQLDisconnect := GetProc('SQLDisconnect');
   FCli.SQLEndTran := GetProc('SQLEndTran');
   FCli.SQLExecute := GetProc('SQLExecute');
   FCli.SQLFetch := GetProc('SQLFetch');
+  FCli.SQLFetchScroll := GetProc('SQLFetchScroll');
   FCli.SQLFreeHandle := GetProc('SQLFreeHandle');
   FCli.SQLFreeStmt := GetProc('SQLFreeStmt');
-  FCli.SQLGetConnectAttrStr := @FCli.SQLGetConnectAttrInt;
   FCli.SQLGetData := GetProc('SQLGetData');
-  FCli.SQLGetDescFieldStr := @FCli.SQLGetDescFieldInt;
   FCli.SQLGetEnvAttrInt := GetProc('SQLGetEnvAttr');
-  FCli.SQLGetInfoStr := @FCli.SQLGetInfoInt;
   FCli.SQLMoreResults := GetProc('SQLMoreResults');
   FCli.SQLNumResultCols := GetProc('SQLNumResultCols');
   FCli.SQLGetTypeInfo := GetProc('SQLGetTypeInfo');
   FCli.SQLParamData := GetProc('SQLParamData');
   FCli.SQLPutData := GetProc('SQLPutData');
   FCli.SQLRowCount := GetProc('SQLRowCount');
-  FCli.SQLSetConnectAttrStr := @FCli.SQLSetConnectAttrInt;
-  FCli.SQLSetDescFieldInt := @FCli.SQLSetDescFieldPtr;
   FCli.SQLSetEnvAttrInt := GetProc('SQLSetEnvAttr');
   FCli.SQLSetPos := GetProc('SQLSetPos');
-  FCli.SQLSetStmtAttrInt := @FCli.SQLSetStmtAttrPtr;
-  FCli.SQLSetStmtAttrStr := @FCli.SQLSetStmtAttrPtr;
+  FCli.SQLBulkOperations := GetProc('SQLBulkOperations');
 end;
 
 procedure TODBCEnvironment.InitEnvironment;
@@ -3112,14 +3263,38 @@ begin
   Result := FCli;
 end;
 
-function PtrToXString(P: IntPtr): string;
+function FromODBCString(P: IntPtr): string;
 begin
-{$IFDEF IS_UNICODE}
+{$IFDEF USE_UNICODE_DRIVER}
   Result := Marshal.PtrToStringUni(P);
 {$ELSE}
+  {$IFDEF IS_UNICODE}
+  Result := Utf8Decode(Marshal.PtrToStringAnsi(P));
+  {$ELSE}
   Result := Marshal.PtrToStringAnsi(P);
+  {$IFDEF MSWINDOWS}{$IFDEF FPC}
+  Result := CRFunctions.AnsiToUtf8(Result);
+  {$ENDIF}{$ENDIF}
+  {$ENDIF}
 {$ENDIF}
 end;
+
+{$IFNDEF USE_UNICODE_DRIVER}
+function ToODBCString(const Value: string): AnsiString; {$IFDEF USE_INLINE}inline;{$ENDIF}
+begin
+{$IFDEF IS_UNICODE}
+  Result := Utf8Encode(Value);
+{$ELSE}{$IFDEF FPC}
+  {$IFDEF MSWINDOWS}
+  Result := CRFunctions.Utf8ToAnsi(Value);
+  {$ELSE}
+  Result := Value;
+  {$ENDIF}
+{$ELSE}
+  Result := Value;
+{$ENDIF}{$ENDIF}
+end;
+{$ENDIF}
 
 initialization
   ODBCDLL := ODBCDLLName;

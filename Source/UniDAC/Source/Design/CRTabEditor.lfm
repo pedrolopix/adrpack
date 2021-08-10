@@ -9,7 +9,7 @@ inherited CRTabEditorForm: TCRTabEditorForm
   ClientWidth = 512
   Constraints.MinHeight = 332
   Constraints.MinWidth = 512
-  Font.Height = -11
+  ParentFont = True
   OnDestroy = FormDestroy
   inherited BtnPanel: TPanel
     Top = 291

@@ -1,7 +1,7 @@
 
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CRConnectionString
 //////////////////////////////////////////////////
 
@@ -113,6 +113,9 @@ type
     procedure ResetParams; virtual;
     procedure ProcessParams(const Value: string); virtual;
 
+    function GetParamIndexByCode(Code: Integer): Integer;
+    function GetParamIndexByName(const Name: string): Integer;
+
     procedure ReleaseExtStringBuilder; virtual;
     procedure InitExtStringBuilder; virtual;
 
@@ -126,18 +129,17 @@ type
 
     function Parse(const Value: string; AllowDuplicate: boolean = False): TStrValueStringList;
 
-    function FindParamByCode(Code: Integer): Integer;
-    function FindParamByName(Name: string): Integer;
-
     procedure ReadParam(Param: TConnectionStringParam; const Value: string); virtual;
     procedure ReadParams(ParamStrList: TStrValueStringList);
-    procedure ReadUnknownParam(const Name, Value: string); virtual;
+    function ReadUnknownParam(const Name, Value: string): boolean; virtual;
     procedure ReadUnknownParams(ParamStrList: TStrValueStringList); virtual;
     procedure WriteParam(var ConnectionString: string; Param: TConnectionStringParam); virtual;
     procedure WriteParams(var ConnectionString: string);
     procedure WriteUnknownParams(var ConnectionString: string); virtual;
 
     function GetFullParamList: TList;
+    function FindParamByCode(Code: Integer): TConnectionStringParam;
+    function FindParamByName(const Name: string): TConnectionStringParam;
 
     property Params[Index: Integer]: TConnectionStringParam read GetParam;
     property ParamCount: Integer read GetParamCount;
@@ -260,8 +262,8 @@ begin
         Result := GetEnumName(FTypeInfo, Integer(Value))
       else
         raise Exception.Create('Could not convert into enumeration');
-  else
-    Assert(False);
+    else
+      Assert(False);
   end;
 end;
 
@@ -274,10 +276,14 @@ begin
       Result := StrToBool(Value);
     varInteger:
       Result := StrToInt(Value);
-    varEnum:
+    varEnum: begin
       Result := GetEnumValue(FTypeInfo, Value);
-  else
-    Assert(False);
+      // invalid enum value
+      if Integer(Result) = -1 then
+         Result := DefaultValue;
+    end;
+    else
+      Assert(False);
   end;
 end;
 
@@ -365,7 +371,7 @@ var
 begin
   Param := TConnectionStringParam.Create(Priority, Name, SupportedNames, Code, DataType, DefaultValue, null, TypeInfo, EnumPrefix);
 
-  Index := FindParamByCode(Param.Code);
+  Index := GetParamIndexByCode(Param.Code);
   if Index >= 0 then
     FParamList[Index] := Param
   else
@@ -386,7 +392,7 @@ begin
 
   Param := TConnectionStringParam.Create(Priority, Name, SupportedNames, Code, DataType, DefaultValue, VarArray, TypeInfo, EnumPrefix);
 
-  Index := FindParamByCode(Param.Code);
+  Index := GetParamIndexByCode(Param.Code);
   if Index >= 0 then
     FParamList[Index] := Param
   else
@@ -468,7 +474,13 @@ end;
 
 procedure TConnectionStringBuilder.AppendParam(var Result: string; const Name, Value: string);
 begin
-  AppendParamStr(Result, Name + '=' + Value);
+  if Pos('=', Value) > 0 then
+    if (Length(Value) < 2) or (Value[1] <> '"') or (Value[Length(Value)] <> '"') then
+      AppendParamStr(Result, Name + '="' + Value + '"')
+    else
+      AppendParamStr(Result, Name + '=' + Value)
+  else
+    AppendParamStr(Result, Name + '=' + Value);
 end;
 
 procedure TConnectionStringBuilder.AppendParamStr(var Result: string; const Str: string);
@@ -507,9 +519,47 @@ begin
     ReadUnknownParams(Params);
     if FExtStringBuilder <> nil then
       FExtStringBuilder.ReadUnknownParams(Params);
+
+    if Params.Count > 0 then
+      raise EConnectionStringError.CreateFmt(SConnectParamNameUnknown, [Params.Keys[0]]);
   finally
     Params.Free;
   end;
+end;
+
+function TConnectionStringBuilder.GetParamIndexByCode(Code: Integer): Integer;
+var
+  i: Integer;
+  Param: TConnectionStringParam;
+begin
+  for i := FParamList.Count - 1 downto 0 do begin
+    Param := TConnectionStringParam(FParamList[i]);
+    if Param.Code = Code then begin
+      Result := i;
+      Exit;
+    end;
+  end;
+
+  Result := -1;
+end;
+
+function TConnectionStringBuilder.GetParamIndexByName(const Name: string): Integer;
+var
+  i: Integer;
+  NameUpper: string;
+  Param: TConnectionStringParam;
+begin
+  NameUpper := UpperCase(Name);
+
+  for i := 0 to FParamList.Count - 1 do begin
+    Param := TConnectionStringParam(FParamList[i]);
+    if Param.CheckName(NameUpper) then begin
+      Result := i;
+      Exit;
+    end;
+  end;
+
+  Result := -1;
 end;
 
 procedure TConnectionStringBuilder.ReleaseExtStringBuilder;
@@ -585,41 +635,6 @@ begin
   end;
 end;
 
-function TConnectionStringBuilder.FindParamByCode(Code: Integer): Integer;
-var
-  i: Integer;
-  Param: TConnectionStringParam;
-begin
-  for i := FParamList.Count - 1 downto 0 do begin
-    Param := TConnectionStringParam(FParamList[i]);
-    if Param.Code = Code then begin
-      Result := i;
-      Exit;
-    end;
-  end;
-
-  Result := -1;
-end;
-
-function TConnectionStringBuilder.FindParamByName(Name: string): Integer;
-var
-  i: Integer;
-  NameUpper: string;
-  Param: TConnectionStringParam;
-begin
-  NameUpper := UpperCase(Name);
-
-  for i := 0 to FParamList.Count - 1 do begin
-    Param := TConnectionStringParam(FParamList[i]);
-    if Param.CheckName(NameUpper) then begin
-      Result := i;
-      Exit;
-    end;
-  end;
-
-  Result := -1;
-end;
-
 procedure TConnectionStringBuilder.ReadParam(Param: TConnectionStringParam; const Value: string);
 begin
   try
@@ -660,9 +675,9 @@ begin
   end;
 end;
 
-procedure TConnectionStringBuilder.ReadUnknownParam(const Name, Value: string);
+function TConnectionStringBuilder.ReadUnknownParam(const Name, Value: string): boolean;
 begin
-  raise EConnectionStringError.CreateFmt(SConnectParamNameUnknown, [Name]);
+  Result := False;
 end;
 
 procedure TConnectionStringBuilder.ReadUnknownParams(ParamStrList: TStrValueStringList);
@@ -671,10 +686,14 @@ var
   Name: string;
   Value: string;
 begin
-  for i := 0 to ParamStrList.Count - 1 do begin
+  i := 0;
+  while i < ParamStrList.Count do begin
     Name := ParamStrList.Keys[i];
     Value := ParamStrList.Values[i];
-    ReadUnknownParam(Name, Value);
+    if ReadUnknownParam(Name, Value) then
+      ParamStrList.Delete(i)
+    else
+      Inc(i);
   end;
 end;
 
@@ -695,24 +714,24 @@ begin
 
   StrValue := ConvertVarToStr(Param, Value);
   if VarIsNull(Param.DefaultValue) then
-    AppendParamStr(ConnectionString, Param.Name + '=' + StrValue)
+    AppendParam(ConnectionString, Param.Name, StrValue)
   else begin
     DefValue := ConvertVarToStr(Param, Param.DefaultValue);
     if StrValue <> DefValue then
       if VarIsNull(Param.SkipValues)then
-        AppendParamStr(ConnectionString, Param.Name + '=' + StrValue)
+        AppendParam(ConnectionString, Param.Name, StrValue)
       else if VarIsArray(Param.SkipValues) then begin
         for i := VarArrayLowBound(Param.SkipValues, 1) to VarArrayHighBound(Param.SkipValues, 1) do begin
           SkipValue := ConvertVarToStr(Param, Param.SkipValues[i]);
           if StrValue = SkipValue then
             Exit;
         end;
-        AppendParamStr(ConnectionString, Param.Name + '=' + StrValue);
+        AppendParam(ConnectionString, Param.Name, StrValue);
       end
       else begin
         SkipValue := ConvertVarToStr(Param, Param.SkipValues);
         if StrValue <> SkipValue then
-          AppendParamStr(ConnectionString, Param.Name + '=' + StrValue);
+          AppendParam(ConnectionString, Param.Name, StrValue);
       end;
   end;
 end;
@@ -754,6 +773,32 @@ begin
       ExtParamList.Free;
     end;
   end;
+end;
+
+function TConnectionStringBuilder.FindParamByCode(Code: Integer): TConnectionStringParam;
+var
+  Index: Integer;
+begin
+  Index := GetParamIndexByCode(Code);
+  if Index >= 0 then
+    Result := TConnectionStringParam(FParamList[Index])
+  else if FExtStringBuilder <> nil then
+    Result := FExtStringBuilder.FindParamByCode(Code)
+  else
+    Result := nil;
+end;
+
+function TConnectionStringBuilder.FindParamByName(const Name: string): TConnectionStringParam;
+var
+  Index: Integer;
+begin
+  Index := GetParamIndexByName(Name);
+  if Index >= 0 then
+    Result := TConnectionStringParam(FParamList[Index])
+  else if FExtStringBuilder <> nil then
+    Result := FExtStringBuilder.FindParamByName(Name)
+  else
+    Result := nil;
 end;
 
 { TCRConnectionStringBuilder }

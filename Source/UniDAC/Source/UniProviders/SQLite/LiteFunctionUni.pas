@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
@@ -19,10 +19,14 @@ uses
   CLRClasses,
 {$ENDIF}
   CRTypes, CRAccess, DAConsts, MemUtils,
+{$IFDEF VIRTUAL_QUERY}
+  LiteCallVirtual, LiteErrorVirtual;
+{$ELSE}
 {$IFNDEF UNIDACPRO}
   LiteCall, LiteError;
 {$ELSE}
   LiteCallUni, LiteErrorUni;
+{$ENDIF}
 {$ENDIF}
 
 type
@@ -30,14 +34,23 @@ type
   TVariants = array of Variant;
 
   TLiteFunction = function(InValues: array of Variant): Variant;
+  TLiteStepFunction = procedure(InValues: array of Variant);
+  TLiteFinalFunction = function: Variant;
   TLiteFunctionMethod = procedure(InValues: array of Variant; var ResultValue: Variant) of object;
+  TLiteStepFunctionMethod = procedure(InValues: array of Variant) of object;
+  TLiteFinalFunctionMethod = procedure(var ResultValue: Variant) of object;
 
   TCustomLiteFunctionDesc = class
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TCRConnection;
     FName: string;
     FParamCount: Integer;
     FTextRepresentation: Integer;
+
+    procedure DoRegister(const pName: PAnsiChar; const pSelf: IntPtr); virtual; abstract;
+    procedure DoRegister387(const pName: PAnsiChar; const pSelf: IntPtr); virtual; abstract;
+    procedure DoRegister3250(const pName: PAnsiChar; const pSelf: IntPtr); virtual; abstract;
   protected
     procedure RegisterFunction;
     procedure UnregisterFunction;
@@ -46,6 +59,8 @@ type
     procedure SetResult(Context: pSQLite3Context; Value: Variant);
 
     procedure DoFunction(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr); virtual; abstract;
+    procedure DoStep(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr); virtual; abstract;
+    procedure DoFinal(Context: pSQLite3Context); virtual; abstract;
   public
     constructor Create(Connection: TCRConnection; const Name: string; ParamCount: Integer);
     destructor Destroy; override;
@@ -58,161 +73,243 @@ type
   TLiteFunctionDesc = class(TCustomLiteFunctionDesc)
   private
     FLiteFunction: TLiteFunction;
+    FStepFunction: TLiteStepFunction;
+    FFinalFunction: TLiteFinalFunction;
     FLiteFunctionMethod: TLiteFunctionMethod;
+    FStepFunctionMethod: TLiteStepFunctionMethod;
+    FFinalFunctionMethod: TLiteFinalFunctionMethod;
+
+    procedure DoRegister(const pName: PAnsiChar; const pSelf: IntPtr); override;
+    procedure DoRegister387(const pName: PAnsiChar; const pSelf: IntPtr); override;
+    procedure DoRegister3250(const pName: PAnsiChar; const pSelf: IntPtr); override;
   protected
     procedure DoFunction(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr); override;
+    procedure DoStep(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr); override;
+    procedure DoFinal(Context: pSQLite3Context); override;
   public
     constructor Create(Connection: TCRConnection; const Name: string; ParamCount: Integer; LiteFunction: TLiteFunction); overload;
+    constructor Create(Connection: TCRConnection; const Name: string; ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction); overload;
     constructor Create(Connection: TCRConnection; const Name: string; ParamCount: Integer; LiteFunctionMethod: TLiteFunctionMethod); overload;
+    constructor Create(Connection: TCRConnection; const Name: string; ParamCount: Integer; StepFunctionMethod: TLiteStepFunctionMethod; FinalFunctionMethod: TLiteFinalFunctionMethod); overload;
 
     property LiteFunction: TLiteFunction read FLiteFunction write FLiteFunction;
   end;
+
+  TLiteFunctionDescClass = class of TLiteFunctionDesc;
 
   TSQLiteFunctionManager = class
   private
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TCRConnection;
     FFunctionList: TCRObjectList;
-
   protected
+    function GetFunctionDescClass: TLiteFunctionDescClass; virtual;
     procedure InternalAddFunction(LiteFunctionDesc: TCustomLiteFunctionDesc);
     procedure InternalRemoveFunction(LiteFunctionDesc: TCustomLiteFunctionDesc);
-
     function FindFunction(const Name: string; ParamCount: Integer): TCustomLiteFunctionDesc;
-
   public
     constructor Create(Connection: TCRConnection);
     destructor Destroy; override;
 
     procedure RegisterFunction(const Name: string; ParamCount: Integer; LiteFunction: TLiteFunction); overload;
+    procedure RegisterAggregateFunction(const Name: string; ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction); overload;
     procedure RegisterFunction(const Name: string; ParamCount: Integer; LiteFunctionMethod: TLiteFunctionMethod); overload;
+    procedure RegisterAggregateFunction(const Name: string; ParamCount: Integer; StepFunctionMethod: TLiteStepFunctionMethod; FinalFunctionMethod: TLiteFinalFunctionMethod); overload;
     procedure UnRegisterFunction(const Name: string; ParamCount: Integer);
 
     procedure RegistrAllFunctions;
     procedure UnRegistrAllFunctions;
   end;
 
+  TSQLiteFunctionManagerClass = class of TSQLiteFunctionManager;
+
 implementation
 
 uses
   CRFunctions,
-{$IFDEF UNIDACPRO}
-  LiteClassesUni;
-{$ELSE}
 {$IFDEF VIRTUAL_QUERY}
   LiteClassesVirtual;
+{$ELSE}
+{$IFDEF UNIDACPRO}
+  LiteClassesUni;
 {$ELSE}
   LiteClasses;
 {$ENDIF}
 {$ENDIF}
 
 var
-{$IFDEF CLR}
-  CallBackLiteFunctionCode : array[0..23] of byte =
-   ($55,
-    $8B, $EC,
-
-    $8B, $45, $10, $50,
-    $8B, $45, $C, $50,
-    $8B, $45, $8, $50,
-
-    $B8, $00, $00, $00, $00,
-    $FF, $D0,
-
-    $5D,
-    $C3);
-{$ENDIF}
-
   CallBackLiteFunctionPtr: IntPtr;
+  CallBackStepFunctionPtr: IntPtr;
+  CallBackFinalFunctionPtr: IntPtr;
   CallBackLiteFunctionPtr387: IntPtr;
-{$IFDEF CLR}
-  HCallBackLiteFunction: GCHandle;
-  HCallBackLiteFunction387: GCHandle;
-
-  CallBackLiteFunctionRec: packed record
-    Ptr: TCallBackLiteFunction;
-  end;
-  CallBackLiteFunctionRec387: packed record
-    Ptr: TCallBackLiteFunction387;
-  end;
-
-  CallbackRecPtr: IntPtr;
-{$ENDIF}
+  CallBackStepFunctionPtr387: IntPtr;
+  CallBackFinalFunctionPtr387: IntPtr;
+  CallBackLiteFunctionPtr3250: IntPtr;
+  CallBackStepFunctionPtr3250: IntPtr;
+  CallBackFinalFunctionPtr3250: IntPtr;
 
 { Function }
 
-procedure CallBackLiteFunction(Context: pContext;
-                               ParamCount: Integer;
-                               pData: IntPtr
-                              ); {$IFNDEF CLR}cdecl;{$ENDIF}
+procedure CallBackLiteFunction(Context: pContext; ParamCount: Integer; pData: IntPtr); cdecl;
 var
-{$IFDEF CLR}
-  pFunc: IntPtr;
-{$ELSE}
-  pFunc: pFuncDef;
-{$ENDIF}
+  pFunc,
   pUserData: IntPtr;
   functionDesc: TCustomLiteFunctionDesc;
 begin
   if Context = nil then
     Exit;
-{$IFDEF CLR}
-  pFunc := Marshal.ReadIntPtr(Context, 0);
-{$ELSE}
   pFunc := Context^.pFunc;
-{$ENDIF}
   if pFunc = nil then
     Exit;
 
-{$IFDEF CLR}
-  pUserData := Marshal.ReadIntPtr(pFunc, SizeOf(i16) + SizeOf(u8) + SizeOf(u8));
-{$ELSE}
-  pUserData := pFunc^.pUserData;
-{$ENDIF}
+  pUserData := pFuncDef(pFunc)^.pUserData;
 
-{$IFNDEF CLR}
   functionDesc := TCustomLiteFunctionDesc(pUserData);
-{$ELSE}
-  functionDesc := TCustomLiteFunctionDesc(GCHandle(pUserData).Target);
-{$ENDIF}
   functionDesc.DoFunction(Context, ParamCount, pData);
 end;
 
-procedure CallBackLiteFunction387(Context: pContext387;
-                               ParamCount: Integer;
-                               pData: IntPtr
-                              ); {$IFNDEF CLR}cdecl;{$ENDIF}
+procedure CallBackStepFunction(Context: pContext; ParamCount: Integer; pData: IntPtr); cdecl;
 var
-{$IFDEF CLR}
-  pFunc: IntPtr;
-{$ELSE}
-  pFunc: pFuncDef;
-{$ENDIF}
+  pFunc,
   pUserData: IntPtr;
   functionDesc: TCustomLiteFunctionDesc;
 begin
   if Context = nil then
     Exit;
-{$IFDEF CLR}
-  pFunc := Marshal.ReadIntPtr(Context, SizeOf(IntPtr));
-{$ELSE}
   pFunc := Context^.pFunc;
-{$ENDIF}
   if pFunc = nil then
     Exit;
 
-{$IFDEF CLR}
-  pUserData := Marshal.ReadIntPtr(pFunc, SizeOf(i16) + SizeOf(u8) + SizeOf(u8));
-{$ELSE}
-  pUserData := pFunc^.pUserData;
-{$ENDIF}
+  pUserData := pFuncDef(pFunc)^.pUserData;
 
-{$IFNDEF CLR}
   functionDesc := TCustomLiteFunctionDesc(pUserData);
-{$ELSE}
-  functionDesc := TCustomLiteFunctionDesc(GCHandle(pUserData).Target);
-{$ENDIF}
+  functionDesc.DoStep(Context, ParamCount, pData);
+end;
+
+procedure CallBackFinalFunction(Context: pContext); cdecl;
+var
+  pFunc: pFuncDef;
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFunc^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoFInal(Context);
+end;
+
+procedure CallBackLiteFunction387(Context: pContext387; ParamCount: Integer; pData: IntPtr); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
   functionDesc.DoFunction(Context, ParamCount, pData);
+end;
+
+procedure CallBackStepFunction387(Context: pContext387; ParamCount: Integer; pData: IntPtr); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoStep(Context, ParamCount, pData);
+end;
+
+procedure CallBackFinalFunction387(Context: pContext387); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoFinal(Context);
+end;
+
+procedure CallBackLiteFunction3250(Context: pContext387; ParamCount: Integer; pData: IntPtr); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef3250(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoFunction(Context, ParamCount, pData);
+end;
+
+procedure CallBackStepFunction3250(Context: pContext387; ParamCount: Integer; pData: IntPtr); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef3250(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoStep(Context, ParamCount, pData);
+end;
+
+procedure CallBackFinalFunction3250(Context: pContext387); cdecl;
+var
+  pFunc,
+  pUserData: IntPtr;
+  functionDesc: TCustomLiteFunctionDesc;
+begin
+  if Context = nil then
+    Exit;
+  pFunc := Context^.pFunc;
+  if pFunc = nil then
+    Exit;
+
+  pUserData := pFuncDef3250(pFunc)^.pUserData;
+
+  functionDesc := TCustomLiteFunctionDesc(pUserData);
+  functionDesc.DoFinal(Context);
 end;
 
 { TCustomLiteFunctionDesc }
@@ -238,17 +335,13 @@ end;
 
 procedure TCustomLiteFunctionDesc.RegisterFunction;
 var
-  pName: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pName: PAnsiChar;
   pSelf: IntPtr;
   sa: AnsiString;
   Ver: string;
   VerMajor, VerMinor, VerRelease, n: integer;
 begin
-{$IFNDEF CLR}
   pSelf := Self;
-{$ELSE}
-  pSelf := IntPtr(GCHandle.Alloc(Self, GCHandleType.Normal));
-{$ENDIF}
   sa := TSQLiteConnection(FConnection).EncodeString(Name);
   pName := Marshal.StringToHGlobalAnsi(sa);
   try
@@ -265,10 +358,12 @@ begin
     else
       VerRelease := StrToIntDef(Ver, 0);
 
-    if (VerMajor >= 3) and ((VerMinor > 8) or ((VerMinor = 8) and (VerRelease >= 7))) then
-      TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, CallBackLiteFunctionPtr387, nil, nil)
+    if (VerMajor > 3) or ((VerMajor = 3) and (VerMinor >= 25)) then
+      DoRegister3250(pName, pSelf)
+    else if (VerMajor > 3) or ((VerMajor = 3) and ((VerMinor > 8) or ((VerMinor = 8) and (VerRelease >= 7)))) then
+      DoRegister387(pName, pSelf)
     else
-      TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, CallBackLiteFunctionPtr, nil, nil);
+      DoRegister(pName, pSelf);
   finally
     Marshal.FreeCoTaskMem(pName);
   end;
@@ -276,7 +371,7 @@ end;
 
 procedure TCustomLiteFunctionDesc.UnregisterFunction;
 var
-  pName: {$IFNDEF CLR}PAnsiChar{$ELSE}IntPtr{$ENDIF};
+  pName: PAnsiChar;
   sa: AnsiString;
 begin
   if FConnection.GetConnected then begin
@@ -350,9 +445,6 @@ var
   floatValue: Double;
   aStrValue: AnsiString;
   pStrValue: IntPtr;
-{$IFDEF CLR}
-  blobValue: TBytes;
-{$ENDIF}
   pBlobValue: IntPtr;
   pDestrType: IntPtr;
 begin
@@ -360,7 +452,7 @@ begin
 
   if VarType(Value) = varNull then begin
     liteConnection.API.sqlite3_result_null(Context);
-    exit;
+    Exit;
   end;
 
   liteType := liteConnection.GetTypes.GetSQLiteType(liteConnection.GetTypes.GetVarType(VarType(Value)), needConvertToText);
@@ -376,7 +468,7 @@ begin
     end;
     SQLITE_TEXT: begin
       if needConvertToText then
-        aStrValue := liteConnection.GetTypes.ConvertToText(liteConnection.GetTypes.GetVarType(VarType(Value)), Value)
+        aStrValue := liteConnection.GetTypes.ConvertToText(liteConnection.GetTypes.GetVarType(VarType(Value)), 0, Value)
       else
         aStrValue := liteConnection.GetTypes.ConvertMemo(Value);
 
@@ -388,19 +480,8 @@ begin
       end;
     end;
     SQLITE_BLOB: begin
-    {$IFNDEF CLR}
       pBlobValue := liteConnection.GetTypes.ConvertBlob(Value, pDestrType);
       liteConnection.API.sqlite3_result_blob(Context, pBlobValue, Length(TBytes(pBlobValue)), pDestrType);
-    {$ELSE}
-      blobValue := liteConnection.GetTypes.ConvertBlob(Value, pDestrType);
-      pBlobValue := Marshal.AllocHGlobal(Length(blobValue));
-      Marshal.Copy(blobValue, 0, pBlobValue, Length(blobValue));
-      try
-        liteConnection.API.sqlite3_result_blob(Context, pBlobValue, Length(blobValue), pDestrType);
-      finally
-        Marshal.FreeHGlobal(pBlobValue);
-      end;
-    {$ENDIF}
     end;
     SQLITE_NULL:
       liteConnection.API.sqlite3_result_null(Context);
@@ -414,14 +495,76 @@ end;
 constructor TLiteFunctionDesc.Create(Connection: TCRConnection; const Name: string; ParamCount: Integer; LiteFunction: TLiteFunction);
 begin
   inherited Create(Connection, Name, ParamCount);
+
   FLiteFunction := LiteFunction;
+  FStepFunction := nil;
+  FFinalFunction := nil;
+  FLiteFunctionMethod := nil;
+  FStepFunctionMethod := nil;
+  FFinalFunctionMethod := nil;
+end;
+
+constructor TLiteFunctionDesc.Create(Connection: TCRConnection; const Name: string;
+  ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction);
+begin
+  inherited Create(Connection, Name, ParamCount);
+
+  FLiteFunction := nil;
+  FStepFunction := StepFunction;
+  FFinalFunction := FinalFunction;
+  FLiteFunctionMethod := nil;
+  FStepFunctionMethod := nil;
+  FFinalFunctionMethod := nil;
 end;
 
 constructor TLiteFunctionDesc.Create(Connection: TCRConnection; const Name: string;
   ParamCount: Integer; LiteFunctionMethod: TLiteFunctionMethod);
 begin
   inherited Create(Connection, Name, ParamCount);
+
+  FLiteFunction := nil;
+  FStepFunction := nil;
+  FFinalFunction := nil;
   FLiteFunctionMethod := LiteFunctionMethod;
+  FStepFunctionMethod := nil;
+  FFinalFunctionMethod := nil;
+end;
+
+constructor TLiteFunctionDesc.Create(Connection: TCRConnection; const Name: string;
+  ParamCount: Integer; StepFunctionMethod: TLiteStepFunctionMethod; FinalFunctionMethod: TLiteFinalFunctionMethod);
+begin
+  inherited Create(Connection, Name, ParamCount);
+
+  FLiteFunction := nil;
+  FStepFunction := nil;
+  FFinalFunction := nil;
+  FLiteFunctionMethod := nil;
+  FStepFunctionMethod := StepFunctionMethod;
+  FFinalFunctionMethod := FinalFunctionMethod;
+end;
+
+procedure TLiteFunctionDesc.DoRegister(const pName: PAnsiChar; const pSelf: IntPtr);
+begin
+  if (@FLiteFunction <> nil) or (@FLiteFunctionMethod <> nil) then
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, CallBackLiteFunctionPtr, nil, nil)
+  else
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, nil, CallBackStepFunctionPtr, CallBackFinalFunctionPtr);
+end;
+
+procedure TLiteFunctionDesc.DoRegister387(const pName: PAnsiChar; const pSelf: IntPtr);
+begin
+  if (@FLiteFunction <> nil) or (@FLiteFunctionMethod <> nil) then
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, CallBackLiteFunctionPtr387, nil, nil)
+  else
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, nil, CallBackStepFunctionPtr387, CallBackFinalFunctionPtr387);
+end;
+
+procedure TLiteFunctionDesc.DoRegister3250(const pName: PAnsiChar; const pSelf: IntPtr);
+begin
+  if (@FLiteFunction <> nil) or (@FLiteFunctionMethod <> nil) then
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, CallBackLiteFunctionPtr3250, nil, nil)
+  else
+    TSQLiteConnection(FConnection).API.sqlite3_create_function(TSQLiteConnection(FConnection).API.SQLite, pName, ParamCount, TextRepresentation, pSelf, nil, CallBackStepFunctionPtr3250, CallBackFinalFunctionPtr3250);
 end;
 
 procedure TLiteFunctionDesc.DoFunction(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr);
@@ -438,11 +581,34 @@ begin
   end;
 end;
 
+procedure TLiteFunctionDesc.DoStep(Context: pSQLite3Context; ParamCount: Integer; pData: IntPtr);
+begin
+  if Assigned(FStepFunctionMethod) then
+    FStepFunctionMethod(GetInParams(Context, ParamCount, pData))
+  else
+    FStepFunction(GetInParams(Context, ParamCount, pData));
+end;
+
+procedure TLiteFunctionDesc.DoFinal(Context: pSQLite3Context);
+var
+  ResultValue: Variant;
+begin
+  if Assigned(FFinalFunctionMethod) then begin
+    FFinalFunctionMethod(ResultValue);
+    SetResult(Context, ResultValue);
+  end
+  else begin
+    ResultValue := FFinalFunction;
+    SetResult(Context, ResultValue);
+  end;
+end;
+
 { TSQLiteFunctionManager }
 
 constructor TSQLiteFunctionManager.Create(Connection: TCRConnection);
 begin
   inherited Create;
+
   FConnection := Connection;
   FFunctionList := TCRObjectList.Create;
 end;
@@ -451,7 +617,13 @@ destructor TSQLiteFunctionManager.Destroy;
 begin
   UnRegistrAllFunctions;
   FFunctionList.Free;
+
   inherited;
+end;
+
+function TSQLiteFunctionManager.GetFunctionDescClass: TLiteFunctionDescClass;
+begin
+  Result := TLiteFunctionDesc;
 end;
 
 procedure TSQLiteFunctionManager.InternalAddFunction(LiteFunctionDesc: TCustomLiteFunctionDesc);
@@ -505,16 +677,31 @@ procedure TSQLiteFunctionManager.RegisterFunction(const Name: string; ParamCount
 var
   LiteFunctionDesc: TCustomLiteFunctionDesc;
 begin
-  LiteFunctionDesc := TLiteFunctionDesc.Create(FConnection, Name, ParamCount, LiteFunction);
+  LiteFunctionDesc := GetFunctionDescClass.Create(FConnection, Name, ParamCount, LiteFunction);
   InternalAddFunction(LiteFunctionDesc);
 end;
 
-procedure TSQLiteFunctionManager.RegisterFunction(const Name: string;
-  ParamCount: Integer; LiteFunctionMethod: TLiteFunctionMethod);
+procedure TSQLiteFunctionManager.RegisterAggregateFunction(const Name: string; ParamCount: Integer; StepFunction: TLiteStepFunction; FinalFunction: TLiteFinalFunction);
 var
   LiteFunctionDesc: TCustomLiteFunctionDesc;
 begin
-  LiteFunctionDesc := TLiteFunctionDesc.Create(FConnection, Name, ParamCount, LiteFunctionMethod);
+  LiteFunctionDesc := GetFunctionDescClass.Create(FConnection, Name, ParamCount, StepFunction, FinalFunction);
+  InternalAddFunction(LiteFunctionDesc);
+end;
+
+procedure TSQLiteFunctionManager.RegisterFunction(const Name: string; ParamCount: Integer; LiteFunctionMethod: TLiteFunctionMethod);
+var
+  LiteFunctionDesc: TCustomLiteFunctionDesc;
+begin
+  LiteFunctionDesc := GetFunctionDescClass.Create(FConnection, Name, ParamCount, LiteFunctionMethod);
+  InternalAddFunction(LiteFunctionDesc);
+end;
+
+procedure TSQLiteFunctionManager.RegisterAggregateFunction(const Name: string; ParamCount: Integer; StepFunctionMethod: TLiteStepFunctionMethod; FinalFunctionMethod: TLiteFinalFunctionMethod);
+var
+  LiteFunctionDesc: TCustomLiteFunctionDesc;
+begin
+  LiteFunctionDesc := GetFunctionDescClass.Create(FConnection, Name, ParamCount, StepFunctionMethod, FinalFunctionMethod);
   InternalAddFunction(LiteFunctionDesc);
 end;
 
@@ -541,46 +728,25 @@ begin
 end;
 
 initialization
-{$IFNDEF CLR}
   CallBackLiteFunctionPtr := @CallBackLiteFunction;
+  CallBackStepFunctionPtr := @CallBackStepFunction;
+  CallBackFinalFunctionPtr := @CallBackFinalFunction;
   CallBackLiteFunctionPtr387 := @CallBackLiteFunction387;
-{$ELSE}
-  CallBackLiteFunctionPtr := Marshal.AllocHGlobal(Length(CallBackLiteFunctionCode));
-  Marshal.Copy(TBytes(CallBackLiteFunctionCode), 0, CallBackLiteFunctionPtr, Length(CallBackLiteFunctionCode));
-
-  CallbackRecPtr := Marshal.AllocHGlobal(20);
-  try
-    CallBackLiteFunctionRec.Ptr := CallBackLiteFunction;
-    HCallBackLiteFunction := GCHandle.Alloc(@CallBackLiteFunctionRec.Ptr, GCHandleType.Normal);
-    Marshal.StructureToPtr(CallBackLiteFunctionRec, CallbackRecPtr, False);
-    Marshal.WriteIntPtr(CallBackLiteFunctionPtr, 16, Marshal.ReadIntPtr(CallbackRecPtr));
-  finally
-    Marshal.FreeHGlobal(CallbackRecPtr);
-  end;
-
-  CallBackLiteFunctionPtr387 := Marshal.AllocHGlobal(Length(CallBackLiteFunctionCode));
-  Marshal.Copy(TBytes(CallBackLiteFunctionCode), 0, CallBackLiteFunctionPtr387, Length(CallBackLiteFunctionCode));
-
-  CallbackRecPtr := Marshal.AllocHGlobal(20);
-  try
-    CallBackLiteFunctionRec387.Ptr := CallBackLiteFunction387;
-    HCallBackLiteFunction387 := GCHandle.Alloc(@CallBackLiteFunctionRec387.Ptr, GCHandleType.Normal);
-    Marshal.StructureToPtr(CallBackLiteFunctionRec387, CallbackRecPtr, False);
-    Marshal.WriteIntPtr(CallBackLiteFunctionPtr387, 16, Marshal.ReadIntPtr(CallbackRecPtr));
-  finally
-    Marshal.FreeHGlobal(CallbackRecPtr);
-  end;
-{$ENDIF}
+  CallBackStepFunctionPtr387 := @CallBackStepFunction387;
+  CallBackFinalFunctionPtr387 := @CallBackFinalFunction387;
+  CallBackLiteFunctionPtr3250 := @CallBackLiteFunction3250;
+  CallBackStepFunctionPtr3250 := @CallBackStepFunction3250;
+  CallBackFinalFunctionPtr3250 := @CallBackFinalFunction3250;
 
 finalization
-{$IFNDEF CLR}
   CallBackLiteFunctionPtr := nil;
+  CallBackStepFunctionPtr := nil;
+  CallBackFinalFunctionPtr := nil;
   CallBackLiteFunctionPtr387 := nil;
-{$ELSE}
-  HCallBackLiteFunction.Free;
-  HCallBackLiteFunction387.Free;
-  Marshal.FreeHGlobal(CallBackLiteFunctionPtr);
-  Marshal.FreeHGlobal(CallBackLiteFunctionPtr387);
-{$ENDIF}
+  CallBackStepFunctionPtr387 := nil;
+  CallBackFinalFunctionPtr387 := nil;
+  CallBackLiteFunctionPtr3250 := nil;
+  CallBackStepFunctionPtr3250 := nil;
+  CallBackFinalFunctionPtr3250 := nil;
 
 end.

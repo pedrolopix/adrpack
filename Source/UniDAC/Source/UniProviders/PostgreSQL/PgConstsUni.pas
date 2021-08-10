@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -13,6 +13,7 @@ interface
 
 const
   PgDefValPort = 5432;
+  RsDefValPort = 5439;
 
 resourcestring
   // Protocol
@@ -27,8 +28,13 @@ resourcestring
   SBlobNeedTransaction            = 'Active transaction is required for operations with large objects';
   SRefCursorNeedTransaction       = 'Active transaction is required for operations with REFCURSOR';
   SFetchAllFalseNeedTransaction   = 'Active transaction is required for using FetchAll = False mode';
-  SConnectionOpen                 = 'Cannot perform this operation on an open connection';
   SInvalidParams                  = 'Invalid parameters specified';
+  SAuthenticationFailed           = 'Authentication failed';
+  SServerClosedTheConnection      = 'The server forcibly closed the connection';
+  STryToSpecifyDatabase           = 'Try to specify the database name in the connection settings.';
+  SPostreSQLNotSupported          = 'PostgreSQL servers are not supported';
+  SRedshiftNotSupported           = 'Redshift servers are not supported';
+  SSSLModeNotSuppoted             = 'The SSLMode = %s is not supported when using OpenSSL';
 
 implementation
 

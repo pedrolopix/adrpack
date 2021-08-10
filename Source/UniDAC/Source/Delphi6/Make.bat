@@ -11,4 +11,4 @@ set PROGRAMFILES=%ProgramFiles(x86)%
 :DoWin32
 
 set IdeDir="%PROGRAMFILES%\Borland\Delphi6
-call ..\Make.bat Delphi 6 WIN32
+call ..\Make.bat Delphi 6 WIN32 %2

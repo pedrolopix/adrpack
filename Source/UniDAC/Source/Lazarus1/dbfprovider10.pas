@@ -4,7 +4,8 @@ interface
 
 uses
   DBFUniProvider, DBFConstsUni, DBFStructsUni, DBFEngineUni, DBFClassesUni, DBFConnectionUni, 
-  DBFPropsUni, DBFIndexesUni, DBFDataTypeMapUni, DBFServicesUni, DBFParserUni, DBFUtilsUni, DBFConnectionStringUni,
+  DBFPropsUni, DBFIndexesUni, DBFDataTypeMapUni, DBFServicesUni, DBFParserUni, DBFUtilsUni,
+  DBFMemosUni, DBFDBaseUni, DBFFoxProUni, DBFHiPerSixUni, DBFConnectionStringUni, DBFFunctionUni,
   LazarusPackageIntf;
 
 implementation

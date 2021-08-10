@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Virtual Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -92,10 +92,10 @@ begin
   lbEdition.Caption := 'Release Candidate';
   lbEdition.Font.Color := clGreen;
 {$ELSE}
-{$IFDEF PRO}
-  lbEdition.Caption := 'Standard Edition';
-{$ELSE}
+{$IFDEF EXPRESS}
   lbEdition.Caption := 'Express Edition';
+{$ELSE}
+  lbEdition.Caption := 'Standard Edition';
 {$ENDIF}
 {$ENDIF}
 {$ENDIF}

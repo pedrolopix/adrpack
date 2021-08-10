@@ -45,6 +45,7 @@ var
 
 procedure Register;
 begin
+  RegisterClass(TVirtualAutoIncField);
   RegisterComponents('Data Access', [TVirtualTable]);
   RegisterComponents('Data Access', [TVirtualDataSet]);
 end;

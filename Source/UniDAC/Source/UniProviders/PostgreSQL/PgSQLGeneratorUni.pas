@@ -94,7 +94,7 @@ end;
 
 function TCustomPgSQLGenerator.FieldIsNull(FieldDesc: TCRFieldDesc; OldValue: boolean; Data: TData; OldRecBuf, NewRecBuf: IntPtr): boolean;
 var
-  Obj: TSharedObject;
+  Blob: TBlob;
 begin
   if FieldDesc = FKeyGeneratorField then
     Result := False
@@ -103,22 +103,22 @@ begin
 
     if Result and (FieldDesc.DataType = dtPgLargeObject) then begin
       if OldValue then
-        Obj := Data.GetObject(FieldDesc, OldRecBuf)
+        Blob := Data.GetBlob(FieldDesc, OldRecBuf)
       else
-        Obj := Data.GetObject(FieldDesc, NewRecBuf);
+        Blob := Data.GetBlob(FieldDesc, NewRecBuf);
 
-      Result := TPgSQLLargeObject(Obj).OID = 0;
+      Result := TPgSQLLargeObject(Blob).OID = 0;
     end;
   end;
 end;
 
 function TCustomPgSQLGenerator.FieldModified(FieldDesc: TCRFieldDesc; Data: TData; OldRecBuf, NewRecBuf: IntPtr): boolean;
 var
-  Obj: TSharedObject;
+  Blob: TBlob;
 begin
   if (FieldDesc.DataType = dtPgLargeObject) and not InCacheProcessing then begin
-    Obj := Data.GetObject(FieldDesc, NewRecBuf);
-    Result := TPgObjectsUtils.GetLargeObjectOIDChanged(TPgSQLLargeObject(Obj));
+    Blob := Data.GetBlob(FieldDesc, NewRecBuf);
+    Result := TPgObjectsUtils.GetLargeObjectOIDChanged(TPgSQLLargeObject(Blob));
   end
   else
     Result := False;

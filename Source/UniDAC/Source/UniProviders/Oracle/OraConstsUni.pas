@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright (c) 1998-2016 Devart. All right reserved.
+//  Copyright (c) 1998-2020 Devart. All right reserved.
 //  Oracle constants
 //////////////////////////////////////////////////
 
@@ -19,8 +19,10 @@ const
 
 resourcestring
   SDirectModeNotSupported = 'Direct Mode is not supported';
+  SOciModeNotAvailable    = 'OCI Mode is not available on iOS and Android. You should set the Direct connection option to True.';
   SSessionNotDefined      = 'Session is not defined';
   SSessionNotConnected    = 'Session is not connected';
+  SSessionOpen            = 'Cannot perform this operation on an open connection';
   SUnsupportedDataType    = 'Unsupported data type';
   SInvalidBufferSize      = 'For reference BufferSize must be 0';
   SParamIsNotStorable     = 'Param is not storable';
@@ -133,6 +135,7 @@ resourcestring
 
   SPlSqlTraceNotSet = 'PL/SQL Trace is not set';
   SBadCallParameterPrepare = 'Bad parameter preparation';
+  SIncorrectConnectionType = 'Incorrect connection type. Expected: %s; Actual: %s';
 
 implementation
 

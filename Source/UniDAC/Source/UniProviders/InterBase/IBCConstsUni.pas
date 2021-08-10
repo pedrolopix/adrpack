@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright (c) 1998-2016 Devart. All right reserved.
+//  Copyright (c) 1998-2020 Devart. All right reserved.
 //  InterBase constants
 //////////////////////////////////////////////////
 
@@ -39,8 +39,6 @@ resourcestring
   SDPBConstantUnknown       = 'Unknown DPB constant (%s)';
   STPBConstantNotSupported  = 'Unsupported TPB constant (isc_tpb_%s)';
   STPBConstantUnknown       = 'Unknown TPB constant (%s)';
-  SConnectionClosed         = 'Can''t perform operation on disconnected connection';
-  SConnectionOpen           = 'Can''t perform operation on connected connection';
   SConnClosedOnTrStart      = 'Can''t start transaction with closed connection';
   SCantEndSharedTransaction = 'Can''t finish a shared transaction';
   SEventNameTooLong         = 'Event name is too long. Maximum event name length is %d';

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Devart Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CRTypes
 //////////////////////////////////////////////////
 
@@ -11,16 +11,33 @@ unit CRTypes;
 interface
 
 uses
-{$IFDEF VER6P}
-  Types,
-{$ENDIF}
-{$IFDEF NEXTGEN}
+  Types, Variants,
+{$IFDEF AUTOREFCOUNT}
   Generics.Collections,
 {$ENDIF}
 {$IFDEF VER14}
   SqlTimSt,
 {$ENDIF}
   Classes, SysUtils, SyncObjs;
+
+const
+  EMPTY_GUID = '{00000000-0000-0000-0000-000000000000}';
+
+{$IFDEF VER16P}
+  pidDevartWinPlatforms = pidWin32 or pidWin64;
+  pidDevartAllPlatforms = pidWin32 or pidWin64
+                    or pidOSX32{$IFDEF VER26P} or pidOSX64{$ENDIF}
+    {$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$ENDIF}
+    {$IFDEF VER25P} or pidLinux64 {$ENDIF}
+    {$IFDEF VER26P} or pidAndroid32Arm or pidAndroid64Arm{$ELSE}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF};
+{$ENDIF}
+
+{$IFNDEF VER16P}
+  varObject = $0049;
+{$ENDIF}
+  varSharedObject   = varByRef; // {$IFDEF FPC}or varVariant{$ENDIF}
+  varValueArrayRef  = varByRef + varArray + varVariant;
+  varObjectArrayRef = varByRef + varArray + varObject; // for ODAC
 
 {$IFNDEF VER6P}
 type
@@ -124,6 +141,19 @@ const
   MSecsPerSec = 1000;
 {$ENDIF}
 
+
+{$IFDEF NODBACCESS}
+type
+  ECRError = class (Exception)
+  protected
+    FErrorCode: integer;
+  public
+    constructor Create(ErrorCode: integer; const Msg: string);
+
+    property ErrorCode: integer read FErrorCode;
+  end;
+{$ENDIF}
+
 type
   Int    = Integer;
   Int16  = SmallInt;
@@ -144,12 +174,18 @@ type
   {$ENDIF}
 {$ENDIF}
 
-{$IFNDEF VER7P}
 {$IFNDEF FPC}
+{$IFNDEF VER7P}
   UInt64 = Int64;
 {$ENDIF}
-{$ENDIF}
 {$IFNDEF VER12P}
+  PUInt64 = ^UInt64;
+{$ENDIF}
+{$IFNDEF VER15P}
+  PLongBool = ^LongBool;
+  TThreadID = Cardinal;
+{$ENDIF}
+{$ELSE}
   PUInt64 = ^UInt64;
 {$ENDIF}
 
@@ -220,23 +256,18 @@ type
   PAChar = PAnsiChar;
   PWChar = PWideChar;
 
-{$IFNDEF VER6P}
+{$IFNDEF VER12P}
   PCardinal = ^Cardinal;
-
-  TStringDynArray = array of string;
-  TVarType = Word;
-
-  // Copied from d7 SysUtils
-  EOSError = class(Exception)
-  public
-    ErrorCode: Cardinal;
-  end;
 {$ENDIF}
+
   TStringArray = TStringDynArray;
+  TVariantArray = array of Variant;
+  PVariantArray = ^TVariantArray;
 
   TByteArr = TBytes;
   TIntArr = array of Integer;
   TWordArr = array of Word;
+  TLongWordArr = array of Cardinal;
 
   TCardinalConstArray = array[0..1023 + 20] of Cardinal;
   TCardinalArray      = ^TCardinalConstArray;
@@ -321,9 +352,10 @@ type
     procedure SetValue(Index: Integer; const Value: Integer);
     function GetCount: Integer;
   protected
+    procedure ListChanged; virtual;
     function Find(const Key: string; out Index: Integer): Boolean;
   public
-    constructor Create;
+    constructor Create; virtual;
     destructor Destroy; override;
 
     procedure Assign(Source: TIntValueStringList);
@@ -358,11 +390,12 @@ type
     function GetKey(Index: Integer): string;
     function GetValue(Index: Integer): string;
     procedure SetValue(Index: Integer; const Value: string);
+    function GetName(const Key: string): string;
+    procedure SetName(const Key: string; const Value: string);
     function GetCount: Integer;
   protected
     function Find(const Key: string; out Index: Integer): Boolean;
     procedure CheckNewValue(const Key, Value: string); virtual;
-
   public
     constructor Create;
     destructor Destroy; override;
@@ -374,6 +407,7 @@ type
     procedure Delete(Index: Integer);
     procedure Clear;
 
+    procedure Remove(const Key: string);
     function IndexOf(const Key: string): Integer;
     function TryGetValue(const Key: string; out Value: string): Boolean;
 
@@ -381,8 +415,38 @@ type
 
     property Keys[Index: Integer]: string read GetKey;
     property Values[Index: Integer]: string read GetValue write SetValue;
+
+    property Names[const Key: string]: string read GetName write SetName; default;
     property Count: Integer read GetCount;
   end;
+
+{$IFNDEF VER24P}
+  TBufferedFileStream = class(TFileStream)
+  private
+    FFilePos, FBufStartPos, FBufEndPos: Int64;
+    FBuffer: PByte;
+    FBufferSize: Integer;
+    FModified: Boolean;
+    FBuffered: Boolean;
+  protected
+    procedure SetSize(const NewSize: Int64); override;
+    procedure SyncBuffer(ReRead: Boolean);
+  public
+    constructor Create(const AFileName: string; Mode: Word; BufferSize: Integer = 32768); overload;
+    constructor Create(const AFileName: string; Mode: Word; Rights: Cardinal; BufferSize: Integer = 32768); overload;
+    destructor Destroy; override;
+    procedure FlushBuffer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    function Read(var Buffer; Count: Longint): Longint; override;
+    function Write(const Buffer; Count: Longint): Longint; override;
+  {$IFDEF VER17P}
+    function Read(Buffer: TBytes; Offset, Count: Longint): Longint; override;
+    function Write(const Buffer: TBytes; Offset, Count: Longint): Longint; override;
+  {$ENDIF}
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+{$ENDIF}
+
+  TScOnProgressEvent = procedure(Sender: TObject; Total, Current: Int64; var Cancel: boolean) of object;
 
 {$IFNDEF USE_FORMATSETTINGS}
 var
@@ -618,6 +682,19 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF NODBACCESS}
+
+{ ECRError }
+
+constructor ECRError.Create(ErrorCode: integer; const Msg: string);
+begin
+  inherited Create(Msg);
+
+  FErrorCode := ErrorCode;
+end;
+
+{$ENDIF}
+
 {$IFNDEF AUTOREFCOUNT}
 
 { TCRObjectList }
@@ -669,6 +746,11 @@ end;
 function TIntValueStringList.GetCount: Integer;
 begin
   Result := FCodeStrings.Count;
+end;
+
+procedure TIntValueStringList.ListChanged;
+begin
+  // Empty
 end;
 
 function TIntValueStringList.Find(const Key: string; out Index: Integer): Boolean;
@@ -733,12 +815,16 @@ begin
   CodeString.Key := Key;
   CodeString.Value := Value;
   FCodeStrings.Insert(Index, CodeString);
+
+  ListChanged;
 end;
 
 procedure TIntValueStringList.Delete(Index: Integer);
 begin
   Dispose(PIntValueItem(FCodeStrings[Index]));
   FCodeStrings.Delete(Index);
+
+  ListChanged;
 end;
 
 procedure TIntValueStringList.Clear;
@@ -748,12 +834,16 @@ begin
   for i := 0 to FCodeStrings.Count - 1 do
     Dispose(PIntValueItem(FCodeStrings[i]));
   FCodeStrings.Clear;
+
+  ListChanged;
 end;
 
 procedure TIntValueStringList.Sort;
 begin
   FCodeStrings.Sort(CmpIntValueStrings);
   FSorted := True;
+
+  ListChanged;
 end;
 
 function TIntValueStringList.IndexOf(const Key: string): Integer;
@@ -802,6 +892,26 @@ end;
 procedure TStrValueStringList.SetValue(Index: Integer; const Value: string);
 begin
   PStrValueItem(FStrValueStrings[Index]).Value := Value;
+end;
+
+function TStrValueStringList.GetName(const Key: string): string;
+var
+  Index: Integer;
+begin
+  if Find(Key, Index) then
+    Result := PStrValueItem(FStrValueStrings[Index]).Value
+  else
+    Result := '';
+end;
+
+procedure TStrValueStringList.SetName(const Key: string; const Value: string);
+var
+  Index: Integer;
+begin
+  if Find(Key, Index) then
+    PStrValueItem(FStrValueStrings[Index]).Value := Value
+  else
+    Insert(FStrValueStrings.Count, Key, Value);
 end;
 
 function TStrValueStringList.GetCount: Integer;
@@ -885,6 +995,14 @@ begin
   FStrValueStrings.Delete(Index);
 end;
 
+procedure TStrValueStringList.Remove(const Key: string);
+var
+  Index: integer;
+begin
+  if Find(Key, Index) then
+    Delete(Index);
+end;
+
 procedure TStrValueStringList.Clear;
 var
   i: integer;
@@ -921,6 +1039,200 @@ begin
   else
     Value := '';
 end;
+
+{$IFNDEF VER24P}
+
+{ TBufferedFileStream }
+
+constructor TBufferedFileStream.Create(const AFileName: string; Mode: Word;
+  BufferSize: Integer);
+begin
+{$IFDEF POSIX}
+  Create(AFilename, Mode, FileAccessRights, BufferSize);
+{$ELSE}
+  Create(AFilename, Mode, 0, BufferSize);
+{$ENDIF}
+end;
+
+constructor TBufferedFileStream.Create(const AFileName: string; Mode: Word;
+  Rights: Cardinal; BufferSize: Integer);
+begin
+  inherited Create(AFileName, Mode, Rights);
+  FBufferSize := BufferSize;
+  GetMem(FBuffer, FBufferSize);
+  FBuffered := True;
+  SyncBuffer(True);
+end;
+
+destructor TBufferedFileStream.Destroy;
+begin
+  SyncBuffer(False);
+  FreeMem(FBuffer, FBufferSize);
+  inherited Destroy;
+end;
+
+procedure TBufferedFileStream.SyncBuffer(ReRead: boolean);
+begin
+  if FModified then
+  begin
+    inherited Seek(FBufStartPos, soBeginning);
+    inherited Write(FBuffer^, NativeInt(FBufEndPos - FBufStartPos));
+    FModified := False;
+  end;
+  if ReRead then
+  begin
+    FBufStartPos := inherited Seek(FFilePos, soBeginning);
+    FBufEndPos := FBufStartPos + inherited Read(FBuffer^, FBufferSize);
+  end
+  else
+  begin
+    inherited Seek(FFilePos, soBeginning);
+    FBufEndPos := FBufStartPos;
+  end;
+end;
+
+procedure TBufferedFileStream.FlushBuffer;
+begin
+  SyncBuffer(False);
+end;
+
+function TBufferedFileStream.Read(var Buffer; Count: Longint): Longint;
+var
+  PSrc: PByte;
+begin
+  if Count >= FBufferSize then
+  begin
+    SyncBuffer(False);
+    Result := inherited Read(Buffer, Count)
+  end
+  else
+  begin
+    if (FBufStartPos > FFilePos) or (FFilePos + Count > FBufEndPos) then
+      SyncBuffer(True);
+    if Count < FBufEndPos - FFilePos then
+      Result := Count
+    else
+      Result := FBufEndPos - FFilePos;
+  {$IFDEF FPC}
+    PSrc := FBuffer + FFilePos - FBufStartPos;
+  {$ELSE}
+    PSrc := IntPtr(NativeInt(FBuffer) + FFilePos - FBufStartPos);
+  {$ENDIF}
+{$IFDEF CPUARM32}
+    Move(PSrc^, Buffer, Result);
+{$ELSE}
+    case Result of
+      SizeOf(Byte):
+        PByte(@Buffer)^ := PByte(PSrc)^;
+      SizeOf(Word):
+        PWord(@Buffer)^ := PWord(PSrc)^;
+      SizeOf(Cardinal):
+        PCardinal(@Buffer)^ := PCardinal(PSrc)^;
+      SizeOf(UInt64):
+        PUInt64(@Buffer)^ := PUInt64(PSrc)^;
+    else
+      Move(PSrc^, Buffer, Result);
+    end;
+{$ENDIF}
+  end;
+  FFilePos := FFilePos + Result;
+end;
+
+function TBufferedFileStream.Write(const Buffer; Count: Longint): Longint;
+var
+  PDest: PByte;
+begin
+  if Count >= FBufferSize then
+  begin
+    SyncBuffer(False);
+    Result := inherited Write(Buffer, Count);
+    FFilePos := FFilePos + Result;
+  end
+  else
+  begin
+    if (FBufStartPos > FFilePos) or (FFilePos + Count > FBufStartPos + FBufferSize) then
+      SyncBuffer(True);
+    Result := Count;
+  {$IFDEF FPC}
+    PDest := FBuffer + FFilePos - FBufStartPos;
+  {$ELSE}
+    PDest := IntPtr(NativeInt(FBuffer) + FFilePos - FBufStartPos);
+  {$ENDIF}
+{$IFDEF CPUARM32}
+    Move(Buffer, PDest^, Result);
+{$ELSE}
+    case Result of
+      SizeOf(Byte):
+        PByte(PDest)^ := PByte(@Buffer)^;
+      SizeOf(Word):
+        PWord(PDest)^ := PWord(@Buffer)^;
+      SizeOf(Cardinal):
+        PCardinal(PDest)^ := PCardinal(@Buffer)^;
+      SizeOf(UInt64):
+        PUInt64(PDest)^ := PUInt64(@Buffer)^;
+    else
+      Move(Buffer, PDest^, Result);
+    end;
+{$ENDIF}
+    FModified := True;
+    FFilePos := FFilePos + Result;
+    if FFilePos > FBufEndPos then
+      FBufEndPos := FFilePos;
+  end;
+end;
+
+{$IFDEF VER17P}
+function TBufferedFileStream.Read(Buffer: TBytes; Offset, Count: Longint): Longint;
+begin
+  Result := Read(Buffer[Offset], Count);
+end;
+
+function TBufferedFileStream.Write(const Buffer: TBytes; Offset, Count: Longint): Longint;
+begin
+  Result := Write(Buffer[Offset], Count);
+end;
+{$ENDIF}
+
+function TBufferedFileStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  if not FBuffered then
+    FFilePos := inherited Seek(Offset, Origin)
+  else
+    case Origin of
+      soBeginning:
+        begin
+          if (Offset < FBufStartPos) or (Offset > FBufEndPos) then
+            SyncBuffer(False);
+          FFilePos := Offset;
+        end;
+      soCurrent:
+        begin
+          if (FFilePos + Offset < FBufStartPos) or (FFilePos + Offset > FBufEndPos) then
+            SyncBuffer(False);
+          FFilePos := FFilePos + Offset;
+        end;
+      soEnd:
+        begin
+          SyncBuffer(False);
+          FFilePos := inherited Seek(Offset, soEnd);
+        end;
+    end;
+  Result := FFilePos;
+end;
+
+procedure TBufferedFileStream.SetSize(const NewSize: Int64);
+begin
+  if NewSize < FBufEndPos then
+    SyncBuffer(False);
+  FBuffered := False;
+  try
+    inherited SetSize(NewSize);
+  finally
+    FBuffered := True;
+  end;
+end;
+
+{$ENDIF}
 
 {$IFNDEF USE_FORMATSETTINGS}
 var

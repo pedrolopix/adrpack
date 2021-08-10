@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SDAC Server Enumerator
 //////////////////////////////////////////////////
 
@@ -29,7 +29,7 @@ uses
 {$ENDIF}
 
 type
-  _TMSProvider = (_prAuto, _prSQL, _prNativeClient, _prCompact, _prDirect);
+  _TMSProvider = (_prAuto, _prSQL, _prNativeClient, _prCompact, _prDirect, _prMSOLEDB);
 
   TMSServerEnumerator = class (TCRServerEnumerator)
   private

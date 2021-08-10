@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -23,12 +23,11 @@ uses
   AnsiStrings,
 {$ENDIF}
 {$ENDIF}
-{$IFDEF CLR}
-  System.Runtime.InteropServices, System.Text, System.Net.Sockets,
-{$ELSE}
-  CLRClasses,
-{$ENDIF}
+  CRFunctions, CLRClasses,
   CRTypes, CRVio, CRAccess,
+{$IFDEF MSWINDOWS}
+  CRSspi,
+{$ENDIF}
 {$IFNDEF UNIDACPRO}
   PgSQLNet, PgCall, PgError;
 {$ELSE}
@@ -50,6 +49,8 @@ const
   PG_MSG_AUTHENTICATION_CRYPTPASSWORD = 4;
   PG_MSG_AUTHENTICATION_MD5PASSWORD = 5;
   PG_MSG_AUTHENTICATION_SCMCREDENTIAL = 6;
+  PG_MSG_AUTHENTICATION_SSPI = 9;
+  PG_MSG_AUTHENTICATION_SCRAM = 10;
 
   PG_MSG_BACKENDKEYDATA = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('K');
   PG_MSG_BINARYROW = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('B');
@@ -90,6 +91,11 @@ const
 
   PG_SSL_REQUEST_CODE = 80877103;
   PG_MSG_SSL_RESPONSE_OK = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('S');
+
+  PG_SSPI_REQUEST_CODE = $70;
+  PG_MSG_SSPI_CONTINUE = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('R');
+
+  PG_MSG_SCRAM_CONTINUE = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('R');
 
   PG_COMMAND_HOLD = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('H');
   PG_COMMAND_SYNC = {$IFDEF NEXTGEN}AnsiChar{$ENDIF}('S');
@@ -215,7 +221,7 @@ type
 
   TPgSQLFuncParams = array of TPgSQLFuncParam;
 
-  _TSSLMode = (_smDisable, _smRequire, _smPrefer, _smAllow);
+  _TSSLMode = (_smDisable, _smRequire, _smPrefer, _smAllow, _smVerifyCA, _smVerifyFull);
 
 { TPgSQLProtocol }   
 
@@ -232,6 +238,7 @@ type
     FServerVersion: string;
     FMajorServerVersion: integer;
     FMinorServerVersion: integer;
+    FIsRedshiftServer: boolean;
 
     FStmtCounter: Int64;
     FOnNotice: TPgProtocolNoticeEvent;
@@ -255,6 +262,8 @@ type
     FIOHandler: TCRIOHandler;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FHttpOptions: THttpOptions;
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FProxyOptions: TProxyOptions;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FSSLOptions: TSSLOptions;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
@@ -280,7 +289,7 @@ type
     // error control
     procedure RaiseError(E: EPgError); overload;
     procedure RaiseError(const Msg: string); overload;
-    function ReadError(IsError: Boolean): EPgError; virtual; abstract;
+    function ReadError(IsError: Boolean; DisableUnicode: Boolean = False): EPgError; virtual; abstract;
 
     // connection control functions
     procedure StartConnection(const NeedSSL: boolean; const Database, UserName, ApplicationName: string);
@@ -290,6 +299,10 @@ type
     procedure AuthenticateCrypt(const Password: string); virtual; abstract;
     function CalMD5PasswordHash(const UserName, Password: string; const Salt: TBytes): TBytes;
     procedure AuthenticateMD5(const UserName, Password: string); virtual; abstract;
+    procedure AuthenticateScram(const Mechanizm, UserName, Password: string); virtual; abstract;
+  {$IFDEF MSWINDOWS}
+    procedure AuthenticateSSPI; virtual; abstract;
+  {$ENDIF}
 
     // server parameters
     procedure RequestServerVersion;
@@ -308,7 +321,8 @@ type
 
     // connection constrol functions
     procedure SetSSLOptions(const SSLMode: _TSSLMode; IOHandler: TCRIOHandler;
-      HttpOptions: THttpOptions; SSLOptions: TSSLOptions);
+      HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+      SSLOptions: TSSLOptions);
     procedure Connect(const Server: string; Port, ConnectionTimeout: integer;
       const Database, UserName, Password, ApplicationName: string; IPVersion: TIPVersion = ivIPv4);
     procedure Disconnect;
@@ -378,6 +392,7 @@ type
     property MajorServerVersion: integer read FMajorServerVersion;
     property MinorServerVersion: integer read FMinorServerVersion;
     property MessagesCharset: string read FMessagesCharset write FMessagesCharset;
+    property IsRedshiftServer: boolean read FIsRedshiftServer;
     property OnNotice: TPgProtocolNoticeEvent read FOnNotice write FOnNotice;
     property OnNotification: TPgProtocolNotificationEvent read FOnNotification write FOnNotification;
   end;
@@ -391,8 +406,12 @@ type
     procedure AuthenticateClearText(const Password: string); override;
     procedure AuthenticateCrypt(const Password: string); override;
     procedure AuthenticateMD5(const UserName, Password: string); override;
+    procedure AuthenticateScram(const Mechanizm, UserName, Password: string); override;
+  {$IFDEF MSWINDOWS}
+    procedure AuthenticateSSPI; override;
+  {$ENDIF}
 
-    function ReadError(IsError: Boolean): EPgError; override;
+    function ReadError(IsError: Boolean; DisableUnicode: Boolean = False): EPgError; override;
 
     procedure ReadColDescs; override;
     procedure ReadNotifications; override;
@@ -412,6 +431,9 @@ type
   TPgSQLProtocol30 = class(TPgSQLProtocol)
   private
     FtxnStatus: AnsiChar;
+  {$IFDEF MSWINDOWS}
+    FNTLMAuth: TCRNTLMAuth;
+  {$ENDIF}
 
     function GetPortalName(const StmtID: string): string;
     function GetStatementName(const StmtID: string): string;
@@ -432,12 +454,19 @@ type
     function ProcessMessage(Response: AnsiChar): Boolean; override;
     function GetSize: integer; override;
 
-    function ReadError(IsError: Boolean): EPgError; override;
+    function ReadError(IsError: Boolean; DisableUnicode: Boolean = False): EPgError; override;
 
     procedure SendStartUpMsg(const Database, Username, ApplicationName: string); override;
     procedure AuthenticateClearText(const Password: string); override;
     procedure AuthenticateCrypt(const Password: string); override;
     procedure AuthenticateMD5(const UserName, Password: string); override;
+    function CalcSHA256Hash(const Data: TBytes): TBytes;
+    function CalcHMAC(const Key, Msg: TBytes): TBytes;
+    function CalcPBKDF2(const Password, Salt: TBytes; Iterations, KeyLength: Cardinal): TBytes;
+    procedure AuthenticateScram(const Mechanizm, UserName, Password: string); override;
+  {$IFDEF MSWINDOWS}
+    procedure AuthenticateSSPI; override;
+  {$ENDIF}
 
     procedure ReadParamDescs;
     procedure ReadColDescs; override;
@@ -451,6 +480,7 @@ type
 
   public
     constructor Create; override;
+    destructor Destroy; override;
 
     procedure CloseStmt(Stmt: TPgSQLStatement); override;
 
@@ -472,6 +502,25 @@ type
     procedure PutCopyEnd; override;
   end;
 
+  BytesBuilder = class
+  protected
+    FBuffer: TBytes;
+    FActualLength: Integer;
+
+    procedure SetActualLength(Value: Integer);
+  public
+    constructor Create(Capacity: Integer);
+    procedure Append(Value: TBytes); overload;
+    procedure Append(Value: byte); overload;
+    function ToBytes: TBytes;
+
+    property Length: Integer read FActualLength write SetActualLength;
+  end;
+
+const
+  _PgSSLModeNames: array[_TSSLMode] of string = ('smDisable', 'smRequire', 'smPrefer', 'smAllow',
+    'smVerifyCA', 'smVerifyFull');
+
 {$IFDEF MSWINDOWS}
 function DetectEncoding: string;
 {$ENDIF}
@@ -483,7 +532,11 @@ uses
 {$IFDEF HAVE_OPENSSL}
   CRVioTcpSSL,
 {$ENDIF}
+{$IFNDEF LITE}
+  CRVioHttp, CRHttp,
+{$ENDIF}
   CRVioSocket, CRVioTcp, DAConsts,
+  CRHash, CRBase64,
 {$IFNDEF UNIDACPRO}
   PgConsts, PgCrypt;
 {$ELSE}
@@ -567,7 +620,15 @@ begin
   if Str = 'LOG' then
     Result := sLog
   else
-    Result := {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sError;
+    Result := {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sUnknown;
+end;
+
+function ErrorCodeToSeverity(const Str: string): TPgSeverity;
+begin
+  if Str = '28000' then
+    Result := sFatal
+  else
+    Result := {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sUnknown;
 end;
 
 procedure SplitErrorMsg(var Msg: string; var Severity: TPgSeverity);
@@ -677,12 +738,14 @@ begin
 end;
 
 procedure TPgSQLProtocol.SetSSLOptions(const SSLMode: _TSSLMode; IOHandler: TCRIOHandler;
-  HttpOptions: THttpOptions; SSLOptions: TSSLOptions);
+  HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+  SSLOptions: TSSLOptions);
 begin
   FSSLMode := SSLMode;
   FIOHandler := IOHandler;
 
   FHttpOptions := HttpOptions;
+  FProxyOptions := ProxyOptions;
   FSSLOptions := SSLOptions;
 end;
 
@@ -690,7 +753,7 @@ procedure TPgSQLProtocol.Connect(const Server: string; Port, ConnectionTimeout: 
   const Database, UserName, Password, ApplicationName: string; IPVersion: TIPVersion);
 var
   useSSL: boolean;
-  appName: string;
+  appName, Msg: string;
 begin
   FServer := Server;
   FPort := Port;
@@ -708,15 +771,24 @@ begin
     except
       on E: Exception do begin
         if (not useSSL) and
-           (FSSLMode = _smAllow) and
-           (not(E is EPgError) or ((E is EPgError) and (EPgError(E).Severity = sFatal)))
+          (FSSLMode = _smAllow) and 
+          (not(E is EPgError) or ((E is EPgError) and (EPgError(E).Severity = sFatal)))
         then begin
           // repeat connection with SSL
           useSSL := True;
           continue;
         end
-        else
-          raise;
+        else if E.Message <> '' then
+          raise
+        else begin
+          Msg := SServerClosedTheConnection;
+          if Database = '' then
+            Msg := Msg + '. ' + STryToSpecifyDatabase;
+          if (E is EPgError) then
+            raise EPgError.Create(sFatal, StrToInt(EPgError(E).ErrorCode), Msg)
+          else
+            raise Exception.Create(Msg);
+        end;
       end;
     end;
 
@@ -863,7 +935,7 @@ begin
   Net := TPgSQLNet.Create;
   try
     Net.Vio := CreateVio;
-    if FSSLMode in [_smRequire, _smPrefer] then
+    if (FSSLMode in [_smRequire, _smPrefer, _smVerifyCA, _smVerifyFull]) then
       TryToInitiateSSL(Net);
 
     // packet size
@@ -1120,25 +1192,42 @@ var
 {$ENDIF}
 begin
   if (FIOHandler <> nil) and (FIOHandler.HandlerType <> 'ssl') then
-    Result := TCRVioHandler.Create(FServer, FPort, FIOHandler, FHttpOptions, FSSLOptions, FSSHOptions, FIPVersion)
+    Result := TCRVioHandler.Create(FServer, FPort, FIOHandler, FHttpOptions, FProxyOptions,
+      FSSLOptions, FSSHOptions, FIPVersion)
   else
-  if FSSLMode = _smDisable then
-    Result := TCRVioTCP.Create(FServer, FPort, FIPVersion)
+  if FSSLMode = _smDisable then begin
+{$IFNDEF LITE}
+  if (FHttpOptions <> nil) and FHttpOptions.Enabled then begin
+    Result := TCRVioHttp.Create(FIOHandler,
+      FHttpOptions, FProxyOptions, FServer, FPort, FIPVersion)
+  end
+  else
+{$ENDIF}
+    Result := TCRVioTCP.Create(FProxyOptions, '', FServer, FPort, FIPVersion);
+  end
   else
   if FIOHandler <> nil then
-    Result := TCRVioHandler.Create(FServer, FPort, FIOHandler, FHttpOptions, FSSLOptions, FSSHOptions, FIPVersion)
+    Result := TCRVioHandler.Create(FServer, FPort, FIOHandler, FHttpOptions, FProxyOptions,
+      FSSLOptions, FSSHOptions, FIPVersion)
   else begin
+  {$IFNDEF LITE}
+    if (FHttpOptions <> nil) and FHttpOptions.Enabled then
+      raise EPgError.Create({$IFDEF FPC}TPgSeverity.{$ENDIF}sError, 'Can''t create SSL connection via HTTP')
+    else
+  {$ENDIF}
   {$IFDEF HAVE_OPENSSL}
+    if FSSLMode in [_smVerifyCA, _smVerifyFull]  then
+      raise EPgError.Create({$IFDEF FPC}TPgSeverity.{$ENDIF}sError, Format(SSSLModeNotSuppoted, [_PgSSLModeNames[FSSLMode]]));
+
     SSLCACert := StringReplace(FSSLOptions.CA, '\', '/', [rfReplaceAll]);
     SSLCert := StringReplace(FSSLOptions.Cert, '\', '/', [rfReplaceAll]);
     SSLKey := StringReplace(FSSLOptions.Key, '\', '/', [rfReplaceAll]);
     Result := TCRVioTcpSSL.Create(FServer, FPort,
       SSLKey, SSLCert, SSLCACert, '', FSSLOptions.Cipher, FIPVersion);
   {$ELSE}
-    raise EPgError.Create(sError, 'Can''t create SSL connection');
+    raise EPgError.Create({$IFDEF FPC}TPgSeverity.{$ENDIF}sError, 'Can''t create SSL connection');
   {$ENDIF}
   end;
-
   try
     Result.Timeout := FConnectionTimeout;
     Result.Connect;
@@ -1166,7 +1255,7 @@ begin
 
   SSLAllowed := Net.ReadAnsiChar = PG_MSG_SSL_RESPONSE_OK;
 
-  if not SSLAllowed and (FSSLMode = _smRequire) then
+  if not SSLAllowed and (FSSLMode in [_smRequire, _smVerifyCA, _smVerifyFull]) then
     raise EPgError.Create(sFatal, 'SSL connection is not allowed');
 
   if SSLAllowed then begin
@@ -1369,7 +1458,7 @@ procedure TPgSQLProtocol.StartConnection(const NeedSSL: boolean;
   const Database, UserName, ApplicationName: string);
 begin
   FNet.Vio := CreateVio();
-  if (FSSLMode in [_smRequire, _smPrefer]) or NeedSSL then
+  if ((FSSLMode in [_smRequire, _smPrefer, _smVerifyCA, _smVerifyFull]) or NeedSSL) then
     TryToInitiateSSL(FNet);
 
   SendStartUpMsg(Database, UserName, ApplicationName);
@@ -1379,6 +1468,7 @@ procedure TPgSQLProtocol.Authenticate(const UserName, Password: string);
 var
   Response: AnsiChar;
   AuthMethod: Integer;
+  AuthMechanizm: string;
 begin
   AuthMethod := -1;
 
@@ -1388,7 +1478,7 @@ begin
     Response := FNet.ReadAnsiChar;
 
     if Response = PG_MSG_ERROR_RESPONSE then
-      RaiseError(ReadError(True));
+      RaiseError(ReadError(True{$IFDEF LITE}, True{$ENDIF}));
 
     if Response <> PG_MSG_AUTHENTICATION then
       RaiseError(SUnexpectedServerResponse);
@@ -1409,6 +1499,17 @@ begin
       PG_MSG_AUTHENTICATION_KERBEROSV4, PG_MSG_AUTHENTICATION_KERBEROSV5,
       PG_MSG_AUTHENTICATION_SCMCREDENTIAL:
         RaiseError(SUnknownAuthMethod);
+      PG_MSG_AUTHENTICATION_SSPI: begin
+      {$IFDEF MSWINDOWS}
+        AuthenticateSSPI;
+      {$ELSE}
+        RaiseError(SUnknownAuthMethod);
+      {$ENDIF}
+      end;
+      PG_MSG_AUTHENTICATION_SCRAM: begin
+        AuthMechanizm := FNet.ReadString(-1);
+        AuthenticateScram(AuthMechanizm, UserName, Password);
+      end
     else
       RaiseError(SUnknownAuthMethod);
     end;
@@ -1417,45 +1518,53 @@ end;
 
 function TPgSQLProtocol.CalMD5PasswordHash(const UserName, Password: string; const Salt: TBytes): TBytes;
 var
+  i: Integer;
   Hash: TBytes;
   UserNameBuf, PasswordBuf: TBytes;
   UserWithPwd, UserWithSalt: TBytes;
   MD5: TMD5;
+  MD5Buf: TBytes;
   MD5str: StringBuilder;
-  i: Integer;
 begin
-  MD5str := nil;
   MD5 := TMD5.Create;
   try
-    UserNameBuf := Encoding.UTF8.GetBytes(Password);
-    PasswordBuf := Encoding.UTF8.GetBytes(UserName);
+    UserNameBuf := Encoding.UTF8.GetBytes(UserName);
+    PasswordBuf := Encoding.UTF8.GetBytes(Password);
     SetLength(UserWithPwd, Length(UserNameBuf) + Length(PasswordBuf));
-    Buffer.BlockCopy(UserNameBuf, 0, UserWithPwd, 0, Length(UserNameBuf));
-    Buffer.BlockCopy(PasswordBuf, 0, UserWithPwd, Length(UserNameBuf), Length(PasswordBuf));
+    Buffer.BlockCopy(PasswordBuf, 0, UserWithPwd, 0, Length(PasswordBuf));
+    Buffer.BlockCopy(UserNameBuf, 0, UserWithPwd, Length(PasswordBuf), Length(UserNameBuf));
     Hash := MD5.ComputeHash(UserWithPwd);
 
     MD5str := StringBuilder.Create(Length(Hash) * 2);
-    for i := 0 to Length(Hash) - 1 do
-      MD5str.Append(LowerCase(IntToHex(Hash[i], 2)));
+    try
+      for i := 0 to Length(Hash) - 1 do
+        MD5str.Append(LowerCase(IntToHex(Hash[i], 2)));
 
-    SetLength(UserWithSalt, MD5str.Length + Length(Salt));
-    Encoding.Default.GetBytes(MD5str.ToString, 0, MD5str.Length, UserWithSalt, 0);
-    Buffer.BlockCopy(Salt, 0, UserWithSalt, MD5str.Length, Length(Salt));
-    Hash := MD5.ComputeHash(UserWithSalt);
+      MD5Buf := Encoding.Default.GetBytes(MD5str.ToString);
+      SetLength(UserWithSalt, Length(MD5Buf) + Length(Salt));
+      if Length(MD5Buf) > 0 then
+        Move(MD5Buf[0], UserWithSalt[0], Length(MD5Buf));
+      if Length(Salt) > 0 then
+        Move(Salt[0], UserWithSalt[Length(MD5Buf)], Length(Salt));
+      Hash := MD5.ComputeHash(UserWithSalt);
 
-    MD5str.Length := 0;
-    MD5str.Append('md5');
-    for i := 0 to Length(Hash) - 1 do
-      MD5str.Append(LowerCase(IntToHex(Hash[i], 2)));
+      MD5str.Length := 0;
+      MD5str.Append('md5');
+      for i := 0 to Length(Hash) - 1 do
+        MD5str.Append(LowerCase(IntToHex(Hash[i], 2)));
 
-    Result := Encoding.Default.GetBytes(MD5str.ToString);
+      Result := Encoding.Default.GetBytes(MD5str.ToString);
+    finally
+      MD5str.Free;
+    end;
   finally
-    MD5str.Free;
     MD5.Free;
   end;
 end;
 
 procedure TPgSQLProtocol.RequestServerVersion;
+const
+  Digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 var
   RecordSet: TPgSQLResultSet;
   Pos: integer;
@@ -1481,15 +1590,19 @@ begin
 
     Pos := 1;
     for i := 1 to Length(FServerVersion) do
-      if FServerVersion[i] = '.' then
+      if not CharInSet(FServerVersion[i], Digits) then
         if Pos = 1 then begin
           FMajorServerVersion := StrToIntDef(string(Copy(FServerVersion, Pos, i - Pos)), 0);
           Pos := i + 1;
+          while (Pos <= Length(FServerVersion)) and not CharInSet(FServerVersion[Pos], Digits) do
+            Inc(Pos);
         end
         else begin
           FMinorServerVersion := StrToIntDef(string(Copy(FServerVersion, Pos, i - Pos)), 0);
           Break;
         end;
+
+    FIsRedshiftServer := System.Pos('Redshift', FServerVersionFull) > 0;
   finally
     RecordSet.Free;
   end;
@@ -1559,7 +1672,8 @@ begin
 
   if (CompareText(TypeStr, 'INSERT') = 0) or
     (CompareText(TypeStr, 'UPDATE') = 0) or
-    (CompareText(TypeStr, 'DELETE') = 0)
+    (CompareText(TypeStr, 'DELETE') = 0) or
+    (CompareText(TypeStr, 'SELECT') = 0)
   then begin
     Val(Copy(StatusStr, FirstSep + 1, Length(StatusStr) - 1), RowsAffected, ValCode);
     Inc(FActiveStmt.FRowsAffected, RowsAffected);
@@ -1819,7 +1933,19 @@ begin
   Flush;
 end;
 
-function TPgSQLProtocol20.ReadError(IsError: Boolean): EPgError;
+procedure TPgSQLProtocol20.AuthenticateScram(const Mechanizm, UserName, Password: string);
+begin
+  RaiseError(SUnknownAuthMethod);
+end;
+
+{$IFDEF MSWINDOWS}
+procedure TPgSQLProtocol20.AuthenticateSSPI;
+begin
+  RaiseError(SUnknownAuthMethod);
+end;
+{$ENDIF}
+
+function TPgSQLProtocol20.ReadError(IsError: Boolean; DisableUnicode: Boolean): EPgError;
 var
   Msg: string;
   Severity: TPgSeverity;
@@ -1832,6 +1958,9 @@ begin
     if not OldUseUnicode and (FMessagesCharset <> '') and (UpperCase(FMessagesCharset) <> 'UTF8') then
       FNet.UseUnicode := pos(FMessagesCharset, DetectEncoding) <= 0;
   {$ENDIF}
+
+    if DisableUnicode then
+      FNet.UseUnicode := False;
 
     Msg := FNet.ReadString(-1);
 
@@ -1912,6 +2041,19 @@ end;
 
 constructor TPgSQLProtocol30.Create;
 begin
+  inherited;
+
+{$IFDEF MSWINDOWS}
+  FNTLMAuth := TCRNTLMAuth.Create;
+{$ENDIF}
+end;
+
+destructor TPgSQLProtocol30.Destroy;
+begin
+{$IFDEF MSWINDOWS}
+  FNTLMAuth.Free;
+{$ENDIF}
+
   inherited;
 end;
 
@@ -2258,6 +2400,8 @@ begin
         Result := True;
       end;
     end;
+    PG_MSG_SSPI_CONTINUE:
+      Result := True;
   else
     Result := inherited ProcessMessage(Response);
   end;
@@ -2268,7 +2412,7 @@ begin
   Result := FNet.ReadInt32;
 end;
 
-function TPgSQLProtocol30.ReadError(IsError: Boolean): EPgError;
+function TPgSQLProtocol30.ReadError(IsError: Boolean; DisableUnicode: Boolean): EPgError;
 var
   Size: Integer;
   ParamChar: AnsiChar;
@@ -2296,6 +2440,9 @@ begin
       FNet.UseUnicode := pos(FMessagesCharset, DetectEncoding) <= 0;
   {$ENDIF}
 
+    if DisableUnicode then
+      FNet.UseUnicode := False;
+
     // Check the messageLength value. If it is 1178686529, this would be the
     // "FATA" string
     if Size = 1178686529 then begin
@@ -2318,8 +2465,11 @@ begin
         case ParamChar of
           PG_ERROR_FIELD_SEVERITY:
             Severity := StringToSeverity(ParamValue);
-          PG_ERROR_FIELD_CODE:
+          PG_ERROR_FIELD_CODE: begin
             ErrorCode := ParamValue;
+            if Severity = {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sUnknown then
+              Severity := ErrorCodeToSeverity(ErrorCode);
+          end;
           PG_ERROR_FIELD_MESSAGE:
             Msg := ParamValue;
           PG_ERROR_FIELD_DETAILS:
@@ -2339,6 +2489,9 @@ begin
         end;
       end;
 
+      if Severity = {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sUnknown then
+        Severity := {$IFDEF UNIDACPRO}PgErrorUni{$ELSE}PgError{$ENDIF}.sError;
+
       Result := EPgError.Create(Severity, ErrorCode, Msg, DetailMsg,
         Hint, CallStack, FileName, Proc, Position, LineNumber);
     end;
@@ -2353,14 +2506,41 @@ end;
 procedure TPgSQLProtocol30.SendStartUpMsg(const Database, Username, ApplicationName: string);
 const
   ProtocolVersion30 = $30000;
+var
+  User: string;
+{$IFDEF MSWINDOWS}
+  GetUserNameExProc: TGetUserNameEx;
+  Buf: array[0..255]of Char;
+  n: Cardinal;
+  Domain: string;
+{$ENDIF}
 begin
+  User := UserName;
+{$IFDEF MSWINDOWS}
+  if (User = '') and (hSecure32Lib <> 0) then begin
+    GetUserNameExProc := GetProcAddress(hSecure32Lib, {$IFDEF UNICODE}'GetUserNameExW'{$ELSE}'GetUserNameExA'{$ENDIF});
+    if Assigned(GetUserNameExProc) then begin
+      n := SizeOf(Buf);
+      if GetUserNameExProc(2{NameSamCompatible}, Buf, n) then begin
+        User := string(Buf);
+        n := pos('\', User);
+        if n > 0 then begin
+          Domain := Copy(User, 1, n - 1);
+          Delete(User, 1, n);
+          User := User + '@' + Domain;
+        end;
+      end;
+    end;
+  end;
+{$ENDIF}
+
   FNet.EnterSizeBlock;
   FNet.WriteInt32(protocolVersion30);
   FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes('user'));
-  FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes(Username));
+  FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes(User));
   FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes('database'));
   FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes(Database));
-  // ApplicationName was supported in PostgreSQL 9.0 
+  // ApplicationName was supported in PostgreSQL 9.0
   if ApplicationName <> '' then begin
     FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes('application_name'));
     FNet.WriteStringAsBytes(Encoding.UTF8.GetBytes(ApplicationName));
@@ -2411,6 +2591,285 @@ begin
   PutMsgEnd;
   Flush;
 end;
+
+function TPgSQLProtocol30.CalcSHA256Hash(const Data: TBytes): TBytes;
+var
+  Hash: THash_SHA2_256;
+begin
+  Hash := THash_SHA2_256.Create;
+  try
+    Result := Hash.ComputeHash(Data);
+  finally
+    Hash.Free;
+  end;
+end;
+
+function TPgSQLProtocol30.CalcHMAC(const Key, Msg: TBytes): TBytes;
+const
+  BlockSize = 64;
+  HashLen = 32;
+var
+  KeyHash, IKeyPad, OKeyPad: TBytes;
+  KeyLen, MsgLen, i: integer;
+begin
+  KeyLen := Length(Key);
+
+  if KeyLen > BlockSize then begin
+    KeyHash := CalcSHA256Hash(Key);
+    KeyLen := HashLen;
+  end
+  else
+    KeyHash := Key;
+
+  MsgLen := Length(Msg);
+  SetLength(IKeyPad, BlockSize + MsgLen);
+  SetLength(OKeyPad, BlockSize + HashLen);
+  for i := 0 to KeyLen - 1 do begin
+    IKeyPad[i] := byte(KeyHash[i] xor $36);
+    OKeyPad[i] := byte(KeyHash[i] xor $5C);
+  end;
+  for i := KeyLen to BlockSize - 1 do begin
+    IKeyPad[i] := $36;
+    OKeyPad[i] := $5C;
+  end;
+
+  Buffer.BlockCopy(Msg, 0, IKeyPad, BlockSize, MsgLen);
+  IKeyPad := CalcSHA256Hash(IKeyPad);
+  Buffer.BlockCopy(IKeyPad, 0, OKeyPad, BlockSize, HashLen);
+  Result := CalcSHA256Hash(OKeyPad);
+end;
+
+function TPgSQLProtocol30.CalcPBKDF2(const Password, Salt: TBytes; Iterations, KeyLength: Cardinal): TBytes;
+const
+  HashLen = 32;
+var
+  BlockCount,
+  BlockNumber,
+  SaltLen, i, j, k: Cardinal;
+  SaltBlock, Block: TBytes;
+begin
+  BlockCount := KeyLength div HashLen;
+  if (KeyLength mod HashLen) <> 0 then Inc(BlockCount);
+  SetLength(Result, BlockCount * HashLen);
+
+  SaltLen := Length(Salt);
+  SetLength(SaltBlock, SaltLen + 4);
+  Buffer.BlockCopy(Salt, 0, SaltBlock, 0, SaltLen);
+
+  i := 0;
+  BlockNumber := 0;
+  SetLength(Block, 0);
+  while (i < KeyLength) do begin
+    inc(BlockNumber);
+
+    SaltBlock[SaltLen] := byte(BlockNumber shr 24);
+    SaltBlock[SaltLen + 1] := byte(BlockNumber shr 16);
+    SaltBlock[SaltLen + 2] := byte(BlockNumber shr 8);
+    SaltBlock[SaltLen + 3] := byte(BlockNumber);
+    Block := CalcHMAC(Password, SaltBlock);
+
+    Buffer.BlockCopy(Block, 0, Result, 0, HashLen);
+    for j := 0 to Iterations - 2 do begin
+      Block := CalcHMAC(Password, Block);
+      for k := 0 to HashLen - 1 do
+        Byte(Result[i + k]) := Byte(Result[i + k]) xor Byte(Block[k]);
+    end;
+
+    i := i + HashLen;
+  end;
+
+  SetLength(Result, KeyLength);
+end;
+
+procedure TPgSQLProtocol30.AuthenticateScram(const Mechanizm, UserName, Password: string);
+var
+  g: TGUID;
+  n, i, j, Iterations: integer;
+  ClientFirstMessage,
+  ClientAuthData,
+  ServerFirstMessage,
+  ServerNonce,
+  Salt,
+  SaltedPassword,
+  ClientKey,
+  StoredKey,
+  AuthMessage,
+  ClientSignature,
+  ClientFinalMessage,
+  ServerFinalMessage,
+  ServerKey,
+  ServerSignature: TBytes;
+  ClientNonce: string;
+  Response: AnsiChar;
+  Builder: BytesBuilder;
+begin
+  CreateGUID(g);
+  ClientNonce := GUIDToString(g);
+  ClientNonce := Copy(StringReplace(ClientNonce, '-', '', [rfReplaceAll]), 2, 24);
+
+  ClientFirstMessage := Encoding.ANSI.GetBytes('n=,r=' + ClientNonce);
+  Builder := BytesBuilder.Create(1024);
+  try
+    Builder.Append(Encoding.ANSI.GetBytes(Mechanizm));
+    Builder.Append(0);
+    Builder.Append(0);
+    Builder.Append(0);
+    Builder.Append(0);
+    Builder.Append(Encoding.ANSI.GetBytes(' n,,'));
+    Builder.Append(ClientFirstMessage);
+    ClientAuthData := Builder.ToBytes;
+  finally
+    Builder.Free;
+  end;
+
+  FNet.WriteAnsiChar(PG_MSG_PASSWORD);
+  FNet.WriteInt32(Length(ClientAuthData) + SizeOf(integer));
+  FNet.WriteBytes(ClientAuthData);
+  Flush;
+
+  Response := {$IFDEF NEXTGEN}AnsiChar{$ENDIF}(#0);
+  if FNet.GetReadBufferAvailable > 0 then
+    Response := FNet.ReadAnsiChar;
+  if Response = PG_MSG_SCRAM_CONTINUE then
+    ProcessMessage(Response)
+  else
+    ProcessMessageQueue(PG_MSG_SCRAM_CONTINUE);
+
+  n := GetSize - 2 * SizeOf(integer);
+  FNet.ReadInt32; // ???  integer = 11
+  SetLength(ServerFirstMessage, n);
+  FNet.ReadBytes(@ServerFirstMessage[0], 0, n);
+
+  i := 0;
+  while i < n do begin
+    case ServerFirstMessage[i] of
+      Ord('r'): begin
+        Inc(i, 2);
+        j := i;
+        while (i < n) and (ServerFirstMessage[i] <> Ord(',')) do
+          Inc(i);
+        SetLength(ServerNonce, i - j);
+        Buffer.BlockCopy(ServerFirstMessage, j, ServerNonce, 0, i - j);
+        Inc(i);
+      end;
+      Ord('s'): begin
+        Inc(i, 2);
+        j := i;
+        while (i < n) and (ServerFirstMessage[i] <> Ord(',')) do
+          Inc(i);
+        SetLength(Salt, i - j);
+        Buffer.BlockCopy(ServerFirstMessage, j, Salt, 0, i - j);
+        Inc(i);
+      end;
+      Ord('i'): begin
+        Inc(i, 2);
+        TryStrToInt(Encoding.ANSI.GetString(ServerFirstMessage, i, n - i), Iterations);
+        Break;
+      end;
+    else
+      raise Exception.Create(sUnexpectedServerResponse);
+    end;
+  end;
+
+  if (Length(ServerNonce) = 0) or (Length(Salt) = 0) or (Iterations = 0) then
+    raise Exception.Create(SAuthenticationFailed);
+
+  SaltedPassword := CalcPBKDF2(Encoding.UTF8.GetBytes(Password), TBase64.Decode(Salt), Iterations, 32);
+  ClientKey := CalcHMAC(SaltedPassword, Encoding.ANSI.GetBytes('Client Key'));
+  StoredKey := CalcSHA256Hash(ClientKey);
+
+  Builder := BytesBuilder.Create(1024);
+  try
+    Builder.Append(ClientFirstMessage);
+    Builder.Append(Encoding.ANSI.GetBytes(','));
+    Builder.Append(ServerFirstMessage);
+    Builder.Append(Encoding.ANSI.GetBytes(',c=biws,r='));
+    Builder.Append(ServerNonce);
+    AuthMessage := Builder.ToBytes;
+  finally
+    Builder.Free;
+  end;
+
+  ClientSignature := CalcHMAC(StoredKey, AuthMessage);
+  for i := 0 to 31 do
+    ClientKey[i] := byte(ClientKey[i] xor ClientSignature[i]);
+
+  Builder := BytesBuilder.Create(1024);
+  try
+    Builder.Append(Encoding.ANSI.GetBytes('c=biws,r='));
+    Builder.Append(ServerNonce);
+    Builder.Append(Encoding.ANSI.GetBytes(',p='));
+    Builder.Append(TBase64.Encode(ClientKey));
+    ClientFinalMessage := Builder.ToBytes;
+  finally
+    Builder.Free;
+  end;
+
+  FNet.WriteAnsiChar(PG_MSG_PASSWORD);
+  FNet.WriteInt32(Length(ClientFinalMessage) + SizeOf(integer));
+  FNet.WriteBytes(ClientFinalMessage);
+  Flush;
+
+  Response := {$IFDEF NEXTGEN}AnsiChar{$ENDIF}(#0);
+  if FNet.GetReadBufferAvailable > 0 then
+    Response := FNet.ReadAnsiChar;
+  if Response = PG_MSG_SCRAM_CONTINUE then
+    ProcessMessage(Response)
+  else
+    ProcessMessageQueue(PG_MSG_SCRAM_CONTINUE);
+
+  n := GetSize - 2 * SizeOf(integer);
+  FNet.ReadInt32; // ???  integer = 12
+  SetLength(ServerFinalMessage, n);
+  FNet.ReadBytes(@ServerFinalMessage[0], 0, n);
+
+  ServerKey := CalcHMAC(SaltedPassword, Encoding.ANSI.GetBytes('Server Key'));
+  ServerSignature := CalcHMAC(ServerKey, AuthMessage);
+
+  if Encoding.ANSI.GetString(ServerFinalMessage) <> ('v=' + Encoding.ANSI.GetString(TBase64.Encode(ServerSignature))) then
+    raise Exception.Create(SAuthenticationFailed);
+end;
+
+{$IFDEF MSWINDOWS}
+procedure TPgSQLProtocol30.AuthenticateSSPI;
+var
+  ClientAuthData,
+  ServerAuthData: TBytes;
+  n,
+  LastError: integer;
+begin
+{$IFNDEF VER9P}
+  SetLength(ServerAuthData, 0); // anti-warning Delphi 6
+{$ENDIF}
+  LastError := FNTLMAuth.Initialize;
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  LastError := FNTLMAuth.StartAuthentication(ClientAuthData);
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  FNet.WriteByte(PG_SSPI_REQUEST_CODE);
+  FNet.WriteInt32(Length(ClientAuthData) + SizeOf(integer));
+  FNet.WriteBytes(ClientAuthData);
+  Flush;
+  ProcessMessageQueue(PG_MSG_SSPI_CONTINUE);
+
+  n := GetSize - 2 * SizeOf(integer);
+  FNet.ReadInt32; // ???  integer = 8
+  SetLength(ServerAuthData, n);
+  FNet.ReadBytes(@ServerAuthData[0], 0, n);
+
+  LastError := FNTLMAuth.FinishAuthentication(ServerAuthData, ClientAuthData);
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  FNet.WriteByte(PG_SSPI_REQUEST_CODE);
+  FNet.WriteInt32(Length(ClientAuthData) + SizeOf(integer));
+  FNet.WriteBytes(ClientAuthData);
+  Flush;
+end;
+{$ENDIF}
 
 procedure TPgSQLProtocol30.ReadParamDescs;
 var
@@ -2518,6 +2977,59 @@ begin
 
   if ProcessResponse then
     ProcessMessageQueue;
+end;
+
+{ BytesBuilder }
+
+constructor BytesBuilder.Create(Capacity: Integer);
+begin
+  inherited Create;
+
+  FActualLength := 0;
+  SetLength(FBuffer, Capacity);
+end;
+
+procedure BytesBuilder.SetActualLength(Value: Integer);
+var
+  l: Integer;
+begin
+  l := System.Length(FBuffer);
+  if l - FActualLength < Value then
+    SetLength(FBuffer, FActualLength + Value + l);
+  FActualLength := Value;
+end;
+
+procedure BytesBuilder.Append(Value: TBytes);
+var
+  l, ls: Integer;
+begin
+  ls := System.Length(value);
+  if ls = 0 then
+    Exit;
+
+  l := System.Length(FBuffer);
+  if l - FActualLength < ls then
+    SetLength(FBuffer, FActualLength + ls + l);
+  Move(Value[0], FBuffer[FActualLength], ls);
+  Inc(FActualLength, ls);
+end;
+
+procedure BytesBuilder.Append(Value: byte);
+var
+  l: Integer;
+begin
+  l := System.Length(FBuffer);
+  if l - FActualLength < 1 then
+    SetLength(FBuffer, FActualLength + l + 1);
+  Move((@Value)^, FBuffer[FActualLength], 1);
+  Inc(FActualLength);
+end;
+
+function BytesBuilder.ToBytes: TBytes;
+begin
+  SetLength(Result, FActualLength);
+  if FActualLength > 0 then
+    Move(FBuffer[0], Result[0], FActualLength);
 end;
 
 end.

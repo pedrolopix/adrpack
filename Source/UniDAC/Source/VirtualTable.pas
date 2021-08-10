@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Virtual table
 //  Created:            11.12.98
 //////////////////////////////////////////////////
@@ -18,6 +18,9 @@ uses
   MemData, {$IFDEF FPC}MemDataSet,{$ELSE}MemDS,{$ENDIF}
   CRTypes;
 
+const
+  ftVirtualAutoInc = 555; 
+
 type
   TCRFileFormat = (ffVTD, ffXML);
 
@@ -25,8 +28,26 @@ type
   TVirtualTableOptions = set of TVirtualTableOption;
   TVirtualTableProgressEvent = procedure (Sender: TObject; Percent: integer) of object;
 
+  TVirtualAutoIncField = class(TAutoIncField)
+  private
+    FCurrentValue,
+    FInitialValue,
+    FIncrement: integer;
+
+    procedure SetInitialValue(const Value: integer);
+  public
+    constructor Create(AOwner: TComponent); override;
+  published
+  {$IFNDEF FPC}
+    property AutoGenerateValue default arAutoInc;
+  {$ENDIF}
+
+    property InitialValue: integer read FInitialValue write SetInitialValue default -1;
+    property Increment: integer read FIncrement write FIncrement default 1;
+  end;
+
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TVirtualTable = class(TMemDataSet {$IFDEF FPC},IFPObserver{$ENDIF})
   private
@@ -37,7 +58,9 @@ type
     FRecordDataStream: TMemoryStream;
     FIsCursorOpen: boolean;
     FOnVirtualTableProgress: TVirtualTableProgressEvent;
-    FReadOnly: Boolean;
+    FReadOnly,
+    FLoadingData: boolean;
+    FDefaultSortType: TSortType;
 
     procedure ReadBinaryData(Stream: TStream);
     procedure WriteBinaryData(Stream: TStream);
@@ -45,28 +68,26 @@ type
     function IsFieldDefsStored: boolean;
     function GetFieldDefs: TFieldDefs;
     procedure SetFieldDefs(Value: TFieldDefs);
+    procedure SetDefaultSortType(const Value: TSortType);
     procedure SetOptions(Value: TVirtualTableOptions);
     procedure InternalSaveToStream(Stream: TStream; StoreFields: boolean; StoreAllData: boolean);
+    procedure InitAutoIncValues(RecBuf: IntPtr);
 
   protected
     FFieldDefsByField: boolean;
 
     procedure Loaded; override;
-
     procedure CreateIRecordSet; override;
-
     procedure OpenCursor(InfoQuery: boolean); override;
     procedure InternalOpen; override;
     procedure InternalClose; override;
     function IsCursorOpen: boolean; override;
-
     procedure CreateFieldDefs; override;
   {$IFDEF FPC}
     procedure FPOObservedChanged(ASender : TObject; Operation : TFPObservedOperation; Data : Pointer);
   {$ENDIF}
     procedure DefChanged(Sender: TObject); {$IFNDEF FPC}override;{$ENDIF}
     procedure Reload;
-
   {$IFDEF FPC}
     procedure DataEvent(Event: TDataEvent; Info: PtrInt); override;
   {$ELSE}
@@ -76,16 +97,21 @@ type
     procedure DataEvent(Event: TDataEvent; Info: Longint); override;
   {$ENDIF}
   {$ENDIF}
-
     procedure DefineProperties(Filer: TFiler); override;
-
     procedure AssignDataSet(Source: TDataSet);
-
     procedure SetActive(Value:boolean); override;
-
     procedure DoVirtualTableProgress(Percent: integer);
-
     function GetCanModify: boolean; override;
+    function GetFieldClass(FieldType: TFieldType): TFieldClass; override;
+    function GetFieldClass(FieldType: TFieldType; DataType: Word): TFieldClass; reintroduce; overload; override;
+  {$IFDEF VER12P}
+    function GetFieldClass(FieldDef: TFieldDef): TFieldClass; overload; override;
+  {$ENDIF}
+    procedure InternalInsert; override;
+  {$IFDEF FPC}
+  public
+  {$ENDIF}
+    procedure SetFieldData(Field: TField; Buffer: TValueBuffer); overload; override;
 
   public
     constructor Create(Owner: TComponent); override;
@@ -108,12 +134,15 @@ type
 
     procedure Assign(Source: TPersistent); override;
 
+    function GetData: TMemData;
   published
+    property DefaultSortType: TSortType read FDefaultSortType write SetDefaultSortType default stCaseSensitive;
     property Options: TVirtualTableOptions read FOptions write SetOptions default [voPersistentData, voStored, voSkipUnSupportedFieldTypes];
     property OnProgress: TVirtualTableProgressEvent read FOnVirtualTableProgress write FOnVirtualTableProgress;
 
     property Active;
     property AutoCalcFields;
+    property Constraints stored IsConstraintsStored;
     property Filtered;
     property Filter;
     property FilterOptions;
@@ -168,6 +197,15 @@ uses
 {$ENDIF}
 {$ENDIF}
 
+{$UNDEF USE_ASBYTES}
+
+{$IFDEF LINUX}
+  {$DEFINE USE_ASBYTES}
+{$ENDIF}
+{$IFDEF NEXTGEN}
+   {$DEFINE USE_ASBYTES}
+{$ENDIF}
+
 const
   // Must be sync with 'case' in AddFieldDesc and 'case' in SaveToStream
   SupportFieldTypes = [ftString, ftWideString, ftBoolean,
@@ -175,7 +213,7 @@ const
     {$IFDEF VER12P}ftByte, ftShortInt, ftLongWord, ftExtended,{$ENDIF}
     ftFloat, ftCurrency, {$IFDEF VER14P}ftSingle,{$ENDIF}
     ftDate, ftTime, ftDateTime, {$IFNDEF FPC}ftTimeStamp,{$ENDIF}
-    ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF},
+    ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF},
     ftGuid, ftBCD, ftFmtBcd, ftBytes, ftVarBytes, ftVariant];
   SNotSupportFieldType = 'Field type is not supported by TVirtualTable. '#13 +
     'Valid types is String, WideString, Smallint, Integer, Word, Boolean, Largeint, Float,' + {$IFDEF VER14P}' ftSingle,' +{$ENDIF}{$IFDEF VER12P}' ftExtended,' +{$ENDIF} ' Currency, Date, Time, DateTime,' + {$IFNDEF FPC}' SQLTimeStamp,' + {$ENDIF} ' Blob, Memo, Guid, Bcd, FmtBcd, Bytes, VarBytes, Variant';
@@ -184,15 +222,18 @@ const
   EmptyWString = WideString('');
 
 type
+
   TVirtualTableData = class (TMemData)
   protected
     FOwner: TDataSet;
 
+    procedure SetSortDefaults(SortColumn: TSortColumn); override;
     procedure InternalOpen(DisableInitFields: boolean = False); override;
     procedure CreateFieldDescs; override;
 
   public
     constructor Create;
+
     procedure Reopen; override;
   end;
 
@@ -229,7 +270,7 @@ procedure TVirtualTableData.CreateFieldDescs;
           Field.Length := FieldSize;
         end;
         ftSmallint{$IFDEF VER12P}, ftShortInt{$ENDIF}:
-          if (Precision <= 4) and (Precision <> 0) then begin
+          if (Precision <= 4) and (Precision <> 0){$IFDEF FPC} and (Precision <> -1){$ENDIF} then begin
             Field.DataType := dtInt8;
             Field.Size := sizeof(SmallInt);
             Field.Length := Precision;
@@ -247,7 +288,7 @@ procedure TVirtualTableData.CreateFieldDescs;
         ftBoolean:
           Field.Size := sizeof(Wordbool);
         ftLargeint{$IFDEF VER12P}, ftLongWord{$ENDIF}:
-          if (Precision <= 10) and (Precision <> 0) then begin
+          if (Precision <= 10) and (Precision <> 0){$IFDEF FPC} and (Precision <> -1){$ENDIF} then begin
             Field.DataType := dtUInt32;
             Field.Size := sizeof(Integer);
             Field.Length := Precision;
@@ -282,7 +323,7 @@ procedure TVirtualTableData.CreateFieldDescs;
           Field.Length := Precision;
         end;
       {$ENDIF}
-        ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}:
+        ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}:
           Field.Size := sizeof(Pointer);
         ftGuid: begin
           Field.Size := FieldSize + 1;
@@ -383,7 +424,14 @@ begin
 
       AddFieldDesc(OwnerFieldDef.Name, OwnerFieldDef.DataType, OwnerFieldDef.Size, OwnerFieldDef.Precision,
         OwnerFieldDef.Size, faRequired in OwnerFieldDef.Attributes, faFixed in OwnerFieldDef.Attributes);
-    end
+    end;
+end;
+
+procedure TVirtualTableData.SetSortDefaults(SortColumn: TSortColumn);
+begin
+  inherited;
+
+  SortColumn.SortType := (FOwner as TVirtualTable).FDefaultSortType;
 end;
 
 procedure TVirtualTableData.InternalOpen(DisableInitFields: boolean = False);
@@ -398,13 +446,44 @@ procedure TVirtualTableData.Reopen;
 begin
 end;
 
+{ TVirtualAutoIncField }
+
+constructor TVirtualAutoIncField.Create(AOwner: TComponent);
+begin
+  inherited;
+
+  FCurrentValue := 1;
+  FInitialValue := -1;
+  FIncrement := 1;
+{$IFNDEF FPC}
+  AutoGenerateValue := arAutoInc;
+{$ENDIF}  
+end;
+
+procedure TVirtualAutoIncField.SetInitialValue(const Value: integer);
+begin
+  if FInitialValue <> Value then begin
+    FInitialValue := Value;
+    if FInitialValue <> -1 then
+      FCurrentValue := Value
+    else
+      FCurrentValue := 1;
+  end;
+end;
+
 { TVirtualTable }
+
+function TVirtualTable.GetData: TMemData;
+begin
+  Result := Data as TMemData;
+end;
 
 constructor TVirtualTable.Create(Owner: TComponent);
 begin
   inherited;
 
   CreateIRecordSet;
+  FDefaultSortType := stCaseSensitive;
   FOptions := [voPersistentData, voStored, voSkipUnSupportedFieldTypes];
   FRecordDataStream := TMemoryStream.Create;
 
@@ -564,7 +643,6 @@ begin
 end;
 
 {$IFDEF FPC}
-
 procedure TVirtualTable.FPOObservedChanged(ASender : TObject; Operation : TFPObservedOperation; Data : Pointer);
 begin
   case Operation of
@@ -572,7 +650,6 @@ begin
       DefChanged(FieldDefs);
   end;
 end;
-
 {$ENDIF}
 
 procedure TVirtualTable.DefChanged(Sender: TObject);
@@ -698,6 +775,8 @@ procedure TVirtualTable.AssignDataSet(Source: TDataSet);
 
         {$IFDEF FPC}
           if (Field.DataType = ftLargeint) and (Field is TLargeIntField) then
+            FieldDef.Precision := 0;
+          if (Field.DataType = ftSmallint) and (Field is TSmallintField) then
             FieldDef.Precision := 0;
         {$ENDIF}
 
@@ -985,6 +1064,7 @@ var
       SetLength(FieldName, D2);
       Stream.ReadBuffer(FieldName[0], D2);
       Stream.Read(FieldType, 2);
+
       Stream.Read(FieldSize, 2);
 
       if Version >= 3 then
@@ -1026,7 +1106,7 @@ var
       else
       if (FieldType = 'string') and (FieldDBType = '') then
         if IsLong then
-          InternalType := {$IFDEF VER10P}dtWideMemo{$ELSE}dtMemo{$ENDIF}
+          InternalType := {$IFDEF VER10P}dtWideMemo{$ELSE}{$IFDEF FPC}dtWideMemo{$ELSE}dtMemo{$ENDIF}{$ENDIF}
         else
           InternalType := dtWideString
       else
@@ -1123,16 +1203,16 @@ var
     TmpValue: string;
   begin
     while Reader.Read do begin
-      if (UpperCase(Reader.Name) = 'S:SCHEMA') and (Reader.NodeType = ntEndElement) then
+      if (UpperCase(Reader.FullName) = 'S:SCHEMA') and (Reader.NodeType = ntEndElement) then
         break;
-      if (UpperCase(Reader.Name) = 'S:ATTRIBUTETYPE') and (Reader.NodeType <> ntEndElement) then begin
+      if (UpperCase(Reader.FullName) = 'S:ATTRIBUTETYPE') and (Reader.NodeType <> ntEndElement) then begin
         AttributeCount := Reader.AttributeCount;
         FieldAlias := '';
         for i := 0 to AttributeCount - 1 do begin
           Reader.MoveToAttribute(i);
-          if LowerCase(Reader.Name) = 'name' then
+          if LowerCase(Reader.FullName) = 'name' then
             FieldName := Reader.Value;
-          if LowerCase(Reader.Name) = 'rs:name' then
+          if LowerCase(Reader.FullName) = 'rs:name' then
             FieldAlias := Reader.Value;
         end;
         if FieldAlias <> '' then begin
@@ -1141,7 +1221,7 @@ var
           FieldAlias := TmpValue;
           FieldAliases.Add(FieldName + '=' + FieldAlias);
         end;
-        while not ((UpperCase(Reader.Name) = 'S:DATATYPE') and (Reader.NodeType <> ntEndElement)) do begin
+        while not ((UpperCase(Reader.FullName) = 'S:DATATYPE') and (Reader.NodeType <> ntEndElement)) do begin
           Reader.Read;
           if Reader.EOF then
             raise Exception.Create(SInvalidXML);
@@ -1158,7 +1238,7 @@ var
         AttributeCount := Reader.AttributeCount;
         for i := 0 to AttributeCount - 1 do begin
           Reader.MoveToAttribute(i);
-          AttrName := LowerCase(Reader.Name);
+          AttrName := LowerCase(Reader.FullName);
           AttrValue := Reader.Value;
 
           if AttrName = 'rs:fixedlength' then
@@ -1196,7 +1276,8 @@ var
         FieldDataType := FieldTypeFromXML(FieldType, FieldDBType, FieldIsLong, FieldFixed);
 
         if not (FieldDataType in [ftString, ftWideString, ftVariant, ftGuid, ftBcd, ftFmtBcd,
-          ftBytes, ftVarBytes, ftBlob, ftMemo, ftFixedChar{$IFNDEF FPC}, ftTimeStamp{$ENDIF}{$IFDEF VER10P}, ftWideMemo{$ENDIF}]) then
+          ftBytes, ftVarBytes, ftBlob, ftMemo, ftFixedChar{$IFNDEF FPC}, ftTimeStamp{$ENDIF}
+          {$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}]) then
           FieldSize := 0;
 
         if FieldIsLong then
@@ -1365,12 +1446,7 @@ var
           FieldLength := FieldScale + Delta;
         end;
       {$ENDIF}
-      {$IFDEF FPC}
-        if BCDScale(bcd) <= FieldScale then // FPC 2.6.4 bug
-          TmpBcd := bcd
-        else
-      {$ENDIF}
-          NormalizeBcd(Bcd, TmpBcd, FieldLength, FieldScale);
+        CRFunctions.NormalizeBcd(Bcd, TmpBcd, FieldLength, FieldScale);
         Field.AsBCD := TmpBcd;
       end;
       dtBlob, dtBytes, dtVarBytes, dtExtVarBytes: begin
@@ -1393,7 +1469,15 @@ var
         end;
         if Length(Buffer) > BuffOffset then
           SetLength(Buffer, BuffOffset);
-        Field.{$IFDEF USE_ASANSISTRING}AsAnsiString{$ELSE}AsString{$ENDIF} := Encoding.Default.{$IFDEF USE_ASANSISTRING}GetAnsiString{$ELSE}GetString{$ENDIF}(Buffer);
+      {$IFDEF USE_ASBYTES}
+        if FieldDesc.DataType <> dtBlob then begin
+      {$ENDIF}
+          Field.{$IFDEF USE_ASANSISTRING}AsAnsiString{$ELSE}AsString{$ENDIF} := Encoding.Default.{$IFDEF USE_ASANSISTRING}GetAnsiString{$ELSE}GetString{$ENDIF}(Buffer);
+      {$IFDEF USE_ASBYTES}
+        end
+        else
+          Field.AsBytes := Buffer;
+      {$ENDIF}
       end;
       else
         if Field is TWideStringField then
@@ -1417,24 +1501,24 @@ var
       FieldList.CaseSensitive := True;
       FieldList.Sorted := True;
       while Reader.Read do
-        if (UpperCase(Reader.Name) = 'Z:ROW') and (Reader.NodeType <> ntEndElement) then begin
+        if (UpperCase(Reader.FullName) = 'Z:ROW') and (Reader.NodeType <> ntEndElement) then begin
           Append;
           try
             AttributeCount := Reader.AttributeCount;
             for i := 0 to AttributeCount - 1 do begin
               Reader.MoveToAttribute(i);
-              FieldIndex := FieldList.IndexOf(Reader.Name);
+              FieldIndex := FieldList.IndexOf(Reader.FullName);
               if FieldIndex > -1 then
                 Field := FieldList.Objects[FieldIndex] as TField
               else begin
-                Field := FindField(Reader.Name);
+                Field := FindField(Reader.FullName);
                 if Field = nil then
                   for j := 0 to FieldAliases.Count - 1 do begin
                     p := Pos('=', FieldAliases[j]);
                     if p > 0 then begin
                       ActualName := AnsiLowerCase(Copy(FieldAliases[j], 0, p - 1));
                       Alias := Copy(FieldAliases[j], p + 1, Length(FieldAliases[j]) - p);
-                      if Reader.Name = Alias then begin
+                      if Reader.FullName = Alias then begin
                         Field := FindField(ActualName);
                         if Field <> nil then
                           break;
@@ -1442,7 +1526,7 @@ var
                     end;
                   end;
                 if Field <> nil then
-                  FieldList.AddObject(Reader.Name, Field);
+                  FieldList.AddObject(Reader.FullName, Field);
               end;
               if Field = nil then
                 raise Exception.Create(SInvalidXML);
@@ -1483,9 +1567,13 @@ var
   Ts: TTimeStamp;
   Time: TDateTime;
 {$ENDIF}
-
+{$IFNDEF FPC}
+  AutoGenerateValue: TAutoRefreshFlag;
+{$ENDIF}  
+  CurrentValue, InitialValue, Increment: integer;
 begin
   Inc(FAvoidReload);
+  FLoadingData := True;
   try
     OldActive := Active or FStreamedActive;
 
@@ -1535,21 +1623,53 @@ begin
             Stream.ReadBuffer(FieldName[0], D2);
             Read(FieldKind, 2);
             Read(FieldType, 2);
+          {$IFNDEF FPC}
+            AutoGenerateValue := arNone;
+          {$ENDIF}  
+            InitialValue := -1;
+            CurrentValue := 1;
+            Increment := 1;
+            if (Version >= 4) and (FieldType = ftVirtualAutoInc) then begin
+              Read(D2, 2);
+            {$IFNDEF FPC}
+              AutoGenerateValue := TAutoRefreshFlag(D2);
+            {$ENDIF}  
+              Read(D4, 4);
+              CurrentValue := D4;
+              Read(D4, 4);
+              InitialValue := D4;
+              Read(D4, 4);
+              Increment := D4;
+            end;
             Read(FieldSize, 2);
 
             if LoadFields then begin
-              if TFieldKind(FieldKind) = fkLookup then continue;
-              FieldClass := GetFieldClass(TFieldType(FieldType));
+              if TFieldKind(FieldKind) = fkLookup then
+                Continue;
+              if (Version >= 4) and (FieldType = ftVirtualAutoInc) then
+                FieldClass := TVirtualAutoIncField
+              else if FieldType = Word(ftAutoInc) then
+                FieldClass := TAutoIncField
+              else
+                FieldClass := GetFieldClass(TFieldType(FieldType));
 
               Field := FieldClass.Create(Self.Owner);//  Self);
               try
                 Field.FieldName := Encoding.Default.GetString(FieldName);
                 Field.FieldKind := TFieldKind(FieldKind);
                 case TFieldType(FieldType) of
-                  ftString:
+                  ftString, ftBytes, ftVarBytes:
                     Field.Size := FieldSize;
                   ftWideString:
                     Field.Size := FieldSize * sizeof(WideChar);
+                end;
+                if (Version >= 4) and (FieldType = ftVirtualAutoInc) then begin
+                {$IFNDEF FPC}
+                  Field.AutoGenerateValue := AutoGenerateValue;
+                {$ENDIF}  
+                  TVirtualAutoIncField(Field).InitialValue := InitialValue;
+                  TVirtualAutoIncField(Field).FCurrentValue := CurrentValue;
+                  TVirtualAutoIncField(Field).Increment := Increment;
                 end;
                 Field.DataSet := Self;
               except
@@ -1628,9 +1748,21 @@ begin
 
                           if Field <> nil then
                             case Field.DataType of
-                              ftString, ftBlob, ftMemo:
+                            {$IFNDEF USE_ASBYTES}
+                              ftBlob,
+                            {$ENDIF}
+                              ftString, ftMemo:
                                 Field.{$IFDEF USE_ASANSISTRING}AsAnsiString{$ELSE}AsString{$ENDIF} := Encoding.Default.{$IFDEF USE_ASANSISTRING}GetAnsiString{$ELSE}GetString{$ENDIF}(St);
+                            {$IFDEF USE_ASBYTES}
+                              ftBlob:
+                                TBlobField(Field).AsBytes := St;
+                            {$ENDIF}
                             {$IFDEF VER10P}
+                              ftWideMemo:
+                                TWideMemoField(Field).Value :=
+                                  Encoding.Unicode.{$IFDEF IS_UNICODE}GetString{$ELSE}GetWideString{$ENDIF}(St);
+                            {$ENDIF}
+                            {$IFDEF FPC}
                               ftWideMemo:
                                 TWideMemoField(Field).Value :=
                                   Encoding.Unicode.{$IFDEF IS_UNICODE}GetString{$ELSE}GetWideString{$ENDIF}(St);
@@ -1726,6 +1858,7 @@ begin
     end;
   finally
     Dec(FAvoidReload);
+    FLoadingData := False;
   end;
 end;
 
@@ -1778,7 +1911,7 @@ begin
     OldFiltered := Filtered;
 
     with Stream do begin
-      D2 := 3;
+      D2 := 4;
       Write(D2, 2); // Version 0 - 2.00 1 - 2.10
 
       // FieldDefs
@@ -1814,7 +1947,8 @@ begin
           if Fields[i].FieldKind = fkLookup then Dec(D2);
         Write(D2, 2);
         for i := 0 to FieldCount - 1 do begin
-          if Fields[i].FieldKind = fkLookup then continue;
+          if Fields[i].FieldKind = fkLookup then
+            Continue;
           D2 := Length(Fields[i].FieldName);
           Write(D2, 2);
           St := AnsiString(Fields[i].FieldName);
@@ -1822,7 +1956,20 @@ begin
           D2 := Word(Fields[i].FieldKind);  // for ver 1
           Write(D2, 2);
           D2 := Word(Fields[i].DataType);
-          Write(D2, 2);
+          if (D2 = Word(ftAutoInc)) and (Fields[i] is TVirtualAutoIncField) then begin
+            D2 := Word(ftVirtualAutoInc);
+            Write(D2, 2);
+            D2 := {$IFNDEF FPC}Word(Fields[i].AutoGenerateValue){$ELSE}1{$ENDIF};
+            Write(D2, 2);
+            D4 := TVirtualAutoIncField(Fields[i]).FCurrentValue;
+            Write(D4, 4);
+            D4 := TVirtualAutoIncField(Fields[i]).InitialValue;
+            Write(D4, 4);
+            D4 := TVirtualAutoIncField(Fields[i]).Increment;
+            Write(D4, 4);
+          end
+          else
+            Write(D2, 2);
           D2 := Fields[i].Size;
           Write(D2, 2);
         end;
@@ -1914,7 +2061,7 @@ begin
                   dtSQLTimeStamp:
                     D4 := SizeOf(TSQLTimeStamp);
                 {$ENDIF}
-                  dtBlob, dtMemo{$IFDEF VER10P}, dtWideMemo{$ENDIF}: begin
+                  dtBlob, dtMemo, dtWideMemo: begin
                     Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(pBuffer)));
                     D4 := Blob.Size;
                   end;
@@ -1999,7 +2146,7 @@ begin
               end;
               Write(D4, 4);
               if D4 > 0 then begin
-                if FieldDesc.DataType in [dtBlob, dtMemo{$IFDEF VER10P}, dtWideMemo{$ENDIF}] then begin
+                if FieldDesc.DataType in [dtBlob, dtMemo, dtWideMemo] then begin
                   // save blob to stream
                   Piece := Blob.FirstPiece;
 
@@ -2045,6 +2192,25 @@ begin
   end;
 end;
 
+procedure TVirtualTable.InitAutoIncValues(RecBuf: IntPtr);
+var
+  i: integer;
+  Field: TField;
+  FieldDesc: TFieldDesc;
+  Value: Variant;
+begin
+  for i := 0 to Fields.Count - 1 do begin
+    Field := Fields[i];
+
+    if (Field is TVirtualAutoIncField){$IFNDEF FPC} and (Field.AutoGenerateValue = arAutoInc){$ENDIF} then begin
+      Value := TVirtualAutoIncField(Field).FCurrentValue;
+      FieldDesc := TMemData(Data).FindField(Field.FieldName);
+      Data.PutFieldAsVariant(FieldDesc, RecBuf, Value);
+      TVirtualAutoIncField(Field).FCurrentValue := TVirtualAutoIncField(Field).FCurrentValue + TVirtualAutoIncField(Field).Increment;
+    end;
+  end;
+end;
+
 procedure TVirtualTable.SaveToStream(Stream: TStream; StoreFields: boolean = True; StoreAllData: boolean = false);
 begin
   InternalSaveToStream(Stream, StoreFields, StoreAllData);
@@ -2059,7 +2225,7 @@ procedure TVirtualTable.LoadFromFile(const FileName: string; LoadFields: boolean
 var
   Stream: TStream;
 begin
-  Stream := TFileStream.Create(FileName, fmOpenRead);
+  Stream := TBufferedFileStream.Create(FileName, fmOpenRead);
   try
     LoadFromStream(Stream, LoadFields, DecodeHTMLEntities);
   finally
@@ -2071,7 +2237,7 @@ procedure TVirtualTable.SaveToFile(const FileName: string; StoreFields: boolean 
 var
   Stream: TStream;
 begin
-  Stream := TFileStream.Create(FileName, fmCreate);
+  Stream := TBufferedFileStream.Create(FileName, fmCreate);
   try
     SaveToStream(Stream, StoreFields, StoreAllData);
   finally
@@ -2099,6 +2265,11 @@ begin
   inherited FieldDefs := Value;
 end;
 
+procedure TVirtualTable.SetDefaultSortType(const Value: TSortType);
+begin
+  FDefaultSortType := Value;
+end;
+
 procedure TVirtualTable.SetOptions(Value: TVirtualTableOptions);
 begin
   FOptions := Value;
@@ -2114,6 +2285,65 @@ end;
 function TVirtualTable.GetCanModify: boolean;
 begin
   Result := Active and not FReadOnly;
+end;
+
+function TVirtualTable.GetFieldClass(FieldType: TFieldType): TFieldClass;
+begin
+  if FieldType = ftAutoInc then
+    Result := TVirtualAutoIncField
+  else
+    Result := inherited GetFieldClass(FieldType);
+end;
+
+function TVirtualTable.GetFieldClass(FieldType: TFieldType; DataType: Word): TFieldClass;
+begin
+  if FieldType = ftAutoInc then
+    Result := TVirtualAutoIncField
+  else
+    Result := inherited GetFieldClass(FieldType, DataType);
+end;
+
+{$IFDEF VER12P}
+function TVirtualTable.GetFieldClass(FieldDef: TFieldDef): TFieldClass;
+begin
+  if FieldDef.DataType = ftAutoInc then
+    Result := TVirtualAutoIncField
+  else
+    Result := inherited GetFieldClass(FieldDef);
+end;
+{$ENDIF}
+
+procedure TVirtualTable.InternalInsert;
+var
+  Buffer: TRecordBuffer;
+begin
+  inherited;
+
+  if not FLoadingData then begin
+    Buffer := TRecordBuffer(ActiveBuffer);
+    InitAutoIncValues(Buffer);
+  end;  
+end;
+
+procedure TVirtualTable.SetFieldData(Field: TField; Buffer: TValueBuffer);
+var
+  Fld: TVirtualAutoIncField;
+  FieldDesc: TFieldDesc;
+  RecBuf: TRecordBuffer;
+  Value: Variant;
+begin
+  inherited;
+
+  if Field is TVirtualAutoIncField then begin
+    Fld := TVirtualAutoIncField(Field);
+    if Fld.FInitialValue = -1 then begin
+      FieldDesc := TMemData(Data).FindField(Field.FieldName);
+      RecBuf := TRecordBuffer(ActiveBuffer);
+      Data.GetFieldAsVariant(FieldDesc, RecBuf, Value);
+      while Value >= Fld.FCurrentValue do
+        Fld.FCurrentValue := Fld.FCurrentValue + Fld.Increment;
+    end;
+  end;
 end;
 
 initialization

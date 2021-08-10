@@ -1,200 +1,166 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  MySQL Interface
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I MyDac.inc}
 unit MyCallUni;
-{$ENDIF}
 
 interface
 
 {$A+} // for TMYSQL_FIELD3 {$ALIGN 4}
 
 uses
-{$IFDEF CLR}
-  System.Text, System.Runtime.InteropServices,
-{$ELSE}
-  CLRClasses,
-{$ENDIF}
-{$IFDEF VER6P}
-  DateUtils,
-{$ENDIF}
-  SysUtils, MemUtils, CRTypes, CRFunctions,
+  DateUtils, SysUtils,
+  CLRClasses, MemUtils, CRTypes, CRFunctions,
   {$IFNDEF UNIDACPRO}MyConsts{$ELSE}MyConstsUni{$ENDIF};
 
 
-type
-  my_bool       = byte;
-  my_socket     = integer;
-
-  short  = Int16;
-  {$EXTERNALSYM short}
-  int    = Int32;
-  {$EXTERNALSYM int}
-  long   = Int64;
-  {$EXTERNALSYM long}
-{$IFDEF VER7P}
-  ulong  = UInt64;
-{$ENDIF}
-  float  = single;
-  {$EXTERNALSYM float}
-  bool   = boolean;
-  {$EXTERNALSYM bool}
-  uint   = cardinal;
-
-{$IFNDEF VER6P}
-  PPChar        = ^PChar;
-  PByte         = ^Byte;
-  PSmallInt     = ^SmallInt;
-  PWord         = ^Word;
-  PInteger      = ^Integer;
-  {$NODEFINE PByte}
-  PDouble       = ^Double;
-{$ENDIF}
-
 const
-  LOCAL_HOST             = 'localhost';
-  LOCAL_HOST_NAMEDPIPE   = '.';
+  LOCAL_HOST              = 'localhost';
+  LOCAL_HOST_NAMEDPIPE    = '.';
   CLIENT_NET_READ_TIMEOUT = 365*24*3600;
 
 const
-  NOT_NULL_FLAG          = 1;     // Field can't be NULL
-  PRI_KEY_FLAG           = 2;     // Field is part of a primary key
-  UNIQUE_KEY_FLAG        = 4;     // Field is part of a unique key
-  MULTIPLE_KEY_FLAG      = 8;     // Field is part of a key
-  BLOB_FLAG              = 16;    // Field is a blob
-  UNSIGNED_FLAG          = 32;    // Field is unsigned
-  ZEROFILL_FLAG          = 64;    // Field is zerofill
-  BINARY_FLAG            = 128;   // Field is binary
+  NOT_NULL_FLAG          = $1;       // Field can't be NULL
+  PRI_KEY_FLAG           = $2;       // Field is part of a primary key
+  UNIQUE_KEY_FLAG        = $4;       // Field is part of a unique key
+  MULTIPLE_KEY_FLAG      = $8;       // Field is part of a key
+  BLOB_FLAG              = $10;      // Field is a blob
+  UNSIGNED_FLAG          = $20;      // Field is unsigned
+  ZEROFILL_FLAG          = $40;      // Field is zerofill
+  BINARY_FLAG            = $80;      // Field is binary
 
   // The following are only sent to new clients
 
-  ENUM_FLAG              = 256;   // field is an enum
-  AUTO_INCREMENT_FLAG    = 512;   // field is a autoincrement field
-  TIMESTAMP_FLAG         = 1024;  // Field is a timestamp
-  SET_FLAG               = 2048;  // field is a set
-  NUM_FLAG               = 32768; // Field is num (for clients)
-  PART_KEY_FLAG          = 16384; // Intern; Part of some key
-  GROUP_FLAG             = 32768; // Intern: Group field
-  UNIQUE_FLAG            = 65536; // Intern: Used by sql_yacc
+  ENUM_FLAG              = $100;     // Field is an enum
+  AUTO_INCREMENT_FLAG    = $200;     // Field is a autoincrement field
+  TIMESTAMP_FLAG         = $400;     // Field is a timestamp
+  SET_FLAG               = $800;     // Field is a set
+  ON_UPDATE_NOW_FLAG     = $2000;    // Field is set to NOW on UPDATE.
+  NUM_FLAG               = $8000;    // Field is num (for clients)
+  PART_KEY_FLAG          = $4000;    // Intern; Part of some key
+  GROUP_FLAG             = $8000;    // Intern: Group field
+  UNIQUE_FLAG            = $10000;   // Intern: Used by sql_yacc
 {
-  REFRESH_GRANT          = 1;     // Refresh grant tables
-  REFRESH_LOG            = 2;     // Start on new log file
-  REFRESH_TABLES         = 4;     // close all tables
-  REFRESH_HOSTS          = 8;     // Flush host cache
-  REFRESH_STATUS         = 16;    // Flush status variables
-  REFRESH_THREADS        = 32;    // Flush status variables
-  REFRESH_SLAVE          = 64;    // Reset master info and restart slave thread
-  REFRESH_MASTER         = 128;   // Remove all bin logs in the index
-                                  // and truncate the index
+  REFRESH_GRANT          = 1;        // Refresh grant tables
+  REFRESH_LOG            = 2;        // Start on new log file
+  REFRESH_TABLES         = 4;        // Close all tables
+  REFRESH_HOSTS          = 8;        // Flush host cache
+  REFRESH_STATUS         = 16;       // Flush status variables
+  REFRESH_THREADS        = 32;       // Flush status variables
+  REFRESH_SLAVE          = 64;       // Reset master info and restart slave thread
+  REFRESH_MASTER         = 128;      // Remove all bin logs in the index
+                                     // and truncate the index
 
   // The following can't be set with mysql_refresh()
 
-  REFRESH_READ_LOCK      = 16384; // Lock tables for read
-  REFRESH_FAST           = 32768; // Intern flag
+  REFRESH_READ_LOCK      = 16384;    // Lock tables for read
+  REFRESH_FAST           = 32768;    // Intern flag
 }
-  CLIENT_LONG_PASSWORD   = 1;     // new more secure passwords
-  CLIENT_FOUND_ROWS      = 2;     // Found instead of affected rows
-  CLIENT_LONG_FLAG       = 4;     // Get all column flags
-  CLIENT_CONNECT_WITH_DB = 8;     // One can specify db on connect
-  CLIENT_NO_SCHEMA       = 16;    // Don't allow database.table.column
-  CLIENT_COMPRESS        = 32;    // Can use compression protcol
-  CLIENT_ODBC            = 64;    // Odbc client
-  CLIENT_LOCAL_FILES     = 128;   // Can use LOAD DATA LOCAL
-  CLIENT_IGNORE_SPACE    = 256;   // Ignore spaces before '('
-  CLIENT_PROTOCOL_41     = 512;   // Support the mysql_change_user()
-  CLIENT_INTERACTIVE     = 1024;  // This is an interactive client
-  CLIENT_SSL             = 2048;  // Switch to SSL after handshake
-  CLIENT_IGNORE_SIGPIPE  = 4096;  // IGNORE sigpipes
-  CLIENT_TRANSACTIONS    = 8192;  // Client knows about transactions
+  CLIENT_LONG_PASSWORD     = $1;     // new more secure passwords
+  CLIENT_FOUND_ROWS        = $2;     // Found instead of affected rows
+  CLIENT_LONG_FLAG         = $4;     // Get all column flags
+  CLIENT_CONNECT_WITH_DB   = $8;     // One can specify db on connect
+  CLIENT_NO_SCHEMA         = $10;    // Don't allow database.table.column
+  CLIENT_COMPRESS          = $20;    // Can use compression protcol
+  CLIENT_ODBC              = $40;    // Odbc client
+  CLIENT_LOCAL_FILES       = $80;    // Can use LOAD DATA LOCAL
+  CLIENT_IGNORE_SPACE      = $100;   // Ignore spaces before '('
+  CLIENT_PROTOCOL_41       = $200;   // Support the mysql_change_user()
+  CLIENT_INTERACTIVE       = $400;   // This is an interactive client
+  CLIENT_SSL               = $800;   // Switch to SSL after handshake
+  CLIENT_IGNORE_SIGPIPE    = $1000;  // IGNORE sigpipes
+  CLIENT_TRANSACTIONS      = $2000;  // Client knows about transactions
+  CLIENT_RESERVED          = $4000;  // Old flag for 4.1 protocol (4.1.9)
+  CLIENT_SECURE_CONNECTION = $8000;  // New 4.1 authentication
+  CLIENT_MULTI_STATEMENTS  = $10000; // Enable/disable multi-stmt support
+  CLIENT_MULTI_RESULTS     = $20000; // Enable/disable multi-results
+  CLIENT_PLUGIN_AUTH       = $80000; // Supports authentication plugins
+  CLIENT_PLUGIN_AUTH_LENENC_CLIENT_DATA = $200000; //Understands length-encoded integer for auth response data in Protocol::HandshakeResponse41.
 
-  CLIENT_RESERVED        = 16384; // Old flag for 4.1 protocol (4.1.9)
-  CLIENT_SECURE_CONNECTION = 32768;// New 4.1 authentication
+  CLIENT_CAPABILITIES      = (CLIENT_LONG_PASSWORD or CLIENT_LONG_FLAG or CLIENT_LOCAL_FILES or CLIENT_TRANSACTIONS or CLIENT_PROTOCOL_41 or CLIENT_SECURE_CONNECTION or CLIENT_MULTI_STATEMENTS or CLIENT_MULTI_RESULTS);
 
-  CLIENT_MULTI_STATEMENTS = 65536;   // Enable/disable multi-stmt support
-  CLIENT_MULTI_RESULTS   = 131072;  // Enable/disable multi-results
-  CLIENT_CAPABILITIES    = (CLIENT_LONG_PASSWORD or CLIENT_LONG_FLAG or CLIENT_LOCAL_FILES or CLIENT_TRANSACTIONS or CLIENT_PROTOCOL_41 or CLIENT_SECURE_CONNECTION or CLIENT_MULTI_STATEMENTS or CLIENT_MULTI_RESULTS);
-
-  SERVER_STATUS_IN_TRANS = 1;     // Transaction has started
-  SERVER_STATUS_AUTOCOMMIT = 2;   // Server in auto_commit mode
-  SERVER_STATUS_MORE_RESULTS = 4; // More results on server
-  SERVER_MORE_RESULTS_EXISTS = 8; // Multi query - next query exists 
+  SERVER_STATUS_IN_TRANS = 1;        // Transaction has started
+  SERVER_STATUS_AUTOCOMMIT = 2;      // Server in auto_commit mode
+  SERVER_STATUS_MORE_RESULTS = 4;    // More results on server
+  SERVER_MORE_RESULTS_EXISTS = 8;    // Multi query - next query exists
   SERVER_QUERY_NO_GOOD_INDEX_USED = 16;
   SERVER_QUERY_NO_INDEX_USED = 32;
 
-  MYSQL_ERRMSG_SIZE      = 200;
-  NET_READ_TIMEOUT       = 30;      // Timeout on read
-  NET_WRITE_TIMEOUT      = 60;      // Timeout on write
-  NET_WAIT_TIMEOUT       = 8*60*60; // Wait for new query
+  MYSQL_ERRMSG_SIZE = 200;
+  NET_READ_TIMEOUT  = 30;      // Timeout on read
+  NET_WRITE_TIMEOUT = 60;      // Timeout on write
+  NET_WAIT_TIMEOUT  = 8*60*60; // Wait for new query
 
 const
-  packet_error: cardinal        = $FFFFFFFF;
+  packet_error: cardinal   = $FFFFFFFF;
 
-  MYSQL_TYPE_DECIMAL            = 0;
-  MYSQL_TYPE_TINY               = 1;
-  MYSQL_TYPE_SHORT              = 2;
-  MYSQL_TYPE_LONG               = 3;
-  MYSQL_TYPE_FLOAT              = 4;
-  MYSQL_TYPE_DOUBLE             = 5;
-  MYSQL_TYPE_NULL               = 6;
-  MYSQL_TYPE_TIMESTAMP          = 7;
-  MYSQL_TYPE_LONGLONG           = 8;
-  MYSQL_TYPE_INT24              = 9;
-  MYSQL_TYPE_DATE               = 10;
-  MYSQL_TYPE_TIME               = 11;
-  MYSQL_TYPE_DATETIME           = 12;
-  MYSQL_TYPE_YEAR               = 13;
-  MYSQL_TYPE_NEWDATE            = 14;
-  MYSQL_TYPE_VARCHAR            = 15;
-  MYSQL_TYPE_BIT                = 16;
-  MYSQL_TYPE_NEWDECIMAL         = 246;
-  MYSQL_TYPE_ENUM               = 247;
-  MYSQL_TYPE_SET                = 248;
-  MYSQL_TYPE_TINY_BLOB          = 249;
-  MYSQL_TYPE_MEDIUM_BLOB        = 250;
-  MYSQL_TYPE_LONG_BLOB          = 251;
-  MYSQL_TYPE_BLOB               = 252;
-  MYSQL_TYPE_VAR_STRING         = 253;
-  MYSQL_TYPE_STRING             = 254;
-  MYSQL_TYPE_GEOMETRY           = 255;
+  MYSQL_TYPE_DECIMAL       = 0;
+  MYSQL_TYPE_TINY          = 1;
+  MYSQL_TYPE_SHORT         = 2;
+  MYSQL_TYPE_LONG          = 3;
+  MYSQL_TYPE_FLOAT         = 4;
+  MYSQL_TYPE_DOUBLE        = 5;
+  MYSQL_TYPE_NULL          = 6;
+  MYSQL_TYPE_TIMESTAMP     = 7;
+  MYSQL_TYPE_LONGLONG      = 8;
+  MYSQL_TYPE_INT24         = 9;
+  MYSQL_TYPE_DATE          = 10;
+  MYSQL_TYPE_TIME          = 11;
+  MYSQL_TYPE_DATETIME      = 12;
+  MYSQL_TYPE_YEAR          = 13;
+  MYSQL_TYPE_NEWDATE       = 14;
+  MYSQL_TYPE_VARCHAR       = 15;
+  MYSQL_TYPE_BIT           = 16;
+  MYSQL_TYPE_JSON          = 245; //binary_log_types.h
+  MYSQL_TYPE_NEWDECIMAL    = 246;
+  MYSQL_TYPE_ENUM          = 247;
+  MYSQL_TYPE_SET           = 248;
+  MYSQL_TYPE_TINY_BLOB     = 249;
+  MYSQL_TYPE_MEDIUM_BLOB   = 250;
+  MYSQL_TYPE_LONG_BLOB     = 251;
+  MYSQL_TYPE_BLOB          = 252;
+  MYSQL_TYPE_VAR_STRING    = 253;
+  MYSQL_TYPE_STRING        = 254;
+  MYSQL_TYPE_GEOMETRY      = 255;
 
 type
   TMySqlFieldType = MYSQL_TYPE_DECIMAL..MYSQL_TYPE_GEOMETRY; // enum_field_types
-  
+
 const
-  FIELD_TYPE_DECIMAL            = MYSQL_TYPE_DECIMAL;
-  FIELD_TYPE_TINY               = MYSQL_TYPE_TINY;
-  FIELD_TYPE_SHORT              = MYSQL_TYPE_SHORT;
-  FIELD_TYPE_LONG               = MYSQL_TYPE_LONG;
-  FIELD_TYPE_FLOAT              = MYSQL_TYPE_FLOAT;
-  FIELD_TYPE_DOUBLE             = MYSQL_TYPE_DOUBLE;
-  FIELD_TYPE_NULL               = MYSQL_TYPE_NULL;
-  FIELD_TYPE_TIMESTAMP          = MYSQL_TYPE_TIMESTAMP;
-  FIELD_TYPE_LONGLONG           = MYSQL_TYPE_LONGLONG;
-  FIELD_TYPE_INT24              = MYSQL_TYPE_INT24;
-  FIELD_TYPE_DATE               = MYSQL_TYPE_DATE;
-  FIELD_TYPE_TIME               = MYSQL_TYPE_TIME;
-  FIELD_TYPE_DATETIME           = MYSQL_TYPE_DATETIME;
-  FIELD_TYPE_YEAR               = MYSQL_TYPE_YEAR;
-  FIELD_TYPE_NEWDATE            = MYSQL_TYPE_NEWDATE;
-  FIELD_TYPE_VARCHAR            = MYSQL_TYPE_VARCHAR;
-  FIELD_TYPE_BIT                = MYSQL_TYPE_BIT;
-  FIELD_TYPE_NEWDECIMAL         = MYSQL_TYPE_NEWDECIMAL;
-  FIELD_TYPE_ENUM               = MYSQL_TYPE_ENUM;
-  FIELD_TYPE_SET                = MYSQL_TYPE_SET;
-  FIELD_TYPE_TINY_BLOB          = MYSQL_TYPE_TINY_BLOB;
-  FIELD_TYPE_MEDIUM_BLOB        = MYSQL_TYPE_MEDIUM_BLOB;
-  FIELD_TYPE_LONG_BLOB          = MYSQL_TYPE_LONG_BLOB;
-  FIELD_TYPE_BLOB               = MYSQL_TYPE_BLOB;
-  FIELD_TYPE_VAR_STRING         = MYSQL_TYPE_VAR_STRING;
-  FIELD_TYPE_STRING             = MYSQL_TYPE_STRING;
-  FIELD_TYPE_CHAR               = MYSQL_TYPE_TINY;
-  FIELD_TYPE_INTERVAL           = MYSQL_TYPE_ENUM;
-  FIELD_TYPE_GEOMETRY           = MYSQL_TYPE_GEOMETRY;
+  FIELD_TYPE_DECIMAL       = MYSQL_TYPE_DECIMAL;
+  FIELD_TYPE_TINY          = MYSQL_TYPE_TINY;
+  FIELD_TYPE_SHORT         = MYSQL_TYPE_SHORT;
+  FIELD_TYPE_LONG          = MYSQL_TYPE_LONG;
+  FIELD_TYPE_FLOAT         = MYSQL_TYPE_FLOAT;
+  FIELD_TYPE_DOUBLE        = MYSQL_TYPE_DOUBLE;
+  FIELD_TYPE_NULL          = MYSQL_TYPE_NULL;
+  FIELD_TYPE_TIMESTAMP     = MYSQL_TYPE_TIMESTAMP;
+  FIELD_TYPE_LONGLONG      = MYSQL_TYPE_LONGLONG;
+  FIELD_TYPE_INT24         = MYSQL_TYPE_INT24;
+  FIELD_TYPE_DATE          = MYSQL_TYPE_DATE;
+  FIELD_TYPE_TIME          = MYSQL_TYPE_TIME;
+  FIELD_TYPE_DATETIME      = MYSQL_TYPE_DATETIME;
+  FIELD_TYPE_YEAR          = MYSQL_TYPE_YEAR;
+  FIELD_TYPE_NEWDATE       = MYSQL_TYPE_NEWDATE;
+  FIELD_TYPE_VARCHAR       = MYSQL_TYPE_VARCHAR;
+  FIELD_TYPE_BIT           = MYSQL_TYPE_BIT;
+  FIELD_TYPE_JSON          = MYSQL_TYPE_JSON;
+  FIELD_TYPE_NEWDECIMAL    = MYSQL_TYPE_NEWDECIMAL;
+  FIELD_TYPE_ENUM          = MYSQL_TYPE_ENUM;
+  FIELD_TYPE_SET           = MYSQL_TYPE_SET;
+  FIELD_TYPE_TINY_BLOB     = MYSQL_TYPE_TINY_BLOB;
+  FIELD_TYPE_MEDIUM_BLOB   = MYSQL_TYPE_MEDIUM_BLOB;
+  FIELD_TYPE_LONG_BLOB     = MYSQL_TYPE_LONG_BLOB;
+  FIELD_TYPE_BLOB          = MYSQL_TYPE_BLOB;
+  FIELD_TYPE_VAR_STRING    = MYSQL_TYPE_VAR_STRING;
+  FIELD_TYPE_STRING        = MYSQL_TYPE_STRING;
+  FIELD_TYPE_CHAR          = MYSQL_TYPE_TINY;
+  FIELD_TYPE_INTERVAL      = MYSQL_TYPE_ENUM;
+  FIELD_TYPE_GEOMETRY      = MYSQL_TYPE_GEOMETRY;
 
   NUMBER_TYPES = [FIELD_TYPE_DECIMAL, FIELD_TYPE_TINY, FIELD_TYPE_SHORT,
     FIELD_TYPE_LONG, FIELD_TYPE_FLOAT,  FIELD_TYPE_DOUBLE, FIELD_TYPE_TIMESTAMP,
@@ -275,9 +241,9 @@ const
   ER_ILLEGAL_HA = 1031;
   ER_KEY_NOT_FOUND = 1032; 
   ER_NOT_FORM_FILE = 1033;
-  ER_NOT_KEYFILE = 1034; 
+  ER_NOT_KEYFILE = 1034;
   ER_OLD_KEYFILE = 1035;
-  ER_OPEN_AS_READONLY = 1036; 
+  ER_OPEN_AS_READONLY = 1036;
   ER_OUTOFMEMORY = 1037; 
   ER_OUT_OF_SORTMEMORY = 1038;
   ER_UNEXPECTED_EOF = 1039;
@@ -288,9 +254,9 @@ const
   ER_DBACCESS_DENIED_ERROR = 1044; 
   ER_ACCESS_DENIED_ERROR = 1045;
   ER_NO_DB_ERROR = 1046; 
-  ER_UNKNOWN_COM_ERROR = 1047; 
+  ER_UNKNOWN_COM_ERROR = 1047;
   ER_BAD_NULL_ERROR = 1048; 
-  ER_BAD_DB_ERROR = 1049; 
+  ER_BAD_DB_ERROR = 1049;
   ER_TABLE_EXISTS_ERROR = 1050;
   ER_BAD_TABLE_ERROR = 1051;
   ER_NON_UNIQ_ERROR = 1052;
@@ -320,13 +286,13 @@ const
   ER_READY = 1076; 
   ER_NORMAL_SHUTDOWN = 1077; 
   ER_GOT_SIGNAL = 1078;
-  ER_SHUTDOWN_COMPLETE = 1079; 
+  ER_SHUTDOWN_COMPLETE = 1079;
   ER_FORCING_CLOSE = 1080; 
   ER_IPSOCK_ERROR = 1081;
   ER_NO_SUCH_INDEX = 1082; 
   ER_WRONG_FIELD_TERMINATORS = 1083;
   ER_BLOBS_AND_NO_TERMINATED = 1084; 
-  ER_TEXTFILE_NOT_READABLE = 1085; 
+  ER_TEXTFILE_NOT_READABLE = 1085;
   ER_FILE_EXISTS_ERROR = 1086; 
   ER_LOAD_INFO = 1087;
   ER_ALTER_INFO = 1088;
@@ -339,7 +305,7 @@ const
   ER_KILL_DENIED_ERROR = 1095; 
   ER_NO_TABLES_USED = 1096; 
   ER_TOO_BIG_SET = 1097; 
-  ER_NO_UNIQUE_LOGFILE = 1098; 
+  ER_NO_UNIQUE_LOGFILE = 1098;
   ER_TABLE_NOT_LOCKED_FOR_WRITE = 1099;
   ER_TABLE_NOT_LOCKED = 1100; 
   ER_BLOB_CANT_HAVE_DEFAULT = 1101; 
@@ -367,11 +333,11 @@ const
   ER_CANT_INITIALIZE_UDF = 1123;
   ER_UDF_NO_PATHS = 1124;
   ER_UDF_EXISTS = 1125; 
-  ER_CANT_OPEN_LIBRARY = 1126; 
+  ER_CANT_OPEN_LIBRARY = 1126;
   ER_CANT_FIND_DL_ENTRY = 1127; 
-  ER_FUNCTION_NOT_DEFINED = 1128; 
+  ER_FUNCTION_NOT_DEFINED = 1128;
   ER_HOST_IS_BLOCKED = 1129;
-  ER_HOST_NOT_PRIVILEGED = 1130; 
+  ER_HOST_NOT_PRIVILEGED = 1130;
   ER_PASSWORD_ANONYMOUS_USER = 1131;
   ER_PASSWORD_NOT_ALLOWED = 1132;
   ER_PASSWORD_NO_MATCH = 1133;
@@ -380,13 +346,13 @@ const
   ER_WRONG_VALUE_COUNT_ON_ROW = 1136; 
   ER_CANT_REOPEN_TABLE = 1137;
   ER_INVALID_USE_OF_NULL = 1138; 
-  ER_REGEXP_ERROR = 1139; 
+  ER_REGEXP_ERROR = 1139;
   ER_MIX_OF_GROUP_FUNC_AND_FIELDS = 1140; 
   ER_NONEXISTING_GRANT = 1141;
   ER_TABLEACCESS_DENIED_ERROR = 1142; 
   ER_COLUMNACCESS_DENIED_ERROR = 1143; 
   ER_ILLEGAL_GRANT_FOR_TABLE = 1144;
-  ER_GRANT_WRONG_HOST_OR_USER = 1145; 
+  ER_GRANT_WRONG_HOST_OR_USER = 1145;
   ER_NO_SUCH_TABLE = 1146; 
   ER_NONEXISTING_TABLE_GRANT = 1147;
   ER_NOT_ALLOWED_COMMAND = 1148;
@@ -410,7 +376,7 @@ const
   ER_WRONG_COLUMN_NAME = 1166; 
   ER_WRONG_KEY_COLUMN = 1167; 
   ER_WRONG_MRG_TABLE = 1168; 
-  ER_DUP_UNIQUE = 1169; 
+  ER_DUP_UNIQUE = 1169;
   ER_BLOB_KEY_WITHOUT_LENGTH = 1170;
   ER_PRIMARY_CANT_HAVE_NULL = 1171;
   ER_TOO_MANY_ROWS = 1172;
@@ -429,11 +395,11 @@ const
   ER_DUMP_NOT_IMPLEMENTED = 1185; 
   ER_FLUSH_MASTER_BINLOG_CLOSED = 1186;
   ER_INDEX_REBUILD = 1187;
-  ER_MASTER = 1188; 
+  ER_MASTER = 1188;
   ER_MASTER_NET_READ = 1189;
   ER_MASTER_NET_WRITE = 1190; 
   ER_FT_MATCHING_KEY_NOT_FOUND = 1191;
-  ER_LOCK_OR_ACTIVE_TRANSACTION = 1192; 
+  ER_LOCK_OR_ACTIVE_TRANSACTION = 1192;
   ER_UNKNOWN_SYSTEM_VARIABLE = 1193; 
   ER_CRASHED_ON_USAGE = 1194; 
   ER_CRASHED_ON_REPAIR = 1195;
@@ -459,8 +425,10 @@ const
   ER_CANNOT_ADD_FOREIGN = 1215;
   ER_NO_REFERENCED_ROW = 1216;
   ER_ROW_IS_REFERENCED = 1217;
-  ER_ERROR_MESSAGES = 218;
+  ER_SP_DOES_NOT_EXIST = 1305;
   ER_TRG_DOES_NOT_EXIST = 1360;
+
+  ER_ERROR_MESSAGES = 218;
 
 const
   PROTOCOL_VERSION              = 10;
@@ -475,14 +443,13 @@ const
   MYSQL_DATA_TRUNCATED          = 101;
 
 type
-{$IFDEF CLR}
-  TIntPtrObj = System.Object;
-{$ELSE}
+  TMyDialogAuthPluginEvent = procedure(const Question: string; out Answer: string) of object;
+
+type
 {$IFDEF NEXTGEN}
   TIntPtrObj = TObject;
 {$ELSE}
   TIntPtrObj = IntPtr;
-{$ENDIF}
 {$ENDIF}
 
   PMYSQL_CON = TIntPtrObj;
@@ -491,10 +458,6 @@ type
   PMYSQL_FIELD = TIntPtrObj;
   PMYSQL_ROW = TIntPtrObj;
   PMYSQL_LENGTHS = TIntPtrObj;
-
-{$IFDEF CLR}
-  PPChar = IntPtr;
-{$ENDIF}
 
   TClientStructVer = ({$IFDEF HAVE_DIRECT}cvDirect, {$ENDIF}cv3, cv4, cv410, cv411); // Version of MYSQL_FIELD
 
@@ -512,9 +475,6 @@ type
   end;
 
   // MYSQL struct for MySQL v 3.23
-{$IFDEF CLR}
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
-{$ENDIF}
   TMYSQL_FIELD3 = record
     name: PAnsiChar;          // Name of column
     table: PAnsiChar;         // Table of column if column was a field
@@ -527,9 +487,6 @@ type
   end;
 
   // MYSQL struct for MySQL v 4.0
-{$IFDEF CLR}
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
-{$ENDIF}
   TMYSQL_FIELD4 = packed record
     name: PAnsiChar;          // Name of column
     table: PAnsiChar;         // Table of column if column was a field
@@ -544,9 +501,6 @@ type
   end;
 
   // MYSQL struct for MySQL v 4.1
-{$IFDEF CLR}
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
-{$ENDIF}
   TMYSQL_FIELD410 = packed record
     name: PAnsiChar;          // Name of column
     org_name: PAnsiChar;      // Original column name, if an alias
@@ -569,9 +523,6 @@ type
   end;
 
   // MYSQL struct for MySQL v 4.1.1
-{$IFDEF CLR}
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
-{$ENDIF}
   TMYSQL_FIELD411 = packed record
     name: PAnsiChar;          // Name of column
     org_name: PAnsiChar;      // Original column name, if an alias
@@ -595,18 +546,13 @@ type
     mytype: TMySqlFieldType;  // Type of field. Se mysql_com.h for types
   end;
 
-{$IFNDEF CLR}
   PMYSQL_FIELD3 = ^TMYSQL_FIELD3;
   PMYSQL_FIELD4 = ^TMYSQL_FIELD4;
   PMYSQL_FIELD410 = ^TMYSQL_FIELD410;
   PMYSQL_FIELD411 = ^TMYSQL_FIELD411;
-{$ENDIF}                             
 
 type
   MYSQL_FIELD_OFFSET = cardinal;  // offset to current field
-
-type
-  my_ulonglong = int64;
 
 type
   TMySqlOption = ( // mysql_option
@@ -625,35 +571,27 @@ type
 
 // C API Prepared Statements DataTypes
 type
-{$IFDEF CLR}
-  PNET = IntPtr;
-  PMYSQL_BIND = IntPtr;
-  PUInt = IntPtr;
-  Pmy_bool = IntPtr;
-{$ELSE}
   PNET = pointer;
   PMYSQL_BIND = IntPtr;
-  PUInt = ^uint;
-  pmy_bool = ^my_bool;
-{$ENDIF}
+  PUInt = ^cardinal;
 
 type
   MYSQL_BIND = record // Copied from MySQL 4.1.7
     length: PUInt;             (* output length pointer *)
-    is_null: Pmy_bool;         (* Pointer to null indicator *)
+    is_null: PByte;            (* Pointer to null indicator *)
     buffer: IntPtr;            (* buffer to get/put data *)
     buffer_type: TMySqlFieldType;  (* buffer type *)
     buffer_length: cardinal;   (* buffer length, must be set for str/binary *)
-    
+
     (* Following are for internal use. Set by mysql_stmt_bind_param *)
     inter_buffer: IntPtr;      (* for the current data position *)
     offset: integer;           (* offset position for char/binary fetch *)
     internal_length: integer;  (* Used if length is 0 *)
-    param_number: uint;        (* For null count and error messages *)
-    pack_length: uint;         (* Internal length for packed data *)
-    is_unsigned: my_bool;      (* set if integer type is unsigned *)
-    long_data_used: my_bool;   (* If used with mysql_send_long_data *)
-    internal_is_null: my_bool; (* Used if is_null is 0 *)
+    param_number: cardinal;    (* For null count and error messages *)
+    pack_length: cardinal;     (* Internal length for packed data *)
+    is_unsigned: byte;         (* set if integer type is unsigned *)
+    long_data_used: byte;      (* If used with mysql_send_long_data *)
+    internal_is_null: byte;    (* Used if is_null is 0 *)
     store_param_func: IntPtr;
     fetch_result: IntPtr;
     skip_result: IntPtr;
@@ -662,9 +600,9 @@ type
 
   MYSQL_BIND503 = record // Copied from MySQL 5.0.3
     length: PUInt;             (* output length pointer *)
-    is_null: Pmy_bool;         (* Pointer to null indicator *)
+    is_null: PByte;            (* Pointer to null indicator *)
     buffer: IntPtr;            (* buffer to get/put data *)
-    error: Pmy_bool;
+    error: PByte;
     buffer_type: TMySqlFieldType;  (* buffer type *)
     buffer_length: cardinal;   (* buffer length, must be set for str/binary *)
     
@@ -672,12 +610,12 @@ type
     row_ptr: IntPtr;           (* for the current data position *)
     offset: integer;           (* offset position for char/binary fetch *)
     length_value: integer;     (* Used if length is 0 *)
-    param_number: uint;        (* For null count and error messages *)
-    pack_length: uint;         (* Internal length for packed data *)
-    error_value: my_bool;      (* used if error is 0 *)
-    is_unsigned: my_bool;      (* set if integer type is unsigned *)
-    long_data_used: my_bool;   (* If used with mysql_send_long_data *)
-    is_null_value: my_bool;    (* Used if is_null is 0 *)
+    param_number: cardinal;    (* For null count and error messages *)
+    pack_length: cardinal;     (* Internal length for packed data *)
+    error_value: byte;         (* used if error is 0 *)
+    is_unsigned: byte;         (* set if integer type is unsigned *)
+    long_data_used: byte;      (* If used with mysql_send_long_data *)
+    is_null_value: byte;       (* Used if is_null is 0 *)
     store_param_func: IntPtr;
     fetch_result: IntPtr;
     skip_result: IntPtr;
@@ -701,17 +639,23 @@ const
   MYSQL_TIMESTAMP_DATETIME = 1;
   MYSQL_TIMESTAMP_TIME = 2;
 
+const
+  ORDINARY_QUESTION = 2;
+  LAST_QUESTION = 3;
+  PASSWORD_QUESTION = 4;
+  LAST_PASSWORD = 5;
+
 type
   PMYSQL_TIME = ^MYSQL_TIME;
   MYSQL_TIME = record
     year, month, day, hour, minute, second: cardinal;
     second_part: cardinal;
-    neg: my_bool;
+    neg: byte;
     time_type: integer;
   end;
 
   function DateTimeToMYSQL_TIME(const dt: TDateTime): MYSQL_TIME;
-  procedure DecodeVersion(const Version: string; out Major, Minor, Release: integer);
+  procedure DecodeVersion(const Version: string; out Major, Minor, Release: integer; out IsMariaDB: boolean);
 
 const
   DACProductName = 'MyDAC';
@@ -724,7 +668,7 @@ type
     OrgTable: AnsiString;       (* Org table name if table was an alias *)
     Database: AnsiString;       (* Database for table *)
     DefaultValue: AnsiString;   (* Default value *)
-    Length: integer;            (* Width of column *)
+    Length: cardinal;            (* Width of column *)
     Scale: integer;             (* Number of decimals in field *)
     MaxLength: integer;         (* Max width of selected set *)
     Flags: integer;             (* Div flags *)
@@ -740,22 +684,22 @@ function MySqlFieldInfo(
   const orgTable: AnsiString;
   const database: AnsiString;
   const defaultValue: AnsiString;
-  const length: integer;
+  const length: cardinal;
   const scale: integer;
   const maxLength: integer;
   const flags: integer;
   const charsetnr: integer;
   const mytype: TMySqlFieldType): TMySqlFieldInfo;
 
-function IsNumField(const FieldInfo: TMySqlFieldInfo): bool;
-function IsNotNull(const FieldInfo: TMySqlFieldInfo): bool;
-function IsPrimaryKey(const FieldInfo: TMySqlFieldInfo): bool;
-function IsUniqueKey(const FieldInfo: TMySqlFieldInfo): bool;
-function IsMultipleKey(const FieldInfo: TMySqlFieldInfo): bool;
-function IsUnsigned(const FieldInfo: TMySqlFieldInfo): bool;
-function IsZeroFill(const FieldInfo: TMySqlFieldInfo): bool;
-function IsBinary(const FieldInfo: TMySqlFieldInfo): bool;
-function IsAutoIncrement(const FieldInfo: TMySqlFieldInfo): bool;
+function IsNumField(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsNotNull(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsPrimaryKey(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsUniqueKey(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsMultipleKey(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsUnsigned(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsZeroFill(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsBinary(const FieldInfo: TMySqlFieldInfo): boolean;
+function IsAutoIncrement(const FieldInfo: TMySqlFieldInfo): boolean;
 
 (*type
   TCharsetInfo = record
@@ -813,6 +757,62 @@ type
     msUseResult
   );
 
+type
+  TCharset = record
+    CharsetID: word;
+    CharSetName: string;
+    CharSetWidth: integer;
+  end;
+
+const
+  CharSet: array [0..39] of TCharset = (
+    (CharsetID: 1;  CharSetName: 'big5';     CharSetWidth: 2),
+    (CharsetID: 3;  CharSetName: 'dec8';     CharSetWidth: 1),
+    (CharsetID: 4;  CharSetName: 'cp850';    CharSetWidth: 1),
+    (CharsetID: 6;  CharSetName: 'hp8';      CharSetWidth: 1),
+    (CharsetID: 7;  CharSetName: 'koi8r';    CharSetWidth: 1),
+    (CharsetID: 8;  CharSetName: 'latin1';   CharSetWidth: 1),
+    (CharsetID: 9;  CharSetName: 'latin2';   CharSetWidth: 1),
+    (CharsetID: 10; CharSetName: 'swe7';     CharSetWidth: 1),
+    (CharsetID: 11; CharSetName: 'ascii';    CharSetWidth: 1),
+    (CharsetID: 12; CharSetName: 'ujis';     CharSetWidth: 3),
+    (CharsetID: 13; CharSetName: 'sjis';     CharSetWidth: 2),
+    (CharsetID: 16; CharSetName: 'hebrew';   CharSetWidth: 1),
+    (CharsetID: 18; CharSetName: 'tis620';   CharSetWidth: 1),
+    (CharsetID: 19; CharSetName: 'euckr';    CharSetWidth: 2),
+    (CharsetID: 22; CharSetName: 'koi8u';    CharSetWidth: 1),
+    (CharsetID: 24; CharSetName: 'gb2312';   CharSetWidth: 2),
+    (CharsetID: 25; CharSetName: 'greek';    CharSetWidth: 1),
+    (CharsetID: 26; CharSetName: 'cp1250';   CharSetWidth: 1),
+    (CharsetID: 28; CharSetName: 'gbk';      CharSetWidth: 2),
+    (CharsetID: 30; CharSetName: 'latin5';   CharSetWidth: 1),
+    (CharsetID: 32; CharSetName: 'armscii8'; CharSetWidth: 1),
+    (CharsetID: 33; CharSetName: 'utf8';     CharSetWidth: 3),
+    (CharsetID: 35; CharSetName: 'ucs2';     CharSetWidth: 2),
+    (CharsetID: 36; CharSetName: 'cp866';    CharSetWidth: 1),
+    (CharsetID: 37; CharSetName: 'keybcs2';  CharSetWidth: 1),
+    (CharsetID: 38; CharSetName: 'macce';    CharSetWidth: 1),
+    (CharsetID: 39; CharSetName: 'macroman'; CharSetWidth: 1),
+    (CharsetID: 40; CharSetName: 'cp852';    CharSetWidth: 1),
+    (CharsetID: 41; CharSetName: 'latin7';   CharSetWidth: 1),
+    (CharsetID: 45; CharSetName: 'utf8mb4';  CharSetWidth: 4),
+    (CharsetID: 51; CharSetName: 'cp1251';   CharSetWidth: 1),
+    (CharsetID: 54; CharSetName: 'utf16';    CharSetWidth: 4),
+    (CharsetID: 56; CharSetName: 'utf16le';  CharSetWidth: 4),
+    (CharsetID: 57; CharSetName: 'cp1256';   CharSetWidth: 1),
+    (CharsetID: 59; CharSetName: 'cp1257';   CharSetWidth: 1),
+    (CharsetID: 60; CharSetName: 'utf32';    CharSetWidth: 4),
+    (CharsetID: 63; CharSetName: 'binary';   CharSetWidth: 1),
+    (CharsetID: 92; CharSetName: 'geostd8';  CharSetWidth: 1),
+    (CharsetID: 95; CharSetName: 'cp932';    CharSetWidth: 2),
+    (CharsetID: 97; CharSetName: 'eucjpms '; CharSetWidth: 3)
+  );
+
+function GetCharSetID(CharSetName: string): integer;
+function GetCharSetName(CharSetID: integer): string;
+function GetCharSetWidth(CharSetName: string): integer;
+
+
 implementation
 
 uses
@@ -838,27 +838,38 @@ begin
   Result.time_type := MYSQL_TIMESTAMP_DATETIME;
 end;
 
-procedure DecodeVersion(const Version: string; out Major, Minor, Release: integer);
+procedure DecodeVersion(const Version: string; out Major, Minor, Release: integer; out IsMariaDB: boolean);
 var
   i, j: integer;
+  VersionStr: string;
 begin
-  i := Pos('.', Version);
-  Major := StrToInt(Copy(Version, 1, i - 1));
+//for MariaDB 5.5.5. Example 5.5.5-10.2.7-MariaDB
+  i := Pos('5.5.5-', Version);
+  if (i > 0) and CharInSet(Version[Length('5.5.5-') + 1], ['0'..'9'])then
+    VersionStr := Copy(Version, Length('5.5.5-') + 1, Length(Version) - 1)
+  else
+    VersionStr := Version;
+
+
+  i := Pos('.', VersionStr);
+  Major := StrToInt(Copy(VersionStr, 1, i - 1));
 
   j := i + 1;
-  while (j <= Length(Version))
-    and (Version[j] >= '0')
-    and (Version[j] <= '9') do
+  while (j <= Length(VersionStr))
+    and (VersionStr[j] >= '0')
+    and (VersionStr[j] <= '9') do
     Inc(j);
-  Minor := StrToInt(Copy(Version, i + 1, j - i - 1));
+  Minor := StrToInt(Copy(VersionStr, i + 1, j - i - 1));
 
   i := j;
   j := i + 1;
-  while (j <= Length(Version))
-    and (Version[j] >= '0')
-    and (Version[j] <= '9') do
+  while (j <= Length(VersionStr))
+    and (VersionStr[j] >= '0')
+    and (VersionStr[j] <= '9') do
     Inc(j);
-  Release := StrToInt(Copy(Version, i + 1, j - i - 1));
+  Release := StrToInt(Copy(VersionStr, i + 1, j - i - 1));
+
+  IsMariaDB := Pos('MariaDB', VersionStr) > 0;
 end;
 
 function MySqlFieldInfo(
@@ -868,7 +879,7 @@ function MySqlFieldInfo(
   const orgTable: AnsiString;
   const database: AnsiString;
   const defaultValue: AnsiString;
-  const length: integer;
+  const length: cardinal;
   const scale: integer;
   const maxLength: integer;
   const flags: integer;
@@ -891,49 +902,49 @@ begin
     Result.Flags := Flags or NUM_FLAG;
 end;
 
-function IsNumField(const FieldInfo: TMySqlFieldInfo): bool;
+function IsNumField(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := ((FieldInfo.MyType <= FIELD_TYPE_INT24) and
     ((FieldInfo.MyType <> FIELD_TYPE_TIMESTAMP) or (FieldInfo.Length = 14) or (FieldInfo.Length = 8)) or
     (FieldInfo.MyType = FIELD_TYPE_YEAR));
 end;
 
-function IsNotNull(const FieldInfo: TMySqlFieldInfo): bool;
+function IsNotNull(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and NOT_NULL_FLAG) <> 0;
 end;
 
-function IsPrimaryKey(const FieldInfo: TMySqlFieldInfo): bool;
+function IsPrimaryKey(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and PRI_KEY_FLAG) <> 0;
 end;
 
-function IsUniqueKey(const FieldInfo: TMySqlFieldInfo): bool;
+function IsUniqueKey(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and UNIQUE_KEY_FLAG) <> 0;
 end;
 
-function IsMultipleKey(const FieldInfo: TMySqlFieldInfo): bool;
+function IsMultipleKey(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and MULTIPLE_KEY_FLAG ) <> 0;
 end;
 
-function IsUnsigned(const FieldInfo: TMySqlFieldInfo): bool;
+function IsUnsigned(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and UNSIGNED_FLAG ) <> 0;
 end;
 
-function IsZeroFill(const FieldInfo: TMySqlFieldInfo): bool;
+function IsZeroFill(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and ZEROFILL_FLAG ) <> 0;
 end;
 
-function IsBinary(const FieldInfo: TMySqlFieldInfo): bool;
+function IsBinary(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and BINARY_FLAG ) <> 0;
 end;
 
-function IsAutoIncrement(const FieldInfo: TMySqlFieldInfo): bool;
+function IsAutoIncrement(const FieldInfo: TMySqlFieldInfo): boolean;
 begin
   Result := (FieldInfo.Flags and AUTO_INCREMENT_FLAG ) <> 0;
 end;
@@ -948,13 +959,53 @@ begin
   Result.number := number;
   Result.csname := csname;
   Result.name := name;
-{$IFDEF CLR}
-  Result._encoding := System.Text.Encoding.GetEncoding(encoding);
-{$ELSE}
   Result._encoding := CLRClasses.Encoding.GetEncoding(encoding);
-{$ENDIF}
 end;*)
 
+function GetCharSetID(CharSetName: string): integer;
+var
+  i: integer;
+begin
+  Result := 0;
+  if CharSetName = '' then
+    Exit;
+
+  for i := 0 to Length(CharSet) - 1 do
+    if CharSet[i].CharSetName = CharSetName then begin
+      Result := CharSet[i].CharsetID;
+      Exit;
+    end;
+end;
+
+function GetCharSetName(CharSetID: integer): string;
+var
+  i: integer;
+begin
+  Result := '';
+  if CharSetID = 0 then
+    Exit;
+
+  for i := 0 to Length(CharSet) - 1 do
+    if CharSet[i].CharSetID = CharSetID then begin
+      Result := CharSet[i].CharSetName;
+      Exit;
+    end;
+end;
+
+function GetCharSetWidth(CharSetName: string): integer;
+var
+  i: integer;
+begin
+  Result := 1;
+  if CharSetName = '' then
+    Exit;
+
+  for i := 0 to Length(CharSet) - 1 do
+    if CharSet[i].CharSetName = CharSetName then begin
+      Result := CharSet[i].CharSetWidth;
+      Exit;
+    end;
+end;
 
 initialization
 {$IFNDEF CPU64}

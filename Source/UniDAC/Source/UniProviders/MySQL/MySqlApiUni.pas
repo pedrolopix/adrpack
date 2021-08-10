@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -30,23 +30,24 @@ type
 
     Fbnds: TMYSQL_BINDS;
     Fbnds503: TMYSQL_BINDS503;
-    function PinBinds(const bnds: TMYSQL_BINDS; const column: UINT = 0): IntPtr;
+    function PinBinds(const bnds: TMYSQL_BINDS; const column: cardinal = 0): IntPtr;
     procedure UnPinBinds;
 
   public
-    // function mysql_num_rows(pres: PMYSQL_RES): my_ulonglong; virtual;
+    // function mysql_num_rows(pres: PMYSQL_RES): Int64; virtual;
     function mysql_num_fields(pres: PMYSQL_RES): cardinal; virtual;
-    //function mysql_eof(pres: PMYSQL_RES): my_bool; virtual;
+    //function mysql_eof(pres: PMYSQL_RES): byte; virtual;
     function mysql_fetch_field_direct(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD; virtual;
     //function mysql_fetch_fields(pres: PMYSQL_RES): PMYSQL_FIELDS; virtual;
     //function mysql_row_tell(pres: PMYSQL_RES): PMYSQL_ROWS; virtual;
     //function mysql_field_tell(pres: PMYSQL_RES): cardinal; virtual;
 
     function mysql_field_count(pmysql: PMYSQL_CON): cardinal; virtual;
-    function mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong; virtual;
-    function mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong; virtual;
+    function mysql_affected_rows(pmysql: PMYSQL_CON): Int64; virtual;
+    function mysql_insert_id(pmysql: PMYSQL_CON): Int64; virtual;
     function mysql_errno(pmysql: PMYSQL_CON): cardinal; virtual;
     function mysql_error(pmysql: PMYSQL_CON): string; virtual;
+    function mysql_isservererror(pmysql: PMYSQL_CON): boolean; virtual; abstract;
     function mysql_info(pmysql: PMYSQL_CON): string; virtual;
     function mysql_thread_id(pmysql: PMYSQL_CON): cardinal; virtual;
     function mysql_character_set_name(pmysql: PMYSQL_CON): string; virtual;
@@ -54,7 +55,7 @@ type
     function mysql_init(pmysql: PMYSQL_CON): PMYSQL_CON; virtual;
     function mysql_ssl_set(pmysql: PMYSQL_CON; const key, cert, ca, capath, cipher: string): integer; virtual;
     //function mysql_connect(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON; virtual; 
-    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool; virtual;
+    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte; virtual;
     function mysql_real_connect(pmysql: PMYSQL_CON; const host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal): PMYSQL_CON; virtual;
     procedure mysql_close(pmysql: PMYSQL_CON); virtual; 
     function mysql_select_db(pmysql: PMYSQL_CON; const db: string): integer; virtual;
@@ -83,7 +84,7 @@ type
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; var arg: integer): integer; overload; virtual;
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; const arg: string): integer; overload; virtual;
     procedure mysql_free_result(pres: PMYSQL_RES); virtual;
-    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong); virtual; 
+    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64); virtual;
     //function mysql_row_seek(pres: PMYSQL_RES; offset: MYSQL_ROW_OFFSET): MYSQL_ROW_OFFSET; virtual;
     //function mysql_field_seek(pres: PMYSQL_RES; offset: MYSQL_FIELD_OFFSET): MYSQL_FIELD_OFFSET; virtual; 
     function mysql_fetch_row(pres: PMYSQL_RES): PMYSQL_ROW; virtual;
@@ -101,35 +102,34 @@ type
 
   // C API Prepared Statements functions
     function mysql_stmt_init(pmysql: PMYSQL_CON): PMYSQL_STMT; virtual;
-    function mysql_stmt_prepare(pmysql: PMYSQL_STMT; const query: PAnsiChar; length: UINT): int; virtual;
+    function mysql_stmt_prepare(pmysql: PMYSQL_STMT; const query: PAnsiChar; length: cardinal): integer; virtual;
     function mysql_stmt_execute(pstmt: PMYSQL_STMT): integer; virtual;
-    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT; virtual;
-    function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool; virtual;
-    function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool; virtual;
-    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT; virtual;
-    function mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool; virtual;
-    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool; virtual;
-    function mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT; virtual;
+    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal; virtual;
+    function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte; virtual;
+    function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte; virtual;
+    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal; virtual;
+    function mysql_stmt_close(pstmt: PMYSQL_STMT): byte; virtual;
+    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte; virtual;
+    function mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal; virtual;
     function mysql_stmt_error(pstmt: PMYSQL_STMT): string; virtual;
-    //function mysql_commit(pmysql: PMYSQL_CON): my_bool; virtual;
-    //function mysql_rollback(pmysql: PMYSQL_CON): my_bool; virtual;
-    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool; virtual;
+    function mysql_stmt_isservererror(pstmt: PMYSQL_STMT): boolean; virtual; abstract;
+    //function mysql_commit(pmysql: PMYSQL_CON): byte; virtual;
+    //function mysql_rollback(pmysql: PMYSQL_CON): byte; virtual;
+    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: byte): byte; virtual;
     function mysql_stmt_fetch(pstmt: PMYSQL_STMT): integer; virtual;
-    function mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: UINT; offset: cardinal): integer; virtual;
-    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool; virtual;
+    function mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: cardinal; offset: cardinal): integer; virtual;
+    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte; virtual;
     function mysql_stmt_result_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; virtual;
     function mysql_stmt_param_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; virtual;
-    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong; virtual;
+    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64; virtual;
     //function mysql_stmt_store_result(pstmt: PMYSQL_STMT): integer; virtual;
-    function mysql_more_results(pmysql: PMYSQL_CON): my_bool; virtual;
-    function mysql_next_result(pmysql: PMYSQL_CON): int; virtual;
+    function mysql_more_results(pmysql: PMYSQL_CON): byte; virtual;
+    function mysql_next_result(pmysql: PMYSQL_CON): integer; virtual;
 
     function LoadedMySQLLib: boolean; virtual;
     procedure LoadMySQLLib; virtual;
     procedure FreeMySQLLib; virtual;
     procedure CheckMySQLLib; virtual;
-
-    class function CorrectFieldLen(const FieldLen: cardinal): cardinal;
 
     function _mysql_read_row(pres: PMYSQL_RES; Index: integer): PMYSQL_ROW; virtual;
     function _mysql_fetch_options(pres: PMYSQL_RES; option: TMySqlFecthOption; arg: integer): integer; virtual;
@@ -145,9 +145,9 @@ type
 
     function _mysql_stmt_fetch(pstmt: PMYSQL_STMT; out row: PMYSQL_ROW): integer; virtual;
     function _mysql_stmt_execute(pstmt: PMYSQL_STMT; Params: TParamDescs; const Unicode: boolean): integer; virtual;
-    function _mysql_stmt_bind_param(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool; virtual;
-    function _mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool; virtual;
-    function _mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: UINT; offset: cardinal): integer; virtual;
+    function _mysql_stmt_bind_param(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte; virtual;
+    function _mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte; virtual;
+    function _mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: cardinal; offset: cardinal): integer; virtual;
     procedure _mysql_stmt_fetch_lengths(prow: PMYSQL_ROW; const Lens: TLenArr); virtual;
     function _mysql_stmt_fetch_value_ptr(pstmt: PMYSQL_STMT; fieldnr: cardinal): IntPtr; virtual;
 
@@ -163,17 +163,17 @@ type
 
   TMySQLAPIClient = class(TMySQLAPI)
   protected
-    //Client_mysql_num_rows: function(pres: PMYSQL_RES): my_ulonglong;          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_num_rows: function(pres: PMYSQL_RES): Int64;                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_num_fields: function(pres: PMYSQL_RES): cardinal;              {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_eof: function(pres: PMYSQL_RES): my_bool;                    {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_eof: function(pres: PMYSQL_RES): byte;                       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_fetch_field_direct: function(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_fetch_fields: function(pres: PMYSQL_RES): PMYSQL_FIELDS;     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_row_tell: function(pres: PMYSQL_RES): PMYSQL_ROWS;           {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_field_tell: function(pres: PMYSQL_RES): cardinal;            {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
 
     Client_mysql_field_count: function(pmysql: PMYSQL_CON): cardinal;           {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_affected_rows: function(pmysql: PMYSQL_CON): my_ulonglong;     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_insert_id: function(pmysql: PMYSQL_CON): my_ulonglong;         {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_affected_rows: function(pmysql: PMYSQL_CON): Int64;            {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_insert_id: function(pmysql: PMYSQL_CON): Int64;                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_errno: function(pmysql: PMYSQL_CON): cardinal;                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_error: function(pmysql: PMYSQL_CON): PAnsiChar;                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_info: function(pmysql: PMYSQL_CON): PAnsiChar;                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
@@ -183,7 +183,7 @@ type
     Client_mysql_init: function(pmysql: PMYSQL_CON): PMYSQL_CON;                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_ssl_set: function(pmysql: PMYSQL_CON; const key, cert, ca, capath, cipher: PAnsiChar): integer; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_connect: function(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON;    {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_change_user: function(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool;     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_change_user: function(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte;     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_real_connect: function(pmysql: PMYSQL_CON; host, user, passwd, db: PAnsiChar; port: cardinal; unix_socket: PAnsiChar; clientflag: cardinal): PMYSQL_CON; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_close: procedure(sock: PMYSQL_CON);                                                      {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_select_db: function(pmysql: PMYSQL_CON; const db: PAnsiChar): integer;                   {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
@@ -212,7 +212,7 @@ type
     Client_mysql_options: function(pmysql: PMYSQL_CON; option: integer; var arg: integer): integer;       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_options2: function(pmysql: PMYSQL_CON; option: integer; const arg: PAnsiChar): integer;  {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_free_result: procedure(pres: PMYSQL_RES);                                                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong);                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64);                                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_row_seek: function(pres: PMYSQL_RES; offset: MYSQL_ROW_OFFSET): MYSQL_ROW_OFFSET;      {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     //Client_mysql_field_seek: function(pres: PMYSQL_RES; offset: MYSQL_FIELD_OFFSET): MYSQL_FIELD_OFFSET;{$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_fetch_row: function(pres: PMYSQL_RES): PMYSQL_ROW;                                       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
@@ -230,29 +230,29 @@ type
 
   // C API Prepared Statements functions
     Client_mysql_stmt_init: function(pmysql: PMYSQL_CON): PMYSQL_STMT;                                    {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_prepare: function(pmysql: PMYSQL_STMT; query: PAnsiChar; length: UINT): int;        {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_prepare: function(pmysql: PMYSQL_STMT; query: PAnsiChar; length: cardinal): integer;{$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_execute: function(pstmt: PMYSQL_STMT): integer;                                     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_param_count: function (pstmt: PMYSQL_STMT): UINT;                                   {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_bind_param: function(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool;               {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_bind_result: function(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool;             {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_field_count: function(pstmt: PMYSQL_STMT): UINT;                                    {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_close: function(pstmt: PMYSQL_STMT): my_bool;                                       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_free_result: function(pstmt: PMYSQL_STMT): my_bool;                                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_errno: function(pstmt: PMYSQL_STMT): UINT;                                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_param_count: function (pstmt: PMYSQL_STMT): cardinal;                               {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_bind_param: function(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte;                   {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_bind_result: function(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte;                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_field_count: function(pstmt: PMYSQL_STMT): cardinal;                                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_close: function(pstmt: PMYSQL_STMT): byte;                                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_free_result: function(pstmt: PMYSQL_STMT): byte;                                    {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_errno: function(pstmt: PMYSQL_STMT): cardinal;                                      {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_error: function(pstmt: PMYSQL_STMT): PAnsiChar;                                     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_commit: function(pmysql: PMYSQL_CON): my_bool;                                         {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_rollback: function(pmysql: PMYSQL_CON): my_bool;                                       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    //Client_mysql_autocommit: function(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool;                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_commit: function(pmysql: PMYSQL_CON): byte;                                            {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_rollback: function(pmysql: PMYSQL_CON): byte;                                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    //Client_mysql_autocommit: function(pmysql: PMYSQL_CON; auto_mode: byte): byte;                       {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_fetch: function(pstmt: PMYSQL_STMT): integer;                                            {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_fetch_column: function(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: uint; offset: cardinal): integer; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_send_long_data: function(pstmt: PMYSQL_STMT; param_number: UINT; data: PAnsiChar; length: UINT): my_bool; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_fetch_column: function(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: cardinal; offset: cardinal): integer; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_send_long_data: function(pstmt: PMYSQL_STMT; param_number: cardinal; data: PAnsiChar; length: cardinal): byte; {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_prepare_result: function(pstmt: PMYSQL_STMT): PMYSQL_RES;                           {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_result_metadata: function(pstmt: PMYSQL_STMT): PMYSQL_RES;                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_param_metadata: function(pstmt: PMYSQL_STMT): PMYSQL_RES;                           {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_stmt_affected_rows: function(pstmt: PMYSQL_STMT): my_ulonglong;                          {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_stmt_affected_rows: function(pstmt: PMYSQL_STMT): Int64;                                 {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
     Client_mysql_stmt_store_result: function(pstmt: PMYSQL_STMT): integer;                                {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_more_results: function(pmysql: PMYSQL_CON): my_bool;                                     {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
-    Client_mysql_next_result: function(pmysql: PMYSQL_CON): my_bool;                                      {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_more_results: function(pmysql: PMYSQL_CON): byte;                                        {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
+    Client_mysql_next_result: function(pmysql: PMYSQL_CON): byte;                                         {$IFDEF MSWINDOWS} stdcall;{$ELSE} cdecl;{$ENDIF}
 
     FLastError: cardinal;
   {$IFDEF MSWINDOWS}
@@ -270,19 +270,20 @@ type
   public
     destructor Destroy; override;
 
-    //function mysql_num_rows(pres: PMYSQL_RES): my_ulonglong; override;
+    //function mysql_num_rows(pres: PMYSQL_RES): Int64; override;
     function mysql_num_fields(pres: PMYSQL_RES): cardinal; override;
-    //function mysql_eof(pres: PMYSQL_RES): my_bool; override;
+    //function mysql_eof(pres: PMYSQL_RES): byte; override;
     function mysql_fetch_field_direct(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD; override;
     //function mysql_fetch_fields(pres: PMYSQL_RES): PMYSQL_FIELDS; override;
     //function mysql_row_tell(pres: PMYSQL_RES): PMYSQL_ROWS; override;
     //function mysql_field_tell(pres: PMYSQL_RES): cardinal; override;
 
     function mysql_field_count(pmysql: PMYSQL_CON): cardinal; override;
-    function mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong; override;
-    function mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong; override;
+    function mysql_affected_rows(pmysql: PMYSQL_CON): Int64; override;
+    function mysql_insert_id(pmysql: PMYSQL_CON): Int64; override;
     function mysql_errno(pmysql: PMYSQL_CON): cardinal; override;
     function mysql_error(pmysql: PMYSQL_CON): string; override;
+    function mysql_isservererror(pmysql: PMYSQL_CON): boolean; override;
     function mysql_info(pmysql: PMYSQL_CON): string; override;
     function mysql_thread_id(pmysql: PMYSQL_CON): cardinal; override;
     function mysql_character_set_name(pmysql: PMYSQL_CON): string; override;
@@ -290,7 +291,7 @@ type
     function mysql_init(pmysql: PMYSQL_CON): PMYSQL_CON; override;
     function mysql_ssl_set(pmysql: PMYSQL_CON; const key, cert, ca, capath, cipher: string): integer; override;
     //function mysql_connect(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON; override;
-    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool; override;
+    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte; override;
     function mysql_real_connect(pmysql: PMYSQL_CON; const host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal): PMYSQL_CON; override;
     procedure mysql_close(sock: PMYSQL_CON); override;
     function mysql_select_db(pmysql: PMYSQL_CON; const db: string): integer; override;
@@ -319,7 +320,7 @@ type
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; var arg: integer): integer; override;
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; const arg: string): integer; override;
     procedure mysql_free_result(pres: PMYSQL_RES); override;
-    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong); override;
+    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64); override;
     //function mysql_row_seek(pres: PMYSQL_RES; offset: MYSQL_ROW_OFFSET): MYSQL_ROW_OFFSET; override;
     //function mysql_field_seek(pres: PMYSQL_RES; offset: MYSQL_FIELD_OFFSET): MYSQL_FIELD_OFFSET; override;
     function mysql_fetch_row(pres: PMYSQL_RES): PMYSQL_ROW; override;
@@ -337,28 +338,29 @@ type
 
   // C API Prepared Statements functions
     function mysql_stmt_init(pmysql: PMYSQL_CON): PMYSQL_STMT; override;
-    function mysql_stmt_prepare(pmysql: PMYSQL_STMT; const query: PAnsiChar; length: UINT): int; override;
+    function mysql_stmt_prepare(pmysql: PMYSQL_STMT; const query: PAnsiChar; length: cardinal): integer; override;
     function mysql_stmt_execute(pstmt: PMYSQL_STMT): integer; override;
-    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT; override;
-    function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool; override;
-    function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool; override;
-    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT; override;
-    function mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool; override;
-    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool; override;
-    function mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT; override;
+    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal; override;
+    function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte; override;
+    function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte; override;
+    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal; override;
+    function mysql_stmt_close(pstmt: PMYSQL_STMT): byte; override;
+    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte; override;
+    function mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal; override;
     function mysql_stmt_error(pstmt: PMYSQL_STMT): string; override;
-    //function mysql_commit(pmysql: PMYSQL_CON): my_bool; override;
-    //function mysql_rollback(pmysql: PMYSQL_CON): my_bool; override;
-    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool; override;
+    function mysql_stmt_isservererror(pstmt: PMYSQL_STMT): boolean; override;
+    //function mysql_commit(pmysql: PMYSQL_CON): byte; override;
+    //function mysql_rollback(pmysql: PMYSQL_CON): byte; override;
+    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: byte): byte; override;
     function mysql_stmt_fetch(pstmt: PMYSQL_STMT): integer; override;
-    function mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: uint; offset: cardinal): integer; override;
-    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool; override;
+    function mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: cardinal; offset: cardinal): integer; override;
+    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte; override;
     function mysql_stmt_result_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; override;
     function mysql_stmt_param_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; override;
-    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong; override;
+    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64; override;
     //function mysql_stmt_store_result(pstmt: PMYSQL_STMT): integer; override;
-    function mysql_more_results(pmysql: PMYSQL_CON): my_bool; override;
-    function mysql_next_result(pmysql: PMYSQL_CON): int; override;
+    function mysql_more_results(pmysql: PMYSQL_CON): byte; override;
+    function mysql_next_result(pmysql: PMYSQL_CON): integer; override;
     function _mysql_stmt_execute(pstmt: PMYSQL_STMT; Params: TParamDescs; const Unicode: boolean): integer; override;
 
     function LoadedMySQLLib: boolean; override;
@@ -393,7 +395,7 @@ type
   TWriteFile = function(hFile: THandle; const Buffer; nNumberOfBytesToWrite: DWORD;
     lpNumberOfBytesWritten: PDWORD; lpOverlapped: POverlapped): BOOL; stdcall;
   //TCloseHandle = function(hObject: THandle): BOOL; stdcall;
-  TExitProcess = procedure(uExitCode: UINT); stdcall;
+  TExitProcess = procedure(uExitCode: cardinal); stdcall;
 {$ENDIF}
 
   TMySQLAPIEmbedded = class(TMySQLAPIClient)
@@ -426,7 +428,7 @@ type
       hTemplateFile: THandle): THandle;
     function WriteFile(hFile: THandle; const Buffer; nNumberOfBytesToWrite: DWORD;
       lpNumberOfBytesWritten: PDWORD; lpOverlapped: POverlapped): BOOL;
-    procedure ExitProcess(uExitCode: UINT);
+    procedure ExitProcess(uExitCode: cardinal);
   {$ENDIF}
   public
     constructor Create;
@@ -580,8 +582,8 @@ end;
 
 { TMySQLAPI }
 
-// function TMySQLAPI.mysql_num_rows(pres: PMYSQL_RES): my_ulonglong;
-//function TMySQLAPI.mysql_eof(pres: PMYSQL_RES): my_bool;
+// function TMySQLAPI.mysql_num_rows(pres: PMYSQL_RES): Int64;
+//function TMySQLAPI.mysql_eof(pres: PMYSQL_RES): byte;
 function TMySQLAPI.mysql_fetch_field_direct(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD;
 begin
 {$IFDEF FPC}
@@ -610,7 +612,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPI.mysql_affected_rows(pmysql: PMYSQL_CON): Int64;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -618,7 +620,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPI.mysql_insert_id(pmysql: PMYSQL_CON): Int64;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -674,7 +676,7 @@ begin
 end;
 
 //function TMySQLAPI.mysql_connect(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON;
-//function TMySQLAPI.mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool;
+//function TMySQLAPI.mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte;
 function TMySQLAPI.mysql_real_connect(pmysql: PMYSQL_CON; const host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal): PMYSQL_CON;
 begin
 {$IFDEF FPC}
@@ -782,7 +784,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-//function TMySQLAPI.mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong);
+//function TMySQLAPI.mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64);
 //function TMySQLAPI.mysql_row_seek(pres: PMYSQL_RES; offset: TMySQLAPI.mysql_ROW_OFFSET): TMySQLAPI.mysql_ROW_OFFSET;
 //function TMySQLAPI.mysql_field_seek(pres: PMYSQL_RES; offset: TMySQLAPI.mysql_FIELD_OFFSET): TMySQLAPI.mysql_FIELD_OFFSET;
 function TMySQLAPI.mysql_fetch_row(pres: PMYSQL_RES): PMYSQL_ROW;
@@ -831,7 +833,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_prepare(pmysql: PMYSQL_CON; const query: PAnsiChar; length: UINT): int;
+function TMySQLAPI.mysql_stmt_prepare(pmysql: PMYSQL_CON; const query: PAnsiChar; length: cardinal): integer;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -847,7 +849,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPI.mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -855,7 +857,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool;
+function TMySQLAPI.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -863,7 +865,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool;
+function TMySQLAPI.mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -871,7 +873,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPI.mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -879,7 +881,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPI.mysql_stmt_close(pstmt: PMYSQL_STMT): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -887,7 +889,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPI.mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -895,7 +897,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPI.mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -909,17 +911,17 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-{function TMySQLAPI.mysql_commit(pmysql: PMYSQL_CON): my_bool;
+{function TMySQLAPI.mysql_commit(pmysql: PMYSQL_CON): byte;
 begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_rollback(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPI.mysql_rollback(pmysql: PMYSQL_CON): byte;
 begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool;
+function TMySQLAPI.mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: byte): byte;
 begin
   raise Exception.Create(SAbstractError);
 end;}
@@ -932,7 +934,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: uint; offset: cardinal): integer;
+function TMySQLAPI.mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: cardinal; offset: cardinal): integer;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -940,7 +942,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool;
+function TMySQLAPI.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -964,7 +966,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong;
+function TMySQLAPI.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -977,7 +979,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;}
 
-function TMySQLAPI.mysql_more_results(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPI.mysql_more_results(pmysql: PMYSQL_CON): byte;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -985,7 +987,7 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.mysql_next_result(pmysql: PMYSQL_CON): int;
+function TMySQLAPI.mysql_next_result(pmysql: PMYSQL_CON): integer;
 begin
 {$IFDEF FPC}
   Result := 0;
@@ -1009,10 +1011,11 @@ end;
 procedure TMySQLAPI.CheckMySQLLib;
 var
   Major, Minor, Release: integer;
+  IsMariaDB: boolean;
 begin
   FClientVer := string(mysql_get_client_info);
 
-  DecodeVersion(ClientVer, Major, Minor, Release);
+  DecodeVersion(ClientVer, Major, Minor, Release, IsMariaDB);
 
   case Major of
     3:
@@ -1030,15 +1033,6 @@ begin
   else
     raise Exception.Create(SInvalidClientVersion);
   end;
-end;
-
-class function TMySQLAPI.CorrectFieldLen(const FieldLen: cardinal): cardinal;
-const
-  dsMaxStringSize = 8192; { Maximum string field size - copied from db.pas}
-begin
-  Result := FieldLen;
-  if Result > High(Word) {maximum TFieldDesc.Length} then
-    Result := High(Word);
 end;
 
 function TMySQLAPI._mysql_read_row(pres: PMYSQL_RES; Index: integer): PMYSQL_ROW;
@@ -1067,7 +1061,7 @@ begin
       Result.OrgTable := '';
       Result.Flags := PMYSQL_FIELD3(pField).flags;
       Result.MyType := PMYSQL_FIELD3(pField).mytype;
-      Result.LengthInBytes := CorrectFieldLen(PMYSQL_FIELD3(pField).length);
+      Result.LengthInBytes := PMYSQL_FIELD3(pField).length;
       Result.CharsetNr := 0;
       Result.Decimals := PMYSQL_FIELD3(pField).decimals;
     end;
@@ -1081,7 +1075,7 @@ begin
         Result.OrgTable := AnsiString(PMYSQL_FIELD4(pField).org_table);
       Result.Flags := PMYSQL_FIELD4(pField).flags;
       Result.MyType := PMYSQL_FIELD4(pField).mytype;
-      Result.LengthInBytes := CorrectFieldLen(PMYSQL_FIELD4(pField).length);
+      Result.LengthInBytes := PMYSQL_FIELD4(pField).length;
       Result.CharsetNr := 0;
       Result.Decimals := PMYSQL_FIELD4(pField).decimals;
     end;
@@ -1095,7 +1089,7 @@ begin
       Result.OrgTable := AnsiString(PMYSQL_FIELD410(pField).org_table);
       Result.Flags := PMYSQL_FIELD410(pField).flags;
       Result.MyType := PMYSQL_FIELD410(pField).mytype;
-      Result.LengthInBytes := CorrectFieldLen(PMYSQL_FIELD410(pField).length);
+      Result.LengthInBytes := PMYSQL_FIELD410(pField).length;
       Result.CharsetNr := PMYSQL_FIELD410(pField).charsetnr;
       Result.Decimals := PMYSQL_FIELD410(pField).decimals;
     end;
@@ -1109,7 +1103,7 @@ begin
       Result.OrgTable := AnsiString(PMYSQL_FIELD411(pField).org_table);
       Result.Flags := PMYSQL_FIELD411(pField).flags;
       Result.MyType := PMYSQL_FIELD411(pField).mytype;
-      Result.LengthInBytes := CorrectFieldLen(PMYSQL_FIELD411(pField).length);
+      Result.LengthInBytes := PMYSQL_FIELD411(pField).length;
       Result.CharsetNr := PMYSQL_FIELD411(pField).charsetnr;
       Result.Decimals := PMYSQL_FIELD411(pField).decimals;
     end;
@@ -1186,12 +1180,13 @@ begin
   raise Exception.Create(SAbstractError);
 end;
 
-function TMySQLAPI.PinBinds(const bnds: TMYSQL_BINDS; const column: UINT = 0): IntPtr;
+function TMySQLAPI.PinBinds(const bnds: TMYSQL_BINDS; const column: cardinal = 0): IntPtr;
 var
   is503: boolean;
   i, Major, Minor, Release: integer;
+  IsMariaDB: boolean;
 begin
-  DecodeVersion(ClientVer, Major, Minor, Release);
+  DecodeVersion(ClientVer, Major, Minor, Release, IsMariaDB);
   is503 := (Major >= 5) and ((Minor >= 1) or (Release >= 3));
   if not is503 then
     Fbnds := bnds
@@ -1228,7 +1223,7 @@ begin
   SetLength(Fbnds, 0);
 end;
 
-function TMySQLAPI._mysql_stmt_bind_param(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool; 
+function TMySQLAPI._mysql_stmt_bind_param(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte;
 var
   pbnd: IntPtr;
 begin
@@ -1240,7 +1235,7 @@ begin
   end;
 end;
 
-function TMySQLAPI._mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool;
+function TMySQLAPI._mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte;
 var
   pbnd: IntPtr;
 begin
@@ -1252,7 +1247,7 @@ begin
   end;
 end;
 
-function TMySQLAPI._mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: UINT; offset: cardinal): integer;
+function TMySQLAPI._mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: cardinal; offset: cardinal): integer;
 var
   pbnd: IntPtr;
 begin
@@ -1293,13 +1288,13 @@ end;
 
 { TMySQLAPIClient }
 
-//function TMySQLAPIClient.mysql_num_rows(pres: PMYSQL_RES): my_ulonglong;
+//function TMySQLAPIClient.mysql_num_rows(pres: PMYSQL_RES): Int64;
 function TMySQLAPIClient.mysql_num_fields(pres: PMYSQL_RES): cardinal;
 begin
   Result := Client_mysql_num_fields(ObjToIntPtr(pres));
 end;
 
-//function TMySQLAPIClient.mysql_eof(pres: PMYSQL_RES): my_bool;
+//function TMySQLAPIClient.mysql_eof(pres: PMYSQL_RES): byte;
 function TMySQLAPIClient.mysql_fetch_field_direct(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD;
 var
   p: IntPtr;
@@ -1318,12 +1313,12 @@ begin
   Result := Client_mysql_field_count(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPIClient.mysql_affected_rows(pmysql: PMYSQL_CON): Int64;
 begin
   Result := Client_mysql_affected_rows(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPIClient.mysql_insert_id(pmysql: PMYSQL_CON): Int64;
 begin
   Result := Client_mysql_insert_id(ObjToIntPtr(pmysql));
 end;
@@ -1336,6 +1331,11 @@ end;
 function TMySQLAPIClient.mysql_error(pmysql: PMYSQL_CON): string;
 begin
   Result := string(AnsiString(Client_mysql_error(ObjToIntPtr(pmysql))));
+end;
+
+function TMySQLAPIClient.mysql_isservererror(pmysql: PMYSQL_CON): boolean;
+begin
+  Result := True;
 end;
 
 function TMySQLAPIClient.mysql_info(pmysql: PMYSQL_CON): string;
@@ -1366,7 +1366,7 @@ begin
 end;
 
 //function TMySQLAPIClient.mysql_connect(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON;
-//function TMySQLAPIClient.mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool;
+//function TMySQLAPIClient.mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte;
 function TMySQLAPIClient.mysql_real_connect(pmysql: PMYSQL_CON; const host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal): PMYSQL_CON;
 begin
   Result := IntPtrToObj(Client_mysql_real_connect(ObjToIntPtr(pmysql), PAnsiChar(AnsiString(host)),
@@ -1449,7 +1449,7 @@ begin
   Client_mysql_free_result(ObjToIntPtr(pres));
 end;
 
-//function TMySQLAPIClient.mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong);
+//function TMySQLAPIClient.mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64);
 //function TMySQLAPIClient.mysql_row_seek(pres: PMYSQL_RES; offset: TMySQLAPIClient.mysql_ROW_OFFSET): TMySQLAPIClient.mysql_ROW_OFFSET;
 //function TMySQLAPIClient.mysql_field_seek(pres: PMYSQL_RES; offset: TMySQLAPIClient.mysql_FIELD_OFFSET): TMySQLAPIClient.mysql_FIELD_OFFSET;
 function TMySQLAPIClient.mysql_fetch_row(pres: PMYSQL_RES): PMYSQL_ROW;
@@ -1486,7 +1486,7 @@ begin
   Result := Client_mysql_stmt_init(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_stmt_prepare(pmysql: PMYSQL_CON; const query: PAnsiChar; length: UINT): int;
+function TMySQLAPIClient.mysql_stmt_prepare(pmysql: PMYSQL_CON; const query: PAnsiChar; length: cardinal): integer;
 begin
   Result := Client_mysql_stmt_prepare(ObjToIntPtr(pmysql), query, length);
 end;
@@ -1496,37 +1496,37 @@ begin
   Result := Client_mysql_stmt_execute(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIClient.mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal;
 begin
   Result := Client_mysql_stmt_param_count(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool;
+function TMySQLAPIClient.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte;
 begin
   Result := Client_mysql_stmt_bind_param(ObjToIntPtr(pstmt), bnd);
 end;
 
-function TMySQLAPIClient.mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool;
+function TMySQLAPIClient.mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte;
 begin
   Result := Client_mysql_stmt_bind_result(ObjToIntPtr(pstmt), pbnd);
 end;
 
-function TMySQLAPIClient.mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIClient.mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal;
 begin
   Result := Client_mysql_stmt_field_count(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPIClient.mysql_stmt_close(pstmt: PMYSQL_STMT): byte;
 begin
   Result := Client_mysql_stmt_close(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPIClient.mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte;
 begin
   Result := Client_mysql_stmt_free_result(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIClient.mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal;
 begin
   Result := Client_mysql_stmt_errno(ObjToIntPtr(pstmt));
 end;
@@ -1536,17 +1536,22 @@ begin
   Result := string(AnsiString(Client_mysql_stmt_error(ObjToIntPtr(pstmt))));
 end;
 
-{function TMySQLAPIClient.mysql_commit(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPIClient.mysql_stmt_isservererror(pstmt: PMYSQL_STMT): boolean;
+begin
+  Result := True;
+end;
+
+{function TMySQLAPIClient.mysql_commit(pmysql: PMYSQL_CON): byte;
 begin
   Result := Client_mysql_commit(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_rollback(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPIClient.mysql_rollback(pmysql: PMYSQL_CON): byte;
 begin
   Result := Client_mysql_rollback(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool;
+function TMySQLAPIClient.mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: byte): byte;
 begin
   Result := Client_mysql_autocommit(ObjToIntPtr(pmysql), auto_mode);
 end;}
@@ -1556,12 +1561,12 @@ begin
   Result := Client_mysql_fetch(ObjToIntPtr(pstmt));
 end;
 
-function TMySQLAPIClient.mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: uint; offset: cardinal): integer;
+function TMySQLAPIClient.mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND; column: cardinal; offset: cardinal): integer;
 begin
   Result := Client_mysql_fetch_column(ObjToIntPtr(pstmt), bnd, column, offset);
 end;
 
-function TMySQLAPIClient.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool;
+function TMySQLAPIClient.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte;
 begin
   Result := Client_mysql_stmt_send_long_data(ObjToIntPtr(pstmt), param_number, data, length);
 end;
@@ -1576,7 +1581,7 @@ begin
   Result := IntPtrToObj(Client_mysql_stmt_param_metadata(ObjToIntPtr(pstmt)));
 end;
 
-function TMySQLAPIClient.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong;
+function TMySQLAPIClient.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64;
 begin
   Result := Client_mysql_stmt_affected_rows(ObjToIntPtr(pstmt));
 end;
@@ -1586,12 +1591,12 @@ begin
   Result := Client_mysql_stmt_store_result(ObjToIntPtr(pstmt));
 end;}
 
-function TMySQLAPIClient.mysql_more_results(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPIClient.mysql_more_results(pmysql: PMYSQL_CON): byte;
 begin
   Result := Client_mysql_more_results(ObjToIntPtr(pmysql));
 end;
 
-function TMySQLAPIClient.mysql_next_result(pmysql: PMYSQL_CON): int;
+function TMySQLAPIClient.mysql_next_result(pmysql: PMYSQL_CON): integer;
 begin
   Result := Client_mysql_next_result(ObjToIntPtr(pmysql));
 end;
@@ -1623,7 +1628,7 @@ const
   CharsByRef = [dtMemo, dtWideMemo, dtString, dtWideString];
 var
   ParamBlock: IntPtr;
-  ParamBlockSize: UINT;
+  ParamBlockSize: cardinal;
   ParamsStr: array of AnsiString;
 
   procedure FillBindingForParam(ParamDesc: TParamDesc; var pBnd: MYSQL_BIND);
@@ -1694,12 +1699,12 @@ var
       end;
 
       dtBCD: begin
-        pBnd.buffer_length := sizeof(UInt) + 22{Length(MaxCurrency) = Length('-922337203685477.5808')};
+        pBnd.buffer_length := sizeof(cardinal) + 22{Length(MaxCurrency) = Length('-922337203685477.5808')};
         Inc(ParamBlockSize, pBnd.buffer_length);
       end;
 
       dtFMTBCD: begin
-        pBnd.buffer_length := sizeof(UInt) + MaxFMTBcdFractionSize + 10;
+        pBnd.buffer_length := sizeof(cardinal) + MaxFMTBcdFractionSize + 10;
         Inc(ParamBlockSize, pBnd.buffer_length);
       end;
 
@@ -1715,7 +1720,7 @@ var
     i64: Int64;
     ParamVarType: TVarType;
     ParamVarPtr: IntPtr;
-    Len: UINT;
+    Len: cardinal;
     Blob: TBlob;
     mdt: PMYSQL_TIME;
     s: AnsiString;
@@ -1792,7 +1797,7 @@ var
       pValue := pBnd.buffer;
       case InternalType of
         dtBoolean:
-          Marshal.WriteByte(pValue, Byte(WordBool(Boolean(ParamDesc.Value)))); // Convert to boolean is useful to bypass Delphi bug
+          Marshal.WriteByte(pValue, Byte(WordBool(boolean(ParamDesc.Value)))); // Convert to boolean is useful to bypass Delphi bug
         dtInt8:
           Marshal.WriteByte(pValue, Byte(ParamDesc.Value));
         dtUInt8:
@@ -1903,27 +1908,6 @@ const
     '~/.my.cnf');
 {$ENDIF}
 *)
-{$IFNDEF VER6P}
-function DirectoryExists(const Directory: string): Boolean;
-{$IFDEF UNIX}
-var
-  st: TStatBuf;
-begin
-  if stat(PChar(Directory), st) = 0 then
-    Result := ((st.st_mode and __S_IFDIR) = __S_IFDIR)
-  else
-    Result := False;
-end;
-{$ENDIF}
-{$IFDEF MSWINDOWS}
-var
-  Code: Integer;
-begin
-  Code := GetFileAttributes(PChar(Directory));
-  Result := (Code <> -1) and (FILE_ATTRIBUTE_DIRECTORY and Code <> 0);
-end;
-{$ENDIF}
-{$ENDIF}
 
 class function TMySQLAPIClient.GetLibraryName: string;
 begin
@@ -2344,7 +2328,7 @@ begin
   Result := MyAPIEmbedded.WriteFile(hFile, Buffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, lpOverlapped);
 end;
 
-procedure MyExitProcess(uExitCode: UINT); stdcall;
+procedure MyExitProcess(uExitCode: cardinal); stdcall;
 begin
   MyAPIEmbedded.ExitProcess(uExitCode);
 end;
@@ -2513,7 +2497,7 @@ begin
     Result := FpWriteFile(hFile, Buffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, lpOverlapped);
 end;
 
-procedure TMySQLAPIEmbedded.ExitProcess(uExitCode: UINT);
+procedure TMySQLAPIEmbedded.ExitProcess(uExitCode: cardinal);
 begin
   if not MySQLEmbServerIniting then
     FpExitProcess(uExitCode)
@@ -2701,10 +2685,9 @@ begin
           else
             s := FParams[i - 1];
 
-          /// may be optimized for non CLR platforms
           Len := Length(s);
           SetLength(b, Len + 1);
-          Encoding.Default.GetBytes(s, 0, Len, b, 0);
+          Encoding.Default.GetBytes(s, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Len, b, 0);
           b[Len] := 0;
           p := Marshal.AllocHGlobal(Len + 1);
           Marshal.Copy(b, 0, p, Len + 1);
@@ -2722,10 +2705,9 @@ begin
             2: s := AppName;
           end;
 
-          /// may be optimized for non CLR platforms
           Len := Length(s);
           SetLength(b, Len + 1);
-          Encoding.Default.GetBytes(s, 0, Len, b, 0);
+          Encoding.Default.GetBytes(s, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Len, b, 0);
           b[Len] := 0;
           p := Marshal.AllocHGlobal(Len + 1);
           Marshal.Copy(b, 0, p, Len + 1);

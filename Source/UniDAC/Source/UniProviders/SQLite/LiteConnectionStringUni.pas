@@ -1,7 +1,7 @@
 
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SQLite ConnectionString
 //////////////////////////////////////////////////
 
@@ -20,10 +20,8 @@ type
     procedure InitParams; override;
     function IgnoreParam(Code: Integer): boolean; override;
 
-  {$IFDEF CODEC}
     function ConvertVarToStr(Param: TConnectionStringParam; const Value: Variant): string; override;
     function ConvertStrToVar(Param: TConnectionStringParam; const Value: string): Variant; override;
-  {$ENDIF}
   end;
 
 implementation
@@ -41,7 +39,6 @@ uses
   LitePropsUni, LiteConstsUni;
 {$ENDIF}
 
-{$IFDEF CODEC}
 function AlgorithmToStr(const Algorithm: TLiteEncryptionAlgorithm): string;
 begin
   Result := LiteEncryptionAlgorithm[Algorithm];
@@ -61,7 +58,6 @@ begin
       Break;
     end;
 end;
-{$ENDIF}
 
 { TLiteConnectionStringBuilder }
 
@@ -72,16 +68,17 @@ begin
 {$IFNDEF NOSTATIC}
   AddParam(ppHighest, 'Direct', [], prStaticLibrary, varBoolean, DefValDirect);
 {$ENDIF}
-
   AddParam(ppNormal, 'Database', ['Data Source'], prDatabase, varString, '');
   AddParam(ppNormal, 'Encryption Key', ['EncryptionKey', 'Password', 'PWD'], prEncryptionKey, varString, '');
-{$IFDEF CODEC}
-  AddParam(ppNormal, 'Encryption Algorithm', ['EncryptionAlgorithm'], prEncryptionAlgorithm, varEnum, DefaultEncryptionAlgorithm, TypeInfo(TLiteEncryptionAlgorithm));
+{$IFNDEF NOSTATIC}
+  AddParam(ppNormal, 'Encryption Algorithm', ['EncryptionAlgorithm'], prEncryptionAlgorithm, varEnum, Variant(DefaultEncryptionAlgorithm), TypeInfo(TLiteEncryptionAlgorithm), 'le');
 {$ENDIF}
   AddParam(ppNormal, 'Force Create Database', ['ForceCreateDatabase'], prForceCreateDatabase, varBoolean, DefValForceCreateDatabase);
   AddParam(ppNormal, 'Client Library', ['ClientLibrary'], prClientLibrary, varString, '');
   AddParam(ppNormal, 'Use Unicode', ['UseUnicode'], prUseUnicode, varBoolean, DefValUseUnicode);
   AddParam(ppNormal, 'User ID', ['User', 'UID', 'User Name', 'UserName'], prUsername, varString, Null); // dummy
+  AddParam(ppNormal, 'Cipher License', ['CipherLicense', 'cipher_license'], prCipherLicense, varString, '');
+  AddParam(ppNormal, 'Enable Shared Cache', ['EnableSharedCache'], prEnableSharedCache, varBoolean, DefValEnableSharedCache);
 end;
 
 function TLiteConnectionStringBuilder.IgnoreParam(Code: Integer): boolean;
@@ -91,8 +88,6 @@ begin
   else
     Result := inherited IgnoreParam(Code);
 end;
-
-{$IFDEF CODEC}
 
 function TLiteConnectionStringBuilder.ConvertVarToStr(Param: TConnectionStringParam; const Value: Variant): string;
 begin
@@ -113,7 +108,5 @@ begin
       Result := inherited ConvertStrToVar(Param, Value);
   end;
 end;
-
-{$ENDIF}
 
 end.

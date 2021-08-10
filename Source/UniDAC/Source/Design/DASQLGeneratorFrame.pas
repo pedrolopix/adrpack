@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SQLGenerator Frame
 //////////////////////////////////////////////////
 
@@ -539,12 +539,14 @@ var
   UpdateSQLFrame: TDAUpdateSQLFrame;
 
   OldSQL: string;
-  OldActive: boolean;
+  OldActive: Boolean;
   st: TStatementType;
   sts: TStatementTypes;
   stSQL: array[TStatementType] of string;
-  OldQuoteNames: boolean;
+  OldQuoteNames: Boolean;
 
+  DescribeDS: TCustomDADataSet;
+  Field: TCRFieldDesc;
 begin
   GetFields(True);
   OldSQL := LocalDataSet.SQL.Text;
@@ -557,37 +559,55 @@ begin
       LocalDataSet.SQL.Text := FLastGeneratedSQL;
     OpenDataSet(True);
 
-    TableInfo := TablesInfo.TableInfoClass.Create(nil);
+    DescribeDS := TComponentClass(OriginLocalDataSet.ClassType).Create(nil) as TCustomDADataSet;
     try
-      TableInfo.IsView := False; // Use to generate only specified fields
-      TableInfo.TableName := NormSelectedTableName;
-      TableInfo.TableNameFull := TableInfo.TableName;
-      TableInfo.TableAlias := '';
+      DescribeDS.Assign(OriginLocalDataSet);
+      TDBAccessUtils.SetDesigning(DescribeDS, csDesigning in OriginLocalDataSet.ComponentState);
+      DescribeDS.FilterSQL := '1=0';
+      DescribeDS.Debug := False;
+      DescribeDS.Open;
 
-      SetLength(KeyAndDataFields.KeyFieldDescs, lbKeyFields.SelCount);
-      j := 0;
-      for i := 0 to lbKeyFields.Items.Count - 1 do
-        if lbKeyFields.Selected[i] then begin
-          KeyAndDataFields.KeyFieldDescs[j] := LocalDataSet.GetFieldDesc(lbKeyFields.Items[i]) as TCRFieldDesc;
-          Inc(j);
-        end;
+      TableInfo := TablesInfo.TableInfoClass.Create(nil);
+      try
+        TableInfo.IsView := False; // Use to generate only specified fields
+        TableInfo.TableName := NormSelectedTableName;
+        TableInfo.TableNameFull := TableInfo.TableName;
+        TableInfo.TableAlias := '';
 
-      SetLength(KeyAndDataFields.DataFieldDescs, lbUpdateFields.SelCount);
-      j := 0;
-      for i := 0 to lbUpdateFields.Items.Count - 1 do
-        if lbUpdateFields.Selected[i] then begin
-          KeyAndDataFields.DataFieldDescs[j] := LocalDataSet.GetFieldDesc(lbUpdateFields.Items[i]) as TCRFieldDesc;
-          Inc(j);
-        end;
+        SetLength(KeyAndDataFields.KeyFieldDescs, lbKeyFields.SelCount);
+        j := 0;
+        for i := 0 to lbKeyFields.Items.Count - 1 do
+          if lbKeyFields.Selected[i] then begin
+            Field := DescribeDS.GetFieldDesc(lbKeyFields.Items[i], TableInfo.TableName) as TCRFieldDesc;
+            if Field = nil then
+              Field := LocalDataSet.GetFieldDesc(lbKeyFields.Items[i]) as TCRFieldDesc;
 
-      sts := Editor.DADesignUtilsClass.GetStatementTypes;
-      for st := Low(TStatementType) to High(TStatementType) do
-        if (st in sts) and cbChecked(st) then begin
-          stSQL[st] := GenerateSQLforUpdTable(TableInfo, KeyAndDataFields, st, False);
-          Modified := True;
-        end;
+            KeyAndDataFields.KeyFieldDescs[j] := Field;
+            Inc(j);
+          end;
+
+        SetLength(KeyAndDataFields.DataFieldDescs, lbUpdateFields.SelCount);
+        j := 0;
+        for i := 0 to lbUpdateFields.Items.Count - 1 do
+          if lbUpdateFields.Selected[i] then begin
+            Field := DescribeDS.GetFieldDesc(lbUpdateFields.Items[i], TableInfo.TableName) as TCRFieldDesc;
+            if Field = nil then
+              Field := LocalDataSet.GetFieldDesc(lbUpdateFields.Items[i]) as TCRFieldDesc;
+            KeyAndDataFields.DataFieldDescs[j] := Field;
+            Inc(j);
+          end;
+
+        sts := Editor.DADesignUtilsClass.GetStatementTypes;
+        for st := Low(TStatementType) to High(TStatementType) do
+          if (st in sts) and cbChecked(st) then begin
+            stSQL[st] := GenerateSQLforUpdTable(TableInfo, KeyAndDataFields, st, False);
+            Modified := True;
+          end;
+      finally
+        TableInfo.Free;
+      end;
     finally
-      TableInfo.Free;
+      DescribeDS.Free;
     end;
   finally
     LocalDataSet.Options.QuoteNames := OldQuoteNames;

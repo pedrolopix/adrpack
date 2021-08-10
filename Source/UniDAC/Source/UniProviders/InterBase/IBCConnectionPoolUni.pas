@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright (c) 2006-2016 Devart. All right reserved.
+//  Copyright (c) 2006-2020 Devart. All right reserved.
 //  Connection Pool
 //////////////////////////////////////////////////
 
@@ -18,7 +18,7 @@ uses
   Variants,
 {$ENDIF}
   SysUtils, Classes, TypInfo, SyncObjs,
-  CRTypes, CRConnectionPool, CRAccess,
+  CRTypes, CRConnectionPool, CRAccess, CRVio,
   {$IFNDEF UNIDACPRO}IBCClasses{$ELSE}IBCClassesUni{$ENDIF};
 
 type
@@ -30,6 +30,7 @@ type
     Database: string;
     Port: string;
     Protocol: _TIBCProtocol;
+    IPVersion: TIPVersion;
     DBParams: TStringList;
     Charset: string;
     SQLDialect: integer;
@@ -93,6 +94,7 @@ begin
   if Dest is TIBCConnectionParameters then begin
     TIBCConnectionParameters(Dest).Database := Database;
     TIBCConnectionParameters(Dest).Protocol := Protocol;
+    TIBCConnectionParameters(Dest).IPVersion := IPVersion;
     TIBCConnectionParameters(Dest).Port := Port;
     TIBCConnectionParameters(Dest).DBParams.Assign(DBParams);
     TIBCConnectionParameters(Dest).Charset := Charset;
@@ -165,6 +167,7 @@ begin
     Result :=
       (AnsiCompareText(Database, O.Database) = 0) and
       (Protocol = O.Protocol) and
+      (IPVersion = O.IPVersion) and
       (AnsiCompareText(Port, O.Port) = 0) and
       (AnsiCompareText(Charset, O.Charset) = 0) and
       (SQLDialect = O.SQLDialect) and
@@ -186,6 +189,8 @@ begin
       Database := Value;
     prProtocol:
       Protocol := _TIBCProtocol(Value);
+    prIPVersion:
+      IPVersion := Value;
     prCharset:
       Charset := Value;
     prSQLDialect:
@@ -229,6 +234,7 @@ begin
   Connector.SetProp(prPort, TIBCConnectionParameters(ConnectionParameters).Port);
   Connector.SetProp(prDatabase, TIBCConnectionParameters(ConnectionParameters).Database);
   Connector.SetProp(prProtocol, Variant(TIBCConnectionParameters(ConnectionParameters).Protocol));
+  Connector.SetProp(prIPVersion, Variant(TIBCConnectionParameters(ConnectionParameters).IPVersion));
   Connector.SetProp(prCharset, TIBCConnectionParameters(ConnectionParameters).Charset);
   Connector.SetProp(prSQLDialect, TIBCConnectionParameters(ConnectionParameters).SQLDialect);
   Connector.SetProp(prUseUnicode, TIBCConnectionParameters(ConnectionParameters).UseUnicode);

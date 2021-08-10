@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I UniDac.inc}
@@ -161,7 +161,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniConnection = class(TCustomDAConnection)
   private
@@ -198,10 +198,8 @@ type
     function GetSQL: TUniSQL;
 
   protected
-    FIConnection: TCRConnection;
-
-    procedure CheckProvider;
-    function CanGetProvider: boolean;
+    procedure CheckProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    function CanGetProvider: boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
     function GetProvider: TUniProvider;
 
     function GetIConnectionClass: TCRConnectionClass; override;
@@ -210,6 +208,11 @@ type
     function GetIMetaDataClass: TCRMetaDataClass; override;
     function GetITransactionClass: TCRTransactionClass; override;
 
+    procedure SetConnectionParameters(ConnectionParameters: TCRConnectionParameters); override;
+    procedure SetBaseConnectionProps(Connection: TCRConnection); override;
+    procedure SetConnectionProps(Connection: TCRConnection); override;
+    function GetConnectionParametersClass: TCRConnectionParametersClass; override;
+    function GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass; override;
     procedure CreateIConnection; override;
     procedure SetIConnection(Value: TCRConnection); override;
 
@@ -320,7 +323,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniTransaction = class(TDATransaction)
   private
@@ -335,7 +338,7 @@ type
   protected
     procedure AssignTo(Dest: TPersistent); override;
 
-    function GetProvider: TUniProvider;
+    function GetProvider: TUniProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     function GetITransactionClass: TCRTransactionClass; override;
     procedure SetITransaction(Value: TCRTransaction); override;
@@ -386,14 +389,14 @@ type
 
 {$IFNDEF STD}
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniEncryptor = class(TCREncryptor)
   end;
 {$ENDIF}
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniSQL = class(TCustomDASQL)
   private
@@ -422,8 +425,8 @@ type
     procedure SetICommand(Value: TCRCommand); override;
     function GetFieldTypeMapClass: TDAFieldTypeMapClass; override;
 
-    function CanGetProvider: boolean;
-    function GetProvider: TUniProvider;
+    function FindProvider: TUniProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    function GetProvider: TUniProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     function CreateParamsObject: TDAParams; override;
 
@@ -452,7 +455,7 @@ type
     procedure AssignParamValue(ParamDesc: TParamDesc; Param: TDAParam); override;
 
     // CLR cross-assembly
-    function UsedConnection: TCustomDAConnection; override;
+//    function UsedConnection: TCustomDAConnection; override;
 
   public
     constructor Create(AOwner: TComponent); override;
@@ -519,7 +522,7 @@ type
   {$ENDIF}
     property LocalMasterDetail;
     property CacheCalcFields;
-    property FieldsOrigin;
+    property FieldOrigins;
     property DefaultValues;
     property UpdateBatchSize;
     property UpdateAllFields;
@@ -566,8 +569,8 @@ type
     function GetCRCursor: TCRCursor; override;
     procedure SetCRCursor(Value: TCRCursor); override;
 
-    function CanGetProvider: boolean;
-    function GetProvider: TUniProvider;
+    function FindProvider: TUniProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    function GetProvider: TUniProvider; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     procedure CheckInactive; override;
     procedure SetIRecordSet(Value: TData); override;
@@ -596,7 +599,7 @@ type
     function UsedTransaction: TDATransaction; override;
     procedure BeginConnection(NoConnectCheck: boolean = True); override;
     procedure EndConnection; override;
-    function UsedConnection: TCustomDAConnection; override;
+//    function UsedConnection: TCustomDAConnection; override;
   {$IFNDEF FPC}
     function GetPSTransaction: TDATransaction;
     function PSInTransaction: Boolean; override;
@@ -664,7 +667,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniQuery = class(TCustomUniDataSet)
   published
@@ -718,6 +721,7 @@ type
 
     property Active;
     property AutoCalcFields;
+    property Constraints stored IsConstraintsStored;
     property Filtered;
     property Filter;
     property FilterOptions;
@@ -799,7 +803,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniTable = class (TCustomUniTable)
   published
@@ -836,6 +840,7 @@ type
 
     property Active;
     property AutoCalcFields;
+    property Constraints stored IsConstraintsStored;
     property Filtered;
     property Filter;
     property FilterOptions;
@@ -876,7 +881,7 @@ type
   end;
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniStoredProc = class (TCustomUniDataSet)
   private
@@ -944,6 +949,7 @@ type
 
     property Active;
     property AutoCalcFields;
+    property Constraints stored IsConstraintsStored;
     property Filtered;
     property Filter;
     property FilterOptions;
@@ -982,7 +988,7 @@ type
 { TUniUpdateSQL }
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniUpdateSQL = class (TCustomDAUpdateSQL)
   protected
@@ -993,7 +999,7 @@ type
 { TUniDataSource }
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniDataSource = class (TCRDataSource)
   end;
@@ -1001,7 +1007,7 @@ type
 { TUniMetaData }
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TUniMetaData = class (TDAMetaData)
   private
@@ -1075,14 +1081,12 @@ type
 
   TUniParam = class(TDAParam)
   private
-    function GetConnection: TUniConnection;
-
     function GetAsObject: TDBObject;
     procedure SetAsObject(Value: TDBObject);
     function GetAsArray: TDBObject;
     procedure SetAsArray(Value: TDBObject);
   protected
-    FNativeDataPtr: Variant;
+    FNativeDataArr: TVariantArray;
 
     function CreateObject: TSharedObject; override;
     function GetNativeParamObject(SourceObject: TSharedObject): TSharedObject; override;
@@ -1096,6 +1100,9 @@ type
 
     function GetIsNull: boolean; override;
   public
+    function GetConnection: TUniConnection;
+    function GetNativeParamObject: TSharedObject; override;
+
     property AsCursor;
     property AsObject: TDBObject read GetAsObject write SetAsObject;
     property AsArray: TDBObject read GetAsArray write SetAsArray;
@@ -1455,7 +1462,7 @@ begin
     inherited InsertItem(Index, S, AObject)
   else begin
     ExtractOption(S, Prefix, Name, Value);
-    Name := ValidateOption(Prefix, Name, Value);
+    Name := ValidateOption(Prefix, Trim(Name), Value);
     if Prefix <> '' then
       inherited InsertItem(Index, Prefix + '.' + Name + '=' + Value, AObject)
     else
@@ -1726,75 +1733,70 @@ begin
   Result := FIConnection.GetTransactionClass;
 end;
 
-procedure TUniConnection.CreateIConnection;
-var
-  Connection: TCRConnection;
-  ConnectionParameters: TCRConnectionParameters;
+procedure TUniConnection.SetConnectionParameters(ConnectionParameters: TCRConnectionParameters);
+begin
+  inherited;
 
+  if FProvider.IsDatabaseSupported then //upd1
+    ConnectionParameters.SetProp(prDatabase, FDatabase);
+  if FProvider.IsPortSupported then
+    ConnectionParameters.SetProp(prPort, Port);
+
+  FProvider.SetObjectProps(ConnectionParameters, FSpecificOptions.Values);
+end;
+
+procedure TUniConnection.SetBaseConnectionProps(Connection: TCRConnection);
+begin
+  inherited;
+
+  if FProvider.IsDatabaseSupported then
+    Connection.SetProp(prDatabase, FDatabase);
+  if FProvider.IsPortSupported then
+    Connection.SetProp(prPort, Port);
+end;
+
+procedure TUniConnection.SetConnectionProps(Connection: TCRConnection);
+begin
+  inherited;
+
+  Connection.SetProp(prDefaultSortType, Variant(Options.DefaultSortType));
+
+  // if connection is just created we need to set all options
+  FProvider.SetObjectProps(Connection, FSpecificOptions.Values);
+  FSpecificOptions.IsModified := False;
+end;
+
+function TUniConnection.GetConnectionParametersClass: TCRConnectionParametersClass;
+begin
+  Result := FProvider.GetConnectionParametersClass;
+end;
+
+function TUniConnection.GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass;
+begin
+  if FProvider.IsPoolingSupported then
+    Result := FProvider.GetConnectionPoolingManagerClass
+  else
+    Result := nil;
+end;
+
+procedure TUniConnection.CreateIConnection;
 begin
   CheckProvider;
 
-  Connection := FIConnection;
-
-  if Connection = nil then begin
-    if Pooling and FProvider.IsPoolingSupported then begin
-      ConnectionParameters := FProvider.GetConnectionParametersClass.Create;
-      try
-        ConnectionParameters.MinPoolSize := PoolingOptions.MinPoolSize;
-        ConnectionParameters.MaxPoolSize := PoolingOptions.MaxPoolSize;
-        ConnectionParameters.ConnectionLifeTime := PoolingOptions.ConnectionLifetime;
-        ConnectionParameters.Validate := PoolingOptions.Validate;
-        ConnectionParameters.Username := Username;
-        ConnectionParameters.Password := Password;
-        ConnectionParameters.Server := Server;
-        ConnectionParameters.IOHandler := FIOHandler;
-        ConnectionParameters.OnError := DoError;
-        if FProvider.IsDatabaseSupported then //upd1
-          ConnectionParameters.SetProp(prDatabase, FDatabase);
-        if FProvider.IsPortSupported then
-          ConnectionParameters.SetProp(prPort, Port);
-
-        FProvider.SetObjectProps(ConnectionParameters, FSpecificOptions.Values);
-
-        Connection := FProvider.GetConnectionPoolingManagerClass.GetConnection(
-          ConnectionParameters, TUniSQLMonitor);
-      finally
-        ConnectionParameters.Free;
-      end;
-    end
-    else begin
-      Connection := GetIConnectionClass.Create;
-      Connection.IOHandler := FIOHandler;
-      if FProvider.IsDatabaseSupported then
-        Connection.SetProp(prDatabase, FDatabase);
-      if FProvider.IsPortSupported then
-        Connection.SetProp(prPort, Port);
-    end;
-
-    try
-      Connection.SetProp(prDisconnectedMode, Options.DisconnectedMode);
-      Connection.SetProp(prEnableBCD, Options.EnableBCD);
-      Connection.SetProp(prEnableFMTBCD, Options.EnableFMTBCD);
-      Connection.SetProp(prDefaultSortType, Variant(Options.DefaultSortType));
-
-      // if connection is just created we need to set all options
-      FProvider.SetObjectProps(Connection, FSpecificOptions.Values);
+  if FIConnection <> nil then begin
+    if FSpecificOptions.IsModified then begin
+      FProvider.SetObjectProps(FIConnection, FSpecificOptions.Values);
       FSpecificOptions.IsModified := False;
-    finally
-      SetIConnection(Connection);
     end;
   end
-  else if FSpecificOptions.IsModified then begin
-    FProvider.SetObjectProps(Connection, FSpecificOptions.Values);
-    FSpecificOptions.IsModified := False;
-  end;
+  else
+    inherited;
 end;
 
 procedure TUniConnection.SetIConnection(Value: TCRConnection);
 begin
   inherited;
 
-  FIConnection := Value;
   if FIConnection <> nil then
     FIConnection.SetProp(prAutoCommit, AutoCommit);
 end;
@@ -1883,6 +1885,7 @@ begin
     TUniConnection(Dest).Database := Database;
     TUniConnection(Dest).Port := Port;
     TUniConnection(Dest).Macros.Assign(Macros);
+    TUniConnection(Dest).IOHandler := IOHandler;
     TUniConnection(Dest).SpecificOptions.Assign(SpecificOptions);
   end;
 end;
@@ -2019,6 +2022,11 @@ end;
 procedure TUniConnection.SetDefaultTransaction(const Value: TUniTransaction);
 begin
   inherited DefaultTransaction := Value;
+
+  if Value <> nil then begin
+    Value.FDefaultConnection := Self;
+    Value.FShareTransaction := not IsMultipleTransactionsSupported;
+  end;
 end;
 
 function TUniConnection.GetSQL: TUniSQL;
@@ -2417,9 +2425,12 @@ begin
 end;
 
 function TUniSQL.GetFieldTypeMapClass: TDAFieldTypeMapClass;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := GetProvider.GetFieldTypeMapClass
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := vProvider.GetFieldTypeMapClass
   else
     Result := inherited GetFieldTypeMapClass
 end;
@@ -2508,29 +2519,29 @@ end;
 
 function TUniSQL.GetFinalSQL: string;
 var
-  UsedCon: TUniConnection;
+  vConnection: TUniConnection;
 begin
   Result := inherited GetFinalSQL;
 
   if FEnableUniSQL and EnableUniSQL then begin
-    UsedCon := TUniConnection(UsedConnection);
-    if UsedCon <> nil then
-      UsedCon.ExpandMacros(Result);
+    vConnection := TUniConnection(UsedConnection);
+    if vConnection <> nil then
+      vConnection.ExpandMacros(Result);
   end;
 end;
 
 procedure TUniSQL.CheckUniMacros;
 var
-  UsedCon: TUniConnection;
+  vConnection: TUniConnection;
 begin
   if EnableUniSQL then begin
-    UsedCon := TUniConnection(UsedConnection);
-    if (UsedCon <> nil) and (FMacrosVersion < UsedCon.FMacrosVersion) then begin
+    vConnection := TUniConnection(UsedConnection);
+    if (vConnection <> nil) and (FMacrosVersion < vConnection.FMacrosVersion) then begin
       if FICommand <> nil then begin
         SetICommandSQL;
         WriteParams;
       end;
-      FMacrosVersion := UsedCon.FMacrosVersion;
+      FMacrosVersion := vConnection.FMacrosVersion;
     end;
   end;
 end;
@@ -2547,11 +2558,13 @@ end;
 
 function TUniSQL.ParseSQL(const SQL: string; Params: TDAParams): string;
 var
+  ParamsSupported: boolean;
   ParsedSQL: StringBuilder;
   Parser: TSQLParser;
   ParserClass: TSQLParserClass;
   StartPos: integer;
-  UsedCon: TUniConnection;
+  vConnection: TUniConnection;
+  vProvider: TUniProvider;
 
   LeftQuote, RightQuote: char;
   AllParams: TStringList;
@@ -2596,62 +2609,74 @@ var
   end;
 
 begin
-  if CanGetProvider then begin
-    UsedCon := TUniConnection(UsedConnection);
-    UsedCon.CheckSqlFormatter;
-    LeftQuote := UsedCon.FSQLFormatter.LeftQuote;
-    RightQuote := UsedCon.FSQLFormatter.RightQuote;
-    ParserClass := GetProvider.GetParserClass;
+  vProvider := FindProvider;
+  if vProvider <> nil then begin
+    vConnection := TUniConnection(UsedConnection);
+    vConnection.CheckSqlFormatter;
+    LeftQuote := vConnection.FSQLFormatter.LeftQuote;
+    RightQuote := vConnection.FSQLFormatter.RightQuote;
+    ParserClass := vProvider.GetParserClass;
+    ParamsSupported := vProvider.IsParamsSupported;
   end
   else begin
     LeftQuote := '"';
     RightQuote := '"';
     ParserClass := TSQLParser;
+    ParamsSupported := True;
   end;
 
-  ParsedSQL := StringBuilder.Create(Length(SQL) + Length(SQL) div 2);
-  AllParams := TStringList.Create;
-  AllParams.Sorted := True;
+  if Params <> nil then begin
+    Params.BeginUpdate;
+    Params.Clear;
+  end;
   try
-    Parser := ParserClass.Create(SQL);
-    try
-      if Params <> nil then begin
-        Params.BeginUpdate;
-        Params.Clear;
-      end;
-      Parser.OmitBlank := False;
-      Parser.OmitComment := True;
-      Parser.QuotedString := True;
-      Parser.ToBegin;
-      StartPos := Parser.CurrPos;
-      while Parser.ToLexem(':') do begin
-        ParsedSQL.Append(Copy(SQL, StartPos + 1, Parser.CurrPos - StartPos - 1));
-        ParseSQLParam;
+    if ParamsSupported then begin
+      ParsedSQL := StringBuilder.Create(Length(SQL) + Length(SQL) div 2);
+      AllParams := TStringList.Create;
+      AllParams.Sorted := True;
+      try
+        Parser := ParserClass.Create(SQL);
+        try
+          Parser.OmitBlank := False;
+          Parser.OmitComment := True;
+          Parser.QuotedString := True;
+          Parser.ToBegin;
+          StartPos := Parser.CurrPos;
+          while Parser.ToLexem(':') do begin
+            ParsedSQL.Append(Copy(SQL, StartPos + 1, Parser.CurrPos - StartPos - 1));
+            ParseSQLParam;
 
-        StartPos := Parser.CurrPos;
+            StartPos := Parser.CurrPos;
+          end;
+          ParsedSQL.Append(Copy(SQL, StartPos + 1, Parser.CurrPos - StartPos));
+        finally
+          Parser.Free;
+        end;
+        Result := ParsedSQL.ToString;
+      finally
+        ParsedSQL.Free;
+        AllParams.Free;
       end;
-      ParsedSQL.Append(Copy(SQL, StartPos + 1, Parser.CurrPos - StartPos));
-    finally
-      Parser.Free;
-      if Params <> nil then
-        Params.EndUpdate;
-    end;
-    Result := ParsedSQL.ToString;
+    end
+    else
+      Result := SQL;
   finally
-    ParsedSQL.Free;
-    AllParams.Free;
+    if Params <> nil then
+      Params.EndUpdate;
   end;
 end;
 
 procedure TUniSQL.AssembleSQL;
 var
+  i: integer;
   List: TDAParams;
   NativeSQL: string;
-  i: integer;
+  vConnection: TCustomDAConnection;
 begin
   FWriteAllParams := FLockScanParams;
 
-  if (UsedConnection <> nil) and (TUniConnection(UsedConnection).FIConnection <> nil) then
+  vConnection := UsedConnection;
+  if (vConnection <> nil) and (TUniConnection(vConnection).FIConnection <> nil) then
     inherited
   else begin
     if FDataSet = nil then
@@ -2681,8 +2706,8 @@ begin
     end;
   end;
 
-  if UsedConnection <> nil then
-    FMacrosVersion := TUniConnection(UsedConnection).FMacrosVersion;
+  if vConnection <> nil then
+    FMacrosVersion := TUniConnection(vConnection).FMacrosVersion;
 end;
 
 procedure TUniSQL.CreateParams;
@@ -2838,17 +2863,23 @@ begin
 end;
 
 function TUniSQL.FindParam(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := Params.FindParam(TUniConnection(UsedConnection).GetProvider.CheckParamName(Value))
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := Params.FindParam(vProvider.CheckParamName(Value))
   else
     Result := Params.FindParam(Value);
 end;
 
 function TUniSQL.ParamByName(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := Params.ParamByName(TUniConnection(UsedConnection).GetProvider.CheckParamName(Value))
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := Params.ParamByName(vProvider.CheckParamName(Value))
   else
     Result := Params.ParamByName(Value);
 end;
@@ -2898,17 +2929,26 @@ begin
   inherited Transaction := Value;
 end;
 
-function TUniSQL.CanGetProvider: boolean;
+function TUniSQL.FindProvider: TUniProvider;
+var
+  vConnection: TCustomDAConnection;
 begin
-  Result := (UsedConnection <> nil) and (TUniConnection(UsedConnection).CanGetProvider);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    Result := TUniConnection(vConnection).FProvider
+  else
+    Result := nil;
 end;
 
 function TUniSQL.GetProvider: TUniProvider;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
-  Result := TUniConnection(UsedConnection).GetProvider;
+  Result := TUniConnection(vConnection).GetProvider;
 end;
 
 procedure TUniSQL.InternalCreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean = False);
@@ -2943,8 +2983,10 @@ end;
 procedure TUniSQL.AssignParamValue(ParamDesc: TParamDesc; Param: TDAParam);
 var
   UniParam: TUniParam;
+  ParamDataType: TFieldType;
   ParamObject: TSharedObject;
   ValueCount, i: integer;
+  ValuePtr: PVarData;
 begin
   ValueCount := Param.ValueCount;
 
@@ -2952,25 +2994,33 @@ begin
     inherited AssignParamValue(ParamDesc, Param)
   else begin
     UniParam := TUniParam(Param);
-    if UniParam.IsSharedObject then begin
-      UniParam.FNativeDataPtr := VarArrayCreate([0, ValueCount - 1], varVariant);
+
+    ParamDataType := UniParam.GetDataType;
+    if UniParam.IsBlobDataType(ParamDataType) or (ParamDataType = ftCursor) then begin
+      SetLength(UniParam.FNativeDataArr, ValueCount);
 
       for i := 0 to UniParam.ValueCount - 1 do begin
-        ParamObject := UniParam.GetNativeParamObject(TSharedObject.FromVariant(UniParam.FDataPtr[i]));
-        UniParam.FNativeDataPtr[i] := ParamObject.ToVariant;
+        ValuePtr := PVarData(@UniParam.FDataArr[i]);
+        if (ValuePtr.VType <> varSharedObject) or (ValuePtr.VPointer = nil) then begin
+          ParamObject := UniParam.CreateObject;
+          ValuePtr.VType := varSharedObject;
+          ValuePtr.VPointer := ParamObject;
+        end;
+        ParamObject := UniParam.GetNativeParamObject(TSharedObject(ValuePtr.VPointer));
+        UniParam.FNativeDataArr[i] := ParamObject.ToVariant;
       end;
 
-      ParamDesc.SetValue(UniParam.FNativeDataPtr);
+      ParamDesc.SetObjectArr(@UniParam.FNativeDataArr);
     end
     else
-      ParamDesc.SetValue(UniParam.FDataPtr);
+      ParamDesc.SetValueArr(@UniParam.FDataArr);
   end;
 end;
 
-function TUniSQL.UsedConnection: TCustomDAConnection;
-begin
-  Result := inherited UsedConnection;
-end;
+//function TUniSQL.UsedConnection: TCustomDAConnection;
+//begin
+//  Result := inherited UsedConnection;
+//end;
 
 {$IFNDEF STD}
 
@@ -3039,17 +3089,23 @@ begin
 end;
 
 function TCustomUniDataSet.FindParam(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := Params.FindParam(TUniConnection(UsedConnection).GetProvider.CheckParamName(Value))
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := Params.FindParam(vProvider.CheckParamName(Value))
   else
     Result := Params.FindParam(Value);
 end;
 
 function TCustomUniDataSet.ParamByName(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := Params.ParamByName(TUniConnection(UsedConnection).GetProvider.CheckParamName(Value))
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := Params.ParamByName(vProvider.CheckParamName(Value))
   else
     Result := Params.ParamByName(Value);
 end;
@@ -3114,17 +3170,26 @@ begin
   end;
 end;
 
-function TCustomUniDataSet.CanGetProvider: boolean;
+function TCustomUniDataSet.FindProvider: TUniProvider;
+var
+  vConnection: TCustomDAConnection;
 begin
-  Result := (UsedConnection <> nil) and (TUniConnection(UsedConnection).CanGetProvider);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    Result := TUniConnection(vConnection).FProvider
+  else
+    Result := nil;
 end;
 
 function TCustomUniDataSet.GetProvider: TUniProvider;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
-  Result := TUniConnection(UsedConnection).GetProvider;
+  Result := TUniConnection(vConnection).GetProvider;
 end;
 
 procedure TCustomUniDataSet.CheckInactive;
@@ -3176,9 +3241,12 @@ end;
 {$ENDIF}
 
 function TCustomUniDataSet.NeedComplexUpdateFieldDefList: boolean;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := GetProvider.NeedComplexUpdateFieldDefList
+  vProvider := FindProvider;
+  if vProvider<> nil then
+    Result := vProvider.NeedComplexUpdateFieldDefList
   else
     Result := inherited NeedComplexUpdateFieldDefList;
 end;
@@ -3199,9 +3267,12 @@ begin
 end;
 
 procedure TCustomUniDataSet.SetTransaction(Value: TDATransaction);
+var
+  vConnection: TCustomDAConnection;
 begin
+  vConnection := UsedConnection;
   if (FFixedUsedTransaction <> nil) and (Value <> FFixedUsedTransaction) and
-    (UsedConnection <> nil) and TUniConnection(UsedConnection).IsMultipleTransactionsSupported
+    (vConnection <> nil) and TUniConnection(vConnection).IsMultipleTransactionsSupported
   then begin
     Disconnect;
 
@@ -3221,12 +3292,15 @@ begin
 end;
 
 procedure TCustomUniDataSet.BeginConnection(NoConnectCheck: boolean = True);
+var
+  vProvider: TUniProvider;
 begin
   inherited;
 
+  vProvider := GetProvider;
   if FSpecificOptions.IsModified then begin
-    GetProvider.SetObjectProps(FIRecordSet, FSpecificOptions.Values);
-    GetProvider.SetObjectProps(FDataSetService, FSpecificOptions.Values);
+    vProvider.SetObjectProps(FIRecordSet, FSpecificOptions.Values);
+    vProvider.SetObjectProps(FDataSetService, FSpecificOptions.Values);
     FSpecificOptions.IsModified := False;
   end;
 
@@ -3242,10 +3316,10 @@ begin
     FFixedUsedTransaction := nil;
 end;
 
-function TCustomUniDataSet.UsedConnection: TCustomDAConnection;
-begin
-  Result := inherited UsedConnection;
-end;
+//function TCustomUniDataSet.UsedConnection: TCustomDAConnection;
+//begin
+//  Result := inherited UsedConnection;
+//end;
 
 {$IFNDEF FPC}
 function TCustomUniDataSet.GetPSTransaction: TDATransaction;
@@ -3414,15 +3488,15 @@ procedure TCustomUniDataSet.SetCRCursor(Value: TCRCursor);
 begin
   if Value <> FCursor then begin
     if FCursor <> nil then
-      FCursor.Free;
-    FCursor := Value;
-    if FCursor <> nil then
-      FCursor.AddRef;
+      FreeAndNil(FCursor);
 
-    if Value is TUniCursor then
-      inherited SetCRCursor(TUniCursor(Value).GetNativeCursor)
-    else
-      inherited SetCRCursor(Value);
+    if Value is TUniCursor then begin
+      FCursor := Value;
+      FCursor.AddRef;
+      Value := TUniCursor(Value).GetNativeCursor;
+    end;
+
+    inherited SetCRCursor(Value);
   end;
 end;
 
@@ -3436,9 +3510,12 @@ begin
 end;
 
 function TCustomUniDataSet.GetFieldTypeMapClass: TFieldTypeMapClass;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := GetProvider.GetFieldTypeMapClass
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := vProvider.GetFieldTypeMapClass
   else
     Result := inherited GetFieldTypeMapClass;
 end;
@@ -3459,26 +3536,31 @@ end;
 {$ENDIF}
 
 function TCustomUniDataSet.GetParserClass: TSQLParserClass;
+var
+  vProvider: TUniProvider;
 begin
-  if CanGetProvider then
-    Result := GetProvider.GetParserClass
+  vProvider := FindProvider;
+  if vProvider <> nil then
+    Result := vProvider.GetParserClass
   else
     Result := TSQLParser;
 end;
 
 function TCustomUniDataSet.SQLAddWhere(const SQLText, Condition: string): string;
 var
-  UsedCon: TUniConnection;
+  vConnection: TUniConnection;
+  vProvider: TUniProvider;
   UniCondition: string;
 begin
-  if CanGetProvider then begin
+  vProvider := FindProvider;
+  if vProvider <> nil then begin
     UniCondition := Condition;
     if TUniSQL(FCommand).FEnableUniSQL then begin
-      UsedCon := TUniConnection(UsedConnection);
-      if UsedCon <> nil then
-        UsedCon.ExpandMacros(UniCondition);
+      vConnection := TUniConnection(UsedConnection);
+      if vConnection <> nil then
+        vConnection.ExpandMacros(UniCondition);
     end;
-    Result := _AddWhere(SQLText, UniCondition, GetProvider.GetParserClass, False, MacroChar);
+    Result := _AddWhere(SQLText, UniCondition, vProvider.GetParserClass, False, MacroChar);
   end
   else
     Result := _AddWhere(SQLText, Condition, TSQLParser, False, MacroChar);
@@ -3486,17 +3568,19 @@ end;
 
 function TCustomUniDataSet.SQLSetOrderBy(const SQLText, Fields: string): string;
 var
-  UsedCon: TUniConnection;
+  vConnection: TUniConnection;
+  vProvider: TUniProvider;
   UniFields: string;
 begin
-  if CanGetProvider then begin
+  vProvider := FindProvider;
+  if vProvider <> nil then begin
     UniFields := Fields;
     if TUniSQL(FCommand).FEnableUniSQL then begin
-      UsedCon := TUniConnection(UsedConnection);
-      if UsedCon <> nil then
-        UsedCon.ExpandMacros(UniFields);
+      vConnection := TUniConnection(UsedConnection);
+      if vConnection <> nil then
+        vConnection.ExpandMacros(UniFields);
     end;
-    Result := _SetOrderBy(SQLText, UniFields, GetProvider.GetParserClass);
+    Result := _SetOrderBy(SQLText, UniFields, vProvider.GetParserClass);
   end
   else
     Result := _SetOrderBy(SQLText, Fields, TSQLParser);
@@ -3613,17 +3697,23 @@ begin
 end;
 
 function TUniParams.ParamByName(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if (FOwner <> nil) and TUniSQL(FOwner).CanGetProvider then
-    Result := TUniParam(inherited ParamByName(TUniConnection(TUniSQL(FOwner).UsedConnection).GetProvider.CheckParamName(Value)))
+  vProvider := TUniSQL(FOwner).FindProvider;
+  if (FOwner <> nil) and (vProvider <> nil) then
+    Result := TUniParam(inherited ParamByName(vProvider.CheckParamName(Value)))
   else
     Result := TUniParam(inherited ParamByName(Value));
 end;
 
 function TUniParams.FindParam(const Value: string): TUniParam;
+var
+  vProvider: TUniProvider;
 begin
-  if (FOwner <> nil) and TUniSQL(FOwner).CanGetProvider then
-    Result := TUniParam(inherited FindParam(TUniConnection(TUniSQL(FOwner).UsedConnection).GetProvider.CheckParamName(Value)))
+  vProvider := TUniSQL(FOwner).FindProvider;
+  if (FOwner <> nil) and (vProvider <> nil) then
+    Result := TUniParam(inherited FindParam(vProvider.CheckParamName(Value)))
   else
     Result := TUniParam(inherited FindParam(Value));
 end;
@@ -3654,20 +3744,26 @@ begin
 end;
 
 function TUniTransaction.GetProvider: TUniProvider;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
-  Result := TUniConnection(UsedConnection).GetProvider;
+  Result := TUniConnection(vConnection).GetProvider;
 end;
 
 function TUniTransaction.GetITransactionClass: TCRTransactionClass;
+var
+  vConnection: TCustomDAConnection;
 begin
   if TransactionType = ttNative then begin
-    if UsedConnection = nil then
+    vConnection := UsedConnection;
+    if vConnection = nil then
       DatabaseError(SConnectionNotDefined);
 
-    Result := TUniConnection(UsedConnection).GetITransactionClass;
+    Result := TUniConnection(vConnection).GetITransactionClass;
   end
   else
     Result := inherited GetITransactionClass;
@@ -3859,8 +3955,13 @@ end;
 procedure TCustomUniTable.SetTableName(const Value: string);
 begin
   if Value <> FTableName then begin
-    if not (csLoading in ComponentState) then
+    if not (csLoading in ComponentState) then begin
       SQL.Clear;
+      if (Connection <> nil) and (Connection.FProvider <> nil) then begin
+        CheckDataSetService;
+        FDataSetService.ResetTableKeyFields;
+      end;
+    end;
 
     FTableName := Trim(Value);
     FSQLIsPrepared := False;
@@ -4070,9 +4171,12 @@ begin
 end;
 
 procedure TUniMetaData.SetTransaction(Value: TDATransaction);
+var
+  vConnection: TCustomDAConnection;
 begin
+  vConnection := UsedConnection;
   if (FFixedUsedTransaction <> nil) and (Value <> FFixedUsedTransaction) and
-    (UsedConnection <> nil) and TUniConnection(UsedConnection).IsMultipleTransactionsSupported
+     (vConnection <> nil) and TUniConnection(vConnection).IsMultipleTransactionsSupported
   then begin
     Close;
 
@@ -4196,8 +4300,10 @@ function TUniParam.CreateObject: TSharedObject;
   end;
 
 var
-  Connection: TUniConnection;
+  vConnection: TUniConnection;
+  Provider: TUniProvider;
   InternalType: Word;
+  NeedUnicode: boolean;
 begin
   case DataType of
     ftCursor:
@@ -4205,16 +4311,27 @@ begin
   else
     if IsBlob then begin
       Result := TUniBlob.Create;
-    {$IFDEF VER10P}
-      if DataType = ftWideMemo then
+
+      vConnection := GetConnection;
+      if vConnection <> nil then
+        Provider := TUniConnection(vConnection).GetProvider
+      else
+        Provider := nil;
+
+      if Provider <> nil then
+        NeedUnicode := Provider.NeedBlobUnicode(Self)
+      else
+        NeedUnicode := NeedBlobUnicode;
+
+      // if False do nothing (old behavior)
+      if NeedUnicode then
         TUniBlob(Result).IsUnicode := True;
-    {$ENDIF}
     end
     else if IsObject then begin
-      Connection := GetConnection;
-      if Connection <> nil then begin
-        InternalType := Connection.GetFieldTypeMapClass.GetDataType(DataType);
-        Result := Connection.FIConnection.CreateObject(InternalType, GetCRTransaction);
+      vConnection := GetConnection;
+      if vConnection <> nil then begin
+        InternalType := vConnection.GetFieldTypeMapClass.GetDataType(DataType);
+        Result := vConnection.FIConnection.CreateObject(InternalType, GetCRTransaction);
       end
       else
         Result := nil;
@@ -4226,16 +4343,16 @@ end;
 
 function TUniParam.GetNativeParamObject(SourceObject: TSharedObject): TSharedObject;
 var
-  Connection: TUniConnection;
   Provider: TUniProvider;
   UniBlob: TUniBlob;
   UniCursor: TUniCursor;
   ClassType: TClass;
+  vConnection: TUniConnection;
 begin
   if (SourceObject is TUniBlob) or (SourceObject is TUniCursor) then begin
-    Connection := GetConnection;
-    if Connection <> nil then
-      Provider := TUniConnection(TUniSQL(TUniParams(GetOwner).GetOwner).UsedConnection).GetProvider
+    vConnection := GetConnection;
+    if vConnection <> nil then
+      Provider := TUniConnection(vConnection).GetProvider
     else
       Provider := nil;
 
@@ -4263,17 +4380,21 @@ begin
     Result := inherited GetNativeParamObject(SourceObject);
 end;
 
+function TUniParam.GetNativeParamObject: TSharedObject;
+begin
+  Result := GetNativeParamObject(GetAsBlobRef);
+end;
+
 function TUniParam.IsBlobDataType(DataType: TFieldType): boolean;
 begin
   Result := inherited IsBlobDataType(DataType) or
-    (DataType in [ftOraClob, ftOraBlob]);
+    (DataType in [ftOraBlob, ftOraClob]);
 end;
 
 function TUniParam.IsSharedObjectDataType(DataType: TFieldType): boolean;
 begin
   Result := inherited IsSharedObjectDataType(DataType) or
-    (DataType = ftOraClob) or (DataType = ftOraBlob) or (DataType = ftCursor) or
-    (DataType = ftADT) or (DataType = ftArray) {$IFDEF VER14P}or (DataType = ftObject){$ENDIF};
+    (DataType in [ftOraBlob, ftOraClob, ftCursor, ftADT, {$IFDEF VER14P}ftObject,{$ENDIF} ftArray]);
 end;
 
 function TUniParam.IsObjectDataType(DataType: TFieldType): boolean;

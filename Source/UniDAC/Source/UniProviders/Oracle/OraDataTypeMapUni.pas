@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Odac.inc}
@@ -14,7 +14,7 @@ uses
   SysUtils, FMTBcd,
   CLRClasses, CRDataTypeMap, CRTypes,
 {$ENDIF}
-  MemData;
+  MemUtils, MemData;
 
 const
   oraBase                       = 100;
@@ -49,8 +49,9 @@ const
   oraObject                     = oraBase + 28;
   oraReference                  = oraBase + 29;
   oraXML                        = oraBase + 30;
-  oraLabel                      = oraBase + 31;
-  oraUndefined                  = oraBase + 32;
+  oraAnyData                    = oraBase + 31;
+  oraLabel                      = oraBase + 32;
+  oraUndefined                  = oraBase + 33;
 
 type
 
@@ -73,8 +74,8 @@ type
 
   TOraDataConverters = class(TDataConverters)
   protected
-    class function InternalNumberToStr(Source: IntPtr; out Str: String; DestLen: Integer): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalStrToNumber(const Str: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalNumberToStr(Source: IntPtr;  out Str: String; DestLen: Integer): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalStrToNumber(var Str: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
   public
     class function NumberToInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
     class function NumberToUInt8(var AConvertInfo: TConvertInfo): TConvertStatus;
@@ -124,7 +125,7 @@ type
 implementation
 
 uses
-  Classes, CRFunctions, MemUtils,
+  Classes, CRFunctions,
 {$IFNDEF UNIDACPRO}
   {$IFNDEF LITE}OraObjects,{$ENDIF} OraCall, OraClasses;
 {$ELSE}
@@ -176,6 +177,7 @@ begin
   DBTypeInfos.Add(oraLabel,                      'Label',                           False, False);
   DBTypeInfos.Add(oraUndefined,                  'Undefined',                       False, False);
   DBTypeInfos.Add(oraDecimal,                    'Decimal',                         False, False);
+  DBTypeInfos.Add(oraAnyData,                    'AnyData',                         False, False);
 end;
 
 { TOraDataMapRules }
@@ -247,6 +249,11 @@ begin
   AddFetchConverter(oraBinaryFloat, dtFloat);
   AddFetchConverter(oraBinaryFloat, dtSingle);
 
+  AddFetchConverter(oraFloat, dtNumber);
+  AddFetchConverter(oraBinaryFloat, dtNumber);
+  AddFetchConverter(oraBinaryDouble, dtNumber);
+
+
   AddFetchConverter(oraTimeStamp, dtTime, dtDateTime);
   AddFetchConverter(oraTimeStamp, dtDate, dtDateTime);
   AddFetchConverter(oraTimeStamp, dtDateTime);
@@ -298,6 +305,18 @@ begin
   AddFetchConverter(oraTimeStampWithLocalTimeZone, dtVarBytes, dtSQLTimeStamp);
   AddFetchConverter(oraTimeStampWithLocalTimeZone, dtExtVarBytes, dtSQLTimeStamp);
 
+  // ODBC need both Fetch + Deman convertors for Interval types
+  AddFetchConverter(oraIntervalYM, dtString);
+  AddFetchConverter(oraIntervalYM, dtExtString);
+  AddFetchConverter(oraIntervalYM, dtWideString);
+  AddFetchConverter(oraIntervalYM, dtExtWideString);
+
+  // ODBC need both Fetch + Deman convertors for Interval types
+  AddFetchConverter(oraIntervalDS, dtString);
+  AddFetchConverter(oraIntervalDS, dtExtString);
+  AddFetchConverter(oraIntervalDS, dtWideString);
+  AddFetchConverter(oraIntervalDS, dtExtWideString);
+
   AddFetchConverter(oraBlob, dtBlob, dtOraBlob);
 
   AddFetchConverter(oraClob, dtOraClob);
@@ -310,9 +329,16 @@ begin
   AddFetchConverter(oraNClob, dtWideOraClob);
   AddFetchConverter(oraNClob, dtWideMemo, dtWideOraClob);
 
+  AddFetchConverter(oraLong, dtMemo);
+  AddFetchConverter(oraLong, dtWideMemo);
+
   CloneOnDemandConverters(dtBlob, dtOraBlob);
   AddOnDemandConverter(dtOraBlob, dtBlob, TDataConverters.CopyPtr, TDataConverters.CopyPtr);
   AddOnDemandConverter(dtBlob, dtOraBlob, TDataConverters.CopyPtr, TDataConverters.CopyPtr);
+
+  CloneOnDemandConverters(dtBlob, dtBFILE);
+  AddOnDemandConverter(dtBFILE, dtBlob, TDataConverters.CopyPtr, TDataConverters.CopyPtr);
+  AddOnDemandConverter(dtBlob, dtBFILE, TDataConverters.CopyPtr, TDataConverters.CopyPtr);
 
   CloneOnDemandConverters(dtMemo, dtOraClob);
   AddOnDemandConverter(dtOraClob, dtMemo, TDataConverters.CopyPtr, TDataConverters.CopyPtr);
@@ -342,8 +368,11 @@ begin
   AddOnDemandConverter(dtNumber, dtExtString, TOraDataConverters.NumberToExtAStr, TOraDataConverters.ExtAStrToNumber);
   AddOnDemandConverter(dtNumber, dtWideString, TOraDataConverters.NumberToWStr, TOraDataConverters.WStrToNumber);
   AddOnDemandConverter(dtNumber, dtExtWideString, TOraDataConverters.NumberToExtWStr, TOraDataConverters.ExtWStrToNumber);
+
   AddOnDemandConverter(dtXML,    dtString, TOraDataConverters.XmlToAStr, TOraDataConverters.AStrToXml);
   AddOnDemandConverter(dtXML,    dtWideString, TOraDataConverters.XmlToWStr, TOraDataConverters.WStrToXml);
+
+  // ODBC need both Fetch + Deman convertors for Interval types
   AddOnDemandConverter(dtIntervalYM, dtString, TOraDataConverters.IntervalToAStr, TOraDataConverters.AStrToInterval);
   AddOnDemandConverter(dtIntervalYM, dtWideString, TOraDataConverters.IntervalToWStr, TOraDataConverters.WStrToInterval);
   AddOnDemandConverter(dtIntervalDS, dtString, TOraDataConverters.IntervalToAStr, TOraDataConverters.AStrToInterval);
@@ -420,6 +449,8 @@ begin
     SQLT_NTY:
       if ObjectDataType = dtXML then
         Result := oraXML
+      else if ObjectDataType = dtAnyData then
+        Result := oraAnyData
       else
         Result := oraObject;
     SQLT_REF:
@@ -437,18 +468,19 @@ end;
 
 { TOraDataConverters }
 
-class function TOraDataConverters.InternalNumberToStr(Source: IntPtr; out Str: String; DestLen: Integer): TConvertStatus;
+class function TOraDataConverters.InternalNumberToStr(Source: IntPtr;  out Str: String; DestLen: Integer): TConvertStatus;
 begin
   Str := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(Source))).AsString;
-  Result := csSuccess;
+    Result := CheckNumericStr(Str, DestLen);
 end;
 
-class function TOraDataConverters.InternalStrToNumber(const Str: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
+class function TOraDataConverters.InternalStrToNumber(var Str: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
 var
   Number: TOraNumber;
 begin
   Number := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
   try
+
     Number.AsString := Str;
     Result := csSuccess;
   except
@@ -557,33 +589,45 @@ end;
 class function TOraDataConverters.NumberToAStr(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: String;
+  r: TConvertStatus;
 begin
-  Str := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(AConvertInfo.Source))).AsString;
-  Result := InternalWriteAStr(AnsiString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  Result := InternalNumberToStr(AConvertInfo.Source,  Str, AConvertInfo.DestLen);
+  r := InternalWriteAStr(AnsiString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
 end;
 
 class function TOraDataConverters.NumberToWStr(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: String;
+  r: TConvertStatus;
 begin
-  Str := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(AConvertInfo.Source))).AsString;
-  Result := InternalWriteWStr(WideString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  Result := InternalNumberToStr(AConvertInfo.Source,  Str, AConvertInfo.DestLen);
+  r := InternalWriteWStr(WideString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
 end;
 
 class function TOraDataConverters.NumberToExtAStr(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: String;
+  r: TConvertStatus;
 begin
-  Str := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(AConvertInfo.Source))).AsString;
-  Result := InternalWriteExtAStr(AConvertInfo.StringHeap, AnsiString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  Result := InternalNumberToStr(AConvertInfo.Source,  Str, AConvertInfo.DestLen);
+  r := InternalWriteExtAStr(AConvertInfo.StringHeap, AnsiString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
 end;
 
 class function TOraDataConverters.NumberToExtWStr(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: String;
+  r: TConvertStatus;
 begin
-  Str := TOraNumber(GetGCHandleTarget(Marshal.ReadIntPtr(AConvertInfo.Source))).AsString;
-  Result := InternalWriteExtWStr(AConvertInfo.StringHeap, WideString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  Result := InternalNumberToStr(AConvertInfo.Source,  Str, AConvertInfo.DestLen);
+  r := InternalWriteExtWStr(AConvertInfo.StringHeap, WideString(Str), AConvertInfo.SourceLen, AConvertInfo.Dest, AConvertInfo.DestLen, AConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
 end;
 
 class function TOraDataConverters.Int8ToNumber(var AConvertInfo: TConvertInfo): TConvertStatus;
@@ -657,34 +701,34 @@ end;
 
 class function TOraDataConverters.AStrToNumber(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(AConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToNumber(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(AConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToNumber(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TOraDataConverters.WStrToNumber(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(AConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToNumber(string(WStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(AConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToNumber(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TOraDataConverters.ExtAStrToNumber(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(AConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToNumber(string(AStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(AConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToNumber(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TOraDataConverters.ExtWStrToNumber(var AConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(AConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToNumber(string(WStr), AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(AConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, AConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToNumber(Str, AConvertInfo.Dest, AConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TOraDataConverters.XmlToAStr(var AConvertInfo: TConvertInfo): TConvertStatus;

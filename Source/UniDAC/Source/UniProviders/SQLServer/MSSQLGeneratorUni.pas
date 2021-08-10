@@ -13,9 +13,9 @@ uses
 {$ENDIF}
   SysUtils, Classes, CRTypes, DASQLGenerator, MemData, CRAccess,
 {$IFNDEF UNIDACPRO}
-  MSClasses;
+  SqlClasses, MSClasses;
 {$ELSE}
-  MSClassesUni;
+  SqlClassesUni, MSClassesUni;
 {$ENDIF}
 
 type
@@ -38,6 +38,8 @@ type
 
   protected
     procedure Clear; override;
+
+    function GetFullTableName(FieldDesc: TCRFieldDesc): string; override;
 
     procedure GenerateInsertSQL(ParamsInfo: TDAParamsInfo;
       const KeyAndDataFields: TKeyAndDataFields;
@@ -67,6 +69,10 @@ type
     function GenerateRecCountSQL(UseBaseSQL: boolean = False): string; override;
     function GenerateSelectFilestreamContextSQL(const FieldName: string; ParamsInfo: TDAParamsInfo): string;
     function GenerateEmptyTableSQL(const TableName: string): string; override;
+
+    class function GenerateQuotedIdentifierSQL(const Value: Boolean): string;
+    class function GenerateLockTimeoutSQL(const Value: Integer): string;
+    class function GenerateIsolationLevelSQL(const Value: TCRIsolationLevel): string;
 
     property CountIsParam: boolean read FCountIsParam;
     property UseParamType: boolean read FUseParamType;
@@ -128,6 +134,12 @@ var
 begin
   GetIConnection.GetProp(prDatabase, Value);
   Result := Value;
+end;
+
+function TCustomMSSQLGenerator.GetFullTableName(FieldDesc: TCRFieldDesc): string;
+begin
+  Result := TSqlRecordSet(FIRecordSet).GenerateTableName(TMSFieldDesc(FieldDesc).BaseCatalogName,
+    TMSFieldDesc(FieldDesc).BaseSchemaName, TMSFieldDesc(FieldDesc).BaseTableName, GetDatabase);
 end;
 
 procedure TCustomMSSQLGenerator.GenerateInsertSQL(ParamsInfo: TDAParamsInfo;
@@ -280,7 +292,7 @@ var
 begin
   inherited;
 
-  if TMSSQLRecordSet(FIRecordSet).TimestampField <> nil then begin
+  if TSqlRecordSet(FIRecordSet).TimestampField <> nil then begin
     UseDataFields := Length(KeyAndDataFields.DataFieldDescs) + Length(KeyAndDataFields.DataFieldDescs) > 0;
     if UseDataFields then
       FieldArrHigh := Length(KeyAndDataFields.DataFieldDescs) + Length(KeyAndDataFields.DataFieldDescs) - 1
@@ -289,7 +301,7 @@ begin
 
     if FieldArrHigh >= 0 then
       FFldSB.Append(', ');
-    FieldDesc := TMSSQLRecordSet(FIRecordSet).TimestampField;
+    FieldDesc := TSqlRecordSet(FIRecordSet).TimestampField;
     FFldSB.Append(FieldDesc.ActualNameQuoted(SQLInfo, QuoteNames));
 
     if not FDesignMode then
@@ -299,61 +311,13 @@ end;
 
 procedure TCustomMSSQLGenerator.GenerateRefreshSQL(ParamsInfo: TDAParamsInfo;
   const KeyAndDataFields: TKeyAndDataFields);
-
-  procedure GenerateSPFullRefreshSQL;
-  var
-    i: integer;
-    FieldDescs: TFieldDescs;
-    FieldDesc: TMSFieldDesc;
-    TableName: string;
-    TblNames: TStringList;
-  begin
-    TblNames := TStringList.Create;
-    try
-      // SELECT ... FROM ... WHERE ... {WITH NOLOCK}
-      // Add SELECT section
-      FHeaderSB.Append('SELECT ');
-      FieldDescs := FIRecordSet.Fields;
-      for i := 0 to FieldDescs.Count - 1 do begin
-        FieldDesc := TMSFieldDesc(FieldDescs[i]);
-        if FieldDesc.FieldDescKind = fdkData then begin
-          if FieldDesc.TableInfo <> nil then begin
-            TableName := GenerateTableName(FieldDesc.BaseCatalogName, FieldDesc.BaseSchemaName,
-              FieldDesc.BaseTableName, GetDatabase);
-            if TblNames.IndexOf(TableName) = - 1 then
-              TblNames.Add(TableName);
-
-            FHeaderSB.Append(TableName + '.' + FieldDesc.Name);
-            if not FDesignMode then
-              FHeaderSB.Append(' AS _' + IntToStr(FIRecordSet.Fields.IndexOf(FieldDesc)));
-            FHeaderSB.Append(', ');
-          end;
-        end;
-      end;
-      FHeaderSB.Length := FHeaderSB.Length - 2;
-
-      // Add FROM section
-      FHeaderSB.Append(' FROM ');
-      for i := 0 to TblNames.Count - 1 do
-        FHeaderSB.Append(QuoteName(TblNames[i]) + ', '); // Table name without aliases
-      FHeaderSB.Length := FHeaderSB.Length - 2;
-
-      // Add WHERE section
-      GenerateConditions(ParamsInfo, FCondSB, _stRefresh, KeyAndDataFields);
-      if FCondSB.Length > 0 then
-        FMiddleSB.Append(' WHERE ');
-    finally
-      TblNames.Free;
-    end;
-  end;
-
 var
   IsSPProc, FullRefresh: variant;
 begin
   FIRecordSet.GetCommand.GetProp(prIsStoredProc, IsSPProc);
   FIRecordSet.GetProp(prFullRefresh, FullRefresh);
   if IsSPProc and FullRefresh then
-    GenerateSPFullRefreshSQL
+    GenerateFullRefreshSQL
   else
     inherited;
 end;
@@ -402,11 +366,11 @@ procedure TCustomMSSQLGenerator.GenerateConditions(ParamsInfo: TDAParamsInfo;
     MaxTimestamp: Int64;
     FieldDesc: TCRFieldDesc;
   begin
-    FieldDesc := TMSSQLRecordSet(FIRecordSet).TimestampField;
+    FieldDesc := TSqlRecordSet(FIRecordSet).TimestampField;
     if FieldDesc = nil then
       FService.RaiseError(STimestampFieldRequired);
 
-    MaxTimestamp := TMSTableInfo(FieldDesc.TableInfo).MaxTimestamp;
+    MaxTimestamp := TSqlTableInfo(FieldDesc.TableInfo).MaxTimestamp;
     FCondSB.Append(GetActualFieldName(FieldDesc, True) + ' > ' + '0x' + IntToHex(MaxTimestamp, SizeOf(MaxTimestamp) * 2));
   end;
 
@@ -426,8 +390,8 @@ begin
     if not TestChanges then
       inherited
     else begin
-      if (TMSSQLRecordSet(FIRecordSet).TimestampField <> nil) and not FieldIsNull(TMSSQLRecordSet(FIRecordSet).TimestampField, False) then
-        AddFieldToCondition(ParamsInfo, FCondSB, TMSSQLRecordSet(FIRecordSet).TimestampField, StatementType, Index)
+      if (TSqlRecordSet(FIRecordSet).TimestampField <> nil) and not FieldIsNull(TSqlRecordSet(FIRecordSet).TimestampField, False) then
+        AddFieldToCondition(ParamsInfo, FCondSB, TSqlRecordSet(FIRecordSet).TimestampField, StatementType, Index)
       else begin
         FldUsed := [];
         if Length(KeyAndDataFields.KeyFieldDescs) > 0 then
@@ -611,6 +575,37 @@ begin
     Result := s;
     FHeaderSB.Append(Result);
     FCountIsParam := CountParamName <> '';
+  end;
+end;
+
+class function TCustomMSSQLGenerator.GenerateQuotedIdentifierSQL(const Value: Boolean): string;
+begin
+  if Value then
+    Result := 'SET QUOTED_IDENTIFIER ON'
+  else
+    Result := 'SET QUOTED_IDENTIFIER OFF';
+end;
+
+class function TCustomMSSQLGenerator.GenerateLockTimeoutSQL(const Value: Integer): string;
+begin
+  Result := 'SET LOCK_TIMEOUT ' + IntToStr(Value);
+end;
+
+class function TCustomMSSQLGenerator.GenerateIsolationLevelSQL(const Value: TCRIsolationLevel): string;
+begin
+  case Value of
+    ilReadCommitted:
+      Result := 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED';
+    ilReadUnCommitted:
+      Result := 'SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED';
+    ilRepeatableRead:
+      Result := 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ';
+    ilIsolated:
+      Result := 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE';
+    ilSnapshot:
+      Result := 'SET TRANSACTION ISOLATION LEVEL SNAPSHOT';
+    else
+      raise Exception.Create(SUnsupportedIsolationLevel);
   end;
 end;
 

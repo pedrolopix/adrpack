@@ -1,9 +1,8 @@
 
 //////////////////////////////////////////////////
 //  Advantage Database Server Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  Advantage Properties
-//  Created:            04.06.15
 //////////////////////////////////////////////////
 
 
@@ -17,6 +16,7 @@ const
   prADSBase = 2000;
 
   prADSServerTypes   = prADSBase + 1;
+  prADSDefaultType   = prADSBase + 2;
 
 implementation
 

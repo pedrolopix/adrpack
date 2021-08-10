@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -96,6 +96,9 @@ type
   TASELoader = class (TODBCLoader)
   protected
     procedure CreateCommand; override;
+  public
+    function SetProp(Prop: integer; const Value: variant): boolean; override;
+    function GetProp(Prop: integer; var Value: variant): boolean; override;
   end;
 
 {$ENDIF}
@@ -121,7 +124,7 @@ begin
   CheckActive;
 
   Connection := TODBCConnection(FConnections[0]);
-  Connection.ExecSQL('SAVE TRANSACTION ' + Name);
+  Connection.ExecuteSQL('SAVE TRANSACTION ' + Name);
 end;
 
 procedure TASETransaction.ReleaseSavepoint(const Name: string);
@@ -136,7 +139,7 @@ begin
   CheckActive;
 
   Connection := TODBCConnection(FConnections[0]);
-  Connection.ExecSQL('ROLLBACK ' + Name);
+  Connection.ExecuteSQL('ROLLBACK ' + Name);
 end;
 
 { TASEParamDesc }
@@ -240,5 +243,27 @@ begin
 end;
 
 {$ENDIF}
+
+function TASELoader.SetProp(Prop: integer; const Value: variant): boolean;
+begin
+  Result := True;
+  case Prop of
+    prRowsPerBatch:
+      ;
+  else
+    Result := inherited SetProp(Prop, Value);
+  end;
+end;
+
+function TASELoader.GetProp(Prop: integer; var Value: variant): boolean;
+begin
+  Result := True;
+  case Prop of
+    prRowsPerBatch:
+      Value := 0;
+  else
+    Result := inherited GetProp(Prop, Value);
+  end;
+end;
 
 end.

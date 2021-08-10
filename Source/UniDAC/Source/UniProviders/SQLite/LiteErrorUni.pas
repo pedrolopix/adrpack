@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
@@ -28,34 +28,26 @@ type
 
 { ESQLiteError }
 
-  ESQLiteError = class({$IFDEF NODBACCESS}Exception{$ELSE}EDAError{EDatabaseError}{$ENDIF})
-  private
-  {$IFDEF NODBACCESS}
-    FErrorCode: integer;
-  {$ENDIF}
-
+{$IFDEF NODBACCESS}
+  ESQLiteError = class(ECRError)
+{$ELSE}
+  ESQLiteError = class(EDAError)
+{$ENDIF}
   public
-    constructor Create(ErrorCode: integer; ErrorMsg: string);
+    constructor Create(ErrorCode: integer; const ErrorMsg: string);
     destructor Destroy; override;
 
     function IsFatalError: boolean; {$IFNDEF NODBACCESS}override;{$ENDIF}
     function IsKeyViolation: boolean; {$IFNDEF NODBACCESS}override;{$ENDIF}
-
-  {$IFDEF NODBACCESS}
-    property ErrorCode: integer read FErrorCode;
-  {$ENDIF}
   end;
 
 implementation
 
 { ESQLiteError }
 
-constructor ESQLiteError.Create(ErrorCode: integer; ErrorMsg: string);
+constructor ESQLiteError.Create(ErrorCode: integer; const ErrorMsg: string);
 begin
-  inherited
-
-  Message := ErrorMsg;
-  FErrorCode := ErrorCode;
+  inherited Create(ErrorCode, ErrorMsg);
 end;
 
 destructor ESQLiteError.Destroy;

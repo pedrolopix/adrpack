@@ -5,10 +5,10 @@
     <CompilerOptions>
       <Version Value="8"/>
       <SearchPaths>
-        <IncludeFiles Value="../;../Design/;../../Lib/Lazarus1/$(TargetCPU)-$(TargetOS)/"/>
-        <OtherUnitFiles Value="../;../Design/;../../Lib/Lazarus1/$(TargetCPU)-$(TargetOS)/"/>
+        <IncludeFiles Value="../Source;../Source/Design;..;../Design;../lib/$(TargetCPU)-$(TargetOS)"/>
+        <OtherUnitFiles Value="../Source;../Source/Design;..;../Design;../lib/$(TargetCPU)-$(TargetOS)"/>
         <UnitOutputDirectory Value="../../Lib/Lazarus1/$(TargetCPU)-$(TargetOS)/"/>
-        <ObjectPath Value="../;../../Lib/Lazarus1/$(TargetCPU)-$(TargetOS)/"/>
+        <ObjectPath Value="..;../lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Parsing>
         <SyntaxOptions>
@@ -29,11 +29,8 @@
           <UseLineInfoUnit Value="False"/>
         </Debugging>
       </Linking>
-      <Other>
-        <CompilerPath Value="$(CompPath)"/>
-      </Other>
     </CompilerOptions>
-    <Description Value="Devart VirtualTable component"/>
+    <Description Value="Devart Virtual Data Access Components"/>
     <Version Major="8" Minor="5" Release="6" Build="0"/>
     <Files Count="4">
       <Item1>
@@ -76,6 +73,7 @@
     </RequiredPkgs>
     <UsageOptions>
       <UnitPath Value="$(PkgOutDir)/"/>
+      <ObjectPath Value="../sqlite3"/>
     </UsageOptions>
     <PublishOptions>
       <Version Value="2"/>

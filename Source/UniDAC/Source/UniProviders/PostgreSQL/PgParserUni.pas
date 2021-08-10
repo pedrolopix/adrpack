@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -43,7 +43,8 @@ type
 implementation
 
 var
-  PgKeywordLexems: TIntValueStringList;
+  PgKeywordLexems: TLexemList;
+  PgClauses: TClauseList;
 
 { TPgParser }
 
@@ -52,44 +53,11 @@ begin
   inherited;
 
   FKeywordLexems := PgKeywordLexems;
+  FClauses := PgClauses;
+
   CommentBegin := '/*';
   CommentEnd := '*/';
   DollarQuoting := True;
-
-(*
-    SELECT [ ALL | DISTINCT [ ON ( expression [, ...] ) ] ]
-    * | expression [ AS output_name ] [, ...]
-    [ FROM from_item [, ...] ]
-    [ WHERE condition ]
-    [ GROUP BY expression [, ...] ]
-    [ HAVING condition [, ...] ]
-    [ { UNION | INTERSECT | EXCEPT } [ ALL ] select ]
-    [ ORDER BY expression [ ASC | DESC | USING operator ] [, ...] ]
-    [ LIMIT { count | ALL } ]
-    [ OFFSET start ]
-    [ FOR { UPDATE | SHARE } [ OF table_name [, ...] ] [ NOWAIT ] [...] ]
-
-
-    where from_item can be one of:
-
-    [ ONLY ] table_name [ * ] [ [ AS ] alias [ ( column_alias [, ...] ) ] ]
-    ( select ) [ AS ] alias [ ( column_alias [, ...] ) ]
-    function_name ( [ argument [, ...] ] ) [ AS ] alias [ ( column_alias [, ...] | column_definition [, ...] ) ]
-    function_name ( [ argument [, ...] ] ) AS ( column_definition [, ...] )
-    from_item [ NATURAL ] join_type from_item [ ON join_condition | USING ( join_column [, ...] ) ]
-*)
-
-  SetLength(FClauses, 10);
-  FClauses[0] := lxWHERE;
-  FClauses[1] := lxGROUP;
-  FClauses[2] := lxHAVING;
-  FClauses[3] := lxUNION;     // UNION/INTERSECT/EXCEPT
-  FClauses[4] := lxINTERSECT; // UNION/INTERSECT/EXCEPT
-  FClauses[5] := lxEXCEPT;    // UNION/INTERSECT/EXCEPT
-  FClauses[6] := lxORDER;
-  FClauses[7] := lxLIMIT;
-  FClauses[8] := lxOFFSET;
-  FClauses[9] := lxFOR;
 end;
 
 function TPgParser.IsAlpha(Ch: char): boolean;
@@ -149,8 +117,9 @@ end;
 {$ENDIF}
 
 initialization
-  PgKeywordLexems := TIntValueStringList.Create;
+  PgKeywordLexems := TLexemList.Create;
   PgKeywordLexems.Assign(SQLKeywordLexems);
+
   PgKeywordLexems.Add('ALTER', lxALTER);
   PgKeywordLexems.Add('BETWEEN', lxBETWEEN);
   PgKeywordLexems.Add('CREATE', lxCREATE);
@@ -160,7 +129,43 @@ initialization
   PgKeywordLexems.Add('LIKE', lxLIKE);
   PgKeywordLexems.Sort;
 
+(*
+    SELECT [ ALL | DISTINCT [ ON ( expression [, ...] ) ] ]
+    * | expression [ AS output_name ] [, ...]
+    [ FROM from_item [, ...] ]
+    [ WHERE condition ]
+    [ GROUP BY expression [, ...] ]
+    [ HAVING condition [, ...] ]
+    [ { UNION | INTERSECT | EXCEPT } [ ALL ] select ]
+    [ ORDER BY expression [ ASC | DESC | USING operator ] [, ...] ]
+    [ LIMIT { count | ALL } ]
+    [ OFFSET start ]
+    [ FOR { UPDATE | SHARE } [ OF table_name [, ...] ] [ NOWAIT ] [...] ]
+
+
+    where from_item can be one of:
+
+    [ ONLY ] table_name [ * ] [ [ AS ] alias [ ( column_alias [, ...] ) ] ]
+    ( select ) [ AS ] alias [ ( column_alias [, ...] ) ]
+    function_name ( [ argument [, ...] ] ) [ AS ] alias [ ( column_alias [, ...] | column_definition [, ...] ) ]
+    function_name ( [ argument [, ...] ] ) AS ( column_definition [, ...] )
+    from_item [ NATURAL ] join_type from_item [ ON join_condition | USING ( join_column [, ...] ) ]
+*)
+
+  PgClauses := TClauseList.Create;
+  PgClauses.Add(lxWHERE);
+  PgClauses.Add(lxGROUP);
+  PgClauses.Add(lxHAVING);
+  PgClauses.Add(lxUNION);     // UNION/INTERSECT/EXCEPT
+  PgClauses.Add(lxINTERSECT); // UNION/INTERSECT/EXCEPT
+  PgClauses.Add(lxEXCEPT);    // UNION/INTERSECT/EXCEPT
+  PgClauses.Add(lxORDER);
+  PgClauses.Add(lxLIMIT);
+  PgClauses.Add(lxOFFSET);
+  PgClauses.Add(lxFOR);
+
 finalization
   PgKeywordLexems.Free;
+  PgClauses.Free;
 
 end.

@@ -192,7 +192,7 @@ begin
       FHeaderSB.Append(FKeySequence);
       FHeaderSB.Append('.NEXTVAL INTO ');
       AddParam(ParamsInfo, FHeaderSB, FSeqFieldDesc, _stInsert, pdInputOutput, Index);
-      FHeaderSB.Append(' FROM Dual;' + #$D#$A#$D#$A + '  ');
+      FHeaderSB.Append(' FROM SYS.Dual;' + #$D#$A#$D#$A + '  ');
     end;
   end;
 
@@ -383,7 +383,7 @@ end;
 
 function TCustomOraSQLGenerator.GenerateSelectValues(const ValuesList: string): string;
 begin
-  Result := 'SELECT ' + ValuesList + ' FROM Dual';
+  Result := 'SELECT ' + ValuesList + ' FROM SYS.Dual';
 end;
 
 function TCustomOraSQLGenerator.GenerateRecCountSQL(UseBaseSQL: boolean): string;

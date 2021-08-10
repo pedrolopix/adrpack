@@ -29,32 +29,35 @@ package nexusprovider250;
 
 requires
   rtl,
-  NexusDB410db250,
-  NexusDB410sd250,
-  NexusDB410ll250,
-  NexusDB410sr250,
-  NexusDB410sq250,
-  NexusDB410se250,
+  NexusDB450db250,
+  NexusDB450sd250,
+  NexusDB450ll250,
+  NexusDB450sr250,
+  NexusDB450sq250,
+  NexusDB450se250,
 {$IFNDEF NEXUS_EMBEDDED}
-  NexusDB410pt250,
-  NexusDB410tw250,
-  NexusDB410st250,
-  NexusDB410re250,
+  NexusDB450pt250,
+  NexusDB450tn250,
+  NexusDB450ts250,
+  NexusDB450tw250,
+  NexusDB450st250,
+  NexusDB450re250,
 {$ENDIF}  
   dac250,
   unidac250;
 
 contains
-  NexusDBUniProvider in '..\UniProviders\NexusDB\NexusDBUniProvider.pas',
-  NexusClassesUni in '..\UniProviders\NexusDB\NexusClassesUni.pas',
-  NexusPropsUni in '..\UniProviders\NexusDB\NexusPropsUni.pas',
-  NexusConnectionPoolUni in '..\UniProviders\NexusDB\NexusConnectionPoolUni.pas',
-  NexusConstsUni in '..\UniProviders\NexusDB\NexusConstsUni.pas',
-  NexusErrorUni in '..\UniProviders\NexusDB\NexusErrorUni.pas',
-  NexusParserUni in '..\UniProviders\NexusDB\NexusParserUni.pas',
-  NexusDataTypeMapUni in '..\UniProviders\NexusDB\NexusDataTypeMapUni.pas',
-  NexusServicesUni in '..\UniProviders\NexusDB\NexusServicesUni.pas',
-  NexusConnectionStringUni in '..\UniProviders\NexusDB\NexusConnectionStringUni.pas';
+  NexusDBUniProvider in '..\NexusDBUniProvider.pas',
+  NexusClassesUni in '..\NexusClassesUni.pas',
+  NexusPropsUni in '..\NexusPropsUni.pas',
+  NexusConnectionPoolUni in '..\NexusConnectionPoolUni.pas',
+  NexusConstsUni in '..\NexusConstsUni.pas',
+  NexusErrorUni in '..\NexusErrorUni.pas',
+  NexusParserUni in '..\NexusParserUni.pas',
+  NexusDataTypeMapUni in '..\NexusDataTypeMapUni.pas',
+  NexusServicesUni in '..\NexusServicesUni.pas',
+  NexusSQLGeneratorUni in '..\NexusSQLGeneratorUni.pas',
+  NexusConnectionStringUni in '..\NexusConnectionStringUni.pas';
 
 end.
 

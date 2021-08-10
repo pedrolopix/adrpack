@@ -42,9 +42,9 @@ inherited DAConditionsFrame: TDAConditionsFrame
       ParentColor = False
     end
     object lbConditionEnable: TLabel
-      Left = 33
+      Left = 35
       Height = 13
-      Top = 204
+      Top = 203
       Width = 32
       Anchors = [akLeft, akBottom]
       Caption = 'Enable'

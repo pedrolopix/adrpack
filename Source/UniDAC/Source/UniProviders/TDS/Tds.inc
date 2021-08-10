@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 // Type of build
@@ -15,8 +15,10 @@
 {$ENDIF}
 
 
-{$IFNDEF LITE}
-  {$DEFINE USE_DB_ERROR}
+{$IFDEF UNIX}
+{$IFNDEF DARWIN}
+  {$DEFINE LINUX_BSD}
+{$ENDIF}
 {$ENDIF}
 
 {$DEFINE USE_SSL}

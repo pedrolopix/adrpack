@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -29,19 +29,20 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    //function mysql_num_rows(pres: PMYSQL_RES): my_ulonglong; override;
+    //function mysql_num_rows(pres: PMYSQL_RES): Int64; override;
     function mysql_num_fields(pres: PMYSQL_RES): cardinal; override;
-    //function mysql_eof(pres: PMYSQL_RES): my_bool; override;
+    //function mysql_eof(pres: PMYSQL_RES): byte; override;
     //function mysql_fetch_field_direct(pres: PMYSQL_RES; fieldnr: cardinal): PMYSQL_FIELD; override;
     //function mysql_fetch_fields(pres: PMYSQL_RES): PMYSQL_FIELDS; override;
     //function mysql_row_tell(pres: PMYSQL_RES): PMYSQL_ROWS; override;
     //function mysql_field_tell(pres: PMYSQL_RES): cardinal; override;
 
     function mysql_field_count(pmysql: PMYSQL_CON): cardinal; override;
-    function mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong; override;
-    function mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong; override;
+    function mysql_affected_rows(pmysql: PMYSQL_CON): Int64; override;
+    function mysql_insert_id(pmysql: PMYSQL_CON): Int64; override;
     function mysql_errno(pmysql: PMYSQL_CON): cardinal; override;
     function mysql_error(pmysql: PMYSQL_CON): string; override;
+    function mysql_isservererror(pmysql: PMYSQL_CON): boolean; override;
     function mysql_info(pmysql: PMYSQL_CON): string; override;
     function mysql_thread_id(pmysql: PMYSQL_CON): cardinal; override;
     function mysql_character_set_name(pmysql: PMYSQL_CON): string; override;
@@ -49,7 +50,7 @@ type
     function mysql_init(pmysql: PMYSQL_CON): PMYSQL_CON; override;
     function mysql_ssl_set(pmysql: PMYSQL_CON; const key, cert, ca, capath, cipher: string): integer; override;
     //function mysql_connect(pmysql: PMYSQL_CON; const host, user, passwd: PChar): PMYSQL_CON; override;
-    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): my_bool; override;
+    //function mysql_change_user(pmysql: PMYSQL_CON; const user, passwd, db: PChar): byte; override;
     function mysql_real_connect(pmysql: PMYSQL_CON; const host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal): PMYSQL_CON; override;
     procedure mysql_close(pmysql: PMYSQL_CON); override;
     function mysql_select_db(pmysql: PMYSQL_CON; const db: string): integer; override;
@@ -78,7 +79,7 @@ type
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; var arg: integer): integer; overload; override;
     function mysql_options(pmysql: PMYSQL_CON; option: TMySqlOption; const arg: string): integer; overload; override;
     procedure mysql_free_result(pres: PMYSQL_RES); override;
-    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: my_ulonglong); override;
+    //function mysql_data_seek: procedure(pres: PMYSQL_RES; offset: Int64); override;
     //function mysql_row_seek(pres: PMYSQL_RES; offset: MYSQL_ROW_OFFSET): MYSQL_ROW_OFFSET; override;
     //function mysql_field_seek(pres: PMYSQL_RES; offset: MYSQL_FIELD_OFFSET): MYSQL_FIELD_OFFSET; override;
     function mysql_fetch_row(pres: PMYSQL_RES): PMYSQL_ROW; override;
@@ -98,28 +99,29 @@ type
 
   // C API Prepared Statements functions
     function mysql_stmt_init(pmysql: PMYSQL_CON): PMYSQL_STMT; override;
-    function mysql_stmt_prepare(pstmt: PMYSQL_STMT; const q: PAnsiChar; _length: UINT): int; override;
+    function mysql_stmt_prepare(pstmt: PMYSQL_STMT; const q: PAnsiChar; _length: cardinal): integer; override;
     //function mysql_stmt_execute(pstmt: PMYSQL_STMT): integer; override;
-    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT; override;
-    //function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool; override;
-    //function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): my_bool; override;
-    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT; override;
-    function mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool; override;
-    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool; override;
-    function mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT; override;
+    function mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal; override;
+    //function mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte; override;
+    //function mysql_stmt_bind_result(pstmt: PMYSQL_STMT; pbnd: PMYSQL_BIND): byte; override;
+    function mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal; override;
+    function mysql_stmt_close(pstmt: PMYSQL_STMT): byte; override;
+    function mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte; override;
+    function mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal; override;
     function mysql_stmt_error(pstmt: PMYSQL_STMT): string; override;
-    //function mysql_commit(pmysql: PMYSQL_CON): my_bool; override;
-    //function mysql_rollback(pmysql: PMYSQL_CON): my_bool; override;
-    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: my_bool): my_bool; override;
+    function mysql_stmt_isservererror(pstmt: PMYSQL_STMT): boolean; override;
+    //function mysql_commit(pmysql: PMYSQL_CON): byte; override;
+    //function mysql_rollback(pmysql: PMYSQL_CON): byte; override;
+    //function mysql_autocommit(pmysql: PMYSQL_CON; auto_mode: byte): byte; override;
     function mysql_stmt_fetch(pstmt: PMYSQL_STMT): integer; override;
-    function _mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: UINT; offset: cardinal): integer; override;
-    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool; override;
+    function _mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: cardinal; offset: cardinal): integer; override;
+    function mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte; override;
     function mysql_stmt_result_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; override;
     function mysql_stmt_param_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES; override;
-    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong; override;
+    function mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64; override;
     //function mysql_stmt_store_result(pstmt: PMYSQL_STMT): integer; override;
-    function mysql_more_results(pmysql: PMYSQL_CON): my_bool; override;
-    function mysql_next_result(pmysql: PMYSQL_CON): int; override;
+    function mysql_more_results(pmysql: PMYSQL_CON): byte; override;
+    function mysql_next_result(pmysql: PMYSQL_CON): integer; override;
 
     procedure _mysql_fetch_lengths(pres: PMYSQL_RES; const Lens: TLenArr); override;
     function _mysql_fetch_value_is_null(prow: PMYSQL_ROW; fieldnr: integer): boolean; override;
@@ -136,14 +138,17 @@ type
 
     function _mysql_stmt_execute(pstmt: PMYSQL_STMT; Params: TParamDescs; const Unicode: boolean): integer; override;
     function _mysql_stmt_fetch(pstmt: PMYSQL_STMT; out row: PMYSQL_ROW): integer; override;
-    function _mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool; override;
+    function _mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte; override;
     procedure _mysql_stmt_fetch_lengths(prow: PMYSQL_ROW; const Lens: TLenArr); override;
     function _mysql_stmt_fetch_value_ptr(pstmt: PMYSQL_STMT; fieldnr: cardinal): IntPtr; override;
 
     procedure CheckMySQLLib; override;
     procedure SetIOHandler(pmysql: PMYSQL_CON; IOHandler: TCRIOHandler);
-    procedure SetOptions(pmysql: PMYSQL_CON; HttpOptions: THttpOptions; SSLOptions: TSSLOptions);
+    procedure SetOptions(pmysql: PMYSQL_CON; HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+      SSLOptions: TSSLOptions);
     procedure SetIPVersion(pmysql: PMYSQL_CON; IPVersion: TIPVersion);
+    procedure SetOnDialogAuthPlugin(pmysql: PMYSQL_CON; OnDialogAuthPlugin: TMyDialogAuthPluginEvent);
+    procedure SetIsUTF8(pmysql: PMYSQL_CON; Value: boolean);
   end;
 
 var
@@ -188,13 +193,13 @@ begin
   Result := TMySqlSession(pmysql).fieldCount;
 end;
 
-function TMySQLAPIDirect.mysql_affected_rows(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPIDirect.mysql_affected_rows(pmysql: PMYSQL_CON): Int64;
 begin
   Assert(pmysql <> nil);
   Result := TMySqlSession(pmysql).affectedRows;
 end;
 
-function TMySQLAPIDirect.mysql_insert_id(pmysql: PMYSQL_CON): my_ulonglong;
+function TMySQLAPIDirect.mysql_insert_id(pmysql: PMYSQL_CON): Int64;
 begin
   Assert(pmysql <> nil);
   Result := TMySqlSession(pmysql).insertId;
@@ -210,6 +215,12 @@ function TMySQLAPIDirect.mysql_error(pmysql: PMYSQL_CON): string;
 begin
   Assert(pmysql <> nil);
   Result := TMySqlSession(pmysql).error;
+end;
+
+function TMySQLAPIDirect.mysql_isservererror(pmysql: PMYSQL_CON): boolean;
+begin
+  Assert(pmysql <> nil);
+  Result := TMySqlSession(pmysql).IsServerError;
 end;
 
 function TMySQLAPIDirect.mysql_info(pmysql: PMYSQL_CON): string;
@@ -263,6 +274,7 @@ begin
       Result := nil;
       TMySqlSession(pmysql).errno := E.ErrorCode;
       TMySqlSession(pmysql).error := E.Message;
+      TMySqlSession(pmysql).IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -280,7 +292,7 @@ begin
     if mysql.ResultSet <> nil then
       TMySqlResultSet(mysql.ResultSet).Session := nil;
   except
-    on E: EMySqlException do begin
+    on E: Exception do begin
       // silent
     end;
   end;
@@ -311,6 +323,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -339,6 +352,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -371,6 +385,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -383,6 +398,7 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     mysql.Ping;
     Result := 0;
@@ -391,6 +407,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -403,6 +420,7 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     Result := mysql.serverVersion;
   except
@@ -410,6 +428,7 @@ begin
       Result := '';
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -427,6 +446,7 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     Result := mysql.hostInfo;
   except
@@ -434,6 +454,7 @@ begin
       Result := '';
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -462,6 +483,7 @@ begin
       Result := nil;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -474,10 +496,11 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     case option of
       MYSQL_OPT_PROTOCOL:
-        mysql.protocolType := MYSQL_PROTOCOL_TYPE(int(arg));
+        mysql.protocolType := MYSQL_PROTOCOL_TYPE(arg);
       MYSQL_OPT_NAMED_PIPE:
         mysql.protocolType := MYSQL_PROTOCOL_PIPE;
       MYSQL_OPT_CONNECT_TIMEOUT:
@@ -491,6 +514,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -503,6 +527,7 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     case option of
       MYSQL_SET_CHARSET_NAME:
@@ -514,6 +539,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -556,6 +582,7 @@ begin
     on E: EMySqlException do begin
       res.Session.errno := E.ErrorCode;
       res.Session.error := E.Message;
+      res.Session.IsServerError := E.IsServerError;
       if res.Session.serverStatus and SERVER_MORE_RESULTS_EXISTS = 0 then
         res.Session.status := msReady;
     end;
@@ -582,6 +609,7 @@ begin
     on E: EMySqlException do begin
       res.Session.errno := E.ErrorCode;
       res.Session.error := E.Message;
+      res.Session.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -609,7 +637,7 @@ begin
   Result := TMySqlStmt.Create(TMySqlSession(pmysql));
 end;
 
-function TMySQLAPIDirect.mysql_stmt_prepare(pstmt: PMYSQL_STMT; const q: PAnsiChar; _length: UINT): int;
+function TMySQLAPIDirect.mysql_stmt_prepare(pstmt: PMYSQL_STMT; const q: PAnsiChar; _length: cardinal): integer;
 var
   stmt: TMySqlStmt;
 begin
@@ -631,17 +659,18 @@ begin
       Result := E.ErrorCode;
       stmt.errno := E.ErrorCode;
       stmt.error := E.Message;
+      stmt.IsServerError := E.IsServerError;
     end;
   end;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_param_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIDirect.mysql_stmt_param_count(pstmt: PMYSQL_STMT): cardinal;
 begin
   Assert(pstmt <> nil);
   Result := TMySqlStmt(pstmt).ParamCount;
 end;
 
-(*function TMySQLAPIDirect.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): my_bool;
+(*function TMySQLAPIDirect.mysql_stmt_bind_param(pstmt: PMYSQL_STMT; bnd: PMYSQL_BIND): byte;
 var
   stmt: TMySqlStmt;
   bind: TMySqlBinds;
@@ -683,7 +712,7 @@ begin
 end;
 *)
 
-function TMySQLAPIDirect._mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): my_bool;
+function TMySQLAPIDirect._mysql_stmt_bind_result(pstmt: PMYSQL_STMT; const bnds: TMYSQL_BINDS): byte;
 var
   stmt: TMySqlStmt;
 begin
@@ -700,29 +729,30 @@ begin
       Result := E.ErrorCode;
       stmt.errno := E.ErrorCode;
       stmt.error := E.Message;
+      stmt.IsServerError := E.IsServerError;
     end;
   end;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_field_count(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIDirect.mysql_stmt_field_count(pstmt: PMYSQL_STMT): cardinal;
 begin
   Assert(pstmt <> nil);
   Result := TMySqlStmt(pstmt).FieldCount;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_close(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPIDirect.mysql_stmt_close(pstmt: PMYSQL_STMT): byte;
 begin
   TMySqlStmt(pstmt).Free;
   Result := 0;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_free_result(pstmt: PMYSQL_STMT): my_bool;
+function TMySQLAPIDirect.mysql_stmt_free_result(pstmt: PMYSQL_STMT): byte;
 begin
   TMySqlStmt(pstmt).FreeResult;
   Result := 0;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_errno(pstmt: PMYSQL_STMT): UINT;
+function TMySQLAPIDirect.mysql_stmt_errno(pstmt: PMYSQL_STMT): cardinal;
 begin
   Assert(pstmt <> nil);
   Result := TMySqlStmt(pstmt).errno;
@@ -734,22 +764,44 @@ begin
   Result := TMySqlStmt(pstmt).error;
 end;
 
+function TMySQLAPIDirect.mysql_stmt_isservererror(pstmt: PMYSQL_STMT): boolean;
+begin
+  Assert(pstmt <> nil);
+  Result := TMySqlStmt(pstmt).IsServerError ;
+end;
+
 function TMySQLAPIDirect.mysql_stmt_fetch(pstmt: PMYSQL_STMT): integer;
 begin
   Assert(False);
   Result := 0;
 end;
 
-function TMySQLAPIDirect._mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: uint; offset: cardinal): integer;
+function TMySQLAPIDirect._mysql_stmt_fetch_column(pstmt: PMYSQL_STMT; var bnds: TMYSQL_BINDS; column: cardinal; offset: cardinal): integer;
 begin
   Assert(False);
   Result := 0;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: UINT; const data: PAnsiChar; length: UINT): my_bool;
+function TMySQLAPIDirect.mysql_stmt_send_long_data(pstmt: PMYSQL_STMT; param_number: cardinal; const data: PAnsiChar; length: cardinal): byte;
+var
+  stmt: TMySqlStmt;
 begin
-  Assert(False);
-  Result := 0;
+  Assert(pstmt <> nil);
+  stmt := TMySqlStmt(pstmt);
+  stmt.errno := 0;
+  stmt.error := '';
+
+  try
+    stmt.SendLongData(param_number, data, length);
+    Result := 0;
+  except
+    on E: EMySqlException do begin
+      Result := E.ErrorCode;
+      stmt.errno := E.ErrorCode;
+      stmt.error := E.Message;
+      stmt.IsServerError := E.IsServerError;
+    end;
+  end;
 end;
 
 function TMySQLAPIDirect.mysql_stmt_result_metadata(pstmt: PMYSQL_STMT): PMYSQL_RES;
@@ -764,7 +816,7 @@ begin
   Result := nil;
 end;
 
-function TMySQLAPIDirect.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): my_ulonglong;
+function TMySQLAPIDirect.mysql_stmt_affected_rows(pstmt: PMYSQL_STMT): Int64;
 begin
   Assert(pstmt <> nil);
   Result := TMySqlStmt(pstmt).AffectedRows;
@@ -776,7 +828,7 @@ begin
   Result := 0;
 end;}
 
-function TMySQLAPIDirect.mysql_more_results(pmysql: PMYSQL_CON): my_bool;
+function TMySQLAPIDirect.mysql_more_results(pmysql: PMYSQL_CON): byte;
 var
   mysql: TMySqlSession;
 begin
@@ -788,7 +840,7 @@ begin
     Result := 0;
 end;
 
-function TMySQLAPIDirect.mysql_next_result(pmysql: PMYSQL_CON): int;
+function TMySQLAPIDirect.mysql_next_result(pmysql: PMYSQL_CON): integer;
 var
   mysql: TMySqlSession;
 begin
@@ -796,6 +848,7 @@ begin
   mysql := TMySqlSession(pmysql);
   mysql.errno := 0;
   mysql.error := '';
+
   try
     if mysql.status <> msReady then
       raise EMySqlException.Create(CR_COMMANDS_OUT_OF_SYNC, [], 'mysql.status = ' + IntToStr(Integer(mysql.status)));
@@ -812,6 +865,7 @@ begin
       Result := E.ErrorCode;
       mysql.errno := E.ErrorCode;
       mysql.error := E.Message;
+      mysql.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -956,7 +1010,7 @@ begin
   Result.MyType := Field.MyType;
   Result.Decimals := Field.Scale;
   Result.CharsetNr := Field.CharsetNr;
-  Result.LengthInBytes := CorrectFieldLen(Field.Length);
+  Result.LengthInBytes := Field.Length;
 
 (*
   c_char VARCHAR(100) CHARACTER SET cp1251 COLLATE cp1251_general_ci
@@ -970,7 +1024,7 @@ begin
 
   if Unicode and (Result.Table <> '') and not res.Session.protocol41 then
     case Field.MyType of
-      FIELD_TYPE_VAR_STRING, FIELD_TYPE_STRING, FIELD_TYPE_VARCHAR, FIELD_TYPE_ENUM, FIELD_TYPE_SET:
+      FIELD_TYPE_VAR_STRING, FIELD_TYPE_STRING, FIELD_TYPE_VARCHAR, FIELD_TYPE_ENUM, FIELD_TYPE_SET, FIELD_TYPE_JSON:
       begin // to prevent F2084 Internal Error: C6662 in BDS 2005
         n := Result.LengthInBytes * MaxUTF8CharLen;
         Result.LengthInBytes := n;
@@ -1014,6 +1068,7 @@ begin
       Result := E.ErrorCode;
       stmt.errno := E.ErrorCode;
       stmt.error := E.Message;
+      stmt.IsServerError := E.IsServerError;
     end;
   end;
 end;
@@ -1036,6 +1091,7 @@ begin
       Result := E.ErrorCode;
       stmt.errno := E.ErrorCode;
       stmt.error := E.Message;
+      stmt.IsServerError := E.IsServerError;
       if stmt.Session.serverStatus and SERVER_MORE_RESULTS_EXISTS = 0 then
         stmt.Session.status := msReady;
     end;
@@ -1085,13 +1141,15 @@ begin
   mysql.IOHandler := IOHandler;
 end;
 
-procedure TMySQLAPIDirect.SetOptions(pmysql: PMYSQL_CON; HttpOptions: THttpOptions; SSLOptions: TSSLOptions);
+procedure TMySQLAPIDirect.SetOptions(pmysql: PMYSQL_CON; HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+  SSLOptions: TSSLOptions);
 var
   mysql: TMySqlSession;
 begin
   Assert(pmysql <> nil);
   mysql := TMySqlSession(pmysql);
   mysql.HttpOptions := HttpOptions;
+  mysql.ProxyOptions := ProxyOptions;
   mysql.SSLOptions := SSLOptions;
 end;
 
@@ -1102,6 +1160,24 @@ begin
   Assert(pmysql <> nil);
   mysql := TMySqlSession(pmysql);
   mysql.IPVersion := IPVersion;
+end;
+
+procedure TMySQLAPIDirect.SetOnDialogAuthPlugin(pmysql: PMYSQL_CON; OnDialogAuthPlugin: TMyDialogAuthPluginEvent);
+var
+  mysql: TMySqlSession;
+begin
+  Assert(pmysql <> nil);
+  mysql := TMySqlSession(pmysql);
+  mysql.OnDialogAuthPlugin := OnDialogAuthPlugin;
+end;
+
+procedure TMySQLAPIDirect.SetIsUTF8(pmysql: PMYSQL_CON; Value: boolean);
+var
+  mysql: TMySqlSession;
+begin
+  Assert(pmysql <> nil);
+  mysql := TMySqlSession(pmysql);
+  mysql.SetIsUTF8(Value);
 end;
 
 initialization

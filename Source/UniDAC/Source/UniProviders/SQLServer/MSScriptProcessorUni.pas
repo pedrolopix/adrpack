@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -85,9 +85,10 @@ begin
         if StatementType = ST_SPECIFIC_SQL then
           case Code of
             lxAS: begin
-              if FLastSpecificLexem = 0 then
+              if FLastSpecificLexem = 0 then begin
                 Inc(FBeginCount);
-              FLastSpecificLexem := Code;
+                FLastSpecificLexem := Code;
+              end;
             end;
             lxBEGIN: begin
               if FLastSpecificLexem <> lxAS then

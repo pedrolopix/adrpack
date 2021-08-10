@@ -46,7 +46,9 @@ contains
   LiteStaticCallVirtual in '..\LiteStaticCallVirtual.pas',
   LiteErrorVirtual in '..\LiteErrorVirtual.pas',
   LiteParserVirtual in '..\LiteParserVirtual.pas',
-  LitePropsVirtual in '..\LitePropsVirtual.pas';
+  LitePropsVirtual in '..\LitePropsVirtual.pas',
+  LiteFunctionVirtual in '..\LiteFunctionVirtual.pas',
+  LiteCollationVirtual in '..\LiteCollationVirtual.pas';
 
 end.
 

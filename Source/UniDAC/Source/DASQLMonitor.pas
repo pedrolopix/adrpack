@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SQLMonitor supports
 //  Created:            17.11.99
 //////////////////////////////////////////////////
@@ -61,7 +61,7 @@ type
     FTraceFlags: TDATraceFlags;
     FOptions: TMonitorOptions;
     FStreamedActive: boolean;
-  {$IFDEF WIN32_64}
+  {$IFDEF MSWINDOWS}
     FRegistered: boolean;
     FSMClient: IUnknown;
   {$ENDIF}
@@ -118,6 +118,8 @@ type
     class function GetMonitor: TCustomDASQLMonitor; virtual;
     procedure SetMonitor;virtual; abstract;
 
+    function IsTransactionIDSupported(Obj: TObject): boolean; virtual;
+
   public
     class procedure SQLPrepare(Obj: TObject; const SQL: string; Params: TDAParams; var MessageID: Cardinal; BeforeEvent: boolean);
     class procedure SQLUnprepare(Obj: TObject; const SQL: string; Params: TDAParams; var MessageID: Cardinal; BeforeEvent: boolean);
@@ -172,13 +174,13 @@ var
 implementation
 
 uses
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   ActiveX,
 {$ENDIF}
   CRFunctions, CRConnectionPool, MemUtils {$IFNDEF FPC}, MemDS{$ENDIF};
 
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 const
   Class_SMClient: TGUID = '{CB9879E2-4395-11D0-9FFC-00A0248E4B9A}';
 
@@ -451,10 +453,9 @@ begin
 {$ENDIF}
     Result := FieldTypeNames[Param.DataType];
 
-  if Param.ValueCount <= 1 then
-    if (Param.DataType in [ftString, ftFixedChar, ftWideString]) or
-       (Integer(Param.DataType) = Integer(ftFixedWideChar))
-    then
+  if (Param.ValueCount <= 1) and ((Param.DataType in [ftString, ftFixedChar, ftWideString]) or
+     (Integer(Param.DataType) = Integer(ftFixedWideChar)))
+  then
       Result := Result + '[' + IntToStr(Length(Param.AsString)) + ']';
 end;
 
@@ -487,9 +488,9 @@ begin
         Result := DateToStr(Param.AsDate);
       ftDateTime:
         Result := DateTimeToStr(Param.AsDateTime);
-      ftBlob, ftOraBlob, ftOraClob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}: begin
+      ftBlob, ftOraBlob, ftOraClob, ftMemo
+      {$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}:
         Result := '<BLOB:' + IntToStr(Param.AsBlobRef.Size) + '>';
-      end;
       ftCursor:
         Result := '<CURSOR>';
       ftBytes, ftVarBytes:
@@ -830,9 +831,18 @@ begin
     if (moSQLMonitor in Options) and BeforeEvent then
       AddStatement(St);
 
-    if moDBMonitor in Options then
+    if moDBMonitor in Options then begin
       SendDBMonitorEvent(BeforeEvent, ET_BEGIN_TRANS, St, Obj, '',
-        nil, False, '', MessageID);
+         nil, False, '', MessageID);
+      if IsTransactionIDSupported(Obj) then
+        if not BeforeEvent then begin
+          St :=  'Transaction ID = ' + IntToStr(TDBAccessUtils.GetMultiTransactionID(TDATransaction(Obj))) + ' ';
+          SendDBMonitorEvent(True, ET_COMMIT, St, Obj, '',
+            nil, False, '', MessageID);
+          SendDBMonitorEvent(False, ET_COMMIT, St, Obj, '',
+            nil, False, '', MessageID);
+        end;
+    end;
 
     if Assigned(FOnSQLEvent) and BeforeEvent then
       FOnSQLEvent(Obj, St, tfTransact);
@@ -848,7 +858,9 @@ begin
   if Active and (tfTransact in TraceFlags) then begin
     St := 'Commit: ';
     if Obj is TCustomDAConnection then
-      St := St + TCustomDAConnection(Obj).Username + '@' + TCustomDAConnection(Obj).Server;
+      St := St + TCustomDAConnection(Obj).Username + '@' + TCustomDAConnection(Obj).Server
+    else if IsTransactionIDSupported(Obj) then
+      St :=  St + 'Transaction ID = ' + IntToStr(TDBAccessUtils.GetMultiTransactionID(TDATransaction(Obj))) + ' ';
     St := St + GetObjectHandle(Obj);
 
     if (moSQLMonitor in Options) and BeforeEvent then
@@ -872,7 +884,9 @@ begin
   if Active and (tfTransact in TraceFlags) then begin
     St := 'Rollback: ';
     if Obj is TCustomDAConnection then
-      St := St + TCustomDAConnection(Obj).Username + '@' + TCustomDAConnection(Obj).Server;
+      St := St + TCustomDAConnection(Obj).Username + '@' + TCustomDAConnection(Obj).Server
+    else if IsTransactionIDSupported(Obj) then
+      St :=  St + 'Transaction ID = ' + IntToStr(TDBAccessUtils.GetMultiTransactionID(TDATransaction(Obj))) + ' ';
     St := St + GetObjectHandle(Obj);
 
     if (moSQLMonitor in Options) and BeforeEvent then
@@ -957,7 +971,11 @@ begin
   CheckActive;
 
   if Active and (tfTransact in TraceFlags) then begin
-    St := 'CommitRetaining: ' + GetObjectHandle(Obj);
+    St := 'CommitRetaining: ';
+    if IsTransactionIDSupported(Obj) then
+      St :=  St + 'Transaction ID = ' + IntToStr(TDBAccessUtils.GetMultiTransactionID(TDATransaction(Obj))) + ' ';
+    St := St + GetObjectHandle(Obj);
+
 
     if (moSQLMonitor in Options) and (tfTransact in TraceFlags) and BeforeEvent then
       AddStatement(St);
@@ -978,7 +996,10 @@ begin
   CheckActive;
 
   if Active and (tfTransact in TraceFlags) then begin
-    St := 'RollbackRetaining: ' + GetObjectHandle(Obj);
+    St := 'RollbackRetaining: ';
+    if IsTransactionIDSupported(Obj) then
+      St :=  St + 'Transaction ID = ' + IntToStr(TDBAccessUtils.GetMultiTransactionID(TDATransaction(Obj))) + ' ';
+    St := St + GetObjectHandle(Obj);
 
     if (moSQLMonitor in Options) and (tfTransact in TraceFlags) and BeforeEvent then
       AddStatement(St);
@@ -1105,15 +1126,22 @@ begin
   end;
 end;
 
+function TCustomDASQLMonitor.IsTransactionIDSupported(Obj: TObject): boolean;
+begin
+  Result := False;
+  if (Obj is TDATransaction) and (TDATransaction(Obj).DefaultConnection <> nil) then
+    Result := TDBAccessUtils.IsMultipleTransactionsSupported(TDATransaction(Obj).DefaultConnection);
+end;
+
 { Borland's SQL Monitor support }
 
 procedure TCustomDASQLMonitor.RegisterClient;
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 var
   Title: string;
 {$ENDIF}
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   if not IsLibrary and not FRegistered and (GetMonitor = Self) then
     if Succeeded(CoInitialize(nil)) then begin
       if not Succeeded(CoCreateInstance(Class_SMClient, nil, CLSCTX_INPROC_SERVER or
@@ -1138,7 +1166,7 @@ end;
 
 procedure TCustomDASQLMonitor.UnRegisterClient;
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   FSMClient := nil;
 
   if FRegistered then begin
@@ -1150,7 +1178,7 @@ end;
 
 procedure TCustomDASQLMonitor.AddStatement(St: string);
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   St := St + #0;
   if Assigned(FSMClient) then
     (FSMClient as ISMClient).AddStatement(PChar(St), Length(St) * SizeOf(Char) - 1);

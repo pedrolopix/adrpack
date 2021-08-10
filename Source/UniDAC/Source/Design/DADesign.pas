@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  DADesign
 //////////////////////////////////////////////////
 
@@ -553,9 +553,11 @@ begin
   if (PropInfo <> nil) and (PropInfo.PropType{$IFNDEF CLR}^{$ENDIF}.Kind = tkClass) then begin
   {$IFDEF CLR}
     Obj := GetObjectProp(GetComponent(0), PropInfo) as TPersistent;
+  {$ELSE}{$IFDEF CPU64}
+    Obj := TPersistent(Int64(GetPropValue(GetComponent(0), GetName)));
   {$ELSE}
-    Obj := TPersistent(NativeInt(GetPropValue(GetComponent(0), GetName)));
-  {$ENDIF}
+    Obj := TPersistent(Integer(GetPropValue(GetComponent(0), GetName)));
+  {$ENDIF}{$ENDIF}
   end;
   if Obj <> nil then
     Result := '(' + string(GetPropType.Name) + ')' // CR 19906 S

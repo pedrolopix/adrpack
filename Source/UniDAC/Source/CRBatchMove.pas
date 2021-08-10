@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CR BatchMove
 //////////////////////////////////////////////////
 
@@ -23,7 +23,7 @@ type
   TCRFieldMappingMode = (mmFieldIndex, mmFieldName);
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFNDEF STD}{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TCRBatchMove = class(TComponent)
   private
@@ -222,7 +222,7 @@ var
   SrcBlob, DestBlob: TBlob;
   SkipNulls: boolean;
   SrcStream, DestStream: TStream;
-  SrcPtr: TValueBuffer;
+  SrcPtr: IntPtr;
   Optimization: Boolean;
 {$IFDEF CLR}
   Data: TBytes;
@@ -247,7 +247,7 @@ begin
       case DestField.DataType of
         ftString, ftFixedChar:
           case SrcField.DataType of
-            ftMemo, ftFmtMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}: begin
+            ftMemo, ftFmtMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}: begin
               Assert(SrcField is TBlobField);
               DestField.AsString := TBlobField(SrcField).AsString;
             end;
@@ -256,7 +256,7 @@ begin
           end;
         ftWideString{$IFDEF VER10P}, ftFixedWideChar{$ENDIF}:
           case SrcField.DataType of
-            ftMemo, ftFmtMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}: begin
+            ftMemo, ftFmtMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}: begin
               Assert(SrcField is TBlobField);
               Assert(DestField is TWideStringField);
               TWideStringField(DestField).AsString := TBlobField(SrcField).AsString;
@@ -343,20 +343,10 @@ begin
             else
             if SrcField.DataSize > 0 then begin
               DestStream := DestField.DataSet.CreateBlobStream(DestField, bmWrite);
-              {$IFDEF VER25P}
-               SetLength(SrcPtr,SrcField.DataSize);
-              {$ELSE}
-               SrcPtr := Marshal.AllocHGlobal(SrcField.DataSize);
-              {$ENDIF}
+              SrcPtr :=  Marshal.AllocHGlobal(SrcField.DataSize);
               try
-                SrcField.GetData(SrcPtr);
-              {$IFDEF CLR}
-                SetLength(Data, SrcField.DataSize);
-                Marshal.Copy(SrcPtr, Data, 0, SrcField.DataSize);
-                DestStream.ReadBuffer(Data, SrcField.DataSize);
-              {$ELSE}
-                DestStream.ReadBuffer(SrcPtr{$IFDEF VER17P}[0]{$ELSE}^{$ENDIF}, SrcField.DataSize);
-              {$ENDIF}
+                SrcField.GetData(TValueBuffer(SrcPtr));
+                DestStream.ReadBuffer(SrcPtr^, SrcField.DataSize);
               finally
                 Marshal.FreeHGlobal(SrcPtr);
               end;
@@ -367,7 +357,7 @@ begin
             DestStream.Free;
           end;
         end;
-        ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}:
+        ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}:
           DestField.AsString := SrcField.AsString;
         else
           DestField.AsVariant := SrcField.AsVariant;
@@ -530,7 +520,7 @@ var
       p1 := 1;
       p2 := Pos(';', FStrDestKeys);
       while p2 > 0 do begin
-        fieldNo := Destination.FieldByName(Copy(FStrDestKeys, p1, p2 - 1)).FieldNo;
+        fieldNo := Destination.FieldByName(Copy(FStrDestKeys, p1, p2 - 1)).Index;
         SetKeyField;
         Inc(FDestCountKeys);
         p1 := p2 + 1;
@@ -538,9 +528,19 @@ var
       end;
 
       if Length(FStrDestKeys) > 0 then begin
-        fieldNo := Destination.FieldByName(Copy(FStrDestKeys, p1, Length(FStrDestKeys))).FieldNo;
+        fieldNo := Destination.FieldByName(Copy(FStrDestKeys, p1, Length(FStrDestKeys))).Index;
         SetKeyField;
         Inc(FDestCountKeys);
+      end
+      else begin
+        for i := 0 to Destination.FieldCount - 1 do begin
+          fieldNo := Destination.Fields[i].Index;
+          SetKeyField;
+          Inc(FDestCountKeys);
+          if FStrDestKeys <> '' then
+            FStrDestKeys := FStrDestKeys + ';';
+          FStrDestKeys := FStrDestKeys + Destination.Fields[i].FieldName;
+        end;
       end;
     end;
 

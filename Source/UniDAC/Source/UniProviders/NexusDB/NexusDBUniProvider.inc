@@ -41,44 +41,49 @@
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "nexusprovider210.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "nexusprovider210.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER22} { RAD Studio XE8 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "nexusprovider220.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "nexusprovider220.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER23} { RAD Studio 10 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "nexusprovider230.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "nexusprovider230.a"'}
-{$ENDIF}
 {$ENDIF}
 {$ENDIF}
 {$IFDEF VER24} { RAD Studio 10.1 }
 {$IFNDEF MSWINDOWS}
 {$HPPEMIT LINKUNIT}
 {$ELSE}
-{$IFDEF WIN32}
 {$HPPEMIT '#pragma link "nexusprovider240.bpi"'}
-{$ELSE}
-{$HPPEMIT '#pragma link "nexusprovider240.a"'}
 {$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "nexusprovider250.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "nexusprovider260.bpi"'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFNDEF MSWINDOWS}
+{$HPPEMIT LINKUNIT}
+{$ELSE}
+{$HPPEMIT '#pragma link "nexusprovider270.bpi"'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#else'}
@@ -154,6 +159,27 @@
 {$HPPEMIT '#pragma comment(lib, "nexusprovider240.lib")'}
 {$ELSE}
 {$HPPEMIT '#pragma comment(lib, "nexusprovider240.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER25} { RAD Studio 10.2 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider250.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider250.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER26} { RAD Studio 10.3 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider260.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider260.a")'}
+{$ENDIF}
+{$ENDIF}
+{$IFDEF VER27} { RAD Studio 10.4 }
+{$IFDEF WIN32}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider270.lib")'}
+{$ELSE}
+{$HPPEMIT '#pragma comment(lib, "nexusprovider270.a")'}
 {$ENDIF}
 {$ENDIF}
 {$HPPEMIT '#endif'}

@@ -1,13 +1,11 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I MyDac.inc}
 unit MyDataTypeMapUni;
-{$ENDIF}
 
 interface
 
@@ -15,7 +13,10 @@ uses
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
-  CRDataTypeMap;
+{$IFNDEF LITE}
+  CRDataTypeMap,
+{$ENDIF}
+  SysUtils;
 
 const
   myBase           = 200;
@@ -52,25 +53,32 @@ const
   myMediumBlob     = myBase + 31;
   myLongText       = myBase + 32;
   myMediumText     = myBase + 33;
+  myJSON           = myBase + 34;
+  myNull           = myBase + 35;
 
 type
+
+{$IFNDEF LITE}
   TMyMapRules = class (TCRMapRules)
   public
     class function GetConverterManager: TConverterManager; override;
   end;
+{$ENDIF}
 
-  TMyConverterManager = class(TConverterManager)
+  TMyConverterManager = class{$IFNDEF LITE}(TConverterManager){$ENDIF}
   protected
+  {$IFNDEF LITE}
     function GetDateFormat: string; override;
     function GetTimeFormat: string; override;
     function GetDateTimeFormat: string; override;
-
+  {$ENDIF}
   public
+  {$IFNDEF LITE}
     constructor Create;
 
     class function GetDBProvider: Word; override;
-    class function GetDBType(SQLType: Word;
-      const LengthInBytes, Flags: cardinal; const CharsetNr: integer): Word;
+  {$ENDIF}
+    class function GetDBType(SQLType: Word; const LengthInChars, Flags: cardinal; const CharsetNr: integer): Word;
   end;
 
 const
@@ -79,12 +87,14 @@ const
 implementation
 
 uses
-  SysUtils, MemData,
+  MemData,
 {$IFNDEF UNIDACPRO}
   MyCall;
 {$ELSE}
   MyCallUni;
 {$ENDIF}
+
+{$IFNDEF LITE}
 
 var
   MyConverterManager: TMyConverterManager;
@@ -117,15 +127,16 @@ begin
   DBTypeInfos.Add(myBinary,        'Binary',             True,  False);
   DBTypeInfos.Add(myVarbinary,     'Varbinary',          True,  False);
   DBTypeInfos.Add(myTinyBlob,      'TinyBlob',           False, False);
-//DBTypeInfos.Add(myMediumBlob,    'MediumBlob',         False, False);
+  DBTypeInfos.Add(myMediumBlob,    'MediumBlob',         False, False);
   DBTypeInfos.Add(myBlob,          'Blob',               False, False);
-//DBTypeInfos.Add(myLongBlob,      'LongBlob',           False, False);
+  DBTypeInfos.Add(myLongBlob,      'LongBlob',           False, False);
   DBTypeInfos.Add(myTinyText,      'TinyText',           False, False);
-//DBTypeInfos.Add(myMediumText,    'MediumText',         False, False);
+  DBTypeInfos.Add(myMediumText,    'MediumText',         False, False);
   DBTypeInfos.Add(myText,          'Text',               False, False);
-//DBTypeInfos.Add(myLongText,      'LongText',           False, False);
+  DBTypeInfos.Add(myLongText,      'LongText',           False, False);
   DBTypeInfos.Add(myEnum,          'Enum',               False, False);
   DBTypeInfos.Add(mySet,           'Set',                False, False);
+  DBTypeInfos.Add(myJSON,          'JSON',               False, False);
 end;
 
 { TMyMapRules }
@@ -177,6 +188,8 @@ begin
   AddFetchConverter(myTiny, 5, -1, -1, -1, dtInt32,  dtInt16);
   AddFetchConverter(myTiny, 5, -1, -1, -1, dtUInt32, dtInt16);
   AddFetchConverter(myTiny, 5, -1, -1, -1, dtInt64,  dtInt16);
+
+  AddFetchConverter(myMediumUnsigned, dtUInt32);
 
   AddFetchConverter(myTinyUnsigned, 1,  3, -1, -1, dtBoolean,dtUInt8);
   AddFetchConverter(myTinyUnsigned, 1,  3, -1, -1, dtInt8,   dtUInt8);
@@ -245,20 +258,20 @@ begin
   AddFetchConverter(myDecimal, dtBCD);
   AddFetchConverter(myDecimal, dtFmtBCD);
 
-  AddFetchConverter(myMediumUnsigned, dtUInt32);
-
   AddFetchConverter(myTime, dtDateTime);
   AddFetchConverter(myTime, dtDate, dtDateTime);
   AddFetchConverter(myTime, dtBytes, dtDateTime);
   AddFetchConverter(myTime, dtVarBytes, dtDateTime);
 
-  AddFetchConverter(myChar, dtBytes, dtString);
-  AddFetchConverter(myChar, dtVarBytes, dtString);
+  AddFetchConverter(myChar, dtBytes, dtVarBytes);
+  AddFetchConverter(myChar, dtVarBytes);
   AddFetchConverter(myChar, dtString);
+  AddFetchConverter(myChar, dtFixedChar, dtString);
   AddFetchConverter(myChar, dtWideString);
+  AddFetchConverter(myChar, dtFixedWideChar, dtWideString);
 
-  AddFetchConverter(myVarchar, dtBytes, dtString);
-  AddFetchConverter(myVarchar, dtVarBytes, dtString);
+  AddFetchConverter(myVarchar, dtBytes, dtVarBytes);
+  AddFetchConverter(myVarchar, dtVarBytes);
   AddFetchConverter(myVarchar, dtString);
   AddFetchConverter(myVarchar, dtWideString);
 
@@ -283,6 +296,16 @@ begin
   AddFetchConverter(myTinyBlob, dtString,     dtMemo);
   AddFetchConverter(myTinyBlob, dtWideString, dtWideMemo);
 
+  AddFetchConverter(myMediumBlob, dtMemo);
+  AddFetchConverter(myMediumBlob, dtWideMemo);
+  AddFetchConverter(myMediumBlob, dtString,     dtMemo);
+  AddFetchConverter(myMediumBlob, dtWideString, dtWideMemo);
+
+  AddFetchConverter(myLongBlob, dtMemo);
+  AddFetchConverter(myLongBlob, dtWideMemo);
+  AddFetchConverter(myLongBlob, dtString,     dtMemo);
+  AddFetchConverter(myLongBlob, dtWideString, dtWideMemo);
+
   AddFetchConverter(myBlob, dtMemo);
   AddFetchConverter(myBlob, dtWideMemo);
   AddFetchConverter(myBlob, dtString,     dtMemo);
@@ -293,10 +316,40 @@ begin
   AddFetchConverter(myTinyText, dtString,     dtMemo);
   AddFetchConverter(myTinyText, dtWideString, dtWideMemo);
 
+  AddFetchConverter(myMediumText, dtMemo);
+  AddFetchConverter(myMediumText, dtWideMemo);
+  AddFetchConverter(myMediumText, dtString,     dtMemo);
+  AddFetchConverter(myMediumText, dtWideString, dtWideMemo);
+
+  AddFetchConverter(myLongText, dtMemo);
+  AddFetchConverter(myLongText, dtWideMemo);
+  AddFetchConverter(myLongText, dtString,     dtMemo);
+  AddFetchConverter(myLongText, dtWideString, dtWideMemo);
+
   AddFetchConverter(myText, dtMemo);
   AddFetchConverter(myText, dtWideMemo);
   AddFetchConverter(myText, dtString,     dtMemo);
   AddFetchConverter(myText, dtWideString, dtWideMemo);
+
+  AddFetchConverter(myJSON, dtMemo);
+  AddFetchConverter(myJSON, dtWideMemo);
+  AddFetchConverter(myJSON, dtString,     dtMemo);
+  AddFetchConverter(myJSON, dtWideString, dtWideMemo);
+end;
+
+function TMyConverterManager.GetDateFormat: string;
+begin
+  Result := 'YYYY-MM-DD';
+end;
+
+function TMyConverterManager.GetTimeFormat: string;
+begin
+  Result := 'HH:NN:SS';
+end;
+
+function TMyConverterManager.GetDateTimeFormat: string;
+begin
+  Result := 'YYYY-MM-DD HH:NN:SS';
 end;
 
 class function TMyConverterManager.GetDBProvider: Word;
@@ -304,8 +357,10 @@ begin
   Result := myBase;
 end;
 
+{$ENDIF}
+
 class function TMyConverterManager.GetDBType(SQLType: Word;
-  const LengthInBytes, Flags: cardinal; const CharsetNr: integer): Word;
+  const LengthInChars, Flags: cardinal; const CharsetNr: integer): Word;
 
   function IsFlagSetted(const Flag: cardinal): boolean;
   begin
@@ -384,56 +439,59 @@ begin
     FIELD_TYPE_SET:
       Result := mySet;
 
+    {https://dev.mysql.com/doc/refman/8.0/en/c-api-data-structures.html
+    To distinguish between binary and nonbinary data for string data types,check whether the charsetnr value is 63.
+    If so, the character set is binary, which indicates binary rather than nonbinary data.
+    This enables you to distinguish BINARY from CHAR, VARBINARY from VARCHAR, and the BLOB types from the TEXT types.}
     FIELD_TYPE_TINY_BLOB:
-      if IsFlagSetted(BINARY_FLAG) then
+      if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
         Result := myTinyBlob
       else
         Result := myTinyText;
-{    FIELD_TYPE_MEDIUM_BLOB:
-      if IsFlagSetted(BINARY_FLAG) then
+    FIELD_TYPE_MEDIUM_BLOB:
+      if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
         Result := myMediumBlob
       else
         Result := myMediumText;
     FIELD_TYPE_LONG_BLOB:
-      if IsFlagSetted(BINARY_FLAG) then
+      if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
         Result := myLongBlob
       else
-        Result := myLongText; }
+        Result := myLongText;
     FIELD_TYPE_GEOMETRY,
-    FIELD_TYPE_MEDIUM_BLOB,
-    FIELD_TYPE_LONG_BLOB,
     FIELD_TYPE_BLOB: begin
-      if LengthInBytes <= 255 then begin
-        if IsFlagSetted(BINARY_FLAG) then
+      if LengthInChars <= 255 then begin
+        if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
           Result := myTinyBlob
         else
           Result := myTinyText;
       end
-      else
-        if IsFlagSetted(BINARY_FLAG) then
+      else if LengthInChars <= 65535 then begin
+        if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
           Result := myBlob
         else
           Result := myText;
+      end
+      else if LengthInChars <= 16777215 then begin
+        if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
+          Result := myMediumBlob
+        else
+          Result := myMediumText;
+      end
+      else
+        if IsFlagSetted(BINARY_FLAG) and (CharsetNr = 63) then
+          Result := myLongBlob
+        else
+          Result := myLongText;
     end;
+    FIELD_TYPE_JSON:
+      Result := myJSON;
   else
     Result := 0;
   end;
 end;
 
-function TMyConverterManager.GetDateFormat: string;
-begin
-  Result := 'YYYY-MM-DD';
-end;
-
-function TMyConverterManager.GetTimeFormat: string;
-begin
-  Result := 'HH:NN:SS';
-end;
-
-function TMyConverterManager.GetDateTimeFormat: string;
-begin
-  Result := 'YYYY-MM-DD HH:NN:SS';
-end;
+{$IFNDEF LITE}
 
 initialization
   InitMyTypes;
@@ -441,5 +499,7 @@ initialization
 
 finalization
   MyConverterManager.Free;
+
+{$ENDIF}
 
 end.

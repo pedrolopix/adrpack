@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Help Utils
 //////////////////////////////////////////////////
 
@@ -9,8 +9,11 @@ unit HelpUtils;
 
 interface
 
-{$IFDEF MSWINDOWS}
 uses
+  {$IFDEF FPC}
+  lclintf,
+  {$ENDIF}
+{$IFDEF MSWINDOWS}
   SysUtils,
 {$IFDEF VER16P}
   UITypes,
@@ -20,7 +23,8 @@ uses
 {$ELSE}
   Forms;
 {$ENDIF}
-
+{$ELSE}
+  SysUtils;
 {$ENDIF}
 
   procedure ShowHelp(HelpFile, JumpID: string);
@@ -106,7 +110,12 @@ var
   Parser: TParser;
 {$ENDIF}
 begin
+  if (LowerCase(Copy(Trim(Url), 1, 4)) <> 'http') then
+    Url := 'http://' + Url;
 {$IFDEF MSWINDOWS}
+  if ShellExecute(0, 'open', PChar(Url), nil, nil, SW_SHOW) > 32 then
+    Exit;
+
   Filename := '';
   with TRegistry.Create(KEY_READ OR KEY_WRITE) do begin
     RootKey := HKEY_CLASSES_ROOT;
@@ -135,8 +144,11 @@ begin
   {$ENDIF}
     FileName := Path + '\Internet Explorer\iexplore.exe';
   end;
-
   ShellExecute(0, 'open', PChar(Filename), PChar(Url), '', SW_SHOW);
+{$ELSE}
+  {$IFDEF FPC}
+  lclintf.OpenURL(Url);
+  {$ENDIF}
 {$ENDIF}
 end;
 
@@ -144,6 +156,10 @@ procedure MailTo(Address: string);
 begin
 {$IFDEF MSWINDOWS}
   ShellExecute(0, 'open', PChar('mailto:' + Address), '', '', SW_SHOW);
+{$ELSE}
+  {$IFDEF FPC}
+  lclintf.OpenURL(PChar('mailto:' + Address));
+  {$ENDIF}
 {$ENDIF}
 end;
 

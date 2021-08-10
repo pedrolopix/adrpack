@@ -1,8 +1,7 @@
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  ASE ConnectionString
-//  Created:            18.09.14
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -42,10 +41,10 @@ uses
   CRProps, CRVio,DAConsts,
 {$IFNDEF UNIDACPRO}
   {$IFDEF ODBC_PROVIDER}ODBCProps,{$ENDIF}
-  ASEProps;
+  ASEConsts, ASEProps;
 {$ELSE}
   {$IFDEF ODBC_PROVIDER}ODBCPropsUni,{$ENDIF}
-  ASEPropsUni;
+  ASEConstsUni, ASEPropsUni;
 {$ENDIF}
 
 { TASEConnectionStringBuilder }
@@ -57,9 +56,11 @@ begin
   AddParam(ppHighest, 'Direct', [], prDirect, varBoolean, False);
 
   AddParam(ppNormal, 'Data Source', ['Host', 'Server'], prServer, varString, '');
-  AddParam(ppNormal, 'Port', [], prPort, varInteger, 0);
+  AddParam(ppNormal, 'Port', [], prPort, varInteger, DefValPort);
   AddParam(ppNormal, 'Database', [], prDatabase, varString, '');
   AddParam(ppNormal, 'IP Version', ['IPVersion'], prIPVersion, varEnum, DefValIPVersion, TypeInfo(TIPVersion));
+  AddParam(ppNormal, 'MultipleConnections', ['Multiple Connections'], prMultipleConnections, varBoolean, DefValMultipleConnections);
+  AddParam(ppNormal, 'QuotedIdentifier', [], prQuotedIdentifier, varBoolean, DefValQuotedIdentifier);
 
 {$IFNDEF ODBC_PROVIDER}
   AddParam(ppNormal, 'User ID', ['User', 'UID', 'User Name', 'UserName'], prUsername, varString, '');

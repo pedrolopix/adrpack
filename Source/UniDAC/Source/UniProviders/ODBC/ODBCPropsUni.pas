@@ -1,11 +1,9 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  ODBC Properties
-//  Created:            04.06.15
 //////////////////////////////////////////////////
-
 
 {$I ODBCDac.inc}
 unit ODBCPropsUni;
@@ -24,7 +22,7 @@ const
   prLongVarBinaryAsBlob   = prODBCBase + 8;
   prColumnWiseBinding     = prODBCBase + 9;
   prDriverManager         = prODBCBase + 10;
-
+  prUnknownAsString       = prODBCBase + 11;
 
 implementation
 

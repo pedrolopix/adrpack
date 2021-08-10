@@ -6,20 +6,54 @@
 
   HTTP tunnel script.    
 
-  This script allows you to manage database server even if the corresponding port is blocked or remote access to database server is not allowed.    
+  This script allows you to manage server even if the corresponding port is blocked or remote access to server is not allowed.    
 
   ##########################
 */
+if ( !function_exists('sys_get_temp_dir')) {
+    function sys_get_temp_dir() {
+        if (!empty($_ENV['TMP'])) { return realpath($_ENV['TMP']); }
+        if (!empty($_ENV['TMPDIR'])) { return realpath( $_ENV['TMPDIR']); }
+        if (!empty($_ENV['TEMP'])) { return realpath( $_ENV['TEMP']); }
+        $tempfile=tempnam(__FILE__,'');
+        if (file_exists($tempfile)) {
+          unlink($tempfile);
+            return realpath(dirname($tempfile));
+        }
+            return false;
+    }
+}
+
+$tmp_dir = sys_get_temp_dir();
+if(!$tmp_dir){
+    define('SYSTEM_TMP_DIR', '');
+}
+else{
+    $last_symbol = substr($tmp_dir, -1);
+    if($last_symbol == DIRECTORY_SEPARATOR){
+        define('SYSTEM_TMP_DIR', $tmp_dir);
+    }
+    else{
+        define('SYSTEM_TMP_DIR', $tmp_dir . DIRECTORY_SEPARATOR);
+    }
+}
+
+$SUB_DIRECTORY = SYSTEM_TMP_DIR . 'tunnel_files';
+$LOG_FILE_NAME = 'httptunnel_server.log';
+$CONN_FILE_NAME = '_connections.id.php';
+$LOGFILE = $SUB_DIRECTORY . '/' . $LOG_FILE_NAME;
+$CONN_FILE = $SUB_DIRECTORY . '/' . $CONN_FILE_NAME;
 
 $LOG = 0;       // Set to "0" to disable logging
 $LOG_DEBUG = 0; // Set to "0" to disable additional debug logging
-$LOGFILE = "httptunnel_server.log";
 $LOGFILEHANDLE = 0;
 $MAXLOGSIZE = "4000000";
 $LIFETIME = 180; // script lifetime in seconds. If script was started and got no client within that time - it exits.
 $READ_WRITE_ATTEMPTS = 100;
 $CREATE_CLIENT_SOCKET_ATTEMPTS = 3;
 $IPC_TMPDIR = "/tmp/"; 
+
+global $SUB_DIRECTORY;
 
 function checkFunctionExists($functionName) {
   if (!function_exists($functionName)) {
@@ -30,12 +64,42 @@ function checkFunctionExists($functionName) {
   return true;
 }
 
+// Creates connection temporary  file if not exists and checks permission to write
+function CreateAndCheckConnFile($fileName) {
+
+    global $SUB_DIRECTORY;
+
+  if (file_exists($fileName)){
+      $newFile = @fopen($fileName, 'a');
+      if($newFile)
+         fclose($newFile);
+      else
+         echo "<b>Error</b>: Failed to open ($fileName) file: Permission denied.";
+          
+  }
+  else{
+      if(!is_dir($SUB_DIRECTORY)){
+          mkdir($SUB_DIRECTORY);
+      }
+      $newFile = @fopen($fileName, 'w');
+      if($newFile){
+         fwrite($newFile, "<?php echo 'Devart HTTP tunnel temporary file.'; exit; ?>\r\n"); // forbid viewing this file through browser
+         fclose($newFile);
+      }
+      else
+         echo "<b>Error</b>: Failed to create ($fileName) file: Permission denied.";
+      }
+        
+  if(!$newFile)
+    exit;
+}
+
 if (!isset($_REQUEST["a"])) {  // query from browser
   
   echo "Devart HttpTunnel v1.69<br />";
   
   $functionList = array(
-    "set_time_limit",
+    // "set_time_limit",
     "stream_socket_server",
     "stream_socket_client",
     "stream_socket_get_name",
@@ -51,10 +115,16 @@ if (!isset($_REQUEST["a"])) {  // query from browser
   }
   
   if ($exist)
+    CreateAndCheckConnFile($CONN_FILE);
+
+  if ($exist) {
     echo "Tunnel script is installed correctly. <br />You can establish connections through the HTTP tunnel.";
+    if ($LOG==1)
+      echo "<br /> <br /><b>Loging is enabled.</b><br />Log files are located in the tunnel_files folder, which, in its turn, is located in the temporary folder of the operating system: " .$LOGFILE;
+  }
   else
     echo "Required PHP functions listed above are not available. Tunneling script will not work without these functions. Please read PHP manuals about how to install listed functions.";
-  
+
   exit;
 }
 
@@ -115,7 +185,7 @@ function rotatelog() {
   if ($LOG) {
     fwrite ($LOGFILEHANDLE, date("d.m.Y H:i:s")." - Logfile reached maximum size ($MAXLOGSIZE)- rotating.\r\n");
     fclose ($LOGFILEHANDLE);
-    rename ($LOGFILE,"$LOGFILE.old");
+		rename ($LOGFILE, substr_replace($LOGFILE,md5(microtime()),-3).".log");
     $LOGFILEHANDLE=fopen ($LOGFILE, "a");
     if (!$LOGFILEHANDLE)
       $LOG=0;
@@ -177,9 +247,10 @@ function send_server_script_message($command) {
 
 function increase_script_lifetime() {
   global $LIFETIME;
-  
-  set_time_limit($LIFETIME);
-  logdebug("Script liftetime incremented with $LIFETIME");
+  if (function_exists("set_time_limit")) {
+    set_time_limit($LIFETIME);
+    logdebug("Script liftetime incremented with $LIFETIME");
+  }
 }
 
 function write_to_socket($socket, $buffer, $count) {
@@ -288,6 +359,13 @@ if (version_compare("5.0.0", phpversion())==1) die ("Only PHP 5 or above support
 error_reporting(0);
 set_error_handler("myErrorHandler");
 register_shutdown_function ("shutdown");
+// no-cache
+Header("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
+Header("Cache-Control: no-cache, must-revalidate");
+Header("Pragma: no-cache"); // HTTP/1.1 
+Header("Last-Modified: ".gmdate("D, d M Y H:i:s")."GMT");
+Header("Content-Type: application/octet-stream");
+
 ob_implicit_flush();
 
 // Maximum bytes to read at once
@@ -297,7 +375,6 @@ $MaxReadCount = 16*1024;
 $OKSTR = "OK:";
 $ERRSTR = "ER:";
 
-$CONN_FILE = "_connections.id.php";
 $CONN_FILE_MAXSIZE = 100;
 
 // Primary tunnel connection
@@ -373,6 +450,7 @@ if ($_REQUEST["a"]=="c") {  // run server script
   // write connection identificator to file. Echo'ing is not appropriate in case of antiviral software, it would be blocked until script finishes
   $newConnFile = FALSE;
   $connFileMode = "a";
+  
   if (file_exists($CONN_FILE)) {
     $connFile = fopen($CONN_FILE, "r");
     $lstat=fstat($connFile);
@@ -400,8 +478,10 @@ if ($_REQUEST["a"]=="c") {  // run server script
     exit;
   }
   
-  set_time_limit($LIFETIME);
-  
+  if (function_exists("set_time_limit")) {
+    set_time_limit($LIFETIME);
+  }
+    
   $exit = false;
   $buffer = array();
   $countBuffer = array();
@@ -586,7 +666,7 @@ if ($_REQUEST["a"]=="w") {  // write
     exit;
   }
   
-  $postBody = file_get_contents("php://input");  // Retrieve RAW POST data
+  $postBody= isset($_POST['base64body'])?base64_decode($_POST['base64body']):file_get_contents("php://input");  // Retrieve RAW POST data	
   $writeData = $postBody;
   $expectedWriteCount = strlen($writeData);
   $writeCount = write_to_socket($client, "w", 1);  // indicate that this is the "Write" command

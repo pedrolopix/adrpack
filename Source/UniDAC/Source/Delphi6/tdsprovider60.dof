@@ -42,13 +42,13 @@ ImageBase=4194304
 ExeDescription=UniDAC TDS Provider
 [Directories]
 OutputDir=
-UnitOutputDir=C:\develop\pl\adrpack\LibD6
-PackageDLLOutputDir=C:\develop\pl\adrpack\LibD6
-PackageDCPOutputDir=C:\develop\pl\adrpack\LibD6
-SearchPath=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
+UnitOutputDir=..\..\Lib\Delphi6
+PackageDLLOutputDir=C:\dev\pl\adrpack\LibD6
+PackageDCPOutputDir=C:\dev\pl\adrpack\LibD6
+SearchPath=C:\Program Files (x86)\Borland\Delphi6\Lib;..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
 Packages=
 Conditionals=UNIDACPRO
-DebugSourceDirs=C:\develop\pl\adrpack\LibD6
+DebugSourceDirs=
 UsePackages=0
 [Parameters]
 RunParams=
@@ -56,16 +56,12 @@ HostApplication=
 Launcher=
 UseLauncher=0
 DebugCWD=
-[Language]
-ActiveLang=
-ProjectLang=
-RootDir=
 [Version Info]
 IncludeVerInfo=1
 AutoIncBuild=0
-MajorVer=6
-MinorVer=4
-Release=15
+MajorVer=8
+MinorVer=3
+Release=1
 Build=0
 Debug=0
 PreRelease=0
@@ -77,44 +73,52 @@ CodePage=1252
 [Version Info Keys]
 CompanyName=Devart
 FileDescription=
-FileVersion=6.4.15.0
+FileVersion=8.3.1.0
 InternalName=
 LegalCopyright=
 LegalTrademarks=
 OriginalFilename=
 ProductName=UniDAC
-ProductVersion=6.4.15.0
+ProductVersion=8.3.1.0
 [Excluded Packages]
-C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
-[HistoryLists\hlDebugSourcePath]
-Count=1
-Item0=C:\develop\pl\adrpack\LibD6
+C:\dev\pl\adrpack\LibD6\cgpack60.bpl=CGPACK - CentralGest Package runtime
+C:\dev\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\dev\pl\adrpack\LibD6\PLBassD6.bpl=lpspft - Audio bass
+C:\dev\pl\adrpack\LibD6\odbcprovider60.bpl=UniDAC ODBC Provider
+C:\dev\pl\adrpack\LibD6\dclvquery60.bpl=Devart Data Access Components
+C:\dev\pl\adrpack\LibD6\db2provider60.bpl=UniDAC DB2 Provider
+C:\dev\pl\adrpack\LibD6\dbfprovider60.bpl=UniDAC DBF Provider
+C:\dev\pl\adrpack\LibD6\aseprovider60.bpl=UniDAC ASE Provider
+C:\dev\pl\adrpack\LibD6\accessprovider60.bpl=UniDAC Access Provider
+C:\dev\pl\adrpack\LibD6\liteprovider60.bpl=UniDAC SQLite Provider
+C:\dev\pl\adrpack\LibD6\pgprovider60.bpl=UniDAC PostgreSQL Provider
+C:\dev\pl\adrpack\LibD6\dclcrcontrols60.bpl=Devart Controls
+C:\WINDOWS\SysWOW64\ibevnt60.bpl=Borland Interbase Event Alerter Component
+c:\program files (x86)\borland\delphi6\Bin\dclclxdb60.bpl=Borland CLX Database Components
+C:\Program Files (x86)\Borland\Delphi6\Bin\dclclxstd60.bpl=Borland CLX Standard Components
+c:\program files (x86)\borland\delphi6\Bin\dclwebsnap60.bpl=Borland WebSnap Components
+c:\program files (x86)\borland\delphi6\Bin\dclite60.bpl=Borland Integrated Translation Environment
+C:\dev\pl\adrpack\LibD6\pb200d60.bpl=Pervasive Data Access Components for Btrieve
+C:\dev\pl\adrpack\LibD6\madBasic_.bpl=madBasic 1.2.6  -  www.madshi.net
 [HistoryLists\hlConditionals]
-Count=2
+Count=1
 Item0=UNIDACPRO
-Item1=UNIDAC
 [HistoryLists\hlUnitAliases]
 Count=1
 Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE;
 [HistoryLists\hlSearchPath]
-Count=11
-Item0=C:\develop\pl\adrpack\LibD6;..
-Item1=C:\develop\pl\adrpack\LibD6
-Item2=..\;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
-Item3=..\;$(DELPHI)\Source\ToolsAPI;..\Design
-Item4=..\;..\Design
-Item5=C:\develop\pl\adrpack\LibD6;C:\develop\pl\adrpack\Source\UniDAC\Lib\Delphi6
-Item6=..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
-Item7=..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
-Item8=..\;..\..\..\..\Sdac\Source
-Item9=..;..\..\..\..\MyDac\Source
-Item10=..\..\Lib\Delphi6;..\..\..\Common\Source;..\..\..\Common\Source\Delphi6;..\
+Count=5
+Item0=C:\Program Files (x86)\Borland\Delphi6\Lib;C:\dev\pl\adrpack\LibD6;..\;..\..\Lib\Delphi6;..\..\..\..\Sdac\Source
+Item1=..\;..\..\Lib\Delphi6;$(DELPHI)\Source\ToolsAPI;..\Design;C:\Program Files (x86)\Borland\Delphi6\Lib
+Item2=..\;..\..\Lib\Delphi6;C:\Program Files (x86)\Borland\Delphi6\Lib
+Item3=..\;..\..\Lib\Delphi6
+Item4=C:\Program Files (x86)\Borland\Delphi6\Lib;..\;..\..\Lib\Delphi6;..\..\..;..\..\..\..\..\Common\Source;..\..\..\..\..\Common\Source\Delphi6;..\..\..\..\..\UniDac\Source\Delphi6
 [HistoryLists\hlUnitOutputDirectory]
 Count=1
-Item0=C:\develop\pl\adrpack\LibD6
+Item0=..\..\Lib\Delphi6
 [HistoryLists\hlBPLOutput]
 Count=1
-Item0=C:\develop\pl\adrpack\LibD6
+Item0=C:\dev\pl\adrpack\LibD6
 [HistoryLists\hlDCPOutput]
 Count=1
-Item0=C:\develop\pl\adrpack\LibD6
+Item0=C:\dev\pl\adrpack\LibD6

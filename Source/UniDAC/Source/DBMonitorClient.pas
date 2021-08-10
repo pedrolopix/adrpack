@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -191,7 +191,7 @@ begin
   //  Finish;
 
   FSendThread.Terminate;
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   if IsLibrary or FIsDesigning then
     TerminateThread(FSendThread.Handle, 0);
 {$ENDIF}
@@ -398,7 +398,7 @@ var
   NewHead: integer;
   OldActive, Active: boolean;
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   //NameThreadForDebugging('DBMonitor Thread');
 {$ENDIF}
   try

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright (c) 2008-2016 Devart. All right reserved.
+//  Copyright (c) 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF VIRTUAL_QUERY}
@@ -21,13 +21,15 @@ const
   DefaultEncryptionAlgorithm = leDefault;
   DefValDirect = False;
   DefValForceCreateDatabase = False;
+  DefValUnknownAsString = False;
+  DefValEnableSharedCache = False;
+  DefValBusyTimeout = 0;
 
 resourcestring
   SStoredProcNotSupported =  'SQLite does not support stored procedures';
   SClientLibraryDiffers =    'Connection ClientLibrary or UseStaticLibrary differs from already active connections';
   SIncorrectParamCount =     'Incorrect parameter count. Expected: %d; Actual: %d';
   SIncorrectParameter =      'Incorrect parameter.';
-  SIncorrectConnectionType = 'Incorrect connection type. Expected: %s; Actual: %s';
 
   SInMemoryDB = ':memory:';
   STempDB     = '';
@@ -47,10 +49,11 @@ resourcestring
   SFunctionNotLinked      = 'SQLite function is not linked';
   SDirectIsDisabled       = 'Direct Mode is disabled';
 
-  SCannotUseAlgorithm     = 'Encryption algorithm can be used only in the Direct mode';
-  SDefaultAlgorithm       = 'Encryption algorithm not specified';
-  SEncryptionKeyIsEmpty   = 'The EncryptionKey property must not be empty when using encryption';
-  SEncryptionKeyMustBeEmpty   = 'The EncryptionKey property must be empty when no encryption algorithm specified';
+  SCannotUseAlgorithm       = 'Encryption algorithm can be used only in the Direct mode';
+  SDefaultAlgorithm         = 'Encryption algorithm not specified';
+  SEncryptionKeyIsEmpty     = 'The EncryptionKey property must not be empty when using encryption';
+  SEncryptionKeyMustBeEmpty = 'The EncryptionKey property must be empty when no encryption algorithm specified';
+  SCannotEncrypt            = 'The operation cannot be performed because the connection has open data sets';
 
   SBackupSourceNotSpecified = 'Source connection is not specified';
   SBackupDestinationNotSpecified = 'Destination connection is not specified';

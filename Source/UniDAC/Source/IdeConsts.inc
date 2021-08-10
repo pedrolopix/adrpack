@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 type
@@ -14,7 +14,7 @@ type
     DSManRegistryKey: string;
   end;
 
-  TIDEVer = (ivLazarus, ivCB5, ivCB6, ivD5, ivD6, ivD7, ivD2005, ivD2006, ivD2007, ivD2009, ivD2010, ivDXE, ivDXE2, ivDXE3, ivDXE4, ivDXE5, ivDXE6, ivDXE7, ivDXE8, ivDXE10, ivDXE10_1, ivDXE10_2);
+  TIDEVer = (ivLazarus, ivCB5, ivCB6, ivD5, ivD6, ivD7, ivD2005, ivD2006, ivD2007, ivD2009, ivD2010, ivDXE, ivDXE2, ivDXE3, ivDXE4, ivDXE5, ivDXE6, ivDXE7, ivDXE8, ivDXE10, ivDXE10_1, ivDXE10_2, ivDXE10_3, ivDXE10_4);
 
 const
   IDEInfos: array [TIDEVer] of TIDEInfo =
@@ -191,8 +191,24 @@ const
       Version: 25;
       BdsVersion: 19;
       PackageSuffix: '250';
-      RegistryKey: 'Software\Embarcadero\BDS\18.0';
-      DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\18.0';
+      RegistryKey: 'Software\Embarcadero\BDS\19.0';
+      DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\19.0';
+    ),
+    (
+      Name: 'RAD Studio 10.3';
+      Version: 26;
+      BdsVersion: 20;
+      PackageSuffix: '260';
+      RegistryKey: 'Software\Embarcadero\BDS\20.0';
+      DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\20.0';
+    ),
+    (
+      Name: 'RAD Studio 10.4';
+      Version: 27;
+      BdsVersion: 21;
+      PackageSuffix: '270';
+      RegistryKey: 'Software\Embarcadero\BDS\21.0';
+      DSManRegistryKey: 'Software\Devart\DataSetManager\BDS\21.0';
     )
   );
 
@@ -261,4 +277,10 @@ const
 {$ENDIF}
 {$IFDEF VER25}
   IDEVer: TIDEVer = ivDXE10_2;
+{$ENDIF}
+{$IFDEF VER26}
+  IDEVer: TIDEVer = ivDXE10_3;
+{$ENDIF}
+{$IFDEF VER27}
+  IDEVer: TIDEVer = ivDXE10_4;
 {$ENDIF}

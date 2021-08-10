@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -34,32 +34,38 @@ uses
 {$ENDIF}
 
 const
-  dtVoid          = 100;
-  dtPgName        = 101;
-  dtPgChar        = 102;
-  dtNumeric       = 105;
-  dtPgSingle      = 106;
-  dtOID           = 107;
-  dtPgLargeObject = 108;
+  dtVoid            = 100;
+  dtPgName          = 101;
+  dtPgChar          = 102;
+  dtNumeric         = 105;
+  dtPgSingle        = 106;
+  dtOID             = 107;
+  dtPgLargeObject   = 108;
 
-  dtPgDate        = 109;
-  dtPgTime        = 110;
-  dtPgTimeStamp   = 111;
-  dtPgInterval    = 112;
-  dtPgTimeStampTZ = 113;
-  dtPgTimeTZ      = 114;
+  dtPgDate          = 109;
+  dtPgTime          = 110;
+  dtPgTimeStamp     = 111;
+  dtPgInterval      = 112;
+  dtPgTimeStampTZ   = 113;
+  dtPgTimeTZ        = 114;
 
-  dtPgPoint       = 115;
-  dtPgLSeg        = 116;
-  dtPgBox         = 117;
-  dtPgPath        = 118;
-  dtPgPolygon     = 119;
-  dtPgCircle      = 120;
+  dtPgPoint         = 115;
+  dtPgLSeg          = 116;
+  dtPgBox           = 117;
+  dtPgPath          = 118;
+  dtPgPolygon       = 119;
+  dtPgCircle        = 120;
 
-  dtPgBit         = 121;
-  dtPgVarBit      = 122;
+  dtPgBit           = 121;
+  dtPgVarBit        = 122;
 
-  MaxNumericWords = 250;
+  dtNumericFloating = 123;
+  MaxNumericWords   = 250;
+
+  dtPgJsonb         = 124;
+  JsonbVersion      = 1;
+
+  dtPgLine          = 125;
 
 {$HPPEMIT 'struct TEventInfo;'}
 {$HPPEMIT 'class TPgSQLParamDesc;'}
@@ -75,11 +81,11 @@ type
   TPgSQLNotificationsThread = class;
 {$ENDIF}
 
-  TProtocolVersion = (pv20, pv30);
+  TProtocolVersion = (pv20, pv30, pvAuto);
 
   TPgSQLNotificationEvent = procedure (const Name: string; const PID: integer; const Message: string) of object;
 
-  TSSLMode = (smDisable, smRequire, smPrefer, smAllow);
+  TSSLMode = (smDisable, smRequire, smPrefer, smAllow, smVerifyCA, smVerifyFull);
 
   _TStringArray = array of string;
 
@@ -108,7 +114,6 @@ type
     FImmediateNotices: boolean;
 
     FProtocol: TPgSQLProtocol;
-    FCommand: TPgSQLCommand;
     FTypes: TPgSQLTypes;
     FFetchConnection: TPgSQLConnection;
   {$IFNDEF LITE}
@@ -120,10 +125,9 @@ type
     FByteaOutputAsHex: boolean;
     FFetchConCount: integer;
     FBCDPrecision, FBCDScale: integer;
-  {$IFNDEF CLR}
     FIPVersion: TIPVersion;
-  {$ENDIF}
     FLastInsertId: Int64;
+    FRedhisftConnection: boolean;
 
     FOnNotice: TPgProtocolNoticeEvent;
     FOnNotification: TPgSQLNotificationEvent;
@@ -143,11 +147,11 @@ type
     procedure DoOnNotification(const Name: string; const PID: integer; const Message: string);
 
     function GetSchemaNamesForSQL(Flag: integer): string;
-
   protected
+    procedure InitCommandProp(Command: TCRCommand); override;
+
     property EnableBCD;
     property EnableFMTBCD;
-
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -178,6 +182,8 @@ type
     procedure Assign(Source: TCRConnection); override;
     procedure AssignConnect(Source: TCRConnection); override;
 
+    procedure SetServer(const Value: string); override;
+
     function GetServerVersion: string; override;
     function GetServerVersionFull: string; override;
     function GetClientVersion: string; override;
@@ -199,10 +205,6 @@ type
 
     function CanChangeDatabase: boolean; override;
 
-    function CreateCommand: TPgSQLCommand;
-    function GetCommand: TPgSQLCommand;
-    procedure ExecCommand(const SQL: string);
-
     procedure BreakExec;
 
     property OnNotice: TPgProtocolNoticeEvent read FOnNotice write FOnNotice;
@@ -222,7 +224,7 @@ type
 
   TPgSQLTypes = class
   private
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+  {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FConnection: TPgSQLConnection;
   {$IFNDEF LITE}
     FUnknownTypes: TThreadList;
@@ -288,6 +290,7 @@ type
   TPgCursor = class(TCRCursor)
   private
     FStmtHandle: TPgSQLStatement;
+    FNativeStatement: boolean;
 
     procedure CreateStatement;
     procedure FreeStatement;
@@ -297,6 +300,8 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+
+    procedure SetStmtHandle(const Handle: TPgSQLStatement);
 
     function CanFetch: boolean; override;
     property State: TCursorState read FState;
@@ -323,6 +328,7 @@ type
     FFieldsAsText: boolean;
     FUseParamTypes: boolean;
     FDistinctParams: boolean;
+    FExplicitlyPrepared: boolean;
 
     FCursor: TPgCursor;
     FCursorRef: TPgCursor;
@@ -339,6 +345,8 @@ type
     FOutParamsCount: integer;
 
     FLastBatchIters: integer;
+    FLeftmostBracket,
+    FRightmostBracket: integer;
 
     function GetFormatCode(DataType: Word; TypeModifier, Scale: integer; IsField: boolean): integer;
 
@@ -353,6 +361,8 @@ type
     function NativeCursor: boolean;
     function OutParamsReturn: boolean;
     function RowsReturn: boolean;
+
+    procedure UpdateRowsAffected;
   protected
     // simple (Text) protocol
     function GetFinalSQLWithParamValues: string;
@@ -372,11 +382,9 @@ type
     procedure ResetParams;
 
     function GetParsedSQLType: TParsedSQLType;
-    procedure InternalExecuteBatch(Iters, Offset: integer); override;
     function GetBatchSQL(ForSimpleProtocol: boolean; Iters, Offset: integer): string; reintroduce;
-
-    property EnableBCD;
-    property EnableFMTBCD;
+    function NeedBatchTransaction: boolean; override;
+    procedure InternalExecuteBatch(Iters, Offset: integer); override;
 
   public
     constructor Create; override;
@@ -390,8 +398,9 @@ type
   {$ENDIF}
 
     function ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string; override;
+    function IsValidBatchSQL: boolean; override;
     procedure InitProcParams(const Name: string; Overload: integer);
-    function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; override;
+    function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; overload; override;
     function ForceCreateSPParams: boolean; override;
     procedure GetProcParamsInfo(const Schema, Name: string; overload: integer;
       var ParamsInfo: TProcParamsInfo);
@@ -400,6 +409,7 @@ type
     procedure Prepare; override;
     procedure Unprepare; override;
     procedure Execute; override;
+    procedure ExecuteBatch(Iters, Offset: integer); override;
     procedure Close; override;
 
     procedure SetConnection(Value: TCRConnection); override;
@@ -415,6 +425,9 @@ type
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; out Value: variant): boolean; override;
     procedure BreakExec; override;
+
+    property EnableBCD;
+    property EnableFMTBCD;
   end;
 
   TCreateFieldObjectFunc = function(DataType: word): TSharedObject of Object;
@@ -434,6 +447,7 @@ type
     FUnknownAsString: boolean;
     FCursorWithHold: boolean;
     FNoFetchData: boolean;
+    FExplicitlyPrepared: boolean;
 
     procedure SetCommandType;
     procedure ReceiveFetchBuffer(Source: TPgSQLNet; Size: integer; FetchBlock: IntPtr;
@@ -483,6 +497,7 @@ type
     function CanDisconnect: boolean; override;
 
   { Open/Close }
+    procedure Prepare; override;
     procedure ExecCommand(Iters: integer; Offset: integer); override;
     function IsFullReopen: boolean; override;
     procedure Reopen; override;
@@ -492,7 +507,7 @@ type
     function GetFieldDescType: TFieldDescClass; override;
     procedure GetFieldData(Field: TFieldDesc; FieldBuf: IntPtr; Dest: IntPtr; NeedConvert: boolean); override;
     procedure PutFieldData(Field: TFieldDesc; FieldBuf: IntPtr; Source: IntPtr; NeedConvert: boolean; IsDatabaseValue: boolean = False); override;
-    procedure GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False); override;
+    procedure GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False; FlatRecBuf: boolean = False); override;
     procedure DetectFieldType(const FieldName: string; TableCol, TypeOid, TypeModifier: integer;
       var DBType, DataType, SubDataType: word; var Length, Scale, Size: integer; var Fixed: boolean; var ObjectType: TObjectType);
     class function IsBlobDataType(DataType: word): boolean; override;
@@ -576,11 +591,11 @@ type
     { Reading }
     class procedure ReadString(Source: TPgSQLNet; Size: integer; Dest: IntPtr; Trim: boolean);
     class procedure ReadWideString(Source: TPgSQLNet; Size: integer; Dest: IntPtr; Trim: boolean);
-    class procedure ReadMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
-    class procedure ReadWideMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
+    class procedure ReadMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr; IsJsonb: boolean = False);
+    class procedure ReadWideMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr; IsJsonb: boolean = False);
     class procedure ReadPgCursor(Source: TPgSQLNet; Size: integer; Dest: IntPtr;
       Connection: TPgSQLConnection);
-    class procedure ReadGuid(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
+    class procedure ReadGuid(Source: TPgSQLNet; Size: integer; Dest: IntPtr; WithBraces: boolean);
   end;
 
 { TPgBinaryConverter }
@@ -596,6 +611,7 @@ type
 
   TPgBinaryConverter = class (TPgBufferConverter)
   private
+    class procedure ReadSingleAsFloat(Source: TPgSQLNet; Dest: IntPtr);
     class procedure ReadSingle(Source: TPgSQLNet; Dest: IntPtr);
     class procedure ReadNumeric(Source: TPgSQLNet; Dest: IntPtr);
     class procedure ReadNumericAsInt(Source: TPgSQLNet; Dest: IntPtr; DataType: Word);
@@ -608,7 +624,7 @@ type
 
   public
     class procedure WriteValue(Value: Variant; Dest: TPgSQLNet;
-      DataType, SubDataType: word; ObjectType: TObjectType; Connection: TPgSQLConnection);
+      DataType, SubDataType: word; ObjectType: TObjectType; Connection: TPgSQLConnection; UseBinaryFormat: boolean = False);
     class procedure WriteSmallInt(Value: Variant; Dest: TPgSQLNet);
     class procedure WriteInteger(Value: Variant; Dest: TPgSQLNet);
     class procedure WriteBigInt(Value: Variant; Dest: TPgSQLNet);
@@ -618,8 +634,8 @@ type
     class procedure WriteCurrency(Value: Variant; Dest: TPgSQLNet;
       Connection: TPgSQLConnection);
     class procedure WriteBoolean(Value: Variant; Dest: TPgSQLNet);
-    class procedure WriteString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean);
-    class procedure WriteWideString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean);
+    class procedure WriteString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean; IsJsonb: boolean = False);
+    class procedure WriteWideString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean; IsJsonb: boolean = False);
     class procedure WriteOID(Value: Variant; Dest: TPgSQLNet);
     class procedure WriteDate(Value: Variant; Dest: TPgSQLNet);
     class procedure WriteTime(Value: Variant; Dest: TPgSQLNet;
@@ -628,7 +644,7 @@ type
       IntegerDateTimes, WithTimeZone: boolean);
     class procedure WriteInterval(Value: Variant; Dest: TPgSQLNet;
       IntegerDateTimes: boolean);
-    class procedure WriteGuid(Value: Variant; Dest: TPgSQLNet);
+    class procedure WriteGuid(Value: Variant; Dest: TPgSQLNet; UseBinaryFormat: boolean = False);
   {$IFNDEF LITE}
     class procedure WritePgGeometric(Value: Variant; Dest: TPgSQLNet;
       DataType: word);
@@ -673,13 +689,13 @@ type
   TPgTextConverter = class (TPgBufferConverter)
   public
     class function GetInt64(Source: TPgSQLNet; Size: integer): Int64;
-    class function EscapeString(const Value: string;
-      StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
+    class function EscapeBuffer(const Value: TBytes; UseUnicode, StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
+    class function EscapeString(const Value: string; UseUnicode, StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
 
     class function ValueToText(const Value: variant; DataType: word; SubDataType: Word;
-      UseUnicode: boolean; Quote: boolean; LoaderQuote: boolean; EscapeSign: boolean): string;
+      UseUnicode: boolean; Quote: boolean; LoaderQuote: boolean; EscapeSign: boolean; ForceTimezone: boolean): string;
     class function BooleanToText(const Value: variant): string;
-    class function BlobToText(const Value: variant; UseUnicode: boolean): string;
+    class function BlobToText(const Value: variant; UseUnicode, StringQuote, ByteaQuote, LoaderQuote, EscapeSign: boolean): string;
     class function DateToText(const Value: variant): string;
     class function TimeToText(const Value: variant; HasTimeZone: boolean): string;
     class function TimeStampToText(const Value: variant; HasTimeZone: boolean): string;
@@ -868,7 +884,7 @@ var
   BCDPrecision: string = '';
 
 const
-  DefValProtocol = pv30;
+  DefValProtocol = pvAuto;
   DefValSSLMode = smDisable;
 
 implementation
@@ -904,7 +920,7 @@ begin
       Result := DestType in [dtBlob, dtMemo, dtWideMemo];
     dtPgDate, dtPgTime, dtPgTimeStamp, dtPgTimeStampTZ,
     dtPgInterval,
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle,
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine,
     dtObject:
       Result := DestType = SourceType;
   else
@@ -934,8 +950,8 @@ end;
 { TPgBufferConverter}
 
 const
-  MaxDecimalWords = 8;
-  DecimalArray : array [0 .. MaxDecimalWords - 1] of double = (
+  MaxDecimalWords = 7;
+  DecimalArray : array [0 .. MaxDecimalWords] of double = (
     1,
     10000,
     100000000,
@@ -1058,10 +1074,8 @@ begin
         Date := Value;
         TPgTime.FromDateTime(Date, Ticks);
         ts.Ticks := Ticks;
-      {$IFNDEF UNIX}
         if WithTimeZone then
           ts.TimeZoneOffset := GetUtcOffset(Now);
-      {$ENDIF}
       end;
       varSharedObject: begin
         Obj := TObject(TVarData(Value).VPointer);
@@ -1076,10 +1090,8 @@ begin
         NeedFree := True;
         TPgTime.FromSQLTimeStamp(VarToSqlTimeStamp(Value), Ticks);
         ts.Ticks := Ticks;
-      {$IFNDEF UNIX}
         if WithTimeZone then
           ts.TimeZoneOffset := GetUtcOffset(Now);
-      {$ENDIF}
       end
       else
       if VarIsStr(Value) then begin
@@ -1256,6 +1268,8 @@ begin
             PgGeometric := TPgPolygon.Create;
           dtPgCircle:
             PgGeometric := TPgCircle.Create;
+          dtPgLine:
+            PgGeometric := TPgLine.Create;
         else
           Assert(False);
         end;
@@ -1339,7 +1353,7 @@ class procedure TPgBufferConverter.ReadString(Source: TPgSQLNet; Size: integer; 
 var
   EndPtr: IntPtr;
 begin
-  Source.ReadAnsiString(Dest, Size);
+  Size := Source.ReadAnsiString(Dest, Size);
   if Trim then begin
     EndPtr := PtrOffset(Dest, Size - sizeof(AnsiChar));
     while (PtrCompare(EndPtr, Dest) >= 0) and
@@ -1374,46 +1388,58 @@ begin
   end;
 end;
 
-class procedure TPgBufferConverter.ReadMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
+class procedure TPgBufferConverter.ReadMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr; IsJsonb: boolean = False);
 var
   Blob: TBlob;
   Piece: PPieceHeader;
   BlobData: IntPtr;
 begin
-  if Size = 0 then
-    Exit;
+  if IsJsonb and (Size > 0) then begin
+    Source.ReadByte;
+    Dec(Size);
+  end;
 
   Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-  Blob.AllocPiece(Piece, Size);
-  try
-    BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
-    Source.ReadAnsiString(BlobData, Size, False);
-    Piece.Used := Size;
-    Blob.AppendPiece(Piece);
-  except
-    Blob.FreePiece(Piece);
-  end;
+  if Size > 0 then begin
+    Blob.AllocPiece(Piece, Size);
+    try
+      BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
+      Source.ReadAnsiString(BlobData, Size, False);
+      Piece.Used := Size;
+      Blob.AppendPiece(Piece);
+    except
+      Blob.FreePiece(Piece);
+    end;
+  end
+  else
+    Blob.AsString := '';
 end;
 
-class procedure TPgBufferConverter.ReadWideMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
+class procedure TPgBufferConverter.ReadWideMemo(Source: TPgSQLNet; Size: integer; Dest: IntPtr; IsJsonb: boolean = False);
 var
   Blob: TBlob;
   Piece: PPieceHeader;
   BlobData: IntPtr;
 begin
-  if Size = 0 then
-    Exit;
+  if IsJsonb and (Size > 0) then begin
+    Source.ReadByte;
+    Dec(Size);
+  end;
 
   Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
-  Blob.AllocPiece(Piece, Size * 2);
-  try
-    BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
-    Piece.Used := Source.ReadWideString(BlobData, Size, False);
-    Blob.CompressPiece(Piece);
-    Blob.AppendPiece(Piece);
-  except
-    Blob.FreePiece(Piece);
-  end;
+  if Size > 0 then begin
+    Blob.AllocPiece(Piece, Size * 2);
+    try
+      BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
+      Piece.Used := Source.ReadWideString(BlobData, Size, False);
+      Blob.CompressPiece(Piece);
+      Blob.AppendPiece(Piece);
+    except
+      Blob.FreePiece(Piece);
+    end;
+  end
+  else
+    Blob.AsString := '';
 end;
 
 class procedure TPgBufferConverter.ReadPgCursor(Source: TPgSQLNet; Size: integer;
@@ -1427,22 +1453,35 @@ begin
   Cursor.Assign(Connection, CursorName);
 end;
 
-class procedure TPgBufferConverter.ReadGuid(Source: TPgSQLNet; Size: integer; Dest: IntPtr);
+class procedure TPgBufferConverter.ReadGuid(Source: TPgSQLNet; Size: integer; Dest: IntPtr; WithBraces: boolean);
+var
+  Str: AnsiString;
 begin
-  Source.ReadAnsiString(Dest, Size);
+  Str := Source.ReadAnsiString(Size);
+  if WithBraces and (Str <> '') and (Str[1] <> '{') then begin
+    Marshal.WriteByte(Dest, Byte('{'));
+    Move({$IFNDEF NEXTGEN}Str[1]{$ELSE}Str.Ptr^{$ENDIF}, PtrOffset(Dest, 1)^, Size);
+    Inc(Size);
+    Marshal.WriteByte(Dest, Size, Byte('}'));
+    Inc(Size);
+  end
+  else
+    Move({$IFNDEF NEXTGEN}Str[1]{$ELSE}Str.Ptr^{$ENDIF}, Dest^, Size);
+  Marshal.WriteByte(Dest, Size, 0);
 end;
 
 { TPgBinaryConverter }
 
 class procedure TPgBinaryConverter.WriteValue(Value: Variant; Dest: TPgSQLNet;
-  DataType, SubDataType: word; ObjectType: TObjectType; Connection: TPgSQLConnection);
+  DataType, SubDataType: word; ObjectType: TObjectType; Connection: TPgSQLConnection; UseBinaryFormat: boolean = False);
 begin
   if VarIsNull(Value) or VarIsEmpty(Value) or (DataType = dtCursor) then
     Dest.WriteInt32(-1)
   else begin
     // PgLoader support
     case DataType of
-      dtNumeric: begin
+      dtNumeric,
+      dtNumericFloating: begin
         DataType := dtFloat;
         SubDataType := dtNumeric;
       end;
@@ -1472,7 +1511,8 @@ begin
           case SubDataType of
             dtPgSingle:
               WriteSingle(Value, Dest);
-            dtNumeric:
+            dtNumeric,
+            dtNumericFloating:
               WriteNumeric(Value, Dest);
           {$IFDEF LITE}
             dtLargeint:
@@ -1486,9 +1526,9 @@ begin
         dtBoolean:
           WriteBoolean(Value, Dest);
         dtString, dtExtString, dtMemo, dtBlob:
-          WriteString(Value, Dest, Connection.FUseUnicode);
+          WriteString(Value, Dest, Connection.FUseUnicode, SubDataType = dtPgJsonb);
         dtWideString, dtExtWideString, dtWideMemo:
-          WriteWideString(Value, Dest, Connection.FUseUnicode);
+          WriteWideString(Value, Dest, Connection.FUseUnicode, SubDataType = dtPgJsonb);
         dtDate, dtPgDate:
           WriteDate(Value, Dest);
         dtTime, dtPgTime, dtPgTimeTZ:
@@ -1500,9 +1540,9 @@ begin
         dtPgLargeObject:
           WriteOID(Value, Dest);
         dtGuid:
-          WriteGuid(Value, Dest);
+          WriteGuid(Value, Dest, UseBinaryFormat);
       {$IFNDEF LITE}
-        dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+        dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
           WritePgGeometric(Value, Dest, DataType);
         dtObject:
           WritePgRow(Value, Dest, ObjectType, Connection);
@@ -1743,7 +1783,10 @@ begin
 {$IFNDEF CLR}
   // Convert to decimal
   e := Value;
-  FloatToDecimal(FloatRec, e, fvExtended, 15, 9999);
+  if Frac(e) = 0 then
+    FloatToDecimal(FloatRec, e, fvExtended, 18, 9999)
+  else
+    FloatToDecimal(FloatRec, e, fvExtended, 15, 9999);
 
   // Detect negation
   if FloatRec.Negative then
@@ -1974,40 +2017,49 @@ begin
   Dest.WriteByte(Byte(b));
 end;
 
-class procedure TPgBinaryConverter.WriteString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean);
+class procedure TPgBinaryConverter.WriteString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean; IsJsonb: boolean = False);
 var
   sa: AnsiString;
+  data: TBytes;
   Obj: TObject;
   Blob: TBlob;
   Piece: PPieceHeader;
   BlobData: IntPtr;
-{$IFNDEF CLR}
   lb, hb: integer;
-{$ENDIF}
 begin
+{$IFNDEF VER10P}
+  SetLength(data, 0);
+{$ENDIF}
   case VarType(Value) of
     varSharedObject: begin
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not IsClass(Obj, TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
       if Blob.IsUnicode then begin
-        sa := Blob.AsAnsiString;
-        Dest.WriteBytes(TValueArr(sa), 0, LengthA(sa));
-        exit;
-      end;
-      Piece := Blob.FirstPiece;
-      while IntPtr(Piece) <> nil do begin
-        BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
-        Dest.WriteBytes(BlobData, 0, Piece.Used);
-        Piece := Piece.Next;
+      {$IFNDEF VER9P}
+        SetLength(data, 0); // anti-warning
+      {$ENDIF}
+        data := Encoding.Default.GetBytes(Blob.AsWideString);
+        if IsJsonb and (Length(data) > 0) and (data[0] in [$5B, $7B]) then
+          Dest.WriteByte(JsonbVersion);
+        Dest.WriteBytes(data);
+      end
+      else begin
+        Piece := Blob.FirstPiece;
+
+        if (Piece = nil) and IsJsonb then
+          Dest.WriteByte(JsonbVersion);
+
+        while IntPtr(Piece) <> nil do begin
+          BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
+          if IsJsonb and (Piece = Blob.FirstPiece) and (Piece.Used > 0) and (Byte(BlobData^) in [$5B, $7B]) then
+            Dest.WriteByte(JsonbVersion);
+          Dest.WriteBytes(BlobData, 0, Piece.Used);
+          Piece := Piece.Next;
+        end;
       end;
     end;
-  {$IFNDEF CLR}
     varArray or varByte: begin
       if VarArrayDimCount(Value) <> 1 then
         raise Exception.Create(SCannotConvertType);
@@ -2020,7 +2072,6 @@ begin
         VarArrayUnlock(Value);
       end;
     end;
-  {$ENDIF}
   else
     if VarIsStr(Value) then
       if UseUnicode then
@@ -2033,11 +2084,13 @@ begin
       else
         sa := AnsiString(VarToStr(Value));
 
+    if IsJsonb and ((LengthA(sa) = 0) or (ord(sa[1]{$IFDEF NEXTGEN}[1]{$ENDIF}) in [$5B, $7B])) then
+      Dest.WriteByte(JsonbVersion);
     Dest.WriteBytes(TValueArr(sa), 0, LengthA(sa));
   end;
 end;
 
-class procedure TPgBinaryConverter.WriteWideString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean);
+class procedure TPgBinaryConverter.WriteWideString(Value: Variant; Dest: TPgSQLNet; UseUnicode: boolean; IsJsonb: boolean = False);
 var
   sa: AnsiString;
   Obj: TObject;
@@ -2046,49 +2099,42 @@ var
   BlobData: IntPtr;
   Utf8Buf: TBytes;
   Count: integer;
-{$IFNDEF CLR}
   MaxLen: integer;
   lb, hb: integer;
-{$ELSE}
-  Chars: array of char;
-{$ENDIF}
 begin
   case VarType(Value) of
     varSharedObject: begin
       SetLength(Utf8Buf, 0);
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not IsClass(Obj, TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
       if not Blob.IsUnicode then begin
         sa := CRFunctions.UTF8Encode(Blob.AsWideString);
+        if IsJsonb and (LengthA(sa) > 0) and (ord(sa[1]{$IFDEF NEXTGEN}[1]{$ENDIF}) in [$5B, $7B]) then
+          Dest.WriteByte(JsonbVersion);
         Dest.WriteBytes(TValueArr(sa), 0, LengthA(sa));
         exit;
       end;
       Piece := Blob.FirstPiece;
+
+      if (Piece = nil) and IsJsonb then
+        Dest.WriteByte(JsonbVersion);
+
       while IntPtr(Piece) <> nil do begin
         BlobData := PtrOffset(Piece, SizeOf(TPieceHeader));
-      {$IFNDEF CLR}
         MaxLen := Piece.Used div 2 * 3 + 1;
         if Length(Utf8Buf) < MaxLen then
           SetLength(Utf8Buf, MaxLen);
         Count := {$IFNDEF NEXTGEN}CRFunctions.{$ENDIF}UnicodeToUtf8(TValueArr(Utf8Buf), MaxLen, BlobData, Piece.Used div 2);
-      {$ELSE}
-        SetLength(Chars, Piece.Used div 2);
-        Marshal.Copy(BlobData, Chars, 0, Piece.Used div 2);
-        Utf8Buf := Encoding.UTF8.GetBytes(String(Chars));
-        Count := Length(Utf8Buf);
-      {$ENDIF}
-        if Count > 0 then
+        if Count > 0 then begin
+          if IsJsonb and (Piece = Blob.FirstPiece) and (Byte(BlobData^) in [$5B, $7B]) then
+            Dest.WriteByte(JsonbVersion);
           Dest.WriteBytes(TValueArr(Utf8Buf), 0, Count - 1);
+        end;
         Piece := Piece.Next;
       end;
     end;
-  {$IFNDEF CLR}
     varArray or varByte: begin
       if VarArrayDimCount(Value) <> 1 then
         raise Exception.Create(SCannotConvertType);
@@ -2101,7 +2147,6 @@ begin
         VarArrayUnlock(Value);
       end;
     end;
-  {$ENDIF}
   else
     if VarIsStr(Value) then
       if UseUnicode then
@@ -2114,6 +2159,8 @@ begin
       else
         sa := AnsiString(VarToStr(Value));
 
+    if IsJsonb and ((LengthA(sa) = 0) or (ord(sa[1]{$IFDEF NEXTGEN}[1]{$ENDIF}) in [$5B, $7B])) then
+      Dest.WriteByte(JsonbVersion);
     Dest.WriteBytes(TValueArr(sa), 0, LengthA(sa));
   end;
 end;
@@ -2181,10 +2228,8 @@ begin
     Days := ts.Days;
     Ticks := ts.Ticks;
 
-  {$IFNDEF UNIX}
     if WithTimeZone and (Ticks <> High(Int64)) and (Ticks <> Low(Int64)) then
       LocalTimeToUTCTime(Days, Ticks);
-  {$ENDIF}
 
     if IntegerDateTimes then begin
       if (Ticks = High(Int64)) or (Ticks = Low(Int64)) then
@@ -2231,9 +2276,24 @@ begin
   end;
 end;
 
-class procedure TPgBinaryConverter.WriteGuid(Value: Variant; Dest: TPgSQLNet);
+class procedure TPgBinaryConverter.WriteGuid(Value: Variant; Dest: TPgSQLNet; UseBinaryFormat: boolean = False);
+var
+  Guid: TGUID;
+  Buffer: TBytes;
 begin
-  Dest.WriteBytes(Encoding.Default.GetBytes(VarToStr(Value)));
+  if UseBinaryFormat then begin
+    Guid := StringToGUID(VarToStr(Value));
+
+    SetLength(Buffer, 16);
+    PCardinal(@Buffer[0])^ := (Swap(Word(Guid.D1)) shl 16) or Swap(Word(Guid.D1 shr 16));
+    PWord(@Buffer[4])^ := Swap(Guid.D2);
+    PWord(@Buffer[6])^ := Swap(Guid.D3);
+    Move(Guid.D4, Buffer[8], 8);
+
+    Dest.WriteBytes(Buffer);
+  end
+  else
+    Dest.WriteBytes(Encoding.Default.GetBytes(VarToStr(Value)));
 end;
 
 {$IFNDEF LITE}
@@ -2291,6 +2351,12 @@ begin
           WritePoint(Center);
           Dest.WriteDouble(Radius);
         end;
+      dtPgLine:
+        with TPgLine(PgGeometric) do begin
+          Dest.WriteDouble(A);
+          Dest.WriteDouble(B);
+          Dest.WriteDouble(C);
+        end;
     end;
   finally
     if NeedFree then
@@ -2340,6 +2406,8 @@ begin
       ReadInt64(Source, Dest, SubDataType);
     dtBoolean:
       ReadBoolean(Source, Dest);
+    dtSingle:
+      ReadSingle(Source, Dest);
     dtFloat:
       ReadDouble(Source, Dest, SubDataType);
     dtBCD:
@@ -2369,17 +2437,17 @@ begin
       ReadPgInterval(Source, Dest, Connection.FIntegerDateTimes);
   {$ENDIF}
     dtMemo:
-      ReadMemo(Source, Size, Dest);
+      ReadMemo(Source, Size, Dest, SubDataType = dtPgJsonb);
     dtWideMemo:
-      ReadWideMemo(Source, Size, Dest);
+      ReadWideMemo(Source, Size, Dest, SubDataType = dtPgJsonb);
     dtBlob:
       ReadBlob(Source, Size, Dest);
     dtPgLargeObject:
       ReadPgLargeObject(Source, Dest);
     dtGuid:
-      ReadGuid(Source, Size, Dest);
+      ReadGuid(Source, Size, Dest, Connection.UuidWithBraces);
   {$IFNDEF LITE}
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
       ReadPgGeometric(Source, Size, Dest, DataType);
     dtObject:
       ReadPgRow(Source, Dest, Trim, Connection);
@@ -2392,7 +2460,8 @@ end;
 class procedure TPgBinaryConverter.ReadInt16(Source: TPgSQLNet; Dest: IntPtr; SubDataType: Word);
 begin
   case SubDataType of
-    dtNumeric:
+    dtNumeric,
+    dtNumericFloating:
       ReadNumericAsInt(Source, Dest, dtInt16);
   else
     Marshal.WriteInt16(Dest, Source.ReadInt16);
@@ -2402,7 +2471,8 @@ end;
 class procedure TPgBinaryConverter.ReadInt32(Source: TPgSQLNet; Dest: IntPtr; SubDataType: Word);
 begin
   case SubDataType of
-    dtNumeric:
+    dtNumeric,
+    dtNumericFloating:
       ReadNumericAsInt(Source, Dest, dtInt32);
   else
     Marshal.WriteInt32(Dest, Source.ReadInt32);
@@ -2412,7 +2482,8 @@ end;
 class procedure TPgBinaryConverter.ReadInt64(Source: TPgSQLNet; Dest: IntPtr; SubDataType: Word);
 begin
   case SubDataType of
-    dtNumeric:
+    dtNumeric,
+    dtNumericFloating:
       ReadNumericAsInt(Source, Dest, dtInt64);
   else
     Marshal.WriteInt64(Dest, Source.ReadInt64);
@@ -2422,10 +2493,11 @@ end;
 class procedure TPgBinaryConverter.ReadDouble(Source: TPgSQLNet; Dest: IntPtr; SubDataType: word);
 begin
   case SubDataType of
-    dtNumeric:
+    dtNumeric,
+    dtNumericFloating:
       ReadNumeric(Source, Dest);
     dtPgSingle:
-      ReadSingle(Source, Dest);
+      ReadSingleAsFloat(Source, Dest);
   {$IFDEF LITE}
     dtLargeint:
       Marshal.WriteInt64(Dest, BitConverter.DoubleToInt64Bits(Source.ReadInt64));
@@ -2627,26 +2699,32 @@ begin
   Marshal.WriteInt64(Dest, BitConverter.DoubleToInt64Bits(d));
 end;
 
-class procedure TPgBinaryConverter.ReadSingle(Source: TPgSQLNet; Dest: IntPtr);
+class procedure TPgBinaryConverter.ReadSingleAsFloat(Source: TPgSQLNet; Dest: IntPtr);
 var
   i: integer;
   d: double;
 begin
   i := Source.ReadInt32;
-{$IFNDEF CLR}
   d := PSingle(@i)^;
-{$ELSE}
-  d := BitConverter.ToSingle(BitConverter.GetBytes(i), 0);
-{$ENDIF}
 
   Marshal.WriteInt64(Dest, BitConverter.DoubleToInt64Bits(d));
 end;
 
+class procedure TPgBinaryConverter.ReadSingle(Source: TPgSQLNet; Dest: IntPtr);
+var
+  i: integer;
+begin
+  i := Source.ReadInt32;
+
+  Marshal.WriteInt32(Dest, i);
+end;
+
 class procedure TPgBinaryConverter.ReadNumeric(Source: TPgSQLNet; Dest: IntPtr);
 var
-  i, c, a: integer;
+  i, c: integer;
   WordCount: integer;
-  Weight, Sign: integer;
+  Weight: Integer;
+  Sign: integer;
   Value: double;
   w: word;
 begin
@@ -2658,30 +2736,21 @@ begin
   Value := 0;
   if WordCount > 0 then begin
     i := 0;
-    while i <= Weight do begin
+    while i < WordCount do begin
       w := Source.ReadWord;
-      Value := Value + w * DecimalArray[Weight - i];
+      Value := Value * 10000 + w;
       Inc(i);
-      if i = WordCount then
-        break;
     end;
 
-    if i < WordCount then begin
-      c := i;
-      if Weight < 0 then
-        a := -Weight
-      else
-        a := 1;
-
-      for i := a to WordCount - Weight - 1 do begin
-        w := Source.ReadWord;
-        if i < MaxDecimalWords then
-          Value := Value + w / DecimalArray[i];
-        Inc(c);
-        if c = WordCount then
-          break;
-      end;
-    end;
+    c := Weight + 1 - WordCount;
+    if c > MaxDecimalWords then
+      Value := Value * Power(10, c * 4)
+    else if c > 0 then
+      Value := Value * DecimalArray[c]
+    else if c < -MaxDecimalWords then
+      Value := Value * Power(10, c * 4)
+    else if c < 0 then
+      Value := Value / DecimalArray[-c];
 
     if Sign > 0 then
       Value := -Value;
@@ -2831,11 +2900,8 @@ begin
     Date := MinDateTime
   else begin
     Date := AddTimeSpan(PostgresBaseDate, Seconds / SecsPerDay);
-  {$IFNDEF UNIX}
-  if WithTimeZone then begin
-    Date := UTCTimeToLocalTime(Date);
-  end;
-  {$ENDIF}
+    if WithTimeZone then
+      Date := UTCTimeToLocalTime(Date);
   end;
 
   Marshal.WriteInt64(Dest, BitConverter.DoubleToInt64Bits(Date));
@@ -2857,10 +2923,8 @@ var
   t: Int64;
   Seconds: double;
   ts: TPgTimeStamp;
-{$IFNDEF UNIX}
   Days: integer;
   Ticks: int64;
-{$ENDIF}
 begin
   ts := TPgTimeStamp(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
 
@@ -2889,7 +2953,6 @@ begin
   end;
   if WithTimeZone then begin
     ts.HasTimeZone := True;
-  {$IFNDEF UNIX}
     if (ts.Ticks <> High(Int64)) and (ts.Ticks <> Low(Int64)) then begin
       Days := ts.Days;
       Ticks := ts.Ticks;
@@ -2897,7 +2960,6 @@ begin
       ts.Days := Days;
       ts.Ticks := Ticks;
     end;
-  {$ENDIF}
   end;
 end;
 
@@ -2906,11 +2968,9 @@ class procedure TPgBinaryConverter.ReadPgTime(Source: TPgSQLNet; Dest: IntPtr;
 var
   Seconds: double;
   ts: TPgTime;
-{$IFNDEF UNIX}
   TimeZone: integer;
   Days: integer;
   Ticks: int64;
-{$ENDIF}
 begin
   ts := TPgTime(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
 
@@ -2923,7 +2983,6 @@ begin
   end;
   if WithTimeZone then begin
     ts.HasTimeZone := True;
-  {$IFNDEF UNIX}
     if (ts.Ticks <> High(Int64)) and (ts.Ticks <> Low(Int64)) then begin
       TimeZone := -Source.ReadInt32;
       TPgTimeStamp.FromDateTime(Now, Days, Ticks);
@@ -2932,7 +2991,6 @@ begin
       ts.Ticks := Ticks;
       ts.TimeZoneOffset := TimeZone;
     end;
-  {$ENDIF}
   end;
 end;
 
@@ -2997,6 +3055,12 @@ begin
         ReadPoint(Center);
         Radius := Source.ReadDouble;
       end;
+    dtPgLine:
+      with TPgLine(PgGeometric) do begin
+        A := Source.ReadDouble;
+        B := Source.ReadDouble;
+        C := Source.ReadDouble;
+      end;
   end;
 end;
 
@@ -3048,112 +3112,79 @@ end;
 
 { TPgTextConverter }
 
-class function TPgTextConverter.EscapeString(const Value: string;
-  StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
+class function TPgTextConverter.EscapeBuffer(const Value: TBytes; UseUnicode, StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
 var
   i, Start: integer;
-  HasEscape: boolean;
-  asb: AnsiStringBuilder;
+  sb: AnsiStringBuilder;
   b: byte;
-  aValue: AnsiString;
-  sb: StringBuilder;
-  c: smallint;
+  HasEscape: boolean;
 begin
-  if not (StringQuote or ByteaQuote or LoaderQuote) then begin
-    Result := Value;
-    exit;
-  end;
-
   HasEscape := False;
-  if ByteaQuote then begin
-    aValue := AnsiString(Value);
-    asb := AnsiStringBuilder.Create(LengthA(aValue));
-    try
+  sb := AnsiStringBuilder.Create(Length(Value));
+
+  try
+    if not (StringQuote or ByteaQuote or LoaderQuote) then
+      sb.Append(Value, 0, Length(Value))
+    else begin
       if StringQuote then
-        asb.Append('''');
-      Start := 1;
-      for i := 1 to LengthA(aValue) do begin
-      {$IFNDEF NEXTGEN}
-        b := Ord(aValue[i]);
-      {$ELSE}
-        b := byte(aValue.Chars[i]^);
-      {$ENDIF}
+        sb.Append('''');
+      Start := 0;
+      for i := 0 to Length(Value) - 1 do begin
+        b := Value[i];
         if (b < 32) or
-           (b > 126) or
+           ((UseUnicode or ByteaQuote) and (b > 126)) or
            (b = 92{'\'}) or
            StringQuote and (b = 39{''''})
         then begin
           HasEscape := True;
-          asb.Append(aValue, Start - 1, i - Start);
+          sb.Append(Value, Start, i - Start);
           if b = 92{'\'} then begin
-            if StringQuote or LoaderQuote then
-              asb.Append('\\\\')
+            if ByteaQuote and (StringQuote or LoaderQuote) then
+              sb.Append('\\\\')
             else
-              asb.Append('\\');
+              sb.Append('\\');
           end
           else if b = 39{''''} then
-            asb.Append('''''')
-          else begin
-            if StringQuote or LoaderQuote then
-              asb.Append('\\')
-            else
-              asb.Append('\');
-            asb.Append(AnsiChar((b shr 6) and 3 + 48));
-            asb.Append(AnsiChar((b shr 3) and 7 + 48));
-            asb.Append(AnsiChar(b and 7 + 48));
-          end;
-          Start := i + 1;
-        end;
-      end;
-      asb.Append(aValue, Start - 1, LengthA(aValue) - Start + 1);
-      if StringQuote then begin
-        asb.Append('''');
-        if EscapeSign and HasEscape then
-          asb.Insert(0, 'E');
-      end;
-      Result := string(asb.ToString);
-    finally
-      asb.Free;
-    end;
-  end
-  else begin
-    sb := StringBuilder.Create(Length(Value));
-    try
-      if StringQuote then
-        sb.Append('''');
-      Start := 1;
-      for i := 1 to Length(Value) do begin
-        c := Ord(Value[i]);
-        if (c < 32) or
-           (c = 92{'\'}) or
-           StringQuote and (c = 39{''''})
-        then begin
-          HasEscape := True;
-          sb.Append(Value, Start - 1, i - Start);
-          if c = 92{'\'} then
-            sb.Append('\\')
-          else if c = 39{''''} then
             sb.Append('''''')
           else begin
-            sb.Append('\');
-            sb.Append(char((c shr 6) and 3 + 48));
-            sb.Append(char((c shr 3) and 7 + 48));
-            sb.Append(char(c and 7 + 48));
+            if ByteaQuote and (StringQuote or LoaderQuote) then
+              sb.Append('\\')
+            else
+              sb.Append('\');
+            sb.Append(AnsiChar((b shr 6) and 3 + 48));
+            sb.Append(AnsiChar((b shr 3) and 7 + 48));
+            sb.Append(AnsiChar(b and 7 + 48));
           end;
           Start := i + 1;
         end;
       end;
-      sb.Append(Value, Start - 1, Length(Value) - Start + 1);
+
+      sb.Append(Value, Start, Length(Value) - Start);
+
       if StringQuote then begin
         sb.Append('''');
         if EscapeSign and HasEscape then
           sb.Insert(0, 'E');
       end;
-      Result := sb.ToString;
-    finally
-      sb.Free;
     end;
+
+    Result := string(sb.ToString);
+  finally
+    sb.Free;
   end;
+end;
+
+class function TPgTextConverter.EscapeString(const Value: string; UseUnicode, StringQuote, ByteaQuote, LoaderQuote: boolean; EscapeSign: boolean): string;
+begin
+  if not (StringQuote or ByteaQuote or LoaderQuote) then begin
+    Result := Value;
+    Exit;
+  end;
+
+  if UseUnicode then
+    Result := EscapeBuffer(Encoding.UTF8.GetBytes(WideString(Value)), UseUnicode, StringQuote, ByteaQuote, LoaderQuote, EscapeSign)
+  else
+    Result := EscapeBuffer(Encoding.Default.GetBytes(string(Value)), UseUnicode, StringQuote, ByteaQuote, LoaderQuote, EscapeSign);
 end;
 
 class procedure TPgTextConverter.ReadValue(Source: TPgSQLNet; Size: integer; Dest: IntPtr;
@@ -3208,9 +3239,9 @@ begin
     dtPgLargeObject:
       ReadPgLargeObject(Source, Size, Dest);
     dtGuid:
-      ReadGuid(Source, Size, Dest);
+      ReadGuid(Source, Size, Dest, Connection.UuidWithBraces);
   {$IFNDEF LITE}
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
       ReadPgGeometric(Source, Size, Dest);
     dtObject:
       ReadPgRow(Source, Size, Dest);
@@ -3339,14 +3370,14 @@ var
   b: Byte;
   i: integer;
   IsNegative: boolean;
-  Value: integer;
+  Value: Int64;
 begin
   Value := 0;
   IsNegative := False;
   for i := 1 to Size do begin
     b := Source.ReadByte;
     case b of
-      ord('-'):
+      ord('-'), ord('('):
         IsNegative := True;
       ord('+'), ord('$'), ord(','), ord('.'):;
       ord('0')..ord('9'):
@@ -3583,7 +3614,7 @@ end;
 {$ENDIF}
 
 class function TPgTextConverter.ValueToText(const Value: variant; DataType: word; SubDataType: Word;
-  UseUnicode: boolean; Quote: boolean; LoaderQuote: boolean; EscapeSign: boolean): string;
+  UseUnicode: boolean; Quote: boolean; LoaderQuote: boolean; EscapeSign: boolean; ForceTimezone: boolean): string;
 
   procedure ReplaceSeparator;
   var
@@ -3647,6 +3678,7 @@ begin
     dtSingle,
     dtFloat,
     dtNumeric,
+    dtNumericFloating,
     dtPgSingle: begin
       Result := FloatToStr(Extended(Value){$IFDEF VER7P}, FmtSet{$ENDIF});
     {$IFNDEF VER7P}
@@ -3683,8 +3715,12 @@ begin
       Result := BooleanToText(Value);
     dtUnknown, dtString, dtWideString, dtExtString, dtExtWideString:
       Result := Value;
-    dtBlob, dtMemo, dtWideMemo:
-      Result := BlobToText(Value, (DataType <> dtBlob) and (UseUnicode{$IFDEF ODBC_UTF8} or (DataType = dtWideMemo){$ENDIF}));
+    dtBlob, dtMemo, dtWideMemo: begin
+      Result := BlobToText(Value,
+                           (DataType <> dtBlob) and (UseUnicode{$IFDEF ODBC_UTF8} or (DataType = dtWideMemo){$ENDIF}),
+                           Quote, DataType = dtBlob, LoaderQuote, EscapeSign);
+      Exit;
+    end;
     dtDate, dtPgDate:
       Result := DateToText(Value);
     dtTime, dtPgTime, dtPgTimeTZ:
@@ -3694,7 +3730,7 @@ begin
         Result := TimeToText(Value, False);
     dtSQLTimeStamp, dtSQLTimeStampOffset,
     dtDateTime, dtPgTimeStamp, dtPgTimeStampTZ:
-      if SubDataType = dtPgTimeStampTZ then
+      if (SubDataType = dtPgTimeStampTZ) or ForceTimezone then
         Result := TimeStampToText(Value, True)
       else
         Result := TimeStampToText(Value, False);
@@ -3707,7 +3743,7 @@ begin
   {$IFNDEF LITE}
     dtPgInterval:
       Result := IntervalToText(Value);
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
       Result := PgGeometricToText(Value, DataType);
     dtObject:
       Result := PgRowToText(Value);
@@ -3718,7 +3754,7 @@ begin
     Assert(False, IntToStr(DataType));
   end;
 
-  Result := EscapeString(Result, Quote, DataType = dtBlob, LoaderQuote, EscapeSign);
+  Result := EscapeString(Result, UseUnicode, Quote, DataType = dtBlob, LoaderQuote, EscapeSign);
 end;
 
 class function TPgTextConverter.BooleanToText(const Value: variant): string;
@@ -3732,34 +3768,28 @@ begin
     Result := 'f';
 end;
 
-class function TPgTextConverter.BlobToText(const Value: variant; UseUnicode: boolean): string;
+class function TPgTextConverter.BlobToText(const Value: variant; UseUnicode, StringQuote, ByteaQuote, LoaderQuote, EscapeSign: boolean): string;
 var
   Obj: TObject;
   Blob: TBlob;
-  ws: WideString;
-{$IFNDEF CLR}
   BlobData: IntPtr;
   lb, hb: integer;
-{$ENDIF}
+  data: TBytes;
 begin
+{$IFNDEF VER9P}
+  SetLength(data, 0);
+{$ENDIF}
   case VarType(Value) of
     varSharedObject: begin
-    {$IFDEF CLR}
-      Obj := Value;
-    {$ELSE}
       Obj := TObject(TVarData(Value).VPointer);
-    {$ENDIF}
       if not IsClass(Obj, TBlob) then
         raise Exception.Create(SCannotConvertType);
       Blob := TBlob(Obj);
-      if UseUnicode then begin
-        ws := Blob.AsWideString;
-        Result := string({$IFNDEF IS_UNICODE}CRFunctions.UTF8Encode{$ELSE}{$IFDEF ODBC_UTF8}CRFunctions.UTF8Encode{$ENDIF}{$ENDIF}(ws));
-      end
+      if UseUnicode then
+        data := Encoding.UTF8.GetBytes(Blob.AsWideString)
       else
-        Result := Blob.AsString;
+        data := Blob.AsBytes;
     end;
-  {$IFNDEF CLR}
     varArray or varByte: begin
       if VarArrayDimCount(Value) <> 1 then
         raise Exception.Create(SCannotConvertType);
@@ -3767,23 +3797,24 @@ begin
       hb := VarArrayHighBound(Value, 1);
       BlobData := VarArrayLock(Value);
       try
-        SetLength(Result, hb - lb + 1);
-        Move(BlobData^, IntPtr(Result)^, hb - lb + 1);
+        SetLength(data, hb - lb + 1);
+        Move(BlobData^, Pointer(data)^, hb - lb + 1);
       finally
         VarArrayUnlock(Value);
       end;
     end;
-  {$ENDIF}
   else
     if VarIsStr(Value) then begin
       if UseUnicode then
-        Result := string({$IFNDEF IS_UNICODE}CRFunctions.UTF8Encode{$ELSE}{$IFDEF ODBC_UTF8}CRFunctions.UTF8Encode{$ENDIF}{$ENDIF}(Value))
+        data := Encoding.UTF8.GetBytes(WideString(Value))
       else
-        Result := Value;
+        data := Encoding.Default.GetBytes(string(Value));
     end
     else
       raise Exception.Create(SCannotConvertType);
   end;
+
+  Result := EscapeBuffer(data, UseUnicode, StringQuote, ByteaQuote, LoaderQuote, EscapeSign);
 end;
 
 class function TPgTextConverter.DateToText(const Value: variant): string;
@@ -3835,11 +3866,7 @@ begin
     if ts.Ticks = Low(Int64) then
       Result := '-infinity'
     else begin
-    {$IFNDEF UNIX}
       tz := GetUTCOffset(TPgTimeStamp.ToDateTime(ts.Days, ts.Ticks));
-    {$ELSE}
-      tz := 0;
-    {$ENDIF}
       Result := TPgTimeStamp.ConvertToString(ts.Days, ts.Ticks, HasTimeZone, tz,
         'YYYY-MM-DD HH:NN:SS.ZZZZZZ');
     end;
@@ -3920,12 +3947,10 @@ constructor TPgSQLConnection.Create;
 begin
   inherited;
 
-  FProtocolVersion := pv30;
+  FProtocolVersion := pvAuto;
   FTypes := TPgSQLTypes.Create(Self);
   GetPrecAndScale(BCDPrecision, FBCDPrecision, FBCDScale);
-{$IFNDEF CLR}
   FIPVersion := ivIPv4;
-{$ENDIF}
   FImmediateNotices := False;
 end;
 
@@ -3933,7 +3958,6 @@ destructor TPgSQLConnection.Destroy;
 begin
   Disconnect; // FProtocol must be Free here
 
-  FCommand.Free;
   FTypes.Free;
   FFetchConnection.Free;
 {$IFNDEF LITE}
@@ -3956,7 +3980,10 @@ begin
       FPort := Value;
     prUseUnicode:
       if Value <> FUseUnicode then begin
-        FUseUnicode := Value;
+        if not FRedhisftConnection then
+          FUseUnicode := Value
+        else
+          FUseUnicode := True;
 
         if GetConnected then begin
           FProtocol.SetUseUnicode(Value);
@@ -3964,26 +3991,36 @@ begin
         end;
       end;
     prCharset:
-      if Value <> FCharset then begin
-        FCharset := string(Trim(Value));
-        if GetConnected then
-          SetClientEncoding;
-      end;
+      if not FRedhisftConnection then begin
+        if Value <> FCharset then begin
+          FCharset := string(Trim(Value));
+          if GetConnected then
+            SetClientEncoding;
+        end;
+      end
+      else
+        FCharset := '';
     prMessagesCharset:
       if Value <> FMessagesCharset then begin
         FMessagesCharset := string(Trim(Value));
         if FProtocol <> nil then
           FProtocol.MessagesCharset := FMessagesCharset;
       end;
-    prSchema: begin
-      if Value <> FSchema then begin
-        if GetConnected then
-          SetCurrentSchema(Value);
-        FSchema := Value;
-      end;
-    end;
+    prSchema:
+      if not FRedhisftConnection then begin
+        if Value <> FSchema then begin
+          if GetConnected then
+            SetCurrentSchema(Value);
+          FSchema := Value;
+        end;
+      end
+      else
+        FSchema := '';
     prProtocolVersion:
-      FProtocolVersion := TProtocolVersion(Value);
+      if not FRedhisftConnection then
+        FProtocolVersion := TProtocolVersion(Value)
+      else
+        FProtocolVersion := pv30;
     prEnablePgTimeStamps:
       FEnablePgTimeStamps := Value;
     prIntervalAsString:
@@ -3999,12 +4036,20 @@ begin
       if FConnected then
         FProtocol.SetTimeout(FConnectionTimeout);
     end;
-  {$IFNDEF CLR}
     prIPVersion:
       FIPVersion := Value;
-  {$ENDIF}
-    prSSLMode:
+    prSSLMode: begin
       FSSLMode := TSSLMode(Integer(Value));
+      if FSSLMode in [smVerifyCA, smVerifyFull] then begin
+        FSSLOptions.TrustServerCertificate := False;
+        FSSLOptions.ForceUseTrustServerCertificate := True;
+        if Value = smVerifyFull then
+          FSSLOptions.IdentityDNSName := FServer;
+      end
+      else begin
+        FSSLOptions.ForceUseTrustServerCertificate := False;
+      end;
+    end;
     prApplicationName:
       FApplicationName := Value;
     prBCDPrecision:
@@ -4015,7 +4060,9 @@ begin
       FImmediateNotices := Value;
       if FConnected then
         FProtocol.SetImmediateNotices(Value);
-    end
+    end;
+    prRedshiftConnection:
+      FRedhisftConnection := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -4051,16 +4098,16 @@ begin
       Value := FEnableDomains;
     prConnectionTimeout:
       Value := FConnectionTimeout;
-  {$IFNDEF CLR}
     prIPVersion:
       Value := FIPVersion;
-  {$ENDIF}
     prSSLMode:
       Value := Integer(FSSLMode);
     prLastInsertId:
       Value := FLastInsertId;
     prImmediateNotices:
       Value := FImmediateNotices;
+    prRedshiftConnection:
+      Value := FRedhisftConnection;
   else
     Result := inherited GetProp(Prop, Value);
   end
@@ -4102,15 +4149,18 @@ procedure TPgSQLConnection.Connect(const ConnectString: string);
     FProtocol.MessagesCharset := FMessagesCharset;
     try
       FProtocol.SetSSLOptions(_TSSLMode(FSSLMode),
-        {$IFNDEF LITE}FIOHandler, FHttpOptions, {$ELSE}nil, nil, {$ENDIF}
+        {$IFNDEF LITE}FIOHandler, FHttpOptions, FProxyOptions, {$ELSE}nil, nil, nil,{$ENDIF}
         FSSLOptions);
 
       Port := FPort;
       if Port = 0 then
-        Port := PgDefValPort;
+        if not FRedhisftConnection then
+          Port := PgDefValPort
+        else
+          Port := RsDefValPort;
 
       FProtocol.Connect(FServer, Port, FConnectionTimeout,
-        FDatabase, FUserName, FPassword, FApplicationName{$IFNDEF CLR}, FIPVersion{$ENDIF});
+        FDatabase, FUserName, FPassword, FApplicationName, FIPVersion);
     except
       on E: Exception do begin
         FProtocol.Free;
@@ -4133,11 +4183,18 @@ begin
     case FProtocolVersion of
       pv20:
         InternalConnect(TPgSQLProtocol20, False);
-      pv30:
+      pv30,
+      pvAuto:
         InternalConnect(TPgSQLProtocol30, False);
     else
       Assert(False);
     end;
+
+    if FRedhisftConnection <> FProtocol.IsRedshiftServer then
+      if FRedhisftConnection then
+        raise Exception.Create(SPostreSQLNotSupported)
+      else
+        raise Exception.Create(SRedshiftNotSupported);
 
     FConnected := True;
     FNativeConnection := True;
@@ -4147,7 +4204,10 @@ begin
     FProtocol.OnNotification := DoOnNotification;
 
     SetClientEncoding;
-    GetIntegerDateTimes;
+    if not FRedhisftConnection then
+      GetIntegerDateTimes
+    else
+      FIntegerDateTimes := True;
     GetByteaOutput;
 
     if FSchema <> '' then
@@ -4197,7 +4257,7 @@ end;
 
 procedure TPgSQLConnection.Ping;
 begin
-  FProtocol.Ping(False);
+  FProtocol.Ping;
 end;
 
 procedure TPgSQLConnection.Assign(Source: TCRConnection);
@@ -4224,11 +4284,10 @@ begin
   FBCDPrecision := Src.FBCDPrecision;
   FBCDScale := Src.FBCDScale;
   FApplicationName := Src.FApplicationName;
-{$IFNDEF CLR}
   FIPVersion := Src.FIPVersion;
-{$ENDIF}
   FIntegerDateTimes := Src.FIntegerDateTimes;
   FImmediateNotices := Src.FImmediateNotices;
+  FRedhisftConnection := Src.FRedhisftConnection;
 end;
 
 procedure TPgSQLConnection.AssignConnect(Source: TCRConnection);
@@ -4245,6 +4304,16 @@ begin
       FConnected := FProtocol <> nil;
       FNativeConnection := False;
     end;
+  end;
+end;
+
+procedure TPgSQLConnection.SetServer(const Value: string);
+begin
+  if Value <> FServer then begin
+    inherited;
+
+    if FSSLMode = smVerifyFull then
+      FSSLOptions.IdentityDNSName := FServer;
   end;
 end;
 
@@ -4265,6 +4334,11 @@ begin
       1: Result := Result + 'WHEN ' + s + ' THEN ' + IntToStr(i);
     end;
   end;
+end;
+
+procedure TPgSQLConnection.InitCommandProp(Command: TCRCommand);
+begin
+  Command.SetProp(prSimpleQueryExecute, True);
 end;
 
 function TPgSQLConnection.GetServerVersion: string;
@@ -4328,30 +4402,6 @@ end;
 function TPgSQLConnection.CanChangeDatabase: boolean;
 begin
   Result := False;
-end;
-
-function TPgSQLConnection.CreateCommand: TPgSQLCommand;
-begin
-  Result := TPgSQLCommand.Create;
-  Result.SetConnection(Self);
-  Result.SetProp(prSimpleQueryExecute, True);
-end;
-
-function TPgSQLConnection.GetCommand: TPgSQLCommand;
-begin
-  if FCommand = nil then
-    FCommand := CreateCommand;
-
-  Result := FCommand;
-end;
-
-procedure TPgSQLConnection.ExecCommand(const SQL: string);
-var
-  Command: TPgSQLCommand;
-begin
-  Command := GetCommand;
-  Command.SetSQL(SQL);
-  Command.Execute();
 end;
 
 procedure TPgSQLConnection.BreakExec;
@@ -4449,7 +4499,7 @@ procedure TPgSQLConnection.ReleaseFetchConnection;
 begin
   Dec(FFetchConCount);
   if FFetchConCount = 0 then
-    FFetchConnection.GetInternalTransaction.Rollback;
+    FFetchConnection.GetInternalTransaction.Commit;
 end;
 
 {$IFNDEF LITE}
@@ -4590,9 +4640,19 @@ begin
   else begin
     Encoding := FCharset;
 
-  {$IFDEF MSWINDOWS}
+  {$IFNDEF FPC}
+    {$IFDEF MSWINDOWS}
+      if Encoding = '' then
+        Encoding := DetectEncoding;
+    {$ELSE}
+      {$IFDEF LINUX}
+        if Encoding = '' then
+          Encoding := 'UTF8';
+      {$ENDIF}
+    {$ENDIF}
+  {$ELSE}
     if Encoding = '' then
-      Encoding := DetectEncoding;
+      Encoding := 'UTF8';
   {$ENDIF}
 
     if (Encoding <> '') and (UpperCase(Encoding) <> DefaultEnc) then
@@ -4600,7 +4660,7 @@ begin
   end;
 
   if SQL <> '' then
-    ExecCommand(SQL);
+    ExecuteSQL(SQL);
 
   FCharsetID := GetCharsetID(UpperCase(Encoding));
   FCharLength := GetCharLength;
@@ -4614,7 +4674,7 @@ var
 begin
   if not VersionIsEqualOrHigher(8,0) then begin
     FIntegerDateTimes := False;
-    exit;
+    Exit;
   end;
 
   RecordSet := TPgSQLRecordSet.Create;
@@ -4650,7 +4710,7 @@ var
 begin
   if not VersionIsEqualOrHigher(9,0) then begin
     FByteaOutputAsHex := False;
-    exit;
+    Exit;
   end;
 
   RecordSet := TPgSQLRecordSet.Create;
@@ -4680,20 +4740,24 @@ end;
 
 function TPgSQLConnection.GetCurrentSchema: string;
 var
-  Command: TPgSQLCommand;
+  Command: TCRCommand;
 begin
   if not FConnected then
     raise Exception.Create(SConnectionIsClosed);
 
   Command := GetCommand;
-  Command.SQL := 'SELECT CURRENT_SCHEMA()';
-  with Command.AddParam do begin
-    SetParamType(pdOutput);
-    SetDataType(dtString);
-    SetSize(50);
+  try
+    Command.SQL := 'SELECT CURRENT_SCHEMA()';
+    with Command.AddParam do begin
+      SetParamType(pdOutput);
+      SetDataType(dtString);
+      SetSize(50);
+    end;
+    Command.Execute();
+    Result := Command.Params[0].Value;
+  finally
+    ReleaseCommand(Command);
   end;
-  Command.Execute();
-  Result := Command.Params[0].Value;
 end;
 
 function TPgSQLConnection.GetCachedSchema: string;
@@ -4720,7 +4784,7 @@ begin
   else
     Value := PgSQLInfo.QuoteSchemasIfNeed(Value, FSchemas);
 
-  ExecCommand('SET search_path TO ' + Value);
+  ExecuteSQL('SET search_path TO ' + Value);
   FSchema := Value;
   FCachedSchema := '';
   FMultipleSchema := Length(FSchemas) > 1;
@@ -4786,7 +4850,7 @@ begin
   if FReadOnly then
     CommandText := CommandText + ' READ ONLY';
 
-  Connection.ExecCommand(CommandText);
+  Connection.ExecuteSQL(CommandText);
 
   FActive := True;
   FNativeTransaction := True;
@@ -4801,7 +4865,7 @@ begin
 
   Connection := TPgSQLConnection(FConnections[0]);
   if FNativeTransaction then
-    Connection.ExecCommand('COMMIT');
+    Connection.ExecuteSQL('COMMIT');
 
   FActive := False;
   Connection.FInTransaction := False;
@@ -4815,7 +4879,7 @@ begin
 
   Connection := TPgSQLConnection(FConnections[0]);
   if FNativeTransaction then
-    Connection.ExecCommand('ROLLBACK');
+    Connection.ExecuteSQL('ROLLBACK');
 
   FActive := False;
   Connection.FInTransaction := False;
@@ -4828,7 +4892,7 @@ begin
   CheckActive;
 
   Connection := TPgSQLConnection(FConnections[0]);
-  Connection.ExecCommand('SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('SAVEPOINT ' + Name);
 end;
 
 procedure TPgSQLTransaction.ReleaseSavepoint(const Name: string);
@@ -4838,7 +4902,7 @@ begin
   CheckActive;
 
   Connection := TPgSQLConnection(FConnections[0]);
-  Connection.ExecCommand('RELEASE SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('RELEASE SAVEPOINT ' + Name);
 end;
 
 procedure TPgSQLTransaction.RollbackToSavepoint(const Name: string);
@@ -4848,7 +4912,7 @@ begin
   CheckActive;
 
   Connection := TPgSQLConnection(FConnections[0]);
-  Connection.ExecCommand('ROLLBACK TO SAVEPOINT ' + Name);
+  Connection.ExecuteSQL('ROLLBACK TO SAVEPOINT ' + Name);
 end;
 
 { TPgSQLTypes }
@@ -4932,6 +4996,9 @@ begin
 
     SubDataType := DataType;
 
+    if (SubDataType = dtNumeric) and ((Length + Scale) = 0) then
+      SubDataType := dtNumericFloating;
+
     case DataType of
       dtFixedChar, dtPgName, dtPgChar, dtVoid, dtPgBit, dtPgVarBit:
         DataType := dtString;
@@ -4942,7 +5009,7 @@ begin
         case DataType of
           dtUnknown:
             DataType := dtString;
-          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
             if not FConnection.FEnableGeometrics then
               DataType := dtString;
           dtPgInterval:
@@ -4982,7 +5049,8 @@ begin
       end;
       dtPgSingle:
         DataType := dtFloat;
-      dtNumeric: begin
+      dtNumeric,
+      dtNumericFloating: begin
       {$IFDEF LITE}
         if EnableFMTBCD or FConnection.EnableFMTBCD then begin
            if (FConnection.FBCDPrecision > 0) and ((Length + Scale) <= FConnection.FBCDPrecision) and (Scale <= FConnection.FBCDScale) then
@@ -5036,6 +5104,11 @@ begin
         if not (EnableFMTBCD or FConnection.EnableFMTBCD) then
           DataType := dtFloat;
     {$ENDIF}
+      dtPgJsonb:
+        if FConnection.FUseUnicode then
+          DataType := dtWideMemo
+        else
+          DataType := dtMemo;
     end;
   end;
 
@@ -5043,7 +5116,10 @@ begin
     dtVoid:
       Length := 0;
     dtPgName:
-      Length := 63;
+      if FConnection.FRedhisftConnection then
+        Length := 127
+      else
+        Length := 63;
     dtPgChar:
       Length := 1;
     dtGuid:
@@ -5055,7 +5131,8 @@ begin
     dtFloat:
       Length := 15;
   {$ENDIF}
-    dtNumeric: begin
+    dtNumeric,
+    dtNumericFloating: begin
     {$IFDEF LITE}
       if Length = 0 then begin
         Length := 32;
@@ -5152,6 +5229,8 @@ begin
       Result := dtPgPolygon;
     SQL_PG_CIRCLE:
       Result := dtPgCircle;
+    SQL_PG_LINE:
+      Result := dtPgLine;
     SQL_PG_REFCURSOR:
       Result := dtCursor;
     SQL_PG_UUID:
@@ -5160,6 +5239,8 @@ begin
       Result := dtPgBit;
     SQL_PG_VARBIT:
       Result := dtPgVarBit;
+    SQL_PG_JSONB:
+      Result := dtPgJsonb;
   else
   {$IFNDEF LITE}
     if FConnection.FEnableComposites or FConnection.FEnableDomains then begin
@@ -5168,17 +5249,17 @@ begin
       else
         if (TypeCode < 10000) or IsUnknownType(TypeCode) then begin
           Result := dtUnknown;
-          exit;
+          Exit;
         end;
       end;
 
       if FConnection.FEnableComposites then
         ObjectType := GetRowType(TypeCode);
-      if ObjectType <> nil then
+      if (ObjectType <> nil) and TPgType(ObjectType).IsDescribed then
         Result := dtObject
       else if FConnection.FEnableDomains then begin
         DomainType := GetDomainType(TypeCode);
-        if DomainType <> nil then begin
+        if (DomainType <> nil) and TPgDomainType(DomainType).IsDescribed then begin
           Result := GetInternalType(TPgDomainType(DomainType).BaseTypeOID, ObjectType);
           Exit;
         end
@@ -5214,7 +5295,7 @@ begin
       Result := SQL_PG_BIGINT;
     dtFloat:
       Result := SQL_PG_DOUBLE;
-    dtBCD, dtFMTBCD, dtNumeric:
+    dtBCD, dtFMTBCD, dtNumeric, dtNumericFloating:
       Result := SQL_PG_NUMERIC;
     dtCurrency:
       Result := SQL_PG_MONEY;
@@ -5254,6 +5335,8 @@ begin
       Result := SQL_PG_POLYGON;
     dtPgCircle:
       Result := SQL_PG_CIRCLE;
+    dtPgLine:
+      Result := SQL_PG_LINE;
     dtCursor:
       Result := SQL_PG_REFCURSOR;
     dtPgLargeObject:
@@ -5296,11 +5379,12 @@ begin
   List := FTypes.LockList;
   try
     for i := 0 to List.Count - 1 do
-      if (TObject(List.Items[i]) is TypeClass) then begin
+      if TObject(List.Items[i]) is TypeClass then begin
         t := TPgType(List.Items[i]);
         if t.TypeOID = TypeCode then begin
           Result := t;
-          exit;
+          if t.IsDescribed then
+            Exit;
         end;
       end;
   finally
@@ -5319,7 +5403,7 @@ begin
   List := FTypes.LockList;
   try
     for i := 0 to List.Count - 1 do
-      if (TObject(List.Items[i]) is TypeClass) then begin
+      if TObject(List.Items[i]) is TypeClass then begin
         t := TPgType(List.Items[i]);
         if t.Name = TypeName then begin
           Result := t;
@@ -5347,19 +5431,16 @@ begin
     end;
 
     if TypeClass = TPgDomainType then
-      PgType := TPgDomainType.Create
+      PgType := TPgDomainType.Create(TypeCode)
     else if TypeClass = TPgRowType then
-      PgType := TPgRowType.Create
+      PgType := TPgRowType.Create(TypeCode)
     else
-      PgType := TPgType.Create;
+      PgType := TPgType.Create(TypeCode);
 
     try
-      if PgType.Describe(Con, TypeCode) then begin
-        FTypes.Add(PgType);
-        Result := PgType;
-      end
-      else
-        PgType.Free;
+      PgType.Describe(Con, TypeCode);
+      FTypes.Add(PgType);
+      Result := PgType;
     except
       PgType.Free;
       raise;
@@ -5523,13 +5604,25 @@ end;
 constructor TPgCursor.Create;
 begin
   inherited;
+
+  FNativeStatement := True;
 end;
 
 destructor TPgCursor.Destroy;
 begin
-  FStmtHandle.Free;
+  FreeStatement;
 
   inherited;
+end;
+
+procedure TPgCursor.SetStmtHandle(const Handle: TPgSQLStatement);
+begin
+  if Handle <> FStmtHandle then begin
+    if FStmtHandle <> nil then
+      FreeStatement;
+    FStmtHandle := Handle;
+    FNativeStatement := False;
+  end;
 end;
 
 function TPgCursor.CanFetch: boolean;
@@ -5544,7 +5637,8 @@ end;
 
 procedure TPgCursor.FreeStatement;
 begin
-  FStmtHandle.Free;
+  if FNativeStatement then
+    FStmtHandle.Free;
   FStmtHandle := nil;
 end;
 
@@ -5607,7 +5701,8 @@ var
   Param: TParamDesc;
 
   LeftQuote, RightQuote: char;
-  IsParam, IsFirstLexem: boolean;
+  IsParam: boolean;
+  BracketsCount: integer;
 
   function IndexOfParam(const Name: string): integer;
   var
@@ -5629,7 +5724,7 @@ begin
   if FScanParams then
     Params.Clear;
 
-  FParsedSQLType := qtUnknown;
+  ParseSQLType(SQL);
   ParsedSQL := StringBuilder.Create(Length(SQL) + Length(SQL) div 2);
   try
     Parser := TPgParser.Create(SQL);
@@ -5637,46 +5732,54 @@ begin
       Parser.OmitBlank := False;
       Parser.OmitComment := False;
       Parser.QuotedString := True;
+      Parser.Uppered := False;
       Parser.DecSeparator := '.';
       Parser.ToBegin;
 
       LeftQuote := '"';
       RightQuote := '"';
-      IsFirstLexem := True;
+
+      BracketsCount := 0;
+      FLeftmostBracket := 0;
+      FRightmostBracket := 0;
 
       repeat
         IsParam := False;
         repeat
           Code := Parser.GetNext(St);
 
-          if IsFirstLexem then begin
-            if (Code = lxSELECT) or (Code = lxWITH) then
-              FParsedSQLType := qtSelect
-            else if Code = lxINSERT then
-              FParsedSQLType := qtInsert
-            else if Code = lxUPDATE then
-              FParsedSQLType := qtUpdate
-            else if Code = lxDELETE then
-              FParsedSQLType := qtDelete;
-
-            if (Code <> lcBlank) and (Code <> lcComment) then
-              IsFirstLexem := False;
-          end;
-
           // PostgreSQL conversion (::) workaround
           if (Code = lxColon)  then begin
             begin
               TempSt := St;
               Code := Parser.GetNext(St);
-              if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) then
+              if (Code = lcIdent)or (Code = lcNumber) or (Code >= lxSQLFirst) then
                 IsParam := True
               else
                 St := TempSt + St;
             end;
           end;
 
-          if not IsParam then
+          if not IsParam then begin
             ParsedSQL.Append(St);
+
+            if Code = lxLeftBracket then begin
+              if BracketsCount = 0 then
+                FLeftmostBracket := ParsedSQL.Length;
+              Inc(BracketsCount);
+            end
+            else if Code = lxRightBracket then begin
+              Dec(BracketsCount);
+              if BracketsCount = 0 then
+                FRightmostBracket := ParsedSQL.Length;
+            end;
+
+            if Code = lxReturning then
+              if FParsedSQLType = qtInsert then
+                FParsedSQLType := qtInsertReturning
+              else if FParsedSQLType = qtUpdate then
+                FParsedSQLType := qtUpdateReturning;
+          end;
         until (Code = lcEnd) or IsParam;
 
         if IsParam then begin
@@ -5707,7 +5810,7 @@ begin
             ParamIndex := FParamsInfo.Count;
 
           ParsedSQL.Append('$' + IntToStr(ParamIndex + 1));
-          AddParamPosition(p, ParsedSQL.Length + 1, Param);
+          AddParamPosition(ParamName, p, ParsedSQL.Length + 1, Param);
         end;
       until Code = lcEnd;
     finally
@@ -5718,6 +5821,11 @@ begin
   finally
     ParsedSQL.Free;
   end;
+end;
+
+function TPgSQLCommand.IsValidBatchSQL: boolean;
+begin
+  Result := inherited IsValidBatchSQL or (FParsedSQLType = qtSelectProc);
 end;
 
 procedure TPgSQLCommand.MakeSPParam(const Name: string; Oid: integer; Direction: char);
@@ -5857,13 +5965,13 @@ begin
 
       if not RecordSet.GetNull(Field3, RecBuf) then begin
         RecordSet.GetFieldAsVariant(Field3, RecBuf, v);
-        s := v;
+        s := VarToStr(v);
         s := Copy(s, 2, Length(s) - 2);
         stypes := Split(s, ',');
       end
       else begin
         RecordSet.GetFieldAsVariant(Field2, RecBuf, v);
-        s := v;
+        s := VarToStr(v);
         stypes := Split(s, ' ');
       end;
       SetLength(ParamsInfo.TypeOIDs, Length(stypes));
@@ -5872,14 +5980,14 @@ begin
 
       if not RecordSet.GetNull(Field4, RecBuf) then begin
         RecordSet.GetFieldAsVariant(Field4, RecBuf, v);
-        s := v;
+        s := VarToStr(v);
         s := Copy(s, 2, Length(s) - 2);
         ParamsInfo.Modes := Split(s, ',');
       end;
 
       if not RecordSet.GetNull(Field5, RecBuf) then begin
         RecordSet.GetFieldAsVariant(Field5, RecBuf, v);
-        s := v;
+        s := VarToStr(v);
         s := Copy(s, 2, Length(s) - 2);
         ParamsInfo.Names := Split(s, ',');
       end
@@ -5891,7 +5999,7 @@ begin
 
       if not RecordSet.GetNull(Field6, RecBuf) then begin
         RecordSet.GetFieldAsVariant(Field6, RecBuf, v);
-        s := v;
+        s := VarToStr(v);
         ParamsInfo.Schema := s;
       end;
 
@@ -6024,7 +6132,7 @@ begin
       s := s + ':' + FParams[i].GetName;
       p := Length(si) + 1;
       si := si + '$' + IntToStr(j);
-      AddParamPosition(p, Length(si) + 1, FParams[i]);
+      AddParamPosition(FParams[i].GetName, p, Length(si) + 1, FParams[i]);
       Inc(j);
       Added := True;
     end;
@@ -6038,6 +6146,7 @@ begin
   FParsedSQLType := qtSelect;
   Result := s;
 end;
+
 
 function TPgSQLCommand.ForceCreateSPParams: boolean;
 begin
@@ -6123,6 +6232,8 @@ begin
       end;
     end;
   finally
+    FExplicitlyPrepared := False;
+
     inherited;
   end;
 end;
@@ -6146,6 +6257,14 @@ begin
   end;
   if (FRecordSet = nil) and Assigned(FAfterExecute) then
     FAfterExecute(True);
+end;
+
+procedure TPgSQLCommand.ExecuteBatch(Iters, Offset: integer);
+begin
+  if GetCursorState > csPrepared then
+    Exit;
+
+  inherited;
 end;
 
 procedure TPgSQLCommand.Close;
@@ -6189,6 +6308,7 @@ begin
       FCursorRef.AddRef;
 
       FNativePreparation := FCursorRef.State < csPrepared;
+      FExplicitlyPrepared := not FNativePreparation;
     end
     else
       FCursorRef := FCursor;
@@ -6279,6 +6399,8 @@ begin
       Value := FUseParamTypes;
     prDistinctParams:
       Value := FDistinctParams;
+    prIsSelectParams:
+      Value := (GetParsedSQLType = qtInsertReturning) or (GetParsedSQLType = qtUpdateReturning);
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -6292,7 +6414,7 @@ begin
     case DataType of
       dtUnknown, dtString, dtPgName, dtPgChar, dtVoid, dtGuid, dtPgBit, dtPgVarBit:
         Result := 0;
-      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
         Result := Byte(FUsedConnection.FEnableGeometrics);
       dtPgInterval:
         Result := Byte(not FUsedConnection.FIntervalAsString);
@@ -6307,17 +6429,18 @@ end;
 function TPgSQLCommand.UseSimpleProtocol: boolean;
 begin
   Result := FForceSimpleProtocol or
+  (FUsedConnection.FRedhisftConnection and (FRecordSet <> nil) and (FRecordSet.FUniDirectional or not FRecordSet.IsFetchAll)) or
+  ((GetBatchCommand <> nil) and not (GetParsedSQLType in [qtInsert, qtInsertReturning])) or
   (FUsedConnection <> nil) and (FUsedConnection.FProtocolVersion = pv20) or
-  (FRecordSet <> nil) and FRecordSet.FCursorWithHold and not FRecordSet.IsFetchAll;
+  (FRecordSet <> nil) and FRecordSet.FCursorWithHold and not FRecordSet.IsFetchAll or
+  (FUsedConnection <> nil) and (FUsedConnection.FProtocolVersion = pvAuto) and (FParams.Count = 0) and
+  not FExplicitlyPrepared and not ((FRecordSet <> nil) and FRecordSet.FExplicitlyPrepared);
 end;
 
 function TPgSQLCommand.GetUsedConnection: TPgSQLConnection;
 begin
-  if (GetParsedSQLType = qtSelect) and
-     (FRecordSet <> nil) and
-      not FRecordSet.IsFetchAll and
-      not FRecordSet.FCursorWithHold and
-      not FConnection.GetInTransaction
+  if (GetParsedSQLType = qtSelect) and (FRecordSet <> nil) and
+     ((not FRecordSet.IsFetchAll and not FRecordSet.FCursorWithHold) or FConnection.FRedhisftConnection) and not FConnection.GetInTransaction
   then begin
     FConnection.PrepareFetchConnection;
     Result := FConnection.FFetchConnection;
@@ -6338,115 +6461,6 @@ begin
     Result := PgSQLInfo.NormalizeName(TPgRefCursor(FCursorRef).CursorName, True)
   else
     Result := FSQL;
-end;
-
-function TPgSQLCommand.GetBatchSQL(ForSimpleProtocol: boolean; Iters, Offset: integer): string;
-var
-  OriginalSQL: string;
-  BatchSQL: StringBuilder;
-  i, ParamIndex, OpenBracket, CloseBracket, SQLLength: integer;
-  HasParams: boolean;
-
-  procedure AppendParamValue(ParamIndex, ItemIndex: integer);
-  var
-    ParamDesc: TParamDesc;
-  begin
-    ParamDesc := FParamsInfo[ParamIndex].ParamRef;
-    if ParamDesc.ItemNull[ItemIndex] or (ParamDesc.GetDataType = dtCursor) then
-      BatchSQL.Append('null')
-    else
-      BatchSQL.Append(TPgTextConverter.ValueToText(ParamDesc.ItemValue[ItemIndex], ParamDesc.GetDataType, ParamDesc.GetSubDataType,
-                       FUsedConnection.FUseUnicode, True, False, FUsedConnection.VersionIsEqualOrHigher(9, 0)));
-  end;
-
-  procedure AppendParams(Iteration, StartIndex: integer);
-  var
-    i, n: integer;
-  begin
-    n := StartIndex;
-    for i := 0 to FParamsInfo.Count - 1 do begin
-      if i = 0 then
-        BatchSQL.Append(OriginalSQL, OpenBracket - 1, StartIndex - OpenBracket + 1)
-      else
-        BatchSQL.Append(OriginalSQL, n, FParamsInfo[i].StartPosition - n - 1);
-
-      if not ForSimpleProtocol then
-        BatchSQL.Append('$' + IntToStr(ParamIndex))
-      else
-        AppendParamValue(i, Offset + Iteration);
-
-      n := FParamsInfo[i].EndPosition - 1;
-
-      if i = (FParamsInfo.Count - 1) then
-        BatchSQL.Append(OriginalSQL, n, CloseBracket - n);
-      Inc(ParamIndex);
-    end;
-  end;
-
-begin
-  OriginalSQL := Trim(FSQL);
-  Result := OriginalSQL;
-
-  SQLLength := Length(OriginalSQL);
-  BatchSQL := StringBuilder.Create(SQLLength * Iters);
-  ParamIndex := 1;
-  HasParams := FParamsInfo.Count > 0;
-  try
-    case FParsedSQLType of
-      qtInsert:
-        if HasParams then begin
-          OpenBracket := FParamsInfo[0].StartPosition;
-          while OpenBracket >= 1 do begin
-            if OriginalSQL[OpenBracket] = '(' then
-              Break;
-            Dec(OpenBracket);
-          end;
-
-          CloseBracket := FParamsInfo[FParamsInfo.Count - 1].EndPosition;
-          while CloseBracket <= SQLLength do begin
-            if OriginalSQL[CloseBracket] = ')' then
-              Break;
-            Inc(CloseBracket);
-          end;
-
-          BatchSQL.Append(OriginalSQL, 0, OpenBracket - 1);
-
-          for i := 0 to Iters - 1 do begin
-            if i > 0 then
-              BatchSQL.Append(',');
-
-            AppendParams(i, FParamsInfo[0].StartPosition - 1);
-          end;
-
-          if CloseBracket < SQLLength then
-            BatchSQL.Append(OriginalSQL, CloseBracket, SQLLength - CloseBracket);
-        end
-        else
-          for i := 0 to Iters - 1 do begin
-            BatchSQL.Append(OriginalSQL);
-            if OriginalSQL[SQLLength] <> ';' then
-              BatchSQL.Append(';');
-          end;
-      qtUpdate,
-      qtDelete: begin
-        OpenBracket := 1;
-        CloseBracket := SQLLength;
-        for i := 0 to Iters - 1 do begin
-          if HasParams then
-            AppendParams(i, FParamsInfo[0].StartPosition - 1)
-          else
-            BatchSQL.Append(OriginalSQL);
-
-          if OriginalSQL[SQLLength] <> ';' then
-            BatchSQL.Append(';');
-        end;
-      end;
-    end;
-
-    Result := BatchSQL.ToString;
-  finally
-    BatchSQL.Free;
-  end;
 end;
 
 function TPgSQLCommand.GetFinalSQLWithParamValues: string;
@@ -6479,7 +6493,7 @@ begin
           ValuesSQL.Append('null')
         else
           ValuesSQL.Append(TPgTextConverter.ValueToText(Param.Value, Param.GetDataType, Param.GetSubDataType,
-                           FUsedConnection.FUseUnicode, True, False, FUsedConnection.VersionIsEqualOrHigher(8, 2)));
+                           FUsedConnection.FUseUnicode, True, False, FUsedConnection.VersionIsEqualOrHigher(8, 2), True));
 
         PrevPos := FParamsInfo[i].EndPosition;
       end;
@@ -6577,21 +6591,35 @@ var
   i: integer;
   Param: TPgSQLParamDesc;
   LargeObject: TPgSQLLargeObject;
-  NeedPrepare: boolean;
+  NeedPrepare,
+  OldExplicitlyPrepared: boolean;
   OldCursorState: TCursorState;
 
 begin
   NeedPrepare := not GetPrepared;
+  FExplicitlyPrepared := (FRecordSet = nil) and GetPrepared;
   if NeedPrepare then
     Prepare
   else begin
     if not FCursorRef.FStmtHandle.Prepared and not UseSimpleProtocol then begin
-      Unprepare;
-      Prepare;
+      OldExplicitlyPrepared := FExplicitlyPrepared;
+      try
+        Unprepare;
+        FExplicitlyPrepared := OldExplicitlyPrepared;
+        Prepare;
+      finally
+        FExplicitlyPrepared := OldExplicitlyPrepared;
+      end;
     end;
     if FCursorRef.FStmtHandle.Prepared and UseSimpleProtocol then begin
-      Unprepare;
-      Prepare;
+      OldExplicitlyPrepared := FExplicitlyPrepared;
+      try
+        Unprepare;
+        FExplicitlyPrepared := OldExplicitlyPrepared;
+        Prepare;
+      finally
+        FExplicitlyPrepared := OldExplicitlyPrepared;
+      end;
     end;
   end;
 
@@ -6631,17 +6659,17 @@ begin
 
     SetCursorState(csExecuted);
 
-    if OutParamsReturn then
+    if OutParamsReturn and (CommandType <> ctCursor) then
       ReadOutParams;
 
-    if FRecordSet = nil then
+    if (FRecordSet = nil) and (CommandType <> ctCursor) then
       PerformClosePortal;
 
     // when we execute insert statement with returnin this information
     // is be available after fetch
     FLastInsertOID := FUsedConnection.FProtocol.LastInsertOID(FCursorRef.FStmtHandle);
     FUsedConnection.SetProp(prLastInsertId, FLastInsertOID);
-    FRowsAffected := FUsedConnection.FProtocol.GetRowsAffected(FCursorRef.FStmtHandle);
+    UpdateRowsAffected;
   except
     on E: Exception do begin
       if UseSimpleProtocol then begin
@@ -6717,14 +6745,16 @@ var
   Value: Variant;
   SourceObj: TSharedObject;
   Blob: TBlob;
+  Command,
   OwnerCommand: TPgSQLCommand;
   ParamsCount,
   OwnerParamsCount,
   ItemIndex: integer;
 begin
   RecordSet := TPgSQLRecordSet.Create;
-  RecordSet.SetTrimFixedChar(Self.FTrimFixedChar);
   try
+    RecordSet.SetTrimFixedChar(Self.FTrimFixedChar);
+
     OwnerCommand := TPgSQLCommand(GetBatchOwner);
     if OwnerCommand = nil then begin
       ParamsCount := FParams.Count;
@@ -6741,7 +6771,10 @@ begin
     RecordSet.SetProp(prCursorAsString, True);
 
     RecordSet.SetConnection(FUsedConnection);
-    RecordSet.GetCommand.SetCursor(FCursor);
+    Command := TPgSQLCommand(RecordSet.GetCommand);
+    Command.SetCursor(FCursor);
+    if not Command.UseSimpleProtocol then
+      Command.FForceSimpleProtocol := UseSimpleProtocol;
     RecordSet.Open;
     RecordSet.AllocRecBuf(IntPtr(RecBuf));
     try
@@ -6784,7 +6817,7 @@ begin
                 case Field.DataType of
                   dtBlob, dtMemo, dtWideMemo: begin
                     if Param.GetDataType = dtString then
-                      Param.ItemValue[ItemIndex] := TBlob(SourceObj).AsAnsiString
+                      Param.ItemValue[ItemIndex] := TBlob(SourceObj).AsString
                     else
                     if Param.GetDataType = dtWideString then
                       Param.ItemValue[ItemIndex] := TBlob(SourceObj).AsWideString
@@ -6802,7 +6835,7 @@ begin
                     TCustomPgTimeStamp(TVarData(Param.ItemValue[ItemIndex]).VPointer).Assign(TCustomPgTimeStamp(SourceObj));
                   dtPgInterval:
                     TPgInterval(TVarData(Param.ItemValue[ItemIndex]).VPointer).Assign(TPgInterval(SourceObj));
-                  dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+                  dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
                     TPgGeometric(TVarData(Param.ItemValue[ItemIndex]).VPointer).Assign(TPgGeometric(SourceObj));
                   dtObject: begin
                     TPgRow(TVarData(Param.ItemValue[ItemIndex]).VPointer).RowType := TPgRow(SourceObj).RowType;
@@ -6879,6 +6912,112 @@ begin
     Result := FParsedSQLType;
 end;
 
+function TPgSQLCommand.GetBatchSQL(ForSimpleProtocol: boolean; Iters, Offset: integer): string;
+var
+  OriginalSQL: string;
+  BatchSQL: StringBuilder;
+  i, ParamIndex, OpenBracket, CloseBracket, SQLLength: integer;
+  HasParams: boolean;
+
+  procedure AppendParamValue(ParamIndex, ItemIndex: integer);
+  var
+    ParamDesc: TParamDesc;
+  begin
+    ParamDesc := FParamsInfo[ParamIndex].ParamRef;
+    if ParamDesc.ItemNull[ItemIndex] or (ParamDesc.GetDataType = dtCursor) then
+      BatchSQL.Append('null')
+    else
+      BatchSQL.Append(TPgTextConverter.ValueToText(ParamDesc.ItemValue[ItemIndex], ParamDesc.GetDataType, ParamDesc.GetSubDataType,
+                       FUsedConnection.FUseUnicode, True, False, FUsedConnection.VersionIsEqualOrHigher(8, 2), True));
+  end;
+
+  procedure AppendParams(Iteration, StartIndex: integer);
+  var
+    i, n: integer;
+  begin
+    n := StartIndex;
+    for i := 0 to FParamsInfo.Count - 1 do begin
+      if i = 0 then
+        BatchSQL.Append(OriginalSQL, OpenBracket - 1, StartIndex - OpenBracket + 1)
+      else
+        BatchSQL.Append(OriginalSQL, n, FParamsInfo[i].StartPosition - n - 1);
+
+      if not ForSimpleProtocol then
+        BatchSQL.Append('$' + IntToStr(ParamIndex))
+      else
+        AppendParamValue(i, Offset + Iteration);
+
+      n := FParamsInfo[i].EndPosition - 1;
+
+      if i = (FParamsInfo.Count - 1) then
+        BatchSQL.Append(OriginalSQL, n, CloseBracket - n);
+      Inc(ParamIndex);
+    end;
+  end;
+
+begin
+  OriginalSQL := Trim(FSQL);
+  Result := OriginalSQL;
+
+  SQLLength := Length(OriginalSQL);
+  BatchSQL := StringBuilder.Create(SQLLength * Iters);
+  ParamIndex := 1;
+  HasParams := FParamsInfo.Count > 0;
+  try
+    case FParsedSQLType of
+      qtInsert,
+      qtInsertReturning:
+        if HasParams then begin
+          OpenBracket := FLeftmostBracket;
+          CloseBracket := FRightmostBracket;
+
+          BatchSQL.Append(OriginalSQL, 0, OpenBracket - 1);
+
+          for i := 0 to Iters - 1 do begin
+            if i > 0 then
+              BatchSQL.Append(',');
+
+            AppendParams(i, FParamsInfo[0].StartPosition - 1);
+          end;
+
+          if CloseBracket < SQLLength then
+            BatchSQL.Append(OriginalSQL, CloseBracket, SQLLength - CloseBracket);
+        end
+        else
+          for i := 0 to Iters - 1 do begin
+            BatchSQL.Append(OriginalSQL);
+            if OriginalSQL[SQLLength] <> ';' then
+              BatchSQL.Append(';');
+          end;
+      qtSelectProc,
+      qtUpdate,
+      qtUpdateReturning,
+      qtDelete: begin
+        OpenBracket := 1;
+        CloseBracket := SQLLength;
+        for i := 0 to Iters - 1 do begin
+          if HasParams then
+            AppendParams(i, FParamsInfo[0].StartPosition - 1)
+          else
+            BatchSQL.Append(OriginalSQL);
+
+          if OriginalSQL[SQLLength] <> ';' then
+            BatchSQL.Append(';');
+        end;
+      end;
+    end;
+
+    Result := BatchSQL.ToString;
+  finally
+    BatchSQL.Free;
+  end;
+end;
+
+function TPgSQLCommand.NeedBatchTransaction: boolean;
+begin
+  Result := not (FParsedSQLType in [qtInsertReturning, qtUpdateReturning]);
+end;
+
 procedure TPgSQLCommand.InternalExecuteBatch(Iters, Offset: integer);
 var
   n,
@@ -6890,7 +7029,8 @@ var
 begin
   HasParams := FParamsInfo.Count > 0;
   BatchCommand := TPgSQLCommand(GetBatchCommand);
-  BatchCommand.FForceSimpleProtocol := (FConnection.FProtocolVersion = pv20) or (GetParsedSQLType <> qtInsert) or not HasParams;
+  BatchCommand.FParsedSQLType := FParsedSQLType;
+  BatchCommand.FForceSimpleProtocol := (FConnection.FProtocolVersion <> pv30) or not (GetParsedSQLType in [qtInsert, qtInsertReturning]) or not HasParams;
   NeedPrepare := not BatchCommand.UseSimpleProtocol;
 
   try
@@ -6908,20 +7048,28 @@ begin
       if n + BatchSize > Iters then
         BatchSize := Iters - n;
 
-      NeedSetSQL := BatchCommand.FForceSimpleProtocol or (BatchCommand.FSQL = '') or (FLastBatchIters <> BatchSize);
+      NeedSetSQL := BatchCommand.FForceSimpleProtocol or (BatchCommand.FUserSQL <> FUserSQL) or (FLastBatchIters <> BatchSize);
 
       if NeedSetSQL then begin
         if BatchCommand.GetPrepared then
           BatchCommand.Unprepare;
 
-        BatchCommand.SetSQL(GetBatchSQL(not NeedPrepare, BatchSize, Offset + n));
+        BatchCommand.FSQL := GetBatchSQL(not NeedPrepare, BatchSize, Offset + n);
+        BatchCommand.FUserSQL := FUserSQL;
 
         if NeedPrepare then
           BatchCommand.Prepare;
       end;
 
+      if (CommandType = ctCursor) and BatchCommand.GetPrepared then begin
+        BatchCommand.FCursor.FStmtHandle.FetchAll := FCursor.FStmtHandle.FetchAll;
+        BatchCommand.FCursor.FStmtHandle.WithHold := FCursor.FStmtHandle.WithHold;
+        BatchCommand.FCursor.FStmtHandle.FetchRows := FCursor.FStmtHandle.FetchRows;
+      end;
+
       BatchCommand.FBatchIters := 1;
       BatchCommand.FBatchOffset := Offset + n;
+      BatchCommand.FCommandType := FCommandType;
       BatchCommand.Execute;
 
       Inc(FRowsAffected, BatchCommand.FRowsAffected);
@@ -6930,6 +7078,8 @@ begin
       Inc(n, BatchSize);
       FLastBatchIters := BatchSize;
     end;
+
+    SetCursorState(csExecuted);
   finally
     if NeedPrepare and not GetPrepared then
       BatchCommand.Unprepare;
@@ -6961,6 +7111,17 @@ begin
   if GetPrepared then
     Result := FUsedConnection.FProtocol.RowsReturn(FCursorRef.FStmtHandle) and
       ((FRecordSet <> nil) and FRecordSet.FDescribeExecute or not OutParamsReturn);
+end;
+
+procedure TPgSQLCommand.UpdateRowsAffected;
+begin
+  if (GetParsedSQLType = qtInsertReturning) or (GetParsedSQLType = qtUpdateReturning) then
+    FRowsAffected := FRowsAffected + FUsedConnection.FProtocol.GetRowsAffected(FCursorRef.FStmtHandle)
+  else begin
+    FRowsAffected := FUsedConnection.FProtocol.GetRowsAffected(FCursorRef.FStmtHandle);
+    if (GetParsedSQLType = qtSelect) and (FRowsAffected <> 0) then
+      FRowsAffected := 0;
+  end;
 end;
 
 procedure TPgSQLCommand.BreakExec;
@@ -7024,6 +7185,13 @@ begin
   Result := TPgSQLFieldDesc;
 end;
 
+procedure TPgSQLRecordSet.Prepare;
+begin
+  FExplicitlyPrepared := True;
+
+  inherited;
+end;
+
 procedure TPgSQLRecordSet.ExecCommand(Iters: integer; Offset: integer);
 var
   NeedPrepare: boolean;
@@ -7051,6 +7219,8 @@ begin
       if FCommand.UseSimpleProtocol then // no fields on prepare
         SetCommandType;
 
+      if (FCommand.CommandType = ctCursor) and (Iters > 1) then
+        FFetchCursor.SetStmtHandle(TPgSQLCommand(FCommand.GetBatchCommand).FCursor.FStmtHandle);
     except
       if NeedPrepare then
         InternalUnprepare;
@@ -7150,6 +7320,8 @@ begin
       Obj := TPgPolygon.Create;
     dtPgCircle:
       Obj := TPgCircle.Create;
+    dtPgLine:
+      Obj := TPgLine.Create;
     dtObject:
       Obj := TPgRow.Create(TPgRowType(ObjectType));
   {$ENDIF}
@@ -7166,14 +7338,18 @@ end;
 procedure TPgSQLRecordSet.FreeComplexField(RecBuf: IntPtr; Field: TFieldDesc);
 var
   Obj: TSharedObject;
+  b: boolean;
 begin
   case Field.DataType of
     dtPgLargeObject,
     dtPgDate, dtPgTime, dtPgTimeStamp, dtPgTimeStampTZ, dtPgInterval,
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle,
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine,
     dtCursor, dtObject: begin
       Obj := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
+      b := (Obj <> nil) and (Obj.RefCount = 1);
       Obj.Free;
+      if b then
+        Marshal.WriteIntPtr(RecBuf, Field.Offset, nil);
     end;
   else
     inherited;
@@ -7192,7 +7368,7 @@ begin
       TCustomPgTimeStamp(GetGCHandleTarget(DestPtr)).Assign(TCustomPgTimeStamp(GetGCHandleTarget(SrcPtr)));
     dtPgInterval:
       TPgInterval(GetGCHandleTarget(DestPtr)).Assign(TPgInterval(GetGCHandleTarget(SrcPtr)));
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
       TPgGeometric(GetGCHandleTarget(DestPtr)).Assign(TPgGeometric(GetGCHandleTarget(SrcPtr)));
     dtObject:
       TPgRow(GetGCHandleTarget(DestPtr)).Assign(TPgRow(GetGCHandleTarget(SrcPtr)));
@@ -7203,6 +7379,7 @@ end;
 
 function TPgSQLRecordSet.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; FieldBuf: IntPtr; FieldType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; const Options: TCompareOptions): integer;
 var
+  str, str1: {$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF};
   v: variant;
   Obj: TSharedObject;
   NeedFree: boolean;
@@ -7263,7 +7440,7 @@ begin
         end;
         Result := int1.Compare(int2);
       end;
-      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle: begin
+      dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine: begin
         Geom2 := TPgGeometric(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
         Geom1 := nil;
         v := Unassigned;
@@ -7272,7 +7449,7 @@ begin
             v := Marshal.PtrToStringAnsi(ValuePtr);
           dtWideString:
             v := Marshal.PtrToStringUni(ValuePtr);
-          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle:
+          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine:
             Geom1 := TPgGeometric(GetGCHandleTarget(Marshal.ReadIntPtr(ValuePtr)));
         else
           Assert(False);
@@ -7282,6 +7459,19 @@ begin
           Geom1 := TPgGeometric(Obj);
         end;
         Result := AnsiCompareStr(Geom1.AsString, Geom2.AsString);
+      end;
+      dtGuid: begin
+        str := {$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF}(Marshal.PtrToStringAnsi(FieldBuf));
+        case ValueType of
+          dtString, dtGuid: begin
+            str1 := {$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF}(Marshal.PtrToStringAnsi(ValuePtr));
+            if FCommand.FUsedConnection.UuidWithBraces and (str1 <> '') and (str1[1] <> '{') then
+              str1 := '{' + str1 + '}';
+          end;
+        else
+          Assert(False);
+        end;
+        Result := AnsiCompareStr(AnsiUpperCase(str), AnsiUpperCase(str1));
       end;
     else
       Result := inherited InternalCompareFieldValue(ValuePtr, ValueType, FieldBuf, FieldType, FieldLength, HasParent, IsFixed, Options);
@@ -7310,7 +7500,8 @@ begin
       dtPgBox,
       dtPgPath,
       dtPgPolygon,
-      dtPgCircle:
+      dtPgCircle,
+      dtPgLine:
         Result := TPgGeometric(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset))).IsNull;
       dtPgInterval:
         Result := TPgInterval(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset))).IsNull;
@@ -7457,6 +7648,7 @@ begin
   inherited;
 
   FCommand.CommandType := ctUnknown;
+  FExplicitlyPrepared := False;
 end;
 
 procedure TPgSQLRecordSet.InitFetchCursor;
@@ -7496,7 +7688,8 @@ end;
 
 function TPgSQLRecordSet.NeedInitFieldsOnFetch: boolean;
 begin
-  Result := not FCommand.NativeCursor;
+  Result := not FCommand.NativeCursor or
+            inherited NeedInitFieldsOnFetch;
 end;
 
 procedure TPgSQLRecordSet.DetectIdentityField;
@@ -7606,7 +7799,7 @@ end;
 
 procedure TPgSQLRecordSet.GetFieldData(Field: TFieldDesc; FieldBuf: IntPtr; Dest: IntPtr; NeedConvert: boolean);
 begin
-  if Field.DataType in [dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle,
+  if Field.DataType in [dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine,
                         dtPgDate, dtPgTime, dtPgTimeStamp, dtPgTimeStampTZ, dtPgTimeTZ,
                         dtPgInterval, dtPgLargeObject, dtObject] then
     CopyBuffer(FieldBuf, Dest, sizeof(IntPtr))
@@ -7648,7 +7841,7 @@ begin
   end;
 end;
 
-procedure TPgSQLRecordSet.GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False);
+procedure TPgSQLRecordSet.GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False; FlatRecBuf: boolean = False);
 {$IFNDEF LITE}
 var
   PgGeometric: TPgGeometric;
@@ -7658,7 +7851,7 @@ var
 begin
 {$IFNDEF LITE}
   case Field.DataType of
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle: begin
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine: begin
       PgGeometric := TPgGeometric(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
       Value := PgGeometric.AsString;
     end;
@@ -7741,7 +7934,8 @@ begin
   Result := IsBlobDataType(DataType) or IsObjectDataType(DataType) or
             (DataType in [dtCursor,
                           dtPgDate, dtPgTime, dtPgTimeStamp, dtPgTimeStampTZ, dtPgInterval,
-                          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle]);
+                          dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle,
+                          dtPgLine]);
 end;
 
 procedure TPgSQLRecordSet.SetCommandType;
@@ -7812,6 +8006,8 @@ begin
   FNoFetchData := UsedConnection.FProtocol.NoData(FFetchCursor.FStmtHandle){$IFNDEF LITE} or (FSmartFetchState = sfDataByKey){$ENDIF};
   if FNoFetchData and not UsedConnection.FProtocol.HasMoreResultSets then
     FCommand.SetCursorState(csFetched);
+
+  FCommand.UpdateRowsAffected;
 end;
 
 procedure TPgSQLRecordSet.ProcessFetchedBlock(Block: PBlockHeader; FetchBack: boolean);
@@ -7935,7 +8131,7 @@ end;
 
 function TPgSQLRecordSet.IsSupportedDataType(DataType: word): boolean;
 begin
-  Result := DataType in [dtString .. dtWideMemo, dtPgDate .. dtPgCircle];
+  Result := DataType in [dtString .. dtWideMemo, dtPgDate .. dtPgLine];
 end;
 
 function TPgSQLRecordSet.IsSpecificType(const Field: TFieldDesc; var DataType: word; var DataTypeName: string; var Len, Scale: integer): boolean;
@@ -7943,15 +8139,15 @@ begin
   Result := True;
 
   case Field.DataType of
-    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle: begin
-      DataType := dtString;
-      DataTypeName := 'PG_GEOMETRIC';
-      Len := 255;
+    dtPgPoint, dtPgLSeg, dtPgBox, dtPgPath, dtPgPolygon, dtPgCircle, dtPgLine: begin
+      DataType := dtMemo;
+      DataTypeName := 'MEMO';
+      Len := -1;
       Scale := -1;
     end;
     dtPgDate, dtPgTime, dtPgTimeStamp, dtPgTimeStampTZ, dtPgInterval: begin
       DataType := dtString;
-      DataTypeName := 'PG_TIMESTAMP';
+      DataTypeName := 'VARCHAR';
       Len := 255;
       Scale := -1;
     end;
@@ -8084,7 +8280,7 @@ begin
     end;
 
     RequestServerInfo := ({RequestServerInfo and} FExtendedFieldsInfo) or
-      FFieldsOrigin or FDefaultValues;
+      (FFieldOrigins <> foNone) or FDefaultValues;
 
     // request additional information from server
     if RequestServerInfo then begin
@@ -8123,7 +8319,7 @@ begin
         // select list
         SQL.Append(' pa.attname, case '  + CaseSQL.ToString + ' end as idx, pa.attnotnull');
         //if FDataSet.Options.DefaultValues then
-        SQL.Append(', pd.adsrc, pi.indisprimary');
+        SQL.Append(', pg_get_expr(pd.adbin, pd.adrelid) as adsrc, pi.indisprimary');
         if UsedConnection.FProtocolVersion = pv30 then
           SQL.Append(', pc.oid, pa.attnum');
 
@@ -8172,15 +8368,16 @@ begin
       if not (UsedConnection.FProtocolVersion = pv30) then begin
         p := 0;
         while p < ColumnsInfo.Count do begin
-          if ColumnsInfo[p].Name = '*' then begin
-            AsteriskTableIndex := ColumnsInfo[p].TableIndex;
+          ColInfo := ColumnsInfo[p];
+          if ColInfo.Name = '*' then begin
+            AsteriskTableIndex := ColInfo.TableIndex;
             ColumnsInfo.Delete(p);
 
             RecordSet.SetToBegin;
             while True do begin
               RecordSet.GetNextRecord(RecBuf);
               if RecordSet.Eof then
-                break;
+                Break;
               Value := Unassigned;
               if AsteriskTableIndex <> -1 then
                 RecordSet.GetFieldAsVariant(FieldIDX, RecBuf, Value);
@@ -8192,9 +8389,8 @@ begin
                 ColInfo.Name := VarToStr(Value);
                 RecordSet.GetFieldAsVariant(FieldIDX, RecBuf, Value);
                 ColInfo.TableIndex := Value;
-                //if FDataSet.Options.DefaultValues then
-                  RecordSet.GetFieldAsVariant(FieldDEFAULT, RecBuf, Value);
-                  ColInfo.Expr := VarToStr(Value);
+                RecordSet.GetFieldAsVariant(FieldDEFAULT, RecBuf, Value);
+                ColInfo.Expr := VarToStr(Value);
                 RecordSet.GetFieldAsVariant(FieldNOTNULL, RecBuf, Value);
                 ColInfo.Required := Boolean(Value);
                 ColumnsInfo.Insert(p, ColInfo);
@@ -8203,15 +8399,15 @@ begin
             end;
           end
           else begin
-            Located := Locate1(RecordSet, RecBuf, FieldNAME, ColumnsInfo[p].Name);
+            Located := Locate1(RecordSet, RecBuf, FieldNAME, ColInfo.Name);
             if Located then begin
               RecordSet.GetFieldAsVariant(FieldIDX, RecBuf, Value);
-              ColumnsInfo[p].TableIndex := Value;
-              //if FDataSet.Options.DefaultValues then
-                RecordSet.GetFieldAsVariant(FieldDEFAULT, RecBuf, Value);
-                ColumnsInfo[p].Expr := VarToStr(Value);
+              if ColInfo.TableIndex = -1 then
+                ColInfo.TableIndex := Value;
+              RecordSet.GetFieldAsVariant(FieldDEFAULT, RecBuf, Value);
+              ColInfo.Expr := VarToStr(Value);
               RecordSet.GetFieldAsVariant(FieldNOTNULL, RecBuf, Value);
-              ColumnsInfo[p].Required := Boolean(Value);
+              ColInfo.Required := Boolean(Value);
             end;
             Inc(p);
           end;
@@ -8221,7 +8417,7 @@ begin
       for i := 0 to FFields.Count - 1 do begin
         FieldDesc := TPgSQLFieldDesc(FFields[i]);
         if FieldDesc.HasParent or (FieldDesc.FieldDescKind <> fdkData) then
-          continue;
+          Continue;
 
         // field is not represented in ParsedFDs list because:
         // a) it is expression
@@ -8234,7 +8430,7 @@ begin
           then begin
             ColInfo := ColumnsInfo[j];
             ColInfo.Used := True;
-            break;
+            Break;
           end;
 
         if RequestServerInfo and (UsedConnection.FProtocolVersion = pv30) then begin
@@ -8265,7 +8461,9 @@ begin
                   FieldDesc.Required := Boolean(Value);
               end;
             end;
-          end;
+          end
+          else if UsedConnection.FRedhisftConnection and (FTablesInfo.Count = 1) then
+            FieldDesc.TableInfo := FTablesInfo[0];
         end
         else begin
           if ColInfo <> nil then begin
@@ -9089,9 +9287,9 @@ end;
 procedure TPgSQLAlerter.SendEvent(const EventName, Message: string);
 begin
   if (FConnection <> nil) and (TPgSQLConnection(FConnection).VersionIsEqualOrHigher(9, 0)) then
-    TPgSQLConnection(FConnection).ExecCommand('NOTIFY ' + EventName + ', ''' + Message + '''')
+    TPgSQLConnection(FConnection).ExecuteSQL('NOTIFY ' + EventName + ', ''' + Message + '''')
   else
-    TPgSQLConnection(FConnection).ExecCommand('NOTIFY ' + EventName);
+    TPgSQLConnection(FConnection).ExecuteSQL('NOTIFY ' + EventName);
 end;
 
 procedure TPgSQLAlerter.Start;
@@ -9130,6 +9328,10 @@ end;
 
 const
   WM_NOTIFICATION = WM_USER + 1;
+
+var
+  LockWnd: TCriticalSection;
+  WndCount: integer;
 
 function WndProc(hWindow: HWND; Msg: UINT; wParam: WPARAM; lParam: LPARAM): LRESULT; {$IFNDEF CLR} stdcall; {$ENDIF}
 var
@@ -9178,27 +9380,52 @@ var
   ClassRegistered: boolean;
   WndProcPtr: IntPtr;
 begin
-  if hUtilWindow = 0 then begin
-    WndClass.hInstance := HInstance;
-    ClassRegistered := Windows.GetClassInfo(HInstance, WndClass.lpszClassName,
-      TempClass);
-    WndProcPtr := @WndProc;
+  LockWnd.Enter;
+  try
+    if hUtilWindow = 0 then begin
+      WndClass.hInstance := HInstance;
+      ClassRegistered := Windows.GetClassInfo(HInstance, WndClass.lpszClassName,
+        TempClass);
+      WndProcPtr := @WndProc;
 
-    if not ClassRegistered or ({$IFDEF FPC}@{$ENDIF}TempClass.lpfnWndProc <> WndProcPtr) then begin
-      if ClassRegistered then
-        Windows.UnregisterClass(WndClass.lpszClassName, HInstance);
+      if not ClassRegistered or ({$IFDEF FPC}@{$ENDIF}TempClass.lpfnWndProc <> WndProcPtr) then begin
+        if ClassRegistered then
+          Windows.UnregisterClass(WndClass.lpszClassName, HInstance);
 
-      hUtilWindow := Windows.RegisterClass(WndClass);
+        hUtilWindow := Windows.RegisterClass(WndClass);
+      end;
+
+      hUtilWindow := Windows.CreateWindowEx(WS_EX_TOOLWINDOW, 'PGDACUtilWnd',
+        '', WS_POPUP, 0, 0, 0, 0, 0, 0, HInstance, nil);
+      Assert(hUtilWindow > 0);
+    {$IFDEF CPU64}
+      Windows.SetWindowLongPtr(hUtilWindow, GWL_WNDPROC, NativeInt(WndProcPtr));
+    {$ELSE}
+      Windows.SetWindowLong(hUtilWindow, GWL_WNDPROC, Integer(WndProcPtr));
+    {$ENDIF}
     end;
+    Inc(WndCount);
+  finally
+    LockWnd.Leave;
+  end;
+end;
 
-    hUtilWindow := Windows.CreateWindowEx(WS_EX_TOOLWINDOW, 'PGDACUtilWnd',
-      '', WS_POPUP, 0, 0, 0, 0, 0, 0, HInstance, nil);
-    Assert(hUtilWindow > 0);
-  {$IFDEF CPU64}
-    Windows.SetWindowLongPtr(hUtilWindow, GWL_WNDPROC, NativeInt(WndProcPtr));
-  {$ELSE}
-    Windows.SetWindowLong(hUtilWindow, GWL_WNDPROC, Integer(WndProcPtr));
-  {$ENDIF}
+procedure FreeWnd;
+var
+  OldWnd: HWND;
+begin
+  LockWnd.Enter;
+  try
+    if hUtilWindow > 0 then begin
+      Dec(WndCount);
+      if WndCount = 0 then begin
+        OldWnd := hUtilWindow;
+        hUtilWindow := 0;
+        Windows.DestroyWindow(OldWnd);
+      end;
+    end;
+  finally
+    LockWnd.Leave;
   end;
 end;
 
@@ -9333,8 +9560,7 @@ begin
   FConnectionIsLocked := True;
 
 {$IFDEF MSWINDOWS}
-  if hUtilWindow = 0 then
-    AllocWnd;
+  AllocWnd;
 {$ENDIF}
   FThread := TPgSQLNotificationsThread.Create(True);
   FThread.FHandler := Self;
@@ -9343,6 +9569,9 @@ end;
 
 procedure TPgSQLNotificationsHandler.Stop;
 begin
+{$IFDEF MSWINDOWS}
+  FreeWnd;
+{$ENDIF}
   FThread.Terminate;
   if not FConnectionIsLocked then
     LockConnection;
@@ -9366,7 +9595,7 @@ begin
       LockConnection;
   end;
 
-  FConnection.ExecCommand('LISTEN "' + Name + '"');
+  FConnection.ExecuteSQL('LISTEN "' + Name + '"');
 end;
 
 procedure TPgSQLNotificationsHandler.Unlisten(const Name: string);
@@ -9374,7 +9603,7 @@ begin
   if not FConnectionIsLocked then
     LockConnection;
 
-  FConnection.ExecCommand('UNLISTEN "' + Name + '"');
+  FConnection.ExecuteSQL('UNLISTEN "' + Name + '"');
 end;
 
 procedure TPgSQLNotificationsHandler.LockConnection;
@@ -9405,19 +9634,25 @@ procedure TPgSQLNotificationsHandler.ProcessNotification(const Name: string; con
 var
   Notif: TPgSQLNotification;
 begin
-  Notif := TPgSQLNotification.Create;
-  Notif.PID := PID;
-  Notif.Name := Name;
-  Notif.Message := Message;
 {$IFDEF MSWINDOWS}
-  PostMessage(hUtilWindow, WM_NOTIFICATION, WPARAM(GCHandle), LPARAM(AllocGCHandle(Notif)));
-{$ELSE}
-  try
-    FLastNotification := Notif;
-    FThread.Synchronize(DoNotification);
-  finally
-    FLastNotification := nil;
-    Notif.Free;
+  if hUtilWindow <> 0 then begin
+{$ENDIF}
+    Notif := TPgSQLNotification.Create;
+    Notif.PID := PID;
+    Notif.Name := Name;
+    Notif.Message := Message;
+  {$IFDEF MSWINDOWS}
+    PostMessage(hUtilWindow, WM_NOTIFICATION, WPARAM(GCHandle), LPARAM(AllocGCHandle(Notif)));
+  {$ELSE}
+    try
+      FLastNotification := Notif;
+      FThread.Synchronize(DoNotification);
+    finally
+      FLastNotification := nil;
+      Notif.Free;
+    end;
+  {$ENDIF}
+{$IFDEF MSWINDOWS}
   end;
 {$ENDIF}
 end;
@@ -9630,7 +9865,7 @@ begin
         s := '\N'
       else
         s := TPgTextConverter.ValueToText(Value, Col.DataType, Col.SubDataType, UseUnicode,
-                                          False, True, FConnection.VersionIsEqualOrHigher(9, 0));
+                                          False, True, FConnection.VersionIsEqualOrHigher(8, 2), False);
     {$IFDEF IS_UNICODE}
       if UseUnicode then
         Buffer := Encoding.UTF8.GetBytes(s)
@@ -9642,7 +9877,7 @@ begin
         FNet.WriteByte(9);
     end
     else
-      TPgBinaryConverter.WriteValue(Value, FNet, Col.DataType, Col.FSubDataType, Col.FRowType, FConnection);
+      TPgBinaryConverter.WriteValue(Value, FNet, Col.DataType, Col.FSubDataType, Col.FRowType, FConnection, True);
   end;
 
   if FIsTextMode then
@@ -9679,6 +9914,10 @@ begin
   if FObjectReleaseNeeded then
     for i := Low(FRowValues) to High(FRowValues) do
       DoReleaseObjectRef(FRowValues[i]);
+
+  if FUseBlankValues then
+    for i := Low(FRowValues) to High(FRowValues) do
+      FRowValues[i] := Unassigned;
 end;
 
 procedure TPgSQLLoader.WriteHeader;
@@ -9734,10 +9973,21 @@ end;
 {$ENDIF}
 
 initialization
+{$IFNDEF LITE}
+{$IFDEF MSWINDOWS}
+  WndCount := 0;
+  LockWnd := TCriticalSection.Create;
+{$ENDIF}
+{$ENDIF}
 
   PgSQLInfo := TPgSQLInfo.Create(nil);
 
 finalization
+{$IFNDEF LITE}
+{$IFDEF MSWINDOWS}
+  LockWnd.Free;
+{$ENDIF}
+{$ENDIF}
   PgSQLInfo.Free;
 
 end.

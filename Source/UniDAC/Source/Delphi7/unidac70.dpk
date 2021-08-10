@@ -32,14 +32,6 @@ requires
   dac70;
 
 contains
-{$IFDEF TRIAL}
-{$I _TrialDef.inc}
-{$IFDEF TRIAL_BPLCALL}
-{$IFNDEF TRIALCALL}
-  UniLicenseManager in '..\Setup\License\UniLicenseManager.pas',
-{$ENDIF}
-{$ENDIF}
-{$ENDIF}
   UniProvider in '..\UniProvider.pas',
   Uni in '..\Uni.pas',
   UniConsts in '..\UniConsts.pas',

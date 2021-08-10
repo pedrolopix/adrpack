@@ -16,6 +16,7 @@ type
     FLexemNo: integer;
     FBeginCount: integer;
     FOldUseUnicode: boolean;
+    FOldisUTF8: boolean;
   protected
     function GetParserClass: TSQLParserClass; override;
     procedure Reset; override;
@@ -54,7 +55,9 @@ begin
     IConnection := TDBAccessUtils.GetIConnection(UsedConnection) as TMySQLConnection;
     if IConnection <> nil then begin
       FOldUseUnicode := IConnection.UseUnicode;
+      FOldisUTF8 := IConnection.IsUtf8;
       IConnection.UseUnicode := FParser.Encoding <> Encoding.Default;
+      IConnection.IsUtf8 := FParser.Encoding <> Encoding.Default;
     end;
   end;
 end;
@@ -68,7 +71,9 @@ begin
   if (FParser <> nil) and (FParser.GetStream <> nil) then begin
     IConnection := TDBAccessUtils.GetIConnection(UsedConnection) as TMySQLConnection;
     IConnection.UseUnicode := FOldUseUnicode;
+    IConnection.IsUtf8 := FOldUseUnicode;
     FOldUseUnicode := False;
+    FOldisUTF8 := False;
   end;
 end;
 

@@ -1,7 +1,7 @@
 
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle ConnectionString
 //////////////////////////////////////////////////
 
@@ -79,16 +79,34 @@ begin
   AddParam(ppNormal, 'Home Name', ['HomeName', 'Home'], prHomeName, varString, '');
   AddParam(ppNormal, 'Host', [], cpHost, varString, '');
   AddParam(ppNormal, 'Port', [], cpPort, varString, '1521'); // varString - support for RAC: Server=db1,db2;Port=1521,1521
-  AddParam(ppNormal, 'IP Version', ['IPVersion'], prIPVersion, varEnum, DefValIPVersion, TypeInfo(TIPVersion));
+  AddParam(ppNormal, 'IP Version', ['IPVersion'], prIPVersion, varEnum, DefValIPVersion, TypeInfo(TIPVersion) );
   AddParam(ppNormal, 'Service Name', ['ServiceName'], cpServiceName, varString, '');
   AddParam(ppNormal, 'SID', [], cpSID, varString, '');
   AddParam(ppNormal, 'User ID', ['User', 'UID', 'User Name', 'UserName'], prUsername, varString, '');
   AddParam(ppNormal, 'Password', ['PWD'], prPassword, varString, '');
-  AddParam(ppNormal, 'Connect Mode', ['ConnectMode'], prConnectMode, varEnum, DefValConnectMode, TypeInfo(TConnectMode));
+  AddParam(ppNormal, 'Connect Mode', ['ConnectMode'], prConnectMode, varEnum, DefValConnectMode, TypeInfo(TConnectMode) );
   AddParam(ppNormal, 'Schema', [], prSchema, varString, '');
   AddParam(ppNormal, 'Character Set', ['CharacterSet', 'Charset'], prCharset, varString, '');
   AddParam(ppNormal, 'Connection Timeout', ['ConnectionTimeout', 'Connect Timeout', 'ConnectTimeout'], prConnectionTimeout, varInteger, DefValOraConnectionTimeout);
   AddParam(ppNormal, 'Use Unicode', ['UseUnicode'], prUseUnicode, varBoolean, DefValUseUnicode);
+  AddParam(ppNormal, 'Unicode Environment', ['UnicodeEnvironment'], prUnicodeEnvironment, varBoolean, False);
+
+  AddParam(ppNormal, 'SSL CA Cert', ['SSL CACert'], prSSLCA, varString, '');
+  AddParam(ppNormal, 'SSL Cert', [], prSSLCert, varString, '');
+  AddParam(ppNormal, 'SSL Key', [], prSSLKey, varString, '');
+  AddParam(ppNormal, 'SSL Cipher List', ['SSL Cipher', 'SSL Chipher List', 'SSL CipherList', 'SSL ChipherList'], prSSLCipher, varString, '');
+  AddParam(ppNormal, 'SSL ServerCertDN', ['SSL Server CertDN', 'SSL Server Cert DN', 'SSLServerCertDN'], prSSLServerCertDN, varString, '');
+
+  AddParam(ppNormal, 'Http Url', [], prHttpUrl, varString, '');
+  AddParam(ppNormal, 'Http User Name', ['Http Username'], prHttpUsername, varString, '');
+  AddParam(ppNormal, 'Http Password', [], prHttpPassword, varString, '');
+  AddParam(ppNormal, 'Http Trust Server Certificate', ['HttpTrustServerCertificate'], prHttpTrustServerCertificate, varBoolean, False);
+
+  AddParam(ppNormal, 'Proxy Host Name', ['Proxy Hostname'], prProxyHostname, varString, '');
+  AddParam(ppNormal, 'Proxy Port', [], prProxyPort, varInteger, DefValProxyPort);
+  AddParam(ppNormal, 'Proxy User Name', ['Proxy Username'], prProxyUsername, varString, '');
+  AddParam(ppNormal, 'Proxy Password', [], prProxyPassword, varString, '');
+
 end;
 
 function TOraConnectionStringBuilder.GetParamValue(Param: TConnectionStringParam): Variant;

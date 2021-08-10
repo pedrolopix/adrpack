@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  TimeStamp
 //////////////////////////////////////////////////
 
@@ -13,10 +13,8 @@ uses
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
-  Classes, SysUtils, StrUtils, DateUtils, Variants,
-{$IFDEF FPC}
-  SysConst,
-{$ELSE}
+  Classes, SysConst, SysUtils, StrUtils, DateUtils, Variants,
+{$IFNDEF FPC}
  {$IFNDEF VER14P}
   TypInfo,
   {$ENDIF}
@@ -76,24 +74,33 @@ type
   function ConvertToUTC(const Value: TSQLTimeStampOffset): TSQLTimeStamp;
 
   procedure DateTimeToString(var Result: string; const Format: string; const TimeStamp: TSQLTimeStamp; const AFormatSettings: TFormatSettings);
-  function ExtractMSecFromString(const S: string; const FormatSettings: TFormatSettings; Scale: integer): cardinal;
+  function ExtractMSecFromString(const S: string; const AFormatSettings: TFormatSettings; Scale: integer): cardinal;
 
 {$IFNDEF VER14P}
 {$IFDEF FPC}
   procedure CheckSqlTimeStamp(const ASQLTimeStamp: TSQLTimeStamp);
   function DateTimeToSQLTimeStamp(const DateTime: TDateTime): TSQLTimeStamp;
   function SQLTimeStampToDateTime(const DateTime: TSQLTimeStamp): TDateTime;
+  function StrToSQLTimeStamp(const S: string; Scale: integer = 3): TSQLTimeStamp;
 
   function VarSQLTimeStamp: TVarType;
   function VarSQLTimeStampCreate: Variant; overload;
   function VarSQLTimeStampCreate(const ASQLTimeStamp: TSQLTimeStamp): Variant; overload;
   procedure VarSQLTimeStampCreate(var aDest: Variant; const ASQLTimeStamp: TSQLTimeStamp); overload;
-  function VarIsSQLTimeStamp(const aValue: Variant): Boolean; overload;
+  function VarIsSQLTimeStamp(const aValue: Variant): Boolean;
   function VarToSQLTimeStamp(const aValue: Variant): TSQLTimeStamp;
 {$ENDIF}
 
   procedure CheckSqlTimeStampOffset(const ASQLTimeStampOffset: TSQLTimeStampOffset);
-  function DateTimeToSQLTimeStampOffset(const DateTime: TDateTime): TSQLTimeStampOffset;
+  function DateTimeToSQLTimeStampOffset(const DateTime: TDateTime): TSQLTimeStampOffset; overload;
+  function DateTimeToSQLTimeStampOffset(const DateTime: TDateTime; const TZOffsetHour, TZOffsetMinute: Integer): TSQLTimeStampOffset; overload;
+
+  function VarSQLTimeStampOffset: TVarType;
+  function VarSQLTimeStampOffsetCreate: Variant; overload;
+  function VarSQLTimeStampOffsetCreate(const ASQLTimeStampOffset: TSQLTimeStampOffset): Variant; overload;
+  procedure VarSQLTimeStampOffsetCreate(var aDest: Variant; const ASQLTimeStampOffset: TSQLTimeStampOffset); overload;
+  function VarIsSQLTimeStampOffset(const aValue: Variant): Boolean;
+  function VarToSQLTimeStampOffset(const aValue: Variant): TSQLTimeStampOffset;
 {$ENDIF}
 
 implementation
@@ -149,6 +156,7 @@ type
   private
     FTimeStampOffset: TSQLTimeStampOffset;
   public
+    constructor Create(const AText: string); overload;
     constructor Create(const ASQLTimeStampOffset: TSQLTimeStampOffset); overload;
     constructor Create(const ASource: TSQLTimeStampOffsetData); overload;
   end;
@@ -278,33 +286,42 @@ end;
 
 function TryStrToSQLTimeStampOffset(const S: string; var TimeStampOffset: TSQLTimeStampOffset; Scale: integer = 3) : Boolean;
 var
+  I: Integer;
   DT: TDateTime;
   OffsetStr: string;
-  temp: string;
   Offset: TDateTime;
   Hour, Minute, Second, MSec: Word;
 begin
-  if S = '' then
-    Result := False
-  else
+  if S = '' then begin
+    Result := False;
+    Exit;
+  end;
+
+  I := Pos(FormatSettings.TimeSeparator, S);
+  if I > 0 then
+    while (I < Length(S)) and (S[I] <> ' ') do
+      Inc(I);
+
+  if (I > 0) and (I < Length(S)) then begin
+    Result := TryStrToDateTime(Copy(S, 1, I - 1), DT);
+    while (I < Length(S)) and (S[I] = ' ') do
+      Inc(I);
+    OffsetStr := Copy(S, I + 1, Length(S) - I);
+    Offset := StrToDateTime(OffsetStr);
+  end
+  else begin
     Result := TryStrToDateTime(S, DT);
+    Offset := 0;
+  end;
 
   if Result then begin
-    temp := DateTimeToStr(DT);
-    if Length(S) > Length(temp) then begin
-      OffsetStr := Copy(S, Length(S) - 4, Length(S));
-      Offset := StrToDateTime(OffsetStr);
-    end
-    else
-      Offset := 0;
-
     TimeStampOffset := DateTimeToSQLTimeStampOffset(DT);
     if TimeStampOffset.Fractions = 0 then
       TimeStampOffset.Fractions := ExtractMSecFromString(S, FormatSettings, Scale);
 
     DecodeTime(Offset, Hour, Minute, Second, MSec);
-    if S[Length(S)-6] = '-' then
-      TimeStampOffset.TimeZoneHour := Hour * -1
+    if S[I] = '-' then
+      TimeStampOffset.TimeZoneHour := -Hour
     else
       TimeStampOffset.TimeZoneHour := Hour;
     TimeStampOffset.TimeZoneMinute := Minute;
@@ -316,7 +333,7 @@ end;
 
 function StrToSQLTimeStampOffset(const S: string; Scale: integer = 3): TSQLTimeStampOffset;
 const
-  SCouldNotParseTimeStamp = 'Could not parse SQL TimeStamp string';
+  SCouldNotParseTimeStamp = 'Could not parse SQL TimeStamp Offset string';
 begin
   if not TryStrToSqlTimeStampOffset(S, Result, Scale) then
     raise EConvertError.Create(SCouldNotParseTimeStamp);
@@ -785,11 +802,19 @@ var
         if {$IFDEF VER14P}IsLeadChar(Starter){$ELSE}CharInSet(Starter, LeadBytes){$ENDIF} then
         begin
           AppendChars(Format, StrCharLength(Format) div SizeOf(Char));
+        {$IFNDEF FPC}
           Format := StrNextChar(Format);
+        {$ELSE}
+          Inc(Format);
+        {$ENDIF}
           LastToken := ' ';
           Continue;
         end;
+      {$IFNDEF FPC}
         Format := StrNextChar(Format);
+      {$ELSE}
+        Inc(Format);
+      {$ENDIF}
         Token := Starter;
         if CharInSet(Token, ['a'..'z']) then Dec(Token, 32);
         if CharInSet(Token, ['A'..'Z']) then
@@ -960,7 +985,11 @@ var
               while (Format^ <> #0) and (Format^ <> Starter) do
               begin
                 if {$IFDEF VER14P}IsLeadChar(Format^){$ELSE}CharInSet(Format^, LeadBytes){$ENDIF} then
+                {$IFNDEF FPC}
                   Format := StrNextChar(Format)
+                {$ELSE}
+                  Inc(Format)
+                {$ENDIF}
                 else
                   Inc(Format);
               end;
@@ -1001,7 +1030,7 @@ begin
 end;
 {$ENDIF}
 
-function ExtractMSecFromString(const S: string; const FormatSettings: TFormatSettings; Scale: Integer): cardinal;
+function ExtractMSecFromString(const S: string; const AFormatSettings: TFormatSettings; Scale: Integer): cardinal;
 var
   DT: TDateTime;
   Hour, Min, Sec, Frac: Word;
@@ -1015,26 +1044,30 @@ begin
   if TryStrToDateTime(S, DT{$IFDEF VER7P}, FormatSettings{$ENDIF}) then begin
     DecodeTime(DT, Hour, Min, Sec, Frac);
 
-    Pattern := IntToStr(Hour)+FormatSettings.TimeSeparator;
+    Pattern := IntToStr(Hour)+AFormatSettings.TimeSeparator;
     CurPos := Pos(Pattern, S);
     if (CurPos = 0) and (Hour > 12) then begin
       Dec(Hour, 12);
-      Pattern := IntToStr(Hour)+FormatSettings.TimeSeparator;
+      Pattern := IntToStr(Hour)+AFormatSettings.TimeSeparator;
       CurPos := Pos(Pattern, S);
     end;
     if CurPos = 0 then
       Exit;
     TimeStr := AnsiMidStr(S, CurPos+Length(Pattern)-1, MaxInt);
-    Pattern := IntToStr(Min)+FormatSettings.TimeSeparator;
+    Pattern := IntToStr(Min)+AFormatSettings.TimeSeparator;
     CurPos := Pos(Pattern, TimeStr);
     if CurPos = 0 then
       Exit;
     TimeStr := AnsiMidStr(TimeStr, CurPos+Length(Pattern)-1, MaxInt);
-    Pattern := FormatSettings.TimeSeparator+IntToStr(Sec);
+    Pattern := AFormatSettings.TimeSeparator+IntToStr(Sec);
     CurPos := Pos(Pattern, TimeStr);
-    if (CurPos = 1) and (Length(Pattern) = 2) then begin
-      Pattern := FormatSettings.TimeSeparator+'0'+IntToStr(Sec);
+    if (CurPos = 0) and (Sec < 10) then begin
+      Pattern := AFormatSettings.TimeSeparator+'0'+IntToStr(Sec);
       CurPos := Pos(Pattern, TimeStr);
+    end
+    else if (CurPos = 1) and (Sec = 0) then begin
+      if Pos(Pattern+'0', TimeStr) = 1 then
+        Pattern := Pattern+'0';
     end;
     if CurPos = 0 then
       Exit;
@@ -1099,6 +1132,47 @@ begin
   end;
 end;
 
+function IsSqlTimeStampValid(const ts: TSQLTimeStamp): Boolean;
+begin
+  if (ts.Month > 12) or (ts.Day > DaysInAMonth(ts.Year, ts.Month)) or
+     (ts.Hour > 23) or (ts.Minute > 59) or (ts.Second > 59)
+  then
+    Result := False
+  else
+    Result := True;
+end;
+
+function TryStrToSQLTimeStamp(const S: string; var TimeStamp: TSQLTimeStamp; Scale: integer = 3): Boolean;
+var
+  DT: TDateTime;
+begin
+  if S = '' then begin
+    Result := False;
+    Exit;
+  end;
+
+  Result := TryStrToDateTime(S, DT);
+
+  if Result then begin
+    TimeStamp := DateTimeToSQLTimeStamp(DT);
+    if TimeStamp.Fractions = 0 then
+      TimeStamp.Fractions := ExtractMSecFromString(S, FormatSettings, Scale);
+
+    Result := IsSqlTimeStampValid(TimeStamp);
+  end;
+
+  if not Result then
+    TimeStamp := NullSQLTimeStamp;
+end;
+
+function StrToSQLTimeStamp(const S: string; Scale: integer = 3): TSQLTimeStamp;
+const
+  SCouldNotParseTimeStamp = 'Could not parse SQL TimeStamp string';
+begin
+  if not TryStrToSqlTimeStamp(S, Result, Scale) then
+    raise EConvertError.Create(SCouldNotParseTimeStamp);
+end;
+
 function VarSQLTimeStamp: TVarType;
 begin
   Result := SQLTimeStampVariantType.VarType;
@@ -1130,6 +1204,8 @@ function VarToSQLTimeStamp(const aValue: Variant): TSQLTimeStamp;
 begin
   if TVarData(aValue).VType in [varNULL, varEMPTY] then
     Result := NullSqlTimeStamp
+  else if (TVarData(aValue).VType = varDouble) or (TVarData(aValue).VType = varDate) then
+    Result := DateTimeToSqlTimeStamp(TDateTime(aValue))
   else if (TVarData(aValue).VType = SQLTimeStampVariantType.VarType) then
     Result := TSQLTimeStampData(TSQLTimeStampVarData(aValue).VTimeStamp).FTimeStamp
   else
@@ -1161,6 +1237,22 @@ end;
 
 function DateTimeToSQLTimeStampOffset(const DateTime: TDateTime): TSQLTimeStampOffset;
 var
+  tz: Integer;
+  TZOffsetHour: Integer;
+  TZOffsetMinute: Integer;
+begin
+  tz := GetLocalTimeZoneOffset;
+  TZOffsetHour := tz div 60;
+  if tz >= 0 then
+    TZOffsetMinute := tz mod 60
+  else
+    TZOffsetMinute := -tz mod 60;
+
+  Result := DateTimeToSQLTimeStampOffset(DateTime, TZOffsetHour, TZOffsetMinute);
+end;
+
+function DateTimeToSQLTimeStampOffset(const DateTime: TDateTime; const TZOffsetHour, TZOffsetMinute: Integer): TSQLTimeStampOffset; overload;
+var
   TLocal: TSQLTimeStamp;
 begin
   TLocal := DateTimeToSQLTimeStamp(DateTime);
@@ -1172,8 +1264,62 @@ begin
   Result.Minute := TLocal.Minute;
   Result.Second := TLocal.Second;
   Result.Fractions := TLocal.Fractions;
-  Result.TimeZoneHour := 0;
-  Result.TimeZoneMinute := 0;
+  Result.TimeZoneHour := TZOffsetHour;
+  Result.TimeZoneMinute := TZOffsetMinute;
+end;
+
+function VarSQLTimeStampOffset: TVarType;
+begin
+  Result := SQLTimeStampOffsetVariantType.VarType;
+end;
+
+function VarSQLTimeStampOffsetCreate: Variant;
+begin
+  VarSQLTimeStampOffsetCreate(Result, NullSQLTimeStampOffset);
+end;
+
+function VarSQLTimeStampOffsetCreate(const ASQLTimeStampOffset: TSQLTimeStampOffset): Variant;
+begin
+  VarSQLTimeStampOffsetCreate(Result, ASQLTimeStampOffset);
+end;
+
+procedure VarSQLTimeStampOffsetCreate(var aDest: Variant; const ASQLTimeStampOffset: TSQLTimeStampOffset);
+begin
+  VarClear(aDest);
+  TSQLTimeStampOffsetVarData(aDest).VType := SQLTimeStampOffsetVariantType.VarType;
+  TSQLTimeStampOffsetVarData(aDest).VTimeStampOffset := TSQLTimeStampOffsetData.Create(ASQLTimeStampOffset);
+end;
+
+function GetSQLTimeStampOffsetFromStringVariant(const aValue: Variant): TSQLTimeStampOffset;
+var
+  Data: TSQLTimeStampOffsetData;
+begin
+  Data := TSQLTimeStampOffsetData.Create(string(aValue));
+  try
+    Result := Data.FTimeStampOffset;
+  finally
+    Data.Free;
+  end;
+end;
+
+function VarIsSQLTimeStampOffset(const aValue: Variant): Boolean;
+begin
+  Result := TVarData(aValue).VType = SQLTimeStampOffsetVariantType.VarType;
+end;
+
+function VarToSQLTimeStampOffset(const aValue: Variant): TSQLTimeStampOffset;
+begin
+  if TVarData(aValue).VType in [varNULL, varEMPTY] then
+    Result := NullSqlTimeStampOffset
+  else if (TVarData(aValue).VType = varString){$IFDEF VER12P} or (TVarData(aValue).VType = varUString){$ENDIF} or
+          (TVarData(aValue).VType = varOleStr) then
+    Result := GetSQLTimeStampOffsetFromStringVariant(aValue)
+  else if (TVarData(aValue).VType = varDouble) or (TVarData(aValue).VType = varDate) then
+    Result := DateTimeToSqlTimeStampOffset(TDateTime(aValue))
+  else if (TVarData(aValue).VType = SQLTimeStampOffsetVariantType.VarType) then
+    Result := TSQLTimeStampOffsetData(TSQLTimeStampOffsetVarData(aValue).VTimeStampOffset).FTimeStampOffset
+  else
+    raise EVariantError.Create(SInvalidVarCast);
 end;
 
 {$ENDIF}
@@ -1237,6 +1383,12 @@ end;
 {$ENDIF}
 
 { TSQLTimeStampOffsetData }
+
+constructor TSQLTimeStampOffsetData.Create(const AText: string);
+begin
+  inherited Create;
+  FTimeStampOffset := StrToSQLTimeStampOffset(AText);
+end;
 
 constructor TSQLTimeStampOffsetData.Create(const ASQLTimeStampOffset: TSQLTimeStampOffset);
 begin

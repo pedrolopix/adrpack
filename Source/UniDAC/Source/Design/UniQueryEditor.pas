@@ -66,6 +66,14 @@ begin
   btMacros.Enabled := Query.Connection <> nil;
 
   inherited;
+
+  if (Query <> nil) and (TUniUtils.CanGetProvider(TCustomUniDataSet(Query).Connection)) then begin
+    shParameters.TabVisible := TUniUtils.GetProvider(TCustomUniDataSet(Query).Connection).IsParamsSupported;
+    shMacros.TabVisible := TUniUtils.GetProvider(TCustomUniDataSet(Query).Connection).IsMacrosSupported;
+    shGeneratorSPC.TabVisible := TUniUtils.GetProvider(TCustomUniDataSet(Query).Connection).IsStoredProcSupported;
+    shEditSQL.TabVisible := TUniUtils.GetProvider(TCustomUniDataSet(Query).Connection).IsUpdateSQLSupported;
+    shGenerator.TabVisible := TUniUtils.GetProvider(TCustomUniDataSet(Query).Connection).IsUpdateSQLSupported;
+  end;
 end;
 
 function TUniQueryEditorForm.GetFrameByInitProp: TCRFrame;

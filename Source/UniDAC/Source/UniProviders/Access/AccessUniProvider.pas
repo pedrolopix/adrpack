@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I AccessDac.inc}
@@ -24,6 +24,11 @@ type
   [ComponentPlatformsAttribute(pidWin32 or pidWin64)]
 {$ENDIF}
   TAccessUniProvider = class(TODBCUniProvider)
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -41,10 +46,6 @@ type
     function GetConnectDialogServiceClass: TConnectDialogServiceClass; override;
     function GetSqlFormatterClass: TUniSqlFormatterClass; override;
     function GetConverterManagerClass: TConverterManagerClass; override;
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TAccessConnectDialogService = class(TConnectDialogService)
@@ -152,7 +153,7 @@ begin
   Result := TAccessConverterManager;
 end;
 
-function TAccessUniProvider.GetConnectionOptions: TOptionsList;
+procedure TAccessUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -165,19 +166,17 @@ begin
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TAccessConnection], False));
     FConnectionOptions.Add(TEnumeratorOption.Create('DriverVersion', prDriverVersion, [TAccessConnection], Variant(dvAuto), TypeInfo(TDriverVersion)));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TAccessUniProvider.GetSQLOptions: TOptionsList;
+procedure TAccessUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [TAccessCommand], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TAccessUniProvider.GetDataSetOptions: TOptionsList;
+procedure TAccessUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -185,7 +184,6 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [TAccessRecordSet], True));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [TAccessRecordSet], True));
   end;
-  Result := FDataSetOptions;
 end;
 
 { TAccessConnectDialogService }
@@ -237,6 +235,8 @@ initialization
   AccessFunctions.Add('TRIM', 'TRIM(%s)');
   AccessFunctions.Add('TRUNCATE', 'TRUNC(%s, %s)');
   AccessFunctions.Add('CEILING', 'CEILING(%s)');
+  AccessFunctions.Add('UPPER', 'UCASE(%s)');
+  AccessFunctions.Add('LOWER', 'LCASE(%s)');
   // Date-time
   AccessFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   AccessFunctions.Add('YEAR', 'YEAR(%s)');

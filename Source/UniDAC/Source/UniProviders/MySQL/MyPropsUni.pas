@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  MySQL Properties
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -18,18 +18,16 @@ const
   prNullForZeroDate = prMySQLBase      + 1; // boolean
   prCompress        = prMySQLBase      + 2; // boolean
   prCharset         = prMySQLBase      + 3; // string
-  //prMySQLAPI        = prMySQLBase    + 4; // MySQLAPIClient, MySQLAPIEmbedded, MySQLAPIDirect
+//  prMySQLAPI        = prMySQLBase      + 4; // MySQLAPIClient, MySQLAPIEmbedded, MySQLAPIDirect
   prProtocol        = prMySQLBase      + 5; // boolean
 
   prNumberFieldsAsString = prMySQLBase + 6; // boolean
   prEnableBoolean   = prMySQLBase      + 7; // boolean
   prCreateConnection = prMySQLBase     + 8; // boolean
 //  prCommandTimeout  = prMySQLBase      + 10; // moved to common level
-  prOpenNext        = prMySQLBase      + 11; // boolean
 //  prUseUnicode      = prMySQLBase      + 12; // moved to common level
   prEmbParams       = prMySQLBase      + 13; // string
-  //prCompressBlobMode = prMySQLBase   + 14; // TCompressBlobMode
-  prIsCanOpenNext   = prMySQLBase      + 15; // boolean
+//  prCompressBlobMode = prMySQLBase     + 14; // TCompressBlobMode
   prUseHandler      = prMySQLBase      + 16; // boolean
   prEmbedded        = prMySQLBase      + 17; // boolean
   prDirect          = prMySQLBase      + 18; // boolean
@@ -46,6 +44,7 @@ const
   prInteractive     = prMySQLBase      + 29; // boolean
   prBaseDir         = prMySQLBase      + 30;
   prDataDir         = prMySQLBase      + 31;
+  prTimeStampAsVarChar = prMySQLBase      + 32;
 
 implementation
 

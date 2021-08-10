@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MS Access Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -53,7 +53,7 @@ type
   TAccessConverterManager = class(TODBCConverterManager)
   public
     class function GetDBProvider: Word; override;
-    class function GetDBType(SQLType: Integer): Word; override;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; override;
   end;
 
   procedure InitAccessTypes;
@@ -104,9 +104,9 @@ begin
   Result := accBase;
 end;
 
-class function TAccessConverterManager.GetDBType(SQLType: Integer): Word;
+class function TAccessConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
-  Result := inherited GetDBType(SQLType) + accOffset;
+  Result := inherited GetDBType(SQLType, Unsigned) + accOffset;
 end;
 
 initialization

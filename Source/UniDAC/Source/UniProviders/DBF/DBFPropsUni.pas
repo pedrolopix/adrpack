@@ -1,9 +1,8 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  DBF Properties
-//  Created:            27.05.15
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -12,11 +11,19 @@ unit DBFPropsUni;
 interface
 
 const
-  prDBFBase = 2000;
+  prDBFBase               = 2000;
 
-  prCollatingSequence = prDBFBase + 1;
-  prDirect = prDBFBase + 2;
-  prDBFFormat = prDBFBase + 3;
+  prCollatingSequence     = prDBFBase + 1;
+  prDirect                = prDBFBase + 2;
+  prDBFFormat             = prDBFBase + 3;
+  prCodePage              = prDBFBase + 4;
+  prConnectMode           = prDBFBase + 5;
+  prIndexOnReading        = prDBFBase + 6;
+  prIgnoreDataErrors      = prDBFBase + 8;
+  prIgnoreMetadataErrors  = prDBFBase + 9;
+  prIdentifierCase        = prDBFBase + 10;
+  prAllFieldsAsNullable   = prDBFBase + 11;
+  prIgnoreIndexErrors     = prDBFBase + 12;
 
 implementation
 

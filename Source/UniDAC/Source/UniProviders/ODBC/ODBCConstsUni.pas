@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright (c) 2008-2016 Devart. All right reserved.
+//  Copyright (c) 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ODBCDac.inc}
@@ -16,8 +16,14 @@ const
 {$IFDEF MACOS}
   ODBCDLLName = 'libiodbc.dylib';
 {$ELSE}
-  ODBCDLLName = 'libodbc.so';
+  ODBCDLLName = 'libodbc.so.2';
 {$ENDIF}
+{$ENDIF}
+
+{$IFDEF USE_UTF8_DRIVER}
+  ODBCCharSize = 4;
+{$ELSE}
+  ODBCCharSize = SizeOf(Char);
 {$ENDIF}
 
 resourcestring

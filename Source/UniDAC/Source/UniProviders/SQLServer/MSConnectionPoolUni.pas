@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Sdac.inc}
@@ -10,10 +10,8 @@ unit MSConnectionPoolUni;
 interface
 
 uses
-{$IFDEF VER6P}
-  Variants,
-{$ENDIF}
-  Classes, CRConnectionPool, CRAccess, CRTypes, CRVio,
+  Classes, Variants,
+  CRConnectionPool, CRAccess, CRTypes, CRVio,
 {$IFNDEF UNIDACPRO}
   MSConsts, MSClasses;
 {$ELSE}
@@ -50,9 +48,8 @@ type
     PacketSize: integer;
     TrustServerCertificate: boolean;
     ForceCreateDatabase: boolean;
-  {$IFDEF MSWINDOWS}
     ApplicationIntent: TApplicationIntent;
-  {$ENDIF}
+    MultiSubnetFailover: boolean;
 
     function Equals(Obj: TCRConnectionParameters): boolean; override;
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -115,9 +112,8 @@ begin
     TMSConnectionParameters(Dest).PacketSize := PacketSize;
     TMSConnectionParameters(Dest).TrustServerCertificate := TrustServerCertificate;
     TMSConnectionParameters(Dest).ForceCreateDatabase := ForceCreateDatabase;
-  {$IFDEF MSWINDOWS}
     TMSConnectionParameters(Dest).ApplicationIntent := ApplicationIntent;
-  {$ENDIF}
+    TMSConnectionParameters(Dest).MultiSubnetFailover := MultiSubnetFailover;
   end;
 
   inherited;
@@ -141,9 +137,6 @@ begin
       (CompareText(Database, O.Database) = 0) and
       (O.Port = Port) and
       (O.IsolationLevel = IsolationLevel) and
-    {$IFDEF MSWINDOWS}
-      (O.Authentication = Authentication) and
-    {$ENDIF}
       (O.Provider = Provider) and
       (O.IPVersion = IPVersion) and
       (O.QuotedIdentifier = QuotedIdentifier) and
@@ -157,9 +150,11 @@ begin
       (CompareText(O.WorkstationID, WorkstationID) = 0) and
       (O.PacketSize = PacketSize) and
       (O.TrustServerCertificate = TrustServerCertificate) and
-      (O.ForceCreateDatabase = ForceCreateDatabase)
+      (O.ForceCreateDatabase = ForceCreateDatabase) and
+      (O.ApplicationIntent = ApplicationIntent) and
+      (O.MultiSubnetFailover = MultiSubnetFailover)
     {$IFDEF MSWINDOWS}
-      and (O.ApplicationIntent = ApplicationIntent)
+      and (O.Authentication = Authentication)
     {$ENDIF}
       ;
     {$IFDEF MSWINDOWS}
@@ -196,6 +191,8 @@ begin
     prNativeClientVersion:
       NativeClientVersion := TNativeClientVersion(NativeClientVersion);
   {$ENDIF}
+    prApplicationIntent:
+      ApplicationIntent := TApplicationIntent(Value);
     prQuotedIdentifier:
       QuotedIdentifier := Value;
     prLanguage:
@@ -220,10 +217,8 @@ begin
       TrustServerCertificate := Value;
     prForceCreateDatabase:
       ForceCreateDatabase := Value;
-  {$IFDEF MSWINDOWS}
-    prApplicationIntent:
-      ApplicationIntent := TApplicationIntent(Value);
-  {$ENDIF}
+    prMultiSubnetFailover:
+      MultiSubnetFailover := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -262,10 +257,9 @@ begin
   Connector.SetProp(prPacketSize, TMSConnectionParameters(ConnectionParameters).PacketSize);
   Connector.SetProp(prTrustServerCertificate, TMSConnectionParameters(ConnectionParameters).TrustServerCertificate);
   Connector.SetProp(prForceCreateDatabase, TMSConnectionParameters(ConnectionParameters).ForceCreateDatabase);
-{$IFDEF MSWINDOWS}
   Connector.SetProp(prApplicationIntent, Variant(TMSConnectionParameters(ConnectionParameters).ApplicationIntent));
-{$ENDIF}
   Connector.SetProp(prIsolationLevel, TMSConnectionParameters(ConnectionParameters).IsolationLevel);
+  Connector.SetProp(prMultiSubnetFailover, TMSConnectionParameters(ConnectionParameters).MultiSubnetFailover);
   Connector.OnError := ConnectionParameters.OnError;
 
   Connector.GetInternalTransaction.SetProp(prIsolationLevel, Variant(TMSConnectionParameters(ConnectionParameters).IsolationLevel));

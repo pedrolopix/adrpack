@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Ora Parser
 //////////////////////////////////////////////////
 
@@ -16,35 +16,43 @@ uses
   Classes, SysUtils, CRTypes, CRParser;
 
 const
-  lxOraFirst   = 1000;
-  lxALTER      = lxOraFirst;
-  lxBODY       = lxALTER + 1;
-  lxCONNECT    = lxBODY + 1;
-  lxCREATE     = lxCONNECT + 1;
-  lxDECLARE    = lxCREATE + 1;
-  lxDEFINE     = lxDECLARE + 1;
-  lxDISCONNECT = lxDEFINE + 1;
-  lxEXEC       = lxDISCONNECT + 1;
-  lxEXIT       = lxEXEC + 1;
-  lxEXPLAIN    = lxEXIT + 1;
-  lxFUNCTION   = lxEXPLAIN + 1;
-  lxJAVA       = lxFUNCTION + 1;
-  lxMERGE      = lxJAVA + 1;
-  lxPACKAGE    = lxMERGE + 1;
-  lxPARTITION  = lxPACKAGE + 1;
-  lxPAUSE      = lxPARTITION + 1;
-  lxPROCEDURE  = lxPAUSE + 1;
-  lxPROMPT     = lxPROCEDURE + 1;
-  lxQUIT       = lxPROMPT + 1;
-  lxREM        = lxQUIT + 1;
-  lxREMARK     = lxREM + 1;
-  lxREPLACE    = lxREMARK + 1;
-  lxSTART      = lxREPLACE + 1;
-  lxTRIGGER    = lxSTART + 1;
-  lxTYPE       = lxTRIGGER + 1;
-  lxUNDEFINE   = lxTYPE + 1;
-  lxUNIQUE     = lxUNDEFINE + 1;
-  lxWRAPPED    = lxUNIQUE + 1;
+  lxOraFirst       = 1000;
+  lxALTER          = lxOraFirst;
+  lxBODY           = lxALTER + 1;
+  lxCONNECT        = lxBODY + 1;
+  lxCREATE         = lxCONNECT + 1;
+  lxDROP           = lxCREATE + 1;
+  lxDEFINE         = lxDROP + 1;
+  lxDISCONNECT     = lxDEFINE + 1;
+  lxEDITIONABLE    = lxDISCONNECT + 1;
+  lxEXEC           = lxEDITIONABLE + 1;
+  lxEXIT           = lxEXEC + 1;
+  lxEXPLAIN        = lxEXIT + 1;
+  lxFUNCTION       = lxEXPLAIN + 1;
+  lxJAVA           = lxFUNCTION + 1;
+  lxMERGE          = lxJAVA + 1;
+  lxNONEDITIONABLE = lxMERGE + 1;
+  lxPACKAGE        = lxNONEDITIONABLE + 1;
+  lxPARTITION      = lxPACKAGE + 1;
+  lxPAUSE          = lxPARTITION + 1;
+  lxPROCEDURE      = lxPAUSE + 1;
+  lxPROMPT         = lxPROCEDURE + 1;
+  lxQUIT           = lxPROMPT + 1;
+  lxREM            = lxQUIT + 1;
+  lxREMARK         = lxREM + 1;
+  lxREPLACE        = lxREMARK + 1;
+  lxSTART          = lxREPLACE + 1;
+  lxTRIGGER        = lxSTART + 1;
+  lxTYPE           = lxTRIGGER + 1;
+  lxUNDEFINE       = lxTYPE + 1;
+  lxUNIQUE         = lxUNDEFINE + 1;
+  lxWRAPPED        = lxUNIQUE + 1;
+  lxACCEPT         = lxWRAPPED + 1;
+  lxGRANT          = lxACCEPT + 1;
+  lxREVOKE         = lxGRANT + 1;
+  lxSOURCE         = lxREVOKE +  1;
+  lxRESOURCE       = lxSOURCE +  1;
+  lxCLASS          = lxRESOURCE +  1;
 
 type
   TOraParser = class (TSQLParser)
@@ -71,7 +79,8 @@ type
 implementation
 
 var
-  OraKeywordLexems: TIntValueStringList;
+  OraKeywordLexems: TLexemList;
+  OraClauses: TClauseList;
 
 { TOraParser }
 
@@ -80,25 +89,12 @@ begin
   inherited;
 
   FKeywordLexems := OraKeywordLexems;
+  FClauses := OraClauses;
 
   FInWrapped := False;
   CommentBegin := '/*';
   CommentEnd := '*/';
   AlternativeQuoting := True;
-
-  SetLength(FClauses, 11);
-
-  FClauses[0] := lxWHERE;
-  FClauses[1] := lxSTART;
-  FClauses[2] := lxCONNECT;
-  FClauses[3] := lxGROUP;
-  FClauses[4] := lxHAVING;
-  FClauses[5] := lxUNION;
-  FClauses[6] := lxINTERSECT;
-  FClauses[7] := lxMINUS;
-  FClauses[8] := lxORDER;
-  FClauses[9] := lxFOR;
-  FClauses[10] := lxEXEC;
 end;
 
 function TOraParser.GetNext(out Lexem: string): integer;
@@ -185,7 +181,7 @@ end;
 
 function TTNSParser.IsInlineComment(Ch: Char; Pos: integer): boolean;
 begin
-  Result := (TextLength >= Pos + 1) and (Text[Pos] = '#');
+  Result := (TextLength > Pos) and (Text[Pos] = '#');
 end;
 
 function TTNSParser.GetText: string;
@@ -194,39 +190,61 @@ begin
 end;
 
 initialization
-  OraKeywordLexems := TIntValueStringList.Create;
+  OraKeywordLexems := TLexemList.Create;
   OraKeywordLexems.Assign(SQLKeywordLexems);
 
-  OraKeywordLexems.Add('ALTER',      lxALTER    );
-  OraKeywordLexems.Add('BODY',       lxBODY     );
-  OraKeywordLexems.Add('CONNECT',    lxCONNECT  );
-  OraKeywordLexems.Add('CREATE',     lxCREATE   );
-  OraKeywordLexems.Add('DECLARE',    lxDECLARE  );
-  OraKeywordLexems.Add('DEFINE',     lxDEFINE   );
-  OraKeywordLexems.Add('DISCONNECT', lxDISCONNECT);
-  OraKeywordLexems.Add('EXEC',       lxEXEC     );
-  OraKeywordLexems.Add('EXIT',       lxEXIT     );
-  OraKeywordLexems.Add('EXPLAIN',    lxEXPLAIN  );
-  OraKeywordLexems.Add('FUNCTION',   lxFUNCTION );
-  OraKeywordLexems.Add('JAVA',       lxJAVA     );
-  OraKeywordLexems.Add('MERGE',      lxMERGE    );
-  OraKeywordLexems.Add('PACKAGE',    lxPACKAGE  );
-  OraKeywordLexems.Add('PAUSE',      lxPAUSE    );
-  OraKeywordLexems.Add('PARTITION',  lxPARTITION);
-  OraKeywordLexems.Add('PROCEDURE',  lxPROCEDURE);
-  OraKeywordLexems.Add('PROMPT',     lxPROMPT   );
-  OraKeywordLexems.Add('QUIT',       lxQUIT     );
-  OraKeywordLexems.Add('REM',        lxREM      );
-  OraKeywordLexems.Add('REMARK',     lxREMARK   );
-  OraKeywordLexems.Add('REPLACE',    lxREPLACE  );
-  OraKeywordLexems.Add('START',      lxSTART    );
-  OraKeywordLexems.Add('TRIGGER',    lxTRIGGER  );
-  OraKeywordLexems.Add('TYPE',       lxTYPE     );
-  OraKeywordLexems.Add('UNDEFINE',   lxUNDEFINE );
-  OraKeywordLexems.Add('WRAPPED',    lxWRAPPED  );
+  OraKeywordLexems.Add('ALTER',          lxALTER    );
+  OraKeywordLexems.Add('BODY',           lxBODY     );
+  OraKeywordLexems.Add('CONNECT',        lxCONNECT  );
+  OraKeywordLexems.Add('CREATE',         lxCREATE   );
+  OraKeywordLexems.Add('DECLARE',        lxDECLARE  );
+  OraKeywordLexems.Add('DEFINE',         lxDEFINE   );
+  OraKeywordLexems.Add('DISCONNECT',     lxDISCONNECT);
+  OraKeywordLexems.Add('EDITIONABLE',    lxEDITIONABLE);
+  OraKeywordLexems.Add('EXEC',           lxEXEC     );
+  OraKeywordLexems.Add('EXIT',           lxEXIT     );
+  OraKeywordLexems.Add('EXPLAIN',        lxEXPLAIN  );
+  OraKeywordLexems.Add('FUNCTION',       lxFUNCTION );
+  OraKeywordLexems.Add('JAVA',           lxJAVA     );
+  OraKeywordLexems.Add('MERGE',          lxMERGE    );
+  OraKeywordLexems.Add('NONEDITIONABLE', lxNONEDITIONABLE);
+  OraKeywordLexems.Add('PACKAGE',        lxPACKAGE  );
+  OraKeywordLexems.Add('PAUSE',          lxPAUSE    );
+  OraKeywordLexems.Add('PARTITION',      lxPARTITION);
+  OraKeywordLexems.Add('PROCEDURE',      lxPROCEDURE);
+  OraKeywordLexems.Add('PROMPT',         lxPROMPT   );
+  OraKeywordLexems.Add('QUIT',           lxQUIT     );
+  OraKeywordLexems.Add('REM',            lxREM      );
+  OraKeywordLexems.Add('REMARK',         lxREMARK   );
+  OraKeywordLexems.Add('REPLACE',        lxREPLACE  );
+  OraKeywordLexems.Add('START',          lxSTART    );
+  OraKeywordLexems.Add('TRIGGER',        lxTRIGGER  );
+  OraKeywordLexems.Add('TYPE',           lxTYPE     );
+  OraKeywordLexems.Add('UNDEFINE',       lxUNDEFINE );
+  OraKeywordLexems.Add('WRAPPED',        lxWRAPPED  );
+  OraKeywordLexems.Add('ACCEPT',         lxACCEPT   );
+  OraKeywordLexems.Add('GRANT',          lxGRANT    );
+  OraKeywordLexems.Add('REVOKE',         lxREVOKE   );
+  OraKeywordLexems.Add('SOURCE',         lxSOURCE   );
+  OraKeywordLexems.Add('RESOURCE',       lxRESOURCE );
+  OraKeywordLexems.Add('CLASS',          lxCLASS    );
   OraKeywordLexems.Sort;
+
+  OraClauses := TClauseList.Create;
+  OraClauses.Add(lxWHERE);
+  OraClauses.Add(lxSTART);
+  OraClauses.Add(lxCONNECT);
+  OraClauses.Add(lxGROUP);
+  OraClauses.Add(lxHAVING);
+  OraClauses.Add(lxUNION);
+  OraClauses.Add(lxINTERSECT);
+  OraClauses.Add(lxMINUS);
+  OraClauses.Add(lxORDER);
+  OraClauses.Add(lxFOR);
+  OraClauses.Add(lxEXEC);
 
 finalization
   OraKeywordLexems.Free;
+  OraClauses.Free;
 
 end.

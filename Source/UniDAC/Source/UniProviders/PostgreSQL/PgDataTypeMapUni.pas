@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -84,6 +84,7 @@ const
   pgTSVector              = pgBase + 65;
   pgTxIDSnapshot          = pgBase + 66;
   pgXML                   = pgBase + 67;
+  pgJSONB                 = pgBase + 68;
 
 var
   PgConverterManager: TPgConverterManager;
@@ -127,7 +128,9 @@ begin
   inherited;
 
   AddFetchConverter(pgCharacter, dtString);
+  AddFetchConverter(pgCharacter, dtFixedChar, dtString);
   AddFetchConverter(pgCharacter, dtWideString);
+  AddFetchConverter(pgCharacter, dtFixedWideChar, dtWideString);
 
   AddFetchConverter(pgCharacterVarying, 0, 0, -1, -1, dtString,     dtMemo);
   AddFetchConverter(pgCharacterVarying, 0, 0, -1, -1, dtWideString, dtWideMemo);
@@ -143,6 +146,8 @@ begin
   AddFetchConverter(pgBytea, dtWideMemo);
   AddFetchConverter(pgBytea, dtString,        dtMemo);
   AddFetchConverter(pgBytea, dtWideString,    dtWideMemo);
+
+  AddFetchConverter(pgReal, dtSingle);
 
   AddFetchConverter(pgNumeric,  1,  4, 0, 0, dtInt8,     dtSmallint);
   AddFetchConverter(pgNumeric,  1,  4, 0, 0, dtUInt8,    dtSmallint);
@@ -275,6 +280,8 @@ begin
       Result := pgTimeStampWithTimeZone;
     SQL_PG_UUID:
       Result := pgUUID;
+    SQL_PG_JSONB:
+      Result := pgJSONB;
     else
       Result := 0;
   end;

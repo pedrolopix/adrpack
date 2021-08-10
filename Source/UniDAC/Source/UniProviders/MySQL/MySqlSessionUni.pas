@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -10,46 +10,38 @@ unit MySqlSessionUni;
 interface
 
 uses
-  Types, SysUtils, Classes, Math,
-  CLRClasses, CRTypes, CRVio, CRVioTcp,
+  Types, SysUtils, Classes,
+  CLRClasses, CRTypes, CRVio, CRVioTcp, CRHash,
+{$IFDEF MSWINDOWS}
+  CRSspi,
+{$ENDIF}
 {$IFNDEF UNIDACPRO}
-  MySqlNet, MyCall;
+  MySqlNet, MyCall, MyRSAKey;
 {$ELSE}
-  MySqlNetUni, MyCallUni;
+  MySqlNetUni, MyCallUni, MyRSAKeyUni;
 {$ENDIF}
 
 type
-  TSHA1Managed = class
-  protected
-    H: array[0..4] of uint;
-    W: array[0..79] of uint;
+  TMyPluginType = (plOldPasword, plNative, plSha2_256, plCachingSha2, plWindows, plGSSAPI, plDialog, plOther);
 
-    function S(n: integer; X: uint): uint;
-    function K(t: integer): uint;
-    function f(t: integer; B, C, D: uint): uint;
-    procedure DoCycle;
-    procedure ComputeSHA1(const buffer: TBytes; offset, length: integer);
-
-  public
-    function ComputeHash(const buffer: TBytes; offset, length: integer): TBytes; overload;
-    function ComputeHash(const buffer: TBytes): TBytes; overload;
-  end;
-
-  TrandStruct = record
-    seed1: long;
-    seed2: long;
-    maxValue: long;
-    maxValueDbl: double;
+  TRandStruct = record
+    Seed1: Int64;
+    Seed2: Int64;
+    MaxValue: Int64;
+    MaxValueDbl: double;
   end;
 
   TMySqlSession = class
   private
     FSkipPacket: boolean;
-    Ferrno: cardinal;
-    Ferror: string;
-    FclientFlag: cardinal;
-    FserverLanguage: integer;
-    FscrambleBuff: TBytes;
+    FErrno: cardinal;
+    FError: string;
+    FIsServerError: boolean;
+    FClientFlag: cardinal;
+    FServerLanguage: integer;
+    FScrambleBuff: TBytes;
+    FAuthPluginName: string;
+    FPacketType: TMyPacketType;
 
     FIsClosed: boolean;
     FIPVersion: TIPVersion;
@@ -60,23 +52,58 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FHttpOptions: THttpOptions;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FProxyOptions: TProxyOptions;
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FSSLOptions: TSSLOptions;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FSSHOptions: TSSHOptions;
 
+  {$IFDEF MSWINDOWS}
+    FNTLMAuth: TCRNTLMAuth;
+  {$ENDIF}
+    FOnDialogAuthPlugin: TMyDialogAuthPluginEvent;
 
-    class function PasswordHashStage1(const password: string): TBytes;
-    class procedure PasswordHashStage2(salt: TValueArr; saltOffset: int; var hash: TBytes);
-    class procedure PasswordCrypt(salt: TValueArr; saltIndex: int; const password: TBytes; const result: TBytes; length: int);
-    class procedure MyCrypt(const _from, _to: TBytes; length: int);
-    procedure scramble(const password: string);
-    class function MyRandom(var randSt: TrandStruct): double;
-    class procedure randominit(var randSt: TrandStruct; seed1, seed2: long);
-    class procedure hashPassword(const result: TInt64DynArray; const password: TBytes);
-    procedure scramble41(const password: string);
+    class function PasswordHashStage1(const Password: string): TBytes;
+    class procedure PasswordHashStage2(Salt: TValueArr; SaltOffset: integer; var Hash: TBytes);
+    class procedure PasswordXor(Salt: TValueArr; SaltIndex: integer; const Password: TBytes; const Result: TBytes; Length: integer);
+    class procedure PasswordXorSha2(const Salt: TBytes; const Password: TBytes; const Result: TBytes);
 
-    function Getprotocol41: bool;
-    procedure Authenticate(const password: string);
+    procedure Scramble(const Password: string);
+    class function MyRandom(var RandSt: TRandStruct): double;
+    class procedure RandomInit(var RandSt: TRandStruct; Seed1, Seed2: Int64);
+    class procedure HashPassword(const Result: TInt64DynArray; const Password: TBytes);
+    procedure Scramble41(const Password: string);
+    procedure ScrambleSha2(const Password: string);
+    procedure EncryptPasswordSha2(const Password: string; const PublicKey: string; Padding: TPaddingMode);
+
+    function IsProtocol41: boolean;
+
+    procedure NativeAuthenticate(const Password: string);
+    procedure OldPasswordAuthenticate(const Password: string; NeedReadBytes: boolean = False);
+    procedure SHA256Authenticate(const Password: string);
+    procedure CachingSHA2Authenticate(const Password: string);
+    procedure PAMAuthenticate(const Password: string);
+  {$IFDEF MSWINDOWS}
+    procedure SSPIAuthenticate;
+  {$ENDIF}
+    procedure Authenticate(const Password: string);
+
+
+    function GetPacketType: TMyPacketType;
+    function GetPluginType: TMyPluginType;
+
+    function UsedNativeAuth: boolean;
+    function UsedOldPasswordAuth: boolean;
+    function UsedSha256Auth: boolean;
+    function UsedCachingSha2Auth: boolean;
+    function UsedWindowsAuth: boolean;
+    function UsedGSSAPIAuth: boolean;
+    function UsedDialogAuth: boolean;
+
+    procedure ProcessCachingSha2(const Password: string);
+    procedure WriteClearPassword(const Password: string; WriteLen: boolean);
+    procedure WritePasswordSha256(const Password: string);
+    procedure ProcessSha256(const Password: string);
 
   public
     net: TMySqlNet;
@@ -95,18 +122,18 @@ type
     connectTimeout,
     commandTimeout,
     threadId,
-    serverCapabilities,
     serverStatus,
     warningCount: integer;
     status: TMySqlStatus;
     protocolType: MYSQL_PROTOCOL_TYPE;
+    serverCapabilities: cardinal;
 
     // result set
     fields: TMySqlFieldInfos;
-    affectedRows: long;
-    insertId: long;
-    extraInfo: long;
-    fieldCount: int;
+    affectedRows: Int64;
+    insertId: Int64;
+    extraInfo: Int64;
+    fieldCount: integer;
 
     constructor Create;
     destructor Destroy; override;
@@ -114,24 +141,30 @@ type
     procedure Close;
     procedure FreeQuery;
     procedure WriteCommand(command: TServerCommand);
-    procedure SimpleCommand(command: TServerCommand; const args: TValueArr; length: integer; skipCheck: bool); overload;
-    procedure SimpleCommand(command: TServerCommand; const args: TBytes; length: integer; skipCheck: bool); overload;
+    procedure SimpleCommand(command: TServerCommand; const args: TValueArr; Length: integer; skipCheck: boolean); overload;
+    procedure SimpleCommand(command: TServerCommand; const args: TBytes; Length: integer; skipCheck: boolean); overload;
     procedure ReadQueryResult;
 
+    procedure SetIsUTF8(Value: boolean);
+
     procedure Connect(host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal);
-    procedure SelectDb(const database: string);
+    procedure SelectDb(const Database: string);
     function Statistics: string;
     procedure Ping;
 
-    property protocol41: bool read Getprotocol41;
-    property errno: cardinal read Ferrno write Ferrno;
-    property error: string read Ferror write Ferror;
+    property OnDialogAuthPlugin: TMyDialogAuthPluginEvent read FOnDialogAuthPlugin write FOnDialogAuthPlugin;
+
+    property Protocol41: boolean read IsProtocol41;
+    property Errno: cardinal read FErrno write FErrno;
+    property Error: string read FError write FError;
+    property IsServerError: boolean read FIsServerError write FIsServerError;
     property ResultSet: TObject read FResultSet write FResultSet; // used for FetchAll = False
     property SkipPacket: boolean read FSkipPacket write FSkipPacket;
 
     property IPVersion: TIPVersion read FIPVersion write FIPVersion;
     property IOHandler: TCRIOHandler read FIOHandler write FIOHandler;
     property HttpOptions: THttpOptions read FHttpOptions write FHttpOptions;
+    property ProxyOptions: TProxyOptions read FProxyOptions write FProxyOptions;
     property SSLOptions: TSSLOptions read FSSLOptions write FSSLOptions;
     property SSHOptions: TSSHOptions read FSSHOptions write FSSHOptions;
   end;
@@ -139,6 +172,7 @@ type
 implementation
 
 uses
+  Math,
 {$IFDEF MSWINDOWS}
   {$IFNDEF UNIDACPRO}MySqlVioPipe{$ELSE}MySqlVioPipeUni{$ENDIF},
 {$ENDIF}
@@ -167,11 +201,17 @@ begin
   inherited;
 
   net := TMySqlNet.Create;
-  SetLength(FscrambleBuff, Scramble41Length);
+  SetLength(FScrambleBuff, Scramble41Length);
+{$IFDEF MSWINDOWS}
+  FNTLMAuth := TCRNTLMAuth.Create;
+{$ENDIF}
 end;
 
 destructor TMySqlSession.Destroy;
 begin
+{$IFDEF MSWINDOWS}
+  FNTLMAuth.Free;
+{$ENDIF}
   net.Free;
   net := nil;
 
@@ -189,7 +229,7 @@ begin
   // FreeQuery; - optimization for FetchAll = False
   status := msReady;
   try
-    SimpleCommand(scQuit, TValueArr(nil), 0, true);
+    SimpleCommand(scQuit, TValueArr(nil), 0, True);
   finally
     net.Close;
   end;
@@ -200,7 +240,7 @@ var
   row0: byte;
   len: integer;
 begin
-  if status <> msReady then begin
+  if (status <> msReady) and (FError = '' {nonsense on error processing}) then begin
     try
       if net = nil then
         Exit;
@@ -237,7 +277,7 @@ begin
 end;
 
 
-procedure TMySqlSession.SimpleCommand(command: TServerCommand; const args: TValueArr; length: integer; skipCheck: bool);
+procedure TMySqlSession.SimpleCommand(command: TServerCommand; const args: TValueArr; Length: integer; skipCheck: boolean);
 begin
   if net.vio = nil then
     Exit;
@@ -246,16 +286,16 @@ begin
 
   WriteCommand(command);
   if args <> nil then
-    net.WriteOrSendBytes(args, 0, length);
+    net.WriteOrSendBytes(args, 0, Length);
   net.Send;
 
   if not skipCheck then
     net.ReceiveRow;
 end;
 
-procedure TMySqlSession.SimpleCommand(command: TServerCommand; const args: TBytes; length: integer; skipCheck: bool);
+procedure TMySqlSession.SimpleCommand(command: TServerCommand; const args: TBytes; Length: integer; skipCheck: boolean);
 begin
-  SimpleCommand(command, TValueArr(@args[0]), length, skipCheck);
+  SimpleCommand(command, TValueArr(@args[0]), Length, skipCheck);
 end;
 
 procedure TMySqlSession.ReadQueryResult;
@@ -294,8 +334,8 @@ procedure TMySqlSession.ReadQueryResult;
   end;
 
 var
-  fieldsResult: TMySqlResultSet;
-  pos1: integer;
+  FieldsResult: TMySqlResultSet;
+  OldPacketPos: integer;
 
 begin
   serverStatus := SERVER_STATUS_AUTOCOMMIT; // reset previous state
@@ -303,21 +343,20 @@ begin
   net.ReceiveRow;
 
   while True do begin
-    pos1 := net.Position;
-    fieldCount := int(net.ReadFieldLength);
+    OldPacketPos := net.Position;
+    fieldCount := integer(net.ReadFieldLength);
     if fieldCount = 0 then begin
       affectedRows := net.ReadFieldLength;
       insertId := net.ReadFieldLength;
-      if protocol41 or ((serverCapabilities and CLIENT_TRANSACTIONS) <> 0) then
+      if IsProtocol41 or ((serverCapabilities and CLIENT_TRANSACTIONS) <> 0) then
         serverStatus := net.ReadInt16;
-      if protocol41 then
+      if IsProtocol41 then
         warningCount := net.ReadInt16;
       info := string(net.ReadString);
       Exit;
     end
-    else
-    if fieldCount = {$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.NULL_LENGTH then begin // LOAD DATA LOCAL INFILE
-      net.Position := pos1 + 1;
+    else if fieldCount = {$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.NULL_LENGTH then begin // LOAD DATA LOCAL INFILE
+      net.Position := OldPacketPos + 1;
       SendFileToServer(string(net.ReadString));
     end
     else
@@ -328,67 +367,389 @@ begin
   if net.Length > net.Position then
     extraInfo := net.ReadFieldLength; (* Maybe number of rec *)
 
-  if protocol41 then
-    fieldsResult := TMySqlResultSet.Create(Self, nil, 7)
+  if IsProtocol41 then
+    FieldsResult := TMySqlResultSet.Create(Self, nil, 7)
   else
-    fieldsResult := TMySqlResultSet.Create(Self, nil, 5);
+    FieldsResult := TMySqlResultSet.Create(Self, nil, 5);
   try
-    fields := fieldsResult.ReadFieldsInfo(fieldCount);
+    fields := FieldsResult.ReadFieldsInfo(fieldCount);
     status := msGetResult;
     warningCount := 0;
   finally
-    fieldsResult.Free;
+    FieldsResult.Free;
   end;
 end;
 
-function TMySqlSession.Getprotocol41: bool;
+function TMySqlSession.IsProtocol41: boolean;
 begin
-  Result := ((serverCapabilities and CLIENT_PROTOCOL_41) <> 0) and ((FclientFlag and CLIENT_PROTOCOL_41) <> 0);
+  Result := ((serverCapabilities and CLIENT_PROTOCOL_41) <> 0) and ((FClientFlag and CLIENT_PROTOCOL_41) <> 0);
 end;
 
-procedure TMySqlSession.Authenticate(const password: string);
-var
-  buff, passwordHash: TBytes;
-  pktLength, position: integer;
-  _buffer: TValueArr;
+function TMySqlSession.GetPacketType: TMyPacketType;
 begin
-  SetLength(buff, 0);
-  SetLength(passwordHash, Scramble41Length);
+  Result := net.GetPacketType(True);
+  if Result = ptAuthSwitchResponse then begin
+    net.Position := 1;
+    FAuthPluginName := string(net.ReadString);
+  end;
+end;
 
-  net.ReceiveRow;
-  pktLength := net.Length;
-  position := net.Position;
-  _buffer := net.Row;
+function TMySqlSession.GetPluginType: TMyPluginType;
+var
+  lcAuthPluginName: string;
+begin
+  Result := plOther;
+  if FAuthPluginName <> '' then begin
+    lcAuthPluginName := LowerCase(FAuthPluginName);
+    if Pos('native', lcAuthPluginName) <> 0 then
+      Result := plNative
+    else if Pos('old', lcAuthPluginName) <> 0 then
+      Result := plOldPasword
+    else if Pos('sha256', lcAuthPluginName) <> 0 then
+      Result := plSha2_256
+    else if Pos('caching_sha2', lcAuthPluginName) <> 0 then
+      Result := plCachingSha2
+    else if (Pos('windows', lcAuthPluginName) <> 0) then
+      Result := plWindows
+    else if (Pos('gssapi', lcAuthPluginName) <> 0) then
+      Result := plGSSAPI
+    else if Pos('dialog', lcAuthPluginName) <> 0 then
+      Result := plDialog;
+  end;
+end;
 
-  if (serverCapabilities and CLIENT_SECURE_CONNECTION) <> 0 then begin
-    if (pktLength = 1) and (Byte(_buffer[position]) = 254) then begin
+function TMySqlSession.UsedCachingSha2Auth: boolean;
+begin
+  Result := GetPluginType = plCachingSha2;
+end;
+
+function TMySqlSession.UsedSha256Auth: boolean;
+begin
+  Result := GetPluginType = plSha2_256;
+end;
+
+function TMySqlSession.UsedNativeAuth: boolean;
+begin
+  Result := GetPluginType = plNative;
+end;
+
+function TMySqlSession.UsedOldPasswordAuth: boolean;
+begin
+  Result := GetPluginType = plOldPasword;
+end;
+
+function TMySqlSession.UsedWindowsAuth: boolean;
+begin
+  Result := GetPluginType = plWindows;
+end;
+
+function TMySqlSession.UsedGSSAPIAuth: boolean;
+begin
+  Result := GetPluginType = plGSSAPI;
+end;
+
+function TMySqlSession.UsedDialogAuth: boolean;
+begin
+  Result := GetPluginType = plDialog;
+end;
+
+procedure TMySqlSession.ProcessCachingSha2(const Password: string);
+var
+  Major, Minor, Release: integer;
+  IsMariaDB: boolean;
+  PublicKey: string;
+begin
+  if (net.Length = 2) and (byte(net.Row[1]) = 3) then // Fast authentication
+    net.ReceiveRow
+  else
+  if (net.Length = 2) and (byte(net.Row[1]) = 4) then begin // Full authentication
+    if protocolType = MYSQL_PROTOCOL_SSL then begin // send as clear text, since the channel is already encrypted
       net.Clear;
-      scramble(password);
+      net.WriteString(Password);
       net.Send;
       net.ReceiveRow;
     end
-    else
-    if (pktLength = 24) and (Byte(_buffer[position]) <> 0) then begin
+    else begin
       net.Clear;
-      if Byte(_buffer[position]) <> Byte('*') then begin
-        buff := PasswordHashStage1(password);
-        Buffer.BlockCopy(buff, 0, passwordHash, 0, Scramble41Length);
-        PasswordHashStage2(_buffer, position, passwordHash);
-        PasswordCrypt(_buffer, position + 4, passwordHash, FscrambleBuff, Scramble41Length);
-        PasswordCrypt(@FscrambleBuff[0], 0, buff, buff, Scramble41Length);
-        net.WriteBytes(buff, 0, Scramble41Length);
-      end
-      else begin
-        PasswordCrypt(_buffer, position + 4, passwordHash, FscrambleBuff, Scramble41Length);
-        scramble(password);
-      end;
+      net.WriteByte(2); // we ask server to send public key
       net.Send;
       net.ReceiveRow;
+      if GetPacketType = ptAuthMoreData then begin // $01 indicates that the server sent data
+        net.Position := net.Position + 1;
+        PublicKey := string(net.ReadString);
+        net.Clear;
+        DecodeVersion(serverVersion, Major, Minor, Release, IsMariaDB);
+
+        if (Major > 8) or ((Major = 8) and (Minor > 0)) or ((Major = 8) and (Minor = 0) and (Release >= 5)) then //  Prior to server 8.0.5 the encryption was done using RSA_PKCS1_PADDING.  With 8.0.5 it is done with RSA_PKCS1_OAEP_PADDING.
+          EncryptPasswordSha2(Password, PublicKey, pmOAEP) // Encrypt the Password
+        else
+          EncryptPasswordSha2(Password, PublicKey, pmPKCS2); // Encrypt the Password
+        net.Send;
+        net.ReceiveRow;
+      end;
     end;
   end;
 end;
 
+procedure TMySqlSession.WriteClearPassword(const Password: string; WriteLen: boolean);
+var
+  PasswordBuff: TBytes;
+begin
+  PasswordBuff := Encoding.Default.GetBytes(Password + #0);
+  if WriteLen then
+    net.WriteByte(byte(Length(PasswordBuff)));
+  net.WriteBytes(PasswordBuff);
+end;
+
+procedure TMySqlSession.WritePasswordSha256(const Password: string);
+begin
+  if protocolType = MYSQL_PROTOCOL_SSL then // send as clear text, since the channel is already encrypted
+    WriteClearPassword(Password, True)
+  else if Password = '' then
+    net.WriteByte(0)
+  else begin
+    // we ask server to send public key
+    net.WriteByte(1);
+    net.WriteByte(1);
+  end;
+end;
+
+procedure TMySqlSession.ProcessSha256(const Password: string); // works only when (Packet = AuthMoreData) and Sha2_256
+var
+  PublicKey: string;
+begin
+  net.Position := net.Position + 1;
+  PublicKey := string(net.ReadString);
+  net.Clear;
+  EncryptPasswordSha2(Password, PublicKey, pmOAEP); // Encrypt the Password
+  net.Send;
+  net.ReceiveRow;
+end;
+
+procedure TMySqlSession.NativeAuthenticate(const Password: string);
+var
+  PacketLen, PacketPos: integer;
+  RowBuffer: TValueArr;
+  TmpBuf, PasswordHash: TBytes;
+begin
+  SetLength(TmpBuf, 0);
+  SetLength(PasswordHash, Scramble41Length);
+  PacketLen := net.Length;
+  PacketPos := net.Position;
+  RowBuffer := net.Row;
+  if (PacketLen = 24) and (Byte(RowBuffer[PacketPos]) <> 0) then begin
+    net.Clear;
+    if Byte(RowBuffer[PacketPos]) <> Byte('*') then begin
+      TmpBuf := PasswordHashStage1(Password);
+      Buffer.BlockCopy(TmpBuf, 0, PasswordHash, 0, Scramble41Length);
+      PasswordHashStage2(RowBuffer, PacketPos, PasswordHash);
+      PasswordXor(RowBuffer, PacketPos + 4, PasswordHash, FScrambleBuff, Scramble41Length);
+      PasswordXor(@FScrambleBuff[0], 0, TmpBuf, TmpBuf, Scramble41Length);
+      net.WriteBytes(TmpBuf, 0, Scramble41Length);
+    end
+    else begin
+      PasswordXor(RowBuffer, PacketPos + 4, PasswordHash, FScrambleBuff, Scramble41Length);
+      Scramble(Password);
+    end;
+  end
+  else begin
+    net.ReadBytes(FScrambleBuff, 0, net.Length - net.Position - 1);
+    net.Clear;
+    Scramble41(Password);
+  end;
+
+  net.Send;
+  net.ReceiveRow;
+end;
+
+procedure TMySqlSession.OldPasswordAuthenticate(const Password: string; NeedReadBytes: boolean = False);
+begin
+  if NeedReadBytes then
+    net.ReadBytes(FScrambleBuff, 0, net.Length - net.Position - 1);
+  net.Clear;
+  Scramble(Password);
+  net.Send;
+  net.ReceiveRow;
+end;
+
+procedure TMySqlSession.SHA256Authenticate(const Password: string);
+begin
+  if Password = '' then begin
+    net.Clear;
+    net.WriteByte(0);
+    net.Send;
+    net.ReceiveRow;
+  end
+  else if protocolType = MYSQL_PROTOCOL_SSL then begin// send as clear text, since the channel is already encrypted
+    net.Clear;
+    WriteClearPassword(Password, False);
+    net.Send;
+    net.ReceiveRow;
+  end
+  else begin
+    net.ReadBytes(FScrambleBuff, 0, net.Length - net.Position - 1);
+    net.Clear;
+    net.WriteByte(1);  // we ask server to send public key
+    net.Send;
+    net.ReceiveRow;
+    FPacketType := GetPacketType;
+    if (FPacketType = ptAuthMoreData) and UsedSha256Auth then
+      ProcessSha256(Password);
+  end;
+end;
+
+procedure TMySqlSession.CachingSHA2Authenticate(const Password: string);
+begin
+  net.ReadBytes(FScrambleBuff, 0, net.Length - net.Position - 1);
+  net.Clear;
+  ScrambleSha2(Password);
+  net.Send;
+  net.ReceiveRow;
+  FPacketType := GetPacketType;
+  if (FPacketType = ptAuthMoreData) and UsedCachingSha2Auth then
+    ProcessCachingSha2(Password);
+end;
+
+procedure TMySqlSession.PAMAuthenticate(const Password: string);
+var
+  QuestionType: byte;
+  Response, Question: string;
+begin
+  QuestionType := net.ReadByte;
+  repeat
+    if (QuestionType <> PASSWORD_QUESTION) and (QuestionType <> LAST_PASSWORD) then
+      raise EMySqlException.Create(Format('Authentication plugin %s reported error: %s',
+        [FAuthPluginName, 'Unsupported dialog plugin question: ' + IntToStr(QuestionType)]))
+    else
+      Question := string(net.ReadString);
+
+    if Assigned(OnDialogAuthPlugin) then begin
+      FOnDialogAuthPlugin(Question, Response)
+    end else
+      Response := Password;
+    net.Clear;
+
+    WriteClearPassword(Response, False);
+    net.Send;
+    net.ReceiveRow;
+    QuestionType := net.ReadByte;
+  until QuestionType = 0;
+end;
+
+{$IFDEF MSWINDOWS}
+procedure TMySqlSession.SSPIAuthenticate;
+var
+  ClientAuthData,
+  ServerAuthData: TBytes;
+  LastError: integer;
+begin
+  net.ReadString;
+{$IFNDEF VER9P}
+  SetLength(ServerAuthData, 0); // anti-warning Delphi 6
+{$ENDIF}
+  LastError := FNTLMAuth.Initialize;
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  LastError := FNTLMAuth.StartAuthentication(ClientAuthData);
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  net.Clear;
+  net.WriteBytes(ClientAuthData);
+  net.Send;
+  net.ReceiveRow;
+
+  if UsedWindowsAuth then
+    net.ReadByte; //only for MySQL
+
+  SetLength(ServerAuthData, net.Length - net.Position);
+  net.ReadBytes(ServerAuthData, 0, net.Length - net.Position);
+  LastError := FNTLMAuth.FinishAuthentication(ServerAuthData, ClientAuthData);
+  if LastError <> 0 then
+    raise Exception.Create(SysErrorMessage(LastError));
+
+  net.Clear;
+  net.WriteBytes(ClientAuthData);
+  net.Send;
+  net.ReceiveRow;
+end;
+{$ENDIF}
+
+procedure TMySqlSession.Authenticate(const Password: string);
+begin
+  net.ReceiveRow;
+  FPacketType := GetPacketType;
+  if ((serverCapabilities and CLIENT_SECURE_CONNECTION) <> 0) and (FPacketType <> ptOk) then begin
+    case FPacketType of
+      ptOldAuthSwitchRequest:
+        OldPasswordAuthenticate(Password);
+      ptAuthSwitchResponse: begin
+        if UsedNativeAuth then
+          NativeAuthenticate(Password)
+        else if UsedOldPasswordAuth then
+          OldPasswordAuthenticate(Password, True)
+        else if UsedSha256Auth then
+          SHA256Authenticate(Password)
+        else if UsedCachingSha2Auth then
+          CachingSHA2Authenticate(Password)
+        else if UsedDialogAuth then
+          PAMAuthenticate(Password)
+        else if UsedWindowsAuth or UsedGSSAPIAuth then
+        {$IFDEF MSWINDOWS}
+          SSPIAuthenticate
+        {$ELSE}
+          raise EMySqlException.Create(Format('Unsupported auth method: %s', [FAuthPluginName]))
+        {$ENDIF}
+        else
+          raise EMySqlException.Create(Format('Unsupported auth method: %s', [FAuthPluginName]));
+      end;
+      ptAuthMoreData: begin
+        if UsedCachingSha2Auth then
+          ProcessCachingSha2(Password)
+        else
+        if UsedSha256Auth then
+          ProcessSha256(Password);
+      end;
+    else
+      raise EMySqlException.Create(Format('Unknown paket type: %s', [IntToStr(Byte(net.Row[0]))]));
+    end;
+  end;
+end;
+
+procedure TMySqlSession.SetIsUTF8(Value: boolean);
+begin
+  if net <> nil then
+    net.IsUTF8 := Value;
+end;
+
 procedure TMySqlSession.Connect(host, user, passwd, db: string; port: cardinal; const unix_socket: string; clientflag: cardinal);
+
+  procedure InitHandshakeResponse;
+  var
+    zeroBytes: TBytes;
+    charsetid: integer;
+  begin
+    net.Clear;
+    if (clientflag and CLIENT_PROTOCOL_41) <> 0 then begin
+      net.WriteInt32(clientflag);
+      net.WriteInt32({$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.MAX_ALLOWED_PACKET);
+      charsetid := GetCharSetID(charset);
+
+      if charsetid <> 0 then
+        net.WriteByte(charsetid) // used charset
+      else
+        net.WriteByte(8); // latin1 charset
+      SetLength(zeroBytes, 23);
+      FillChar(zeroBytes[0], Length(zeroBytes), 0);
+      net.WriteBytes(zeroBytes);
+    end
+    else begin
+      net.WriteInt16(clientflag);
+      net.WriteInt24({$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.MAX_ALLOWED_PACKET and $ffff);
+    end;
+  end;
+
   procedure SwithchToSSLIfNeed;
   begin
     if (clientflag and CLIENT_SSL) <> 0 then begin
@@ -405,19 +766,13 @@ procedure TMySqlSession.Connect(host, user, passwd, db: string; port: cardinal; 
         raise EMySqlException.Create(CONN_UNKNOW_PROTOCOL, 'Can''t create SSL connection');
       {$ENDIF}
 
-      if (clientflag and CLIENT_PROTOCOL_41) <> 0 then
-        net.WriteInt32(0) // unused
-      else
-        net.WriteInt16(0); // unused
+      InitHandshakeResponse;
     end;
   end;
 
 var
-  ServerVersionNo: byte;
-  pktLength, pktPosition: integer;
-  sha1: boolean;
-  zeroBytes: TBytes;
-  i: integer;
+  AuthPluginDataLen, ServerVersionNo: byte;
+  PacketLen, PacketPos: integer;
   Msg: string;
 begin
   if host = '' then
@@ -437,26 +792,19 @@ begin
     host := LOCAL_HOST;
 
   serverStatus := SERVER_STATUS_AUTOCOMMIT;
-  if FIOHandler <> nil then begin
-    net.vio := TCRVioHandler.Create(host, port, FIOHandler, FHttpOptions, FSSLOptions, FSSHOptions, IPVersion);
+  if (FIOHandler <> nil) and FSSLOptions.Enabled then begin
+    net.vio := TCRVioHandler.Create(host, port, FIOHandler, FHttpOptions, FProxyOptions, FSSLOptions, FSSHOptions, IPVersion);
     hostInfo := host + ' via ' + FIOHandler.ClassName;
   end
   else
-{$IFNDEF LITE}
-  if (FHttpOptions <> nil) and FHttpOptions.Enabled then begin
-    net.vio := TCRVioHttp.Create(FHttpOptions, host, port, IPVersion);
-    hostInfo := host + ' via HTTP';
-  end
-  else
-{$ENDIF}
-  if (protocolType = MYSQL_PROTOCOL_DEFAULT) or (protocolType = MYSQL_PROTOCOL_TCP) then begin
-    net.vio := TCRVioTcp.Create(host, port, IPVersion);
-    hostInfo := host + ' via TCP/IP';
-  end
-  else
   if protocolType = MYSQL_PROTOCOL_SSL then begin
+  {$IFNDEF LITE}
+    if (FHttpOptions <> nil) and FHttpOptions.Enabled then
+      raise EMySqlException.Create(CONN_UNKNOW_PROTOCOL, 'Can''t create SSL connection via HTTP')
+    else
+  {$ENDIF}
   {$IFDEF HAVE_OPENSSL}
-    net.vio := TCRVioTcpSSL.Create(host, port, FSSLOptions.Key, FSSLOptions.Cert, FSSLOptions.CA, '', FSSLOptions.Cipher, IPVersion);
+      net.vio := TCRVioTcpSSL.Create(host, port, FSSLOptions.Key, FSSLOptions.Cert, FSSLOptions.CA, '', FSSLOptions.Cipher, IPVersion);
   {$ELSE}
     raise EMySqlException.Create(CONN_UNKNOW_PROTOCOL, 'Can''t create SSL connection');
   {$ENDIF}
@@ -470,8 +818,21 @@ begin
   end
   else
 {$ENDIF}
-  if net.vio = nil then
+{$IFNDEF LITE}
+  if (FHttpOptions <> nil) and FHttpOptions.Enabled then begin
+    net.vio := TCRVioHttp.Create(FIOHandler, FHttpOptions, FProxyOptions,
+      host, port, IPVersion);
+    hostInfo := host + ' via HTTP';
+  end
+  else
+{$ENDIF}
+  if (protocolType = MYSQL_PROTOCOL_DEFAULT) or (protocolType = MYSQL_PROTOCOL_TCP) then begin
+    net.vio := TCRVioTcp.Create(FProxyOptions, '', host, port, IPVersion);
+    hostInfo := host + ' via TCP/IP';
+  end
+  else if net.vio = nil then
     raise EMySqlException.Create(CONN_UNKNOW_PROTOCOL);
+
   net.vio.Timeout := connectTimeout;
   try
     net.vio.Connect;
@@ -479,14 +840,12 @@ begin
     if net.vio is TCRVioHandler then
       raise
     else begin
-      if charset = 'utf8' then
-        Msg := string(CRFunctions.UTF8Encode(WideString(net.vio.LastError)))
-      else
-        Msg := net.vio.LastError;
+      Msg := net.vio.LastError;
       raise EMySqlException.Create(CR_CONN_HOST_ERROR, [host, 10061], Msg);
     end
   end;
 
+  net.SkipUTF8Check := True;
   net.ReceiveRow;
   ServerVersionNo := net.ReadByte;
   if ServerVersionNo <> PROTOCOL_VERSION then
@@ -494,25 +853,40 @@ begin
 
   serverVersion := string(net.ReadString);
   threadId := net.ReadInt32;
-  net.ReadBytes(FscrambleBuff, 0, ScrambleLength);
-  pktLength := net.Length;
-  pktPosition := net.Position;
-  net.Position := net.Position + 1;
-  if pktLength > pktPosition + 2 then
-    serverCapabilities := net.ReadByte + (Word(net.ReadByte) shl 8);
-  if pktLength >= pktPosition + 18 then begin
-    FserverLanguage := net.ReadByte;
+  // Scramble is split into two parts because old clients do not understand long scrambles
+  net.ReadBytes(FScrambleBuff, 0, ScrambleLength);
+  PacketLen := net.Length;
+  PacketPos := net.Position;
+
+  net.Position := net.Position + 1;  // filler_1 $00
+
+  if PacketLen > PacketPos + 2 then
+    serverCapabilities := net.ReadByte + (word(net.ReadByte) shl 8);
+
+  AuthPluginDataLen := 21;
+
+  if PacketLen >= PacketPos + 18 then begin
+    FServerLanguage := net.ReadByte;
     serverStatus := net.ReadInt16;
-    net.Position := pktPosition + 18 + 1;
+    // Since 5.5, high bits of server caps are stored after status.
+    // Previously, it was part of reserved always $00 13-byte filler.
+    serverCapabilities := serverCapabilities + (longword(net.ReadByte) shl 16) + (longword(net.ReadByte) shl 24);
+    if (serverCapabilities and CLIENT_PLUGIN_AUTH) <> 0 then
+      AuthPluginDataLen := net.ReadByte; // https://dev.mysql.com/doc/internals/en/connection-phase-packets.html#packet-Protocol::AuthSwitchResponse
+    net.Position := PacketPos + 18 + 1;
   end;
-  sha1 := false;
-  if pktLength >= pktPosition + 18 + Scramble41Length - ScrambleLength then begin
-    net.ReadBytes(FscrambleBuff, ScrambleLength, Scramble41Length - ScrambleLength);
-    sha1 := true;
+
+  // read second part of the long scrambles
+  if PacketLen >= PacketPos + 18 + (Max(13, AuthPluginDataLen - 8) - 1) then begin  // -1 for #0
+    net.ReadBytes(FScrambleBuff, ScrambleLength, Max(13, AuthPluginDataLen - 8) - 1);
+    net.Position := net.Position + 1; {#0}
+    FAuthPluginName := 'mysql_native_password';
+    if (serverCapabilities and CLIENT_PLUGIN_AUTH) <> 0 then
+      FAuthPluginName := string(net.ReadString);
   end;
+
   Self.host := host;
   Self.port := port;
-  net.Clear;
 
 {$IFNDEF HAVE_COMPRESS_INTERFACE}
   clientflag := clientflag and not CLIENT_COMPRESS;
@@ -520,12 +894,14 @@ begin
   if (clientflag and CLIENT_MULTI_STATEMENTS) <> 0 then
     clientflag := clientflag or CLIENT_MULTI_RESULTS;
 
-  clientflag := clientflag or FclientFlag or CLIENT_CAPABILITIES;
+  clientflag := clientflag or FClientFlag or CLIENT_CAPABILITIES;
   if protocolType = MYSQL_PROTOCOL_SSL then
     clientflag := clientflag or CLIENT_SSL;
 
+  clientflag := clientflag or CLIENT_PLUGIN_AUTH;
+
   //if db <> '' then
-    clientflag := clientflag or CLIENT_CONNECT_WITH_DB;
+  clientflag := clientflag or CLIENT_CONNECT_WITH_DB;
 
   (* Remove options that server doesn't support *)
   clientflag := ((clientflag and
@@ -542,26 +918,11 @@ begin
   else
     clientflag := clientflag and not CLIENT_SSL;
 
-  if (clientflag and CLIENT_PROTOCOL_41) <> 0 then begin
-    net.WriteInt32(clientflag);
-    SwithchToSSLIfNeed;
-    net.WriteInt32({$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.MAX_ALLOWED_PACKET);
-    if charset = 'utf8' then
-      net.WriteByte(33) /// utf8 charset
-    else
-      net.WriteByte(8); /// latin1 charset
-    SetLength(zeroBytes, 32 - 9);
-    for i := Low(zeroBytes) to High(zeroBytes) do
-      zeroBytes[i] := 0;
-    net.WriteBytes(zeroBytes);
-  end
-  else begin
-    net.WriteInt16(clientflag);
-    SwithchToSSLIfNeed;
-    net.WriteInt24({$IFNDEF UNIDACPRO}MySqlNet{$ELSE}MySqlNetUni{$ENDIF}.MAX_ALLOWED_PACKET and $ffff);
-  end;
+  InitHandshakeResponse;
+  SwithchToSSLIfNeed;
+  net.SkipUTF8Check := False;
 
-  FclientFlag := clientflag;
+  FClientFlag := clientflag;
   if user <> '' then
     net.WriteString(user)
   else
@@ -569,10 +930,20 @@ begin
 
   if (Self.serverCapabilities and CLIENT_SECURE_CONNECTION) <> 0 then begin
     if passwd <> '' then begin
-      if sha1 then begin
+      if UsedNativeAuth then begin
         net.WriteByte(Scramble41Length);
-        scramble41(passwd);
+        Scramble41(passwd);
       end
+      else if UsedCachingSha2Auth then begin
+        net.WriteByte(32 {Sha256_size});
+        ScrambleSha2(passwd);
+      end
+      else if UsedOldPasswordAuth then begin
+        net.WriteByte(ScrambleLength);
+        Scramble(passwd);
+      end
+      else if UsedSha256Auth then
+        WritePasswordSha256(passwd)
       else begin
         net.Fill(byte('x'), ScrambleLength);
         net.WriteByte(0);
@@ -583,7 +954,7 @@ begin
   end
   else begin
     if passwd <> '' then
-      scramble(passwd)
+      Scramble(passwd)
     else
       net.WriteByte(0);
   end;
@@ -594,6 +965,9 @@ begin
   end;
 //  net.Length := net.Length - 1;
 //  net.Position := net.Length;
+
+  if ((Self.serverCapabilities and CLIENT_PLUGIN_AUTH) <> 0) and (FAuthPluginName <> '') then
+    net.WriteString(FAuthPluginName);
   net.Send;
 
   Authenticate(passwd);
@@ -602,16 +976,16 @@ begin
 {$ENDIF}
 end;
 
-class function TMySqlSession.PasswordHashStage1(const password: string): TBytes;
+class function TMySqlSession.PasswordHashStage1(const Password: string): TBytes;
 var
   pwdWithoutSpaces: string;
-  sha1: TSHA1Managed;
+  sha1: THash_SHA1;
 begin
   // Remove spaces
-  pwdWithoutSpaces := StringReplace(password, ' ', '', [rfReplaceAll]);
+  pwdWithoutSpaces := StringReplace(Password, ' ', '', [rfReplaceAll]);
   pwdWithoutSpaces := StringReplace(pwdWithoutSpaces, #9, '', [rfReplaceAll]);
 
-  sha1 := TSHA1Managed.Create;
+  sha1 := THash_SHA1.Create;
   try
     Result := sha1.ComputeHash(Encoding.Default.GetBytes(pwdWithoutSpaces));
   finally
@@ -619,73 +993,72 @@ begin
   end;
 end;
 
-class procedure TMySqlSession.PasswordHashStage2(salt: TValueArr; saltOffset: int; var hash: TBytes);
+class procedure TMySqlSession.PasswordHashStage2(Salt: TValueArr; SaltOffset: integer; var Hash: TBytes);
 var
   buff: TBytes;
-  sha1: TSHA1Managed;
+  sha1: THash_SHA1;
 begin
   SetLength(buff, 24);
-  Move((PtrOffset(salt, saltOffset))^, buff[0], 4);
-  Buffer.BlockCopy(hash, 0, buff, 4, Scramble41Length);
+  Move((PtrOffset(Salt, SaltOffset))^, buff[0], 4);
+  Buffer.BlockCopy(Hash, 0, buff, 4, Scramble41Length);
 
-  sha1 := TSHA1Managed.Create;
+  sha1 := THash_SHA1.Create;
   try
-    hash := sha1.ComputeHash(buff);
+    Hash := sha1.ComputeHash(buff);
   finally
     sha1.Free;
   end;
 end;
 
-class procedure TMySqlSession.PasswordCrypt(salt: TValueArr; saltIndex: int; const password: TBytes; const result: TBytes; length: int);
+class procedure TMySqlSession.PasswordXor(Salt: TValueArr; SaltIndex: integer; const Password: TBytes; const Result: TBytes; Length: integer);
 var
   i: integer;
 begin
-  for i := 0 to length - 1 do
-    result[i] := Byte(Byte(salt[saltIndex + i]) xor password[i]);
+  for i := 0 to Length - 1 do
+    Result[i] := Byte(Byte(Salt[SaltIndex + i]) xor Password[i]);
 end;
 
-class procedure TMySqlSession.MyCrypt(const _from, _to: TBytes; length: int);
+class procedure TMySqlSession.PasswordXorSha2(const Salt: TBytes; const Password: TBytes; const Result: TBytes);
 var
   i: integer;
 begin
-  for i := 0 to length - 1 do
-    _to[i] := _to[i] xor _from[i];
+  for i := 0 to Length(Password) - 1 do
+    Result[i] := Byte(Password[i] xor Salt[i mod Length(Salt)]);
 end;
 
-procedure TMySqlSession.scramble(const password: string);
+procedure TMySqlSession.Scramble(const Password: string);
 var
-  randSt: TrandStruct;
-  hashPass: TInt64DynArray;
-  hashMessage: TInt64DynArray;
+  RandSt: TRandStruct;
+  HashPass: TInt64DynArray;
+  HashMessage: TInt64DynArray;
   messageBuffer: TBytes;
-  msg: int;
-  toStart, toIndex: int;
+  msg: integer;
+  toStart, toIndex: integer;
   extra: byte;
   t: TBytes;
   _to: TValueArr;
   b: byte;
-
 begin
   SetLength(messageBuffer, 8);
-  SetLength(hashPass, 2);
-  SetLength(hashMessage, 2);
+  SetLength(HashPass, 2);
+  SetLength(HashMessage, 2);
   SetLength(t, 0);
 
-  if password <> '' then begin
-    Buffer.BlockCopy(FscrambleBuff, 0, messageBuffer, 0, 8);
+  if Password <> '' then begin
+    Buffer.BlockCopy(FScrambleBuff, 0, messageBuffer, 0, 8);
     toStart := net.Position;
-    t := Encoding.Default.GetBytes(password);
-    hashPassword(hashPass, t);
-    hashPassword(hashMessage, messageBuffer);
+    t := Encoding.Default.GetBytes(Password);
+    HashPassword(HashPass, t);
+    HashPassword(HashMessage, messageBuffer);
 
-    randominit(randSt, hashPass[0] xor hashMessage[0], hashPass[1] xor hashMessage[1]);
+    RandomInit(RandSt, HashPass[0] xor HashMessage[0], HashPass[1] xor HashMessage[1]);
     msg := 0;
     while msg < Length(messageBuffer) do begin
       Inc(msg);
-      b := byte(Math.Floor(MyRandom(randSt)*31)+64);
+      b := byte(Math.Floor(MyRandom(RandSt)*31)+64);
       net.WriteByte(b);
     end;
-    extra := byte(Math.Floor(MyRandom(randSt)*31));
+    extra := byte(Math.Floor(MyRandom(RandSt)*31));
     toIndex := net.Position;
     _to := net.Row;
     while toStart <> toIndex do begin
@@ -696,253 +1069,134 @@ begin
   net.WriteByte(0);
 end;
 
-class function TMySqlSession.MyRandom(var randSt: TrandStruct): double;
+class function TMySqlSession.MyRandom(var RandSt: TRandStruct): double;
 var
   d: double;
 begin
-  randSt.seed1 := (randSt.seed1*3 + randSt.seed2) mod randSt.maxValue;
-  randSt.seed2 := (randSt.seed1 + randSt.seed2+33) mod randSt.maxValue;
-  d := randSt.seed1;
-  Result := (d / randSt.maxValueDbl);
+  RandSt.Seed1 := (RandSt.Seed1 * 3 + RandSt.Seed2) mod RandSt.MaxValue;
+  RandSt.Seed2 := (RandSt.Seed1 + RandSt.Seed2 + 33) mod RandSt.MaxValue;
+  d := RandSt.Seed1;
+  Result := (d / RandSt.MaxValueDbl);
 end;
 
-class procedure TMySqlSession.randominit(var randSt: TrandStruct; seed1, seed2: long);
+class procedure TMySqlSession.RandomInit(var RandSt: TRandStruct; Seed1, Seed2: Int64);
 begin
   (* For mysql 3.21.# *)
-  randSt.maxValue := $3FFFFFFF;
-  randSt.maxValueDbl := randSt.maxValue;
-  randSt.seed1 := seed1 mod randSt.maxValue;
-  randSt.seed2 := seed2 mod randSt.maxValue;
+  RandSt.MaxValue := $3FFFFFFF;
+  RandSt.MaxValueDbl := RandSt.MaxValue;
+  RandSt.Seed1 := Seed1 mod RandSt.MaxValue;
+  RandSt.Seed2 := Seed2 mod RandSt.MaxValue;
 end;
 
-class procedure TMySqlSession.hashPassword(const result: TInt64DynArray; const password: TBytes);
+class procedure TMySqlSession.HashPassword(const Result: TInt64DynArray; const Password: TBytes);
 var
-  nr, add, nr2, tmp: long;
+  nr, add, nr2, tmp: Int64;
   i: integer;
 begin
   nr := 1345345333;
   add := 7;
   nr2 := $12345671;
-  for i := 0 to Length(password) - 1 do begin
-    if (password[i] = Byte(' ')) or (password[i] = Byte(#9)) then
-      continue; (* skipp space in password *)
-    tmp := long(password[i]);
-    nr := nr xor ((((nr and 63)+add)*tmp) + (nr shl 8));
+  for i := 0 to Length(Password) - 1 do begin
+    if (Password[i] = Byte(' ')) or (Password[i] = Byte(#9)) then
+      continue; (* skipp space in Password *)
+    tmp := Int64(Password[i]);
+    nr := nr xor ((((nr and 63) +add ) * tmp) + (nr shl 8));
     Inc(nr2, (nr2 shl 8) xor nr);
-    Inc(add, tmp);                         
+    Inc(add, tmp);
   end;
-  result[0] := nr and ((long(1) shl 31) - long(1)); (* Don't use sign bit (str2int) *);
-  result[1] := nr2 and ((long(1) shl 31) - long(1));
+  Result[0] := nr and ((Int64(1) shl 31) - Int64(1)); (* Don't use sign bit (str2int) *);
+  Result[1] := nr2 and ((Int64(1) shl 31) - Int64(1));
 end;
 
-procedure TMySqlSession.scramble41(const password: string);
+procedure TMySqlSession.Scramble41(const Password: string);
 var
-  ctx: TSHA1Managed;
-  passwordBuff, hashStage1, hashStage2, messageBuff, hashStageTo: TBytes;
+  sha1: THash_SHA1;
+  PasswordBuff, HashStage1, HashStage2, messageBuff, HashStageTo: TBytes;
+  i: integer;
 begin
-  ctx := TSHA1Managed.Create;
+  sha1 := THash_SHA1.Create;
   try
-    passwordBuff := Encoding.Default.GetBytes(password);
-    hashStage1 := ctx.ComputeHash(passwordBuff);
-    hashStage2 := ctx.ComputeHash(hashStage1);
+    PasswordBuff := Encoding.Default.GetBytes(Password);
+    HashStage1 := sha1.ComputeHash(PasswordBuff);
+    HashStage2 := sha1.ComputeHash(HashStage1);
     SetLength(messageBuff, Scramble41Length + Scramble41Length);
-    Buffer.BlockCopy(FscrambleBuff, 0, messageBuff, 0, Scramble41Length);
-    Buffer.BlockCopy(hashStage2, 0, messageBuff, Scramble41Length, Scramble41Length);
-    hashStageTo := ctx.ComputeHash(messageBuff);
-    MyCrypt(hashStage1, hashStageTo, Scramble41Length);
-    net.WriteBytes(hashStageTo);
+    Buffer.BlockCopy(FScrambleBuff, 0, messageBuff, 0, Scramble41Length);
+    Buffer.BlockCopy(HashStage2, 0, messageBuff, Scramble41Length, Scramble41Length);
+    HashStageTo := sha1.ComputeHash(messageBuff);
+    for i := 0 to Scramble41Length - 1 do
+      HashStageTo[i] := HashStage1[i] xor HashStageTo[i];
+
+    net.WriteBytes(HashStageTo);
   finally
-    ctx.Free;
+    sha1.Free;
   end;
 end;
 
-procedure TMySqlSession.SelectDb(const database: string);
+procedure TMySqlSession.ScrambleSha2(const Password: string);
+var
+  sha2_256: THash_SHA2_256;
+  PasswordBuff, HashStage1, HashStage2, messageBuff, HashStageTo: TBytes;
+  i: integer;
+begin
+  sha2_256 := THash_SHA2_256.Create;
+  try
+    PasswordBuff := Encoding.Default.GetBytes(Password);
+    HashStage1 := sha2_256.ComputeHash(PasswordBuff);
+    HashStage2 := sha2_256.ComputeHash(HashStage1);
+    SetLength(messageBuff, Scramble41Length + 32);
+    Buffer.BlockCopy(HashStage2, 0, messageBuff, 0, 32);
+    Buffer.BlockCopy(FScrambleBuff, 0, messageBuff, 32, Scramble41Length);
+    HashStageTo := sha2_256.ComputeHash(messageBuff);
+    for i := 0 to 31 do
+      HashStageTo[i] := HashStage1[i] xor HashStageTo[i];
+
+    net.WriteBytes(HashStageTo);
+  finally
+    sha2_256.Free;
+  end;
+end;
+
+procedure TMySqlSession.EncryptPasswordSha2(const Password: string; const PublicKey: string; Padding: TPaddingMode);
+var
+  PasswordBuff, HashStageTo: TBytes;
+  Key: TRSAKey;
+  KeyStrings: TStringList;
+begin
+  PasswordBuff := Encoding.Default.GetBytes(Password + #0);
+  SetLength(HashStageTo, Length(PasswordBuff));
+  PasswordXorSha2(FScrambleBuff, PasswordBuff, HashStageTo);
+
+  Key := nil;
+  KeyStrings := TStringList.Create;
+  try
+    KeyStrings.Text := PublicKey;
+    Key := TRSAKey.Create;
+    Key.ImportFrom(KeyStrings);
+    net.WriteBytes(Key.Encrypt(HashStageTo, Padding));
+  finally
+    Key.Free;
+    KeyStrings.Free;
+  end;
+end;
+
+procedure TMySqlSession.SelectDb(const Database: string);
 var
   buff: TBytes;
 begin
-  buff := Encoding.Default.GetBytes(database);
-  SimpleCommand(scInitDb, buff, Length(buff), false);
+  buff := Encoding.Default.GetBytes(Database);
+  SimpleCommand(scInitDb, buff, Length(buff), False);
   Self.database := database;
 end;
 
 function TMySqlSession.Statistics: string;
 begin
-  SimpleCommand(scStatistics, TValueArr(nil), 0, false);
+  SimpleCommand(scStatistics, TValueArr(nil), 0, False);
   Result := string(net.ReadString(net.Length));
 end;
 
 procedure TMySqlSession.Ping;
 begin
-  SimpleCommand(scPing, TValueArr(nil), 0, false);
-end;
-
-{$RANGECHECKS OFF}
-{$OVERFLOWCHECKS OFF}
-
-{ TSHA1Managed }
-
-function TSHA1Managed.S(n: integer; X: uint): uint;
-begin
-  Result := (X shl n) or (X shr (32 - n));
-end;
-
-function TSHA1Managed.K(t: integer): uint;
-begin
-  if (0 <= t) and (t <= 19) then
-    Result := $5A827999
-  else
-  if (20 <= t) and (t <= 39) then
-    Result := $6ED9EBA1
-  else
-  if (40 <= t) and (t <= 59) then
-    Result := $8F1BBCDC
-  else
-  if (60 <= t) and (t <= 79) then
-    Result := $CA62C1D6
-  else
-    Result := 0;
-end;
-
-function TSHA1Managed.f(t: integer; B, C, D: uint): uint;
-begin
-  if (0 <= t) and (t <= 19) then
-    Result := (B and C) or ((not B) and D)
-  else
-  if (20 <= t) and (t <= 39) then
-    Result := B xor C xor D
-  else
-  if (40 <= t) and (t <= 59) then
-    Result := (B and C) or (B and D) or (C and D)
-  else
-  if (60 <= t) and (t <= 79) then
-    Result := B xor C xor D
-  else
-    Result := 0;
-end;
-
-procedure TSHA1Managed.DoCycle;
-var
-  t: integer;
-  A, B, C, D, E: uint;
-  temp: uint;
-begin
-  for t := 16 to 80 - 1 do
-    W[t] := S(1, W[t-3] xor W[t-8] xor W[t-14] xor W[t-16]);
-
-  A := H[0];
-  B := H[1];
-  C := H[2];
-  D := H[3];
-  E := H[4];
-
-  for t := 0 to 79 do begin
-    temp := S(5,A) + f(t,B,C,D) + E + W[t] + K(t);
-    E := D;
-    D := C;
-    C := S(30,B);
-    B := A;
-    A := temp;
-  end;
-
-  H[0] := H[0] + A;
-  H[1] := H[1] + B;
-  H[2] := H[2] + C;
-  H[3] := H[3] + D;
-  H[4] := H[4] + E;
-end;
-
-procedure TSHA1Managed.ComputeSHA1(const buffer: TBytes; offset, length: integer);
-var
-  _length, _offset, count, u, u1: uint;
-  i: uint;
-  j, k: integer;
-begin
-  count := 0;
-  _length := uint(length);
-  _offset := uint(offset);
-
-  H[0] := $67452301;
-  H[1] := $EFCDAB89;
-  H[2] := $98BADCFE;
-  H[3] := $10325476;
-  H[4] := $C3D2E1F0;
-
-  while (_length - count) >= 64 do begin
-    for i := 0 to 16 - 1 do
-      W[i] := 0;
-    for i := 0 to 64 - 1 do begin
-      k := 8*(3-(i mod 4));
-      j := i div 4;
-      W[j] := W[j] + (uint(buffer[_offset+i+count])) shl k;
-    end;
-
-    DoCycle;
-
-    Inc(count, 64);
-  end;
-
-  if _length - count <= 55 then begin
-    for u := 0 to 16 - 1 do
-      W[u] := 0;
-    for u := count to _length - 1 do begin
-      j := (u-count) div 4;
-      k := 8*(3-(u-count) mod 4);
-
-      u1 := _offset+u;
-      W[j] := W[j] + (uint(buffer[u1])) shl k;
-    end;
-    j := (_length - count) div 4;
-    k := 8*(3-(_length-count) mod 4);
-    W[j] := W[j] + uint($80) shl k;
-    W[15] := uint(_length) * 8;
-
-    DoCycle();
-  end
-  else
-  begin
-    for u := 0 to 16 - 1 do
-      W[u] := 0;
-    for u := count to _length - 1 do begin
-      j := (u-count) div 4;
-      k := 8*(3-(u-count) mod 4);
-      W[j] := W[j] + (uint(buffer[_offset+u])) shl k;
-    end;
-    j := (_length - count) div 4;
-    k := 8*(3-(_length-count) mod 4);
-    W[j] := W[j] + uint($80) shl k;
-
-    DoCycle();
-
-    for u := 0 to 16 - 1 do
-      W[u] := 0;
-    W[15] := uint(_length) * 8;
-
-    DoCycle();
-  end;
-end;
-
-function TSHA1Managed.ComputeHash(const buffer: TBytes; offset, length: integer): TBytes;
-var
-  i, j: integer;
-  h_: uint;
-begin
-  ComputeSHA1(buffer, offset, length);
-
-  SetLength(result, 20);
-  j := 0;
-  for i := 0 to 5 - 1 do begin
-    h_ := H[i];
-    result[j + 3] := byte(h_);
-    result[j + 2] := byte(h_ shr 8);
-    result[j + 1] := byte(h_ shr 16);
-    result[j] := byte(h_ shr 24);
-    Inc(j, 4);
-  end;
-end;
-
-function TSHA1Managed.ComputeHash(const buffer: TBytes): TBytes;
-begin
-  Result := ComputeHash(buffer, 0, Length(buffer));
+  SimpleCommand(scPing, TValueArr(nil), 0, False);
 end;
 
 end.

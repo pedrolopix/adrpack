@@ -1,9 +1,8 @@
 
 //////////////////////////////////////////////////
 //  MS Access Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //  MS Access Properties
-//  Created:            04.06.15
 //////////////////////////////////////////////////
 
 {$I AccessDac.inc}

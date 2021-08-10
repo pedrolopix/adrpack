@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -13,26 +13,26 @@ interface
 
 {$IFNDEF DUMMY}
 uses
-  SysUtils, Classes, {$IFNDEF LITE}DBAccess,{$ENDIF} CRTypes;
+  SysUtils, Classes,
+{$IFNDEF NODBACCESS}
+  DBAccess,
+{$ENDIF}
+  CRTypes;
 
 type
-  ENexusError = class({$IFDEF LITE}Exception{$ELSE}EDAError{EDatabaseError}{$ENDIF})
+{$IFDEF NODBACCESS}
+  ENexusError = class(ECRError)
+{$ELSE}
+  ENexusError = class(EDAError)
+{$ENDIF}
   private
-  {$IFDEF LITE}
-    FErrorCode: integer;
-  {$ENDIF}
-
   public
-    constructor Create(ErrorCode: integer; ErrorMsg: string);
+    constructor Create(ErrorCode: integer; const ErrorMsg: string);
     destructor Destroy; override;
 
-  {$IFNDEF LITE}
+  {$IFNDEF NODBACCESS}
     function IsFatalError: boolean; override;
     function IsKeyViolation: boolean; override;
-  {$ENDIF}
-
-  {$IFDEF LITE}
-    property ErrorCode: integer read FErrorCode;
   {$ENDIF}
   end;
 {$ENDIF} // DUMMY
@@ -41,22 +41,16 @@ implementation
 
 {$IFNDEF DUMMY}
 
-{$IFNDEF LITE}
+{$IFNDEF NODBACCESS}
 uses
   nxllBde;
 {$ENDIF}
 
 { ENexusError }
 
-constructor ENexusError.Create(ErrorCode: integer; ErrorMsg: string);
+constructor ENexusError.Create(ErrorCode: integer; const ErrorMsg: string);
 begin
-{$IFDEF CLR}
-  inherited Create({$IFNDEF LITE}ErrorCode, {$ENDIF}ErrorMsg);
-{$ELSE}
-  inherited
-  Message := ErrorMsg;
-{$ENDIF}
-  FErrorCode := ErrorCode;
+  inherited Create(ErrorCode, ErrorMsg);
 end;
 
 destructor ENexusError.Destroy;
@@ -64,7 +58,7 @@ begin
   inherited;
 end;
 
-{$IFNDEF LITE}
+{$IFNDEF NODBACCESS}
 function ENexusError.IsFatalError: boolean;
 begin
   Result := FErrorCode = DBIERR_SERVERCOMMLOST;

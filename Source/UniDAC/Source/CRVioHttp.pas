@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -30,7 +30,10 @@ type
 
   TCRVioHttp = class(TCRVio)
   private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FIOHandler: TCRIOHandler;
     FHttpOptions: THttpOptions;
+    FProxyOptions: TProxyOptions;
     FUrl: string;
     FTestUrl: string;
     FPortID: Integer;
@@ -71,7 +74,9 @@ type
     procedure SetReceiveTimeout(Value: integer); override;
 
   public
-    constructor Create(HttpOptions: THttpOptions; const Hostname: string; Port: integer; IPVersion: TIPVersion = ivIPv4);
+    constructor Create(IOHandler: TCRIOHandler; HttpOptions: THttpOptions;
+      ProxyOptions: TProxyOptions; const Hostname: string; Port: integer;
+      IPVersion: TIPVersion = ivIPv4);
     destructor Destroy; override;
 
     procedure Connect; override;
@@ -80,7 +85,7 @@ type
     function ReadNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
     function WriteNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
     function Write(const buffer: TValueArr; offset, count: integer): integer; override;
-    function WaitForData(Timeout: integer = -1): boolean; override;
+    function WaitForData(MillisecondsTimeout: integer = -1): boolean; override;
 
     property IPVersion: TIPVersion read FIPVersion write SetIPVersion;
   end;
@@ -127,12 +132,7 @@ constructor TTimerThread.Create(Interval: cardinal; OnTimer: TNotifyEvent);
 begin
   FInterval := Interval;
   FOnTimer := OnTimer;
-
-  FEvent := TEvent.Create(nil, True, False, '');
-{$IFDEF MSWINDOWS}
-  if GetLastError <> 0 then
-    raise Exception.Create(SCannotCreateEvent);
-{$ENDIF}
+  FEvent := CreateEvent;
 
   inherited Create(False); /// Input\Output error(5) for non-Windows platforms
 end;
@@ -196,16 +196,24 @@ end;
 
 { TCRVioHttp }
 
-constructor TCRVioHttp.Create(HttpOptions: THttpOptions;
-  const Hostname: string; Port: integer; IPVersion: TIPVersion = ivIPv4);
+constructor TCRVioHttp.Create(IOHandler: TCRIOHandler; HttpOptions: THttpOptions;
+  ProxyOptions: TProxyOptions; const Hostname: string; Port: integer;
+  IPVersion: TIPVersion = ivIPv4);
 var
   ConnectionId: string;
   ConnectionUrl: string;
 begin
   inherited Create;
 
+  FIOHandler := IOHandler;
+
   FHttpOptions := THttpOptions.Create;
-  FHttpOptions.Assign(HttpOptions);
+  if Assigned(HttpOptions) then
+    FHttpOptions.Assign(HttpOptions);
+
+  FProxyOptions := TProxyOptions.Create;
+  if Assigned(ProxyOptions) then
+    FProxyOptions.Assign(ProxyOptions);
 
   Randomize;
   ConnectionId := IntToStr(Random(1000000)) + '_' + IntToStr(Random(1000000));
@@ -219,12 +227,7 @@ begin
   FPortID := 0;
   FIPVersion := IPVersion;
 
-  FIsConnectedEvent := TEvent.Create(nil, True, False, '');
-{$IFDEF MSWINDOWS}
-  if GetLastError <> 0 then
-    raise Exception.Create(SCannotCreateEvent);
-{$ENDIF}
-
+  FIsConnectedEvent := CreateEvent;
   FStartServerScriptRequest := CreateRequest(ConnectionUrl, SScriptCommands[scConnect], 'GET');
   FStartServerScriptRequest.OnConnected := OnStartServerScriptConnected;
   FConnectionTimeout := DefaultTimeOut;
@@ -241,6 +244,7 @@ begin
 
   FExceptionLock.Free;
   FHttpOptions.Free;
+  FProxyOptions.Free;
   FStartServerScriptRequest.Free;
   FIsConnectedEvent.Free;
 end;
@@ -283,7 +287,10 @@ end;
 
 procedure TCRVioHttp.SetReceiveTimeout(Value: integer);
 begin
-  FReceiveTimeout := Value;
+  if Value = 0 then
+    FReceiveTimeout := 1
+  else
+    FReceiveTimeout := Value;
 end;
 
 function TCRVioHttp.GetConnected: boolean;
@@ -295,23 +302,27 @@ procedure TCRVioHttp.Close;
 var
   Response: TCRHttpWebResponse;
 begin
-  if FClosed then
+  if FClosed then begin
+    inherited; // to close inherited TAsyncReceiveThread
     Exit;
+  end;
 
   FEvClose.Acquire;
   try
-    if FClosed then
+    if FClosed then begin
+      inherited;
       Exit;
-
+    end;
     FClosed := True;
+  finally
+    FEvClose.Release;
+  end;
+
     try
       Response := ExecuteGetRequest(FUrl, SScriptCommands[scClose], False);
       Response.Free;
     except
     end;
-  finally
-    FEvClose.Release;
-  end;
 
   inherited;
 
@@ -351,7 +362,7 @@ begin
         FIsConnectedEvent.WaitFor(Cardinal(-1));
 
         // test whether connnected script responds
-        while GetTickCount - ConnectionTime < TimeoutMSec do begin
+        while (TimeoutMSec = 0) or (GetTickCount - ConnectionTime < TimeoutMSec) do begin
           try
             Response := ExecuteGetRequest(FTestUrl, SScriptCommands[scTest]);
             try
@@ -365,7 +376,10 @@ begin
           end;
 
           if HttpConnector.FFinished then begin
-            FLastError := FStartServerScriptRequest.GetLastError;
+            if FStartServerScriptRequest.StatusCode <> scOK then
+              FLastError := FStartServerScriptRequest.StatusDescription
+            else
+              FLastError := '';
             Break;
           end;
         end;
@@ -385,7 +399,9 @@ begin
 
   if not Connected then begin
     if FLastError = '' then
-      FLastError := SCannotEstablishConnection;
+      FLastError := SCannotEstablishConnection
+    else
+      FLastError := SCannotEstablishConnection + ': ' + FLastError;
     raise HttpException.Create(FLastError);
   end;
 
@@ -399,7 +415,8 @@ end;
 procedure TCRVioHttp.StartServerScript;
 begin
   try
-    FStartServerScriptRequest.ReadWriteTimeout := FConnectionTimeout;
+    if FConnectionTimeout > 0 then
+      FStartServerScriptRequest.ReadWriteTimeout := FConnectionTimeout;
     FStartServerScriptRequest.Method := rmGET;
     FStartServerScriptRequest.GetResponse{$IFNDEF AUTOREFCOUNT}.Free{$ENDIF};
   finally
@@ -428,6 +445,10 @@ begin
 
   Result := TCRHttpWebRequest.Create(Url + CommandStr + '&port=' + IntToStr(FPortID));
   try
+    Result.IOHandler := FIOHandler;
+    Result.SSLOptions.IgnoreServerCertificateValidity := FHttpOptions.TrustServerCertificate;
+    Result.SSLOptions.IgnoreServerCertificateConstraints := FHttpOptions.TrustServerCertificate;
+    Result.SSLOptions.TrustServerCertificate := FHttpOptions.TrustServerCertificate;
     Result.IPVersion := FIPVersion;
     Result.ReadWriteTimeout := FReceiveTimeout;
 
@@ -435,10 +456,10 @@ begin
     Result.CachePolicy.Level := clNoCacheNoStore;
     Result.Credentials.UserName := FHttpOptions.Username;
     Result.Credentials.Password := FHttpOptions.Password;
-    Result.Proxy.Address := FHttpOptions.ProxyOptions.Hostname;
-    Result.Proxy.Port := FHttpOptions.ProxyOptions.Port;
-    Result.Proxy.Credentials.Username := FHttpOptions.ProxyOptions.Username;
-    Result.Proxy.Credentials.Password := FHttpOptions.ProxyOptions.Password;
+    Result.Proxy.Address := FProxyOptions.Hostname;
+    Result.Proxy.Port := FProxyOptions.Port;
+    Result.Proxy.Credentials.Username := FProxyOptions.Username;
+    Result.Proxy.Credentials.Password := FProxyOptions.Password;
   except
     Result.Free;
     raise;
@@ -491,13 +512,16 @@ var
   p1, p2: Integer;
 begin
   SetLength(Content, 64);
-  Response.GetResponseStream.Read(@Content[0], Length(Content), @cnt);
+  cnt := Response.ReadBuffer(TValueArr(Content), 0, Length(Content));
   if cnt < 4 then
     RaiseInvalidResponseError;
 
-  for p1 := 1 to cnt do
+  p1 := 1;
+  while p1 < cnt do begin
     if Content[p1] = 10 then
       Break;
+    Inc(p1);
+  end;
 
   if p1 >= cnt then
     RaiseInvalidResponseError;
@@ -507,9 +531,12 @@ begin
     RaiseInvalidResponseError;
 
   Inc(p1);
-  for p2 := p1 to cnt do
+  p2 := p1;
+  while p2 < cnt do begin
     if Content[p2] = 10 then
       Break;
+    Inc(p2);
+  end;
 
   if p2 >= cnt then
     RaiseInvalidResponseError;
@@ -546,22 +573,22 @@ var
 begin
   try
     SetLength(ErrorMessage, 1024);
-    Response.GetResponseStream.Read(@ErrorMessage[0], Length(SScriptResponseFlags[rfSuccess]), @cnt);
+    cnt := Response.ReadBuffer(TValueArr(ErrorMessage), 0, Length(SScriptResponseFlags[rfSuccess]));
     if cnt < Length(SScriptResponseFlags[rfSuccess]) then
       raise HttpException.Create(SInvalidScriptResponse);
 
     Flag := Encoding.Default.GetString(ErrorMessage, 0, cnt);
-    if AnsiCompareText(Flag, SScriptResponseFlags[rfSuccess]) = 0 then
+    if AnsiSameText(Flag, SScriptResponseFlags[rfSuccess]) then
       Exit;
 
     // Error
-    if AnsiCompareText(Flag, SScriptResponseFlags[rfError]) = 0 then
+    if AnsiSameText(Flag, SScriptResponseFlags[rfError]) then
       AdditionalMessage := ''
     else
       AdditionalMessage := SUnknownError + Flag;
 
     // read error description
-    Response.GetResponseStream.Read(@ErrorMessage[0], Length(ErrorMessage), @cnt);
+    cnt := Response.ReadBuffer(TValueArr(ErrorMessage), 0, Length(ErrorMessage));
     AdditionalMessage := AdditionalMessage + Encoding.Default.GetString(ErrorMessage, 0, cnt);
 
     if Length(AdditionalMessage) > 0 then
@@ -631,7 +658,7 @@ function TCRVioHttp.WriteNoWait(const buffer: TValueArr; offset, count: integer)
     try
       Request.Method := rmPOST;
       Request.ContentLength := count;
-      Request.GetRequestStream.Write(@buffer[offset], count, nil);
+      Request.WriteBuffer(buffer, offset, count);
       Response := Request.GetResponse;
       CheckResponseSuccess(Response);
       ReStartNotification;
@@ -695,7 +722,7 @@ begin
         ReStartNotification;
       end;
 
-      Response.GetResponseStream.Read(@buffer[offset], count, @Result);
+      Result := Response.ReadBuffer(buffer, offset, count);
 
       if Result = count then begin
         if Response.WaitForData(0) then
@@ -714,7 +741,7 @@ begin
   end
 end;
 
-function TCRVioHttp.WaitForData(Timeout: integer = -1): boolean;
+function TCRVioHttp.WaitForData(MillisecondsTimeout: integer = -1): boolean;
 var
   Request: TCRHttpWebRequest;
   Response: TCRHttpWebResponse;
@@ -724,7 +751,7 @@ var
 begin
   Result := FLastReadResponse <> nil;
 
-  if Result or (Timeout = 0) then
+  if Result or (MillisecondsTimeout = 0) then
     Exit;
 
   SetLength(ErrorMessage, Length(SScriptResponseFlags[rfSuccess]));
@@ -734,18 +761,19 @@ begin
     Request := CreateRequest(FUrl, SScriptCommands[scSelect], 'GET');
     try
       try
+        Request.ReadWriteTimeout := 15;
         Request.Method := rmGET;
         Response := Request.GetResponse;
       except
         Continue;
       end;
 
-      Response.GetResponseStream.Read(@ErrorMessage[0], Length(SScriptResponseFlags[rfSuccess]), @cnt);
+      cnt := Response.ReadBuffer(TValueArr(ErrorMessage), 0, Length(SScriptResponseFlags[rfSuccess]));
       if cnt < Length(SScriptResponseFlags[rfSuccess]) then
         raise HttpException.Create(SInvalidScriptResponse);
 
       Flag := Encoding.Default.GetString(ErrorMessage, 0, cnt);
-      if AnsiCompareText(Flag, SScriptResponseFlags[rfSuccess]) = 0 then begin
+      if AnsiSameText(Flag, SScriptResponseFlags[rfSuccess]) then begin
         Result := True;
         Break;
       end;
@@ -755,7 +783,9 @@ begin
     end;
   end;
 
-  if not FClosed then
+  if FClosed then
+    Result := True
+  else
     ReStartNotification;
 end;
 

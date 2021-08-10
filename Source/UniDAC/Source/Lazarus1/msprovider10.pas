@@ -3,8 +3,9 @@ unit msprovider10;
 interface
 
 uses
-  SQLServerUniProvider, MSParserUni, MSConstsUni,{$IFDEF MSWINDOWS} OLEDBIntfUni, OLEDBCUni, OLEDBAccessUni, MSUDTUni,{$ENDIF}  
-    CRThreadUni, MSConnectionPoolUni, MSServicesUni, 
+//    {$IFDEF MSWINDOWS} OLEDBIntfUni, OLEDBCUni, OLEDBAccessUni, MSUDTUni,{$ENDIF}  
+    SQLServerUniProvider, MSParserUni, MSConstsUni,
+    MSConnectionPoolUni, MSServicesUni, 
     MSScriptProcessorUni, MSDataTypeMapUni,
     LazarusPackageIntf; 
 

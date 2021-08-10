@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SDAC Properties
 //  Created:            27.05.15
 //////////////////////////////////////////////////
@@ -20,8 +20,6 @@ const
   prUniqueRecords       = prOleDBBase + 8;  // boolean
   prCursorType          = prOleDBBase + 9;  // TMSCursorType
   prRequestSQLObjects   = prOleDBBase + 10; // boolean
-  prCursorUpdate        = prOleDBBase + 12; // boolean
-  prLockClearMultipleResults = prOleDBBase + 13; // boolean
 //  prCommandTimeout      = prOleDBBase + 15; // moved to common level
   prQuotedIdentifier    = prOleDBBase + 16; // boolean
   prLanguage            = prOleDBBase + 17; // string
@@ -39,7 +37,7 @@ const
   prPersistSecurityInfo = prOleDBBase + 30; // boolean
   prInitialFileName     = prOleDBBase + 31; // string
   prMARS                = prOleDBBase + 32; // boolean
-  prMultipleConnections = prOleDBBase + 33; // boolean
+//  prMultipleConnections = prOleDBBase + 33; // moved to common level
   // Query notification
   prNotification        = prOleDBBase + 34; // boolean
   prNotificationMessage = prOleDBBase + 35; // string
@@ -67,7 +65,6 @@ const
   prInitMode            = prOleDBBase + 60; // integer
   prWideMemos           = prOleDBBase + 61; // boolean
   prCompactVersion      = prOleDBBase + 62; // TCompactVersion
-  prSensibleBCDMapping  = prOleDBBase + 63; // boolean UniDAC behavior
   prSetLockTimeout      = prOleDBBase + 64; // boolean UniDAC behavior
   prNativeClientVersion = prOleDBBase + 65; // TNativeClientVersion
   prKeepIdentity        = prOleDBBase + 66;
@@ -85,6 +82,7 @@ const
   prHideSystemUniqueFields = prOleDBBase + 78;
   prForceCreateDatabase = prOleDBBase + 79; // boolean
   prApplicationIntent   = prOleDBBase + 80; // TApplicationIntent
+  prMultiSubnetFailover = prOleDBBase + 81;
 
 implementation
 

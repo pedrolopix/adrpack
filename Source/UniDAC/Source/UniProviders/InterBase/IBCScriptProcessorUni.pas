@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  IBCScriptProcessor
 //////////////////////////////////////////////////
 
@@ -246,6 +246,8 @@ begin
           lxAS:
             FInBody := True;
           lxBEGIN:
+            Inc(FBeginCount);
+          lxCASE:
             Inc(FBeginCount);
           lxEND: begin
             Dec(FBeginCount);

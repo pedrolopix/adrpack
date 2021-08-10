@@ -1,6 +1,6 @@
 
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  CRParser
 //  Created:            27.03.98
 //////////////////////////////////////////////////
@@ -17,12 +17,14 @@ interface
 {$ENDIF}
 
 uses
-  Classes,
+  SysUtils, Classes, SyncObjs,
 {$IFDEF PERF_COUNTER}
   Debug,
 {$ENDIF}
-  CLRClasses,
-  CRTypes;
+{$IFDEF AUTOREFCOUNT}
+  Generics.Collections,
+{$ENDIF}
+  CRTypes, CLRClasses;
 
 const
   lcEnd     =  0;
@@ -72,7 +74,8 @@ const
   lxBY        = lxBEGIN + 1;
   lxCASE      = lxBY + 1;
   lxCOMMIT    = lxCASE + 1;
-  lxDELETE    = lxCOMMIT + 1;
+  lxDECLARE   = lxCOMMIT + 1;
+  lxDELETE    = lxDECLARE + 1;
   lxDESC      = lxDELETE + 1;
   lxDISTINCT  = lxDESC + 1;
   lxELSE      = lxDISTINCT + 1;
@@ -100,8 +103,10 @@ const
   lxONLY      = lxON + 1; // PostgreSQL lexeme in the FROM statement
   lxOR        = lxONLY + 1;
   lxORDER     = lxOR + 1;
-  lxOUTER     = lxORDER + 1;
-  lxRELEASE   = lxOUTER + 1;
+  lxOUT       = lxORDER + 1;
+  lxOUTER     = lxOUT + 1;
+  lxOUTPUT    = lxOUTER + 4;
+  lxRELEASE   = lxOUTPUT + 1;
   lxRETURNING = lxRELEASE + 1;
   lxRIGHT     = lxRETURNING + 1;
   lxROLLBACK  = lxRIGHT + 1;
@@ -118,31 +123,71 @@ const
   lxWITH      = lxWHERE + 1;
   lxVALUES    = lxWITH + 1;
 
+  // Common for SQL Server, ASE, MySQL
+  lxCALL      = lxVALUES + 1;
+  lxCREATE    = lxCALL + 1;
+  lxEXEC      = lxCREATE + 1;
+
   BLOCK_SIZE = 64 * 1024;
 
 type
   TParserClass = class of TParser;
   TSQLParserClass = class of TSQLParser;
-  TClausesArr = array of integer;
   TCharSet = set of AnsiChar;
+
+  TLexemList = class(TIntValueStringList)
+  private
+    FIndexes: TCRObjectList;
+    FMaxLength: Integer;
+
+    function GetIndex(Len: Integer): TList;
+  protected
+    FLock: TCriticalSection;
+
+    procedure ListChanged; override;
+    procedure CreateIndexes;
+    procedure FreeIndexes;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+
+    property Indexes[Len: Integer]: TList read GetIndex;
+    property MaxLength: Integer read FMaxLength;
+  end;
+
+{$IFDEF AUTOREFCOUNT}
+  TClauseList = TList<Integer>;
+{$ELSE}
+  TClauseList = class(TList)
+  protected
+    function Get(Index: Integer): Integer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure Put(Index: Integer; Item: Integer); {$IFDEF USE_INLINE}inline;{$ENDIF}
+  public
+    function IndexOf(Item: Integer): Integer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    function Add(Item: Integer): Integer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
+    property Items[Index: Integer]: Integer read Get write Put; default;
+  end;
+{$ENDIF}
 
   TParser = class
   protected
-    OldPos: Int64;
-    OldOldPos: Int64;
     FOmitBlank: boolean;
     FOmitComment: boolean;
-    FOmitInlineComment: Boolean;
+    FOmitInlineComment: boolean;
     FUppered: boolean;
-    FCurrLine: Int64;
-    FPrevLine: Int64;
-    FCurrBegLine: integer;
-    FPrevBegLine: Int64;
     FQuotedString: boolean;
     FAdvancedStringParsing: boolean;
     FDecSeparator: char;
     FCommentBegin: string;
     FCommentEnd: string;
+
+    OldPos: integer;
+    OldOldPos: Int64;
+    FCurrLine: Int64;
+    FPrevLine: Int64;
+    FCurrBegLine: integer;
+    FPrevBegLine: integer;
 
     FSavedPos: integer; // local var buf in previous version
     FLexemPos: integer; // start Lexem pos in Text
@@ -150,32 +195,33 @@ type
     FToken: integer;
     FLexem: string;
 
-    FStream: TStream;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FEncoding: Encoding;
-    FStartOffset: int64; // bytes
-    FStoredBlocks: TStringList;
+    FStream: TStream;
+    FStartStreamPosition: Int64; // bytes
+    FStreamSize: Int64; // bytes
+    FStoredBlocks: TIntValueStringList;
     FCurrentBlock: string;
-    FFirstBlockOffset: integer;
     FBlockOffset: integer;
     FBlockSize: integer;
+    FTmpBuffer: TBytes;
     FAlternativeQuoting: boolean; // supported in Oracle 10
     FDollarQuoting: boolean; // supported in PostgreSQL
 
-    function GetCharSize(ByteSize: int64): int64;
+    function GetCharSize(ByteSize: Int64): Int64;
     procedure ReadNextBlock;
-    function GetChar(Index: integer): char;
+    function GetChar(Index: integer): char; {$IFDEF USE_INLINE}inline;{$ENDIF}
     function GetStoredChar(Index: integer): char;
     procedure DecreaseBlockParameters;
+
   protected
     TextLength: integer;
     Pos: integer;
     StreamLength: Int64;
     Offset: Int64;
 
-    FSymbolLexems: TIntValueStringList;
-    FSymbolChars: TCharSet;
-    FKeywordLexems: TIntValueStringList;
+    FSymbolLexems: TLexemList;
+    FKeywordLexems: TLexemList;
     FOmitKeywords: boolean;
     FDesiredLexem: string;
     FDesiredLexemFound: boolean;
@@ -193,10 +239,10 @@ type
     procedure ToRightQuote(RightQuote: char); virtual; // Search right quote of quoted string value or quoted identifier
     function IsIdentQuote(Ch: char): boolean; virtual;
     function IsInlineComment(Ch: char; Pos: integer): boolean; virtual;
-    function FindLexemIndex(const LexemPos, LexemLength: integer; Lexems: TIntValueStringList): integer;
+    function FindLexemIndex(const LexemPos, LexemLength: integer; Lexems: TLexemList): integer;
     function InternalGetNext: integer;
 
-    function CopyText(const Pos, Count: integer): string;
+    function CopyText(Pos, Count: integer): string;
     procedure AddToLexemArray(Index: integer; const Len: integer);
 
     property Text[Index: integer]: char read GetChar;
@@ -205,7 +251,8 @@ type
 
   public
     constructor Create(const Text: string); overload; virtual;
-    constructor Create(const Stream: TStream; AEncoding: Encoding = nil); overload; virtual;
+    constructor Create(const Stream: TStream; AEncoding: Encoding = nil); overload;
+    constructor Create(const Stream: TStream; ASize: Int64; AEncoding: Encoding = nil); overload; virtual;
     destructor Destroy; override;
 
     function GetStream: TStream;
@@ -217,7 +264,7 @@ type
     function GetNextToken: integer;
 
     function ToLexem(const Code: integer; const SkipSubQueries: boolean = False): integer; overload;
-    function ToLexem(const Codes: array of integer): integer; overload;
+    function ToLexem(const Codes: array of integer; const IsNestedQuery: boolean = False): integer; overload;
     function ToLexem(const Lexem: string): boolean; overload;
 
     function IsSymbolCode(Code: integer): boolean;
@@ -230,6 +277,8 @@ type
     function PrevLine: Int64;
     function CurrCol: Int64;
     function PrevCol: Int64;
+
+    property StartStreamPosition: Int64 read FStartStreamPosition;
 
     property Token: integer read FToken;
     property Lexem: string read FLexem;
@@ -246,13 +295,13 @@ type
     property CommentBegin: string read FCommentBegin write FCommentBegin;
     property CommentEnd: string read FCommentEnd write FCommentEnd;
 
-    property SymbolLexems: TIntValueStringList read FSymbolLexems;
-    property KeywordLexems: TIntValueStringList read FKeywordLexems;
+    property SymbolLexems: TLexemList read FSymbolLexems;
+    property KeywordLexems: TLexemList read FKeywordLexems;
   end;
 
   TSQLParser = class(TParser)
   protected
-    FClauses: TClausesArr; // lxWHERE, lxLIMIT, lxORDER etc. Must be filled on Create
+    FClauses: TClauseList; // lxWHERE, lxLIMIT, lxORDER etc. Must be filled on Create
 
     procedure InitParser; override;
     function IsAlpha(Ch: char): boolean; override;
@@ -262,7 +311,7 @@ type
 
   public
     function IsClauseLexem(Code: integer): boolean; // Is SELECT statement clause
-    function PosClauseLexem(Code: integer): integer; // Code position in list of SELECT statement clauses. -1 if not found
+//    function PosClauseLexem(Code: integer): integer; // Code position in list of SELECT statement clauses. -1 if not found
     function CompareClauseLexems(const Code1, Code2: integer): integer;
     function IsMacroAllowed(Code: integer): boolean; virtual;
     function IsSelectModifier(Code: integer): boolean; virtual;
@@ -272,9 +321,9 @@ type
   end;
 
 var
-  CommonSymbolLexems, CommonKeywordLexems,
-  SQLSymbolLexems, SQLKeywordLexems: TIntValueStringList;
-  CommonSymbolChars, SQLSymbolChars: TCharSet;
+  CommonSymbolLexems, CommonKeywordLexems: TLexemList;
+  SQLSymbolLexems, SQLKeywordLexems: TLexemList;
+  SQLClauses: TClauseList;
 
   function _GetFrom(
     const SQL: string;
@@ -318,8 +367,119 @@ var
 implementation
 
 uses
-  SysUtils,
   CRFunctions, DAConsts;
+
+{ TLexemList }
+
+constructor TLexemList.Create;
+begin
+  inherited;
+
+  FLock := TCriticalSection.Create;
+end;
+
+destructor TLexemList.Destroy;
+begin
+  inherited;
+
+  FLock.Free;
+end;
+
+function TLexemList.GetIndex(Len: Integer): TList;
+begin
+  if FIndexes = nil then
+    CreateIndexes;
+
+  if FIndexes.Count > Len then
+    Result := TList(FIndexes[Len])
+  else
+    Result := nil
+end;
+
+procedure TLexemList.ListChanged;
+begin
+  inherited;
+  FreeIndexes;
+end;
+
+procedure TLexemList.CreateIndexes;
+var
+  i: Integer;
+  SLen: Integer;
+  Index: TList;
+  Items: TCRObjectList;
+begin
+  if FIndexes <> nil then
+    Exit;
+
+  FLock.Enter;
+  try
+    if FIndexes <> nil then
+      Exit;
+
+    Items := TCRObjectList.Create;
+    Items.Add(nil);
+
+    for i := 0 to Count - 1 do begin
+      SLen := Length(Keys[i]);
+      if SLen = 0 then
+        Continue;
+      if Items.Count <= SLen then
+        Items.Count := SLen + 1;
+      Index := TList(Items[SLen]);
+      if Index = nil then begin
+        Index := TList.Create;
+        Items[SLen] := Index;
+      end;
+      Index.Add(Pointer(NativeUInt(i)));
+    end;
+
+    FMaxLength := Items.Count - 1;
+    FIndexes := Items;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TLexemList.FreeIndexes;
+begin
+  if FIndexes = nil then
+    Exit;
+
+  FLock.Enter;
+  try
+    FreeAndNil(FIndexes);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+{$IFNDEF AUTOREFCOUNT}
+
+{ TClauseList }
+
+
+function TClauseList.Get(Index: Integer): Integer;
+begin
+  Result := Integer(NativeUInt(inherited Get(Index)));
+end;
+
+procedure TClauseList.Put(Index: Integer; Item: Integer);
+begin
+  inherited Put(Index, Pointer(NativeInt(Item)));
+end;
+
+function TClauseList.Add(Item: Integer): Integer;
+begin
+  Result := inherited Add(Pointer(NativeInt(Item)));
+end;
+
+function TClauseList.IndexOf(Item: Integer): Integer;
+begin
+  Result := inherited IndexOf(Pointer(NativeInt(Item)));
+end;
+
+{$ENDIF}
 
 { TParser }
 
@@ -327,7 +487,7 @@ constructor TParser.Create(const Text: string);
 begin
   inherited Create;
 
-  Self.FCurrentBlock := Text;
+  FCurrentBlock := Text;
   TextLength := Length(Text);
   FBlockSize := TextLength;
 
@@ -336,15 +496,26 @@ end;
 
 constructor TParser.Create(const Stream: TStream; AEncoding: Encoding = nil);
 begin
+  Create(Stream, -1, AEncoding);
+end;
+
+constructor TParser.Create(const Stream: TStream; ASize: Int64; AEncoding: Encoding = nil);
+begin
   inherited Create;
 
-  FStoredBlocks := TStringList.Create;
+  FStoredBlocks := TIntValueStringList.Create;
   FStream := Stream;
   FEncoding := AEncoding;
   if FEncoding = nil then
     FEncoding := Encoding.Default;
-  FStartOffset := Stream.Position;
-  StreamLength := GetCharSize(Stream.Size - FStartOffset);
+
+  if ASize = -1 then
+    ASize := Stream.Size - Stream.Position;
+  FStartStreamPosition := Stream.Position;
+  FStreamSize := ASize;
+  StreamLength := GetCharSize(FStreamSize);
+
+  SetLength(FTmpBuffer, BLOCK_SIZE);
 
   if StreamLength > MaxInt then
     TextLength := MaxInt
@@ -364,7 +535,6 @@ end;
 procedure TParser.InitParser;
 begin
   FSymbolLexems := CommonSymbolLexems;
-  FSymbolChars := CommonSymbolChars;
   FKeywordLexems := CommonKeywordLexems;
   FCommentBegin := '/*';
   FCommentEnd := '*/';
@@ -385,7 +555,7 @@ end;
 
 procedure TParser.SetText(const Text: string);
 begin
-  Self.FCurrentBlock := Text;
+  FCurrentBlock := Text;
   TextLength := Length(Text);
   FBlockSize := TextLength;
 
@@ -404,6 +574,8 @@ begin
     '{'..'~':
       Result := True;
     '`':
+      Result := True;
+    #127:
       Result := True;
     else
       Result := False;
@@ -548,68 +720,62 @@ end;
 
 function TParser.IsInlineComment(Ch: char; Pos: integer): boolean;
 begin
-  Result := (Ch = '/') and (TextLength >= Pos + 1) and (Text[Pos + 1] = '/');
+  Result := (Ch = '/') and (TextLength > Pos) and (Text[Pos + 1] = '/');
 end;
 
-function TParser.FindLexemIndex(const LexemPos, LexemLength: integer; Lexems: TIntValueStringList): integer;
+function TParser.FindLexemIndex(const LexemPos, LexemLength: integer; Lexems: TLexemList): integer;
 var
   L, H, I, C, K: integer;
-  MinLen, SLen: integer;
   S: string;
   Lexem: string;
+  Index: TList;
   Ch: Char;
 begin
 {$IFDEF PERF_COUNTER}
   PerfCounters[9].Start;
 {$ENDIF}
-  Result := -1;
+
+  // Lexems.Indexes[0] must always return nil !!!
+  Index := Lexems.Indexes[LexemLength];
+  if Index = nil then begin
+    Result := -1;
+    Exit;
+  end;
 
   SetLength(Lexem, LexemLength);
-  I := 1;
   K := LexemPos;
-  while I <= LexemLength do begin
-    Lexem[I] := Text[K];
-    Inc(I);
+  for I := 1 to LexemLength do begin
+    Ch := Text[K];
+    if CharInSet(Ch, ['a'..'z']) then
+      Dec(Ch, 32);
+    Lexem[I] := Ch;
     Inc(K);
   end;
 
   L := 0;
-  H := Lexems.Count - 1;
+  H := Index.Count - 1;
   while L <= H do begin
     I := (L + H) shr 1;
+    Result := NativeInt(Index[I]);
+    S := Lexems[Result];
 
-    S := Lexems[I];
-    SLen := Length(S);
-    if SLen > LexemLength then
-      MinLen := LexemLength
-    else
-      MinLen := SLen;
-
-    C := 0;
-    for K := 1 to MinLen do begin
-      Ch := Lexem[K];
-      if CharInSet(Ch, ['a'..'z']) then
-        Dec(Ch, 32);
-      C := Integer(S[K]) - Integer(Ch);
+    K := 1;
+    repeat
+      C := Integer(S[K]) - Integer(Lexem[K]);
       if C <> 0 then
-        break;
-    end;
-
-    if C = 0 then
-      if SLen > LexemLength then
-        C := 1
-      else if SLen < LexemLength then
-        C := -1;
+        Break;
+      Inc(K);
+    until K > LexemLength;
 
     if C < 0 then
       L := I + 1
     else if C > 0 then
       H := I - 1
-    else begin
-      Result := I;
-      break;
-    end;
+    else
+      Exit;
   end;
+
+  Result := -1;
 
 {$IFDEF PERF_COUNTER}
   PerfCounters[9].Stop;
@@ -626,9 +792,10 @@ begin
   FCurrBegLine := 1;
   FPrevBegLine := 1;
 
-  FFirstBlockOffset := 1;
   FBlockOffset := 1;
   Offset := 0;
+  if FStream <> nil then
+    FBlockSize := 0;
 
   FToken := lcBlank;
   FLexem := '';
@@ -637,6 +804,8 @@ end;
 procedure TParser.Back;
 begin
   Pos := OldPos;
+  FCurrLine := FPrevLine;
+  FCurrBegLine := FPrevBegLine;
 end;
 
 function TParser.InternalGetNext: integer;
@@ -677,10 +846,13 @@ var
   DollarPos: integer;
 begin
   DL := FDesiredLexem <> '';
-  OldOldPos := OldPos;
-  OldPos := Pos + Offset;
+  OldOldPos := OldPos + Offset;
+  OldPos := Pos;
   FPrevLine := FCurrLine;
-  FPrevBegLine := FCurrBegLine + Offset;
+  FPrevBegLine := FCurrBegLine;
+
+  if FStream <> nil then
+    DecreaseBlockParameters;
 
   FSavedPos := -1;
   FLexemPos := -1;
@@ -693,12 +865,10 @@ begin
       c := #0; // To Prevent compiler warning
     end
     else
-      if FStream = nil then // Performance optimization
-        c := FCurrentBlock[Pos]
-      else begin
-        c := Text[Pos];
-        DecreaseBlockParameters;
-      end;
+    if FStream = nil then // Performance optimization
+      c := FCurrentBlock[Pos]
+    else
+      c := Text[Pos];
 
     // Blanks
     FLexemPos := -1;
@@ -716,7 +886,7 @@ begin
           Inc(Pos);
           c := Text[Pos];
 
-          if c  = #10 then begin
+          if c = #10 then begin
             Inc(Pos);
             c := Text[Pos];
           end;
@@ -1012,20 +1182,15 @@ begin
         Inc(Pos);
         c := Text[Pos];
         // Find
-        if not (AnsiChar(Text[FLexemPos]) in FSymbolChars) then
-          i := -1
-        else
-          i := FindLexemIndex(FLexemPos, FLexemLength, FSymbolLexems);
+        i := FindLexemIndex(FLexemPos, FLexemLength, FSymbolLexems);
         if i <> - 1 then begin
           FLexem := FSymbolLexems[i];
 
           SymbolPos := Pos;
           Result := FSymbolLexems.Values[i];
           Assert(Result > 0);
-        end
-        else
-          Dec(FLexemLength);
-      until not IsSymbol(c);
+        end;
+      until (FLexemLength = FSymbolLexems.MaxLength) or not IsSymbol(c);
 
       if Result = lcSymbol then begin
         FLexemPos := St;
@@ -1041,7 +1206,7 @@ begin
         FDesiredLexemFound := (FDesiredLexem = FLexem);
 
       Pos := SymbolPos;
-    end
+    end;
   end
   else
     raise Exception.Create('Parser: The unknown symbol $' + IntToHex(Word(Text[Pos]), sizeof(char) * 2) + '  ''' + Text[Pos] + '''');
@@ -1118,7 +1283,7 @@ begin
     until (Result = Code) or (Result = lcEnd);
 end;
 
-function TParser.ToLexem(const Codes: array of integer): integer;
+function TParser.ToLexem(const Codes: array of integer; const IsNestedQuery: boolean = False): integer;
 var
   BracketCount: integer;
   i: integer;
@@ -1128,8 +1293,11 @@ begin
     Result := GetNextToken;
     if Result = lxLeftBracket then
       Inc(BracketCount)
-    else if Result = lxRightBracket then
-      Dec(BracketCount)
+    else if Result = lxRightBracket then begin
+      Dec(BracketCount);
+      if IsNestedQuery and (BracketCount < 0) then
+        Break;
+    end
     else if BracketCount = 0 then
       for i := Low(Codes) to High(Codes) do
         if Result = Codes[i] then
@@ -1176,7 +1344,7 @@ end;
 
 function TParser.PrevPos: Int64;
 begin
-  Result := OldPos - 1;
+  Result := {$IFDEF FPC}Int64{$ENDIF}(OldPos) - 1 + Offset;
 end;
 
 function TParser.PrevPrevPos: Int64;
@@ -1201,63 +1369,56 @@ end;
 
 function TParser.PrevCol: Int64;
 begin
-  Result := OldPos - FPrevBegLine;
+  Result := {$IFDEF FPC}Int64{$ENDIF}(OldPos) - FPrevBegLine;
 end;
 
-function TParser.GetCharSize(ByteSize: int64): int64;
+function TParser.GetCharSize(ByteSize: Int64): Int64;
 begin
   if FEncoding = Encoding.Unicode then
     Result := ByteSize div 2
   else
-    Result := ByteSize
+    Result := ByteSize;
 end;
 
 procedure TParser.ReadNextBlock;
 var
-  SavedPos: integer;
-  StoredBlockPos: integer;
-  Buffer: TBytes;
-  Size: integer;
+  ReadSize, Size, BrokenLen: integer;
 begin
-  if (FSavedPos > -1) and ((FSavedPos < FLexemPos) or (FLexemPos = -1)) then
-    SavedPos := FSavedPos
-  else
-    SavedPos := FLexemPos;
-
-  if ((SavedPos > Pos) or (SavedPos = -1)) and (FCurrentBlock <> '') then
-    SavedPos := Pos;
-
-  if SavedPos > -1 then begin
-    StoredBlockPos := FFirstBlockOffset;
-    while FStoredBlocks.Count > 0 do begin
-      StoredBlockPos := StoredBlockPos + Length(FStoredBlocks[0]);
-      if SavedPos >= StoredBlockPos then
-        FStoredBlocks.Delete(0)
-      else
-        break;
-    end;
-
-    if SavedPos < FBlockOffset + FBlockSize then
-      FStoredBlocks.Add(FCurrentBlock);
+  if FBlockSize > 0 then begin
+    Inc(FBlockOffset, FBlockSize);
+    FStoredBlocks.Add(FCurrentBlock, FBlockSize);
   end;
-
-  if FStoredBlocks.Count = 0 then
-    FFirstBlockOffset := FBlockOffset + FBlockSize
-  else
-  if FStoredBlocks.Count = 1 then
-    FFirstBlockOffset := FBlockOffset;
-
-  FBlockOffset := FBlockOffset + FBlockSize;
 
   if FEncoding = Encoding.{$IFDEF IS_UNICODE}Unicode{$ELSE}Default{$ENDIF} then begin
     SetLength(FCurrentBlock, BLOCK_SIZE div sizeof(char));
-    FBlockSize := FStream.Read(FCurrentBlock[1], BLOCK_SIZE) div sizeof(char);
+
+    if FStreamSize >= BLOCK_SIZE then
+      ReadSize := BLOCK_SIZE
+    else
+      ReadSize := FStreamSize;
+    Size := FStream.Read(FCurrentBlock[1], ReadSize);
+    FBlockSize := Size div sizeof(char);
+
     SetLength(FCurrentBlock, FBlockSize);
   end
   else begin
-    SetLength(Buffer, BLOCK_SIZE);
-    Size := FStream.Read(Buffer[0], BLOCK_SIZE);
-    FCurrentBlock := FEncoding.GetString(Buffer, 0, Size);
+    SetLength(FTmpBuffer, BLOCK_SIZE);
+
+    if FStreamSize >= BLOCK_SIZE then
+      ReadSize := BLOCK_SIZE
+    else
+      ReadSize := FStreamSize;
+    Size := FStream.Read(FTmpBuffer[0], ReadSize);
+
+    if FEncoding = Encoding.UTF8 then begin
+      BrokenLen := DetectUtf8LastBrockenChar(@FTmpBuffer[0], Size);
+      if BrokenLen > 0 then begin
+        Dec(Size, BrokenLen);
+        FStream.Position := FStream.Position - BrokenLen;
+      end;
+    end;
+
+    FCurrentBlock := FEncoding.GetString(FTmpBuffer, 0, Size);
     FBlockSize := Length(FCurrentBlock);
 
     if (Size <> FBlockSize) and (FEncoding <> Encoding.Unicode) then begin // Variable char length included
@@ -1269,19 +1430,17 @@ end;
 
 function TParser.GetStoredChar(Index: integer): char;
 var
-  StoredBlockPos: integer;
-  i, n: Integer;
+  Len, StoredBlockPos: integer;
+  i: Integer;
 begin
-  if Index >= FFirstBlockOffset then begin
-    StoredBlockPos := FFirstBlockOffset;
-    for i := 0 to FStoredBlocks.Count - 1 do begin
-      n := Length(FStoredBlocks[i]);
-      if Index < StoredBlockPos + n then begin
-        Result := FStoredBlocks[i][Index - StoredBlockPos + 1];
-        exit;
-      end;
-      StoredBlockPos := StoredBlockPos + n;
+  StoredBlockPos := 0;
+  for i := 0 to FStoredBlocks.Count - 1 do begin
+    Len := FStoredBlocks.Values[i];
+    if Index <= StoredBlockPos + Len then begin
+      Result := FStoredBlocks[i][Index - StoredBlockPos];
+      Exit;
     end;
+    Inc(StoredBlockPos, Len);
   end;
 
   Result := #0;
@@ -1292,7 +1451,8 @@ function TParser.GetChar(Index: integer): char;
 begin
   if Index > TextLength then
     Result := #0
-  else begin
+  else
+  if FStream <> nil then begin // Performance optimization
     if Index >= FBlockOffset + FBlockSize then
       ReadNextBlock;
 
@@ -1300,25 +1460,40 @@ begin
       Result := FCurrentBlock[Index - FBlockOffset + 1]
     else
       Result := GetStoredChar(Index);
-  end;
+  end
+  else
+    Result := FCurrentBlock[Index];
 end;
 
 procedure TParser.DecreaseBlockParameters;
+var
+  StoredBlockPos: integer;
 begin
-  if FFirstBlockOffset > BLOCK_SIZE then begin
-    FCurrBegLine := FCurrBegLine - FFirstBlockOffset + 1;
-    FBlockOffset := FBlockOffset - FFirstBlockOffset + 1;
-    Pos := Pos - FFirstBlockOffset + 1;
-    if FLexemPos > -1 then
-      FLexemPos := FLexemPos - FFirstBlockOffset + 1;
+  if OldPos > -1 then begin
+    StoredBlockPos := 0;
+    while FStoredBlocks.Count > 0 do begin
+      Inc(StoredBlockPos, FStoredBlocks.Values[0]);
+      if OldPos > StoredBlockPos then
+        FStoredBlocks.Delete(0)
+      else begin
+        Dec(StoredBlockPos, FStoredBlocks.Values[0]);
+        break;
+      end;
+    end;
 
-    Offset := Offset + FFirstBlockOffset - 1;
-    FFirstBlockOffset := 1;
+    if StoredBlockPos > 0 then begin
+      FPrevBegLine := FPrevBegLine - StoredBlockPos;
+      FCurrBegLine := FCurrBegLine - StoredBlockPos;
+      OldPos := OldPos - StoredBlockPos;
+      Pos := Pos - StoredBlockPos;
+      FBlockOffset := FBlockOffset - StoredBlockPos;
+      Offset := Offset + StoredBlockPos;
 
-    if StreamLength - Offset > MaxInt then
-      TextLength := MaxInt
-    else
-      TextLength := StreamLength - Offset;
+      if StreamLength - Offset > MaxInt then
+        TextLength := MaxInt
+      else
+        TextLength := StreamLength - Offset;
+    end;
   end;
 end;
 
@@ -1330,21 +1505,42 @@ begin
   Inc(FLexemLength, Len);
 end;
 
-function TParser.CopyText(const Pos, Count: integer): string;
+function TParser.CopyText(Pos, Count: integer): string;
 var
   sb: StringBuilder;
+  Len, StoredBlockPos: integer;
   i: integer;
 begin
-  if Pos < FBlockOffset then begin
+  if (FStream <> nil) and (Pos < FBlockOffset) then begin
     sb := StringBuilder.Create(Count);
     try
-      for i := 0 to FStoredBlocks.Count - 1 do
-        if i = 0 then
-          sb.Append(Copy(FStoredBlocks[i], Pos - FFirstBlockOffset + 1, Count))
-        else
-          sb.Append(FStoredBlocks[i]);
+      StoredBlockPos := 0;
+      i := 0;
+      while i < FStoredBlocks.Count do begin
+        Len := FStoredBlocks.Values[i];
+        Inc(StoredBlockPos, Len);
+        if Pos <= StoredBlockPos then begin
+          sb.Append(Copy(FStoredBlocks[i], Pos - (StoredBlockPos - Len), Count));
+          Dec(Count, StoredBlockPos - Pos + 1);
+          Inc(i);
+          break;
+        end;
+        Inc(i);
+      end;
 
-      sb.Append(Copy(FCurrentBlock, 1, Pos + Count - FBlockOffset));
+      while (Count > 0) and (i < FStoredBlocks.Count) do begin
+        Len := FStoredBlocks.Values[i];
+        if Count >= Len then
+          sb.Append(FStoredBlocks[i])
+        else
+          sb.Append(Copy(FStoredBlocks[i], 1, Count));
+        Dec(Count, Len);
+        Inc(i);
+      end;
+
+      if Count > 0 then
+        sb.Append(Copy(FCurrentBlock, 1, Count));
+
       Result := sb.ToString;
     finally
       sb.Free;
@@ -1362,16 +1558,7 @@ begin
 
   FKeywordLexems := SQLKeywordLexems;
   FSymbolLexems := SQLSymbolLexems;
-  FSymbolChars := SQLSymbolChars;
-
-  SetLength(FClauses, 7);
-  FClauses[0] := lxWHERE;
-  FClauses[1] := lxGROUP;
-  FClauses[2] := lxHAVING;
-  FClauses[3] := lxUNION;
-  FClauses[4] := lxINTERSECT;
-  FClauses[5] := lxMINUS;
-  FClauses[6] := lxORDER;
+  FClauses := SQLClauses;
 
   FDecSeparator := '.'; // To avoid 'INSERT INTO t(f1, f2) VALUES(:1,2)'
 end;
@@ -1423,28 +1610,22 @@ end;
 
 function TSQLParser.IsClauseLexem(Code: integer): boolean;
 begin
-  Result := PosClauseLexem(Code) <> -1;
+  Result := FClauses.IndexOf(Code) >= 0;
 end;
 
-function TSQLParser.PosClauseLexem(Code: integer): integer;
-var
-  i: integer;
-begin
-  Assert(Length(FClauses) > 0);
-  Result := -1;
-  for i := Low(FClauses) to High(FClauses) do
-    if Code = FClauses[i] then begin
-      Result := i;
-      Exit;
-    end;
-end;
+//function TSQLParser.PosClauseLexem(Code: integer): integer;
+//var
+//  i: integer;
+//begin
+//  Result := FClauses.IndexOf(Code);
+//end;
 
 function TSQLParser.CompareClauseLexems(const Code1, Code2: integer): integer;
 var
   Pos1, Pos2: Integer;
 begin
-  Pos1 := PosClauseLexem(Code1);
-  Pos2 := PosClauseLexem(Code2);
+  Pos1 := FClauses.IndexOf(Code1);
+  Pos2 := FClauses.IndexOf(Code2);
 
   if (Pos1 = -1) or (Pos2 = -1) then
     Result := -2
@@ -1615,6 +1796,7 @@ procedure _FindWherePosition(
 );
 var
   Parser: TSQLParser;
+  HasFrom: boolean;
   HasWhere: boolean;
   Code: integer;
   PrevCode: integer;
@@ -1632,6 +1814,7 @@ begin
 
     if Code <> lcEnd then begin
       IsMacro := False;
+      HasFrom := False;
       HasWhere := False;
       WherePos := 0;
       Code := 0;
@@ -1643,13 +1826,15 @@ begin
           HasWhere := True;
           WherePos := Parser.CurrPos + 2;
         end
+        else if (Code = lxFROM) and (not IsMacro) and (BracketCount = 0) then
+          HasFrom := True
         else if Code = lxLeftBracket then
           Inc(BracketCount)
         else if Code = lxRightBracket then
           Dec(BracketCount);
 
         IsMacro := (Code <> lcString) and (StLex = MacroChar);
-        if (BracketCount = 0) and Parser.IsClauseLexem(Code) and (Code <> lxWHERE) then
+        if HasFrom and (BracketCount = 0) and Parser.IsClauseLexem(Code) and (Code <> lxWHERE) then
           Break;
       until Code = lcEnd;
 
@@ -1659,15 +1844,20 @@ begin
         EndPos := Parser.PrevPos;
 
       if HasWhere then begin
-        if PrevCode = lcComment then
-          Condition := SLLineSeparator + ')' + ' AND ' + Condition + ' '
-        else
-          Condition := ')' + ' AND ' + Condition + ' ';
         StartPos := WherePos;
+        if PrevCode = lcComment then
+          Condition := SLLineSeparator + ') AND ' + Condition + ' '
+        else
+          if StartPos > EndPos then begin // WHERE is empty
+            Condition := ' ' + Condition;
+            StartPos := EndPos + 1;
+            end
+          else
+            Condition := ') AND ' + Condition + ' ';
       end
       else begin
         Condition := SLLineSeparator + 'WHERE ' + Condition + ' ';
-        StartPos := EndPos;
+        StartPos := EndPos + 1;
       end;
     end
     else begin
@@ -1697,7 +1887,7 @@ begin
 
   if StartPos <> -1 then begin
     Insert(Condition, Result, EndPos + 1);
-    if StartPos <> EndPos then
+    if StartPos <= EndPos then
       Insert('(', Result, StartPos);
   end;
 end;
@@ -1903,12 +2093,8 @@ begin
   end;
 end;
 
-var
-  i: integer;
-
 initialization
-  CommonSymbolLexems := TIntValueStringList.Create;
-  CommonKeywordLexems := TIntValueStringList.Create;
+  CommonSymbolLexems := TLexemList.Create;
 
   CommonSymbolLexems.Add('!', lxExclamation);
   CommonSymbolLexems.Add('"', lxDoubleQuotes);
@@ -1940,18 +2126,14 @@ initialization
   CommonSymbolLexems.Add('`', lxGrave);
   CommonSymbolLexems.Sort;
 
-  // Performance optimization
-  CommonSymbolChars := [];
-  for i := 0 to CommonSymbolLexems.Count - 1 do
-    CommonSymbolChars := CommonSymbolChars + [AnsiChar(CommonSymbolLexems[i][1])];
+  CommonKeywordLexems := TLexemList.Create;
 
   CommonKeywordLexems.Add('AND', 29);
   CommonKeywordLexems.Add('NOT', 30);
   CommonKeywordLexems.Add('OR', 31);
   CommonKeywordLexems.Sort;
 
-  SQLSymbolLexems := TIntValueStringList.Create;
-  SQLKeywordLexems := TIntValueStringList.Create;
+  SQLSymbolLexems := TLexemList.Create;
 
   SQLSymbolLexems.Add('*', lxAsterisk);
   SQLSymbolLexems.Add(',', lxComma);
@@ -1966,10 +2148,7 @@ initialization
   SQLSymbolLexems.Add('?', lxQuestion);
   SQLSymbolLexems.Sort;
 
-  // Performance optimization
-  SQLSymbolChars := [];
-  for i := 0 to SQLSymbolLexems.Count - 1 do
-    SQLSymbolChars := SQLSymbolChars + [AnsiChar(SQLSymbolLexems[i][1])];
+  SQLKeywordLexems := TLexemList.Create;
 
   SQLKeywordLexems.Add('ALL',       lxALL      );
   SQLKeywordLexems.Add('AND',       lxAND      );
@@ -2023,6 +2202,15 @@ initialization
   SQLKeywordLexems.Add('VALUES',    lxVALUES   );
   SQLKeywordLexems.Sort;
 
+  SQLClauses := TClauseList.Create;
+  SQLClauses.Add(lxWHERE);
+  SQLClauses.Add(lxGROUP);
+  SQLClauses.Add(lxHAVING);
+  SQLClauses.Add(lxUNION);
+  SQLClauses.Add(lxINTERSECT);
+  SQLClauses.Add(lxMINUS);
+  SQLClauses.Add(lxORDER);
+
 {$IFDEF PERF_COUNTER}
   PerfCounters[2].Name := 'Parser.Next';
   PerfCounters[8].Name := 'Parser.Code';
@@ -2034,5 +2222,6 @@ finalization
   CommonKeywordLexems.Free;
   SQLSymbolLexems.Free;
   SQLKeywordLexems.Free;
+  SQLClauses.Free;
 
 end.

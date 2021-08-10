@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  UniDAC Design
 //////////////////////////////////////////////////
 
@@ -28,7 +28,7 @@ uses
   {$IFNDEF BCB}FldLinks, ColnEdit,{$ENDIF}
 {$ENDIF}
 {$ENDIF}
-  CRTypes, DBAccess,
+  UniDacVcl, CRFunctions, CRTypes, DBAccess,
   UniProvider, Uni, UniScript,
 {$IFNDEF STD}
   UniDump, UniLoader, UniAlerter,
@@ -62,6 +62,14 @@ type
   TUniConnectionEditor = class (TDAConnectionEditor)
   protected
     procedure InitVerbs; override;
+  end;
+
+  TUniConnectDialogPropertyEditor = class(TComponentProperty)
+  private
+    FCheckProc: TGetStrProc;
+    procedure CheckComponent(const Value: string);
+  public
+    procedure GetValues(Proc: TGetStrProc); override;
   end;
 
   TUniQueryEditor = class (TDAComponentEditor)
@@ -120,7 +128,7 @@ uses
 
 {$IFNDEF FPC}
 var
-  Notificator: TUniDesignNotification;
+  Notificator: IDesignNotification;
 {$ENDIF}
 
 procedure Register;
@@ -129,6 +137,8 @@ begin
   RegisterPropertyEditor(TypeInfo(String), TUniConnection, 'ProviderName',
     TUniConnectionProviderNameEditor);
   RegisterPropertyEditor(TypeInfo(TUniMacros), TUniConnection, 'Macros', TDAPropertyEditor);
+
+  RegisterPropertyEditor(TypeInfo(TCustomConnectDialog), TUniConnection, 'ConnectDialog', TUniConnectDialogPropertyEditor);
 
   RegisterPropertyEditor(TypeInfo(TStrings), TUniQuery, 'SQL', TDAPropertyEditor);
   RegisterPropertyEditor(TypeInfo(TStrings), TUniQuery, 'SQLDelete', TDAPropertyEditor);
@@ -334,6 +344,26 @@ begin
     inherited SetValue(Value);
 end;
 
+{ TUniConnectDialogPropertyEditor }
+
+procedure TUniConnectDialogPropertyEditor.CheckComponent(const Value: string);
+var
+  Component: TComponent;
+begin
+  Component := {$IFDEF FPC}PropertyHook{$ELSE}Designer{$ENDIF}.GetComponent(Value);
+  if Component <> nil then begin
+    if not ({$IFDEF VER17P}(GetIsClassByName(Component, 'TUniConnectDialogFmx')) or {$ENDIF}(Component is TUniConnectDialog)) then
+      Exit;
+  end;
+  FCheckProc(Value);
+end;
+
+procedure TUniConnectDialogPropertyEditor.GetValues(Proc: TGetStrProc);
+begin
+  FCheckProc := Proc;
+  inherited GetValues(CheckComponent);
+end;
+
 { Component editors }
 
 procedure TUniConnectionEditor.InitVerbs;
@@ -438,6 +468,7 @@ initialization
 
 finalization
   UnRegisterDesignNotification(Notificator);
+  Notificator := nil;
 {$ENDIF}
 
 end.

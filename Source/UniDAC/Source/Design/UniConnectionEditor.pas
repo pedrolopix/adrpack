@@ -138,9 +138,28 @@ begin
 
   inherited;
 
+{$IFDEF BETA}
+  lbEdition.Caption := 'Beta';
+  lbEdition.Font.Color := clRed;
+{$ELSE}
+{$IFDEF RC}
+  lbEdition.Caption := 'Release Candidate';
+  lbEdition.Font.Color := clGreen;
+{$ELSE}
 {$IFDEF EXPRESS}
   lbEdition.Caption := 'Express Edition';
+{$ELSE}
+{$IFDEF STD}
+  lbEdition.Caption := 'Standard Edition';
+{$ELSE}
+  lbEdition.Caption := 'Professional Edition';
 {$ENDIF}
+{$ENDIF}
+{$ENDIF}
+{$ENDIF}
+
+  if (Connection <> nil) and TUniUtils.CanGetProvider(Connection) then
+    shMacros.TabVisible := TUniUtils.GetProvider(Connection).IsMacrosSupported;
 
   FOptionsFrame.InitOptions(LocalConnection.SpecificOptions);
   InitSpecificOption(LocalConnection.ProviderName);
@@ -229,7 +248,8 @@ begin
   if TUniUtils.CanGetProvider(LocalConnection) then begin
     edUsername.Enabled :=  TUniConnectDialogUtils.GetConnectDialogService(TUniConnectDialog(FConnectDialog)).UsernameEnabled;
     edPassword.Enabled :=  TUniConnectDialogUtils.GetConnectDialogService(TUniConnectDialog(FConnectDialog)).PasswordEnabled;
-    edServer.Enabled :=  TUniConnectDialogUtils.GetConnectDialogService(TUniConnectDialog(FConnectDialog)).ServerEnabled;
+    edServer.Enabled :=  TUniUtils.GetProvider(LocalConnection).IsServerSupported and
+      TUniConnectDialogUtils.GetConnectDialogService(TUniConnectDialog(FConnectDialog)).ServerEnabled;
     edDatabase.Enabled := TUniUtils.GetProvider(LocalConnection).IsDatabaseSupported and
       TUniConnectDialogUtils.GetConnectDialogService(TUniConnectDialog(FConnectDialog)).DatabaseEnabled;
     edPort.Enabled := TUniUtils.GetProvider(LocalConnection).IsPortSupported and
@@ -392,7 +412,16 @@ begin
         edDatabase.Items.Clear; // for case when GetDatabaseNames raises an exception
         List := TStringList.Create;
         try
-          LocalConnection.GetDatabaseNames(List);
+        {$IFDEF DARWIN}
+          try
+        {$ENDIF}
+            LocalConnection.GetDatabaseNames(List);
+        {$IFDEF DARWIN}
+          except
+            on E:Exception do
+              ShowMessage(E.Message);
+          end;
+        {$ENDIF}
           AssignStrings(List, edDatabase.Items);
         finally
           LocalConnection.Connected := OldConnected;

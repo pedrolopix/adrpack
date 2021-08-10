@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -14,13 +14,10 @@ uses
 
 const
   lxASEFirst = 1000;
-
-  lxCREATE   = lxASEFirst;
-  lxALTER    = lxASEFirst + 1;
+  lxALTER    = lxASEFirst;
+  lxASC      = lxASEFirst + 1;
   lxGO       = lxASEFirst + 2;
   lxTOP      = lxASEFirst + 3;
-  lxASC      = lxASEFirst + 4;
-  lxDESC     = lxASEFirst + 5;
 
 type
   TASEParser = class(TSQLParser)
@@ -31,7 +28,7 @@ type
 implementation
 
 var
-  ASEKeywordLexems: TIntValueStringList;
+  ASEKeywordLexems: TLexemList;
 
 { TASEParser }
 
@@ -43,14 +40,19 @@ begin
 end;
 
 initialization
-  ASEKeywordLexems := TIntValueStringList.Create;
+  ASEKeywordLexems := TLexemList.Create;
   ASEKeywordLexems.Assign(SQLKeywordLexems);
+
+  ASEKeywordLexems.Add('ALTER', lxALTER);
+  ASEKeywordLexems.Add('ASC', lxASC);
+  ASEKeywordLexems.Add('CALL', lxCALL);
   ASEKeywordLexems.Add('CREATE', lxCREATE);
-  ASEKeywordLexems.Add('ALTER',  lxALTER);
-  ASEKeywordLexems.Add('GO',     lxGO);
-  ASEKeywordLexems.Add('TOP',    lxTOP);
-  ASEKeywordLexems.Add('ASC',    lxASC);
-  ASEKeywordLexems.Add('DESC',   lxDESC);
+  ASEKeywordLexems.Add('DECLARE', lxDECLARE);
+  ASEKeywordLexems.Add('EXEC', lxEXEC);
+  ASEKeywordLexems.Add('GO', lxGO);
+  ASEKeywordLexems.Add('OUT', lxOUT);
+  ASEKeywordLexems.Add('OUTPUT', lxOUTPUT);
+  ASEKeywordLexems.Add('TOP', lxTOP);
   ASEKeywordLexems.Sort;
 
 finalization

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -13,7 +13,8 @@ unit NexusDataTypeMapUni;
 interface
 
 uses
-  CRDataTypeMap{$IFNDEF DUMMY}, nxsdTypes{$ENDIF};
+  CRDataTypeMap{$IFNDEF DUMMY}, nxsdTypes{$ENDIF},
+  MemData;
 
 const
   nxBase           = 900;
@@ -101,6 +102,7 @@ begin
   DBTypeInfos.Add(nxShortString,   'ShortString',  True,  False);
   DBTypeInfos.Add(nxNullString,    'NullString',   True,  False);
   DBTypeInfos.Add(nxWideString,    'WideString',   True,  False);
+  DBTypeInfos.Add(nxRecRev,        'RecRev',       False, False);
   DBTypeInfos.Add(nxGuid,          'Guid',         False, False);
   DBTypeInfos.Add(nxBCD,           'BCD',          True,  True);
   DBTypeInfos.Add(nxBlobWideMemo,  'WideMemo',     True,  False);
@@ -119,6 +121,15 @@ end;
 constructor TNexusConverterManager.Create;
 begin
   inherited;
+
+  AddFetchConverter(nxByte, dtSmallInt);
+  AddFetchConverter(nxWord16, dtInteger);
+  AddFetchConverter(nxWord32, dtInt64);
+
+  AddFetchConverter(nxAutoInc, dtInteger);
+  AddFetchConverter(nxRecRev, dtInteger);
+  AddFetchConverter(nxAutoInc, dtInt64);
+  AddFetchConverter(nxRecRev, dtInt64);
 end;
 
 class function TNexusConverterManager.GetDBProvider: Word;

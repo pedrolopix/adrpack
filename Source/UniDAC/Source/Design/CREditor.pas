@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Base Component Editor
 //////////////////////////////////////////////////
 
@@ -283,17 +283,21 @@ begin
           begin
           {$IFDEF CLR}
             Obj := GetObjectProp(Control, PropInfo) as TPersistent;
+          {$ELSE}{$IFDEF CPU64}
+            Obj := TPersistent(Int64(GetPropValue(Control, string(PropList[i].Name))));
           {$ELSE}
-            Obj := TPersistent(NativeInt(GetPropValue(Control, string(PropList[i].Name))));
-          {$ENDIF}
+            Obj := TPersistent(Integer(GetPropValue(Control, string(PropList[i].Name))));
+          {$ENDIF}{$ENDIF}
 
             if (Obj <> nil) and (Obj.ClassName <> 'TMemoStrings'{$IFDEF CLR}{$IFDEF VER9P} + '$StdCtrls'{$ENDIF}{$ENDIF}) then begin
               Assert(Obj is TPersistent);
             {$IFDEF CLR}
               NewObj := GetObjectProp(NewControl, PropList[i].Name) as TPersistent;
+            {$ELSE}{$IFDEF CPU64}
+              NewObj := TPersistent(Int64(GetPropValue(NewControl, string(PropList[i].Name))));
             {$ELSE}
-              NewObj := TPersistent(NativeInt(GetPropValue(NewControl, string(PropList[i].Name))));
-            {$ENDIF}
+              NewObj := TPersistent(Integer(GetPropValue(NewControl, string(PropList[i].Name))));
+            {$ENDIF}{$ENDIF}
               if NewObj = nil then begin
                 NewObj := Obj;
                 SetObjectProp(Control, PropInfo, nil);

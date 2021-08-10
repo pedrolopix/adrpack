@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I MyDac.inc}
@@ -10,8 +10,8 @@ unit MySqlStmtUni;
 interface
 
 uses
-  CLRClasses,
-  SysUtils, CRTypes, CRAccess, CRFunctions,
+  Classes, SysUtils,
+  CLRClasses, CRTypes, CRAccess, CRFunctions,
 {$IFNDEF UNIDACPRO}
   MySqlSession, MySqlBind, MyCall, MySqlResultSet;
 {$ELSE}
@@ -25,14 +25,15 @@ type
   protected
     Ferrno: cardinal;
     Ferror: string;
+    FIsServerError: boolean;
 
     fsession: TMySqlSession;
     fresult: TMySqlResultSet;
-    fstmtId: int;
+    fstmtId: integer;
     fstate: TPrepStmtState;
-    fparamCount: int;
-    ffieldCount: int;
-    faffectedRows: long;
+    fparamCount: integer;
+    ffieldCount: integer;
+    faffectedRows: Int64;
     FSendedTypes: TMySqlFieldTypes;
 
     procedure SetResult(Value: TMySqlResultSet);
@@ -43,19 +44,21 @@ type
 
     procedure Close;
     procedure FreeResult;
-    procedure Prepare(const query: TValueArr; length: int);
+    procedure Prepare(const query: TValueArr; length: integer);
     procedure BindResult;
     procedure Execute(Params: TParamDescs; const Unicode: boolean);
-    function Fetch(var binds: TMySqlBinds): int;
+    function Fetch(var binds: TMySqlBinds): integer;
+    procedure SendLongData(ParamNumber: cardinal; const Data: PAnsiChar; Count: cardinal);
 
     property errno: cardinal read Ferrno write Ferrno;
     property error: string read Ferror write Ferror;
+    property IsServerError: boolean read FIsServerError write FIsServerError;
 
-    property AffectedRows: long read faffectedRows;
+    property AffectedRows: Int64 read faffectedRows;
     property Session: TMySqlSession read fsession;
     property Result: TMySqlResultSet read fresult write SetResult;
-    property ParamCount: int read fparamCount;
-    property FieldCount: int read ffieldCount;
+    property ParamCount: integer read fparamCount;
+    property FieldCount: integer read ffieldCount;
   end;
 
 implementation
@@ -102,7 +105,7 @@ var
   net: TMySqlNet;
 begin
   session.FreeQuery;
-  if fstate <> psUnknown then begin
+  if (fstate <> psUnknown) and (session.net <> nil) then begin
     session.WriteCommand(scCloseStmt);
     net := session.net;
     net.WriteInt32(fstmtId);
@@ -130,7 +133,7 @@ begin
   end;
 end;
 
-procedure TMySqlStmt.Prepare(const query: TValueArr; length: int);
+procedure TMySqlStmt.Prepare(const query: TValueArr; length: integer);
 var
   net: TMySqlNet;
   fieldsResult: TMySqlResultSet;
@@ -196,25 +199,83 @@ end;
 procedure TMySqlStmt.Execute(Params: TParamDescs; const Unicode: boolean);
 var
   net: TMySqlNet;
-
-  procedure SaveParamValue(ParamDesc: TParamDesc);
-  var
-    InternalType: word;
-    ParamVarType: TVarType;
-    lw: cardinal;
   {$IFDEF USE_WIDESTRING}
     b: TBytes;
   {$ELSE}
     ws: WideString;
   {$ENDIF}
     u: AnsiString;
+    l: Integer;
+    InternalType: word;
+    s: string;
+
+  procedure SaveParamValue(ParamDesc: TParamDesc);
+
+    procedure ProcessAnsiBlob(Blob: TBlob);
+    begin
+      {$IFDEF USE_WIDESTRING}
+        s := Blob.AsString;
+        b := Encoding.UTF8.GetBytes(s);
+        l := Length(b);
+        net.WriteFieldLength(l);
+        net.WriteBytes(b);
+      {$ELSE}
+        u := Blob.AsAnsiString;
+        u := AnsiToUtf8(u);
+        l := Length(u);
+        net.WriteFieldLength(l);
+        net.WriteBytes(PAnsiChar(u), 0, l);
+      {$ENDIF}
+    end;
+
+    procedure ProcessWideBlob(Blob: TBlob);
+    begin
+      u := CRFunctions.UTF8Encode(Blob.AsWideString);
+      l := Length(u);
+      net.WriteFieldLength(l);
+      net.WriteBytes(PAnsiChar(u), 0, l);
+    end;
+
+    procedure ProcessBlob(Blob: TBlob);
+    var
+      Piece: PPieceHeader;
+      UseUnicode, IsBytesByRef: boolean;
+    begin
+      IsBytesByRef := InternalType in [dtBlob, dtBytes, dtVarBytes];
+      if IsBytesByRef then
+        UseUnicode := False   // Unicode not used in any case. See TMySQLConnection.AppendValueToSQL
+      else
+        UseUnicode := Unicode;
+
+      if UseUnicode then
+        if Blob.IsUnicode then
+          ProcessWideBlob(Blob)
+        else
+          ProcessAnsiBlob(Blob)
+      else begin
+        if Blob.IsUnicode then
+          if IsBytesByRef then
+            ProcessWideBlob(Blob)
+          else
+            ProcessAnsiBlob(Blob)
+        else begin
+          net.WriteFieldLength(Integer(Blob.Size));
+          Piece := Blob.FirstPiece;
+          while Piece <> nil do begin
+            net.WriteBytes(PAnsiChar(PtrOffset(Piece, sizeof(TPieceHeader))), 0, Piece.Used);
+            Piece := Piece.Next;
+          end;
+        end;
+      end;
+    end;
+
+  var
+    ParamVarType: TVarType;
+    lw: cardinal;
     ParamVarPtr: IntPtr;
     i64: Int64;
-    l: Integer;
     Blob: TBlob;
-    Piece: PPieceHeader;
     AYear, AMonth, ADay, AHour, AMinute, ASecond, AMilliSecond: Word;
-    s: string;
 
   begin
     InternalType := ParamDesc.GetDataType;
@@ -281,21 +342,7 @@ var
             TCompressedBlob(Blob).Compressed := False; // may be non-optimal
         {$ENDIF}
 
-          if not Blob.IsUnicode then begin
-            net.WriteFieldLength(Integer(Blob.Size));
-
-            Piece := Blob.FirstPiece;
-            while Piece <> nil do begin
-              net.WriteBytes(PAnsiChar(PtrOffset(Piece, sizeof(TPieceHeader))), 0, Piece.Used);
-              Piece := Piece.Next;
-            end;
-          end
-          else begin
-            u := CRFunctions.UTF8Encode(Blob.AsWideString);
-            l := Length(u);
-            net.WriteFieldLength(l);
-            net.WriteBytes(PAnsiChar(u), 0, l);
-          end;
+          ProcessBlob(Blob);
         end
         else
           if Unicode and (ParamDesc.GetDataType in [dtMemo, dtWideMemo, dtString, dtWideString]) then begin
@@ -399,7 +446,7 @@ var
   end;
 
 var
-  nilCount, nilOfs: int;
+  nilCount, nilOfs: integer;
   i, j, ParamOffset: integer;
 
   sendTypes: boolean;
@@ -444,7 +491,7 @@ begin
     net.WriteBool(sendTypes);
     if sendTypes then begin
       for i := 0 to fparamCount - 1 do
-        net.WriteInt16(short(TypesToSend[i]));
+        net.WriteInt16(smallint(TypesToSend[i]));
       FSendedTypes := TypesToSend;
     end;
 
@@ -466,7 +513,7 @@ begin
   faffectedRows := session.affectedRows;
 end;
 
-function TMySqlStmt.Fetch(var binds: TMySqlBinds): int;
+function TMySqlStmt.Fetch(var binds: TMySqlBinds): integer;
 var
   row0: byte;
 begin
@@ -484,6 +531,18 @@ begin
       session.SkipPacket := False;
     end;
   end;
+end;
+
+procedure TMySqlStmt.SendLongData(ParamNumber: cardinal; const Data: PAnsiChar; Count: cardinal);
+var
+  net: TMySqlNet;
+begin
+  net := session.net;
+  session.WriteCommand(scLongData);
+  net.WriteInt32(fstmtId);
+  net.WriteInt16(ParamNumber);
+  net.WriteBytes(Data, 0, Count);
+  net.Send;
 end;
 
 end.

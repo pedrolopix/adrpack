@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SDAC Base level
 //////////////////////////////////////////////////
 
@@ -9,14 +9,6 @@
 unit MSClassesUni;
 
 interface
-
-{$IFNDEF LITE}
-  {$DEFINE USE_CRTHREAD}
-{$ELSE}
-//{$IFNDEF POSIX}
-  {$DEFINE USE_CRTHREAD}
-//{$ENDIF}
-{$ENDIF}
 
 uses
 {$IFDEF MSWINDOWS}
@@ -26,7 +18,7 @@ uses
 {$IFNDEF FPC}
   DBConsts,
 {$ENDIF}
-{$IFDEF USE_DB_ERROR}
+{$IFNDEF NODBACCESS}
   DB, DBAccess,
 {$ENDIF}
 {$IFDEF MSWINDOWS}{$IFNDEF LITE}
@@ -37,24 +29,17 @@ uses
   {$IFNDEF UNIDACPRO}MSDataTypeMap,{$ELSE}MSDataTypeMapUni,{$ENDIF}
 {$ENDIF}
   DAConsts, CLRClasses, CRTypes, CRFunctions, CRParser, CRVio,
-  MemUtils, MemData, CRAccess,
+  MemUtils, MemData, CRAccess, CRThread,
 {$IFNDEF UNIDACPRO}
-  {$IFDEF USE_CRTHREAD}CRThread, {$ENDIF}MSConsts, OLEDBC;
+  MSConsts, SqlClasses, OLEDBC;
 {$ELSE}
-  CRThreadUni, MSConstsUni, OLEDBCUni;
+  MSConstsUni, SqlClassesUni, OLEDBCUni;
 {$ENDIF}
 
 const
   MaxNonBlobFieldLen = 8000;  // Maximum length of "char", "varchar", "nchar", "nvarchar", fields
   LeftQuote = '[';
   RightQuote = ']';
-  EmptyString = '';
-  EmptyWString = WideString('');
-
-{ internal sub data types }
-  sdtWide = $8000;
-  sdtMSUDT = 101;
-  sdtNumeric = 102;
 
   BytesByRef = [dtBlob, dtBytes, dtVarBytes];
   CharsByRef = [dtMemo, dtWideMemo, dtXML, dtString, dtWideString];
@@ -73,8 +58,11 @@ const
   DefaultAutoShrinkThreshold = 60;
   DefaultFlushInterval = 10;
 
+  SET_BROWSE_ON  = 'SET NO_BROWSETABLE ON';
+  SET_BROWSE_OFF = 'SET NO_BROWSETABLE OFF';
+
 type
-  TMSProvider = (prAuto, prSQL, prNativeClient, prCompact, prDirect);
+  TMSProvider = (prAuto, prSQL, prNativeClient, prCompact, prDirect, prMSOLEDB);
 
   TMSInitMode = (imReadOnly, imReadWrite, imExclusive, imShareRead);
 
@@ -109,65 +97,27 @@ const
   ServerCursorTypes: TMSCursorTypes = [ctStatic, ctKeyset, ctDynamic];
 
 type
-  TRunMethod = procedure of object;
-
-{$IFDEF USE_CRTHREAD}
-  TMSThreadWrapper = class(TCRThreadWrapper)
-  protected
-    FCommand: TCRCommand;
-    FRunMethod: TRunMethod;
-    procedure InternalExecute; override;
-    function CloneException(E: Exception): Exception; override;
-  public
-    constructor Create(Command: TCRCommand; RunMethod: TRunMethod);
-  end;
-{$ENDIF}
-
-  TMSInfoMessageProc = procedure (E: {$IFNDEF USE_DB_ERROR}Exception{$ELSE}EDAError{$ENDIF}) of object;
-  // TMSErrorProc = procedure (E: {$IFNDEF USE_DB_ERROR}Exception{$ELSE}EDAError{$ENDIF}; var Fail: boolean) of object;
-
   TCursorTypeChangedProc = procedure of object;
 
-  TMSFieldDesc = class(TCRFieldDesc)
+  TMSFieldDesc = class(TSqlFieldDesc)
   protected
+    FAssemblyTypename: string;
+    FUDTSchemaname: string;
+    FUDTName: string;
+    FUDTCatalogname: string;
   {$IFNDEF LITE}
   {$IFDEF MSWINDOWS}
     FUDTDispatcher: TUDTDispatcher;
   {$ENDIF}
   {$ENDIF}
-    FAssemblyTypename: string;
-    FBaseCatalogName: string;
-    FBaseSchemaName: string;
-    FBaseTableName: string;
-    FIsTimestamp: boolean;
-    FIsLong: boolean;
-    FXMLSchemaCollectionCatalogName: string;
-    FXMLSchemaCollectionSchemaName: string;
-    FXMLSchemaCollectionName: string;
-    FXMLTyped: boolean;
-    FUDTSchemaname: string;
-    FUDTName: string;
-    FUDTCatalogname: string;
 
   public
     destructor Destroy; override;
 
-    property BaseCatalogName: string read FBaseCatalogName write FBaseCatalogName;
-    property BaseSchemaName: string read FBaseSchemaName write FBaseSchemaName;
-    property BaseTableName: string read FBaseTableName write FBaseTableName;
-    property IsTimestamp: boolean read FIsTimestamp write FIsTimestamp;
-    property IsLong: boolean read FIsLong write FIsLong;
-
-    property XMLSchemaCollectionCatalogName: string read FXMLSchemaCollectionCatalogName write FXMLSchemaCollectionCatalogName;
-    property XMLSchemaCollectionSchemaName: string read FXMLSchemaCollectionSchemaName write FXMLSchemaCollectionSchemaName;
-    property XMLSchemaCollectionName: string read FXMLSchemaCollectionName write FXMLSchemaCollectionName;
-    property XMLTyped: boolean read FXMLTyped write FXMLTyped;
-
+    property AssemblyTypename: string read FAssemblyTypename write FAssemblyTypename;
     property UDTSchemaname: string read FUDTSchemaname write FUDTSchemaname;
     property UDTName: string read FUDTName write FUDTName;
     property UDTCatalogname: string read FUDTCatalogname write FUDTCatalogname;
-
-    property AssemblyTypename: string read FAssemblyTypename write FAssemblyTypename;
   {$IFNDEF LITE}
   {$IFDEF MSWINDOWS}
     property UDTDispatcher: TUDTDispatcher read FUDTDispatcher write FUDTDispatcher;
@@ -214,71 +164,32 @@ type
     TrustServerCertificate: boolean;
     WideMemos: boolean;
     WorkstationID: string;
+    MultiSubnetFailover: boolean;
   end;
 
   TMSSQLConnection = class;
-
-  TMSSQLConnector = class
-  protected
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-    FOwner: TMSSQLConnection;
-
-  public
-    constructor Create(Owner: TMSSQLConnection); virtual;
-
-    procedure Connect; virtual; abstract;
-    procedure Disconnect; virtual; abstract;
-
-    procedure AssignConnect(Source: TMSSQLConnector); virtual; abstract;
-    class function CloneException(E: Exception): Exception; virtual;
-
-    procedure SetBrowseMode; virtual;
-    procedure SetLockTimeout(Timeout: Integer); virtual;
-    procedure SetDatabase(const Value: string); virtual; abstract;
-
-    function GetServerName: string; virtual; abstract;
-    function GetServerVersion: string; virtual; abstract;
-    function GetServerMajorVer: integer; virtual; abstract;
-
-    function GetClientVersion: string; virtual; abstract;
-    function GetClientVersionFull: string; virtual;
-    function ClientMajorVer: integer; virtual; abstract;
-
-  {$IFNDEF LITE}
-  {$IFDEF MSWINDOWS}
-    procedure Enlist(Transaction: TMTSTransaction); virtual; abstract;
-    procedure UnEnlist(Transaction: TMTSTransaction); virtual; abstract;
-  {$ENDIF}
-  {$ENDIF}
-
-    property Connection: TMSSQLConnection read FOwner;
-  end;
 
   TMSSQLConnection = class(TCRConnection)
   private
     FInGetServerEdition: boolean;
   protected
-    FConnector: TMSSQLConnector;
+    FConnector: TCRConnector;
 
-    FCommand: TCRCommand; // Used for ExecSQL. Created on first use
-
-    FOnInfoMessage: TMSInfoMessageProc;
     FProvider: TMSProvider;
     FIPVersion: TIPVersion;
     FHost: string;
     FInstanceName: string;
-    FDatabase: string;
     FPort: integer;
     FServerEdition: string;
     FIsSQLAzureEdition: boolean;
 
     procedure SetProvider(const Value: TMSProvider);
     procedure SetQuotedIdentifier(const Value: boolean);
-    procedure SetBrowseMode;
     procedure SetLockTimeout(Timeout: Integer);
     procedure SetDatabase(const Value: string);
 
     procedure CreateConnector;
+    procedure InitConnector;
     function GetServerEdition: string;
 
   {$IFNDEF LITE}
@@ -287,6 +198,10 @@ type
     procedure UnEnlist(Transaction: TMTSTransaction); override;
   {$ENDIF}
   {$ENDIF}
+
+    function CheckCommand(Command: TCRCommand): boolean; override;
+    procedure InitCommandProp(Command: TCRCommand); override;
+    function CheckRecordSet(RecordSet: TCRRecordSet): boolean; override;
 
     property EnableBCD;
     property EnableFMTBCD;
@@ -306,11 +221,11 @@ type
     class function GetMapRulesClass: TCRMapRulesClass; override;
   {$ENDIF}
 
-    function GetCommand: TCRCommand;
-
     procedure Assign(Source: TCRConnection); override;
     procedure AssignConnect(Source: TCRConnection); override;
 
+    function GetConnector: TCRConnector; override;
+    procedure InitConnection;
     procedure Connect(const ConnectString: string); override;
     procedure Disconnect; override;
 
@@ -319,7 +234,6 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; override;
     function SetProp(Prop: Integer; const Value: variant): boolean; override;
 
-    procedure ExecSQL(const Text: string);
     function CheckIsValid: boolean; override;
     procedure Ping; override;
     function IsSQLAzureEdition: boolean;
@@ -334,171 +248,19 @@ type
     function GetClientVersionFull: string;
     function ClientMajorVer: integer;
 
+    procedure ChangePassword(const NewPassword: string);
+
     property Provider: TMSProvider read FProvider;
     property IPVersion: TIPVersion read FIPVersion;
-    property Database: string read FDatabase write FDatabase;
     property InstanceName: string read FInstanceName;
     property Host: string read FHost;
     property Port: integer read FPort write FPort;
-    property OnInfoMessage: TMSInfoMessageProc read FOnInfoMessage write FOnInfoMessage;
-
-    property Connector: TMSSQLConnector read FConnector;
   end;
 
-  TMSSQLCommand = class(TCRCommand)
-  protected
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-    FConnection: TMSSQLConnection;
-    FIsSProc: boolean;
-    FCursorState: TCursorState;
-    FSensibleBCDMapping: boolean;
-    FNonBlocking: boolean;
-    FCommandTimeout: integer;
-    FUseDescribeParams: boolean;
-    FBreakExecCS: TCriticalSection;
-    FWaitForBreak: boolean;
-
-    procedure CheckSQLParamType(ParsedSQL: StringBuilder; Parser: TSQLParser; Param: TParamDesc); override;
-
-    function GetBatchSQL(Iters: integer): string; reintroduce;
-
+  TMSSQLCommandHelper = class
   public
-    constructor Create; override;
-    destructor Destroy; override;
-
-    class function GetTableInfoClass: TTableInfoClass; override;
-    class function GetSQLInfoClass: TSQLInfoClass; override;
-    class function GetParserClass: TSQLParserClass; override;
-    class function GetParamDescClass: TParamDescClass; override;
-  {$IFNDEF LITE}
-    class function GetMapRulesClass: TCRMapRulesClass; override;
-  {$ENDIF}
-
-    procedure SetConnection(Value: TCRConnection); override;
-
-    function CalcEnableBCD: boolean;
-    function CalcEnableFMTBCD: boolean;
-
-    function HasNextResult: boolean; virtual; abstract;
-    function CheckNextResult: boolean; virtual; abstract;
-
-    function GetCursorState: TCursorState; override;
-    procedure SetCursorState(Value: TCursorState); override;
-
-    function GetProp(Prop: integer; out Value: variant): boolean; override;
-    function SetProp(Prop: integer; const Value: variant): boolean; override;
-  end;
-
-  TMSSQLRecordSet = class(TCRRecordSet)
-  protected
-    FCommand: TMSSQLCommand;
-
-    FUniqueRecords: Boolean;
-    FHideSystemUniqueFields: Boolean;
-    FWideStrings: Boolean;
-    FWideMemos: Boolean;
-    FDisableMultipleResults: Boolean;
-    FCursorType: TMSCursorType;
-    FCursorUpdate: Boolean;
-    FCursorTypeChanged: TCursorTypeChangedProc;
-    FBaseTableName: string;
-    FDisconnectedMode: boolean;
-
-    FroAfterUpdate: boolean; // DataSet.RefreshOptions.roAfterUpdate
-    FTimestampField: TCRFieldDesc;
-  {$IFDEF USE_CRTHREAD}
-    FFetchExecutor: TMSThreadWrapper;
-  {$ENDIF}
-
-    // Bookmarks
-    FFetchFromBookmark: boolean;
-    FBookmarkSize: integer; // If FBookmarkSize = 4 then bookmark is ordinal otherwise bookmark is special (DBBMK_LAST, DBBMK_FIRST)
-    FBookmarkValue: NativeInt; // If FBookmarkValue = - 1 then last fetch is not OK for KeySet cursor
-
-    FLastFetchBack: boolean; // True, if previous Fetch was called with True parameter
-
-    function GetDisconnectedMode: boolean;
-    function GetWideMemos: boolean;
-
-  { Fetch }
-    procedure DoFetchTerminate(Sender: TObject);
-    procedure DoFetchException(Sender: TObject; E: Exception; var Fail: boolean);
-    procedure DoFetchSendEvent(Sender: TObject; Event: Pointer);
-    procedure DoFetchAll;
-    procedure EndFetchAll;
-
-    function CursorTypeForFetching: TMSCursorType; virtual;
-    function ServerCursorUsed: Boolean; virtual;
-
-    procedure SetCommand(Value: TCRCommand); override;
-    function NeedInitFieldsOnFetch: Boolean; override;
-
-  { Fields }
-    function CanUseAllKeyFields: boolean; override;
-    function IdentityFieldIsData: boolean; override;
-    procedure FillKeyFieldDescs(out KeyFieldDescs: TFieldDescArray; ForceUseAllKeyFields: boolean); override;
-    procedure FillTablesAliases;
-    function FindTableInfoBySimpleName(const Name: string): integer; override;
-
-    function CreateBlob(Field: TFieldDesc): TBlob;
-
-    property DisconnectedMode: boolean read GetDisconnectedMode;
-
-  public
-    constructor Create; override;
-
-    procedure Disconnect; override;
-
-  { Fetch }
-    procedure FetchAll; override;
-    procedure DoAfterFetch; override;
-    procedure BreakFetch; override;
-    function CanFetchBack: boolean; override;
-
-  { Fields }
-    class function GetBufferSize(DataType: Word; LengthInChars: integer): integer; override;
-    function GetFieldDescType: TFieldDescClass; override;
-    procedure DetectIdentityField; override;
-    procedure ExplicitInitFields; override;
-    function FieldListDependsOnParams: boolean; override;
-
-    procedure GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean); override;
-
-    procedure CreateComplexField(RecBuf: IntPtr; Field: TFieldDesc); override;
-    procedure FreeComplexField(RecBuf: IntPtr; Field: TFieldDesc); override;
-    class function IsBlobDataType(DataType: word): boolean; override;
-
-  { Records }
-    procedure InsertRecord(RecBuf: IntPtr); override;
-    procedure UpdateRecord(RecBuf: IntPtr); override;
-    procedure DeleteRecord; override;
-
-  { Sorting }
-    procedure SetIndexFieldNames(const Value: string); override;
-    procedure SortItems; override;
-
-  { Filter/Find/Locate }
-    function IsCaseSensitive: boolean; override;
-
-  { Navigation }
-    procedure SetToBegin; override;
-    procedure SetToEnd; override;
-    function FetchToBookmarkValue: boolean;
-    procedure SetToBookmark(Bookmark: PRecBookmark); override;
-    function CompareBookmarks(Bookmark1, Bookmark2: PRecBookmark): integer; override;
-    function NeedGetRecordAfterGotoBookmark: boolean; override;
-
-    procedure AssignToNextResult(Dest: TMSSQLRecordSet); virtual; abstract;
-    function IsMetaInfo: boolean; virtual;
-
-    function GetProp(Prop: integer; out Value: variant): boolean; override;
-    function SetProp(Prop: integer; const Value: variant): boolean; override;
-
-    property CursorTypeChanged: TCursorTypeChangedProc read FCursorTypeChanged write FCursorTypeChanged;
-    property TimestampField: TCRFieldDesc read FTimestampField;
-  {$IFDEF USE_CRTHREAD}
-    property FetchExecutor: TMSThreadWrapper read FFetchExecutor;
-  {$ENDIF}
+    class function GetBatchSQL(const SQL: string; ParsedSQLType: TParsedSQLType;
+      ParamsInfo: TDAParamsInfo; Iters: integer): string; reintroduce;
   end;
 
 {$IFNDEF LITE}
@@ -523,8 +285,9 @@ type
   TMSSQLMetaData = class (TCRMetaData)
   private
     function GetSchemaNameFunc: string;
+    function GetConnection: TMSSQLConnection;
   protected
-    FRecordSet: TMSSQLRecordSet;
+    FRecordSet: TSqlRecordSet;
 
     function ConvertToMetaDataType(const MetaDataKind: string): TMSMetaDataType;
     function RequestIRowset(const MetaDataType: TMSMetaDataType; Restrictions: TStrings): TData; virtual;
@@ -533,6 +296,7 @@ type
     procedure InternalGetMetaDataKindsList(List: TStringList); override;
     function GetProcedures(Restrictions: TStrings): TData; override;
     function GetIndexes(Restrictions: TStrings): TData; override;
+    function GetConstraintColumns(Restrictions: TStrings): TData; override;
 
   {$IFNDEF DBX_METADATA}
     procedure CreateTablesFields; override;
@@ -555,16 +319,10 @@ type
     function GetValue: variant; override;
     procedure SetValue(const Value: variant); override;
 
-    property TableTypeName: string read FTableTypeName write FTableTypeName;
-  end;
+    function GetNull: boolean; override;
+    procedure SetNull(const Value: boolean); override;
 
-  TMSTableInfo = class(TCRTableInfo)
-  protected
-    FBaseTableName: string;
-    FMaxTimestamp: Int64;
-  public
-    property BaseTableName: string read FBaseTableName write FBaseTableName;
-    property MaxTimestamp: Int64 read FMaxTimestamp write FMaxTimestamp;
+    property TableTypeName: string read FTableTypeName write FTableTypeName;
   end;
 
   TMSSQLInfo = class(TSQLInfo)
@@ -575,35 +333,29 @@ type
     function ProcedureOverloadSeparator: Char; override;
 
     procedure SplitObjectName(const Name: string; out DataBase: string; out Owner: string; out ObjName: string); reintroduce;
-    function NamesFromList(List: TStrings): string; override;
-    procedure NamesToList(Value: string; List: TStrings); override;
+
+    function NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string; override;
   end;
 
   TMSSQLTableObject = class(TSharedObject)
   protected
     FTableTypeName: string;
-    FRecordSet: TMSSQLRecordSet;
+    FRecordSet: TSqlRecordSet;
   public
     function GetIsNull: boolean;
-    procedure SetData(RecordSet: TMSSQLRecordSet);
+    procedure SetData(RecordSet: TSqlRecordSet);
     property TableTypeName: string read FTableTypeName write FTableTypeName;
-    property RecordSet: TMSSQLRecordSet read FRecordSet;
+    property RecordSet: TSqlRecordSet read FRecordSet;
   end;
 
-  TMSLoaderColumn = class(TCRLoaderColumn)
+  TMSLoaderColumn = class(TSqlLoaderColumn)
   private
-    FIsWide: boolean;
+    FIsWide: Boolean;
   public
     procedure UpdateDataType(Value: word); override;
 
-    property IsWide: boolean read FIsWide write FIsWide;
+    property IsWide: Boolean read FIsWide write FIsWide;
   end;
-
-  function GenerateTableName(const CatalogName: string;
-    const SchemaName: string;
-    const TableName: string;
-    const DefaultCatalogName: string): string;
-  function GetParamNameWODog(const ParamName: string): string;
 
   function GetProviderName(const Provider: TMSProvider; const CompactVersion: TCompactVersion = cvAuto;
     const NativeClientVersion: TNativeClientVersion = ncAuto): string;
@@ -627,11 +379,6 @@ type
 
   function ConvertOLEDBParamTypeToCR(const Value: word): TParamDirection;
 
-{$IFNDEF USE_DB_ERROR}
-  procedure DatabaseError(const Message: string; Component: TComponent = nil);
-  procedure DatabaseErrorFmt(const Message: string; const Args: array of const; Component: TComponent = nil);
-{$ENDIF}
-
 var
   MSSQLInfo: TMSSQLInfo;
 {$IFDEF AUTOTEST}
@@ -649,57 +396,14 @@ uses
   StrUtils, Types,
   CRProps, CRBigInteger, CRVioUdp,
 {$IFNDEF UNIDACPRO}
-  MSProps, MSParser
+  MSProps, MSParser, MSSQLGenerator
   {$IFDEF MSWINDOWS}, OleDBIntf, OLEDBAccess{$ENDIF} {$IFDEF TDS}, Tds7Classes{$ENDIF};
 {$ELSE}
-  MSPropsUni, MSParserUni
+  MSPropsUni, MSParserUni, MSSQLGeneratorUni
   {$IFDEF MSWINDOWS}, OleDBIntfUni, OLEDBAccessUni{$ENDIF} {$IFDEF TDS}, Tds7ClassesUni{$ENDIF};
 {$ENDIF}
 
 { Functions }
-
-{$IFNDEF USE_DB_ERROR}
-procedure DatabaseError(const Message: string; Component: TComponent = nil);
-begin
-  if Assigned(Component) and (Component.Name <> '') then
-    raise Exception.Create(Format('%s: %s', [Component.Name, Message])) else
-    raise Exception.Create(Message);
-end;
-
-procedure DatabaseErrorFmt(const Message: string; const Args: array of const;
-  Component: TComponent = nil);
-begin
-  DatabaseError(Format(Message, Args), Component);
-end;
-{$ENDIF}
-
-function GenerateTableName(const CatalogName: string;
-  const SchemaName: string;
-  const TableName: string;
-  const DefaultCatalogName: string): string;
-begin
-  if (CatalogName <> '') and not SameText(CatalogName, DefaultCatalogName) then
-    Result := Format('%s.%s.%s',
-      [MSSQLInfo.QuoteIfNeed(CatalogName),
-       MSSQLInfo.QuoteIfNeed(SchemaName),
-       MSSQLInfo.QuoteIfNeed(TableName)])
-  else
-  if SchemaName <> '' then
-    Result := Format('%s.%s',
-      [MSSQLInfo.QuoteIfNeed(SchemaName),
-       MSSQLInfo.QuoteIfNeed(TableName)])
-  else
-    Result := Format('%s',
-      [MSSQLInfo.QuoteIfNeed(TableName)]);
-end;
-
-function GetParamNameWODog(const ParamName: string): string;
-begin
-  if (ParamName <> '') and (ParamName[1] = '@') then
-    Result := Copy(ParamName, 2, 1000)
-  else
-    Result := ParamName;
-end;
 
 function GetProviderName(const Provider: TMSProvider; const CompactVersion: TCompactVersion = cvAuto;
   const NativeClientVersion: TNativeClientVersion = ncAuto): string;
@@ -707,6 +411,8 @@ begin
   case Provider of
     prAuto, prSQL:
       Result := SProviderSQLOLEDB;
+    prMSOLEDB:
+      Result := SProviderMSOLEDBSQL;
     prNativeClient:
       case NativeClientVersion of
         ncAuto, nc2005:
@@ -749,6 +455,9 @@ begin
   else
   if Name = SProviderSQLOLEDB then
     Result := prSQL
+  else
+  if Name = SProviderMSOLEDBSQL then
+    Result := prMSOLEDB
   else
     if (Name = SProviderNativeClient) or (Name = SProviderNativeClient10) or (Name = SProviderNativeClient11) then
       Result := prNativeClient
@@ -904,7 +613,7 @@ begin
     {$ENDIF}
     DBTYPE_XML:
     {$IFDEF LITE}
-      InternalType := dtMemo; // CR-DBXSDA 22872
+      InternalType := {$IFDEF VER12P}dtWideMemo{$ELSE}dtMemo{$ENDIF}; // CR-DBXSDA 22872
     {$ELSE}
       InternalType := dtXML;
     {$ENDIF}
@@ -943,17 +652,17 @@ end;
 
 function TMSSQLInfo.LeftQuote: Char;
 begin
-  Result := {$IFNDEF UNIDACPRO}MSClasses{$ELSE}MSClassesUni{$ENDIF}.LeftQuote;
+  Result := '[';
 end;
 
 function TMSSQLInfo.RightQuote: Char;
 begin
-  Result := {$IFNDEF UNIDACPRO}MSClasses{$ELSE}MSClassesUni{$ENDIF}.RightQuote;
+  Result := ']';
 end;
 
 function TMSSQLInfo.ProcedureOverloadSeparator: Char;
 begin
-  Result := Char(';');
+  Result := ';';
 end;
 
 function TMSSQLInfo.IsQuoted(const Value: string): boolean;
@@ -979,69 +688,9 @@ begin
   ObjName := Info.Name;
 end;
 
-function TMSSQLInfo.NamesFromList(List: TStrings): string;
-var
-  i: integer;
+function TMSSQLInfo.NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string;
 begin
-  Result := '';
-  for i := 0 to List.Count - 1 do begin
-    if i > 0 then
-      Result := Result + ', ';
-    Result := Result + NormalizeName(List[i]);
-  end;
-end;
-
-procedure TMSSQLInfo.NamesToList(Value: string; List: TStrings);
-var
-  St: string;
-  i: integer;
-begin
-  Value := Trim(Value);
-  List.Clear;
-
-  St := '';
-  for i := 1 to Length(Value) do
-    if (Value[i] = ',') or (Value[i] = ';') then begin
-      St := NormalizeName(Trim(St), False, True);
-      if St <> '' then
-        List.Add(St);
-      St := '';
-    end
-    else
-      St := St + Value[i];
-
-  St := NormalizeName(Trim(St), False, True);
-  if St <> '' then
-    List.Add(St);
-end;
-
-{ TMSSQLConnector }
-
-constructor TMSSQLConnector.Create(Owner: TMSSQLConnection);
-begin
-  inherited Create;
-
-  FOwner := Owner;
-end;
-
-class function TMSSQLConnector.CloneException(E: Exception): Exception;
-begin
-  Result := Exception.Create(E.Message);
-end;
-
-procedure TMSSQLConnector.SetBrowseMode;
-begin
-  // None
-end;
-
-procedure TMSSQLConnector.SetLockTimeout(Timeout: Integer);
-begin
-  FOwner.ExecSQL('SET LOCK_TIMEOUT ' + IntToStr(Timeout));
-end;
-
-function TMSSQLConnector.GetClientVersionFull: string;
-begin
-  Result := '';
+  Result := inherited NamesFromList(List, NormalizedName, ',');
 end;
 
 { TMSSQLConnection }
@@ -1066,6 +715,7 @@ begin
   Options.LockTimeout := DefaultDefaultLockTimeout;
   Options.MaxBufferSize := DefaultMaxBufferSize;
   Options.MaxDatabaseSize := DefaultMaxDatabaseSize;
+  Options.MultipleActiveResultSets := DefValMultipleActiveResultSets;
   Options.MultipleConnections := DefValMultipleConnections;
   Options.NativeClientVersion := ncAuto;
   Options.OldPassword := '';
@@ -1075,6 +725,7 @@ begin
   Options.TempFileMaxSize := DefaultTempFileMaxSize;
   Options.TransactionCommitMode := DefaultTransactionCommitMode;
   Options.WideMemos := True;
+  Options.MultiSubnetFailover := DefValMultiSubnetFailover;
 {$IFDEF MSWINDOWS}
   Options.LocaleIdentifier := GetSystemDefaultLCID;
 {$ELSE}
@@ -1085,13 +736,13 @@ begin
   FIPVersion := DefValIPVersion;
   FPort := DefaultSDACPort;
   FDatabase := '';
+  FConnector := nil;
 end;
 
 destructor TMSSQLConnection.Destroy;
 begin
   inherited;
 
-  FCommand.Free;
   if FNativeConnection then
     FConnector.Free;
 end;
@@ -1162,7 +813,10 @@ begin
   else
 {$ENDIF}
 {$IFDEF TDS}
-    Result := TTDS7MetaData;
+    if ServerMajorVer < 9 then
+      Result := TTDS7MetaData2000
+    else
+      Result := TTDS7MetaData;
 {$ELSE}
     raise Exception.Create(SDirectModeNotSupported);
 {$ENDIF}
@@ -1170,7 +824,7 @@ end;
 
 class function TMSSQLConnection.GetMapRulesClass: TCRMapRulesClass;
 begin
-  Result := TMSSQLCommand.GetMapRulesClass;
+  Result := TMSMapRules;
 end;
 
 {$ENDIF}
@@ -1191,34 +845,36 @@ begin
 {$ENDIF}
 end;
 
+procedure TMSSQLConnection.InitConnector;
+begin
+  FConnector.Disconnect;
+{$IFDEF TDS}
+  if FProvider = prDirect then
+    TTDS7Connector(FConnector).InitConnectionSettings;
+{$ENDIF}
+end;
+
+function TMSSQLConnection.GetConnector: TCRConnector;
+begin
+  Result := FConnector;
+end;
+
 procedure TMSSQLConnection.Connect(const ConnectString: string);
 begin
   if not FConnected then begin
     try
       if FNativeConnection then begin
-        FreeAndNil(FConnector);
-        CreateConnector;
+        if Assigned(FConnector) then
+          InitConnector
+        else
+          CreateConnector;
       end;
 
       FConnector.Connect;
 
       inherited;
-      FServerEdition := '';
-      FIsSQLAzureEdition := False;
-      FConnected := True;
 
-      SetBrowseMode;
-
-      if not Options.QuotedIdentifier then
-        SetQuotedIdentifier(Options.QuotedIdentifier);
-
-      if (FProvider <> prCompact) and Options.SetLockTimeout then
-        //ExecSQL('SET LOCK_TIMEOUT ' + IntToStr(Options.DefaultLockTimeout));
-        SetLockTimeout(Options.DefaultLockTimeout);
-
-      if FIsolationLevel <> ilReadCommitted then
-        SetIsolationLevel(FIsolationLevel);
-
+      InitConnection;
     except
       on EFailOver do;
       else begin
@@ -1227,6 +883,38 @@ begin
       end;
     end;
   end;
+end;
+
+procedure TMSSQLConnection.InitConnection;
+var
+  vIsolationLevel: Variant;
+  Params: string;
+begin
+  FServerEdition := '';
+  FIsSQLAzureEdition := False;
+  FConnected := True;
+
+  Params := '';
+  if (FProvider = prDirect){$IFNDEF MSWINDOWS} or (FProvider = prAuto){$ENDIF} then
+    Params := Params + SET_BROWSE_ON + ';' + DALineSeparator; // forces server to send TDS_COLINFO_TOKEN with table names per column
+
+  if not Options.QuotedIdentifier then
+    Params := Params + TCustomMSSQLGenerator.GenerateQuotedIdentifierSQL(Options.QuotedIdentifier) + ';' + DALineSeparator;
+
+  if (FProvider <> prCompact) and Options.SetLockTimeout then
+    Params := Params + TCustomMSSQLGenerator.GenerateLockTimeoutSQL(Options.DefaultLockTimeout) + ';' + DALineSeparator;
+
+  if FIsolationLevel = ilReadCommitted then begin
+    GetInternalTransaction.GetProp(prIsolationLevel, vIsolationLevel);
+    if TCRIsolationLevel(vIsolationLevel) <> ilReadCommitted then
+      FIsolationLevel := TCRIsolationLevel(vIsolationLevel);
+  end;
+
+  if FIsolationLevel <> ilReadCommitted then
+    Params := Params + TCustomMSSQLGenerator.GenerateIsolationLevelSQL(FIsolationLevel) + ';' + DALineSeparator;
+
+  if Params <> '' then
+    ExecuteSQL(Params);
 end;
 
 procedure TMSSQLConnection.Disconnect;
@@ -1245,32 +933,11 @@ begin
   FIsValid := FConnected;
   if FIsValid then
     try
-      ExecSQL(SCheckConnection);
+      ExecuteSQL(SCheckConnection);
     except
       FIsValid := False;
     end;
   Result := FIsValid;
-end;
-
-function TMSSQLConnection.GetCommand: TCRCommand;
-begin
-  if not IsClass(FCommand, GetCommandClass) then
-    FreeAndNil(FCommand);
-
-  if FCommand = nil then begin
-    FCommand := GetCommandClass.Create;
-    FCommand.SetConnection(Self);
-  end;
-  Result := FCommand;
-end;
-
-procedure TMSSQLConnection.ExecSQL(const Text: string);
-begin
-  FCommand := GetCommand;
-
-  FCommand.SetCursorState(csInactive); // To prevent blocking execute after previous exec
-  FCommand.SetSQL(Text);
-  FCommand.Execute;
 end;
 
 procedure TMSSQLConnection.SetServer(const Value: string);
@@ -1297,7 +964,7 @@ begin
 
   FDatabase := Value;
 
-  if FConnected then
+  if {FConnected} FConnector <> nil then
     FConnector.SetDatabase(Value);
 end;
 
@@ -1308,41 +975,33 @@ end;
 
 procedure TMSSQLConnection.Ping;
 begin
-  ExecSQL('SELECT 1');
+  ExecuteSQL('SELECT 1');
 end;
 
 procedure TMSSQLConnection.SetQuotedIdentifier(const Value: boolean);
 begin
   if FConnected then
-    if Value then
-      ExecSQL('SET QUOTED_IDENTIFIER ON')
-    else
-      ExecSQL('SET QUOTED_IDENTIFIER OFF');
-end;
-
-procedure TMSSQLConnection.SetBrowseMode;
-begin
-  FConnector.SetBrowseMode;
+    ExecuteSQL(TCustomMSSQLGenerator.GenerateQuotedIdentifierSQL(Value));
 end;
 
 procedure TMSSQLConnection.SetLockTimeout(Timeout: Integer);
 begin
-  FConnector.SetLockTimeout(Timeout);
+  ExecuteSQL(TCustomMSSQLGenerator.GenerateLockTimeoutSQL(Timeout));
 end;
 
 function TMSSQLConnection.GetServerVersion: string;
 begin
-  Result := FConnector.GetServerVersion;
+  Result := FConnector.ServerVersion;
 end;
 
 function TMSSQLConnection.GetServerVersionFull: string;
 begin
-  Result := FConnector.GetServerName + ' ' + FConnector.GetServerVersion;
+  Result := FConnector.ServerName + ' ' + FConnector.ServerVersion;
 end;
 
 function TMSSQLConnection.ServerMajorVer: integer;
 begin
-  Result := FConnector.GetServerMajorVer;
+  Result := FConnector.ServerMajorVersion;
 end;
 
 function TMSSQLConnection.GetClientVersion: string;
@@ -1357,13 +1016,38 @@ end;
 
 function TMSSQLConnection.ClientMajorVer: integer;
 begin
-  Result := FConnector.ClientMajorVer;
+  Result := FConnector.GetClientMajorVersion;
+end;
+
+procedure TMSSQLConnection.ChangePassword(const NewPassword: string);
+var
+  OldConnected: boolean;
+  OldPassword: string;
+begin
+  OldConnected := FConnected;
+  OldPassword := FPassword;
+  try
+    Disconnect;
+    SetProp(prOldPassword, FPassword);
+    FPassword := NewPassword;
+    try
+      Connect('');
+    except
+      FPassword := OldPassword;
+      raise;
+    end;
+  finally
+    SetProp(prOldPassword, '');
+    if not OldConnected then
+      Disconnect;
+  end;
 end;
 
 function TMSSQLConnection.GetServerEdition: string;
 var
   RecordSet: TCRRecordSet;
   RecBuf: IntPtr;
+  v: Variant;
 begin
   if FProvider = prCompact then
     FServerEdition := 'compact edition';
@@ -1376,11 +1060,18 @@ begin
       RecordSet.SetProp(prFetchAll, True);
       RecordSet.SetSQL('SELECT CAST(SERVERPROPERTY(''EDITION'') AS VARCHAR(128))');
       RecordSet.Open;
+    {$IFDEF AUTOTEST}
+      Dec(__ServerExecuteCount);
+      Dec(__SetCommandPropCount);
+      Dec(__SetRecordSetCommandPropCount);
+    {$ENDIF}
       RecordSet.AllocRecBuf(RecBuf);
       try
         RecordSet.GetNextRecord(RecBuf);
-        if not RecordSet.Eof and not RecordSet.GetNull(RecordSet.Fields[0], RecBuf) then
-          FServerEdition := string(Marshal.PtrToStringAnsi(PtrOffset(RecBuf, 0)));
+        if not RecordSet.Eof then begin
+          RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v);
+          FServerEdition := VarToStr(v);
+        end;
       finally
         if RecBuf <> nil then
           RecordSet.FreeRecBuf(RecBuf);
@@ -1398,20 +1089,7 @@ end;
 procedure TMSSQLConnection.SetIsolationLevel(const Value: TCRIsolationLevel);
 begin
   if FConnected and (FProvider <> prCompact) then
-    case Value of
-      ilReadCommitted:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-      ilReadUnCommitted:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED');
-      ilRepeatableRead:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-      ilIsolated:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
-      ilSnapshot:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL SNAPSHOT');
-      else
-        raise Exception.Create(SUnsupportedIsolationLevel);
-    end;
+    ExecuteSQL(TCustomMSSQLGenerator.GenerateIsolationLevelSQL(Value));
 
   FIsolationLevel := Value;
 end;
@@ -1440,6 +1118,9 @@ begin
   if Value <> FProvider then begin
     FProvider := Value;
 
+    if Assigned(FConnector) then
+      FreeAndNil(FConnector);
+
     if not (FInternalTransaction is GetTransactionClass) then begin
       FInternalTransaction.Free;
       FInternalTransaction := GetTransactionClass.Create;
@@ -1462,6 +1143,23 @@ end;
 {$ENDIF}
 {$ENDIF}
 
+function TMSSQLConnection.CheckCommand(Command: TCRCommand): boolean;
+begin
+  Result := IsClass(Command, GetCommandClass);
+  if Result then
+    Command.SetCursorState(csInactive); // To prevent blocking execute after previous exec
+end;
+
+procedure TMSSQLConnection.InitCommandProp(Command: TCRCommand);
+begin
+  TSqlCommand(Command).CommandTimeout := Options.ConnectionTimeout;
+end;
+
+function TMSSQLConnection.CheckRecordSet(RecordSet: TCRRecordSet): boolean;
+begin
+  Result := IsClass(RecordSet, GetRecordSetClass);
+end;
+
 procedure TMSSQLConnection.AssignConnect(Source: TCRConnection);
 begin
   if Source <> Self then begin
@@ -1469,13 +1167,7 @@ begin
     if Source <> nil then begin
       Assign(Source);
       FInternalTransaction.AssignConnect(TMSSQLConnection(Source).FInternalTransaction);
-      (*if (FConnector = nil) and (TMSSQLConnection(Source).FConnector <> nil) then
-        CreateConnector;
-      *)
       FConnector := TMSSQLConnection(Source).FConnector;
-      if FConnector <> nil then
-        FConnector.AssignConnect(TMSSQLConnection(Source).FConnector);
-
       FConnected := TMSSQLConnection(Source).FConnected;
       FNativeConnection := False;
     end;
@@ -1489,28 +1181,14 @@ begin
   inherited;
 
   Src := TMSSQLConnection(Source);
+  FHost := Src.FHost;
+  FInstanceName := Src.FInstanceName;
   FDatabase := Src.FDatabase;
   FPort := Src.FPort;
   FIPVersion := Src.FIPVersion;
   SetProvider(Src.FProvider);
 
-  Options.ApplicationIntent := Src.Options.ApplicationIntent;
-  Options.ApplicationName := Src.Options.ApplicationName;
-  Options.Authentication := Src.Options.Authentication;
-  Options.AutoTranslate := Src.Options.AutoTranslate;
-  Options.ConnectionTimeout := Src.Options.ConnectionTimeout;
-  Options.Encrypt := Src.Options.Encrypt;
-  Options.ForceCreateDatabase := Src.Options.ForceCreateDatabase;
-  Options.Language := Src.Options.Language;
-  Options.MaxDatabaseSize := Src.Options.MaxDatabaseSize;
-  Options.MultipleConnections := Src.Options.MultipleConnections;
-  Options.NetworkLibrary := Src.Options.NetworkLibrary;
-  Options.PacketSize := Src.Options.PacketSize;
-  Options.PersistSecurityInfo := Src.Options.PersistSecurityInfo;
-  Options.QuotedIdentifier := Src.Options.QuotedIdentifier;
-  Options.TrustServerCertificate := Src.Options.TrustServerCertificate;
-  Options.WideMemos := Src.Options.WideMemos;
-  Options.WorkstationID := Src.Options.WorkstationID;
+  Options := Src.Options; // copy values
 end;
 
 function TMSSQLConnection.GetProp(Prop: integer; out Value: variant): boolean;
@@ -1527,6 +1205,8 @@ begin
       Value := Options.AutoTranslate;
     prConnectionTimeout:
       Value := Options.ConnectionTimeout;
+    prDefaultLockTimeout:
+      Value := Options.DefaultLockTimeout;
     prDatabase:
       Value := FDatabase;
     prEncrypt:
@@ -1555,12 +1235,18 @@ begin
       Value := integer(FIPVersion);
     prProvider:
       Value := integer(FProvider);
+    prQuotedIdentifier:
+      Value := Options.QuotedIdentifier;
+    prSetLockTimeout:
+      Value := Options.SetLockTimeout;
     prPort:
       Value := FPort;
     prTrustServerCertificate:
       Value := Options.TrustServerCertificate;
     prWorkstationID:
       Value := Options.WorkstationID;
+    prMultiSubnetFailover:
+      Value := Options.MultiSubnetFailover;
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -1655,9 +1341,10 @@ begin
       Options.WideMemos := Value;
     prWorkstationID:
       Options.WorkstationID := Value;
-
     prDatabase:
       SetDatabase(Value);
+    prMultiSubnetFailover:
+      Options.MultiSubnetFailover := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -1671,14 +1358,15 @@ begin
 end;
 
 function TMSParamDesc.GetValue: variant;
+var
+  Blob: TBlob;
 begin
-  if not GetNull and not VarIsEmpty(FData) and not VarIsNull(FData)
-    and (TVarData(FData).VType = varSharedObject)
-  then begin
-    if GetAsBlobRef.IsUnicode then
-      Result := GetAsBlobRef.AsWideString
+  if not GetNull and (TVarData(FData).VType = varSharedObject) then begin
+    Blob := GetAsBlobRef;
+    if Blob.IsUnicode then
+      Result := Blob.AsWideString
     else
-      Result := GetAsBlobRef.AsString;
+      Result := Blob.AsString;
   end
   else
     Result := inherited GetValue;
@@ -1696,7 +1384,7 @@ begin
   if ValueType = varArray or varVariant then
     inherited SetValue(Value)
   else
-  if not (VarIsEmpty(Value) or VarIsNull(Value)) then begin
+  if not (ValueType in [varEmpty, varNull]) then begin
     if FDataType = dtDate then
       inherited SetValue(Int(Value)) // drop time info
     else
@@ -1746,6 +1434,50 @@ begin
     inherited;
 end;
 
+function TMSParamDesc.GetNull: boolean;
+var
+  Obj: TSharedObject;
+  ValuePtr: PVarData;
+begin
+   case FDataType of
+     dtBlob, dtMemo, dtWideMemo, dtXML: begin
+       ValuePtr := PVarData(GetItemPtr(0));
+       if (ValuePtr.VType = varSharedObject) then begin
+         Obj := TSharedObject(ValuePtr.VPointer);
+         if Obj <> nil then
+           Result := TBlob(Obj).IsNull
+         else
+           Result := True;
+       end
+       else
+         Result := inherited GetNull;
+     end;
+     else
+       Result := inherited GetNull;
+   end;
+end;
+
+procedure TMSParamDesc.SetNull(const Value: boolean);
+var
+  Obj: TSharedObject;
+  ValuePtr: PVarData;
+begin
+   if Value then begin
+     case FDataType of
+       dtBlob, dtMemo, dtWideMemo, dtXML: begin
+         ValuePtr := PVarData(GetItemPtr(0));
+         if (ValuePtr.VType = varSharedObject) then begin
+           Obj := TSharedObject(ValuePtr.VPointer);
+           if Obj <> nil then
+             TBlob(Obj).Clear;
+         end;
+       end;
+     end;
+   end;
+
+  inherited;
+end;
+
 { TMSFieldDesc }
 
 destructor TMSFieldDesc.Destroy;
@@ -1761,57 +1493,10 @@ begin
   inherited;
 end;
 
-{$IFDEF USE_CRTHREAD}
-{ TMSThreadWrapper }
+{ TMSSQLCommandHelper }
 
-constructor TMSThreadWrapper.Create(Command: TCRCommand; RunMethod: TRunMethod);
-begin
-  inherited Create;
-  FCommand := Command;
-  FRunMethod := RunMethod;
-end;
-
-procedure TMSThreadWrapper.InternalExecute;
-begin
-  if Assigned(FRunMethod) then
-    FRunMethod;
-end;
-
-function TMSThreadWrapper.CloneException(E: Exception): Exception;
-begin
-  Result := TMSSQLConnection(FCommand.GetConnection).FConnector.CloneException(E);
-end;
-{$ENDIF}
-
-{ TMSSQLCommand }
-
-constructor TMSSQLCommand.Create;
-begin
-  inherited;
-  FBreakExecCS := TCriticalSection.Create;
-end;
-
-destructor TMSSQLCommand.Destroy;
-begin
-  FBreakExecCS.Free;
-  inherited;
-end;
-
-procedure TMSSQLCommand.CheckSQLParamType(ParsedSQL: StringBuilder; Parser: TSQLParser; Param: TParamDesc);
-var
-  St: string;
-begin
-  if Param <> nil then begin
-    while Parser.GetNext(St) = lcBlank do
-      ParsedSQL.Append(St);
-
-    if LowerCase(St) = 'out' then
-      Param.SetParamType(pdInputOutput);
-    Parser.Back;
-  end;
-end;
-
-function TMSSQLCommand.GetBatchSQL(Iters: integer): string;
+class function TMSSQLCommandHelper.GetBatchSQL(const SQL: string; ParsedSQLType: TParsedSQLType;
+  ParamsInfo: TDAParamsInfo; Iters: integer): string;
 var
   OriginalSQL: string;
   BatchSQL: StringBuilder;
@@ -1823,41 +1508,41 @@ var
     i, n: integer;
   begin
     n := StartIndex;
-    for i := 0 to FParamsInfo.Count - 1 do begin
+    for i := 0 to ParamsInfo.Count - 1 do begin
       if i = 0 then
         BatchSQL.Append(OriginalSQL, OpenBracket - 1, StartIndex - OpenBracket + 1)
       else
-        BatchSQL.Append(OriginalSQL, n, FParamsInfo[i].StartPosition - n - 1);
+        BatchSQL.Append(OriginalSQL, n, ParamsInfo[i].StartPosition - n - 1);
 
       BatchSQL.Append('?');
 
-      n := FParamsInfo[i].EndPosition - 1;
+      n := ParamsInfo[i].EndPosition - 1;
       Inc(ParamIndex);
-      if i = (FParamsInfo.Count - 1) then
+      if i = (ParamsInfo.Count - 1) then
         BatchSQL.Append(OriginalSQL, n, CloseBracket - n);
     end;
   end;
 
 begin
-  OriginalSQL := Trim(FSQL);
+  OriginalSQL := Trim(SQL);
   Result := OriginalSQL;
 
   SQLLength := Length(OriginalSQL);
   BatchSQL := StringBuilder.Create(SQLLength * Iters);
   ParamIndex := 1;
-  HasParams := FParamsInfo.Count > 0;
+  HasParams := ParamsInfo.Count > 0;
   try
-    case FParsedSQLType of
+    case ParsedSQLType of
       qtInsert:
         if HasParams then begin
-          OpenBracket := FParamsInfo[0].StartPosition;
+          OpenBracket := ParamsInfo[0].StartPosition;
           while OpenBracket >= 1 do begin
             if OriginalSQL[OpenBracket] = '(' then
               Break;
             Dec(OpenBracket);
           end;
 
-          CloseBracket := FParamsInfo[FParamsInfo.Count - 1].EndPosition;
+          CloseBracket := ParamsInfo[ParamsInfo.Count - 1].EndPosition;
           while CloseBracket <= SQLLength do begin
             if OriginalSQL[CloseBracket] = ')' then
               Break;
@@ -1870,7 +1555,7 @@ begin
             if i > 0 then
               BatchSQL.Append(',');
 
-            AppendParams(i, FParamsInfo[0].StartPosition - 1);
+            AppendParams(i, ParamsInfo[0].StartPosition - 1);
           end;
 
           if CloseBracket < SQLLength then
@@ -1888,7 +1573,7 @@ begin
         CloseBracket := SQLLength;
         for i := 0 to Iters - 1 do begin
           if HasParams then
-            AppendParams(i, FParamsInfo[0].StartPosition - 1)
+            AppendParams(i, ParamsInfo[0].StartPosition - 1)
           else
             BatchSQL.Append(OriginalSQL);
 
@@ -1901,929 +1586,6 @@ begin
     Result := BatchSQL.ToString;
   finally
     BatchSQL.Free;
-  end;
-end;
-
-class function TMSSQLCommand.GetTableInfoClass: TTableInfoClass;
-begin
-  Result := TMSTableInfo;
-end;
-
-class function TMSSQLCommand.GetSQLInfoClass: TSQLInfoClass;
-begin
-  Result := TMSSQLInfo;
-end;
-
-function TMSSQLCommand.GetCursorState: TCursorState;
-begin
-  Result := FCursorState;
-end;
-
-class function TMSSQLCommand.GetParserClass: TSQLParserClass;
-begin
-  Result := TMSParser;
-end;
-
-class function TMSSQLCommand.GetParamDescClass: TParamDescClass;
-begin
-  Result := TMSParamDesc;
-end;
-
-{$IFNDEF LITE}
-class function TMSSQLCommand.GetMapRulesClass: TCRMapRulesClass;
-begin
-  Result := TMSMapRules;
-end;
-{$ENDIF}
-
-procedure TMSSQLCommand.SetConnection(Value: TCRConnection);
-begin
-  if Value <> FConnection then begin
-    inherited;
-    FConnection := TMSSQLConnection(Value);
-  end;
-end;
-
-function TMSSQLCommand.CalcEnableBCD: boolean;
-begin
-  Result := EnableBCD or ((FConnection <> nil) and TMSSQLConnection(FConnection).EnableBCD);
-end;
-
-function TMSSQLCommand.CalcEnableFMTBCD: boolean;
-begin
-  Result := EnableFMTBCD or ((FConnection <> nil) and TMSSQLConnection(FConnection).EnableFMTBCD);
-  if not FSensibleBCDMapping then
-    Result := Result and not EnableBCD;
-end;
-
-procedure TMSSQLCommand.SetCursorState(Value: TCursorState);
-begin
-  FCursorState := Value;
-end;
-
-function TMSSQLCommand.GetProp(Prop: integer; out Value: variant): boolean;
-begin
-  Result := True;
-  case Prop of
-    prIsStoredProc:
-      Value := FIsSProc;
-    prNonBlocking:
-      Value := FNonBlocking;
-    prUseDescribeParams:
-      Value := FUseDescribeParams;
-  else
-    Result := inherited GetProp(Prop, Value);
-  end;
-end;
-
-function TMSSQLCommand.SetProp(Prop: integer; const Value: variant): boolean;
-begin
-  Result := True;
-  case Prop of
-    prCommandTimeout:
-      FCommandTimeout := Value;
-    prIsStoredProc:
-      FIsSProc := Boolean(Value);
-    prNonBlocking:
-      FNonBlocking := Value;
-    prSensibleBCDMapping:
-      FSensibleBCDMapping := Value;
-    prUseDescribeParams:
-      FUseDescribeParams := Value;
-  else
-    Result := inherited SetProp(Prop, Value);
-  end;
-end;
-
-{ TMSSQLRecordSet }
-
-constructor TMSSQLRecordSet.Create;
-begin
-  inherited;
-
-  FWideStrings := True; // Native fields mapping
-  FWideMemos := True;
-  FUniqueRecords := {$IFNDEF LITE}True{$ELSE}False{$ENDIF};
-  FHideSystemUniqueFields := True;
-  FCursorUpdate := True;
-  FCursorTypeChanged := nil;
-  FCursorType := ctDefaultResultSet;
-  FFetchRows := 25;
-end;
-
-procedure TMSSQLRecordSet.SetCommand(Value: TCRCommand);
-begin
-  inherited;
-
-  FCommand := TMSSQLCommand(Value);
-end;
-
-procedure TMSSQLRecordSet.Disconnect;
-begin
-  GetDisconnectedMode;
-
-  inherited;
-end;
-
-function TMSSQLRecordSet.CreateBlob(Field: TFieldDesc): MemData.TBlob;
-begin
-{$IFDEF HAVE_COMPRESS}
-  if FCommand.FCompressBlob <> cbNone then
-    Result := TCompressedBlob.Create((Field.SubDataType and sdtWide) <> 0) //d TODO: process Compressed
-  else
-{$ENDIF}
-    Result := MemData.TBlob.Create((Field.SubDataType and sdtWide) <> 0);
-
-  Result.EnableRollback;
-end;
-
-class function TMSSQLRecordSet.IsBlobDataType(DataType: word): boolean;
-begin
-  Result := (DataType = dtXML) or inherited IsBlobDataType(DataType);
-end;
-
-procedure TMSSQLRecordSet.CreateComplexField(RecBuf: IntPtr; Field: TFieldDesc);
-var
-  Blob: MemData.TBlob;
-begin
-  case Field.DataType of
-    dtBlob, dtMemo, dtWideMemo, dtXML: begin
-      Blob := CreateBlob(Field);
-      SetObject(Field, RecBuf, Blob);
-  end
-  else
-    inherited;
-  end;
-end;
-
-procedure TMSSQLRecordSet.FreeComplexField(RecBuf: IntPtr; Field: TFieldDesc);
-var
-  Handle: IntPtr;
-  so: TSharedObject;
-  b: boolean;
-begin
-  inherited;
-
-  if Field.DataType = dtXML then begin
-    Handle := Marshal.ReadIntPtr(RecBuf, Field.Offset);
-    if Handle <> nil then begin
-      so := TSharedObject(GetGCHandleTarget(Handle));
-      b := (so <> nil) and (so.RefCount = 1);
-      so.Free;
-      if b then
-        Marshal.WriteIntPtr(RecBuf, Field.Offset, nil);
-    end;
-  end;
-end;
-
-procedure TMSSQLRecordSet.GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean);
-var
-  Blob: TBlob;
-begin
-  if DataType = dtXML then begin
-      Blob := MemData.TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(DataBuf)));
-      if UseRollback and not Blob.UseRollback and Blob.CanRollback then begin
-        Blob.UseRollback := True;
-        try
-          Value := Blob.AsString;
-        finally
-          Blob.UseRollback := False;
-        end;
-      end
-      else
-        Value := Blob.AsString;
-  end
-  else
-    inherited;
-end;
-
-class function TMSSQLRecordSet.GetBufferSize(DataType: Word; LengthInChars: integer): integer;
-begin
-  case DataType of
-    dtInt8, dtUInt8:
-      Result := sizeof(byte);
-  else
-    Result := inherited GetBufferSize(DataType, LengthInChars);
-  end;
-end;
-
-function TMSSQLRecordSet.GetFieldDescType: TFieldDescClass;
-begin
-  Result := TMSFieldDesc;
-end;
-
-function TMSSQLRecordSet.GetDisconnectedMode: boolean;
-begin
-  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
-    FDisconnectedMode := FCommand.FConnection.DisconnectedMode;
-  Result := FDisconnectedMode;
-end;
-
-function TMSSQLRecordSet.GetWideMemos: boolean;
-begin
-  if (FCommand <> nil) and (FCommand.FConnection <> nil) then
-    Result := TMSSQLConnection(FCommand.FConnection).Options.WideMemos
-  else
-    Result := FWideMemos;
-end;
-
-function TMSSQLRecordSet.CanUseAllKeyFields: boolean;
-begin
-  Result := True;
-end;
-
-function TMSSQLRecordSet.IdentityFieldIsData: boolean;
-begin
-  Result := True;
-end;
-
-function TMSSQLRecordSet.NeedInitFieldsOnFetch: boolean;
-begin
-  Result := FCommand.FIsSProc;
-end;
-
-procedure TMSSQLRecordSet.DetectIdentityField;
-var
-  FieldDesc: TMSFieldDesc;
-  i: integer;
-begin
-  FIdentityField := nil;
-  FTimeStampField := nil;
-
-  for i := FFields.Count - 1 downto 0 do begin
-    FieldDesc := TMSFieldDesc(FFields[i]);
-    if FieldDesc.FieldDescKind <> fdkData then
-      continue;
-
-    if FieldDesc.IsAutoIncrement then begin
-      if FSetFieldsReadOnly then
-        FieldDesc.ReadOnly := True;
-
-      if (FieldDesc.TableInfo <> nil) and (FieldDesc.TableInfo = UpdatingTableInfo) then
-        FIdentityField := FieldDesc;
-    end;
-
-    if FieldDesc.IsTimestamp and not FieldDesc.Hidden then
-      if (FieldDesc.TableInfo <> nil) and (FieldDesc.TableInfo = UpdatingTableInfo) then
-        FTimestampField := FieldDesc;
-  end;
-end;
-
-procedure TMSSQLRecordSet.FillKeyFieldDescs(out KeyFieldDescs: TFieldDescArray;
-  ForceUseAllKeyFields: boolean);
-var
-  FieldDesc: TMSFieldDesc;
-  i: integer;
-begin
-  if (FKeyFields <> '') or (FIdentityField <> nil) then
-    inherited FillKeyFieldDescs(KeyFieldDescs, ForceUseAllKeyFields)
-  else begin
-    SetLength(KeyFieldDescs, 0);
-
-    for i := 0 to FFields.Count - 1 do begin
-      FieldDesc := TMSFieldDesc(FFields[i]);
-      if FieldDesc.FieldDescKind <> fdkData then
-        Continue;
-
-      if ForceUseAllKeyFields or (FieldDesc.TableInfo = UpdatingTableInfo) then
-        if FieldDesc.IsKey or FieldDesc.IsAutoIncrement then begin
-          if Length(KeyFieldDescs) > 0 then
-            if (KeyFieldDescs[High(KeyFieldDescs)].ActualName = FieldDesc.ActualName) and
-              (TMSFieldDesc(KeyFieldDescs[High(KeyFieldDescs)]).BaseTableName = FieldDesc.BaseTableName) then
-              Continue;
-
-          SetLength(KeyFieldDescs, Length(KeyFieldDescs) + 1);
-          KeyFieldDescs[High(KeyFieldDescs)] := FieldDesc;
-        end;
-    end;
-  end;
-end;
-
-procedure TMSSQLRecordSet.ExplicitInitFields;
-var
-  NeedReset: boolean;
-begin
-  NeedReset := GetCommand.GetCursorState <= csPrepared;
-  try
-    inherited;
-  finally
-    if NeedReset then begin
-      GetCommand.SetCursorState(csInactive);
-      GetCommand.CommandType := ctUnknown;
-    end;
-  end;
-end;
-
-function TMSSQLRecordSet.FieldListDependsOnParams: boolean;
-begin
-  Result := (FCommand <> nil) and FCommand.FIsSProc;
-end;
-
-procedure TMSSQLRecordSet.FillTablesAliases;
-// For
-//   SELECT FieldName FieldAlias FROM TableName TableAlias
-// must be
-//   Field.Name = 'FieldAlias'
-//   Field.ActualName = 'FieldAlias'
-//   Field.TableName = '' ???
-//   Field.BaseColumnName = 'c_int'
-//   Field.BaseTableName = 'ALL_TYPES'
-var
-  Parser: TMSParser;
-  TableName: string; // Table or view name
-  StLex, Alias: string;
-  Info: TSQLObjectInfo;
-  Code: integer;
-  TableInfo: TCRTableInfo;
-  TableCount: integer;
-  BracketCount: integer;
-  InNestedQuery: boolean;
-begin
-  TableCount := 0;
-  Parser := TMSParser.Create(FCommand.SQL);
-  Parser.OmitBlank := False;
-  Parser.OmitComment := True;
-  try
-    Code := Parser.ToLexem([lxWITH, lxSELECT]);
-    if Code = lxWITH then
-      Code := Parser.ToLexem(lxSELECT, True);
-
-    if Code <> lcEnd then
-      if Parser.ToLexem(lxFROM, True) <> lcEnd then
-        repeat
-          repeat
-            Code := Parser.GetNext(StLex); // Omit blank
-          until Code <> lcBlank;
-
-          InNestedQuery := False;
-          if Code = lxLeftBracket then begin
-            BracketCount := 0;
-            repeat
-              Code := Parser.GetNextToken;
-              if Code = lxLeftBracket then
-                Inc(BracketCount)
-              else
-              if Code = lxRightBracket then begin
-                if BracketCount > 0 then
-                  Dec(BracketCount)
-                else
-                  break;
-              end
-              else
-              if BracketCount = 0 then
-                if Code = lxFROM then begin
-                  InNestedQuery := True;
-                  break;
-                end;
-            until Code = lcEnd;
-
-            if InNestedQuery then begin
-              repeat
-                Code := Parser.GetNext(StLex); // Omit blank
-              until Code <> lcBlank;
-              TableName := StLex;
-            end
-            else
-              TableName := '';
-          end
-          else
-            TableName := StLex;
-
-          Inc(TableCount);
-          BracketCount := 0;
-
-          // TableName
-          while True do begin
-            Code := Parser.GetNext(StLex);
-
-            if (Code in [lxComma, lxSemicolon]) and (BracketCount = 0) then
-              Break;
-
-            if {(Length(StLex) > 0) and (StLex[1] in ['[, ' + '], ' + '", ' + '.']) and}
-              ((Code <> lcEnd) and (Code <> lcBlank)) or (BracketCount > 0) then begin
-              if Code = lxLeftBracket then
-                Inc(BracketCount)
-              else
-              if Code = lxRightBracket then
-                Dec(BracketCount);
-              TableName := TableName + StLex;
-            end
-            else
-              Break;
-          end;
-
-          if InNestedQuery then begin
-            BracketCount := 0;
-            repeat
-              Code := Parser.GetNextToken;
-              if Code = lxLeftBracket then
-                Inc(BracketCount)
-              else
-              if Code = lxRightBracket then begin
-                if BracketCount > 0 then
-                  Dec(BracketCount)
-                else
-                  break;
-              end;
-            until Code = lcEnd;
-
-            if Code = lxRightBracket then
-              Code := Parser.GetNext(StLex);
-          end;
-
-          while Code = lcBlank do
-            Code := Parser.GetNext(StLex); // Omit blank
-
-          if not (Code in [lcEnd, lxComma, lxSemicolon]) then begin
-            if Code = lxAS then begin
-              Parser.GetNextToken; // blank
-              Parser.GetNext(Alias);
-              Code := Parser.GetNextToken;
-            end
-            else
-            if Code = lcIdent then begin
-              Alias := StLex;
-              Code := Parser.GetNextToken;
-            end
-            else begin
-              Alias := '';
-              Parser.Back;
-            end;
-
-            if Code <> lxComma then begin
-              Code := Parser.ToLexem([lxComma, lxJOIN, lxWHERE, lxHAVING, lxGROUP, lxORDER, lxUNION]);
-
-              if Code in [lxWHERE, lxHAVING, lxGROUP, lxORDER] then
-                Code := Parser.ToLexem(lxUNION, True);
-
-              if Code = lxUNION then
-                Code := Parser.ToLexem(lxFROM, True);
-
-              if Code <> lcEnd then
-                Code := lxComma;
-            end;
-          end
-          else
-            Alias := '';
-
-          if TableName <> '' then begin
-            TableName := FCommand.SQLInfo.NormalizeName(TableName, True, True);
-            if TableName = '' then
-              DatabaseError('TableName cannot be empty');
-
-            FCommand.SQLInfo.SplitObjectName(TableName, Info);
-            TableName := GenerateTableName(MSSQLInfo.UnQuote(Info.Catalog), Info.Schema, Info.Name,
-              FCommand.SQLInfo.NormalizeName(TMSSQLConnection(FCommand.FConnection).Database, False, True));
-
-            if Alias <> '' then
-              Alias := FCommand.SQLInfo.NormalizeName(Alias, True, True);
-
-            if (TableCount = 1) and (Code <> lxComma) and (FTablesInfo.Count = 1) then begin
-              TableInfo := FTablesInfo[0];
-              if not SameText(TableInfo.TableName, TableName) then begin
-                Alias := TableName;
-                TableInfo.IsView := True;
-              end;
-            end
-            else begin
-              TableInfo := FTablesInfo.FindByNameAndAlias(TableName, Alias);
-              if TableInfo = nil then begin
-                TableInfo := FTablesInfo.FindByName(TableName);
-                if (TableInfo = nil) or (TableInfo.TableAlias <> '') then begin
-                  TableInfo := FTablesInfo.Add;
-                  TableInfo.TableName := TableName;
-                  TableInfo.TableAlias := '';
-                  TableInfo.IsView := True;
-                end
-              end;
-            end;
-
-            if Alias <> '' then
-              TableInfo.TableAlias := Alias;
-          end;
-
-        until Code <> lxComma;
-  finally
-    Parser.Free;
-  end;
-end;
-
-function TMSSQLRecordSet.FindTableInfoBySimpleName(const Name: string): integer;
-var
-  i: integer;
-begin
-  Result := -1;
-  for i := 0 to FTablesInfo.Count - 1 do
-    if FTablesInfo.CaseSensitive and (TMSTableInfo(FTablesInfo[i]).BaseTableName = Name) or
-      not FTablesInfo.CaseSensitive and SameText(TMSTableInfo(FTablesInfo[i]).BaseTableName, Name)
-    then begin
-      Result := i;
-      Break;
-    end;
-end;
-
-procedure TMSSQLRecordSet.SetIndexFieldNames(const Value: string);
-begin
-  if ServerCursorUsed and not CachedUpdates then // for TableTypeRecordSet
-    DatabaseError(SLocalSortingServerCursor);
-
-  inherited SetIndexFieldNames(Value);
-end;
-
-procedure TMSSQLRecordSet.SortItems;
-begin
-{$IFDEF USE_CRTHREAD}
-  if (FFetchExecutor <> nil) and (FCommand.GetCursorState = csFetchingAll) then begin
-    FFetchExecutor.Resume;
-    FFetchExecutor.WaitFor;
-  end;
-{$ENDIF}
-
-  inherited SortItems;
-
-{$IFDEF USE_CRTHREAD}
-  if FFetchExecutor <> nil then
-    FFetchExecutor.Resume;
-{$ENDIF}
-end;
-
-function TMSSQLRecordSet.IsCaseSensitive: boolean;
-begin
-  Result := False;
-end;
-
-function TMSSQLRecordSet.CursorTypeForFetching: TMSCursorType;
-begin
-  if (FCursorType = ctBaseTable) and not FReadOnly and FCursorUpdate then
-    Result := ctDynamic
-  else
-    Result := FCursorType;
-end;
-
-function TMSSQLRecordSet.ServerCursorUsed: boolean;
-begin
-  Result := CursorTypeForFetching in ServerCursorTypes;
-end;
-
-function TMSSQLRecordSet.NeedGetRecordAfterGotoBookmark: boolean;
-begin
-  Result := ServerCursorUsed;
-end;
-
-function TMSSQLRecordSet.CanFetchBack: boolean;
-begin
-  Result := ServerCursorUsed;
-end;
-
-procedure TMSSQLRecordSet.InsertRecord(RecBuf: IntPtr);
-var
-  Field: TFieldDesc;
-  i: integer;
-begin
-  if (CursorTypeForFetching in ServerCursorTypes) and FCursorUpdate then begin
-    InternalAppend(RecBuf);
-
-    if IntPtr(CurrentItem) = nil then begin
-      if IntPtr(FirstItem) <> nil then
-        CurrentItem := FirstItem
-      else
-      if IntPtr(LastItem) <> nil then
-        CurrentItem := LastItem;
-    end;
-    if IntPtr(CurrentItem) = nil then
-      CurrentItem := AppendItem
-    else
-      FreeComplexFields(PtrOffset(CurrentItem, sizeof(TItemHeader)), True);
-
-    PutRecord(RecBuf);
-    ReorderItems(CurrentItem, roInsert);
-
-    if CursorTypeForFetching = ctKeySet then begin
-      FirstItem := nil;
-      CurrentItem := nil;
-      LastItem := nil;
-
-      SetToEnd;
-    end
-    else begin
-      Assert(CursorTypeForFetching in [ctDynamic, ctBaseTable]);
-      if HasBlobFields then
-        for i := 0 to FFields.Count - 1 do begin
-          Field := FFields[i];
-          if Field.IsBlob then
-            MemData.TBlob(GetObject(Field, RecBuf)).Commit;
-        end;
-
-      FirstItem := nil;
-      CurrentItem := nil;
-
-      FLastFetchBack := False;
-      SetToEnd;
-    end;
-  end
-  else
-  if (CursorTypeForFetching in ServerCursorTypes) and not FCursorUpdate then  begin
-    if FRecordCount = 0 then begin
-      InternalAppend(RecBuf);
-
-      CurrentItem := AppendItem;
-      PutRecord(RecBuf);
-      ReorderItems(CurrentItem, roInsert);
-
-      CurrentItem := nil;
-      FBof := False;
-    end
-    else begin
-      InternalAppend(RecBuf);
-      FreeComplexFields(RecBuf, True);
-      SetToEnd;
-      CurrentItem := LastItem;
-
-      FBof := IntPtr(FirstItem) = nil;
-      FEof := IntPtr(LastItem) = nil;
-    end;
-  end
-  else
-    inherited;
-end;
-
-procedure TMSSQLRecordSet.UpdateRecord(RecBuf: IntPtr);
-begin
-  inherited;
-end;
-
-procedure TMSSQLRecordSet.DeleteRecord;
-begin
-  if CursorTypeForFetching in ServerCursorTypes then begin
-    InternalDelete;
-    RemoveRecord;
-    if CursorTypeForFetching in [ctDynamic, ctBaseTable] then begin
-      FRecordCount := - 1;
-      FLastFetchBack := False;
-    end;
-
-    Fetch;
-    CurrentItem := FirstItem;
-
-    if IntPtr(CurrentItem) = nil then begin
-      Fetch(True);
-      CurrentItem := FirstItem;
-    end;
-  end
-  else
-    inherited;
-end;
-
-procedure TMSSQLRecordSet.SetToBegin;
-begin
-  case CursorTypeForFetching of
-    ctStatic, ctKeyset:
-      try
-        FFetchFromBookmark := True;
-        FBookmarkSize := sizeof(byte);
-        FBookmarkValue := DBBMK_FIRST;
-        Fetch;
-      finally
-        FFetchFromBookmark := False;
-        FBookmarkSize := sizeof(FBookmarkValue);
-      end;
-    ctDynamic:
-      while Fetch(True) do;
-  end;
-  inherited;
-end;
-
-procedure TMSSQLRecordSet.SetToEnd;
-begin
-  if CursorTypeForFetching in [ctStatic, ctKeyset] then
-    try
-      FFetchFromBookmark := True;
-      FBookmarkSize := sizeof(byte);
-      FBookmarkValue := DBBMK_LAST;
-      Fetch;
-    finally
-      FFetchFromBookmark := False;
-      FBookmarkSize := sizeof(FBookmarkValue);
-    end
-  else
-    FetchAll;
-
-  inherited;
-end;
-
-function TMSSQLRecordSet.FetchToBookmarkValue: boolean; // Fetch to Bookmark. Bookmark value is stored in FBookmarkValue. Bookmark value used only for ctStatic and ctKeyset. For ctDynamic method refetched current record in specified direction
-begin
-  Assert(ServerCursorUsed);
-  try
-    FFetchFromBookmark := True;
-    Result := Fetch;
-  finally
-    FFetchFromBookmark := False;
-  end;
-end;
-
-procedure TMSSQLRecordSet.SetToBookmark(Bookmark: PRecBookmark);
-begin
-  if CursorTypeForFetching in [ctStatic, ctKeyset] then begin
-    // Cannot optimize - used to RefreshRecord
-    // if (FBookmarkValue <> Bookmark.Order) or (CurrentItem = nil) then begin
-    if IntPtr(Bookmark) <> nil then begin
-      FBookmarkValue := Bookmark.Order;
-      FetchToBookmarkValue;
-    end;
-  end;
-
-  inherited;
-end;
-
-function TMSSQLRecordSet.CompareBookmarks(Bookmark1, Bookmark2: PRecBookmark): integer;
-const
-  RetCodes: array[Boolean, Boolean] of ShortInt = ((2,-1), (1,0));
-begin
-  if CursorTypeForFetching in [ctKeyset, ctStatic] then begin
-    // Copied from TData.CompareBookmarks
-    Result := RetCodes[IntPtr(Bookmark1) = nil, IntPtr(Bookmark2) = nil];
-    if Result = 2 then begin
-      if Bookmark1.Order >= Bookmark2.Order then
-        if Bookmark1.Order = Bookmark2.Order then
-          Result := 0
-        else
-          Result := 1
-      else
-        Result := -1
-    end;
-  end
-  else
-    Result := inherited CompareBookmarks(Bookmark1, Bookmark2);
-end;
-
-function TMSSQLRecordSet.IsMetaInfo: boolean;
-begin
-  Result := False;
-end;
-
-procedure TMSSQLRecordSet.FetchAll;
-begin
-  if (FCommand.GetCursorState < csFetchingAll) or (CursorTypeForFetching = ctDynamic) then begin
-    FCommand.SetCursorState(csFetchingAll);
-  {$IFDEF USE_CRTHREAD}
-    if FCommand.FNonBlocking then begin
-      if FFetchExecutor <> nil then
-        FFetchExecutor.Free;
-
-      FFetchExecutor := TMSThreadWrapper.Create(FCommand, DoFetchAll);
-      FFetchExecutor.OnException := DoFetchException;
-      FFetchExecutor.OnTerminate := DoFetchTerminate;
-      FFetchExecutor.OnSendEvent := DoFetchSendEvent;
-      FStringHeap.ThreadSafety := True;
-      // FFetchExecutor.Resume; // in TCustomMSDataSet.SetActive
-    end
-    else
-  {$ENDIF}
-      DoFetchAll;
-  end;
-end;
-
-procedure TMSSQLRecordSet.DoFetchAll; // FFetchExecutor.FThread context
-begin
-  while Fetch do
-  {$IFDEF USE_CRTHREAD}
-    if (FFetchExecutor <> nil) and FWaitForFetchBreak then
-      Break;
-  {$ELSE}
-    ;
-  {$ENDIF}
-end;
-
-procedure TMSSQLRecordSet.BreakFetch;
-begin
-  inherited;
-
-{$IFDEF USE_CRTHREAD}
-  if FFetchExecutor <> nil then begin
-    FFetchExecutor.Free;
-    FFetchExecutor := nil;
-  end;
-{$ENDIF}
-end;
-
-const
-  FE_AFTERFETCH = 1;
-
-procedure TMSSQLRecordSet.DoFetchTerminate(Sender: TObject); // MainThread context
-begin
-  EndFetchAll;
-end;
-
-procedure TMSSQLRecordSet.DoFetchException(Sender: TObject; E: Exception; var Fail: boolean); // MainThread context
-begin
-{$IFDEF MSWINDOWS}
-  if (E is EOLEDBError) and (EOLEDBError(E).ErrorCode = DB_E_CANCELED) then
-    Fail := False
-  else
-{$ENDIF}
-  if E.Message = SOpeningWasCanceled then
-    Fail := False
-  else
-    if (FCommand <> nil) and (FCommand.FConnection <> nil) {$IFNDEF NODBACCESS}and (E is EDAError){$ENDIF} then
-      FCommand.FConnection.DoError(E, Fail);
-end;
-
-procedure TMSSQLRecordSet.DoFetchSendEvent(Sender: TObject; Event: Pointer);
-begin
-  if NativeUInt(Event) = FE_AFTERFETCH then
-    if Assigned(FOnAfterFetch) then
-      FOnAfterFetch();
-end;
-
-procedure TMSSQLRecordSet.EndFetchAll; // MainThread context
-begin
-  FStringHeap.ThreadSafety := False;
-end;
-
-procedure TMSSQLRecordSet.DoAfterFetch;
-begin
-  if Assigned(FOnAfterFetch) then begin
-  {$IFDEF USE_CRTHREAD}
-    if FCommand.FNonBlocking and (FFetchExecutor <> nil) and FFetchExecutor.InThread then
-      FFetchExecutor.SendEvent(Pointer(FE_AFTERFETCH))
-    else
-  {$ENDIF}
-      FOnAfterFetch();
-  end;
-end;
-
-function TMSSQLRecordSet.GetProp(Prop: integer; out Value: variant): boolean;
-begin
-  Result := True;
-  case Prop of
-    prCommandTimeout:
-      Value := FCommand.FCommandTimeout;
-    prCursorType:
-      Value := Variant(FCursorType);
-    prCursorUpdate:
-      Value := FCursorUpdate;
-    prDisableMultipleResults:
-      Value := FDisableMultipleResults;
-    prIsStoredProc:
-      FCommand.GetProp(prIsStoredProc, Value);
-    prNonBlocking:
-      FCommand.GetProp(prNonBlocking, Value);
-    prUniqueRecords:
-      Value := FUniqueRecords;
-    prWideMemos:
-      Value := FWideMemos;
-    prWideStrings:
-      Value := FWideStrings;
-  else
-    Result := inherited GetProp(Prop, Value);
-  end;
-end;
-
-function TMSSQLRecordSet.SetProp(Prop: integer; const Value: variant): boolean;
-begin
-  Result := True;
-  case Prop of
-    prBaseTableName:
-      FBaseTableName := Value;
-    prCommandTimeout: begin
-      Assert(FCommand <> nil);
-      FCommand.FCommandTimeout := Value;
-    end;
-    prCursorType: begin
-      FCursorType := TMSCursorType(Value);
-      if FCursorType in ServerCursorTypes then begin
-        FFetchAll := False;
-        if (FIndexFieldNames <> '') and not CachedUpdates then // for TableTypeRecordSet
-          DatabaseError(SLocalSortingServerCursor);
-      end;
-    end;
-    prCursorUpdate:
-      FCursorUpdate := Value;
-    prDisableMultipleResults:
-      FDisableMultipleResults := Value;
-    prHideSystemUniqueFields:
-      FHideSystemUniqueFields := Value;
-    prIsStoredProc:
-      FCommand.SetProp(prIsStoredProc, Value);
-    prNonBlocking:
-      FCommand.SetProp(prNonBlocking, Value);
-    prNotificationMessage:
-      FCommand.SetProp(prNotificationMessage, Value);
-    prNotificationService:
-      FCommand.SetProp(prNotificationService, Value);
-    prNotificationTimeout:
-      FCommand.SetProp(prNotificationTimeout, Value);
-    prRoAfterUpdate:
-      FroAfterUpdate := Value;
-    prUniqueRecords:
-      FUniqueRecords := Value;
-    prWideMemos:
-      FWideMemos := Value;
-    prWideStrings:
-      FWideStrings := Value;
-  else
-    Result := inherited SetProp(Prop, Value);
   end;
 end;
 
@@ -2922,6 +1684,12 @@ begin
     Result := _otUnknown;
 end;
 
+function TMSSQLMetaData.GetConnection: TMSSQLConnection;
+begin
+  Result := TMSSQLConnection(FRecordSet.GetCommand.GetConnection);
+end;
+
+
 function TMSSQLMetaData.RequestIRowset(const MetaDataType: TMSMetaDataType; Restrictions: TStrings): TData;
 begin
 {$IFDEF FPC}
@@ -2957,7 +1725,7 @@ begin
   if MetaDataType = _otUnknown then
     Result := inherited InternalGetMetaData(MetaDataKind, Restrictions)
   else
-  if FRecordSet.FCommand.FConnection.IsSQLAzureEdition and
+  if GetConnection.IsSQLAzureEdition and
     not (MetaDataType in DBSchemaRowsetsSupportedBySQLAzure) then begin
     if MetaDataType in MetaDataSupportedBySQLAzure then
       Result := inherited InternalGetMetaData(MetaDataKind, Restrictions)
@@ -2974,8 +1742,8 @@ end;
 function TMSSQLMetaData.GetSchemaNameFunc: string;
 begin
   Assert(FRecordSet <> nil);
-  Assert(FRecordSet.FCommand.FConnection <> nil);
-  if FRecordSet.FCommand.FConnection.ServerMajorVer >= 9 then
+  Assert(GetConnection <> nil);
+  if GetConnection.ServerMajorVer >= 9 then
     Result := 'schema_name'
   else
     Result := 'user_name';
@@ -3064,7 +1832,7 @@ const
 var
   {Catalog, }ProcSchema, ProcName, Scope, WhereClause, SQL: string;
 begin
-  if FRecordSet.FCommand.FConnection.Provider = prCompact then begin
+  if GetConnection.Provider = prCompact then begin
     CreateProceduresFields;
     FMemData.Open;
     Result := FMemData;
@@ -3077,7 +1845,7 @@ begin
   Scope := AnsiUpperCase(Trim(Restrictions.Values['SCOPE']));
 
   WhereClause := '';
-  if (Scope = 'LOCAL') or (FRecordSet.FCommand.FConnection.ServerMajorVer < 9) then
+  if (Scope = 'LOCAL') or (GetConnection.ServerMajorVer < 9) then
     AddWhere(WhereClause, GetSchemaNameFunc + '(uid)', ProcSchema)
   else
     AddWhere(WhereClause, GetSchemaNameFunc + '(schema_id)', ProcSchema);
@@ -3086,13 +1854,13 @@ begin
     WhereClause := WhereClause + ' AND';
 
   if Scope = 'LOCAL' then begin
-    if FRecordSet.FCommand.FConnection.ServerMajorVer >= 9 then // SQL Server 2005
+    if GetConnection.ServerMajorVer >= 9 then // SQL Server 2005
       SQL := Format(fmtGetNonSystemProceduresSQL + fmtGetNonSystemProceduresSQL2005, [GetSchemaNameFunc, WhereClause])
     else
       SQL := Format(fmtGetNonSystemProceduresSQL, [GetSchemaNameFunc, WhereClause]);
   end
   else begin
-    if FRecordSet.FCommand.FConnection.ServerMajorVer >= 9 then // SQL Server 2005
+    if GetConnection.ServerMajorVer >= 9 then // SQL Server 2005
       SQL := Format(fmtGetSystemProceduresSQL2005, [GetSchemaNameFunc, WhereClause])
     else
       SQL := Format(fmtGetSystemProceduresSQL2000, [GetSchemaNameFunc, WhereClause]);
@@ -3160,7 +1928,7 @@ begin
   TableName := Trim(Restrictions.Values['TABLE_NAME']);
   IndexName := Trim(Restrictions.Values['INDEX_NAME']);
 
-  if FRecordSet.FCommand.FConnection.IsSQLAzureEdition then begin
+  if GetConnection.IsSQLAzureEdition then begin
     WhereClause := '';
     AddWhere(WhereClause, 'schema_name(o.uid)', TableSchema);
     AddWhere(WhereClause, 'o.name', TableName);
@@ -3171,7 +1939,7 @@ begin
     FRecordSet.SetSQL(Format(fmtGetIndexesSQLAzure, [WhereClause]));
   end
   else
-  if FRecordSet.FCommand.FConnection.Provider <> prCompact then begin
+  if GetConnection.Provider <> prCompact then begin
     if Catalog <> '' then begin
       CatalogPrefix := MSSQLInfo.NormalizeName(Catalog);
 
@@ -3201,6 +1969,52 @@ begin
 
     FRecordSet.SetSQL(Format(fmtCompactGetIndexesSQL, [WhereClause]));
   end;
+  FRecordSet.Open;
+  Result := FRecordSet;
+end;
+
+function TMSSQLMetaData.GetConstraintColumns(Restrictions: TStrings): TData;
+const
+  fmtGetConstraintColumnsSQL =
+    'SELECT ' +
+    '  TABLE_CATALOG AS TABLE_CATALOG, ' +
+	   '  TABLE_SCHEMA AS TABLE_SCHEMA, ' +
+    '  TABLE_NAME AS TABLE_NAME, ' +
+	   '  CONSTRAINT_NAME AS CONSTRAINT_NAME, ' +
+    '  COLUMN_NAME AS COLUMN_NAME, ' +
+	   '  ORDINAL_POSITION AS COLUMN_POSITION ' +
+    'FROM information_schema.KEY_COLUMN_USAGE ' +
+    '%s ' +
+    'ORDER BY ' +
+    '  TABLE_SCHEMA, ' +
+    '  TABLE_NAME, ' +
+    '  CONSTRAINT_NAME ';
+var
+  Schema, TableName, ConstraintName, ColumnName, WhereClause: string;
+begin
+  if (GetConnection.ServerMajorVer < 10) and (GetConnection.Provider <> prCompact) then begin
+    CreateConstraintColumnsFields;
+    FMemData.Open;
+    Result := FMemData;
+    exit;
+  end;
+
+  Schema := Trim(Restrictions.Values['TABLE_SCHEMA']);
+  TableName := Trim(Restrictions.Values['TABLE_NAME']);
+  ConstraintName := Trim(Restrictions.Values['CONSTRAINT_NAME']);
+  ColumnName := Trim(Restrictions.Values['COLUMN_NAME']);
+
+  WhereClause := '';
+  AddWhere(WhereClause, 'TABLE_SCHEMA', Schema);
+  AddWhere(WhereClause, 'TABLE_NAME', TableName);
+  AddWhere(WhereClause, 'CONSTRAINT_NAME', ConstraintName);
+  AddWhere(WhereClause, 'COLUMN_NAME', ColumnName);
+
+  if WhereClause <> '' then
+    WhereClause := 'WHERE ' + WhereClause;
+
+  FRecordSet.Close;
+  FRecordSet.SetSQL(Format(fmtGetConstraintColumnsSQL, [WhereClause]));
   FRecordSet.Open;
   Result := FRecordSet;
 end;
@@ -3310,7 +2124,7 @@ begin
   Result := (FRecordSet = nil) or not FRecordSet.Active;
 end;
 
-procedure TMSSQLTableObject.SetData(RecordSet: TMSSQLRecordSet);
+procedure TMSSQLTableObject.SetData(RecordSet: TSqlRecordSet);
 begin
   FRecordSet := RecordSet;
 end;

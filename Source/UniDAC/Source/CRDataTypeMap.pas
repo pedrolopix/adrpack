@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Core Data Type Mapping
 //////////////////////////////////////////////////
 
@@ -27,8 +27,10 @@ uses
 
 const
   MaxSingle = 3.4e+38;
+  {$EXTERNALSYM MaxSingle}
   MaxDouble = 1.7e+308;
-  DecValue: array[0..3] of integer = (10000, 1000, 100, 10);
+  {$EXTERNALSYM MaxDouble}
+  DecValue: array[0..3] of Cardinal = (10000, 1000, 100, 10);
 
 type
   TMapRules = class;
@@ -298,7 +300,8 @@ type
     function GetBucketIndex(SourceDataType, DestDataType: Word): integer;
   public
     procedure Add(Value: TOnDemandConverter);
-    procedure Clone(FromDataType, ToDataType: Word);
+    procedure CloneConverter(SourceDataType, DestDataType, NewDataType: Word);
+    procedure CloneConverters(SourceDataType, NewDataType: Word);
     function FindItem(SourceDataType, DestDataType: Word): TOnDemandConverter;
   end;
 
@@ -327,7 +330,8 @@ type
     procedure AddOnDemandConverter(OnDemandConverter: TOnDemandConverter); overload;
     procedure AddOnDemandConverter(SourceType, DestType: Word; GetDataConverter, PutDataConverter: TConvertProcedure; CalcLength: TCalcSizeFunc = nil; CalcScale: TCalcSizeFunc = nil); overload;
     procedure ClearOnDemandConverters;
-    procedure CloneOnDemandConverters(FromDataType, ToDataType: Word);
+    procedure CloneOnDemandConverter(SourceDataType, DestDataType, NewDataType: Word);
+    procedure CloneOnDemandConverters(SourceDataType, NewDataType: Word);
 
     function DetectFetchConverter(DBType: Word; DBLength, DBScale: integer; DestDataType: Word): TFetchConverter;
     function DetectOnDemandConverter(SourceDataType, DestDataType: Word): TOnDemandConverter;
@@ -345,14 +349,11 @@ type
   end;
 
   TDataConverters = class
-  private
+  protected
     class function CheckNumericStr(const Num: string; DestLen: Integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function CheckNumericStr(const Num: string; Precision, Scale: Integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
-  protected
-    class function CheckDateTimeFormat(const Format: string; DestLength: Integer): string;
-    class function InternalReadTimeStamp(Source: IntPtr; out ts: TTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalReadSqlTimeStamp(Source: IntPtr; out SQLTimeStamp: TSQLTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function CheckSQLTimeStamp(Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ExtendNumericStr(var Num: string; SourceScale, DestLen: Integer): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function CheckDateTimeFormat(const Format: string; DestLength: Integer): string; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     class function InternalInt8ToStr(Source: IntPtr): string; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalUInt8ToStr(Source: IntPtr): string; {$IFDEF USE_INLINE}inline;{$ENDIF}
@@ -370,15 +371,16 @@ type
     class function InternalFloatToStr(Source: IntPtr; out Str: String; Precision, Scale: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalExtendedToStr(Source: IntPtr; out Str: String; DestLen: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalExtendedToStr(Source: IntPtr; out Str: String; Precision, Scale: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalBCDToStr(Source: IntPtr; out Str: String; DestLen: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalBCDToStr(Source: IntPtr;  out Str: String; DestLen: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalBCDToStr(Source: IntPtr; out Str: String; Precision, Scale: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalFMTBCDToStr(Source: IntPtr; out Str: String; DestLen: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalFMTBCDToStr(Source: IntPtr;  out Str: String; DestLen: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalFMTBCDToStr(Source: IntPtr; out Str: String; Precision, Scale: integer): TConvertStatus; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalBoolToStr(Source: IntPtr): string; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalDateToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalTimeToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalDateTimeToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalSQLTimeStampToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalTimeToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalDateTimeToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampOffsetToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     class function InternalStrToNumber(const Str: String; out Value: Int64): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
   {$IFDEF USE_UINT64}
@@ -405,12 +407,13 @@ type
     class function ConvertStrToDateTime(const Str: String; const Format: String; out dt: TDateTime): boolean;
     class function InternalStrToDateTime(const Str: String; const Format: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalStrToSQLTimeStamp(const Str: String; const Format: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalStrToSQLTimeStampOffset(const Str: String; const Format: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalStrToGuid(const Str: String; out SourceLen: Integer; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     class function InternalExactCopyToBlob(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalCopyToBlob(Source: IntPtr; SourceOffset: Integer; var SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalAStrToMemo(const AStr: AnsiString; SourceOffset: Integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
-    class function InternalWStrToWideMemo(const WStr: WideString; SourceOffset: Integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
+    class function InternalAStrToMemo(const AStr: AnsiString; SourceOffset: Integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalWStrToWideMemo(const WStr: WideString; SourceOffset: Integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalExactCopyFromBlob(Source: IntPtr; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalCopyFromBlobToBytes(Source: IntPtr; SourceOffset: integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalCopyFromBlobToVarBytes(Source: IntPtr; SourceOffset: integer; out SourceLen: Integer; Dest: IntPtr; DestOffset: Integer; var DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
@@ -500,15 +503,28 @@ type
   {$IFDEF USE_UINT64}
     class function InternalFMTBCDToUInt64(Source: IntPtr; out Value: UInt64): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
   {$ENDIF}
+    class function InternalFMTBCDToBCDAsInt64(const Bcd: TBcd; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalBCDToFMTBCD(Bcd: TBcd; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class procedure InternalTimeStampToSQLTimeStamp(const TS: TTimeStamp; Dest: IntPtr); {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class function InternalSQLTimeStampToTimeStamp(Source: IntPtr; out Value: TTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
     class function InternalGuidToBytes(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
     class function InternalVariantToBytes(const v: Variant; out Buf: Pointer; out Size: Integer): TConvertStatus;
 
+    class procedure InternalTimeStampToSQLTimeStamp(const TS: TTimeStamp; Dest: IntPtr); {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure InternalTimeStampToSQLTimeStampOffset(const TS: TTimeStamp; Dest: IntPtr); {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure InternalSQLTimeStampToSQLTimeStampOffset(Source: PSQLTimeStamp; Dest: PSQLTimeStampOffset); {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure InternalSQLTimeStampOffsetToSQLTimeStamp(Source: PSQLTimeStampOffset; Dest: PSQLTimeStamp); {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampToTimeStamp(Source: IntPtr; out Value: TTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampOffsetToTimeStamp(Source: IntPtr; out Value: TTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampToDate(Source: IntPtr; out Date: Integer): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalSQLTimeStampToTime(Source: IntPtr; out Time: Integer): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ValidateSQLTimeStamp(PValue: PSQLTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function ValidateSQLTimeStampOffset(PValue: PSQLTimeStampOffset): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalReadTimeStamp(Source: IntPtr; out ts: TTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalReadSQLTimeStamp(Source: IntPtr; out SQLTimeStamp: TSQLTimeStamp): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class function InternalReadSQLTimeStampOffset(Source: IntPtr; out SQLTimeStampOffset: TSQLTimeStampOffset): TConvertStatus; {$IFDEF USE_INLINE}inline;{$ENDIF}
+
   public
-    class procedure ChangeDecimalSeparator(const Num: string); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
-    class procedure ChangeDecimalSeparator(const Num: string; const NewDecimalSeparator: Char); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure ChangeDecimalSeparator(var Num: string); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    class procedure ChangeDecimalSeparator(var Num: string; const NewDecimalSeparator: Char); overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     class function CopyByte(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function CopyInt16(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -872,6 +888,7 @@ type
 
     class function DateToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -884,6 +901,7 @@ type
 
     class function TimeToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function TimeToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function TimeToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function TimeToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function TimeToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function TimeToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -897,6 +915,7 @@ type
     class function DateTimeToDate(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateTimeToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateTimeToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function DateTimeToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateTimeToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateTimeToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function DateTimeToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -910,6 +929,7 @@ type
     class function SQLTimeStampToDate(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function SQLTimeStampToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function SQLTimeStampToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function SQLTimeStampToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function SQLTimeStampToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function SQLTimeStampToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -921,6 +941,22 @@ type
     class function SQLTimeStampToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
   {$ENDIF}
     class function SQLTimeStampToBlob(var ConvertInfo: TConvertInfo): TConvertStatus;
+
+    class function SQLTimeStampOffsetToDate(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToExtWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function SQLTimeStampOffsetToExtVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+  {$IFNDEF FPC}
+    class function SQLTimeStampOffsetToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
+  {$ENDIF}
+    class function SQLTimeStampOffsetToBlob(var ConvertInfo: TConvertInfo): TConvertStatus;
 
     class function AStrToInt8(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToUInt8(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -942,6 +978,7 @@ type
     class function AStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function AStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function AStrToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -974,6 +1011,7 @@ type
     class function WStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function WStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function WStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function WStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function WStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function WStrToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function WStrToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1006,6 +1044,7 @@ type
     class function ExtAStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtAStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtAStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function ExtAStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtAStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtAStrToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtAStrToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1038,6 +1077,7 @@ type
     class function ExtWStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtWStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtWStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function ExtWStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtWStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtWStrToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtWStrToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1070,6 +1110,7 @@ type
     class function BlobToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BlobToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BlobToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function BlobToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BlobToBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BlobToVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BlobToExtVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1105,6 +1146,7 @@ type
     class function BytesToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BytesToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BytesToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function BytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BytesToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BytesToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function BytesToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1136,6 +1178,7 @@ type
     class function VarBytesToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VarBytesToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VarBytesToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function VarBytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VarBytesToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VarBytesToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VarBytesToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1167,6 +1210,7 @@ type
     class function ExtVarBytesToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtVarBytesToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtVarBytesToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function ExtVarBytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtVarBytesToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtVarBytesToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function ExtVarBytesToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1199,6 +1243,7 @@ type
     class function VariantToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
   {$IFNDEF FPC}
     class function VariantToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+    class function VariantToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
   {$ENDIF}
     class function VariantToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
     class function VariantToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -1244,9 +1289,9 @@ const
   SListCapacityError = 'List capacity out of bounds';
   SIndexOutOfRange = 'Index out of range';
 
-{$IFDEF VER7P}
+{$IFDEF USE_TFORMATSETTINGS}
 var
-  LocalFormatSettings: TFormatSettings;
+  InternalFormatSettings: TFormatSettings;
 {$ENDIF}
 
 { EDataTypeMappingError }
@@ -1540,7 +1585,7 @@ begin
        (AnsiUpperCase(Result.FieldName) = AnsiUpperCase(FieldName)) and
        ((Result.DBType = 0) or CheckSQLType(Result, DBType, DBLength, DBScale))
     then
-      exit;
+      Exit;
   end;
 
   Result := nil;
@@ -1553,7 +1598,7 @@ begin
   for i := 0 to Count - 1 do begin
     Result := Items[i];
     if (Result.DBType <> 0) and CheckSQLType(Result, DBType, DBLength, DBScale) then
-      exit;
+      Exit;
   end;
 
   Result := nil;
@@ -1564,8 +1609,9 @@ begin
   Result := Format;
   if Format = '' then
     case Rule.DataType of
+      dtDateTime,
       dtSQLTimeStamp,
-      dtDateTime:
+      dtSQLTimeStampOffset:
         Result := GetConverterManager.GetDateTimeFormat;
       dtDate:
         Result := GetConverterManager.GetDateFormat;
@@ -1910,7 +1956,7 @@ begin
   Inc(FCount);
 end;
 
-procedure TOnDemandConverterDictionary.Clone(FromDataType, ToDataType: Word);
+procedure TOnDemandConverterDictionary.CloneConverter(SourceDataType, DestDataType, NewDataType: Word);
 var
   i: Integer;
   List: TList;
@@ -1921,14 +1967,42 @@ begin
     for i := 0 to Length(FItems) - 1 do
       if FItems[i].HashCode <> 0 then begin
         OnDemandConverter := TOnDemandConverter(FItems[i].Value);
-        if OnDemandConverter.SourceDataType = FromDataType then
+        if (OnDemandConverter.SourceDataType = SourceDataType) and
+           (OnDemandConverter.DestDataType = DestDataType)
+        then
           List.Add(OnDemandConverter);
       end;
 
     for i := 0 to List.Count - 1 do begin
       OnDemandConverter := List[i];
       OnDemandConverter := OnDemandConverter.Clone;
-      OnDemandConverter.SourceDataType := ToDataType;
+      OnDemandConverter.SourceDataType := NewDataType;
+      Add(OnDemandConverter);
+    end;
+  finally
+    List.Free;
+  end;
+end;
+
+procedure TOnDemandConverterDictionary.CloneConverters(SourceDataType, NewDataType: Word);
+var
+  i: Integer;
+  List: TList;
+  OnDemandConverter: TOnDemandConverter;
+begin
+  List := TList.Create;
+  try
+    for i := 0 to Length(FItems) - 1 do
+      if FItems[i].HashCode <> 0 then begin
+        OnDemandConverter := TOnDemandConverter(FItems[i].Value);
+        if OnDemandConverter.SourceDataType = SourceDataType then
+          List.Add(OnDemandConverter);
+      end;
+
+    for i := 0 to List.Count - 1 do begin
+      OnDemandConverter := List[i];
+      OnDemandConverter := OnDemandConverter.Clone;
+      OnDemandConverter.SourceDataType := NewDataType;
       Add(OnDemandConverter);
     end;
   finally
@@ -2335,6 +2409,7 @@ begin
 
   AddOnDemandConverter(dtDate, dtDateTime, TDataConverters.DateToDateTime, TDataConverters.DateTimeToDate);
   AddOnDemandConverter(dtDate, dtSQLTimeStamp, TDataConverters.DateToSQLTimeStamp, TDataConverters.SQLTimeStampToDate);
+  AddOnDemandConverter(dtDate, dtSQLTimeStampOffset, TDataConverters.DateToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToDate);
   AddOnDemandConverter(dtDate, dtString, TDataConverters.DateToAStr, TDataConverters.AStrToDate);
   AddOnDemandConverter(dtDate, dtExtString, TDataConverters.DateToExtAStr, TDataConverters.ExtAStrToDate);
   AddOnDemandConverter(dtDate, dtWideString, TDataConverters.DateToWStr, TDataConverters.WStrToDate);
@@ -2346,6 +2421,7 @@ begin
 
   AddOnDemandConverter(dtTime, dtDateTime, TDataConverters.TimeToDateTime, TDataConverters.DateTimeToTime);
   AddOnDemandConverter(dtTime, dtSQLTimeStamp, TDataConverters.TimeToSQLTimeStamp, TDataConverters.SQLTimeStampToTime);
+  AddOnDemandConverter(dtTime, dtSQLTimeStampOffset, TDataConverters.TimeToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToTime);
   AddOnDemandConverter(dtTime, dtString, TDataConverters.TimeToAStr, TDataConverters.AStrToTime);
   AddOnDemandConverter(dtTime, dtExtString, TDataConverters.TimeToExtAStr, TDataConverters.ExtAStrToTime);
   AddOnDemandConverter(dtTime, dtWideString, TDataConverters.TimeToWStr, TDataConverters.WStrToTime);
@@ -2358,6 +2434,7 @@ begin
   AddOnDemandConverter(dtDateTime, dtDate, TDataConverters.DateTimeToDate, TDataConverters.DateToDateTime);
   AddOnDemandConverter(dtDateTime, dtTime, TDataConverters.DateTimeToTime, TDataConverters.TimeToDateTime);
   AddOnDemandConverter(dtDateTime, dtSQLTimeStamp, TDataConverters.DateTimeToSQLTimeStamp, TDataConverters.SQLTimeStampToDateTime);
+  AddOnDemandConverter(dtDateTime, dtSQLTimeStampOffset, TDataConverters.DateTimeToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToDateTime);
   AddOnDemandConverter(dtDateTime, dtString, TDataConverters.DateTimeToAStr, TDataConverters.AStrToDateTime);
   AddOnDemandConverter(dtDateTime, dtExtString, TDataConverters.DateTimeToExtAStr, TDataConverters.ExtAStrToDateTime);
   AddOnDemandConverter(dtDateTime, dtWideString, TDataConverters.DateTimeToWStr, TDataConverters.WStrToDateTime);
@@ -2370,6 +2447,7 @@ begin
   AddOnDemandConverter(dtSQLTimeStamp, dtDate, TDataConverters.SQLTimeStampToDate, TDataConverters.DateToSQLTimeStamp);
   AddOnDemandConverter(dtSQLTimeStamp, dtTime, TDataConverters.SQLTimeStampToTime, TDataConverters.TimeToSQLTimeStamp);
   AddOnDemandConverter(dtSQLTimeStamp, dtDateTime, TDataConverters.SQLTimeStampToDateTime, TDataConverters.DateTimeToSQLTimeStamp);
+  AddOnDemandConverter(dtSQLTimeStamp, dtSQLTimeStampOffset, TDataConverters.SQLTimeStampToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToSQLTimeStamp);
   AddOnDemandConverter(dtSQLTimeStamp, dtString, TDataConverters.SQLTimeStampToAStr, TDataConverters.AStrToSQLTimeStamp);
   AddOnDemandConverter(dtSQLTimeStamp, dtExtString, TDataConverters.SQLTimeStampToExtAStr, TDataConverters.ExtAStrToSQLTimeStamp);
   AddOnDemandConverter(dtSQLTimeStamp, dtWideString, TDataConverters.SQLTimeStampToWStr, TDataConverters.WStrToSQLTimeStamp);
@@ -2379,6 +2457,21 @@ begin
   AddOnDemandConverter(dtSQLTimeStamp, dtExtVarBytes, TDataConverters.SQLTimeStampToExtVarBytes, TDataConverters.ExtVarBytesToSQLTimeStamp);
 {$IFNDEF FPC}
   AddOnDemandConverter(dtSQLTimeStamp, dtVariant, TDataConverters.SQLTimeStampToVariant, TDataConverters.VariantToSQLTimeStamp);
+{$ENDIF}
+
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtDate, TDataConverters.SQLTimeStampOffsetToDate, TDataConverters.DateToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtTime, TDataConverters.SQLTimeStampOffsetToTime, TDataConverters.TimeToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtDateTime, TDataConverters.SQLTimeStampOffsetToDateTime, TDataConverters.DateTimeToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtSQLTimeStamp, TDataConverters.SQLTimeStampOffsetToSQLTimeStamp, TDataConverters.SQLTimeStampToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtString, TDataConverters.SQLTimeStampOffsetToAStr, TDataConverters.AStrToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtExtString, TDataConverters.SQLTimeStampOffsetToExtAStr, TDataConverters.ExtAStrToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtWideString, TDataConverters.SQLTimeStampOffsetToWStr, TDataConverters.WStrToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtExtWideString, TDataConverters.SQLTimeStampOffsetToExtWStr, TDataConverters.ExtWStrToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtBytes, TDataConverters.SQLTimeStampOffsetToBytes, TDataConverters.BytesToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtVarBytes, TDataConverters.SQLTimeStampOffsetToVarBytes, TDataConverters.VarBytesToSQLTimeStampOffset);
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtExtVarBytes, TDataConverters.SQLTimeStampOffsetToExtVarBytes, TDataConverters.ExtVarBytesToSQLTimeStampOffset);
+{$IFNDEF FPC}
+  AddOnDemandConverter(dtSQLTimeStampOffset, dtVariant, TDataConverters.SQLTimeStampOffsetToVariant, TDataConverters.VariantToSQLTimeStampOffset);
 {$ENDIF}
 
   AddOnDemandConverter(dtString, dtBoolean, TDataConverters.AStrToBool, TDataConverters.BoolToAStr);
@@ -2402,6 +2495,7 @@ begin
   AddOnDemandConverter(dtString, dtTime, TDataConverters.AStrToTime, TDataConverters.TimeToAStr);
   AddOnDemandConverter(dtString, dtDateTime, TDataConverters.AStrToDateTime, TDataConverters.DateTimeToAStr);
   AddOnDemandConverter(dtString, dtSQLTimeStamp, TDataConverters.AStrToSQLTimeStamp, TDataConverters.SQLTimeStampToAStr);
+  AddOnDemandConverter(dtString, dtSQLTimeStampOffset, TDataConverters.AStrToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToAStr);
   AddOnDemandConverter(dtString, dtString, TDataConverters.AStrToAStr, TDataConverters.AStrToAStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtString, dtExtString, TDataConverters.AStrToExtAStr, TDataConverters.ExtAStrToAStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtString, dtWideString, TDataConverters.AStrToWStr, TDataConverters.WStrToAStr, TSizeConverters.CopySize);
@@ -2435,6 +2529,7 @@ begin
   AddOnDemandConverter(dtWideString, dtTime, TDataConverters.WStrToTime, TDataConverters.TimeToWStr);
   AddOnDemandConverter(dtWideString, dtDateTime, TDataConverters.WStrToDateTime, TDataConverters.DateTimeToWStr);
   AddOnDemandConverter(dtWideString, dtSQLTimeStamp, TDataConverters.WStrToSQLTimeStamp, TDataConverters.SQLTimeStampToWStr);
+  AddOnDemandConverter(dtWideString, dtSQLTimeStampOffset, TDataConverters.WStrToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToWStr);
   AddOnDemandConverter(dtWideString, dtString, TDataConverters.WStrToAStr, TDataConverters.AStrToWStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtWideString, dtExtString, TDataConverters.WStrToExtAStr, TDataConverters.ExtAStrToWStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtWideString, dtWideString, TDataConverters.WStrToWStr, TDataConverters.WStrToWStr, TSizeConverters.CopySize);
@@ -2468,6 +2563,7 @@ begin
   AddOnDemandConverter(dtExtString, dtTime, TDataConverters.ExtAStrToTime, TDataConverters.TimeToExtAStr);
   AddOnDemandConverter(dtExtString, dtDateTime, TDataConverters.ExtAStrToDateTime, TDataConverters.DateTimeToExtAStr);
   AddOnDemandConverter(dtExtString, dtSQLTimeStamp, TDataConverters.ExtAStrToSQLTimeStamp, TDataConverters.SQLTimeStampToExtAStr);
+  AddOnDemandConverter(dtExtString, dtSQLTimeStampOffset, TDataConverters.ExtAStrToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToExtAStr);
   AddOnDemandConverter(dtExtString, dtString, TDataConverters.ExtAStrToAStr, TDataConverters.AStrToExtAStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtString, dtExtString, TDataConverters.ExtAStrToExtAStr, TDataConverters.ExtAStrToExtAStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtString, dtWideString, TDataConverters.ExtAStrToWStr, TDataConverters.WStrToExtAStr, TSizeConverters.CopySize);
@@ -2501,6 +2597,7 @@ begin
   AddOnDemandConverter(dtExtWideString, dtTime, TDataConverters.ExtWStrToTime, TDataConverters.TimeToExtWStr);
   AddOnDemandConverter(dtExtWideString, dtDateTime, TDataConverters.ExtWStrToDateTime, TDataConverters.DateTimeToExtWStr);
   AddOnDemandConverter(dtExtWideString, dtSQLTimeStamp, TDataConverters.ExtWStrToSQLTimeStamp, TDataConverters.SQLTimeStampToExtWStr);
+  AddOnDemandConverter(dtExtWideString, dtSQLTimeStampOffset, TDataConverters.ExtWStrToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToExtWStr);
   AddOnDemandConverter(dtExtWideString, dtString, TDataConverters.ExtWStrToAStr, TDataConverters.AStrToExtWStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtWideString, dtExtString, TDataConverters.ExtWStrToExtAStr, TDataConverters.ExtAStrToExtWStr, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtWideString, dtWideString, TDataConverters.ExtWStrToWStr, TDataConverters.WStrToExtWStr, TSizeConverters.CopySize);
@@ -2548,6 +2645,7 @@ begin
   AddOnDemandConverter(dtBlob, dtTime, TDataConverters.BlobToTime, TDataConverters.TimeToBlob);
   AddOnDemandConverter(dtBlob, dtDateTime, TDataConverters.BlobToDateTime, TDataConverters.DateTimeToBlob);
   AddOnDemandConverter(dtBlob, dtSQLTimeStamp, TDataConverters.BlobToSQLTimeStamp, TDataConverters.SQLTimeStampToBlob);
+  AddOnDemandConverter(dtBlob, dtSQLTimeStampOffset, TDataConverters.BlobToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToBlob);
   AddOnDemandConverter(dtBlob, dtString, TDataConverters.MemoToAStr, TDataConverters.AStrToMemo);
   AddOnDemandConverter(dtBlob, dtExtString, TDataConverters.MemoToExtAStr, TDataConverters.ExtAStrToMemo);
   AddOnDemandConverter(dtBlob, dtWideString, TDataConverters.MemoToWStr, TDataConverters.WStrToMemo);
@@ -2580,6 +2678,7 @@ begin
   AddOnDemandConverter(dtBytes, dtTime, TDataConverters.BytesToTime, TDataConverters.TimeToBytes);
   AddOnDemandConverter(dtBytes, dtDateTime, TDataConverters.BytesToDateTime, TDataConverters.DateTimeToBytes);
   AddOnDemandConverter(dtBytes, dtSQLTimeStamp, TDataConverters.BytesToSQLTimeStamp, TDataConverters.SQLTimeStampToBytes);
+  AddOnDemandConverter(dtBytes, dtSQLTimeStampOffset, TDataConverters.BytesToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToBytes);
   AddOnDemandConverter(dtBytes, dtString, TDataConverters.BytesToAStr, TDataConverters.AStrToBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtBytes, dtExtString, TDataConverters.BytesToExtAStr, TDataConverters.ExtAStrToBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtBytes, dtWideString, TDataConverters.BytesToWStr, TDataConverters.WStrToBytes, TSizeConverters.SizeDiv2);
@@ -2612,6 +2711,7 @@ begin
   AddOnDemandConverter(dtVarBytes, dtTime, TDataConverters.VarBytesToTime, TDataConverters.TimeToVarBytes);
   AddOnDemandConverter(dtVarBytes, dtDateTime, TDataConverters.VarBytesToDateTime, TDataConverters.DateTimeToVarBytes);
   AddOnDemandConverter(dtVarBytes, dtSQLTimeStamp, TDataConverters.VarBytesToSQLTimeStamp, TDataConverters.SQLTimeStampToVarBytes);
+  AddOnDemandConverter(dtVarBytes, dtSQLTimeStampOffset, TDataConverters.VarBytesToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToVarBytes);
   AddOnDemandConverter(dtVarBytes, dtString, TDataConverters.VarBytesToAStr, TDataConverters.AStrToVarBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtVarBytes, dtExtString, TDataConverters.VarBytesToExtAStr, TDataConverters.ExtAStrToVarBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtVarBytes, dtWideString, TDataConverters.VarBytesToWStr, TDataConverters.WStrToVarBytes, TSizeConverters.SizeDiv2);
@@ -2644,6 +2744,7 @@ begin
   AddOnDemandConverter(dtExtVarBytes, dtTime, TDataConverters.ExtVarBytesToTime, TDataConverters.TimeToExtVarBytes);
   AddOnDemandConverter(dtExtVarBytes, dtDateTime, TDataConverters.ExtVarBytesToDateTime, TDataConverters.DateTimeToExtVarBytes);
   AddOnDemandConverter(dtExtVarBytes, dtSQLTimeStamp, TDataConverters.ExtVarBytesToSQLTimeStamp, TDataConverters.SQLTimeStampToExtVarBytes);
+  AddOnDemandConverter(dtExtVarBytes, dtSQLTimeStampOffset, TDataConverters.ExtVarBytesToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToExtVarBytes);
   AddOnDemandConverter(dtExtVarBytes, dtString, TDataConverters.ExtVarBytesToAStr, TDataConverters.AStrToExtVarBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtVarBytes, dtExtString, TDataConverters.ExtVarBytesToExtAStr, TDataConverters.ExtAStrToExtVarBytes, TSizeConverters.CopySize);
   AddOnDemandConverter(dtExtVarBytes, dtWideString, TDataConverters.ExtVarBytesToWStr, TDataConverters.WStrToExtVarBytes, TSizeConverters.SizeDiv2);
@@ -2677,6 +2778,7 @@ begin
   AddOnDemandConverter(dtVariant, dtDateTime, TDataConverters.VariantToDateTime, TDataConverters.DateTimeToVariant);
 {$IFNDEF FPC}
   AddOnDemandConverter(dtVariant, dtSQLTimeStamp, TDataConverters.VariantToSQLTimeStamp, TDataConverters.SQLTimeStampToVariant);
+  AddOnDemandConverter(dtVariant, dtSQLTimeStampOffset, TDataConverters.VariantToSQLTimeStampOffset, TDataConverters.SQLTimeStampOffsetToVariant);
 {$ENDIF}
   AddOnDemandConverter(dtVariant, dtString, TDataConverters.VariantToAStr, TDataConverters.AStrToVariant);
   AddOnDemandConverter(dtVariant, dtExtString, TDataConverters.VariantToExtAStr, TDataConverters.ExtAStrToVariant);
@@ -2771,9 +2873,14 @@ begin
   FOnDemandConverters.Clear;
 end;
 
-procedure TConverterManager.CloneOnDemandConverters(FromDataType, ToDataType: Word);
+procedure TConverterManager.CloneOnDemandConverter(SourceDataType, DestDataType, NewDataType: Word);
 begin
-  FOnDemandConverters.Clone(FromDataType, ToDataType);
+  FOnDemandConverters.CloneConverter(SourceDataType, DestDataType, NewDataType);
+end;
+
+procedure TConverterManager.CloneOnDemandConverters(SourceDataType, NewDataType: Word);
+begin
+  FOnDemandConverters.CloneConverters(SourceDataType, NewDataType);
 end;
 
 function TConverterManager.DetectFetchConverter(DBType: Word; DBLength, DBScale: integer; DestDataType: Word): TFetchConverter;
@@ -2848,125 +2955,28 @@ begin
     Result := V2;
 end;
 
-class function TDataConverters.CheckDateTimeFormat(const Format: string; DestLength: Integer): string;
+function BcdAsInt64ToStr(Value: Int64): string; {$IFDEF USE_INLINE}inline;{$ENDIF}
 var
-  FormatLen: integer;
+  Frac: Integer;
+  LastPos: Integer;
 begin
-  FormatLen := Length(Format);
-  if FormatLen > DestLength then begin
-    if (FormatLen > 5) and (Copy(Format, FormatLen - 4, 5) = 'AM/PM') then
-      Dec(FormatLen, 5)
+  Frac := Value mod 10000;
+  if Frac = 0 then
+    Result := IntToStr(Value div 10000)
+  else begin
+    if Frac > 0 then
+      Frac := 10000 + Frac
     else
-    if (FormatLen > 4) and (Copy(Format, FormatLen - 3, 4) = 'AMPM') then
-      Dec(FormatLen, 4)
-    else
-    if (FormatLen > 3) and (Copy(Format, FormatLen - 2, 3) = 'A/P') then
-      Dec(FormatLen, 3)
-    else begin
-      while (FormatLen > DestLength) and (Format[FormatLen] = 'z') do // millisec
-        Dec(FormatLen);
-      if Format[FormatLen] = '.' then
-        Dec(FormatLen);
-    end;
-
-    Result := Trim(Copy(Format, 1, FormatLen));
-  end
-  else
-    Result := Format;
-end;
-
-class function TDataConverters.InternalReadTimeStamp(Source: IntPtr; out ts: TTimeStamp): TConvertStatus;
-var
-  d: Double;
-begin
-  d := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source));
-{$IFDEF FPC}
-  ts := MSecsToTimeStamp(Trunc(d));
-{$ELSE}
-  ts := MSecsToTimeStamp(d);
-{$ENDIF}
-
-  Result := csSuccess;
-  if ts.Date < 0 then begin
-    ts.Date := DateDelta;
-    Result := csInvalidDateTimeValue;
-  end;
-
-  if ts.Time < 0 then begin
-    ts.Time := 0;
-    Result := csInvalidDateTimeValue;
+      Frac := 10000 - Frac;
+    Result := IntToStr(Frac);
+    LastPos := 5;
+    while Result[LastPos] = '0' do
+      Dec(LastPos);
+    Result := IntToStr(Value div 10000) +
+              {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator +
+              Copy(Result, 2, LastPos - 1);
   end;
 end;
-
-class function TDataConverters.InternalReadSqlTimeStamp(Source: IntPtr; out SQLTimeStamp: TSQLTimeStamp): TConvertStatus;
-begin
-  SQLTimeStamp := PSQLTimeStamp(Source)^;
-
-  if SQLTimeStamp.Year + SQLTimeStamp.Month + SQLTimeStamp.day +
-     SQLTimeStamp.Hour + SQLTimeStamp.Minute + SQLTimeStamp.Second > 0 then begin
-    if SQLTimeStamp.Year + SQLTimeStamp.Month + SQLTimeStamp.Day > 0 then
-      if (SQLTimeStamp.Year = 0) or (SQLTimeStamp.Month = 0) or
-       (SQLTimeStamp.Day =0) or (SQLTimeStamp.Month > 31) or (SQLTimeStamp.Day > DaysInAMonth(SQLTimeStamp.Year, SQLTimeStamp.Month)) then begin
-         SQLTimeStamp := {$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}DateTimeToSQLTimeStamp(0);
-         Result := csInvalidSQLTimeStampValue;
-         Exit;
-      end;
-    if SQLTimeStamp.Hour + SQLTimeStamp.Minute + SQLTimeStamp.Second > 0 then
-       if (SQLTimeStamp.Hour > 23) or (SQLTimeStamp.Second > 59) or (SQLTimeStamp.Minute > 59) then begin
-         SQLTimeStamp := {$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}DateTimeToSQLTimeStamp(0);
-         Result := csInvalidSQLTimeStampValue;
-         Exit;
-       end;
-  end;
-  Result := csSuccess;
-end;
-
-class function TDataConverters.InternalInt8ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(ShortInt(Marshal.ReadByte(Source)));
-end;
-
-class function TDataConverters.InternalUInt8ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Marshal.ReadByte(Source));
-end;
-
-class function TDataConverters.InternalInt16ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Marshal.ReadInt16(Source));
-end;
-
-class function TDataConverters.InternalUInt16ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Word(Marshal.ReadInt16(Source)));
-end;
-
-class function TDataConverters.InternalInt32ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Marshal.ReadInt32(Source));
-end;
-
-class function TDataConverters.InternalUInt32ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Cardinal(Marshal.ReadInt32(Source)));
-end;
-
-class function TDataConverters.InternalInt64ToStr(Source: IntPtr): string;
-begin
-  Result := IntToStr(Marshal.ReadInt64(Source));
-end;
-
-{$IFDEF USE_UINT64}
-
-class function TDataConverters.InternalUInt64ToStr(Source: IntPtr): string;
-var
-  ui64: UInt64;
-begin
-  ui64 := UInt64(Marshal.ReadInt64(Source));
-  Result := {$IFDEF FPC}IntToStr{$ELSE}UIntToStr{$ENDIF}(ui64);
-end;
-
-{$ENDIF}
 
 class function TDataConverters.CheckNumericStr(const Num: string; DestLen: Integer): TConvertStatus;
 var
@@ -3017,6 +3027,105 @@ begin
     end;
   end;
 end;
+
+class function TDataConverters.ExtendNumericStr(var Num: string; SourceScale, DestLen: Integer): TConvertStatus;
+var
+  i: Integer;
+  StrLen: integer;
+  DecPos: integer;
+begin
+  if SourceScale > 0 then begin
+    StrLen := Length(Num);
+    DecPos := Pos({$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, Num);
+    if DecPos < 1 then begin
+      SetLength(Num, StrLen + SourceScale + 1);
+      Num[StrLen + 1] := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator;
+      for i := StrLen + 2 to Length(Num) do
+        Num[i] := '0';
+    end
+    else if StrLen - DecPos < SourceScale  then begin
+      SetLength(Num, DecPos + SourceScale);
+      for i := StrLen  + 1 to Length(Num) do
+        Num[i] := '0';
+    end;
+  end;
+
+  Result := CheckNumericStr(Num, DestLen);
+end;
+
+class function TDataConverters.CheckDateTimeFormat(const Format: string; DestLength: Integer): string;
+var
+  FormatLen: integer;
+begin
+  FormatLen := Length(Format);
+  if FormatLen > DestLength then begin
+    if (FormatLen > 5) and (Copy(Format, FormatLen - 4, 5) = 'AM/PM') then
+      Dec(FormatLen, 5)
+    else
+    if (FormatLen > 4) and (Copy(Format, FormatLen - 3, 4) = 'AMPM') then
+      Dec(FormatLen, 4)
+    else
+    if (FormatLen > 3) and (Copy(Format, FormatLen - 2, 3) = 'A/P') then
+      Dec(FormatLen, 3)
+    else begin
+      while (FormatLen > DestLength) and (Format[FormatLen] = 'z') do // millisec
+        Dec(FormatLen);
+      if Format[FormatLen] = '.' then
+        Dec(FormatLen);
+    end;
+
+    Result := Trim(Copy(Format, 1, FormatLen));
+  end
+  else
+    Result := Format;
+end;
+
+class function TDataConverters.InternalInt8ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(ShortInt(Marshal.ReadByte(Source)));
+end;
+
+class function TDataConverters.InternalUInt8ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Marshal.ReadByte(Source));
+end;
+
+class function TDataConverters.InternalInt16ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Marshal.ReadInt16(Source));
+end;
+
+class function TDataConverters.InternalUInt16ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Word(Marshal.ReadInt16(Source)));
+end;
+
+class function TDataConverters.InternalInt32ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Marshal.ReadInt32(Source));
+end;
+
+class function TDataConverters.InternalUInt32ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Cardinal(Marshal.ReadInt32(Source)));
+end;
+
+class function TDataConverters.InternalInt64ToStr(Source: IntPtr): string;
+begin
+  Result := IntToStr(Marshal.ReadInt64(Source));
+end;
+
+{$IFDEF USE_UINT64}
+
+class function TDataConverters.InternalUInt64ToStr(Source: IntPtr): string;
+var
+  ui64: UInt64;
+begin
+  ui64 := UInt64(Marshal.ReadInt64(Source));
+  Result := {$IFDEF FPC}IntToStr{$ELSE}UIntToStr{$ENDIF}(ui64);
+end;
+
+{$ENDIF}
 
 class function TDataConverters.InternalSingleToStr(Source: IntPtr; out Str: String; DestLen: Integer): TConvertStatus;
 var
@@ -3072,25 +3181,19 @@ begin
   Result := CheckNumericStr(Str, Precision, Scale);
 end;
 
-class function TDataConverters.InternalBCDToStr(Source: IntPtr; out Str: String; DestLen: Integer): TConvertStatus;
-var
-  d: Double;
+class function TDataConverters.InternalBCDToStr(Source: IntPtr;  out Str: String; DestLen: Integer): TConvertStatus;
 begin
-  d := Marshal.ReadInt64(Source) / 10000;
-  Str := FloatToStr(d);
+  Str := BcdAsInt64ToStr(Marshal.ReadInt64(Source));
   Result := CheckNumericStr(Str, DestLen);
 end;
 
 class function TDataConverters.InternalBCDToStr(Source: IntPtr; out Str: String; Precision, Scale: Integer): TConvertStatus;
-var
-  d: Double;
 begin
-  d := Marshal.ReadInt64(Source) / 10000;
-  Str := FloatToStr(d);
+  Str := BcdAsInt64ToStr(Marshal.ReadInt64(Source));
   Result := CheckNumericStr(Str, Precision, Scale);
 end;
 
-class function TDataConverters.InternalFMTBCDToStr(Source: IntPtr; out Str: String; DestLen: Integer): TConvertStatus;
+class function TDataConverters.InternalFMTBCDToStr(Source: IntPtr;  out Str: String; DestLen: Integer): TConvertStatus;
 begin
   Str := BcdToStr(PBcd(Source)^);
   Result := CheckNumericStr(Str, DestLen);
@@ -3133,7 +3236,7 @@ begin
   end;
 end;
 
-class function TDataConverters.InternalTimeToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus;
+class function TDataConverters.InternalTimeToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus;
 var
   ts: TTimeStamp;
 begin
@@ -3149,11 +3252,13 @@ begin
       Str := TimeToStr(TimeStampToDateTime(ts))
     else
       Str := FormatDateTime(Format, TimeStampToDateTime(ts));
+
+
     Result := csSuccess;
   end;
 end;
 
-class function TDataConverters.InternalDateTimeToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus;
+class function TDataConverters.InternalDateTimeToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus;
 var
   ts: TTimeStamp;
 begin
@@ -3164,14 +3269,50 @@ begin
       Str := DateTimeToStr(TimeStampToDateTime(ts))
     else
       Str := FormatDateTime(Format, TimeStampToDateTime(ts));
+
   end
   else
     Str := '';
 end;
 
-class function TDataConverters.InternalSQLTimeStampToStr(Source: IntPtr; out Str: String; const Format: string): TConvertStatus;
+class function TDataConverters.InternalSQLTimeStampToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus;
 begin
   CRTimeStamp.DateTimeToString(Str, Format, PSQLTimeStamp(Source)^, FormatSettings);
+
+
+  Result := csSuccess;
+end;
+
+class function TDataConverters.InternalSQLTimeStampOffsetToStr(Source: IntPtr; SourceScale: Integer; out Str: String; const Format: string): TConvertStatus;
+var
+  TZHourStr: string;
+  TZMinuteStr: string;
+begin
+  Result := InternalSQLTimeStampToStr(Source, SourceScale, Str, Format );
+  if Result <> csSuccess then
+    Exit;
+
+  if PSQLTimeStampOffset(Source).TimeZoneHour >= 0 then begin
+    TZHourStr := IntToStr(PSQLTimeStampOffset(Source).TimeZoneHour);
+    if Length(TZHourStr) < 2 then
+      TZHourStr := '+0' + TZHourStr
+    else
+      TZHourStr := '+' + TZHourStr;
+  end
+  else begin
+    TZHourStr := IntToStr(-PSQLTimeStampOffset(Source).TimeZoneHour);
+    if Length(TZHourStr) < 2 then
+      TZHourStr := '-0' + TZHourStr
+    else
+      TZHourStr := '-' + TZHourStr;
+  end;
+
+  TZMinuteStr := IntToStr(PSQLTimeStampOffset(Source).TimeZoneMinute);
+  if Length(TZMinuteStr) < 2 then
+    TZMinuteStr := '0' + TZMinuteStr;
+
+  Str := Str + ' ' + TZHourStr + ':' + TZMinuteStr;
+
   Result := csSuccess;
 end;
 
@@ -3179,6 +3320,11 @@ class function TDataConverters.InternalStrToNumber(const Str: String; out Value:
 var
   e: Extended;
 begin
+  if TryStrToInt64(Str, Value) then begin
+    Result := csSuccess;
+    Exit;
+  end;
+
   if not TryStrToFloat(Trim(Str), e) then begin
     Result := csInvalidIntegerValue;
     Value := 0;
@@ -3205,6 +3351,11 @@ var
   e: Extended;
   ui64: UInt64;
 begin
+  if {$IFDEF FPC}TryStrToQWord{$ELSE}TryStrToUInt64{$ENDIF}(Str, Value) then begin
+    Result := csSuccess;
+    Exit;
+  end;
+
   if not TryStrToFloat(Trim(Str), e) then begin
     Result := csInvalidIntegerValue;
     Value := 0;
@@ -3436,22 +3587,18 @@ end;
 
 class function TDataConverters.InternalStrToBCD(const Str: String; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
 var
-  e: Extended;
-  r: TConvertStatus;
+  bcd: TBcd;
 begin
 
-  if not TryStrToFloat(Trim(Str), e) then begin
+  if not TryStrToBcd(Trim(Str), bcd) then begin
     Result := csInvalidNumericValue;
     if not IgnoreConvertErrors then
       Exit
     else
-      e := 0;
+      bcd := Bcd_0;
   end
   else
-    Result := csSuccess;
-
-  r := InternalExtendedToBCD(e, Dest, DestLen, DestScale, IgnoreConvertErrors);
-  Result := Max(Result, r);
+    Result := InternalFMTBCDToBCDAsInt64(bcd, Dest, DestLen, DestScale, IgnoreConvertErrors);
 end;
 
 class function TDataConverters.InternalStrToFMTBCD(const Str: String; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
@@ -3496,15 +3643,15 @@ var
   dt: TDateTime;
   IsDate: boolean;
 begin
-{$IFDEF VER7P}
+{$IFDEF USE_TFORMATSETTINGS}
   if Format <> '' then begin
-    LocalFormatSettings.ShortDateFormat := Format;
+    InternalFormatSettings.ShortDateFormat := Format;
     if Pos('-', Format) > 0 then
-      LocalFormatSettings.DateSeparator := '-'
+      InternalFormatSettings.DateSeparator := '-'
     else
-      LocalFormatSettings.DateSeparator := '.';
-    LocalFormatSettings.DecimalSeparator := '.';
-    IsDate := TryStrToDateTime(Trim(Str), dt, LocalFormatSettings);
+      InternalFormatSettings.DateSeparator := '.';
+    InternalFormatSettings.DecimalSeparator := '.';
+    IsDate := TryStrToDateTime(Trim(Str), dt, InternalFormatSettings);
   end
   else
 {$ENDIF}
@@ -3531,16 +3678,16 @@ var
   dt: TDateTime;
   IsDate: boolean;
 begin
-{$IFDEF VER7P}
+{$IFDEF USE_TFORMATSETTINGS}
   if Format <> '' then begin
-    LocalFormatSettings.LongTimeFormat := Format;
-    LocalFormatSettings.DateSeparator := '-';
+    InternalFormatSettings.LongTimeFormat := Format;
+    InternalFormatSettings.DateSeparator := '-';
     if Pos('-', Format) > 0 then
-      LocalFormatSettings.DateSeparator := '-'
+      InternalFormatSettings.DateSeparator := '-'
     else
-      LocalFormatSettings.DateSeparator := '.';
-    LocalFormatSettings.DecimalSeparator := '.';
-    IsDate := TryStrToDateTime(Trim(Str), dt, LocalFormatSettings);
+      InternalFormatSettings.DateSeparator := '.';
+    InternalFormatSettings.DecimalSeparator := '.';
+    IsDate := TryStrToDateTime(Trim(Str), dt, InternalFormatSettings);
   end
   else
 {$ENDIF}
@@ -3560,28 +3707,28 @@ begin
 end;
 
 class function TDataConverters.ConvertStrToDateTime(const Str: String; const Format: String; out dt: TDateTime): boolean;
-{$IFDEF VER7P}
+{$IFDEF USE_TFORMATSETTINGS}
 var
   p: Integer;
 {$ENDIF}
 begin
-{$IFDEF VER7P}
+{$IFDEF USE_TFORMATSETTINGS}
   if Format <> '' then begin
     p := Pos(' ', Format);
     if p > 0 then begin
-      LocalFormatSettings.ShortDateFormat := Copy(Format, 1, p - 1);
-      LocalFormatSettings.LongTimeFormat := Copy(Format, p + 1, Length(Format));
+      InternalFormatSettings.ShortDateFormat := Copy(Format, 1, p - 1);
+      InternalFormatSettings.LongTimeFormat := Copy(Format, p + 1, Length(Format));
     end
     else begin
-      LocalFormatSettings.ShortDateFormat := Format;
-      LocalFormatSettings.LongTimeFormat := '';
+      InternalFormatSettings.ShortDateFormat := Format;
+      InternalFormatSettings.LongTimeFormat := '';
     end;
     if Pos('-', Format) > 0 then
-      LocalFormatSettings.DateSeparator := '-'
+      InternalFormatSettings.DateSeparator := '-'
     else
-      LocalFormatSettings.DateSeparator := '.';
-    LocalFormatSettings.DecimalSeparator := '.';
-    Result := TryStrToDateTime(Trim(Str), dt, LocalFormatSettings);
+      InternalFormatSettings.DateSeparator := '.';
+    InternalFormatSettings.DecimalSeparator := '.';
+    Result := TryStrToDateTime(Trim(Str), dt, InternalFormatSettings);
   end
   else
 {$ENDIF}
@@ -3615,14 +3762,34 @@ begin
     if not IgnoreConvertErrors then
       Exit
     else
-      SQLTimeStamp := {$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}DateTimeToSQLTimeStamp(0);
+      SQLTimeStamp := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(0);
   end
   else begin
-    SQLTimeStamp := {$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}DateTimeToSQLTimeStamp(dt);
+    SQLTimeStamp := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(dt);
     Result := csSuccess;
   end;
 
   PSQLTimeStamp(Dest)^ := SQLTimeStamp;
+end;
+
+class function TDataConverters.InternalStrToSQLTimeStampOffset(const Str: String; const Format: String; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+  dt: TDateTime;
+begin
+  if not ConvertStrToDateTime(Str, Format, dt) then begin
+    Result := csInvalidDateTimeValue;
+    if not IgnoreConvertErrors then
+      Exit
+    else
+      SQLTimeStampOffset := {$IFDEF VER14P}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStampOffset(0, 0, 0);
+  end
+  else begin
+    SQLTimeStampOffset := {$IFDEF VER14P}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStampOffset(dt);
+    Result := csSuccess;
+  end;
+
+  PSQLTimeStampOffset(Dest)^ := SQLTimeStampOffset;
 end;
 
 class function TDataConverters.InternalStrToGuid(const Str: String; out SourceLen: Integer; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
@@ -3645,7 +3812,7 @@ begin
     if not IgnoreConvertErrors then
       Exit
     else
-      GuidStr := '{00000000-0000-0000-0000-000000000000}';
+      GuidStr := EMPTY_GUID;
   end
   else
     Result := csSuccess;
@@ -3667,9 +3834,10 @@ var
   Blob: TBlob;
 begin
   Dec(SourceLen, SourceOffset);
-  Dec(DestLen, DestOffset);
+  if DestLen > 0 then
+    Dec(DestLen, DestOffset);
 
-  if ((DestLen > 0) or (DestOffset > 0)) and (SourceLen > DestLen) then begin
+  if (DestLen > 0) and (SourceLen > DestLen) then begin
     Result := csBinaryTruncated;
     if not IgnoreConvertErrors then
       Exit;
@@ -3680,7 +3848,9 @@ begin
   end;
 
   Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
+
   Assert(Blob <> nil);
+
   Blob.EnableRollback;
   if DestOffset = 0 then
     Blob.Clear;
@@ -3694,9 +3864,10 @@ var
   Blob: TBlob;
 begin
   SourceLen := LengthA(AStr) - SourceOffset;
-  Dec(DestLen, DestOffset);
+  if DestLen > 0 then
+    Dec(DestLen, DestOffset);
 
-  if ((DestLen > 0) or (DestOffset > 0)) and (SourceLen > DestLen) then begin
+  if (DestLen > 0) and (SourceLen > DestLen) then begin
     Result := csStringTruncated;
     if not IgnoreConvertErrors then
       Exit;
@@ -3708,7 +3879,11 @@ begin
 
   Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
 
-  Assert((Blob <> nil) and not Blob.IsUnicode);
+  Assert(Blob <> nil);
+  if Blob.Size = 0 then
+    Blob.IsUnicode := False
+  else
+    Assert(not Blob.IsUnicode);
 
   Blob.EnableRollback;
   if DestOffset = 0 then
@@ -3723,9 +3898,10 @@ var
   Blob: TBlob;
 begin
   SourceLen := Length(WStr) - SourceOffset;
-  Dec(DestLen, DestOffset);
+  if DestLen > 0 then
+    Dec(DestLen, DestOffset);
 
-  if ((DestLen > 0) or (DestOffset > 0)) and (SourceLen > DestLen) then begin
+  if (DestLen > 0) and (SourceLen > DestLen) then begin
     Result := csStringTruncated;
     if not IgnoreConvertErrors then
       Exit;
@@ -3737,7 +3913,11 @@ begin
 
   Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(Dest)));
 
-  Assert((Blob <> nil) and Blob.IsUnicode);
+  Assert(Blob <> nil);
+  if Blob.Size = 0 then
+    Blob.IsUnicode := True
+  else
+    Assert(Blob.IsUnicode);
 
   Blob.EnableRollback;
   if DestOffset = 0 then
@@ -3924,7 +4104,8 @@ begin
   end;
 
   SetLengthA(AStr, SourceLen);
-  CopyBuffer(Source, PAnsiChar(AStr), SourceLen);
+  if SourceLen > 0 then
+    Move(Source^, PAnsiChar(AStr)^, SourceLen);
 end;
 
 class procedure TDataConverters.InternalBytesToWStr(Source: IntPtr; SourceLen: Integer; out WStr: WideString);
@@ -3937,7 +4118,8 @@ begin
   end;
 
   SetLength(WStr, SourceLen div 2);
-  CopyBuffer(Source, PWideChar(WStr), SourceLen);
+  if SourceLen > 0 then
+    Move(Source^, WStr[1], SourceLen);
 end;
 
 class procedure TDataConverters.InternalVarBytesToAStr(Source: IntPtr; out AStr: AnsiString);
@@ -3946,7 +4128,8 @@ var
 begin
   Size := Marshal.ReadInt16(Source);
   SetLengthA(AStr, Size);
-  CopyBuffer(PtrOffset(Source, SizeOf(Word)), PAnsiChar(AStr), Size);
+  if Size > 0 then
+    Move(PtrOffset(Source, SizeOf(Word))^, PAnsiChar(AStr)^, Size);
 end;
 
 class procedure TDataConverters.InternalVarBytesToWStr(Source: IntPtr; out WStr: WideString);
@@ -3955,7 +4138,8 @@ var
 begin
   Size := Marshal.ReadInt16(Source) and $FFFFFFFE;
   SetLength(WStr, Size div 2);
-  CopyBuffer(PtrOffset(Source, SizeOf(Word)), PWideChar(WStr), Size);
+  if Size > 0 then
+    Move(PtrOffset(Source, SizeOf(Word))^, WStr[1], Size);
 end;
 
 class function TDataConverters.InternalBytesToGuid(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
@@ -3965,7 +4149,7 @@ var
 begin
   if SourceLen <> 16 then begin
     if IgnoreConvertErrors then begin
-      Str := '{00000000-0000-0000-0000-000000000000}';
+      Str := EMPTY_GUID;
       Result := InternalStrToGUID(Str, SourceLen, Dest, IgnoreConvertErrors);
     end
     else
@@ -4012,7 +4196,7 @@ begin
     Result := csSuccess;
   end;
 
-  CopyBuffer(PtrOffset(Source, SourceOffset), PtrOffset(Dest, DestOffset), CopyLen);
+  Move(PtrOffset(Source, SourceOffset)^, PtrOffset(Dest, DestOffset)^, CopyLen);
   FillChar(PtrOffset(Dest, DestOffset + CopyLen), DestLen - CopyLen, 0);
   DestLen := DestOffset + CopyLen;
 end;
@@ -4039,7 +4223,7 @@ begin
   end;
 
   Marshal.WriteInt16(Dest, DestLen + DestOffset);
-  CopyBuffer(PtrOffset(Source, SourceOffset), PtrOffset(Dest, SizeOf(Word) + DestOffset), DestLen);
+  Move(PtrOffset(Source, SourceOffset)^, PtrOffset(Dest, SizeOf(Word) + DestOffset)^, DestLen);
   Inc(DestLen, DestOffset);
 end;
 
@@ -4075,7 +4259,7 @@ begin
   end;
 
   Marshal.WriteInt16(NewBuf, DestLen + DestOffset);
-  CopyBuffer(PtrOffset(Source, SourceOffset), PtrOffset(NewBuf, SizeOf(Word) + DestOffset), DestLen);
+  Move(PtrOffset(Source, SourceOffset)^, PtrOffset(NewBuf, SizeOf(Word) + DestOffset)^, DestLen);
   Marshal.WriteIntPtr(Dest, NewBuf);
   Inc(DestLen, DestOffset);
 end;
@@ -4093,7 +4277,7 @@ begin
   else
     Result := csSuccess;
 
-  CopyBuffer(Source, Dest, SourceLen);
+  Move(Source^, Dest^, SourceLen);
 end;
 
 class function TDataConverters.InternalExactCopyFromVarBytes(Source: IntPtr; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
@@ -4113,7 +4297,7 @@ begin
   else
     Result := csSuccess;
 
-  CopyBuffer(PtrOffset(Source, SizeOf(Word)), Dest, SourceLen);
+  Move(PtrOffset(Source, SizeOf(Word))^, Dest^, SourceLen);
 end;
 
 class function TDataConverters.InternalWriteAStr(const AStr: AnsiString; out SourceLen: Integer;
@@ -4152,7 +4336,7 @@ begin
   end;
 
   if DestLen >= 0 then begin
-    CopyBuffer(PtrOffset(AStr, SourceOffset), PtrOffset(Dest, DestOffset), DestLen);
+    Move(PtrOffset(AStr, SourceOffset)^, PtrOffset(Dest, DestOffset)^, DestLen);
     Marshal.WriteByte(Dest, DestOffset + DestLen, 0);
   end;
   Inc(DestLen, DestOffset);
@@ -4204,7 +4388,7 @@ begin
       StringHeap.DisposeBuf(OldBuf);
     end;
 
-    CopyBuffer(PtrOffset(AStr, SourceOffset), PtrOffset(NewBuf, DestOffset), DestLen);
+    Move(PtrOffset(AStr, SourceOffset)^, PtrOffset(NewBuf, DestOffset)^, DestLen);
     Marshal.WriteByte(NewBuf, DestLen + DestOffset, 0);
     Marshal.WriteIntPtr(Dest, NewBuf);
   end;
@@ -4246,7 +4430,7 @@ begin
   end;
 
   if DestLen >= 0 then begin
-    CopyBuffer(PtrOffset(WStr, SourceOffset * SizeOf(WideChar)), PtrOffset(Dest, DestOffset * SizeOf(WideChar)), DestLen * SizeOf(WideChar));
+    Move(PtrOffset(WStr, SourceOffset * SizeOf(WideChar))^, PtrOffset(Dest, DestOffset * SizeOf(WideChar))^, DestLen * SizeOf(WideChar));
     Marshal.WriteInt16(Dest, (DestOffset + DestLen) * SizeOf(WideChar), 0);
   end;
   Inc(DestLen, DestOffset);
@@ -4298,7 +4482,7 @@ begin
       StringHeap.DisposeBuf(OldBuf);
     end;
 
-    CopyBuffer(PtrOffset(WStr, SourceOffset * sizeof(WideChar)), PtrOffset(NewBuf, DestOffset * sizeof(WideChar)), DestLen * sizeof(WideChar));
+    Move(PtrOffset(WStr, SourceOffset * sizeof(WideChar))^, PtrOffset(NewBuf, DestOffset * sizeof(WideChar))^, DestLen * sizeof(WideChar));
     Marshal.WriteInt16(NewBuf, (DestLen + DestOffset) * sizeof(WideChar), 0);
     Marshal.WriteIntPtr(Dest, NewBuf);
   end;
@@ -4933,12 +5117,7 @@ begin
   else
     Result := csSuccess;
 
-{$IFDEF FPC}
-  if BcdScale(bcd) <= 0 then // FPC 2.6.4 bug
-    ibcd := bcd
-  else
-{$ENDIF}
-    NormalizeBcd(bcd, ibcd, bcd.Precision, 0);
+  CRFunctions.NormalizeBcd(bcd, ibcd, bcd.Precision, 0);
   Value := StrToInt64(BcdToStr(ibcd));
 end;
 
@@ -4956,15 +5135,65 @@ begin
   else
     Result := csSuccess;
 
-  NormalizeBcd(bcd, ibcd, bcd.Precision, 0);
+  CRFunctions.NormalizeBcd(bcd, ibcd, bcd.Precision, 0);
   Value := {$IFDEF FPC}StrToQWord{$ELSE}StrToUInt64{$ENDIF}(BcdToStr(ibcd));
 end;
 
 {$ENDIF}
 
+class function TDataConverters.InternalFMTBCDToBCDAsInt64(const Bcd: TBcd; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
+var
+  abcd: TBcd;
+  i64: Int64;
+  Scale: Integer;
+  SpecialPlaces: Integer;
+  r: TConvertStatus;
+begin
+  // Cast check
+  Scale := GetBcdScale(bcd);
+  if Scale > 4 then begin
+    Result := csFractionTruncated;
+    if not IgnoreConvertErrors then
+      Exit
+    else
+      CRFunctions.NormalizeBcd(Bcd, abcd, Bcd.Precision, 4);
+    Scale := GetBcdScale(abcd);
+  end
+  else begin
+    Result := csSuccess;
+    abcd := Bcd;
+  end;
+
+  if Scale and $01 = 0 then begin
+    SpecialPlaces := abcd.SignSpecialPlaces and $3E;
+    abcd.SignSpecialPlaces := abcd.SignSpecialPlaces and $C1;
+  end
+  else begin
+    SpecialPlaces := abcd.SignSpecialPlaces and $3F;
+    abcd.SignSpecialPlaces := abcd.SignSpecialPlaces and $C0;
+  end;
+
+  if SpecialPlaces < 4 then
+    abcd.Precision := abcd.Precision + 4 - SpecialPlaces;
+
+  if not TryStrToInt64(BcdToStr(abcd), i64) then begin
+    Result := csValueOutOfRange;
+    if abcd.SignSpecialPlaces and $80 = 0 then
+      i64 := $7FFFFFFFFFFFFFFF
+    else
+      i64 := $8000000000000000;
+  end;
+
+  r := WriteInt64AsBCD(i64, Dest, DestLen, DestScale, IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
+end;
+
 class function TDataConverters.InternalBCDToFMTBCD(Bcd: TBcd; Dest: IntPtr; DestLen, DestScale: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
 var
+  aBcd: TBcd;
   Precision, Scale: Integer;
+  Str: string;
 begin
   Result := csSuccess;
   if (DestLen > 0) or (DestScale > 0) then begin
@@ -4976,8 +5205,9 @@ begin
       if not IgnoreConvertErrors then
         Exit
       else begin
-        NormalizeBcd(bcd, bcd, Precision - Scale + DestScale, DestScale);
-        Precision := GetBcdPrecision(Bcd);
+        CRFunctions.NormalizeBcd(Bcd, aBcd, Precision - Scale + DestScale, DestScale);
+        Precision := GetBcdPrecision(aBcd);
+        Bcd := aBcd;
       end;
     end;
 
@@ -4985,40 +5215,305 @@ begin
       Result := csValueOutOfRange;
       if not IgnoreConvertErrors then
         Exit
-      else if IsBcdNegative(Bcd)then
-        Bcd := StrToBcd('-' + StringOfChar('9', DestLen - DestScale) + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator + StringOfChar('9', DestScale))
-      else
-        Bcd := StrToBcd(StringOfChar('9', DestLen - DestScale) + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator + StringOfChar('9', DestScale));
+      else if DestLen = 0 then
+        Bcd := Bcd_0
+      else begin
+        if DestLen - DestScale > 0 then
+          Str := StringOfChar('9', DestLen - DestScale)
+        else
+          Str := '0';
+
+        if DestScale > 0 then
+          Str := Str + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator + StringOfChar('9', DestScale);
+
+        if IsBcdNegative(Bcd)then
+          Str := '-' + Str;
+
+        Bcd := StrToBcd(Str);
+      end;
     end;
   end;
 
   PBcd(Dest)^ := Bcd;
 end;
 
-class procedure TDataConverters.InternalTimeStampToSQLTimeStamp(const TS: TTimeStamp; Dest: IntPtr);
+class function TDataConverters.InternalGuidToBytes(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
+var
+  Str: String;
+  Buf: TBytes;
 begin
-  PSQLTimeStamp(Dest)^ := {$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}DateTimeToSQLTimeStamp(TimeStampToDateTime(TS));
+  if DestLen < 16 then begin
+    if IgnoreConvertErrors then begin
+      FillChar(Dest, DestLen, 0);
+      Result := csSuccess;
+    end
+    else
+      Result := csBinaryTruncated
+  end
+  else begin
+    Str := string(Marshal.PtrToStringAnsi(Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, SourceLen{$ENDIF}));
+    if Str[1] = '{' then
+      Str := Copy(Str, 2, 36);
+    Str := StringReplace(Str, '-', '', [rfReplaceAll]);
+
+    SetLength(Buf, 16);
+  {$IFDEF IS_UNICODE}
+    HexToBinW(PWideChar(Str), Buf, 32);
+  {$ELSE}
+    HexToBinA(PAnsiChar(Str), Buf, 32);
+  {$ENDIF}
+
+    Marshal.Copy(Buf, 0, Dest, 16);
+    Result := csSuccess;
+  end;
+end;
+
+class function TDataConverters.InternalVariantToBytes(const v: Variant; out Buf: Pointer; out Size: Integer): TConvertStatus;
+begin
+  Result := csSuccess;
+
+  if VarIsEmpty(v) or VarIsNull(v) then begin
+    Buf := nil;
+    Size := 0;
+  end
+  else
+    case TVarData(v).VType of
+      varBoolean, varShortInt, varByte: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 1;
+      end;
+      varSmallInt, varWord: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 2;
+      end;
+      varInteger, varLongWord: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 4;
+      end;
+      varInt64{$IFDEF USE_UINT64}, varUInt64{$ENDIF}: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 8;
+      end;
+      varSingle: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 4;
+      end;
+      varDouble, varCurrency: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 8;
+      end;
+      varDate: begin
+        Buf := @TVarData(v).VPointer;
+        Size := 8;
+      end;
+      varOleStr{$IFDEF VER12P}, varUString{$ENDIF}: begin
+        Buf := TVarData(v).VPointer;
+        Size := (Length(VarToStr(v)) + 1{0}) * sizeof(WideChar);
+      end;
+      varString: begin
+        Buf := TVarData(v).VPointer;
+        Size := Length(VarToStr(v)) + 1{0};
+      end;
+    else
+      if (TVarData(V).VType and varArray) <> 0 then begin
+        Buf := TVarData(v).VArray.Data;
+        Size := TVarData(v).VArray.Bounds[0].ElementCount;
+      end
+      else begin
+        Result := csInvalidDataMapping;
+        Buf := nil;
+        Size := 0;
+      end;
+    end;
+end;
+
+class procedure TDataConverters.InternalTimeStampToSQLTimeStamp(const TS: TTimeStamp; Dest: IntPtr);
+var
+  SQLTimeStamp: TSQLTimeStamp;
+begin
+  SQLTimeStamp := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(TimeStampToDateTime(TS));
+  PSQLTimeStamp(Dest)^ := SQLTimeStamp;
+end;
+
+class procedure TDataConverters.InternalTimeStampToSQLTimeStampOffset(const TS: TTimeStamp; Dest: IntPtr);
+var
+  SQLTimeStamp: TSQLTimeStamp;
+begin
+  InternalTimeStampToSQLTimeStamp(TS, @SQLTimeStamp);
+  InternalSQLTimeStampToSQLTimeStampOffset(@SQLTimeStamp, Dest);
+end;
+
+class procedure TDataConverters.InternalSQLTimeStampToSQLTimeStampOffset(Source: PSQLTimeStamp; Dest: PSQLTimeStampOffset);
+var
+  tz: Integer;
+begin
+  PSQLTimeStamp(Dest)^ := Source^;
+  tz := GetLocalTimeZoneOffset;
+  Dest.TimeZoneHour := tz div 60;
+  if tz >= 0 then
+    Dest.TimeZoneMinute := tz mod 60
+  else
+    Dest.TimeZoneMinute := -tz mod 60;
+end;
+
+class procedure TDataConverters.InternalSQLTimeStampOffsetToSQLTimeStamp(Source: PSQLTimeStampOffset; Dest: PSQLTimeStamp);
+var
+  SQLTimeStamp: TSQLTimeStamp;
+  dt: TDateTime;
+  tz: Integer;
+begin
+  SQLTimeStamp := PSQLTimeStamp(Source)^;
+  dt := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.SQLTimeStampToDateTime(SQLTimeStamp);
+  tz := GetLocalTimeZoneOffset;
+  if Source.TimeZoneHour >= 0 then
+    tz := tz - Source.TimeZoneHour * 60 - Source.TimeZoneMinute
+  else
+    tz := tz - Source.TimeZoneHour * 60 + Source.TimeZoneMinute;
+  dt := dt + tz / 1440;
+  Dest^ := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(dt);
+  Dest.Fractions := Source.Fractions;
 end;
 
 class function TDataConverters.InternalSQLTimeStampToTimeStamp(Source: IntPtr; out Value: TTimeStamp): TConvertStatus;
 var
   SQLTimeStamp: TSQLTimeStamp;
+  dt: TDateTime;
 begin
   Result := InternalReadSqlTimeStamp(Source, SQLTimeStamp);
   if Result <> csSuccess then begin
     Value.Date := DateDelta;
     Value.Time := 0;
   end
-  else
-    Value := DateTimeToTimeStamp({$IFNDEF FPC}SqlTimSt.{$ELSE}CRTimeStamp.{$ENDIF}SQLTimeStampToDateTime(SQLTimeStamp));
+  else begin
+    dt := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.SQLTimeStampToDateTime(SQLTimeStamp);
+    Value := DateTimeToTimeStamp(dt);
+  end;
 end;
 
-class procedure TDataConverters.ChangeDecimalSeparator(const Num: string);
+class function TDataConverters.InternalSQLTimeStampOffsetToTimeStamp(Source: IntPtr; out Value: TTimeStamp): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+  dt: TDateTime;
+  tz: Integer;
+begin
+  Result := InternalReadSqlTimeStampOffset(Source, SQLTimeStampOffset);
+  if Result <> csSuccess then begin
+    Value.Date := DateDelta;
+    Value.Time := 0;
+  end
+  else begin
+    dt := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.SQLTimeStampToDateTime(PSQLTimeStamp(@SQLTimeStampOffset)^);
+    tz := GetLocalTimeZoneOffset;
+    if SQLTimeStampOffset.TimeZoneHour >= 0 then
+      tz := tz - SQLTimeStampOffset.TimeZoneHour * 60 - SQLTimeStampOffset.TimeZoneMinute
+    else
+      tz := tz - SQLTimeStampOffset.TimeZoneHour * 60 + SQLTimeStampOffset.TimeZoneMinute;
+    dt := dt + tz / 1440;
+    Value := DateTimeToTimeStamp(dt);
+  end;
+end;
+
+class function TDataConverters.InternalSQLTimeStampToDate(Source: IntPtr; out Date: Integer): TConvertStatus;
+var
+  ts: TTimeStamp;
+begin
+  Result := InternalSQLTimeStampToTimeStamp(Source, ts);
+  Date := ts.Date;
+
+  // Cast check
+  if (Result = csSuccess) and (ts.Time <> 0)then
+    Result := csDataTruncated;
+end;
+
+class function TDataConverters.InternalSQLTimeStampToTime(Source: IntPtr; out Time: Integer): TConvertStatus;
+var
+  ts: TTimeStamp;
+begin
+  Result := InternalSQLTimeStampToTimeStamp(Source, ts);
+  Time := ts.Time;
+
+  // Cast check
+  if (Result = csSuccess) and (ts.Date <> 0) and (ts.Date <> DateDelta) then
+    Result := csDataTruncated;
+end;
+
+class function TDataConverters.ValidateSQLTimeStamp(PValue: PSQLTimeStamp): TConvertStatus;
+begin
+  if PValue.Year + PValue.Month + PValue.day +
+     PValue.Hour + PValue.Minute + PValue.Second > 0 then begin
+    if PValue.Year + PValue.Month + PValue.Day > 0 then
+      if (PValue.Year = 0) or (PValue.Month = 0) or
+       (PValue.Day = 0) or (PValue.Month > 31) or (PValue.Day > DaysInAMonth(PValue.Year, PValue.Month)) then begin
+         PValue^ := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(0);
+         Result := csInvalidSQLTimeStampValue;
+         Exit;
+      end;
+    if PValue.Hour + PValue.Minute + PValue.Second > 0 then
+       if (PValue.Hour > 23) or (PValue.Second > 59) or (PValue.Minute > 59) then begin
+         PValue^ := {$IFNDEF FPC}SqlTimSt{$ELSE}CRTimeStamp{$ENDIF}.DateTimeToSQLTimeStamp(0);
+         Result := csInvalidSQLTimeStampValue;
+         Exit;
+       end;
+  end;
+  Result := csSuccess;
+end;
+
+class function TDataConverters.ValidateSQLTimeStampOffset(PValue: PSQLTimeStampOffset): TConvertStatus;
+begin
+  Result := ValidateSQLTimeStamp(PSQLTimeStamp(PValue));
+  if Result <> csSuccess then
+    Exit;
+
+  if (PValue.TimeZoneMinute < 0) or (PValue.TimeZoneMinute > 59) then begin
+    PValue.TimeZoneMinute := 0;
+    Result := csInvalidSQLTimeStampValue;
+  end;
+end;
+
+class function TDataConverters.InternalReadTimeStamp(Source: IntPtr; out ts: TTimeStamp): TConvertStatus;
+var
+  d: Double;
+begin
+  d := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source));
+{$IFDEF FPC}
+  ts := MSecsToTimeStamp(Trunc(d));
+{$ELSE}
+  ts := MSecsToTimeStamp(d);
+{$ENDIF}
+
+  Result := csSuccess;
+  if ts.Date < 0 then begin
+    ts.Date := DateDelta;
+    Result := csInvalidDateTimeValue;
+  end;
+
+  if ts.Time < 0 then begin
+    ts.Time := 0;
+    Result := csInvalidDateTimeValue;
+  end;
+end;
+
+class function TDataConverters.InternalReadSQLTimeStamp(Source: IntPtr; out SQLTimeStamp: TSQLTimeStamp): TConvertStatus;
+begin
+  SQLTimeStamp := PSQLTimeStamp(Source)^;
+//{$IFDEF ODBC_DRIVER}
+//  SQLTimeStamp.Fractions := (SQLTimeStamp.Fractions + 500000) div 1000000;
+//{$ENDIF}
+  Result := ValidateSQLTimeStamp(@SQLTimeStamp);
+end;
+
+class function TDataConverters.InternalReadSQLTimeStampOffset(Source: IntPtr; out SQLTimeStampOffset: TSQLTimeStampOffset): TConvertStatus;
+begin
+  SQLTimeStampOffset := PSQLTimeStampOffset(Source)^;
+  Result := ValidateSQLTimeStampOffset(@SQLTimeStampOffset);
+end;
+
+class procedure TDataConverters.ChangeDecimalSeparator(var Num: string);
 begin
   ChangeDecimalSeparator(Num, {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator);
 end;
 
-class procedure TDataConverters.ChangeDecimalSeparator(const Num: string; const NewDecimalSeparator: Char);
+class procedure TDataConverters.ChangeDecimalSeparator(var Num: string; const NewDecimalSeparator: Char);
 var
   Len: Integer;
   PNum, PEnd: PChar;
@@ -7741,7 +8236,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -7752,7 +8247,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -7763,7 +8258,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -7775,7 +8270,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -7957,44 +8452,17 @@ end;
 class function TDataConverters.FMTBCDToBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   bcd: TBcd;
-  abcd: TBcd;
-  i64: Int64;
-  Scale: Integer;
-  r: TConvertStatus;
 begin
   bcd := PBcd(ConvertInfo.Source)^;
-
-  // Cast check
-  if not IsBcdInt(bcd) then begin
-    Result := csFractionTruncated;
-    if not ConvertInfo.IgnoreConvertErrors then
-      Exit
-  {$IFDEF FPC}
-    else if BcdScale(bcd) <= 4 then // FPC 2.6.4 bug
-      abcd := bcd
-  {$ENDIF}
-    else
-      NormalizeBcd(bcd, abcd, Bcd.Precision, 4);
-  end
-  else begin
-    Result := csSuccess;
-    abcd := bcd;
-  end;
-
-  Scale := GetBcdScale(abcd);
-  if Scale < 4 then
-    abcd.Precision := abcd.Precision + 4 - Scale;
-  abcd.SignSpecialPlaces := abcd.SignSpecialPlaces and $C0;
-  i64 := StrToInt64(BcdToStr(abcd));
-
-  r := WriteInt64AsBCD(i64, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
-  if Result = csSuccess then
-    Result := r;
+  Result := InternalFMTBCDToBCDAsInt64(bcd, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.FMTBCDToFMTBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  bcd: TBcd;
 begin
-  Result := InternalBCDToFMTBCD(PBcd(ConvertInfo.Source)^, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  bcd := PBcd(ConvertInfo.Source)^;
+  Result := InternalBCDToFMTBCD(bcd, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.FMTBCDToBool(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8016,7 +8484,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalFMTBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalFMTBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8027,7 +8495,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalFMTBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalFMTBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8038,7 +8506,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalFMTBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalFMTBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8050,7 +8518,7 @@ var
   Str: String;
   r: TConvertStatus;
 begin
-  Result := InternalFMTBCDToStr(ConvertInfo.Source, Str, ConvertInfo.DestLen);
+  Result := InternalFMTBCDToStr(ConvertInfo.Source,  Str, ConvertInfo.DestLen);
   r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8314,6 +8782,25 @@ begin
   InternalTimeStampToSQLTimeStamp(ts, ConvertInfo.Dest);
 end;
 
+class function TDataConverters.DateToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  ts: TTimeStamp;
+begin
+  ts.Date := Marshal.ReadInt32(ConvertInfo.Source);
+  ts.Time := 0;
+  if ts.Date <= 0 then begin
+    Result := csInvalidDateTimeValue;
+    if not ConvertInfo.IgnoreConvertErrors then
+      Exit
+    else
+      ts.Date := DateDelta;
+  end
+  else
+    Result := csSuccess;
+
+  InternalTimeStampToSQLTimeStampOffset(ts, ConvertInfo.Dest);
+end;
+
 class function TDataConverters.DateToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: string;
@@ -8442,12 +8929,31 @@ begin
   InternalTimeStampToSQLTimeStamp(ts, ConvertInfo.Dest);
 end;
 
+class function TDataConverters.TimeToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  ts: TTimeStamp;
+begin
+  ts.Date := DateDelta;
+  ts.Time := Marshal.ReadInt32(ConvertInfo.Source);
+  if ts.Time < 0 then begin
+    Result := csInvalidDateTimeValue;
+    if not ConvertInfo.IgnoreConvertErrors then
+      Exit
+    else
+      ts.Time := 0;
+  end
+  else
+    Result := csSuccess;
+
+  InternalTimeStampToSQLTimeStampOffset(ts, ConvertInfo.Dest);
+end;
+
 class function TDataConverters.TimeToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalTimeToStr(ConvertInfo.Source, 0, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8460,7 +8966,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalTimeToStr(ConvertInfo.Source, 0, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8473,7 +8979,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalTimeToStr(ConvertInfo.Source, 0, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8487,7 +8993,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalTimeToStr(ConvertInfo.Source, 0, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8584,12 +9090,22 @@ begin
   InternalTimeStampToSQLTimeStamp(ts, ConvertInfo.Dest);
 end;
 
+class function TDataConverters.DateTimeToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  ts: TTimeStamp;
+begin
+  Result := InternalReadTimeStamp(ConvertInfo.Source, ts);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  InternalTimeStampToSQLTimeStampOffset(ts, ConvertInfo.Dest);
+end;
+
 class function TDataConverters.DateTimeToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalDateTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalDateTimeToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8602,7 +9118,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalDateTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalDateTimeToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8615,7 +9131,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalDateTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalDateTimeToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8629,7 +9145,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalDateTimeToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalDateTimeToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8677,48 +9193,22 @@ end;
 
 class function TDataConverters.SQLTimeStampToDate(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  ts: TTimeStamp;
+  Date: Integer;
 begin
-  Result := InternalSQLTimeStampToTimeStamp(ConvertInfo.Source, ts);
-
-  if Result = csSuccess then begin
-    // Cast check
-    if ts.Time <> 0 then begin
-      Result := csDataTruncated;
-      if not ConvertInfo.IgnoreConvertErrors then
-        Exit;
-    end
-    else
-      Result := csSuccess;
-  end
-  else
-    if not ConvertInfo.IgnoreConvertErrors then
-      Exit;
-
-  Marshal.WriteInt32(ConvertInfo.Dest, ts.Date);
+  Result := InternalSQLTimeStampToDate(ConvertInfo.Source, Date);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  Marshal.WriteInt32(ConvertInfo.Dest, Date);
 end;
 
 class function TDataConverters.SQLTimeStampToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  ts: TTimeStamp;
+  Time: Integer;
 begin
-  Result := InternalSQLTimeStampToTimeStamp(ConvertInfo.Source, ts);
-
-  if Result = csSuccess then begin
-    // Cast check
-    if (ts.Date <> 0) and (ts.Date <> DateDelta) then begin
-      Result := csDataTruncated;
-      if not ConvertInfo.IgnoreConvertErrors then
-        Exit;
-    end
-    else
-      Result := csSuccess;
-  end
-  else
-    if not ConvertInfo.IgnoreConvertErrors then
-      Exit;
-
-  Marshal.WriteInt32(ConvertInfo.Dest, ts.Time);
+  Result := InternalSQLTimeStampToTime(ConvertInfo.Source, Time);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  Marshal.WriteInt32(ConvertInfo.Dest, Time);
 end;
 
 class function TDataConverters.SQLTimeStampToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8728,8 +9218,17 @@ begin
   Result := InternalSQLTimeStampToTimeStamp(ConvertInfo.Source, ts);
   if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
     Exit;
-
   Marshal.WriteInt64(ConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(ts)));
+end;
+
+class function TDataConverters.SQLTimeStampToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStamp: TSQLTimeStamp;
+begin
+  Result := InternalReadSQLTimeStamp(ConvertInfo.Source, SQLTimeStamp);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  InternalSQLTimeStampToSQLTimeStampOffset(@SQLTimeStamp, ConvertInfo.Dest);
 end;
 
 class function TDataConverters.SQLTimeStampToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8737,7 +9236,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
@@ -8750,10 +9249,12 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
     Result := r;
+  if Result = csStringTruncated then
+    Result := csValueOverflow;
 end;
 
 class function TDataConverters.SQLTimeStampToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8761,7 +9262,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8775,7 +9276,7 @@ var
   Str: string;
   r: TConvertStatus;
 begin
-  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  Result := InternalSQLTimeStampToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
   r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
@@ -8822,6 +9323,147 @@ end;
 class function TDataConverters.SQLTimeStampToBlob(var ConvertInfo: TConvertInfo): TConvertStatus;
 begin
   ConvertInfo.SourceLen := SizeOf(TSQLTimeStamp);
+  Result := InternalExactCopyToBlob(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToDate(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStamp: TSQLTimeStamp;
+  Date: Integer;
+begin
+  InternalSQLTimeStampOffsetToSQLTimeStamp(ConvertInfo.Source, @SQLTimeStamp);
+  Result := InternalSQLTimeStampToDate(@SQLTimeStamp, Date);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  Marshal.WriteInt32(ConvertInfo.Dest, Date);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStamp: TSQLTimeStamp;
+  Time: Integer;
+begin
+  InternalSQLTimeStampOffsetToSQLTimeStamp(ConvertInfo.Source, @SQLTimeStamp);
+  Result := InternalSQLTimeStampToDate(@SQLTimeStamp, Time);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  Marshal.WriteInt32(ConvertInfo.Dest, Time);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStamp: TSQLTimeStamp;
+  ts: TTimeStamp;
+begin
+  InternalSQLTimeStampOffsetToSQLTimeStamp(ConvertInfo.Source, @SQLTimeStamp);
+  Result := InternalSQLTimeStampToTimeStamp(@SQLTimeStamp, ts);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  Marshal.WriteInt64(ConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(ts)));
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+begin
+  Result := InternalReadSQLTimeStampOffset(ConvertInfo.Source, SQLTimeStampOffset);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+  InternalSQLTimeStampOffsetToSQLTimeStamp(@SQLTimeStampOffset, ConvertInfo.Dest);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: string;
+  r: TConvertStatus;
+begin
+  Result := InternalSQLTimeStampOffsetToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  r := InternalWriteAStr(AnsiString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
+  if Result = csStringTruncated then
+    Result := csValueOverflow;
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: string;
+  r: TConvertStatus;
+begin
+  Result := InternalSQLTimeStampOffsetToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  r := InternalWriteWStr(WideString(Str), ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
+  if Result = csStringTruncated then
+    Result := csValueOverflow;
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToExtAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: string;
+  r: TConvertStatus;
+begin
+  Result := InternalSQLTimeStampOffsetToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  r := InternalWriteExtAStr(ConvertInfo.StringHeap, AnsiString(Str), ConvertInfo.SourceLen,
+    ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
+  if Result = csStringTruncated then
+    Result := csValueOverflow;
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToExtWStr(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  Str: string;
+  r: TConvertStatus;
+begin
+  Result := InternalSQLTimeStampOffsetToStr(ConvertInfo.Source, ConvertInfo.SourceScale, Str, CheckDateTimeFormat(ConvertInfo.Format, ConvertInfo.DestLen));
+  r := InternalWriteExtWStr(ConvertInfo.StringHeap, WideString(Str), ConvertInfo.SourceLen,
+    ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+  if Result = csSuccess then
+    Result := r;
+  if Result = csStringTruncated then
+    Result := csValueOverflow;
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+begin
+  ConvertInfo.SourceLen := SizeOf(TSQLTimeStampOffset);
+  Result := InternalExactCopyToBytes(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+begin
+  ConvertInfo.SourceLen := SizeOf(TSQLTimeStampOffset);
+  Result := InternalExactCopyToVarBytes(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.SQLTimeStampOffsetToExtVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
+begin
+  ConvertInfo.SourceLen := SizeOf(TSQLTimeStampOffset);
+  Result := InternalExactCopyToExtVarBytes(ConvertInfo.StringHeap, ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+end;
+
+{$IFNDEF FPC}
+
+class function TDataConverters.SQLTimeStampOffsetToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  VariantObj: TVariantObject;
+  ts: TTimeStamp;
+begin
+  Result := InternalSQLTimeStampOffsetToTimeStamp(ConvertInfo.Source, ts);
+  if (Result <> csSuccess) and not ConvertInfo.IgnoreConvertErrors then
+    Exit;
+
+  VariantObj := TVariantObject(GetGCHandleTarget(Marshal.ReadIntPtr(ConvertInfo.Dest)));
+  VariantObj.Value := TimeStampToDateTime(ts);
+end;
+
+{$ENDIF}
+
+class function TDataConverters.SQLTimeStampOffsetToBlob(var ConvertInfo: TConvertInfo): TConvertStatus;
+begin
+  ConvertInfo.SourceLen := SizeOf(TSQLTimeStampOffset);
   Result := InternalExactCopyToBlob(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
 end;
 
@@ -8895,42 +9537,42 @@ end;
 
 class function TDataConverters.AStrToSingle(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSingle(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToSingle(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToFloat(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFloat(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFloat(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToExtended(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToExtended(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToExtended(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToBCD(string(AStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToFMTBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFMTBCD(string(AStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFMTBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToBool(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8946,7 +9588,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDate(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDate(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8954,7 +9598,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToTime(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToTime(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8962,7 +9608,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDateTime(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDateTime(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -8970,7 +9618,19 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSQLTimeStamp(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToSQLTimeStamp(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.AStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+begin
+  AStr := Marshal.PtrToStringAnsi(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
+  Result := InternalStrToSQLTimeStampOffset(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.AStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9141,42 +9801,42 @@ end;
 
 class function TDataConverters.WStrToSingle(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSingle(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToSingle(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToFloat(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFloat(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFloat(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToExtended(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToExtended(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToExtended(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToBCD(string(WStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToFMTBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFMTBCD(string(WStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFMTBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToBool(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9192,7 +9852,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDate(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDate(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9200,7 +9862,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToTime(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToTime(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9208,7 +9872,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDateTime(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDateTime(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9216,7 +9882,19 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSQLTimeStamp(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToSQLTimeStamp(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.WStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  WStr: WideString;
+begin
+  WStr := Marshal.PtrToStringUni(ConvertInfo.Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
+  Result := InternalStrToSQLTimeStampOffset(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.WStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9387,42 +10065,42 @@ end;
 
 class function TDataConverters.ExtAStrToSingle(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSingle(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToSingle(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToFloat(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFloat(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFloat(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToExtended(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToExtended(string(AStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToExtended(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToBCD(string(AStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToFMTBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  AStr: AnsiString;
+  Str: string;
 begin
-  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFMTBCD(string(AStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFMTBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToBool(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9438,7 +10116,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDate(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDate(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9446,7 +10126,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToTime(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToTime(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9454,7 +10136,9 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDateTime(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDateTime(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9462,7 +10146,19 @@ var
   AStr: AnsiString;
 begin
   AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSQLTimeStamp(string(AStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToSQLTimeStamp(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.ExtAStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  AStr: AnsiString;
+begin
+  AStr := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
+  Result := InternalStrToSQLTimeStampOffset(string(AStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtAStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9643,42 +10339,42 @@ end;
 
 class function TDataConverters.ExtWStrToSingle(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSingle(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToSingle(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToFloat(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFloat(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFloat(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToExtended(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToExtended(string(WStr), ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToExtended(Str, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToBCD(string(WStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToFMTBCD(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
-  WStr: WideString;
+  Str: string;
 begin
-  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToFMTBCD(string(WStr), ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
+  Str := string(Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF}));
+  Result := InternalStrToFMTBCD(Str, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.DestScale, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToBool(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9694,7 +10390,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDate(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDate(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9702,7 +10400,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToTime(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToTime(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToDateTime(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9710,7 +10410,9 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToDateTime(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToDateTime(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9718,7 +10420,19 @@ var
   WStr: WideString;
 begin
   WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
-  Result := InternalStrToSQLTimeStamp(string(WStr), ConvertInfo.Format, ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+  Result := InternalStrToSQLTimeStamp(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+end;
+
+class function TDataConverters.ExtWStrToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  WStr: WideString;
+begin
+  WStr := Marshal.PtrToStringUni(Marshal.ReadIntPtr(ConvertInfo.Source){$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, ConvertInfo.SourceLen{$ENDIF});
+  Result := InternalStrToSQLTimeStampOffset(string(WStr),
+    ConvertInfo.Format,
+    ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
 end;
 
 class function TDataConverters.ExtWStrToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -9946,22 +10660,31 @@ begin
     Marshal.WriteInt64(ConvertInfo.Dest, BitConverter.DoubleToInt64Bits(TimeStampToMSecs(DateTimeToTimeStamp(0))));
 end;
 
-class function TDataConverters.CheckSQLTimeStamp(Dest: IntPtr; IgnoreConvertErrors: Boolean): TConvertStatus;
-var
-  SQLTimeStamp: TSQLTimeStamp;
-begin
-  Result := InternalReadSqlTimeStamp(Dest, SQLTimeStamp);
-  if (Result <> csSuccess) and IgnoreConvertErrors then
-    PSQLTimeStamp(Dest)^ := SQLTimeStamp;
-end;
-
 class function TDataConverters.BlobToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
+  SQLTimeStamp: TSQLTimeStamp;
   r: TConvertStatus;
 begin
-  Result := InternalExactCopyFromBlob(ConvertInfo.Source, ConvertInfo.Dest, SizeOf(TSQLTimeStamp), ConvertInfo.IgnoreConvertErrors);
+  Result := InternalExactCopyFromBlob(ConvertInfo.Source, @SQLTimeStamp, SizeOf(TSQLTimeStamp), ConvertInfo.IgnoreConvertErrors);
   if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
-    r := CheckSQLTimeStamp(ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+    r := ValidateSQLTimeStamp(@SQLTimeStamp);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStamp(ConvertInfo.Dest)^ := SQLTimeStamp;
+    if Result = csSuccess then
+      Result := r;
+  end;
+end;
+
+class function TDataConverters.BlobToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+  r: TConvertStatus;
+begin
+  Result := InternalExactCopyFromBlob(ConvertInfo.Source, @SQLTimeStampOffset, SizeOf(TSQLTimeStampOffset), ConvertInfo.IgnoreConvertErrors);
+  if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
+    r := ValidateSQLTimeStampOffset(@SQLTimeStampOffset);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStampOffset(ConvertInfo.Dest)^ := SQLTimeStampOffset;
     if Result = csSuccess then
       Result := r;
   end;
@@ -10189,11 +10912,29 @@ end;
 
 class function TDataConverters.BytesToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
+  SQLTimeStamp: TSQLTimeStamp;
   r: TConvertStatus;
 begin
-  Result := InternalExactCopyFromBytes(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, SizeOf(TSQLTimeStamp), ConvertInfo.IgnoreConvertErrors);
+  Result := InternalExactCopyFromBytes(ConvertInfo.Source, ConvertInfo.SourceLen, @SQLTimeStamp, SizeOf(TSQLTimeStamp), ConvertInfo.IgnoreConvertErrors);
   if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
-    r := CheckSQLTimeStamp(ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+    r := ValidateSQLTimeStamp(@SQLTimeStamp);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStamp(ConvertInfo.Dest)^ := SQLTimeStamp;
+    if Result = csSuccess then
+      Result := r;
+  end;
+end;
+
+class function TDataConverters.BytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+  r: TConvertStatus;
+begin
+  Result := InternalExactCopyFromBytes(ConvertInfo.Source, ConvertInfo.SourceLen, @SQLTimeStampOffset, SizeOf(TSQLTimeStampOffset), ConvertInfo.IgnoreConvertErrors);
+  if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
+    r := ValidateSQLTimeStampOffset(@SQLTimeStampOffset);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStampOffset(ConvertInfo.Dest)^ := SQLTimeStampOffset;
     if Result = csSuccess then
       Result := r;
   end;
@@ -10256,12 +10997,16 @@ end;
 class function TDataConverters.BytesToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   VariantObj: TVariantObject;
+  pArray: PVarArray;
   Size: integer;
 begin
   Size := ConvertInfo.SourceLen - ConvertInfo.SourceOffset;
   VariantObj := TVariantObject(GetGCHandleTarget(Marshal.ReadIntPtr(ConvertInfo.Dest)));
   VariantObj.Value := VarArrayCreate([0, Size - 1], varByte);
-  CopyBuffer(PtrOffset(ConvertInfo.Source, ConvertInfo.SourceOffset), TVarData(VariantObj.Value).VArray.Data, Size);
+  if Size > 0 then begin
+    pArray := TVarData(VariantObj.Value).VArray;
+    Move(PtrOffset(ConvertInfo.Source, ConvertInfo.SourceOffset)^, pArray.Data^, Size);
+  end;
   ConvertInfo.SourceLen := Size;
   Result := csSuccess;
 end;
@@ -10390,11 +11135,29 @@ end;
 
 class function TDataConverters.VarBytesToSQLTimeStamp(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
+  SQLTimeStamp: TSQLTimeStamp;
   r: TConvertStatus;
 begin
   Result := InternalExactCopyFromVarBytes(ConvertInfo.Source, ConvertInfo.Dest, SizeOf(TSQLTimeStamp), ConvertInfo.IgnoreConvertErrors);
   if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
-    r := CheckSQLTimeStamp(ConvertInfo.Dest, ConvertInfo.IgnoreConvertErrors);
+    r := ValidateSQLTimeStamp(@SQLTimeStamp);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStamp(ConvertInfo.Dest)^ := SQLTimeStamp;
+    if Result = csSuccess then
+      Result := r;
+  end;
+end;
+
+class function TDataConverters.VarBytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  SQLTimeStampOffset: TSQLTimeStampOffset;
+  r: TConvertStatus;
+begin
+  Result := InternalExactCopyFromVarBytes(ConvertInfo.Source, ConvertInfo.Dest, SizeOf(TSQLTimeStampOffset), ConvertInfo.IgnoreConvertErrors);
+  if (Result = csSuccess) or ConvertInfo.IgnoreConvertErrors then begin
+    r := ValidateSQLTimeStampOffset(@SQLTimeStampOffset);
+    if (r = csSuccess) or ConvertInfo.IgnoreConvertErrors then
+      PSQLTimeStampOffset(ConvertInfo.Dest)^ := SQLTimeStampOffset;
     if Result = csSuccess then
       Result := r;
   end;
@@ -10460,12 +11223,16 @@ end;
 class function TDataConverters.VarBytesToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   VariantObj: TVariantObject;
+  pArray: PVarArray;
   Size: integer;
 begin
   Size := Marshal.ReadInt16(ConvertInfo.Source) - ConvertInfo.SourceOffset;
   VariantObj := TVariantObject(GetGCHandleTarget(Marshal.ReadIntPtr(ConvertInfo.Dest)));
   VariantObj.Value := VarArrayCreate([0, Size - 1], varByte);
-  CopyBuffer(PtrOffset(ConvertInfo.Source, SizeOf(Word) + ConvertInfo.SourceOffset), TVarData(VariantObj.Value).VArray.Data, Size);
+  if Size > 0 then begin
+    pArray := TVarData(VariantObj.Value).VArray;
+    Move(PtrOffset(ConvertInfo.Source, SizeOf(Word) + ConvertInfo.SourceOffset)^, pArray.Data^, Size);
+  end;
   ConvertInfo.SourceLen := Size;
   Result := csSuccess;
 end;
@@ -10587,6 +11354,12 @@ begin
   Result := VarBytesToSQLTimeStamp(ConvertInfo);
 end;
 
+class function TDataConverters.ExtVarBytesToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+begin
+  ConvertInfo.Source := Marshal.ReadIntPtr(ConvertInfo.Source);
+  Result := VarBytesToSQLTimeStampOffset(ConvertInfo);
+end;
+
 class function TDataConverters.ExtVarBytesToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   AStr: AnsiString;
@@ -10656,6 +11429,7 @@ end;
 class function TDataConverters.ExtVarBytesToVariant(var ConvertInfo: TConvertInfo): TConvertStatus;
 var
   VariantObj: TVariantObject;
+  pArray: PVarArray;
   SourcePtr: IntPtr;
   Size: integer;
 begin
@@ -10663,7 +11437,10 @@ begin
   Size := Marshal.ReadInt16(SourcePtr) - ConvertInfo.SourceOffset;
   VariantObj := TVariantObject(GetGCHandleTarget(Marshal.ReadIntPtr(ConvertInfo.Dest)));
   VariantObj.Value := VarArrayCreate([0, Size - 1], varByte);
-  CopyBuffer(PtrOffset(SourcePtr, SizeOf(Word) + ConvertInfo.SourceOffset), TVarData(VariantObj.Value).VArray.Data, Size);
+  if Size > 0 then begin
+    pArray := TVarData(VariantObj.Value).VArray;
+    Move(PtrOffset(SourcePtr, SizeOf(Word) + ConvertInfo.SourceOffset)^, pArray.Data^, Size);
+  end;
   ConvertInfo.SourceLen := Size;
   Result := csSuccess;
 end;
@@ -11046,6 +11823,25 @@ begin
   InternalTimeStampToSQLTimeStamp(DateTimeToTimeStamp(dt), ConvertInfo.Dest);
 end;
 
+class function TDataConverters.VariantToSQLTimeStampOffset(var ConvertInfo: TConvertInfo): TConvertStatus;
+var
+  VariantObj: TVariantObject;
+  dt: TDateTime;
+begin
+  VariantObj := TVariantObject(GetGCHandleTarget(Marshal.ReadIntPtr(ConvertInfo.Source)));
+  try
+    dt := VariantObj.Value;
+  except
+    Result := csInvalidDateTimeValue;
+    if ConvertInfo.IgnoreConvertErrors then
+      InternalTimeStampToSQLTimeStampOffset(DateTimeToTimeStamp(0), ConvertInfo.Dest);
+    Exit;
+  end;
+
+  Result := csSuccess;
+  InternalTimeStampToSQLTimeStampOffset(DateTimeToTimeStamp(dt), ConvertInfo.Dest);
+end;
+
 {$ENDIF}
 
 class function TDataConverters.VariantToAStr(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -11122,96 +11918,6 @@ begin
 
   Result := InternalWriteExtWStr(ConvertInfo.StringHeap, WStr, ConvertInfo.SourceOffset, ConvertInfo.SourceLen,
     ConvertInfo.Dest, ConvertInfo.DestOffset, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
-end;
-
-class function TDataConverters.InternalGuidToBytes(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: Integer; IgnoreConvertErrors: Boolean): TConvertStatus;
-var
-  Str: String;
-  Buf: TBytes;
-begin
-  if DestLen < 16 then begin
-    if IgnoreConvertErrors then begin
-      FillChar(Dest, DestLen, 0);
-      Result := csSuccess;
-    end
-    else
-      Result := csBinaryTruncated
-  end
-  else begin
-    Str := string(Marshal.PtrToStringAnsi(Source{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, SourceLen{$ENDIF}));
-    if Str[1] = '{' then
-      Str := Copy(Str, 2, 36);
-    Str := StringReplace(Str, '-', '', [rfReplaceAll]);
-
-    SetLength(Buf, 16);
-  {$IFDEF IS_UNICODE}
-    HexToBinW(PWideChar(Str), Buf, 32);
-  {$ELSE}
-    HexToBinA(PAnsiChar(Str), Buf, 32);
-  {$ENDIF}
-
-    Marshal.Copy(Buf, 0, Dest, 16);
-    Result := csSuccess;
-  end;
-end;
-
-class function TDataConverters.InternalVariantToBytes(const v: Variant; out Buf: Pointer; out Size: Integer): TConvertStatus;
-begin
-  Result := csSuccess;
-
-  if VarIsEmpty(v) or VarIsNull(v) then begin
-    Buf := nil;
-    Size := 0;
-  end
-  else
-    case TVarData(v).VType of
-      varBoolean, varShortInt, varByte: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 1;
-      end;
-      varSmallInt, varWord: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 2;
-      end;
-      varInteger, varLongWord: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 4;
-      end;
-      varInt64{$IFDEF USE_UINT64}, varUInt64{$ENDIF}: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 8;
-      end;
-      varSingle: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 4;
-      end;
-      varDouble, varCurrency: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 8;
-      end;
-      varDate: begin
-        Buf := @TVarData(v).VPointer;
-        Size := 8;
-      end;
-      varOleStr{$IFDEF VER12P}, varUString{$ENDIF}: begin
-        Buf := TVarData(v).VPointer;
-        Size := (Length(VarToStr(v)) + 1{0}) * sizeof(WideChar);
-      end;
-      varString: begin
-        Buf := TVarData(v).VPointer;
-        Size := Length(VarToStr(v)) + 1{0};
-      end;
-    else
-      if (TVarData(V).VType and varArray) <> 0 then begin
-        Buf := TVarData(v).VArray.Data;
-        Size := TVarData(v).VArray.Bounds[0].ElementCount;
-      end
-      else begin
-        Result := csInvalidDataMapping;
-        Buf := nil;
-        Size := 0;
-      end;
-    end;
 end;
 
 class function TDataConverters.VariantToBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -11311,15 +12017,17 @@ end;
 class function TDataConverters.GuidToBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
 begin
   Result := InternalGuidToBytes(ConvertInfo.Source, ConvertInfo.SourceLen, ConvertInfo.Dest, ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
+  ConvertInfo.SourceLen := 16;
 end;
 
 class function TDataConverters.GuidToVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
 begin
   Result := InternalGuidToBytes(ConvertInfo.Source, ConvertInfo.SourceLen, PtrOffset(ConvertInfo.Dest, SizeOf(Word)), ConvertInfo.DestLen, ConvertInfo.IgnoreConvertErrors);
   if Result = csSuccess then
-    Marshal.WriteInt16(ConvertInfo.Dest, 16)
-  else if ConvertInfo.IgnoreConvertErrors then
-    Marshal.WriteInt16(ConvertInfo.Dest, 0);
+    ConvertInfo.SourceLen := 16
+  else
+    ConvertInfo.SourceLen := 0;
+  Marshal.WriteInt16(ConvertInfo.Dest, ConvertInfo.SourceLen);
 end;
 
 class function TDataConverters.GuidToExtVarBytes(var ConvertInfo: TConvertInfo): TConvertStatus;
@@ -11338,14 +12046,14 @@ end;
 
 initialization
   DBTypeInfos := TDBTypeInfos.Create;
-{$IFDEF VER7P}
-  LocalFormatSettings.ShortDateFormat := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}ShortDateFormat;
-  LocalFormatSettings.LongTimeFormat := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}LongTimeFormat;
-  LocalFormatSettings.DateSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DateSeparator;
-  LocalFormatSettings.TimeSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimeSeparator;
-  LocalFormatSettings.DecimalSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator;
-  LocalFormatSettings.TimeAMString := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimeAMString;
-  LocalFormatSettings.TimePMString := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimePMString;
+{$IFDEF USE_TFORMATSETTINGS}
+  InternalFormatSettings.ShortDateFormat := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}ShortDateFormat;
+  InternalFormatSettings.LongTimeFormat := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}LongTimeFormat;
+  InternalFormatSettings.DateSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DateSeparator;
+  InternalFormatSettings.TimeSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimeSeparator;
+  InternalFormatSettings.DecimalSeparator := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator;
+  InternalFormatSettings.TimeAMString := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimeAMString;
+  InternalFormatSettings.TimePMString := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}TimePMString;
 {$ENDIF}
 
 finalization

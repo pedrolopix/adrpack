@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  SQL Server provider package for Delphi 6
 //////////////////////////////////////////////////
 
@@ -48,11 +48,11 @@ contains
   MSServerEnumeratorUni in '..\UniProviders\SQLServer\MSServerEnumeratorUni.pas',
   MSPropsUni in '..\UniProviders\SQLServer\MSPropsUni.pas',
   OLEDBIntfUni in '..\UniProviders\SQLServer\OLEDBIntfUni.pas',
-  CRThreadUni in '..\UniProviders\SQLServer\CRThreadUni.pas',
   MSClassesUni in '..\UniProviders\SQLServer\MSClassesUni.pas',
   Tds7ConstsUni in '..\UniProviders\SQLServer\Tds7ConstsUni.pas',
   Tds7PacketsUni in '..\UniProviders\SQLServer\Tds7PacketsUni.pas',
   Tds7NetUni in '..\UniProviders\SQLServer\Tds7NetUni.pas',
+  Tds7WinAuthUni in '..\UniProviders\SQLServer\Tds7WinAuthUni.pas',
   Tds7ProtocolUni in '..\UniProviders\SQLServer\Tds7ProtocolUni.pas',
   Tds7ClassesUni in '..\UniProviders\SQLServer\Tds7ClassesUni.pas',
   MSUDTUni in '..\UniProviders\SQLServer\MSUDTUni.pas',

@@ -30,7 +30,7 @@ type
 implementation
 
 var
-  AccessKeywordLexems: TIntValueStringList;
+  AccessKeywordLexems: TLexemList;
 
 function TAccessParser.IsIdentQuote(Ch: char): boolean;
 begin
@@ -97,7 +97,7 @@ begin
 end;
 
 initialization
-  AccessKeywordLexems := TIntValueStringList.Create;
+  AccessKeywordLexems := TLexemList.Create;
   AccessKeywordLexems.Assign(SQLKeywordLexems);
 
   AccessKeywordLexems.Add('TOP', lxTOP);

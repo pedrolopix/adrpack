@@ -32,7 +32,6 @@ requires
   dac60;
 
 contains
-  UniLicenseManager in '..\Setup\License\UniLicenseManager.pas',
   UniProvider in '..\UniProvider.pas',
   Uni in '..\Uni.pas',
   UniConsts in '..\UniConsts.pas',

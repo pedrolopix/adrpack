@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -102,6 +102,67 @@ uses
 
 { TDB2Connection }
 
+function TDB2Connection.GetConnectionString: string;
+var
+  Port: integer;
+  Database: string;
+begin
+  Result := 'driver={IBM DB2 ODBC DRIVER}';
+
+  Database := Trim(FDatabase);
+  if Database <> '' then
+    Result := Result + ';database=' + Database
+  else
+    raise Exception.Create('Database is not specified');
+
+  if FServer <> '' then begin
+    Port := FPort;
+    if Port = 0 then
+      Port := 50000;
+    Result := Result + ';hostname=' + FServer +
+                       ';port=' + IntToStr(Port) +
+                       ';protocol=TCPIP';
+  end;
+
+  Result := Result + ';uid=' + FUsername +
+                     ';pwd=' + FPassword;
+end;
+
+procedure TDB2Connection.ApplyConnectProps;
+begin
+  inherited;
+
+  if FSchema <> '' then
+    SetCurrentSchema(FSchema);
+  if FFunctionPath <> '' then
+    SetCurrentPath(FFunctionPath);
+end;
+
+function TDB2Connection.GetCommandClass: TCRCommandClass;
+begin
+  Result := TDB2Command;
+end;
+
+function TDB2Connection.GetRecordSetClass: TCRRecordSetClass;
+begin
+  Result := TDB2RecordSet;
+end;
+
+function TDB2Connection.GetTransactionClass: TCRTransactionClass;
+begin
+  Result := TDB2Transaction;
+end;
+
+function TDB2Connection.GetLoaderClass: TCRLoaderClass;
+begin
+  Result := TDB2Loader;
+end;
+
+class function TDB2Connection.GetMapRulesClass: TCRMapRulesClass;
+begin
+  Result := TDB2Command.GetMapRulesClass;
+end;
+
 function TDB2Connection.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
@@ -158,39 +219,30 @@ end;
 
 function TDB2Connection.GetCurrentSchema: string;
 var
+  RecordSet: TCRRecordSet;
   RecBuf: IntPtr;
   v: variant;
 begin
   if not FConnected then
     raise Exception.Create(SConnectionIsClosed);
 
-  CheckRecordSet;
-  FRecordSet.SetSQL('VALUES (CURRENT SCHEMA)');
-  FRecordSet.Open;
-  FRecordSet.AllocRecBuf(RecBuf);
+  RecordSet := OpenRecordSet('VALUES (CURRENT SCHEMA)');
   try
-    FRecordSet.GetNextRecord(RecBuf);
-    if FRecordSet.Eof then begin
-      Result := '';
-      exit;
+    RecordSet.AllocRecBuf(RecBuf);
+    try
+      RecordSet.GetNextRecord(RecBuf);
+      if RecordSet.Eof then begin
+        Result := '';
+        exit;
+      end;
+      RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v);
+      Result := Trim(VarToStr(v));
+    finally
+      Marshal.FreeHGlobal(RecBuf);
     end;
-    FRecordSet.GetFieldAsVariant(FRecordSet.Fields[0], RecBuf, v);
-    Result := Trim(VarToStr(v));
-    FRecordSet.Close;
   finally
-    Marshal.FreeHGlobal(RecBuf);
+    ReleaseRecordSet(RecordSet);
   end;
-end;
-
-function TDB2Connection.GetCachedSchema: string;
-begin
-  if FCachedSchema = '' then
-    if FSchema <> '' then
-      FCachedSchema := FRecordSet.GetCommand.SQLInfo.NormalizeName(FSchema, False, True)
-    else
-      FCachedSchema := GetCurrentSchema;
-
-  Result := FCachedSchema;
 end;
 
 procedure TDB2Connection.SetCurrentSchema(Value: string);
@@ -201,9 +253,20 @@ begin
   if Value = '' then
     Value := FUsername;
 
-  ExecSQL('SET SCHEMA ' + Value);
+  ExecuteSQL('SET SCHEMA ' + Value);
   FSchema := Value;
   FCachedSchema := '';
+end;
+
+function TDB2Connection.GetCachedSchema: string;
+begin
+  if FCachedSchema = '' then
+    if FSchema <> '' then
+      FCachedSchema := SQLInfo.NormalizeName(FSchema, False, True)
+    else
+      FCachedSchema := GetCurrentSchema;
+
+  Result := FCachedSchema;
 end;
 
 procedure TDB2Connection.SetCurrentPath(Value: string);
@@ -214,60 +277,8 @@ begin
   if Value = '' then
     Value := 'SYSTEM PATH, USER';
 
-  CheckRecordSet;
-  FRecordSet.SetSQL('SET PATH ' + Value);
-  FRecordSet.ExecCommand;
+  ExecuteSQL('SET PATH ' + Value);
   FFunctionPath := Value;
-end;
-
-function TDB2Connection.GetCommandClass: TCRCommandClass;
-begin
-  Result := TDB2Command;
-end;
-
-function TDB2Connection.GetRecordSetClass: TCRRecordSetClass;
-begin
-  Result := TDB2RecordSet;
-end;
-
-function TDB2Connection.GetTransactionClass: TCRTransactionClass;
-begin
-  Result := TDB2Transaction;
-end;
-
-function TDB2Connection.GetLoaderClass: TCRLoaderClass;
-begin
-  Result := TDB2Loader;
-end;
-
-class function TDB2Connection.GetMapRulesClass: TCRMapRulesClass;
-begin
-  Result := TDB2Command.GetMapRulesClass;
-end;
-
-function TDB2Connection.GetConnectionString: string;
-var
-  Port: integer;
-  Database: string;
-begin
-  Port := FPort;
-  if Port = 0 then
-    Port := 50000;
-
-  Database := Trim(FDatabase);
-
-  Result := Format('driver={IBM DB2 ODBC DRIVER};database=%s;hostname=%s;port=%d;protocol=TCPIP; uid=%s; pwd=%s',
-            [Database, FServer, Port, FUsername, FPassword]);
-end;
-
-procedure TDB2Connection.ApplyConnectProps;
-begin
-  inherited;
-
-  if FSchema <> '' then
-    SetCurrentSchema(FSchema);
-  if FFunctionPath <> '' then
-    SetCurrentPath(FFunctionPath);
 end;
 
 { TDB2Transaction }
@@ -279,7 +290,7 @@ begin
   CheckActive;
 
   Connection := TDB2Connection(FConnections[0]);
-  Connection.ExecSQL('SAVEPOINT ' + Name + ' ON ROLLBACK RETAIN CURSORS');
+  Connection.ExecuteSQL('SAVEPOINT ' + Name + ' ON ROLLBACK RETAIN CURSORS');
 end;
 
 { TDB2Command }

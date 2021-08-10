@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -55,8 +55,8 @@ const
   SQL_PG_VARCHAR = 1043;
   SQL_PG_ROW = 1;
   SQL_PG_REFCURSOR = 1790;
-
   SQL_PG_INT_ARRAY = 1007;
+  SQL_PG_JSONB = 3802;
 
 { PostgerSQL internal datatypes }
 

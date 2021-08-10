@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Core Access
 //  Created:            01.07.00
 //////////////////////////////////////////////////
@@ -13,13 +13,14 @@ unit CRAccess;
 interface
 
 uses
-  Classes, SysUtils, Types, Variants, FMTBcd, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
+{$IFDEF MSWINDOWS}
+  Windows, {$IFNDEF LITE}MTSCall,{$ENDIF}
+{$ENDIF}
 {$IFDEF UNIX}
   unix,
 {$ENDIF}
-{$IFDEF MSWINDOWS}
-  {$IFNDEF LITE}MTSCall,{$ENDIF} Windows,
-{$ENDIF}
+  Classes, SysUtils, Types, SyncObjs,
+  Variants, FMTBcd, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
 {$IFNDEF LITE}
   CRDataTypeMap, CREncryption,
 {$ENDIF}
@@ -49,6 +50,7 @@ type
   TCRLoaderColumn = class;
   TCRLoader       = class;
   TCRAlerter      = class;
+  TSQLGenerator   = class;
 
   TCRConnectionClass = class of TCRConnection;
   TCRTransactionClass = class of TCRTransaction;
@@ -65,7 +67,7 @@ type
   TCommandType = (ctUnknown, ctStatement, ctCursor);
   TParsedSQLType = (qtUnparsed, qtUnknown, qtSelect, qtCursor,
     qtInsert, qtUpdate, qtDelete, qtInsertReturning, qtUpdateReturning,
-    qtExecuteBlock);
+    qtExecuteBlock, qtCreate, qtDrop, qtSelectProc, qtSelectInto);
 
   TCursorState = (
     csInactive, // default state (TCRRecordSet.InternalOpen, TCustomDASQL.SQLChanged)
@@ -95,6 +97,8 @@ type
   TGetSQLProc = function: string of object;
   TGetDBKeyListProc = function (const TableName, IndexName: string): string of object;
   TFillExtFieldsInfoProc = procedure of object;
+  TGetPooledConnection = function: TCRConnection of object;
+  TInfoMessageProc = procedure (E: Exception) of object;
 
   EFailOver = class(Exception)
   public
@@ -123,31 +127,82 @@ type
     DataFieldDescs: TFieldDescArray;
   end;
 
+{ TSmartFetchInfo }
+
   TSmartFetchInfo = class
+  private
+    FSQLGenerator: TSQLGenerator;
   protected
+    FGeneratedSmartFetchByKeySQL: boolean;
     FParamsInfo: TDAParamsInfo;
   public
     KeyFieldDescs: TFieldDescArray;
     SqlBeforeWhere: string;
     SqlAfterWhere: string;
 
-    constructor Create;
+    constructor Create(SQLGenerator: TSQLGenerator);
     destructor Destroy; override;
+
     property ParamsInfo: TDAParamsInfo read FParamsInfo;
+    property SQLGenerator: TSQLGenerator read FSQLGenerator;
   end;
 
 { TSQLGenerator }
 
   TSQLGenerator = class
   public
+    function CloneGenerator: TSQLGenerator; virtual; abstract;
+
     function GenerateTableSQL(const TableName, OrderFields: string): string; virtual; abstract;
     function GenerateRecCountSQL(UseBaseSQL: boolean = False): string; virtual; abstract;
     function GenerateSelectValues(const ValuesList: string): string; virtual; abstract;
     function GenerateEmptyTableSQL(const TableName: String): string; virtual; abstract;
+
     function GenerateSmartFetchMetaInfoSQL: string; virtual; abstract;
     function GenerateSmartFetchKeyOnlySQL(const PrefetchedFields: TFieldDescArray): string; virtual; abstract;
     function GenerateSmartFetchDataByKeySQL(SmartFetchInfo: TSmartFetchInfo; ParamsInfo: TDAParamsInfo; FirstItem: PItemHeader; RowCount: integer): string; virtual; abstract;
     procedure PrepareSmartFetchDataByKeySQL(const Sql: string; SmartFetchInfo: TSmartFetchInfo); virtual; abstract;
+  end;
+
+{ TCRConnector }
+
+  TCRConnector = class
+  protected
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FOwner: TCRConnection;
+
+
+    FServerName: string;
+    FServerVersion: string;
+    FServerMajorVersion: integer;
+    FServerMinorVersion: integer;
+
+  public
+    constructor Create(Owner: TCRConnection); virtual;
+
+    class function CloneException(E: Exception): Exception; virtual;
+
+    procedure Connect; virtual; abstract;
+    procedure Disconnect; virtual; abstract;
+    procedure SetDatabase(const Value: string); virtual; abstract;
+
+
+  {$IFNDEF LITE}
+  {$IFDEF MSWINDOWS}
+    procedure Enlist(Transaction: TMTSTransaction); virtual;
+    procedure UnEnlist(Transaction: TMTSTransaction); virtual;
+  {$ENDIF}
+  {$ENDIF}
+
+    function GetClientVersionFull: string; virtual;
+    function GetClientVersion: string; virtual; abstract;
+    function GetClientMajorVersion: integer; virtual; abstract;
+
+    property Connection: TCRConnection read FOwner;
+    property ServerName: string read FServerName;
+    property ServerVersion: string read FServerVersion;
+    property ServerMajorVersion: integer read FServerMajorVersion;
+    property ServerMinorVersion: integer read FServerMinorVersion;
   end;
 
 { TCRConnection }
@@ -155,6 +210,7 @@ type
   TCRConnection = class
   private
     FOnError: TErrorProc;
+    FOnInfoMessage: TInfoMessageProc;
     FOnReconnectError: TReconnectProc;
     FOnReconnectSuccess: TReconnectProc;
     FConnectionTime: Cardinal;
@@ -163,8 +219,14 @@ type
     FDataTypeMap: TCRMapRules;
   {$ENDIF}
 
-    function GetSQLInfo: TSQLInfo;
+    FGetPooledConnection: TGetPooledConnection; // Get connection from Pooling
+    FAdditional: boolean; // This is additional connection for FetchAl = False mode
 
+    FCommand: TCRCommand;
+    FRecordSet: TCRRecordSet;
+    FCommandLock: TCriticalSection;
+
+    function GetSQLInfo: TSQLInfo;
   protected
     FInternalTransaction: TCRTransaction;
     FConnected: boolean;
@@ -172,6 +234,7 @@ type
     FUsername: string;
     FPassword: string;
     FServer: string;
+    FDatabase: string;
     FAutoCommit: boolean;
     FConvertEOL: boolean;
     FIsValid: boolean;
@@ -183,6 +246,7 @@ type
     FIsolationLevel: TCRIsolationLevel;
     FEnableBCD: boolean;
     FEnableFMTBCD: boolean;
+    FUuidWithBraces: boolean;
 
     FInProcessError: boolean;
     FReconnected: boolean;
@@ -191,22 +255,26 @@ type
   {$IFNDEF LITE}
     FIOHandler: TCRIOHandler;
     FHttpOptions: THttpOptions;
+    FProxyOptions: TProxyOptions;
   {$ENDIF}
     FSSLOptions: TSSLOptions;
 
     function CreateSQLInfo: TSQLInfo; virtual;
   {$IFNDEF LITE}
     function CreateDataTypeMap: TCRMapRules; virtual;
-
   {$IFDEF MSWINDOWS}
     procedure Enlist(MTSTransaction: TMTSTransaction); virtual;
     procedure UnEnlist(MTSTransaction: TMTSTransaction); virtual;
   {$ENDIF}
   {$ENDIF}
-    property AutoCommit: boolean read FAutoCommit write FAutoCommit;
-    property EnableBCD: boolean read FEnableBCD write FEnableBCD;
-    property EnableFMTBCD: boolean read FEnableFMTBCD write FEnableFMTBCD;
 
+    function GetInternalCommandClass: TCRCommandClass; virtual;
+    function CheckCommand(Command: TCRCommand): boolean; virtual;
+    function CreateCommand: TCRCommand;
+    procedure InitCommandProp(Command: TCRCommand); virtual;
+    function CheckRecordSet(RecordSet: TCRRecordSet): boolean; virtual;
+    function CreateRecordSet: TCRRecordSet;
+    procedure InitRecordSetProp(RecordSet: TCRRecordSet); virtual;
   public
     constructor Create; virtual;
     destructor Destroy; override;
@@ -230,9 +298,11 @@ type
     procedure Assign(Source: TCRConnection); virtual;
     procedure AssignConnect(Source: TCRConnection); virtual; abstract;
 
-    procedure InitCommandProp(Command: TCRCommand); virtual;
-    procedure ExecCommand(const SQL: string);
-    procedure InitRecordSetProp(RecordSet: TCRRecordSet); virtual;
+    function GetCommand: TCRCommand;
+    procedure ReleaseCommand(var Command: TCRCommand);
+    procedure ExecuteSQL(const SQL: string);
+    function GetRecordSet: TCRRecordSet;
+    procedure ReleaseRecordSet(var RecordSet: TCRRecordSet);
     function OpenRecordSet(const SQL: string): TCRRecordSet;
 
     function GetConnected: boolean;
@@ -256,6 +326,7 @@ type
     function GetServerVersion: string; virtual; abstract;
     function GetServerVersionFull: string; virtual; abstract;
     function GetClientVersion: string; virtual; abstract;
+    function GetConnector: TCRConnector; virtual;
 
     function CanChangeDatabase: boolean; virtual;
 
@@ -263,9 +334,14 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; virtual;
 
     property OnError: TErrorProc read FOnError write FOnError;
+    property OnInfoMessage: TInfoMessageProc read FOnInfoMessage write FOnInfoMessage;
     property OnReconnectError: TReconnectProc read FOnReconnectError write FOnReconnectError;
     property OnReconnectSuccess: TReconnectProc read FOnReconnectSuccess write FOnReconnectSuccess;
 
+    property AutoCommit: boolean read FAutoCommit write FAutoCommit;
+    property EnableBCD: boolean read FEnableBCD write FEnableBCD;
+    property EnableFMTBCD: boolean read FEnableFMTBCD write FEnableFMTBCD;
+    property Database: string read FDatabase write FDatabase;
     property ConnectionTime: Cardinal read FConnectionTime;
     property IsValid: boolean read FIsValid write FIsValid;
     property Pool: TObject read FPool write FPool;
@@ -273,11 +349,15 @@ type
     property Component: TObject read FComponent write FComponent; // Is needed for failover
     property DisconnectedMode: boolean read FDisconnectedMode write FDisconnectedMode;
     property NativeConnection: boolean read FNativeConnection;
+    property UuidWithBraces: boolean read FUuidWithBraces write FUuidWithBraces;
   {$IFNDEF LITE}
     property IOHandler: TCRIOHandler read FIOHandler write FIOHandler;
     property DataTypeMap: TCRMapRules read FDataTypeMap;
   {$ENDIF}
     property SQLInfo: TSQLInfo read GetSQLInfo;
+
+    property Additional: boolean read FAdditional write FAdditional; // This is additional connection for FetchAl = False mode
+    property GetPooledConnection: TGetPooledConnection read FGetPooledConnection write FGetPooledConnection;
   end;
 
 { TCRCommand }
@@ -319,16 +399,18 @@ type
     FExecuting: boolean;
 
     function CreateSQLInfo: TSQLInfo; virtual;
-    procedure ParseSQLParam(ParsedSQL: StringBuilder; Parser: TSQLParser; Params: TParamDescs; LeftQuote, RightQuote: Char; const RenamePrefix: string);
+    procedure ParseSQLParam(ParsedSQL: StringBuilder; Parser: TSQLParser; Params: TParamDescs; LeftQuote, RightQuote: Char; const RenamePrefix: string; PrevCode: integer = -1);
     procedure CheckSQLParamType(ParsedSQL: StringBuilder; Parser: TSQLParser; Param: TParamDesc); virtual;
-    procedure AddParamPosition(StartPosition, EndPosition: integer; ParamRef: TParamDesc);
+    procedure AddParamPosition(const ParamName: string; StartPosition, EndPosition: integer; ParamRef: TParamDesc);
 
-    function IsValidBatchSQL: boolean; virtual;
+    function IsLabelSyntax(Code: integer; PrevCode: integer): boolean; virtual;
+
     procedure CreateBatchCommand; virtual;
     function GetBatchCommand: TCRCommand;
     function GetBatchOwner: TCRCommand;
     function GetBatchSQL(Iters, Offset: integer): string; virtual;
     function NeedBatchTransaction: boolean; virtual;
+    function NeedBatchRollback: boolean; virtual;
     procedure InternalExecuteBatch(Iters, Offset: integer); virtual;
 
     property EnableBCD: boolean read FEnableBCD write FEnableBCD;
@@ -364,7 +446,9 @@ type
     procedure SetSQL(const Value: string); virtual;
     function ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string; overload; virtual;
     procedure ParseSQL; overload;
-    procedure ParseSQLType; virtual;
+    procedure ParseSQLType; overload; virtual;
+    procedure ParseSQLType(const SQL: string); overload; virtual;
+    function IsValidBatchSQL: boolean; virtual;
     function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; virtual; abstract;
     function ForceCreateSPParams: boolean; virtual;
 
@@ -387,7 +471,7 @@ type
     property Component: TObject read FComponent write FComponent; // Is needed for failover
     property AfterExecute: TBoolProc read FAfterExecute write FAfterExecute;
     property ReadParams: TReadParamsProc read FReadParams write FReadParams; // for SDAC
-    property Params: TParamDescs read FParams write FParams;
+    property Params: TParamDescs read FParams;
     property ParamsInfo: TDAParamsInfo read FParamsInfo write FParamsInfo;
     property SQLInfo: TSQLInfo read GetSQLInfo;
     property ParsedSQLType: TParsedSQLType read FParsedSQLType;
@@ -439,6 +523,7 @@ type
   public
     constructor Create(TableInfoClass: TTableInfoClass);
     destructor Destroy; override;
+
     function Add: TCRTableInfo;
     procedure Clear;
     procedure BeginUpdate; virtual;
@@ -523,12 +608,12 @@ type
     function NormalizeName(const Value: string; const LeftQ: Char; const RightQ: Char; QuoteNames: boolean = False; UnQuoteNames: boolean = False): string; overload; virtual;
     function ToStringConst(const Value: string): string;
 
-    procedure SplitObjectName(const Name: string; var Info: TSQLObjectInfo); virtual;
+    procedure SplitObjectName(const Name: string; out Info: TSQLObjectInfo); virtual;
     procedure ParseTablesInfo(const SQL: string; TablesInfo: TCRTablesInfo); virtual;
     procedure ParseColumnsInfo(const SQL: string; ColumnsInfo: TCRColumnsInfo); virtual;
 
-    function NamesFromList(List: TStrings): string; virtual;
-    procedure NamesToList(Value: string; List: TStrings); virtual;
+    function NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string; virtual;
+    procedure NamesToList(Value: string; List: TStrings; NormalizedName: boolean = True); virtual;
   end;
 
 { TCRFieldDesc}
@@ -590,6 +675,7 @@ type
   end;
 
 { TCRRecordSet }
+  TFieldOrigins = (foNone, foField, foTableAndField, foTableAliasAndField);
 
   TCRRecordSet = class (TMemData)
   protected
@@ -608,7 +694,7 @@ type
     FFlatBuffers: boolean;
     FExtendedFieldsInfo: boolean;
     FDefaultValues: boolean;
-    FFieldsOrigin: boolean;
+    FFieldOrigins: TFieldOrigins;
     FReadOnly: boolean;
     FFullRefresh: boolean;
     FSetFieldsReadOnly: boolean;
@@ -628,6 +714,7 @@ type
 
   {$IFNDEF LITE}
     FInsertAllSetFields: boolean;
+    FForceInitFieldsOnFetch: boolean;
 
     FChangedIndicatorOffset: Integer;
     FInFetching: Boolean;
@@ -662,6 +749,7 @@ type
     FUpdatingTableInfoIdx: integer;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FIdentityField: TCRFieldDesc;
+    FIdentityIsPartOfComplexPK: boolean;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FKeyGeneratorField: TCRFieldDesc;
     FGetDBKeyList: TGetDBKeyListProc;
@@ -704,6 +792,7 @@ type
       ForceUseAllKeyFields: boolean); virtual;
     function FindTableInfoBySimpleName(const Name: string): integer; virtual;
   {$IFNDEF LITE}
+    procedure ApplyColumnsInfo(Columns: TCRColumnsInfo; ReadFieldsFromServer: boolean; DefaultTable: integer; AsteriskCount: integer); virtual;
     procedure RequestFieldsInfo(Tables: TSQLObjectsInfo; Columns: TCRColumnsInfo); virtual;
   {$ENDIF}
 
@@ -734,6 +823,7 @@ type
 
     function NeedInitFieldsOnFetch: boolean; virtual;
     function NeedUnPrepareAfterFetch: boolean; virtual;
+    function RequiredReInitFields: boolean; virtual;
 
   {$IFNDEF LITE}
     procedure InitItem(Item: PItemHeader); override;
@@ -743,6 +833,7 @@ type
     function GetFetchStateSize: Integer;
     function GetRefCountSize: Integer;
     function GetItemPtrSize: Integer;
+    function IsFieldPrefetched(Field: TFieldDesc): boolean;
     procedure CheckFetched(RecBuf: IntPtr; Field: TFieldDesc); override;
     procedure CheckIfFetchedItem(var CheckedItem: PItemHeader; var AnyRecWasDeleted: boolean);
 
@@ -756,8 +847,6 @@ type
     procedure SyncBlocks(FirstFetchingItem: PItemHeader; RowCount: integer);
     function GetFetchedStatus(RecBuf: IntPtr): TFetchedStatus;
     procedure SetFetchedStatus(RecBuf: IntPtr; Value: TFetchedStatus);
-    function IsRefCountUsed(RecBuf: IntPtr): boolean;
-    procedure SetIsRefCountUsed(RecBuf: IntPtr; Value: boolean);
     function GetRefCountInd(RecBuf: IntPtr): integer;
     procedure WriteRefCountInd(RecBuf: IntPtr; RefInd: integer);
     function GetNewRefCountInd: integer;
@@ -799,10 +888,12 @@ type
   {$IFNDEF LITE}
     procedure InitExtFieldsInfo;
     procedure GetExtFieldsInfo(RequestFieldsInfo: TRequestFieldsInfoProc);
+    procedure ClearFields; override;
     procedure InternalInitFieldDescs; override;
     function IsEqualDataTypes(Field: TFieldDesc; MapRule: TCRMapRule): boolean; overload;
     procedure SetNull(Field: TFieldDesc; RecBuf: IntPtr; Value: boolean); override;
     function GetNull(Field: TFieldDesc; RecBuf: IntPtr): boolean; override;
+    function GetFieldObject(Field: TFieldDesc; RecBuf: IntPtr): TSharedObject;
   {$ENDIF}
     function GetMappedFieldBuf(RecBuf: IntPtr; FieldDesc: TFieldDesc; out DataType: Word; out FieldLength: Integer; out HasParent: boolean; out IsFixed: boolean; out IsBlank, NativeBuffer: boolean): IntPtr; override;
     function GetBufForDataMappingConverter(Source: IntPtr; DataType: Word; HasParent: boolean; NeedConvert: boolean): IntPtr;
@@ -882,6 +973,8 @@ type
     property FetchRows: Integer read FFetchRows;
     property DataTypeMap: TCRMapRules read FDataTypeMap;
     property Encryptor: TCREncryptor read FEncryptor write FEncryptor;
+    property ForceInitFieldsOnFetch: boolean read FForceInitFieldsOnFetch write FForceInitFieldsOnFetch;
+
     property SmartFetchState: TSmartFetchState read FSmartFetchState write FSmartFetchState;
     property OriginalSQL: string read FOriginalSQL;
     property GetKeyValuesSQL: TGetSQLProc read FGetKeyValuesSQL write FGetKeyValuesSQL;
@@ -931,6 +1024,7 @@ type
     FParamType: TParamDirection;
 
     FSize: integer;
+    FPrecision: integer;
     FScale: integer;
     FData: Variant; // pointer;
     FIsNull: boolean;
@@ -953,7 +1047,7 @@ type
     procedure AllocBuffer; virtual;
     procedure FreeBuffer; virtual;
 
-    procedure CheckIndex(Index: integer);
+    procedure CheckIndex(Index: integer); {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     function GetItemNull(Index: integer): boolean; virtual;
     procedure SetItemNull(Index: integer; Value: boolean); virtual;
@@ -989,14 +1083,20 @@ type
     function GetSize: integer;
     procedure SetSize(Value: integer); virtual;
 
+    function GetPrecision: integer;
+    procedure SetPrecision(Value: integer);
+
     function GetScale: integer;
     procedure SetScale(Value: integer);
 
     function GetValue: Variant; virtual;
     procedure SetValue(const Value: Variant); virtual;
+    procedure SetValueArr(PValueArr: PVariantArray); virtual;
+    procedure SetObjectArr(PValueArr: PVariantArray); virtual;
 
     function GetItemPtr(Index: integer): PVariant; virtual;
 
+    function IsObjectValue: boolean; virtual;
 
     function GetObject: TSharedObject; virtual;
     procedure SetObject(Value: TSharedObject); virtual;
@@ -1028,7 +1128,7 @@ type
 
   TParamDescs = class (TCRObjectList)
   private
-    function GetItems(Index: integer): TParamDesc;
+    function GetItems(Index: integer): TParamDesc; {$IFDEF USE_INLINE}inline;{$ENDIF}
   public
     function FindParam(const Name: string): TParamDesc;
     function ParamByName(const Name: string): TParamDesc;
@@ -1079,6 +1179,8 @@ type
   TCRTransactionAction = (taCommit, taRollback);
 
   TCRTransaction = class
+  private
+    FLock: TCriticalSection;
   protected
     FActive: boolean;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
@@ -1089,6 +1191,8 @@ type
     FReadOnly: boolean;
     FNativeTransaction: boolean;
 
+    procedure Lock; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure Unlock; {$IFDEF USE_INLINE}inline;{$ENDIF}
   public
     constructor Create; virtual;
     destructor Destroy; override;
@@ -1113,6 +1217,7 @@ type
     procedure StartTransaction; virtual;
     procedure Commit; virtual;
     procedure Rollback; virtual;
+    function GetMultiTransactionID: Int64; virtual;
 
     procedure CommitRetaining; virtual;
     procedure RollbackRetaining; virtual;
@@ -1307,6 +1412,7 @@ type
     FSkipReadOnlyFieldDescs: boolean;
     FObjectReleaseNeeded: boolean;
     FQuoteNames: boolean;
+    FUseBlankValues: boolean;
 
     procedure SetConnection(Value: TCRConnection); virtual;
     procedure SetTransaction(Value: TCRTransaction); virtual;
@@ -1341,6 +1447,7 @@ type
     property TableName: string read FTableName write FTableName;
     property Columns: TCRLoaderColumns read FColumns;
     property QuoteNames: Boolean read FQuoteNames write FQuoteNames;
+    property UseBlankValues: Boolean read FUseBlankValues write FUseBlankValues;
   end;
 
 { TCRSimpleLoader }
@@ -1455,6 +1562,40 @@ begin
   inherited Create(''{$IFDEF FPC}+#0{$ENDIF});
 end;
 
+{ TCRConnector }
+
+constructor TCRConnector.Create(Owner: TCRConnection);
+begin
+  inherited Create;
+
+  FOwner := Owner;
+end;
+
+class function TCRConnector.CloneException(E: Exception): Exception;
+begin
+  Result := Exception.Create(E.Message);
+end;
+
+function TCRConnector.GetClientVersionFull: string;
+begin
+  Result := '';
+end;
+
+{$IFNDEF LITE}
+{$IFDEF MSWINDOWS}
+procedure TCRConnector.Enlist(Transaction: TMTSTransaction);
+begin
+  raise Exception.Create('MS DTC transactions not supported');
+end;
+
+procedure TCRConnector.UnEnlist(Transaction: TMTSTransaction);
+begin
+  raise Exception.Create('MS DTC transactions not supported');
+end;
+{$ENDIF}
+{$ENDIF}
+
+
 { TCRConnection }
 
 constructor TCRConnection.Create;
@@ -1467,12 +1608,18 @@ begin
   FInternalTransaction := GetTransactionClass.Create;
   FInternalTransaction.AddConnection(Self);
   FSQLinfo := nil;
+  FGetPooledConnection := nil;
+  FUuidWithBraces := True;
 
   FSSLOptions := TSSLOptions.Create;
 {$IFNDEF LITE}
+  FIOHandler := nil;
   FHttpOptions := THttpOptions.Create;
+  FProxyOptions := TProxyOptions.Create;
   FDataTypeMap := CreateDataTypeMap;
 {$ENDIF}
+
+  FCommandLock := TCriticalSection.Create;
 end;
 
 destructor TCRConnection.Destroy;
@@ -1483,10 +1630,88 @@ begin
   FSSLOptions.Free;
 {$IFNDEF LITE}
   FHttpOptions.Free;
+  FProxyOptions.Free;
   FDataTypeMap.Free;
 {$ENDIF}
 
+  FCommand.Free;
+  FRecordSet.Free;
+  FCommandLock.Free;
+
   inherited;
+end;
+
+function TCRConnection.GetSQLInfo: TSQLInfo;
+begin
+  if FSQLInfo = nil then
+    FSQLInfo := CreateSQLInfo;
+  Result := FSQLInfo;
+end;
+
+function TCRConnection.CreateSQLInfo: TSQLInfo;
+begin
+  Result := GetCommandClass.GetSQLInfoClass.Create(GetCommandClass.GetParserClass);
+end;
+
+{$IFNDEF LITE}
+function TCRConnection.CreateDataTypeMap: TCRMapRules;
+begin
+  Result := GetMapRulesClass.Create;
+end;
+
+{$IFDEF MSWINDOWS}
+procedure TCRConnection.Enlist(MTSTransaction: TMTSTransaction);
+begin
+  raise Exception.Create('MS DTC transactions not supported');
+end;
+
+procedure TCRConnection.UnEnlist(MTSTransaction: TMTSTransaction);
+begin
+  raise Exception.Create('MS DTC transactions not supported');
+end;
+{$ENDIF}
+{$ENDIF}
+
+function TCRConnection.GetInternalCommandClass: TCRCommandClass;
+begin
+  Result := GetCommandClass;
+end;
+
+function TCRConnection.CheckCommand(Command: TCRCommand): boolean;
+begin
+  Result := True;
+end;
+
+function TCRConnection.CreateCommand: TCRCommand;
+begin
+  Result := GetInternalCommandClass.Create;
+  Result.SetConnection(Self);
+  Result.Component := Component;
+  InitCommandProp(Result);
+end;
+
+procedure TCRConnection.InitCommandProp(Command: TCRCommand);
+begin
+  // Empty
+end;
+
+function TCRConnection.CheckRecordSet(RecordSet: TCRRecordSet): boolean;
+begin
+  Result := True;
+end;
+
+function TCRConnection.CreateRecordSet: TCRRecordSet;
+begin
+  Result := GetRecordSetClass.Create;
+  Result.SetConnection(Self);
+  InitRecordSetProp(Result);
+end;
+
+procedure TCRConnection.InitRecordSetProp(RecordSet: TCRRecordSet);
+begin
+  RecordSet.SetProp(prFlatBuffers, False);
+  RecordSet.SetProp(prLongStrings, True);
+  RecordSet.SetProp(prFetchAll, True);
 end;
 
 {$IFNDEF LITE}
@@ -1506,50 +1731,112 @@ end;
 
 {$ENDIF}
 
-procedure TCRConnection.Connect(const ConnectString: string);
+function TCRConnection.GetCommand: TCRCommand;
 begin
-  FConnectionTime := GetTickCount;
-  FIsValid := True;
-end;
-
-procedure TCRConnection.InitCommandProp(Command: TCRCommand);
-begin
-  // Empty
-end;
-
-procedure TCRConnection.ExecCommand(const SQL: string);
-var
-  FCommand: TCRCommand;
-begin
-  FCommand := GetCommandClass.Create;
+  FCommandLock.Enter;
   try
-    FCommand.SetConnection(Self);
-    FCommand.Component := Component;
-    FCommand.SetSQL(SQL);
-    InitCommandProp(FCommand);
-    FCommand.Execute;
+    if FCommand <> nil then begin
+      if CheckCommand(FCommand) then begin
+        Result := FCommand;
+        FCommand := nil;
+      end
+      else begin
+        FreeAndNil(FCommand);
+        Result := CreateCommand;
+      end;
+    end
+    else
+      Result := CreateCommand;
   finally
-    FCommand.Free;
+    FCommandLock.Leave;
   end;
 end;
 
-procedure TCRConnection.InitRecordSetProp(RecordSet: TCRRecordSet);
+procedure TCRConnection.ReleaseCommand(var Command: TCRCommand);
 begin
-  RecordSet.SetProp(prFlatBuffers, False);
-  RecordSet.SetProp(prLongStrings, True);
-  RecordSet.SetProp(prFetchAll, True);
+  if Command = nil then
+    Exit;
+
+  FCommandLock.Enter;
+  try
+    if FCommand = nil then begin
+      FCommand := Command;
+      Command := nil;
+    end
+    else
+      FreeAndNil(Command);
+  finally
+    FCommandLock.Leave;
+  end;
+end;
+
+procedure TCRConnection.ExecuteSQL(const SQL: string);
+var
+  Command: TCRCommand;
+begin
+  Command := GetCommand;
+  try
+    Command.SetSQL(SQL);
+    Command.Execute;
+  finally
+    ReleaseCommand(Command);
+  end;
+end;
+
+function TCRConnection.GetRecordSet: TCRRecordSet;
+begin
+  FCommandLock.Enter;
+  try
+    if FRecordSet <> nil then begin
+      if CheckRecordSet(FRecordSet) then begin
+        Result := FRecordSet;
+        FRecordSet := nil;
+      end
+      else begin
+        FreeAndNil(FRecordSet);
+        Result := CreateRecordSet;
+      end;
+    end
+    else
+      Result := CreateRecordSet;
+  finally
+    FCommandLock.Leave;
+  end;
+end;
+
+procedure TCRConnection.ReleaseRecordSet(var RecordSet: TCRRecordSet);
+begin
+  if RecordSet = nil then
+    Exit;
+
+  try
+    RecordSet.Close;
+  except
+    FreeAndNil(RecordSet);
+    raise;
+  end;
+
+  FCommandLock.Enter;
+  try
+    if FRecordSet = nil then begin
+      FRecordSet := RecordSet;
+      RecordSet := nil;
+    end
+    else
+      FreeAndNil(RecordSet);
+  finally
+    FCommandLock.Leave;
+  end;
 end;
 
 function TCRConnection.OpenRecordSet(const SQL: string): TCRRecordSet;
 begin
-  Result := GetRecordSetClass.Create;
+  Result := GetRecordSet;
   try
-    Result.SetConnection(Self);
     Result.SetSQL(SQL);
-    InitRecordSetProp(Result);
     Result.Open;
     if Result.RecordCount = 0 then
-      FreeAndNil(Result);
+      ReleaseRecordSet(Result);
   except
     Result.Free;
     raise;
@@ -1567,30 +1854,10 @@ begin
 {$IFNDEF LITE}
   FIOHandler := Source.FIOHandler;
   FHttpOptions.Assign(Source.FHttpOptions);
+  FProxyOptions.Assign(Source.FProxyOptions);
 {$ENDIF}
   FSSLOptions.Assign(Source.FSSLOptions);
 end;
-
-function TCRConnection.GetSQLInfo: TSQLInfo;
-begin
-  if FSQLInfo = nil then
-    FSQLInfo := CreateSQLInfo;
-  Result := FSQLInfo;
-end;
-
-function TCRConnection.CreateSQLInfo: TSQLInfo;
-begin
-  Result := GetCommandClass.GetSQLInfoClass.Create(GetCommandClass.GetParserClass);
-end;
-
-{$IFNDEF LITE}
-
-function TCRConnection.CreateDataTypeMap: TCRMapRules;
-begin
-  Result := GetMapRulesClass.Create;
-end;
-
-{$ENDIF}
 
 procedure TCRConnection.DoError(E: Exception; var Fail: boolean);
 var
@@ -1669,6 +1936,12 @@ begin
   end;
 end;
 
+procedure TCRConnection.Connect(const ConnectString: string);
+begin
+  FConnectionTime := {$IFNDEF FPC}GetTickCount{$ELSE}GetTickCount64{$ENDIF};
+  FIsValid := True;
+end;
+
 function TCRConnection.GetConnected: boolean;
 begin
   Result := FConnected;
@@ -1722,29 +1995,22 @@ begin
   Result := FServer;
 end;
 
-{$IFNDEF LITE}
-{$IFDEF MSWINDOWS}
-procedure TCRConnection.Enlist(MTSTransaction: TMTSTransaction);
-begin
-  raise Exception.Create('MS DTC transactions not supported');
-end;
-
-procedure TCRConnection.UnEnlist(MTSTransaction: TMTSTransaction);
-begin
-  raise Exception.Create('MS DTC transactions not supported');
-end;
-{$ENDIF}
-{$ENDIF}
-
 {$IFNDEF NODBACCESS}
 procedure TCRConnection.ReturnToPool;
 begin
   Assert(FPool <> nil);
   FOnError := nil;
   Component := nil;
-  TCRConnectionPool(FPool).PutConnection(Self);
+  if TCRConnectionPool(FPool).PutConnection(Self) then
+    if FIOHandler <> nil then
+      TCRIOHandlerUtils.RegisterClient(FIOHandler, Self);
 end;
 {$ENDIF}
+
+function TCRConnection.GetConnector: TCRConnector;
+begin
+  Result := nil;
+end;
 
 function TCRConnection.CanChangeDatabase: boolean;
 begin
@@ -1778,6 +2044,8 @@ begin
       FEnableBCD := Value;
     prEnableFmtBCD:
       FEnableFMTBCD := Value;
+    prUuidWithBraces:
+      FUuidWithBraces := Value;
 
   {$IFNDEF LITE}
     prUseHttp:
@@ -1788,14 +2056,21 @@ begin
       FHttpOptions.Username := Value;
     prHttpPassword:
       FHttpOptions.Password := Value;
+    prHttpTrustServerCertificate:
+      FHttpOptions.TrustServerCertificate := Value;
+
     prProxyHostname:
-      FHttpOptions.ProxyOptions.Hostname := Value;
+      FProxyOptions.Hostname := Value;
     prProxyPort:
-      FHttpOptions.ProxyOptions.Port := integer(Value);
+      FProxyOptions.Port := integer(Value);
     prProxyUsername:
-      FHttpOptions.ProxyOptions.Username := Value;
+      FProxyOptions.Username := Value;
     prProxyPassword:
-      FHttpOptions.ProxyOptions.Password := Value;
+      FProxyOptions.Password := Value;
+    prProxySocksVersion:
+      FProxyOptions.SocksVersion := TCRSocksVersion(integer(Value));
+    prProxyResolveDNS:
+      FProxyOptions.ResolveDNS := boolean(Value);
   {$ENDIF}
 
     prUseSSL:
@@ -1808,6 +2083,14 @@ begin
       FSSLOptions.Key := Value;
     prSSLCipher:
       FSSLOptions.Cipher := Value;
+    prSSLIgnoreServerCertificateValidity:
+      FSSLOptions.IgnoreServerCertificateValidity := Value;
+    prSSLIgnoreServerCertificateConstraints:
+      FSSLOptions.IgnoreServerCertificateConstraints := Value;
+    prSSLTrustServerCertificate:
+      FSSLOptions.TrustServerCertificate := Value;
+    prSSLIgnoreServerCertificateInsecurity:
+      FSSLOptions.IgnoreServerCertificateInsecurity := Value;
 
   else
     Assert(False, IntToStr(Prop));
@@ -1836,6 +2119,8 @@ begin
       Value := 0;
     prIsolationLevel:
       Value := FIsolationLevel;
+    prUuidWithBraces:
+      Value := FUuidWithBraces;
 
   {$IFNDEF LITE}
     prUseHttp:
@@ -1846,14 +2131,21 @@ begin
       Value := FHttpOptions.Username;
     prHttpPassword:
       Value := FHttpOptions.Password;
+    prHttpTrustServerCertificate:
+      Value := FHttpOptions.TrustServerCertificate;
+
     prProxyHostname:
-      Value := FHttpOptions.ProxyOptions.Hostname;
+      Value := FProxyOptions.Hostname;
     prProxyPort:
-      Value := FHttpOptions.ProxyOptions.Port;
+      Value := FProxyOptions.Port;
     prProxyUsername:
-      Value := FHttpOptions.ProxyOptions.Username;
+      Value := FProxyOptions.Username;
     prProxyPassword:
-      Value := FHttpOptions.ProxyOptions.Password;
+      Value := FProxyOptions.Password;
+    prProxySocksVersion:
+      Value := integer(FProxyOptions.SocksVersion);
+    prProxyResolveDNS:
+      Value := FProxyOptions.ResolveDNS;
   {$ENDIF}
 
     prUseSSL:
@@ -1866,6 +2158,14 @@ begin
       Value := FSSLOptions.Key;
     prSSLCipher:
       Value := FSSLOptions.Cipher;
+    prSSLIgnoreServerCertificateValidity:
+      Value := FSSLOptions.IgnoreServerCertificateValidity;
+    prSSLIgnoreServerCertificateConstraints:
+      Value := FSSLOptions.IgnoreServerCertificateConstraints;
+    prSSLTrustServerCertificate:
+      Value := FSSLOptions.TrustServerCertificate;
+    prSSLIgnoreServerCertificateInsecurity:
+      Value := FSSLOptions.IgnoreServerCertificateInsecurity;
 
   else
     Assert(False, IntToStr(Prop));
@@ -1893,12 +2193,10 @@ end;
 
 destructor TCRCommand.Destroy;
 begin
+  FBatchCommand.Free;
   FParams.Free;
   FParamsInfo.Free;
   FSQLInfo.Free;
-
-  if Assigned(FBatchCommand) then
-    FBatchCommand.Free;
 
   inherited;
 end;
@@ -1915,7 +2213,7 @@ end;
 
 class function TCRCommand.GetParserClass: TSQLParserClass;
 begin
-  Assert(False);
+  Assert(False, 'Must be overrided');
   Result := TSQLParser;
 end;
 
@@ -1952,11 +2250,19 @@ end;
 {$ENDIF}
 
 procedure TCRCommand.ExecuteBatch(Iters, Offset: integer);
-const
-  SavepointName = 'bulk_savepoint';
+
+  function GetSavepointName: string;
+  const
+    SavepointPrefix = 'SAVEPOINT_BU_';
+  begin
+    Result := IntToHex(NativeInt(Self), SizeOf(NativeInt) * 2);
+    Result := SavepointPrefix + Result;
+  end;
+
 var
   Transaction: TCRTransaction;
   NeedCommit: boolean;
+  SavepointName: string;
 begin
   if not IsValidBatchSQL then
     raise Exception.Create(SInvalidBatchOperation);
@@ -1964,36 +2270,61 @@ begin
   if (FParams.Count > 0) and (Iters + Offset > FParams[0].GetArraySize) then
     raise Exception.Create(SInvalidBatchParameters);
 
+//  if GetCursorState > csPrepared then
+//    Exit;
+
   CreateBatchCommand;
 
-  if NeedBatchTransaction then begin
-    Transaction := GetConnection.GetInternalTransaction;
-    NeedCommit := not Transaction.FActive;
-    if NeedCommit then
-      Transaction.StartTransaction
-    else
-      Transaction.Savepoint(SavepointName);
-  end
-  else begin
-    Transaction := nil;
-    NeedCommit := False;
-  end;
-
+  Transaction := GetConnection.GetInternalTransaction;
+  Transaction.Lock;
   try
-    InternalExecuteBatch(Iters, Offset);
-
-    if (Transaction <> nil) and NeedCommit then
-      Transaction.Commit;
-  except
-    if (Transaction <> nil) and Transaction.FActive then
-      if NeedCommit then
-        Transaction.Rollback
+    // Explicit Transaction
+    if NeedBatchTransaction then
+      if Transaction.FActive then begin
+        SavepointName := GetSavepointName;
+        Transaction.Savepoint(SavepointName);
+        NeedCommit := False;
+      end
+      else begin
+        SavepointName := '';
+        Transaction.StartTransaction;
+        NeedCommit := True;
+      end
+    // Implicit Transaction
+    else if NeedBatchRollback then begin
+      if Transaction.FActive then begin
+        SavepointName := GetSavepointName;
+        Transaction.Savepoint(SavepointName);
+      end
       else
-        Transaction.RollbackToSavepoint(SavepointName);
-    if Assigned(FAfterExecute) then
-      FAfterExecute(False);
-    raise;
+        SavepointName := '';
+      NeedCommit := False;
+    end
+    // No Transaction
+    else begin
+      SavepointName := '';
+      NeedCommit := False;
+    end;
+
+    try
+      InternalExecuteBatch(Iters, Offset);
+
+      if NeedCommit then
+        Transaction.Commit;
+    except
+      if NeedBatchTransaction or NeedBatchRollback then
+        if SavepointName <> '' then
+          Transaction.RollbackToSavepoint(SavepointName)
+        else
+          Transaction.Rollback;
+      if Assigned(FAfterExecute) then
+        FAfterExecute(False);
+      raise;
+    end;
+  finally
+    Transaction.Unlock;
   end;
+
   if Assigned(FAfterExecute) then
     FAfterExecute(True);
 end;
@@ -2027,6 +2358,8 @@ end;
 procedure TCRCommand.SetSQL(const Value: string);
 begin
   FParsedSQLType := qtUnparsed;
+  FBatchIters := 1;
+  FBatchOffset := 0;
 
   // Parameters must be recreated on Change SQL
   // for Value = FUserSQL parameters must be recreated also
@@ -2054,11 +2387,12 @@ begin
   Result := GetSQLInfoClass.Create(Self.GetParserClass);
 end;
 
-procedure TCRCommand.AddParamPosition(StartPosition, EndPosition: integer; ParamRef: TParamDesc);
+procedure TCRCommand.AddParamPosition(const ParamName: string; StartPosition, EndPosition: integer; ParamRef: TParamDesc);
 var
   ParamInfo: TDAParamInfo;
 begin
   ParamInfo := TDAParamInfo(FParamsInfo.Add);
+  ParamInfo.ParamName := ParamName;
   ParamInfo.ParamRef := ParamRef;
   ParamInfo.StartPosition := StartPosition;
   ParamInfo.EndPosition := EndPosition;
@@ -2106,6 +2440,11 @@ begin
   Result := True;
 end;
 
+function TCRCommand.NeedBatchRollback: boolean;
+begin
+  Result := False;
+end;
+
 procedure TCRCommand.InternalExecuteBatch(Iters, Offset: integer);
 var
   BatchCommand: TCRCommand;
@@ -2120,12 +2459,17 @@ begin
   BatchCommand.Execute;
 end;
 
+function TCRCommand.IsLabelSyntax(Code: integer; PrevCode: integer): boolean;
+begin
+  Result := False;
+end;
+
 procedure TCRCommand.CheckSQLParamType(ParsedSQL: StringBuilder; Parser: TSQLParser; Param: TParamDesc);
 begin
   // Empty
 end;
 
-procedure TCRCommand.ParseSQLParam(ParsedSQL: StringBuilder; Parser: TSQLParser; Params: TParamDescs; LeftQuote, RightQuote: Char; const RenamePrefix: string);
+procedure TCRCommand.ParseSQLParam(ParsedSQL: StringBuilder; Parser: TSQLParser; Params: TParamDescs; LeftQuote, RightQuote: Char; const RenamePrefix: string; PrevCode: integer = -1);
 var
   Code: integer;
   St: string;
@@ -2139,7 +2483,7 @@ begin
   if DogPresent then
     Code := Parser.GetNext(St); // Omit '@' in ParamName for BDE compatibility
 
-  if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) // and (St <> '=')
+  if ((Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst)) and not IsLabelSyntax(Code, PrevCode) // and (St <> '=')
   then begin
     if DogPresent then
       ParamName := '@' + St
@@ -2165,13 +2509,13 @@ begin
       end
       else
         if Params.Count > FParamsInfo.Count then
-          Param := Params[FParamsInfo.Count]
+          Param := Params.ParamByName(ParamName)
         else
           Param := nil;
 
       p := ParsedSQL.Length + 1;
       ParsedSQL.Append('?');
-      AddParamPosition(p, ParsedSQL.Length + 1, Param);
+      AddParamPosition(ParamName, p, ParsedSQL.Length + 1, Param);
       CheckSQLParamType(ParsedSQL, Parser, Param);
     end
     else
@@ -2189,16 +2533,17 @@ function TCRCommand.ParseSQL(const SQL: string; Params: TParamDescs; const Renam
 var
   ParsedSQL: StringBuilder;
   Parser: TSQLParser;
-  Code: integer;
+  PrevCode, Code: integer;
   St: string;
   StartPos: integer;
   LeftQuote, RightQuote: Char;
 begin
+
   FParamsInfo.Clear;
   if FScanParams and (Params <> nil) then
     Params.Clear;
 
-  if Pos(':', SQL) = 0 then begin
+  if (Pos(':', SQL) = 0) then begin
     Result := SQL;
     Exit;
   end;
@@ -2207,6 +2552,8 @@ begin
 
   LeftQuote := SQLInfo.LeftQuote;
   RightQuote := SQLInfo.RightQuote;
+
+  Code := lcEnd;
 
   ParsedSQL := StringBuilder.Create(Length(SQL) + Length(SQL) div 2);
   try
@@ -2219,10 +2566,11 @@ begin
 
       StartPos := Parser.CurrPos;
       repeat
+        PrevCode := Code;
         Code := Parser.GetNext(St);
-        if Code = lxColon then begin
+        if (Code = lxColon) then begin
           ParsedSQL.Append(Copy(SQL, StartPos + 1, Parser.CurrPos - StartPos - 1));
-          ParseSQLParam(ParsedSQL, Parser, Params, LeftQuote, RightQuote, RenamePrefix);
+          ParseSQLParam(ParsedSQL, Parser, Params, LeftQuote, RightQuote, RenamePrefix, PrevCode);
           StartPos := Parser.CurrPos;
         end
         else if FParsedSQLType = qtUnknown then
@@ -2265,6 +2613,11 @@ begin
 end;
 
 procedure TCRCommand.ParseSQLType;
+begin
+  ParseSQLType(FSQL);
+end;
+
+procedure TCRCommand.ParseSQLType(const SQL: string);
 var
   Parser: TSQLParser;
   Code: integer;
@@ -2272,7 +2625,7 @@ var
 begin
   FParsedSQLType := qtUnknown;
 
-  Parser := GetParserClass.Create(FSQL);
+  Parser := GetParserClass.Create(SQL);
   try
     Parser.OmitBlank := True;
     Parser.OmitComment := True;
@@ -2282,8 +2635,16 @@ begin
     Code := Parser.GetNext(Lexem);
 
     case Code of
-      lxSELECT, lxWITH:
+      lxSELECT, lxWITH: begin
         FParsedSQLType := qtSelect;
+        if Code = lxSELECT then
+          case Parser.ToLexem([lxFROM, lxINTO]) of
+            lcEnd:
+              FParsedSQLType := qtSelectProc;
+            lxINTO:
+              FParsedSQLType := qtSelectInto;
+          end;
+      end;
       lxINSERT: begin
         FParsedSQLType := qtInsert;
         if SQLInfo.DetectReturningSQLtype then
@@ -2377,6 +2738,12 @@ begin
       ;
     prNonBlocking:
       ;
+    prBatchIters:
+      FBatchIters := Value;
+    prBatchOffset:
+      FBatchOffset := Value;
+    prCommandTimeout:
+      ;
   else
     Assert(False, IntToStr(Prop));
     Result := False;
@@ -2403,6 +2770,8 @@ begin
       Value := FParamsProcessed;
     prNonBlocking:
       Value := False;
+    prCommandTimeout:
+      Value := 0;
   else
     Assert(False, IntToStr(Prop));
     Result := False;
@@ -2804,7 +3173,7 @@ begin
   Result := '''' + StringReplace(Value, '''', '''''', [rfReplaceAll]) + '''';
 end;
 
-procedure TSQLInfo.SplitObjectName(const Name: string; var Info: TSQLObjectInfo);
+procedure TSQLInfo.SplitObjectName(const Name: string; out Info: TSQLObjectInfo);
 var
   Str: string;
   i, FirstIdx, Len, ParamIdx: integer;
@@ -3033,7 +3402,7 @@ begin
     if Code <> lxWITH then
       Parser.Back;
 
-    if Parser.ToLexem(lxSELECT, true) = lxSELECT then begin
+    if Parser.ToLexem(lxSELECT, True) = lxSELECT then begin
       BracketCount := 0;
       while True do begin
         Code := Parser.GetNext(Str);
@@ -3047,26 +3416,24 @@ begin
         Alias := '';
         Expr := '';
 
-        if (Code = lcIdent) or (Code >= lxSQLFirst) and (Code <> lxFROM)
-          or (Str = '*')
-        then begin
+        if (Code = lcIdent) or (Code = lxAsterisk) or ((Code >= lxSQLFirst) and (Code <> lxFROM)) then begin
           Name := Str;
           Code := Parser.GetNext(Str);
           if Code = lxPoint then begin
             Code := Parser.GetNext(Str);
-            if (Code = lcIdent) or (Code >= lxSQLFirst) or (Str = '*') then begin
+            if (Code = lcIdent) or (Code >= lxSQLFirst) or (Code = lxAsterisk) then begin
               Table := Name;
               Name := Str;
               Code := Parser.GetNext(Str);
               if Code = lxPoint then begin
                 Code := Parser.GetNext(Str);
-                if (Code = lcIdent) or (Code >= lxSQLFirst) or (Str = '*') then begin
+                if (Code = lcIdent) or (Code >= lxSQLFirst) or (Code = lxAsterisk) then begin
                   Table := Table + '.' + Name;
                   Name := Str;
                   Code := Parser.GetNext(Str);
                   if Code = lxPoint then begin
                     Code := Parser.GetNext(Str);
-                    if (Code = lcIdent) or (Code >= lxSQLFirst) or (Str = '*') then begin
+                    if (Code = lcIdent) or (Code >= lxSQLFirst) or (Code = lxAsterisk) then begin
                       Table := Table + '.' + Name;
                       Name := Str;
                       Code := Parser.GetNext(Str);
@@ -3223,7 +3590,7 @@ begin
   // Dummy
 end;
 
-function TSQLInfo.NamesFromList(List: TStrings): string;
+function TSQLInfo.NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string;
 var
   i: integer;
 begin
@@ -3231,12 +3598,15 @@ begin
 
   for i := 0 to List.Count - 1 do begin
     if i > 0 then
-      Result := Result + ';';
-    Result := Result + List[i];
+      Result := Result + Delimiter;
+    if NormalizedName then
+      Result := Result + NormalizeName(List[i])
+    else
+      Result := Result + List[i];
   end;
 end;
 
-procedure TSQLInfo.NamesToList(Value: string; List: TStrings);
+procedure TSQLInfo.NamesToList(Value: string; List: TStrings; NormalizedName: boolean = True);
 var
   St: string;
   i: integer;
@@ -3247,7 +3617,10 @@ begin
   St := '';
   for i := 1 to Length(Value) do
     if (Value[i] = ',') or (Value[i] = ';') then begin
-      St := Trim(St);
+      if NormalizedName then
+        St := NormalizeName(Trim(St), False, True)
+      else
+        St := Trim(St);
       if St <> '' then
         List.Add(St);
       St := '';
@@ -3255,7 +3628,10 @@ begin
     else
       St := St + Value[i];
 
-  St := Trim(St);
+  if NormalizedName then
+    St := NormalizeName(Trim(St), False, True)
+  else
+    St := Trim(St);
   if St <> '' then
     List.Add(St);
 end;
@@ -3323,14 +3699,17 @@ end;
 
 { TSmartFetchInfo }
 
-constructor TSmartFetchInfo.Create;
+constructor TSmartFetchInfo.Create(SQLGenerator: TSQLGenerator);
 begin
-  inherited;
+  inherited Create;
+
+  FSQLGenerator := SQLGenerator.CloneGenerator;
   FParamsInfo := TDAParamsInfo.Create(TDAParamInfo);
 end;
 
 destructor TSmartFetchInfo.Destroy;
 begin
+  FSQLGenerator.Free;
   FParamsInfo.Free;
   inherited;
 end;
@@ -3426,7 +3805,7 @@ procedure TCRRecordSet.ClearDataByKeyParams;
 var
   i: integer;
 begin
-  if FSmartFetchInfo = nil then
+  if (FSmartFetchInfo = nil) or not FSmartFetchInfo.FGeneratedSmartFetchByKeySQL then
     Exit;
 
   /// delete parameter, that was created for block data by GenerateSmartFetchDataByKeySQL
@@ -3436,6 +3815,7 @@ begin
     if (i >= FSmartFetchInfo.FParamsInfo.Count) or (FCommand.ParamsInfo[i].ParamRef <> FSmartFetchInfo.FParamsInfo[i].ParamRef) then begin
       FCommand.Params.Remove(FCommand.ParamsInfo[i].ParamRef);
       FCommand.ParamsInfo.Delete(i);
+      FSmartFetchInfo.FGeneratedSmartFetchByKeySQL := False;
     end
     else
       Inc(i);
@@ -3451,9 +3831,12 @@ begin
 
   FCommand.FScanParams := False;
   try
+    if FSmartFetchInfo = nil then
+      FSmartFetchInfo := TSmartFetchInfo.Create(FSQLGenerator);
+
     case FSmartFetchState of
       sfMetaInfo:
-        FCommand.SQL := FSQLGenerator.GenerateSmartFetchMetaInfoSQL;
+        FCommand.SQL := FSmartFetchInfo.FSQLGenerator.GenerateSmartFetchMetaInfoSQL;
 
       sfKeyOnly: begin
         if Assigned(FGetKeyValuesSQL) then
@@ -3463,23 +3846,20 @@ begin
 
         if SQL = '' then begin
           FillFieldDescs(PrefetchedFieldDescs, FPrefetchedFields, True);
-          SQL := FSQLGenerator.GenerateSmartFetchKeyOnlySQL(PrefetchedFieldDescs);
+          SQL := FSmartFetchInfo.FSQLGenerator.GenerateSmartFetchKeyOnlySQL(PrefetchedFieldDescs);
         end;
         FCommand.SQL := SQL;
       end;
 
       sfDataByKey: begin
         if not FDataFieldsWasSynchronized then begin
-          if FSmartFetchInfo = nil then
-            FSmartFetchInfo := TSmartFetchInfo.Create;
-
           GetKeyFieldDescs(FSmartFetchInfo.KeyFieldDescs);
           if Length(FSmartFetchInfo.KeyFieldDescs) = 0 then
             raise ESmartFetchError.Create(SNoKeyFields);
 
           FCommand.SQL := FOriginalSQL;
           FSmartFetchInfo.FParamsInfo.Assign(FCommand.ParamsInfo);
-          FSQLGenerator.PrepareSmartFetchDataByKeySQL(FCommand.SQL, FSmartFetchInfo);
+          FSmartFetchInfo.FSQLGenerator.PrepareSmartFetchDataByKeySQL(FCommand.SQL, FSmartFetchInfo);
         end
         else
           ClearDataByKeyParams;
@@ -3487,7 +3867,8 @@ begin
         if (FirstFetchingItem = nil) or (RowCount = 0) then
           raise ESmartFetchError.Create(SNoDataToFetch);
 
-        FCommand.FSQL := FSQLGenerator.GenerateSmartFetchDataByKeySQL(FSmartFetchInfo, FCommand.ParamsInfo, FirstFetchingItem, RowCount);
+        FCommand.FSQL := FSmartFetchInfo.FSQLGenerator.GenerateSmartFetchDataByKeySQL(FSmartFetchInfo, FCommand.ParamsInfo, FirstFetchingItem, RowCount);
+        FSmartFetchInfo.FGeneratedSmartFetchByKeySQL := True;
       end;
     else
       Assert(False, SUnknownSmartFetchMode);
@@ -3516,17 +3897,28 @@ begin
     if FSmartFetchState <> sfNone then begin
       Assert(not Prepared);
       FOriginalSQL := FCommand.FUserSQL;
-      FOriginalParamsCount := FCommand.Params.Count;
+      try
+        FOriginalParamsCount := FCommand.Params.Count;
 
-      FSmartFetchState := sfMetaInfo;
-      SetSmartFetchSQL;
-      CheckFieldDescs;
+        FSmartFetchState := sfMetaInfo;
+        SetSmartFetchSQL;
+        CheckFieldDescs;
 
-      FSmartFetchState := sfKeyOnly;
-      SetSmartFetchSQL;
-      ExecFetch(False);
+        FSmartFetchState := sfKeyOnly;
+        SetSmartFetchSQL;
+        ExecFetch(False);
 
-      FSmartFetchState := sfDataByKey;
+        FSmartFetchState := sfDataByKey;
+      except
+        FCommand.FScanParams := False;
+        try
+          FCommand.SQL := FOriginalSQL;
+        finally
+          FCommand.FScanParams := True;
+        end;
+        FOriginalSQL := '';
+        raise;
+      end;
     end
     else
   {$ENDIF}
@@ -3616,7 +4008,6 @@ end;
 procedure TCRRecordSet.Prepare;
 begin
   if not Prepared then begin
-
     inherited;
 
     if NeedInitFieldsOnPrepare then
@@ -3649,8 +4040,11 @@ end;
 
 procedure TCRRecordSet.ExecCommand(Iters: integer = 1; Offset: integer = 0);
 begin
-  if (Iters = 1) and (Offset = 0) then
-    FCommand.Execute
+  if (Iters = 1) and (Offset = 0) and ((FCommand.FParams.Count = 0) or (FCommand.FParams[0].GetArraySize <= 1)) then begin
+    FCommand.SetProp(prBatchIters, 1);
+    FCommand.SetProp(prBatchOffset, 0);
+    FCommand.Execute;
+  end
   else
     FCommand.ExecuteBatch(Iters, Offset);
   FWaitForFetchBreak := False;
@@ -3727,6 +4121,13 @@ begin
   Result := inherited GetNull(Field, RecBuf);
 end;
 
+function TCRRecordSet.GetFieldObject(Field: TFieldDesc; RecBuf: IntPtr): TSharedObject;
+begin
+  if not FInFetching then
+    CheckFetched(RecBuf, Field);
+  Result := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
+end;
+
 procedure TCRRecordSet.FetchDataByKey(FirstFetchingItem: PItemHeader; RowCount: integer);
 begin
   FIsFetchingDataByKey := True;
@@ -3753,33 +4154,45 @@ var
   i, RowCount: integer;
   RefCountInd: integer;
   CurRecWasDeleted: boolean;
-  Buf: IntPtr;
+  RecBuf: IntPtr;
   F: TFieldDesc;
 begin
   if CheckedItem = nil then
     Exit;
 
-  if (GetFetchedStatus(PtrOffset(CheckedItem, SizeOf(TItemHeader))) = fsNotFetched) then begin
+  if GetFetchedStatus(PtrOffset(CheckedItem, SizeOf(TItemHeader))) = fsNotFetched then begin
     // freeing the last fetched data block
     if FLiveBlockOnSmartFetch then begin
       RowCount := 0;
       while (RowCount < FetchRows) and (FFirstFetchedItem <> nil) do begin
-        Buf := PtrOffset(FFirstFetchedItem, SizeOf(TItemHeader));
-        if GetFetchedStatus(Buf) = fsFetched then begin
-          if HasComplexFields then
-            for i := 0 to Fields.Count - 1 do begin
-              F := FFields[i];
-              if F.IsComplex and not F.HasParent and (F.FieldDescKind <> fdkCalculated) and
-                not TCRFieldDesc(F).FIsImplicityPrefetched
-              then
-                FreeComplexField(Buf, F);
-            end;
+        RecBuf := PtrOffset(FFirstFetchedItem, SizeOf(TItemHeader));
+        if GetFetchedStatus(RecBuf) = fsFetched then begin
+          RefCountInd := GetRefCountInd(RecBuf);
 
-          RefCountInd := GetRefCountInd(Buf);
-          if (RefCountInd > -1) and (FItemRefCounts[RefCountInd].Count > 0) then
-            SetFetchedStatus(Buf, fsFree)
+          if RefCountInd > -1 then begin
+            if FItemRefCounts[RefCountInd].Count = RefNull then begin
+              if HasComplexFields then
+                for i := 0 to Fields.Count - 1 do begin
+                  F := FFields[i];
+                  if F.IsComplex and not F.HasParent and (F.FieldDescKind <> fdkCalculated) and
+                    not TCRFieldDesc(F).FIsImplicityPrefetched
+                  then
+                    FreeComplexField(RecBuf, F);
+                end;
+
+              DisposeRefCountInd(RefCountInd);
+              WriteRefCountInd(RecBuf, -1);
+            end
+            else
+              FItemRefCounts[RefCountInd].Count := FItemRefCounts[RefCountInd].Count - 1;
+
+            if FItemRefCounts[RefCountInd].Count > 0 then
+              SetFetchedStatus(RecBuf, fsFree)
+            else
+              SetFetchedStatus(RecBuf, fsNotFetched);
+          end
           else
-            SetFetchedStatus(Buf, fsNotFetched);
+            SetFetchedStatus(RecBuf, fsNotFetched);
         end
         else
           Break;
@@ -3845,20 +4258,22 @@ begin
   end;
 end;
 
+function TCRRecordSet.IsFieldPrefetched(Field: TFieldDesc): boolean;
+begin
+  Result := (Field <> nil) and
+            ((Field.FieldDescKind <> fdkData) or
+            TCRFieldDesc(Field).IsPrefetched or
+            (TCRFieldDesc(Field).FIsImplicityPrefetched and FNotFetchPrefetchedFields));
+end;
+
 procedure TCRRecordSet.CheckFetched(RecBuf: IntPtr; Field: TFieldDesc);
 var
   CheckedItem, OldCheckedItem: PItemHeader;
-  FieldIsPrefetched: boolean;
   AnyRecWasDeleted: boolean;
   RefCountInd: integer;
 begin
   if (FSmartFetchState = sfDataByKey) and not FIsFetchingDataByKey then begin
-    FieldIsPrefetched := (Field <> nil) and
-      ((Field.FieldDescKind <> fdkData) or
-      TCRFieldDesc(Field).IsPrefetched or
-      (TCRFieldDesc(Field).FIsImplicityPrefetched and FNotFetchPrefetchedFields));
-
-    if not FieldIsPrefetched and (GetFetchedStatus(RecBuf) = fsNotFetched) then begin
+    if not IsFieldPrefetched(Field) and (GetFetchedStatus(RecBuf) = fsNotFetched) then begin
       CheckedItem := GetItemFromRecBuf(RecBuf);
       if CheckedItem = nil then
         Exit;
@@ -3869,27 +4284,25 @@ begin
       if CheckedItem = nil then
         raise ESmartFetchError.Create(SRecordNotFound);
 
-      // copying the fetched record
-      if IsRefCountUsed(RecBuf) then begin
+      if PtrCompare(RecBuf, PtrOffset(CheckedItem, SizeOf(TItemHeader))) <> 0 then begin
+        // copying the fetched record
         RefCountInd := GetRefCountInd(RecBuf);
-        Assert(RefCountInd > -1);
-        Assert(FItemRefCounts[RefCountInd].Count >= RefNull);
+        if RefCountInd > -1 then begin
+          Assert(FItemRefCounts[RefCountInd].Count >= RefNull);
 
-        if FItemRefCounts[RefCountInd].Count = RefNull then begin
-          FreeComplexFields(RecBuf, True);
-          DisposeRefCountInd(RefCountInd);
-        end
-        else
-          FItemRefCounts[RefCountInd].Count := FItemRefCounts[RefCountInd].Count - 1;
+          if FItemRefCounts[RefCountInd].Count = RefNull then begin
+            FreeComplexFields(RecBuf, True);
+            DisposeRefCountInd(RefCountInd);
+          end
+          else
+            FItemRefCounts[RefCountInd].Count := FItemRefCounts[RefCountInd].Count - 1;
 
-        RefCountInd := GetNewRefCountInd;
-        FItemRefCounts[RefCountInd].Count := RefNull;
-        WriteRefCountInd(PtrOffset(CheckedItem, SizeOf(TItemHeader)), RefCountInd);
-        AddRefComplexFields(PtrOffset(CheckedItem, SizeOf(TItemHeader)));
+          AddRef(PtrOffset(CheckedItem, SizeOf(TItemHeader)));
+        end;
+
+        BlockMan.GetRecord(CheckedItem, RecBuf);
+        WriteItemPtrIntoRecBuf(RecBuf, CheckedItem);
       end;
-      BlockMan.GetRecord(CheckedItem, RecBuf);
-
-      WriteItemPtrIntoRecBuf(RecBuf, CheckedItem);
 
       if AnyRecWasDeleted and Assigned(FOnDataChanged) then
         FOnDataChanged;
@@ -4138,6 +4551,7 @@ begin
 
   FUpdatingTableInfoIdx := -1;
   FIdentityField := nil;
+  FIdentityIsPartOfComplexPK := False;
 end;
 
 procedure TCRRecordSet.InitUpdatingTableIdx;
@@ -4195,7 +4609,16 @@ begin
   if FKeyFieldDescsIsCached[UseAllKeyFields] then
     KeyFieldDescs := FCachedKeyFieldDescs[UseAllKeyFields]
   else begin
-    FillKeyFieldDescs(KeyFieldDescs, UseAllKeyFields);
+    if FKeyFields <> '' then
+      FillFieldDescs(KeyFieldDescs, FKeyFields, True)
+    else
+    if (FIdentityField <> nil) and not FIdentityIsPartOfComplexPK then begin
+      SetLength(KeyFieldDescs, 1);
+      KeyFieldDescs[0] := FIdentityField;
+    end
+    else
+      FillKeyFieldDescs(KeyFieldDescs, UseAllKeyFields);
+
     FCachedKeyFieldDescs[UseAllKeyFields] := KeyFieldDescs;
     FKeyFieldDescsIsCached[UseAllKeyFields] := True;
   end;
@@ -4259,18 +4682,12 @@ end;
 procedure TCRRecordSet.FillKeyFieldDescs(out KeyFieldDescs: TFieldDescArray;
   ForceUseAllKeyFields: boolean);
 begin
-  if FKeyFields <> '' then
-    FillFieldDescs(KeyFieldDescs, FKeyFields, True)
-  else
-  if FIdentityField <> nil then begin
-    SetLength(KeyFieldDescs, 1);
-    KeyFieldDescs[0] := FIdentityField;
-  end
-  else
   if UpdatingTableInfo <> nil then begin // Read key fields info from server
     Assert(Assigned(GetDBKeyList));
     FillFieldDescs(KeyFieldDescs, GetDBKeyList(UpdatingTableInfo.TableName, ''), False);
-  end;
+  end
+  else
+    SetLength(KeyFieldDescs, 0);
 end;
 
 procedure TCRRecordSet.FillDataFieldDescs(out DataFieldDescs: TFieldDescArray;
@@ -4280,9 +4697,7 @@ procedure TCRRecordSet.FillDataFieldDescs(out DataFieldDescs: TFieldDescArray;
   begin
     Result := False;
 
-    if FieldDesc.HasParent or (FieldDesc.FieldDescKind <> fdkData) or
-      ((FieldDesc = FIdentityField) and not IdentityFieldIsData)
-    then
+    if FieldDesc.HasParent or (FieldDesc.FieldDescKind <> fdkData) then
       Exit;
 
     if not ForceUseAllKeyFields and
@@ -4290,7 +4705,10 @@ procedure TCRRecordSet.FillDataFieldDescs(out DataFieldDescs: TFieldDescArray;
     then
       Exit;
 
-    Result := not FieldDesc.ReadOnly;
+    if FieldDesc <> FIdentityField then
+      Result := not FieldDesc.ReadOnly
+    else if IdentityFieldIsData then
+      Result := not FieldDesc.ReadOnly
   end;
 
   procedure AddFieldDesc(FieldDesc: TCRFieldDesc);
@@ -4342,7 +4760,7 @@ end;
 
 function TCRRecordSet.GetUpdatingTableInfo: TCRTableInfo;
 begin
-  if FUpdatingTableInfoIdx > -1 then
+  if (FTablesInfo.Count > 0) and (FUpdatingTableInfoIdx > -1) then
     Result := FTablesInfo[FUpdatingTableInfoIdx]
   else
     Result := nil;
@@ -4355,6 +4773,7 @@ var
   i: integer;
 begin
   FIdentityField := nil;
+  FIdentityIsPartOfComplexPK := False;
   UpdTableInfo := UpdatingTableInfo;
   if UpdTableInfo = nil then
     Exit;
@@ -4424,7 +4843,6 @@ begin
   inherited;
   RecBuf := PtrOffset(Item, SizeOf(TItemHeader));
   SetFetchedStatus(RecBuf, fsNotFetched);
-  SetIsRefCountUsed(RecBuf, False);
   WriteRefCountInd(RecBuf, -1);
   WriteItemPtrIntoRecBuf(RecBuf, Item);
 end;
@@ -4442,7 +4860,6 @@ begin
   inherited;
   ClearChangedIndicators(RecBuf);
   SetFetchedStatus(RecBuf, fsFetched);
-  SetIsRefCountUsed(RecBuf, False);
   WriteRefCountInd(RecBuf, -1);
 end;
 
@@ -4479,7 +4896,7 @@ end;
 function TCRRecordSet.GetFetchedStatus(RecBuf: IntPtr): TFetchedStatus;
 begin
   if FSmartFetchState <> sfNone then
-    Result := TFetchedStatus(PByte(PtrOffset(RecBuf, FFetchStateOffset))^ and $7F)
+    Result := TFetchedStatus(PByte(PtrOffset(RecBuf, FFetchStateOffset))^)
   else
     Result := fsFetched;
 end;
@@ -4487,24 +4904,7 @@ end;
 procedure TCRRecordSet.SetFetchedStatus(RecBuf: IntPtr; Value: TFetchedStatus);
 begin
   if FSmartFetchState <> sfNone then
-    PByte(PtrOffset(RecBuf, FFetchStateOffset))^ := (PByte(PtrOffset(RecBuf, FFetchStateOffset))^ and $80) or byte(Value);
-end;
-
-function TCRRecordSet.IsRefCountUsed(RecBuf: IntPtr): boolean;
-begin
-  if FSmartFetchState <> sfNone then
-    Result := PByte(PtrOffset(RecBuf, FFetchStateOffset))^ and $80 <> 0
-  else
-    Result := False;
-end;
-
-procedure TCRRecordSet.SetIsRefCountUsed(RecBuf: IntPtr; Value: boolean);
-begin
-  if FSmartFetchState <> sfNone then
-    if Value then
-      PByte(PtrOffset(RecBuf, FFetchStateOffset))^ := PByte(PtrOffset(RecBuf, FFetchStateOffset))^ or $80
-    else
-      PByte(PtrOffset(RecBuf, FFetchStateOffset))^ := PByte(PtrOffset(RecBuf, FFetchStateOffset))^ and $7F;
+    PByte(PtrOffset(RecBuf, FFetchStateOffset))^ := byte(Value);
 end;
 
 function TCRRecordSet.GetRefCountInd(RecBuf: IntPtr): integer;
@@ -4559,28 +4959,18 @@ end;
 
 procedure TCRRecordSet.AddRef(RecBuf: IntPtr);
 var
-  Item: PItemHeader;
   RefCountInd: integer;
 begin
   if FSmartFetchState = sfDataByKey then begin
-    Item := GetItemFromRecBuf(RecBuf);
-    Assert(Item <> nil);
-
     RefCountInd := GetRefCountInd(RecBuf);
     if RefCountInd = -1 then begin
       RefCountInd := GetNewRefCountInd;
       WriteRefCountInd(RecBuf, RefCountInd);
-      WriteRefCountInd(PtrOffset(Item, SizeOf(TItemHeader)), RefCountInd);
-    end;
-
-    if FItemRefCounts[RefCountInd].Count = 0 then begin
       AddRefComplexFields(RecBuf);
       FItemRefCounts[RefCountInd].Count := RefNull;
     end
     else
       FItemRefCounts[RefCountInd].Count := FItemRefCounts[RefCountInd].Count + 1;
-
-    SetIsRefCountUsed(RecBuf, True);
   end
   else
     AddRefComplexFields(RecBuf, True);
@@ -4605,6 +4995,8 @@ procedure TCRRecordSet.ReleaseRef(RecBuf: IntPtr; IsResync: boolean; WithBlob: b
           FreeComplexField(ItemRecBuf, Field);
           DataBuf := Marshal.ReadIntPtr(ItemRecBuf, Field.Offset);
           Marshal.WriteIntPtr(RecBuf, Field.Offset, DataBuf);
+          if Field.IsBlob and not TCRFieldDesc(Field).FIsImplicityPrefetched then
+            Marshal.WriteIntPtr(ItemRecBuf, Field.Offset, nil);
         end;
       end;
   end;
@@ -4647,8 +5039,6 @@ begin
       else
         FItemRefCounts[RefCountInd].Count := FItemRefCounts[RefCountInd].Count - 1;
     end;
-
-    SetIsRefCountUsed(RecBuf, False);
   end
   else
     FreeComplexFields(RecBuf, WithBlob);
@@ -4657,7 +5047,8 @@ end;
 
 function TCRRecordSet.NeedInitFieldsOnFetch: boolean;
 begin
-  Result := False;
+  Result := {$IFNDEF LITE}FForceInitFieldsOnFetch or{$ENDIF}
+            (FFields.Count = 0);
 end;
 
 procedure TCRRecordSet.CheckFieldDescs;
@@ -4677,7 +5068,7 @@ begin
       if Assigned(FillExtFieldsInfo) then
         FillExtFieldsInfo
       else
-        InitUpdatingTableIdx;
+        GetExtFieldsInfo(nil);
     end;
 
     sfKeyOnly: begin
@@ -4719,9 +5110,12 @@ end;
 
 procedure TCRRecordSet.ExecFetch(DisableInitFields: boolean);
 begin
-  ExecCommand;
-  if not DisableInitFields and
-    (not Prepared or (FFields.Count = 0) or NeedInitFieldsOnFetch)
+  if GetCommand.FParams.Count > 0 then
+    ExecCommand(GetCommand.FParams[0].GetArraySize)
+  else
+    ExecCommand;
+  if (not DisableInitFields or RequiredReInitFields) and
+    (not Prepared or NeedInitFieldsOnFetch)
   then
     CheckFieldDescs;
 
@@ -4942,6 +5336,11 @@ begin
   Result := False;
 end;
 
+function TCRRecordSet.RequiredReInitFields: boolean;
+begin
+  Result := False;
+end;
+
 { Fields }
 
 function TCRRecordSet.NeedConvertEOL: boolean;
@@ -4980,15 +5379,13 @@ procedure TCRRecordSet.GetExtFieldsInfo(RequestFieldsInfo: TRequestFieldsInfoPro
 var
   Tables: TSQLObjectsInfo;
   Columns: TCRColumnsInfo;
-  FieldDesc: TCRFieldDesc;
   ReadFieldsFromServer: boolean;
-  Str, TableName, FieldName: string;
+  Str, TableName: string;
   AsteriskCount, DefaultTable: integer;
   ColumnInfo: TCRColumnInfo;
   i, j: integer;
   SQLInfo: TSQLInfo;
   ParserClass: TSQLParserClass;
-  IdentCase: TIdentCase;
 begin
   if ExtFieldsInfoIsInternal then
     Exit;
@@ -5085,54 +5482,70 @@ begin
     end;
 
     ReadFieldsFromServer := ReadFieldsFromServer and
-      (FExtendedFieldsInfo or FFieldsOrigin);
+      (FExtendedFieldsInfo or (FFieldOrigins <> foNone));
 
     if ReadFieldsFromServer or FDefaultValues then
       if Assigned(RequestFieldsInfo) then
         RequestFieldsInfo(Tables, Columns);
 
-    IdentCase := SQLInfo.IdentCase;
-    for i := 0 to Fields.Count - 1 do begin
-      FieldDesc := TCRFieldDesc(Fields[i]);
-      if FieldDesc.FieldDescKind <> fdkData then
-        continue;
-
-      FieldName := FieldDesc.ActualName;
-      for j := 0 to Columns.Count - 1 do begin
-        ColumnInfo := Columns[j];
-        if not ColumnInfo.Used and
-          ((IdentCase <> icMixed) and (FieldName = ColumnInfo.Alias) or
-          (IdentCase = icMixed) and SameText(FieldName, ColumnInfo.Alias)) and
-          (not ReadFieldsFromServer or (ColumnInfo.TableIndex <> -1))
-        then begin
-          if ColumnInfo.Name <> '' then begin
-            ColumnInfo.Used := True;
-
-            if ColumnInfo.TableIndex <> - 1 then
-              FieldDesc.TableInfo := TablesInfo[ColumnInfo.TableIndex]
-            else
-              // When ExtendedFieldsInfo = False we suggest that field w/o Table
-              // belong to first table in TablesInfo
-              if (ColumnInfo.Table = '') and not ReadFieldsFromServer then
-                FieldDesc.TableInfo := TablesInfo[0];
-
-            if ColumnInfo.Alias <> '' then
-              FieldDesc.ActualName := ColumnInfo.Name;
-            FieldDesc.DefaultExpr := ColumnInfo.Expr;
-          end;
-          break;
-        end
-        else
-          // If we don't find corresponding ColumnInfo,
-          // we suggest that field belong to the same table that '*' belong
-          if j = Columns.Count - 1 then begin
-            if not ReadFieldsFromServer and (DefaultTable <> -1) then
-              FieldDesc.TableInfo := TablesInfo[DefaultTable];
-          end;
-      end;
-    end;
+    ApplyColumnsInfo(Columns, ReadFieldsFromServer, DefaultTable, AsteriskCount);
   finally
     Columns.Free;
+  end;
+end;
+
+procedure TCRRecordSet.ApplyColumnsInfo(Columns: TCRColumnsInfo; ReadFieldsFromServer: boolean; DefaultTable: integer; AsteriskCount: integer);
+var
+  FieldDesc: TCRFieldDesc;
+  IdentCase: TIdentCase;
+  FieldName: string;
+  ColumnInfo: TCRColumnInfo;
+  i, j: integer;
+begin
+  IdentCase := FCommand.SQLInfo.IdentCase;
+  for i := 0 to Fields.Count - 1 do begin
+    FieldDesc := TCRFieldDesc(Fields[i]);
+    if FieldDesc.FieldDescKind <> fdkData then
+      continue;
+
+    FieldName := FieldDesc.ActualName;
+    for j := 0 to Columns.Count - 1 do begin
+      ColumnInfo := Columns[j];
+      if not ColumnInfo.Used and
+        ((IdentCase <> icMixed) and (FieldName = ColumnInfo.Alias) or
+        (IdentCase = icMixed) and SameText(FieldName, ColumnInfo.Alias)) and
+        (not ReadFieldsFromServer or (ColumnInfo.TableIndex <> -1))
+      then begin
+        if ColumnInfo.Name <> '' then begin
+          ColumnInfo.Used := True;
+
+          if ColumnInfo.TableIndex <> - 1 then
+            FieldDesc.TableInfo := TablesInfo[ColumnInfo.TableIndex]
+          else
+            // When ExtendedFieldsInfo = False we suggest that field w/o Table
+            // belong to first table in TablesInfo
+            if not ReadFieldsFromServer and
+              (ColumnInfo.Table = '') and (FieldDesc.TableInfo = nil)
+            then
+              FieldDesc.TableInfo := TablesInfo[0];
+
+          if ColumnInfo.Alias <> '' then
+            FieldDesc.ActualName := ColumnInfo.Name;
+          FieldDesc.DefaultExpr := ColumnInfo.Expr;
+        end;
+
+        break;
+      end
+      else
+        // If we don't find corresponding ColumnInfo,
+        // we suggest that field belong to the same table that '*' belong
+        if j = Columns.Count - 1 then begin
+          if not ReadFieldsFromServer and
+            (DefaultTable <> -1) and (FieldDesc.TableInfo = nil)
+          then
+            FieldDesc.TableInfo := TablesInfo[DefaultTable];
+        end;
+    end;
   end;
 end;
 
@@ -5192,6 +5605,14 @@ begin
   FRecordSize := FItemPtrOffset + GetItemPtrSize;
   Align := FRecordSize and 1;
   FRecordSize := FRecordSize + Align; // align 2
+end;
+
+procedure TCRRecordSet.ClearFields;
+begin
+  // ClearFields is called from InitFields
+  FForceInitFieldsOnFetch := False;
+
+  inherited;
 end;
 
 procedure TCRRecordSet.InternalInitFieldDescs;
@@ -5371,24 +5792,30 @@ end;
 
 procedure TCRRecordSet.DecryptBuffer(Item: PItemHeader);
 var
+  i: integer;
   RecBuf, ValueBuf: IntPtr;
   FieldDesc: TCRFieldDesc;
   DataType, CryptType: Word;
   DataLen: Cardinal;
   Blob: TBlob;
-  s: AnsiString;
-  ws: WideString;
-  DecryptedWithoutError: boolean;
-  i: integer;
+  Data: TBytes;
+  DecryptedDataType: TCRDecryptedDataType;
 begin
   Assert(Assigned(FEncryptor));
 
+  SetLength(Data, 0); // anti-warning
   RecBuf := PtrOffset(Item, SizeOf(TItemHeader));
   FillChar(PtrOffset(RecBuf, FEncryptStateOffset), GetEncryptStateSize, 0);
   for i := 0 to FFields.Count - 1 do begin
     FieldDesc := FFields[i] as TCRFieldDesc;
-    if (not Assigned(FieldDesc.Decryptor)) or GetNull(FieldDesc, RecBuf) then
-      continue;
+    if not Assigned(FieldDesc.Decryptor) then
+      Continue;
+
+    if (FSmartFetchState = sfKeyOnly) and not IsFieldPrefetched(FieldDesc) then
+      Continue;
+
+    if GetNull(FieldDesc, RecBuf) then
+      Continue;
 
     DataType := GetDecryptDataType(FieldDesc.DataType);
     ValueBuf := PtrOffset(RecBuf, FieldDesc.Offset);
@@ -5422,24 +5849,19 @@ begin
       end;
       dtMemo, dtWideMemo: begin
         Blob := TBlob(InternalGetObject(FieldDesc, RecBuf));
+        Data := Blob.AsBytes;
         if Blob.IsUnicode then begin
-          ws := Blob.AsWideString;
-          DataLen := Length(ws);
-          if DataLen > 0 then
-            ValueBuf := Marshal.StringToHGlobalUni(ws)
-          else
-            ValueBuf := nil;
-          CryptType := dtWideString;
+          DataLen := Length(Data) div 2;
+          CryptType := dtWideMemo;
         end
         else begin
-          s := Blob.AsAnsiString;
-          DataLen := LengthA(s);
-          if DataLen > 0 then
-            ValueBuf := Marshal.StringToHGlobalAnsi(s)
-          else
-            ValueBuf := nil;
-          CryptType := dtString;
+          DataLen := Length(Data);
+          CryptType := dtMemo;
         end;
+        if DataLen > 0 then
+          ValueBuf := @Data[0]
+        else
+          ValueBuf := nil;
       end;
       dtBlob: begin
         Blob := TBlob(InternalGetObject(FieldDesc, RecBuf));
@@ -5452,49 +5874,41 @@ begin
     end;
 
     if DataLen > 0 then begin
-      DecryptedWithoutError := FieldDesc.Decryptor(ValueBuf, CryptType, DataLen);
+      FieldDesc.Decryptor(ValueBuf, CryptType, DataLen, DecryptedDataType);
 
-      case DataType of
-        dtString, dtExtString:
-          Marshal.WriteByte(ValueBuf, DataLen, Byte(#0));
-        dtWideString, dtExtWideString:
-          Marshal.WriteInt16(ValueBuf, DataLen, Word(#0));
-        dtVarBytes, dtExtVarBytes:
-          Marshal.WriteInt16(PtrOffset(ValueBuf, - SizeOf(Word)), SmallInt(Word(DataLen)));
-        dtMemo, dtWideMemo: begin
-          Blob := TBlob(InternalGetObject(FieldDesc, RecBuf));
-          Blob.RollbackEnabled := False;
-          try
-            if Blob.IsUnicode then begin
-              Marshal.WriteInt16(ValueBuf, DataLen, Word(#0));
-              ws := Marshal.PtrToStringUni(ValueBuf, DataLen div SizeOf(WideChar));
-              Marshal.FreeCoTaskMem(ValueBuf);
-              Blob.AsWideString := ws;
-            end
-            else begin
-              Marshal.WriteByte(ValueBuf, DataLen, Byte(#0));
-              s := Marshal.PtrToStringAnsi(ValueBuf, DataLen);
-              Marshal.FreeCoTaskMem(ValueBuf);
-              Blob.AsAnsiString := s;
-            end;
-          finally
-            Blob.RollbackEnabled := True;
-          end;
-        end;
-        dtBlob: begin
-          if DataLen = 0 then begin
+      if DecryptedDataType <> ddtNonEncrypted then
+        case DataType of
+          dtString, dtExtString:
+            Marshal.WriteByte(ValueBuf, DataLen, Byte(#0));
+          dtWideString, dtExtWideString:
+            Marshal.WriteInt16(ValueBuf, DataLen, Word(#0));
+          dtVarBytes, dtExtVarBytes:
+            Marshal.WriteInt16(PtrOffset(ValueBuf, - SizeOf(Word)), SmallInt(Word(DataLen)));
+          dtMemo, dtWideMemo: begin
             Blob := TBlob(InternalGetObject(FieldDesc, RecBuf));
             Blob.RollbackEnabled := False;
-            Blob.Clear;
-            Blob.RollbackEnabled := True;
+            try
+              Blob.Clear;
+              if DataLen > 0 then
+                Blob.Write(0, DataLen, @Data[0]);
+            finally
+              Blob.RollbackEnabled := True;
+            end;
+          end;
+          dtBlob: begin
+            if DataLen = 0 then begin
+              Blob := TBlob(InternalGetObject(FieldDesc, RecBuf));
+              Blob.RollbackEnabled := False;
+              Blob.Clear;
+              Blob.RollbackEnabled := True;
+            end;
           end;
         end;
-      end;
 
-      if not DecryptedWithoutError and (DataLen = 0) then
+      if (DecryptedDataType = ddtError) and (DataLen = 0) then
         SetNull(FieldDesc, RecBuf, True)
       else
-        SetEncrypted(FieldDesc, RecBuf, DecryptedWithoutError);
+        SetEncrypted(FieldDesc, RecBuf, DecryptedDataType = ddtDecrypted);
     end;
   end;
 end;
@@ -5593,8 +6007,8 @@ begin
     end;
     FirstBlockItem.Prev := nil;
     LastBlockItem.Next := nil;
-    UpdateCachedBuffer(FirstBlockItem, LastBlockItem);
     DecryptItems;
+    UpdateCachedBuffer(FirstBlockItem, LastBlockItem);
   end
   else
 {$ENDIF}
@@ -5648,10 +6062,10 @@ begin
     FirstItem.Prev := nil;
     LastItem.Next := nil;
 
-    UpdateCachedBuffer(FirstBlockItem, LastBlockItem);
   {$IFNDEF LITE}
     DecryptItems;
   {$ENDIF}
+    UpdateCachedBuffer(FirstBlockItem, LastBlockItem);
     InitFetchedBlock(Block, RowsObtained, FetchBack);
 
     if not (FetchBack or FNoCountData) then
@@ -5668,10 +6082,12 @@ var
   i, j: integer;
   Item: PItemHeader;
   FieldDesc: TFieldDesc;
+  ItemSize: Integer;
 begin
   if HasComplexFields then begin
     Item := PtrOffset(Block, SizeOf(TBlockHeader) + SizeOf(TItemHeader));
 
+    ItemSize := SizeOf(TItemHeader) + RecordSize;
     for i := 1 to Block.ItemCount do begin
       for j := 0 to FFields.Count - 1 do begin
         FieldDesc := FFields[j];
@@ -5679,23 +6095,26 @@ begin
           Marshal.WriteIntPtr(Item, FieldDesc.Offset, nil);
       end;
 
-      Item := PtrOffset(Item, SizeOf(TItemHeader) + RecordSize);
+      Item := PtrOffset(Item, ItemSize);
     end;
   end;
 end;
 
 procedure TCRRecordSet.ClearBlock(Block: PBlockHeader);
 var
-  Item: PItemHeader;
   i: integer;
+  Item: PItemHeader;
+  ItemSize: Integer;
 begin
   if HasComplexFields then begin
     Item := PtrOffset(Block, SizeOf(TBlockHeader) + SizeOf(TItemHeader));
+
+    ItemSize := SizeOf(TItemHeader) + RecordSize;
     for i := 1 to Block.ItemCount do begin
       // this condition doesn't allow to free Complex fields in ODAC
       //if Item.Flag <> flFree then
       FreeComplexFields(Item, True);
-      Item := PtrOffset(Item, SizeOf(TItemHeader) + RecordSize);
+      Item := PtrOffset(Item, ItemSize);
     end;
   end;
 end;
@@ -5749,7 +6168,6 @@ begin
       if ItemFound then begin
         FreeComplexFields(CurRecBuf, True);
         BlockMan.CopyRecord(NewItem, CurItem);
-        AddRefComplexFields(CurRecBuf);
 
         CurItem.Flag := flUsed;
         CurItem.Rollback := nil;
@@ -5758,6 +6176,7 @@ begin
         CurItem.FilterResult := fsNotChecked;
         SetFetchedStatus(CurRecBuf, fsFetched); // need because CopyRecord rewrite Status
         WriteItemPtrIntoRecBuf(CurRecBuf, CurItem); // need because CopyRecord rewrite ItemPtr
+        AddRef(CurRecBuf);
       end
       else begin
         // if the record was not found, this means it was deleted by another user and we should delete it
@@ -5995,8 +6414,8 @@ begin
       Value := FExtendedFieldsInfo;
     prDefaultValues:
       Value := FDefaultValues;
-    prFieldsOrigin:
-      Value := FFieldsOrigin;
+    prFieldOrigins:
+      Value := FFieldOrigins;
     prReadOnly:
       Value := FReadOnly;
     prFullRefresh:
@@ -6025,7 +6444,7 @@ begin
         FFetchAll := False;
     end;
     prFetchRows:
-      if FFetchRows <> Value then begin
+      if FFetchRows <> Value then  begin
         FreeFetchBuffer;
         FFetchRows := Value;
       end;
@@ -6050,8 +6469,8 @@ begin
       FExtendedFieldsInfo := Value;
     prDefaultValues:
       FDefaultValues := Value;
-    prFieldsOrigin:
-      FFieldsOrigin := Value;
+    prFieldOrigins:
+      FFieldOrigins := Value;
     prRoAfterUpdate:
       ;
     prFullRefresh:
@@ -6238,6 +6657,8 @@ begin
   FDataType := dtUnknown;
   FIsBound := True;
   FIsNull := True;
+
+  FArraySize := 1;
 end;
 
 destructor TParamDesc.Destroy;
@@ -6266,6 +6687,7 @@ begin
 end;
 
 {$IFNDEF LITE}
+
 function TParamDesc.EncryptValue(DataType: Word; const Value: Variant): Variant;
 var
   CryptType: Word;
@@ -6276,7 +6698,7 @@ var
 begin
   Assert(Assigned(FEncryptor));
 
-  if not VarIsEmpty(Value) and not VarIsNull(Value) then begin
+  if not (TVarData(Value).VType in [varEmpty, varNull]) then begin
     case DataType of
       dtString, dtExtString: begin
         CryptType := dtString;
@@ -6344,56 +6766,40 @@ end;
 
 function TParamDesc.EncryptObject(DataType: Word; const Value: TSharedObject): TSharedObject;
 var
+  v: Variant;
+  Data: TBytes;
   DataBuf: TValueArr;
-  DataLen: cardinal;
-  v: variant;
-  b: TBytes;
-  s: AnsiString;
-  ws: WideString;
+  DataLen: Cardinal;
 begin
   Assert(Assigned(FEncryptor));
+
+{$IFNDEF VER9P}
+  SetLength(Data, 0); // anti-warning
+{$ENDIF}
 
   if Value <> nil then begin
     FEncryptedBlob.Free;
     FEncryptedBlob := TBlob(Value).Clone(False, False);
 
     case DataType of
-      dtBlob: begin
-        SetLength(b, 0);
-        b := TBlob(Value).AsBytes;
-        DataLen := Length(b);
-        v := FEncryptor(TValueArr(b), dtBytes, DataLen);
+      dtBlob, dtMemo, dtWideMemo: begin
+        Data := TBlob(Value).AsBytes;
+        DataLen := Length(Data);
+        if DataLen > 0 then
+          DataBuf := @Data[0]
+        else
+          DataBuf := nil;
+
+        if DataType = dtBlob then
+          v := FEncryptor(DataBuf, dtBytes, DataLen)
+        else if TBlob(Value).IsUnicode then
+          v := FEncryptor(DataBuf, dtWideMemo, DataLen)
+        else
+          v := FEncryptor(DataBuf, dtMemo, DataLen);
+
         if DataLen > 0 then begin
-          b := TBytes(v);
-          FEncryptedBlob.AsBytes := b;
-        end;
-      end;
-      dtMemo, dtWideMemo: begin
-        if TBlob(Value).IsUnicode then begin
-          ws := TBlob(Value).AsWideString;
-          DataLen := Length(ws) * SizeOf(WideChar);
-          if DataLen = 0 then
-            DataBuf := nil
-          else
-            DataBuf := IntPtr(PWideChar(ws));
-          v := FEncryptor(DataBuf, dtWideString, DataLen);
-          if DataLen > 0 then begin
-            ws := WideString(v);
-            FEncryptedBlob.AsWideString := ws;
-          end;
-        end
-        else begin
-          s := TBlob(Value).AsAnsiString;
-          DataLen := LengthA(s);
-          if DataLen = 0 then
-            DataBuf := nil
-          else
-            DataBuf := PAnsiChar(s);
-          v := FEncryptor(DataBuf, dtString, DataLen);
-          if DataLen > 0 then begin
-            s := AnsiString(v);
-            FEncryptedBlob.AsAnsiString := s;
-          end;
+          Data := TBytes(v);
+          FEncryptedBlob.AsBytes := Data;
         end;
       end;
     else
@@ -6405,6 +6811,7 @@ begin
   else
     Result := nil;
 end;
+
 {$ENDIF}
 
 procedure TParamDesc.AllocBuffer;
@@ -6413,6 +6820,9 @@ end;
 
 procedure TParamDesc.FreeBuffer;
 begin
+  if TVarData(FData).VType = varValueArrayRef then begin
+    TVarData(FData).VType := varEmpty;
+  end;
 end;
 
 procedure TParamDesc.CheckIndex(Index: integer);
@@ -6425,24 +6835,36 @@ end;
 
 function TParamDesc.GetItemNull(Index: integer): boolean;
 var
-  TmpValue: PVariant;
+  ValuePtr: PVarData;
 begin
   if FArraySize > 1 then begin
-    TmpValue := GetItemPtr(Index);
-    if FDataType in [dtMemo, dtWideMemo, dtBlob] then
-      Result := (TVarData(TmpValue^).VPointer = nil) or (TBlob(TVarData(TmpValue^).VPointer).IsNull)
+    ValuePtr := PVarData(GetItemPtr(Index));
+    if IsObjectValue and (ValuePtr.VType = varSharedObject) then
+      Result := (ValuePtr.VPointer = nil) or TBlob(ValuePtr.VPointer).IsNull
     else
-      Result := VarIsEmpty(TmpValue^) or VarIsNull(TmpValue^);
+      Result := ValuePtr.VType in [varEmpty, varNull];
   end
   else
     Result := GetNull;
 end;
 
 procedure TParamDesc.SetItemNull(Index: integer; Value: boolean);
+var
+  Obj: TSharedObject;
 begin
-  if Value then
-    if TVarData(GetItemPtr(Index)^).VType <> varSharedObject then
-      SetItemValue(Index, Unassigned);
+  if Value then begin
+    if FArraySize > 1 then begin
+      if IsObjectValue then begin
+        Obj := GetItemObject(Index);
+        if (Obj <> nil) and (Obj is TBlob) then
+          TBlob(Obj).Clear;
+      end
+      else
+        SetItemValue(Index, Unassigned);
+    end
+    else
+      SetNull(Value);
+  end;
 end;
 
 function TParamDesc.GetItemObject(Index: integer): TSharedObject;
@@ -6493,6 +6915,9 @@ begin
   else
 {$ENDIF}
     GetItemPtr(Index)^ := Value;
+
+  if FArraySize <= 1 then
+    FIsNull := TVarData(Value).VType in [varEmpty, varNull];
 end;
 
 procedure TParamDesc.Clear;
@@ -6530,7 +6955,7 @@ end;
 procedure TParamDesc.SetDataType(Value: word);
 begin
   if FDataType <> Value then begin
-    if FArraySize > 0 then
+    if FArraySize > 1 then
       FreeBuffer;
     FDataType := Value;
   end;
@@ -6577,10 +7002,20 @@ end;
 procedure TParamDesc.SetSize(Value: integer);
 begin
   if FSize <> Value then begin
-    if FArraySize > 0 then
+    if FArraySize > 1 then
       FreeBuffer;
     FSize := Value;
   end;
+end;
+
+function TParamDesc.GetPrecision: integer;
+begin
+  Result := FPrecision;
+end;
+
+procedure TParamDesc.SetPrecision(Value: integer);
+begin
+  FPrecision := Value;
 end;
 
 function TParamDesc.GetScale: integer;
@@ -6600,15 +7035,8 @@ end;
 
 procedure TParamDesc.SetValue(const Value: Variant);
 begin
-  if TVarData(Value).VType = varArray or varVariant then begin
-    SetArraySize(VarArrayHighBound(Value, 1) + 1);
-
-    FData := Unassigned;
-    TVarData(FData).VType := varByRef or varVariant;
-    TVarData(FData).VPointer := @Value;
-
-    FIsNull := False;
-  end
+  if TVarData(Value).VType = varValueArrayRef then
+    SetValueArr(TVarData(Value).VPointer)
   else begin
   {$IFNDEF LITE}
     if Assigned(FEncryptor) then
@@ -6617,20 +7045,33 @@ begin
   {$ENDIF}
       FData := Value;
 
-    FIsNull := VarIsEmpty(FData) or VarIsNull(FData);
+    FIsNull := TVarData(FData).VType in [varEmpty, varNull];
   end;
 end;
 
+procedure TParamDesc.SetValueArr(PValueArr: PVariantArray);
+begin
+  FreeBuffer;
+
+  FData := Unassigned;
+  TVarData(FData).VType := varValueArrayRef;
+  TVarData(FData).VPointer := PValueArr;
+
+  FArraySize := Length(PValueArr^);
+  FIsNull := False;
+end;
+
+procedure TParamDesc.SetObjectArr(PValueArr: PVariantArray);
+begin
+  SetValueArr(PValueArr);
+end;
+
 function TParamDesc.GetItemPtr(Index: integer): PVariant;
-var
-  VarArray: PVarArray;
 begin
   CheckIndex(Index);
 
-  if FArraySize > 1 then begin
-    VarArray := TVarData(TVarData(FData).VPointer^).VArray;
-    Result := PtrOffset(VarArray.Data, Index * VarArray.ElementSize);
-  end
+  if FArraySize > 1 then
+    Result := @PVariantArray(TVarData(FData).VPointer)^[Index]
   else
     Result := @FData;
 end;
@@ -6640,15 +7081,18 @@ begin
   Result := FIsNull;
 end;
 
+function TParamDesc.IsObjectValue: boolean;
+begin
+  Result := FDataType in [dtMemo, dtWideMemo, dtBlob, dtObject];
+end;
+
 
 function TParamDesc.GetObject: TSharedObject;
 begin
-  if VarIsEmpty(FData) or VarIsNull(FData) then
-    Result := nil
-  else begin
-    Assert(TVarData(FData).VType = varSharedObject);
-    Result := TVarData(FData).VPointer;
-  end;
+  if TVarData(FData).VType = varSharedObject then
+    Result := TVarData(FData).VPointer
+  else
+    Result := nil;
 end;
 
 procedure TParamDesc.SetObject(Value: TSharedObject);
@@ -6666,7 +7110,7 @@ end;
 procedure TParamDesc.SetNull(const Value: boolean);
 begin
   FIsNull := Value;
-  if TVarData(FData).VType <> varSharedObject then
+  if (TVarData(FData).VType <> varSharedObject) and (FArraySize = 1) then
     if Value then
       FData := Null
     else
@@ -6786,6 +7230,8 @@ constructor TCRTransaction.Create;
 begin
   inherited;
 
+  FLock := TCriticalSection.Create;
+
   FConnections := TCRConnections.Create;
   FNativeTransaction := True;
 end;
@@ -6799,7 +7245,20 @@ begin
 
   FConnections.Free;
 
+  FLock.Free;
+
   inherited;
+end;
+
+
+procedure TCRTransaction.Lock;
+begin
+  FLock.Enter;
+end;
+
+procedure TCRTransaction.Unlock;
+begin
+  FLock.Leave;
 end;
 
 procedure TCRTransaction.CheckInactive;
@@ -6864,17 +7323,22 @@ end;
 
 procedure TCRTransaction.StartTransaction;
 begin
-  Assert(False);
+  Assert(False, 'Must be overrided');
 end;
 
 procedure TCRTransaction.Commit;
 begin
-  Assert(False);
+  Assert(False, 'Must be overrided');
 end;
 
 procedure TCRTransaction.Rollback;
 begin
-  Assert(False);
+  Assert(False, 'Must be overrided');
+end;
+
+function TCRTransaction.GetMultiTransactionID: Int64;
+begin
+  Result := 0;
 end;
 
 procedure TCRTransaction.CommitRetaining;
@@ -7117,6 +7581,8 @@ end;
 function TCRMetaData.GetMetaData(Connection: TCRConnection; Transaction: TCRTransaction;
   const MetaDataKind: string; Restrictions: TStrings): TData;
 begin
+  FMemData.Close;
+  FRecordSet.Close;
   FRecordSet.SetConnection(Connection);
   FRecordSet.SetTransaction(Transaction);
   Result := InternalGetMetaData(LowerCase(Trim(MetaDataKind)), Restrictions);
@@ -7870,6 +8336,7 @@ begin
   FSkipReadOnlyFieldDescs := True;
   FColumns := TCRLoaderColumns.Create;
   FObjectReleaseNeeded := False;
+  FUseBlankValues := True;
 end;
 
 destructor TCRLoader.Destroy;
@@ -7885,6 +8352,8 @@ begin
   case Prop of
     prQuoteNames:
       FQuoteNames := Value;
+    prUseBlankValues:
+      FUseBlankValues := Value;
   else
     Assert(False, IntToStr(Prop));
     Result := False;
@@ -7897,6 +8366,8 @@ begin
   case Prop of
     prQuoteNames:
       Value := FQuoteNames;
+    prUseBlankValues:
+      Value := FUseBlankValues;
   else
     Assert(False, IntToStr(Prop));
     Result := False;
@@ -8184,6 +8655,10 @@ begin
   if FObjectReleaseNeeded then
     for i := 0 to FCommand.Params.Count - 1 do
       DoReleaseObjectRef(FCommand.Params[i].Value);
+
+  if FUseBlankValues then
+    for i := 0 to FCommand.Params.Count - 1 do
+      FCommand.Params[i].SetNull(True);
 end;
 
 procedure TCRSimpleLoader.DoLoad;

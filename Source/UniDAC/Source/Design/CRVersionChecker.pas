@@ -10,7 +10,7 @@ uses
 {$IFDEF VER6P}
   StrUtils,
 {$ENDIF}
-  CRTypes, CRFunctions, HelpUtils;
+  CRTypes, CRFunctions, CRHttp, CLRClasses, HelpUtils;
 
 type
   TResultCode = (rcSuccess, rcFileNotFound, rcIncorrectSecurity, rcProductNotFound, rcInvalidUrl, rcNoPermissions);
@@ -49,13 +49,32 @@ const
   DACUpdatesRegistryKey = 'Software\Devart\DAC\CheckUpdates';
 
 type
-  TVersionChecker = class
+  TCustomVersionChecker = class
   protected
     class procedure ShowDACUpdates;
+    class function NeedCheck: boolean;
+    class function GetUrlContent(const Url: string): string;
+    class function ExtractTextVersion(const ResultString: string): string;
+    class function ExtractJsonVersion(const ResultString: string): string;
   public
-    class function GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
     class function VersionToInt(Version: string): Integer;
     class function GetFileVersion(FileName: string): TFileVersion;
+    class function GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string; virtual;
+  end;
+
+  TVersionChecker = class (TCustomVersionChecker)
+  public
+    class function GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string; override;
+  end;
+
+  TVersionCheckerGet = class (TCustomVersionChecker)
+  public
+    class function GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string; override;
+  end;
+
+  TVersionCheckerPost = class (TCustomVersionChecker)
+  public
+    class function GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string; override;
   end;
 
   TCheckUpdatesForm = class (TForm)
@@ -278,9 +297,9 @@ begin
   Resume;
 end;
 
-{ TVersionChecker }
+{ TCustomVersionChecker }
 
-class procedure TVersionChecker.ShowDACUpdates;
+class procedure TCustomVersionChecker.ShowDACUpdates;
 const
   BorderSize = 12;
   DACPanelSize = 20;
@@ -300,7 +319,7 @@ begin
     frm.BorderIcons := [biSystemMenu];
     frm.FormStyle := fsStayOnTop;
     frm.Caption := 'Check Updates';
-    frm.Width := 360;
+    frm.Width := 370;
     frm.OnClose := frm.FormClose;
 
     frm.pCaption := TPanel.Create(frm);
@@ -389,9 +408,9 @@ begin
       lblDACEditions[i].Parent := pDACInfo[i];
       lblDACEditions[i].Caption := DACVersionArr[i].Edition;
       if i = 0 then
-        lblDACEditions[i].Left := 80
+        lblDACEditions[i].Left := 90
       else
-        lblDACEditions[i].Left := 80 + lblDACEditions[0].Width div 2 - lblDACEditions[i].Width div 2;
+        lblDACEditions[i].Left := 90 + lblDACEditions[0].Width div 2 - lblDACEditions[i].Width div 2;
       lblDACEditions[i].Alignment := taCenter;
       lblDACEditions[i].Layout := tlCenter;
 
@@ -399,9 +418,9 @@ begin
       lblDACCurVer[i].Parent := pDACInfo[i];
       lblDACCurVer[i].Caption := DACVersionArr[i].CurrentVersion;
       if i = 0 then
-        lblDACCurVer[i].Left := 140
+        lblDACCurVer[i].Left := 150
       else
-        lblDACCurVer[i].Left := 140 + lblDACCurVer[0].Width div 2 - lblDACCurVer[i].Width div 2;
+        lblDACCurVer[i].Left := 150 + lblDACCurVer[0].Width div 2 - lblDACCurVer[i].Width div 2;
       lblDACCurVer[i].Alignment := taCenter;
       lblDACCurVer[i].Layout := tlCenter;
 
@@ -409,9 +428,9 @@ begin
       lblDACNewVer[i].Parent := pDACInfo[i];
       lblDACNewVer[i].Caption := DACVersionArr[i].NewVersion;
       if i = 0 then
-        lblDACNewVer[i].Left := 240
+        lblDACNewVer[i].Left := 250
       else begin
-        lblDACNewVer[i].Left := 240 + lblDACNewVer[0].Width div 2 - lblDACNewVer[i].Width div 2;
+        lblDACNewVer[i].Left := 250 + lblDACNewVer[0].Width div 2 - lblDACNewVer[i].Width div 2;
         lblDACNewVer[i].Font.Color := clBlue;
         lblDACNewVer[i].Font.Style := [fsUnderline];
         lblDACNewVer[i].Tag := i;
@@ -457,64 +476,148 @@ begin
 end;
 
 
-class function TVersionChecker.GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
+class function TCustomVersionChecker.NeedCheck: boolean;
+const
+  VersionCheckKey = 'Software\Devart';
 var
-  str: TStringList;
-  Url, ResultString: string;
-  ResultCode: TResultCode;
+  Registry: TRegistry;
+begin
+  Result := True;
 
-  function GetUrlContent(const Url: string): string;
-  const
-    BLOCK_SIZE = 512;
-  var
-    InetHandle: HINTERNET;
-    UrlHandle: HINTERNET;
-    Buffer: TBytes;
-    BytesRead: DWORD;
-    i: integer;
-  begin
-    Result := '';
-    InetHandle := InternetOpen(PChar(Url), INTERNET_OPEN_TYPE_PRECONFIG, nil, nil, 0);
-    if not Assigned(InetHandle) then
+  Registry := TRegistry.Create;
+  try
+    Registry.RootKey := HKEY_LOCAL_MACHINE;
+    try
+      if Registry.OpenKeyReadOnly(VersionCheckKey) and 
+         Registry.ValueExists('CheckVersion') 
+      then
+        Result := Registry.ReadBool('CheckVersion');
+    except
+      // if any error then left Result value is True
+    end;
+  finally
+    Registry.Free;
+  end;
+end;
+
+class function TCustomVersionChecker.GetUrlContent(const Url: string): string;
+const
+  BLOCK_SIZE = 512;
+var
+  InetHandle: HINTERNET;
+  UrlHandle: HINTERNET;
+  Buffer: TBytes;
+  BytesRead: DWORD;
+  i: integer;
+begin
+  Result := '';
+  InetHandle := InternetOpen(PChar(Url), INTERNET_OPEN_TYPE_PRECONFIG, nil, nil, 0);
+  if not Assigned(InetHandle) then
+    RaiseLastOSError;
+  try
+    UrlHandle := InternetOpenUrl(InetHandle, PChar(Url), nil, 0, INTERNET_FLAG_RELOAD, 0);
+    if not Assigned(UrlHandle) then
       RaiseLastOSError;
     try
-      UrlHandle := InternetOpenUrl(InetHandle, PChar(URL), nil, 0, INTERNET_FLAG_RELOAD, 0);
-      if not Assigned(UrlHandle) then
-        RaiseLastOSError;
-      try
-        SetLength(Buffer, BLOCK_SIZE);
-        repeat
-          InternetReadFile(UrlHandle, Buffer, BLOCK_SIZE, BytesRead);
-          for i := 0 to BytesRead - 1 do
-            Result := Result + Chr(Buffer[i]);
-        until BytesRead = 0;
-      finally
-        InternetCloseHandle(UrlHandle);
-      end;
+      SetLength(Buffer, BLOCK_SIZE);
+      repeat
+        InternetReadFile(UrlHandle, Buffer, BLOCK_SIZE, BytesRead);
+        for i := 0 to BytesRead - 1 do
+          Result := Result + Chr(Buffer[i]);
+      until BytesRead = 0;
     finally
-      InternetCloseHandle(InetHandle);
+      InternetCloseHandle(UrlHandle);
     end;
+  finally
+    InternetCloseHandle(InetHandle);
   end;
+end;
+
+class function TCustomVersionChecker.ExtractTextVersion(const ResultString: string): string;
+var
+  StrList: TStringList;
+  ResultCode: TResultCode;
 begin
-  Url := 'http://devart.com/FileUpdateHandler.axd?op=0&product=' + ProductName + '&edition=' + ProductEdition + '&userversion=' + ProductVersion + '&cdata=' + IDEInfos[IDEVer].Name;
-  ResultString := GetUrlContent(Url);
-  str := TStringList.Create;
+  StrList := TStringList.Create;
   try
-    ExtractStrings([';'], [], PChar(ResultString), str);
+    ExtractStrings([';'], [], PChar(ResultString), StrList);
     ResultCode := rcInvalidUrl;
     try
-      ResultCode := TResultCode(StrToInt(Copy(str[0], 3, Length(str[0]) - 2)));
+      ResultCode := TResultCode(StrToInt(Copy(StrList[0], 3, Length(StrList[0]) - 2)));
     except
     end;
     if ResultCode <> rcSuccess then
       raise Exception.Create(ResultErrorMessages[ResultCode]);
-    Result := Trim(Copy(str[1], 3, Length(str[1]) - 2));
+    Result := Trim(Copy(StrList[1], 3, Length(StrList[1]) - 2));
   finally
-    str.Free;
+    StrList.Free;
   end;
 end;
 
-class function TVersionChecker.VersionToInt(Version: string): Integer;
+class function TCustomVersionChecker.ExtractJsonVersion(const ResultString: string): string;
+
+  function ExtracValue(const ResultString, Name: string): string;
+  var
+    i, j: integer;
+  begin
+    Result := '';
+
+    i := Pos(Name, ResultString);
+    if i >= 1 then
+      i := i + Length(Name)
+    else
+      Exit;
+
+    while i <= Length(ResultString) do
+      if ResultString[i] = ':' then
+        Break
+      else
+        Inc(i);
+
+    if i < Length(ResultString) then
+      Inc(i)
+    else
+      Exit;
+
+    j := i;
+    while j <= Length(ResultString) do
+      if (ResultString[j] = ',') or (ResultString[j] = '}') then
+        Break
+      else
+        Inc(j);
+
+    Result := Trim(Copy(ResultString, i, j - i));
+
+    if Result = '-1' then
+      Result := '';
+  end;
+
+var
+  v1: string;
+  v2: string;
+  v3: string;
+  v4: string;
+begin
+  v1 := ExtracValue(ResultString, '"major"');
+  v2 := ExtracValue(ResultString, '"minor"');
+  v3 := ExtracValue(ResultString, '"build"');
+  v4 := ExtracValue(ResultString, '"revision"');
+
+  Result := '';
+  if v1 <> '' then begin
+    Result := v1;
+    if v1 <> '' then begin
+      Result := Result + '.' + v2;
+      if v3 <> '' then begin
+        Result := Result + '.' + v3;
+        if v4 <> '' then
+          Result := Result + '.' + v4;
+      end;
+    end;
+  end;
+end;
+
+class function TCustomVersionChecker.VersionToInt(Version: string): Integer;
 var
   i, j, k: integer;
   str_arr: TStringArray;
@@ -532,7 +635,7 @@ begin
   end;
 end;
 
-class function TVersionChecker.GetFileVersion(FileName: string): TFileVersion;
+class function TCustomVersionChecker.GetFileVersion(FileName: string): TFileVersion;
 var
   VerBuf: Pointer;
   InfoSize, Wnd, VerSize, EditionSize: DWORD;
@@ -563,6 +666,84 @@ begin
   end;
 end;
 
+class function TCustomVersionChecker.GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
+begin
+  Assert(False, 'Must be overrided');
+end;
+
+{ TVersionChecker }
+
+class function TVersionChecker.GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
+var
+  Url: string;
+  ResultString: string;
+begin
+  Url := 'http://devart.com/FileUpdateHandler.axd' +
+         '?op=0' +
+         '&product=' + ProductName +
+         '&edition=' + ProductEdition +
+         '&userversion=' + ProductVersion +
+         '&cdata=' + IDEInfos[IDEVer].Name;
+  ResultString := GetUrlContent(Url);
+  Result := ExtractTextVersion(ResultString);
+end;
+
+{ TVersionCheckerGet }
+
+class function TVersionCheckerGet.GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
+var
+  Url: string;
+  ResultString: string;
+begin
+  Url := 'http://staginglicensing.devart.com/api/v1/checkupdate' +
+         '?product=' + ProductName +
+         '&edition=' + ProductEdition +
+         '&userversion=' + ProductVersion +
+         '&cdata=' + IDEInfos[IDEVer].Name +
+         '&ide=' + IDEInfos[IDEVer].Name;
+  ResultString := GetUrlContent(Url);
+  Result := ExtractJsonVersion(ResultString);
+end;
+
+{ TVersionCheckerPost }
+
+class function TVersionCheckerPost.GetLatestVersion(const ProductName, ProductEdition, ProductVersion: string): string;
+var
+  Request: TCRHttpWebRequest;
+  Response: TCRHttpWebResponse;
+  RequestStr: string;
+  RequestData: TBytes;
+  ResponseStr: string;
+  ResponseData: TBytes;
+begin
+  RequestStr :=
+    '{' +
+    '  "product": "' + ProductName + '",' +
+    '  "edition": "' + ProductEdition + '",' +
+    '  "userVersion": "' + ProductVersion + '",' +
+    '  "ide": "' + IDEInfos[IDEVer].Name + '"' +
+    '}';
+  RequestData := Encoding.UTF8.GetBytes(RequestStr);
+
+  Request := TCRHttpWebRequest.Create('http://staginglicensing.devart.com/api/v1/checkupdate'); { TODO : Update URL }
+  try
+    Request.Method := rmPOST;
+    Request.ContentType := 'application/json';
+    Request.WriteBuffer(RequestData);
+    Request.ContentLength := Length(RequestData);
+    Response := Request.GetResponse;
+    try
+      ResponseData := Response.ReadAsBytes;
+      ResponseStr := Encoding.UTF8.GetString(ResponseData);
+      Result := ExtractJsonVersion(ResponseStr);
+    finally
+      Response.Free;
+    end;
+  finally
+    Request.Free;
+  end;
+end;
+
 
 { TCheckUpdatesForm }
 
@@ -589,9 +770,9 @@ var
   UpdatesUrl: string;
 begin
   if SameText(DACVersionArr[Integer(TLabel(Sender).Tag)].Edition, 'TRIAL') then
-    UpdatesUrl := Format('http://www.devart.com/%s/download.html', [LowerCase(DACVersionArr[Integer(TLabel(Sender).Tag)].Name)])
+    UpdatesUrl := Format('https://www.devart.com/%s/download.html', [LowerCase(DACVersionArr[Integer(TLabel(Sender).Tag)].Name)])
   else
-    UpdatesUrl := 'http://secure.devart.com';
+    UpdatesUrl := 'https://secure.devart.com';
   OpenUrl(UpdatesUrl);
 end;
 
@@ -623,7 +804,8 @@ end;
 
 initialization
   DoNotShowDACList := TStringList.Create;
-  TVersionCheckerThread.Create;
+  if TVersionChecker.NeedCheck then
+    TVersionCheckerThread.Create;
 
 finalization
   DoNotShowDACList.Free;

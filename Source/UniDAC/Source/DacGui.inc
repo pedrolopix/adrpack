@@ -118,9 +118,7 @@ end;
 
 procedure SetCursor(Value: integer);
 begin
-  if {$IFDEF MOBILE} False {$ELSE}
-    ChangeCursor {$IFDEF WIN32_64}and (GetCurrentThreadID = MainThreadID){$ENDIF}{$ENDIF}
-  then
+  if {$IFNDEF MOBILE}ChangeCursor and IsMainThread{$ELSE}False{$ENDIF} then
     case Value of
       crDefault: begin
         if SQLArrowCount > 0 then begin

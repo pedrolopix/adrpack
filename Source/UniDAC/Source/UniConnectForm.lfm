@@ -124,7 +124,6 @@ object UniConnectForm: TUniConnectForm
       DropDownCount = 10
       ItemHeight = 13
       OnChange = edProviderChange
-      Style = csOwnerDrawFixed
       TabOrder = 0
     end
     object edDatabase: TComboBox

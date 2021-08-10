@@ -35,7 +35,7 @@
       </Other>
     </CompilerOptions>
     <Description Value="ASE UniDAC Provider"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
     <Files Count="15">
       <Item1>
         <Filename Value="../UniProviders/ASE/ASEUniProvider.pas"/>
@@ -100,7 +100,7 @@
       </Item15>
     </Files>
     <Type Value="RunAndDesignTime"/>
-    <RequiredPkgs Count="4">
+    <RequiredPkgs Count="5">
       <Item1>
         <PackageName Value="FCL"/>
         <MinVersion Major="1" Valid="True"/>
@@ -115,8 +115,11 @@
         <PackageName Value="odbcprovider10"/>
       </Item4>
       <Item5>
-        <PackageName Value="LCL"/>
+        <PackageName Value="tdsprovider10"/>
       </Item5>
+      <Item6>
+        <PackageName Value="LCL"/>
+      </Item6>
     </RequiredPkgs>
     <UsageOptions>
       <UnitPath Value="$(PkgOutDir)"/>

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -80,25 +80,27 @@ uses
 { TUniConnectForm }
 
 procedure TUniConnectForm.DoConnect;
+var
+  UniConnection: TUniConnection;
 begin
-  with FConnectDialog.Connection as TUniConnection do begin
-    ProviderName := edProvider.Text;
-    UserName := edUserName.Text;
-    Password := edPassword.Text;
-    Server := edServer.Text;
+  UniConnection := TUniConnection(FConnectDialog.Connection);
 
-    Server := edServer.Text; // +++
+  UniConnection.ProviderName := edProvider.Text;
+  UniConnection.UserName := edUserName.Text;
+  UniConnection.Password := edPassword.Text;
+  UniConnection.Server := edServer.Text;
 
-    if edPort.Enabled then
-      try
-        Port := StrToInt(edPort.Text)
-      except
-        ActiveControl := edPort;
-        raise; // TODO: possibly, raise Exception.Create('Invalid port number'); ???
-      end;
-    if edDatabase.Enabled then
-      Database := edDatabase.Text;
-  end;
+  UniConnection.Server := edServer.Text; // +++
+
+  if edPort.Enabled then
+    try
+      UniConnection.Port := StrToInt(edPort.Text)
+    except
+      ActiveControl := edPort;
+      raise; // TODO: possibly, raise Exception.Create('Invalid port number'); ???
+    end;
+  if edDatabase.Enabled then
+    UniConnection.Database := edDatabase.Text;
 
   try
     FConnectDialog.Connection.PerformConnect(FRetry);

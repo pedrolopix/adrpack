@@ -1,9 +1,9 @@
 
 //////////////////////////////////////////////////
 //  Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 const
-  DACVersion = '9.7.28';
+  DACVersion = '11.3.1';
 

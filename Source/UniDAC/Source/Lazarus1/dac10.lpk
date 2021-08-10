@@ -37,8 +37,8 @@
       </Other>
     </CompilerOptions>
     <Description Value="Devart Data Access Components"/>
-    <Version Major="9" Minor="7" Release="28" Build="0"/>
-    <Files Count="37">
+    <Version Major="11" Minor="3" Release="1" Build="0"/>
+    <Files Count="39">
       <Item1>
         <Filename Value="../CRAccess.pas"/>
         <UnitName Value="CRAccess"/>
@@ -136,57 +136,65 @@
         <UnitName Value="CRVioTcpSSL"/>
       </Item24>
       <Item25>
-        <Filename Value="../MTSCall.pas"/>
-        <UnitName Value="MTSCall"/>
+        <Filename Value="../CRSecureConnection.pas"/>
+        <UnitName Value="CRSecureConnection"/>
       </Item25>
       <Item26>
-        <Filename Value="../CRBase64.pas"/>
-        <UnitName Value="CRBase64"/>
+        <Filename Value="../MTSCall.pas"/>
+        <UnitName Value="MTSCall"/>
       </Item26>
       <Item27>
-        <Filename Value="../CRTimeStamp.pas"/>
-        <UnitName Value="CRTimeStamp"/>
+        <Filename Value="../CRBase64.pas"/>
+        <UnitName Value="CRBase64"/>
       </Item27>
       <Item28>
-        <Filename Value="../CRDataBuffer.pas"/>
-        <UnitName Value="CRDataBuffer"/>
+        <Filename Value="../CRTimeStamp.pas"/>
+        <UnitName Value="CRTimeStamp"/>
       </Item28>
       <Item29>
-        <Filename Value="../CRHttp.pas"/>
-        <UnitName Value="CRHttp"/>
+        <Filename Value="../CRDataBuffer.pas"/>
+        <UnitName Value="CRDataBuffer"/>
       </Item29>
       <Item30>
-        <Filename Value="../CRVioHttp.pas"/>
-        <UnitName Value="CRVioHttp"/>
+        <Filename Value="../CRHttp.pas"/>
+        <UnitName Value="CRHttp"/>
       </Item30>
       <Item31>
-        <Filename Value="../DAAlerter.pas"/>
-        <UnitName Value="DAAlerter"/>
+        <Filename Value="../CRVioHttp.pas"/>
+        <UnitName Value="CRVioHttp"/>
       </Item31>
       <Item32>
-        <Filename Value="../CRTypes.pas"/>
-        <UnitName Value="CRTypes"/>
+        <Filename Value="../DAAlerter.pas"/>
+        <UnitName Value="DAAlerter"/>
       </Item32>
       <Item33>
-        <Filename Value="../CRProps.pas"/>
-        <UnitName Value="CRProps"/>
+        <Filename Value="../CRTypes.pas"/>
+        <UnitName Value="CRTypes"/>
       </Item33>
       <Item34>
-        <Filename Value="../CRFunctions.pas"/>
-        <UnitName Value="CRFunctions"/>
+        <Filename Value="../CRProps.pas"/>
+        <UnitName Value="CRProps"/>
       </Item34>
       <Item35>
-        <Filename Value="../CRDataTypeMap.pas"/>
-        <UnitName Value="CRDataTypeMap"/>
+        <Filename Value="../CRFunctions.pas"/>
+        <UnitName Value="CRFunctions"/>
       </Item35>
       <Item36>
-        <Filename Value="../CRConnectionString.pas"/>
-        <UnitName Value="CRConnectionString"/>
+        <Filename Value="../CRDataTypeMap.pas"/>
+        <UnitName Value="CRDataTypeMap"/>
       </Item36>
       <Item37>
+        <Filename Value="../CRConnectionString.pas"/>
+        <UnitName Value="CRConnectionString"/>
+      </Item37>
+      <Item38>
+        <Filename Value="../CRSspi.pas"/>
+        <UnitName Value="CRSspi"/>
+      </Item38>
+      <Item39>
         <Filename Value="../DASQLGenerator.pas"/>
         <UnitName Value="DASQLGenerator"/>
-      </Item37>
+      </Item39>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

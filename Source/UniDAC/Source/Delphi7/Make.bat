@@ -10,5 +10,6 @@ if "%ProgramFiles(x86)%"=="" goto DoWin32
 set PROGRAMFILES=%ProgramFiles(x86)%
 :DoWin32
 
-set IdeDir="%PROGRAMFILES%\Borland\Delphi7
-call ..\Make.bat Delphi 7 WIN32
+REM set IdeDir="%PROGRAMFILES%\Borland\Delphi7
+set IdeDir="C:\Delphi7
+call ..\Make.bat Delphi 7 WIN32 %2

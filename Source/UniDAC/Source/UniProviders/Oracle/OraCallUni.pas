@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Call Interface
 //////////////////////////////////////////////////
 
@@ -45,7 +45,7 @@ const
   SQLT_BIN            = 23;       // binary data(DTYBIN)
   SQLT_LBI            = 24;       // long binary
   SQLT_UND            = 25;       // UNDEFINED
-  SQLT_XML            = 58;       // internal XML
+  SQLT_OPAQUE         = 58;       // internal XML
   SQLT_UIN            = 68;       // unsigned integer
   SQLT_SLS            = 91;       // Display sign leading separate
   SQLT_LVC            = 94;       // Longer longs (char)
@@ -79,6 +79,7 @@ const
   SQLT_TIMESTAMP_TZ   = 188;      // TIMESTAMP WITH TIME ZONE
   SQLT_INTERVAL_YM    = 189;      // INTERVAL YEAR TO MONTH
   SQLT_INTERVAL_DS    = 190;      // INTERVAL DAY TO SECOND
+  SQLT_URID           = 208;      // UROWID
   SQLT_TIMESTAMP_LTZ  = 232;      // TIMESTAMP WITH LOCAL TZ
   SQLT_REC            = 250;      // PLSQL record
   SQLT_TAB            = 251;      // PLSQL indexed table
@@ -699,6 +700,8 @@ const
   OCI_NO_CACHE             = $400;  // Turn off iCache mode, used by iCache
   OCI_UTF16                = $4000; // mode for all UTF16 metadata
   OCI_NEW_LENGTH_SEMANTICS = $00020000; // Adopt new length semantics
+  OCI_NCHAR_LITERAL_REPLACE_ON  = $00400000;
+  OCI_NCHAR_LITERAL_REPLACE_OFF = $00800000;
 
   OCI_SESSGET_SPOOL        = $01;   // enables OCI session pooling
   OCI_SESSGET_STMTCACHE    = $04;   // Use statement cache
@@ -993,11 +996,27 @@ const
 { Statement handle attribute for db change notification }
   OCI_ATTR_CHNF_REGHANDLE          = 414;   // IN: subscription handle
 
+{ Attributes for LOB prefetch }
+  OCI_ATTR_DEFAULT_LOBPREFETCH_SIZE = 438;  // default prefetch size
+  OCI_ATTR_LOBPREFETCH_SIZE         = 439;
+  OCI_ATTR_LOBPREFETCH_LENGTH       = 440;
+
   OCI_ATTR_MSG_DELIVERY_MODE       = 407;   // msg delivery mode
+
+  OCI_ATTR_IMPLICIT_RESULT_COUNT   = 463;   // Statement handle attribute
 
 { Specific for Net = true}
   OCI_ATTR_CONNECTION_TIMEOUT      = 10001;
   OCI_ATTR_IP_VERSION              = 10002;
+  OCI_ATTR_IOHANDLER               = 10004;
+  OCI_ATTR_SSL_OPTIONS             = 10005;
+  OCI_ATTR_SSH_OPTIONS             = 10006;
+  OCI_ATTR_HTTP_OPTIONS            = 10007;
+  OCI_ATTR_HTTP_PROXY_OPTIONS      = 10008;
+
+{ Result set type }
+
+  OCI_RESULT_TYPE_SELECT = 1;
 
 { DB Change: Event types }
 
@@ -1032,8 +1051,13 @@ const
 
 { Temporary attribute value for UCS2/UTF16 character set ID }
 
+  OCI_AL24UTFFSSID            = 870;
+  OCI_AL24UTF8ID              = 871;
+  OCI_UTFEID                  = 872;
+  OCI_AL32UTF8ID              = 873;
   OCI_UCS2ID                  = 1000; // UCS2 charset ID
   OCI_UTF16ID                 = 1000; // UTF16 charset ID
+  OCI_AL16UTF16ID             = 2000;
 
 { Supported Namespaces }
 
@@ -1331,6 +1355,7 @@ const
 
 { OCI Statement Types }
 
+  OCI_STMT_UNKNOWN         = 0;
   OCI_STMT_SELECT          = 1;      // Select statement
   OCI_STMT_UPDATE          = 2;      // Update statement
   OCI_STMT_DELETE          = 3;      // Delete statement
@@ -1402,11 +1427,24 @@ const
   OCI_TYPECODE_OBJECT      = SQLT_NTY;    // SQL/OTS NAMED OBJECT TYPE
   OCI_TYPECODE_REF         = SQLT_REF;    // SQL/OTS OBJECT REFERENCE
   OCI_TYPECODE_NAMEDCOLLECTION = SQLT_NCO;// SQL/OTS NAMED COLLECTION TYPE
+  OCI_TYPECODE_OPAQUE      = SQLT_OPAQUE;
   OCI_TYPECODE_BLOB        = SQLT_BLOB;   // SQL/OTS BINARY LARGE OBJECT
-  OCI_TYPECODE_BFILE       = SQLT_BFILE;  // SQL/OTS BINARY FILE OBJECT
   OCI_TYPECODE_CLOB        = SQLT_CLOB;   // SQL/OTS CHARACTER LARGE OBJECT
+  OCI_TYPECODE_BFILE       = SQLT_BFILE;  // SQL/OTS BINARY FILE OBJECT
   OCI_TYPECODE_CFILE       = SQLT_CFILE;  // SQL/OTS CHARACTER FILE OBJECT
-  OCI_TYPECODE_OPAQUE      = 58;
+  OCI_TYPECODE_TIME        = SQLT_TIME;
+  OCI_TYPECODE_TIME_TZ     = SQLT_TIME_TZ;
+  OCI_TYPECODE_TIMESTAMP   = SQLT_TIMESTAMP;
+  OCI_TYPECODE_TIMESTAMP_TZ = SQLT_TIMESTAMP_TZ;
+  OCI_TYPECODE_TIMESTAMP_LTZ = SQLT_TIMESTAMP_LTZ;
+  OCI_TYPECODE_INTERVAL_YM = SQLT_INTERVAL_YM;
+  OCI_TYPECODE_INTERVAL_DS = SQLT_INTERVAL_DS;
+  OCI_TYPECODE_BDOUBLE     = SQLT_IBDOUBLE;
+  OCI_TYPECODE_BFLOAT      = SQLT_IBFLOAT;
+  OCI_TYPECODE_UROWID      = SQLT_RDD;
+  OCI_TYPECODE_NCHAR       = 286;
+  OCI_TYPECODE_NVARCHAR2   = 287;
+  OCI_TYPECODE_NCLOB       = 288;
 
   OCI_TYPECODE_OTMFIRST    = 228;         // first Open Type Manager typecode
   OCI_TYPECODE_OTMLAST     = 320;         // last OTM typecode
@@ -1424,6 +1462,7 @@ const
   OCI_IND_NULL             = -1;     // NULL
   OCI_IND_BADNULL          = -2;     // BAD NULL
   OCI_IND_NOTNULLABLE      = -3;     // not NULLable
+  OCI_IND_UNCHANGED        = 3105;   // indicator was not changed
 
 { OBJECT PIN OPTION }
 
@@ -1866,11 +1905,9 @@ type
 
   pOCIDescriptor  = IntPtr;
 
-
-  ppOCIDescriptor = ^pOCIDescriptor;
-
   ppOCIParam      = ^pOCIParam;
   ppOCILobLocator = ^pOCILobLocator;
+  ppOCIDescriptor = ^pOCIDescriptor;
   ppOCIDateTime   = ^pOCIDateTime;
   ppOCIInterval   = ^pOCIInterval;
 
@@ -1979,18 +2016,18 @@ type
 
   {$IFDEF CLR}[CallConvCdecl]{$ENDIF}
   TOCICallbackInBind = function (ictxp: IntPtr; bindp: pOCIBind; iter: ub4; index: ub4;
-    var bufpp: IntPtr; var alenp: ub4; var piecep: ub1; var indpp: IntPtr): sb4; {$IFNDEF CLR} cdecl; {$ENDIF}
+    var bufpp: IntPtr; var alenp: ub4; var piecep: ub1; var indpp: pOCIInd): sb4; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   {$IFDEF CLR}[CallConvCdecl]{$ENDIF}
   TOCICallbackOutBind = function (octxp: IntPtr; bindp: pOCIBind; iter: ub4; index: ub4;
-    var bufpp: IntPtr; var alenpp: pub4; var piecep: ub1; var indpp: IntPtr;
+    var bufpp: IntPtr; var alenpp: pub4; var piecep: ub1; var indpp: pOCIInd;
     var rcodepp: pub2): sb4; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIBindDynamic = function (bindp: pOCIBind; errhp: pOCIError; ictxp: IntPtr;
     icbfp: IntPtr; octxp: IntPtr; ocbfp: IntPtr): sword;  {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIBindObject = function (bindp: pOCIBind; errhp: pOCIError; const otype: pOCIType;
-    pgvpp: IntPtr; pvszsp: pub4; indpp: IntPtr; indszp: pub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+    pgvpp: IntPtr; pvszsp: pub4; indpp: pOCIInd; indszp: pub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIBreak = function (hndlp: pOCIHandle; errhp: pOCIError): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
@@ -2003,13 +2040,13 @@ type
 
   {$IFDEF CLR}[CallConvCdecl]{$ENDIF}
   TOCICallbackDefine = function (octxp: IntPtr; defnp: pOCIDefine; iter: ub4; var bufpp: IntPtr;
-    var alenpp: pub4; var piecep: ub1; var indpp: IntPtr; var rcodep: pub2): sb4; {$IFNDEF CLR} cdecl; {$ENDIF}
+    var alenpp: pub4; var piecep: ub1; var indpp: pOCIInd; var rcodep: pub2): sb4; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIDefineDynamic = function (defnp: pOCIDefine; errhp: pOCIError; octxp: IntPtr;
     ocbfp: IntPtr): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIDefineObject = function (defnp: pOCIDefine; errhp: pOCIError; const otype: pOCIType;
-    pgvpp: IntPtr; pvszsp: pub4; indpp: IntPtr; indszp: pub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+    pgvpp: IntPtr; pvszsp: pub4; indpp: pOCIInd; indszp: pub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIDescribeAny = function (svchp: pOCISvcCtx; errhp: pOCIError; objptr: IntPtr;
     objnm_len: ub4; objptr_typ: ub1; info_level: ub1; objtyp: ub1;  // WAR objtyp: ub1
@@ -2110,6 +2147,9 @@ type
 
   _OCIStmtRelease = function(stmtp: pOCIStmt; errhp: pOCIError; key: IntPtr; key_len: ub4;
     mode: ub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+
+  _OCIStmtGetNextResult = function(stmtp: pOCIStmt; errhp: pOCIError;
+    ppresult: ppOCIStmt; out rtype: ub4; mode: ub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
   _OCIStmtSetPieceInfo = function (hndlp: pOCIHandle; htype: ub4; errhp: pOCIError;
     const bufp: IntPtr; alenp: pub4; piece: ub1;
@@ -2601,6 +2641,21 @@ type
 
   _OCIPStreamClose = function(errhp: pOCIError; phOCIDescriptor: IntPtr): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
 
+{ AnyData support }
+
+  pOCIAnyData = IntPtr;
+
+  _OCIAnyDataAccess = function (svchp: pOCISvcCtx; errhp: pOCIError; sdata: pOCIAnyData;
+    typecode: OCITypeCode; tdo: pOCIType; null_ind: IntPtr;
+    out data_value: IntPtr; out length: ub4): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+
+  _OCIAnyDataConvert = function (svchp: pOCISvcCtx; errhp: pOCIError; typecode: OCITypeCode;
+    tdo: pOCIType; duration: OCIDuration; null_ind: IntPtr; data_value: IntPtr; length: ub4;
+    sdata: IntPtr): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+
+  _OCIAnyDataGetType = function (svchp: pOCISvcCtx; errhp: pOCIError; data: pOCIAnyData;
+    out typecode: OCITypeCode; out tdo: pOCIType): sword; {$IFNDEF CLR} cdecl; {$ENDIF}
+
 { Misc }
 
   _OCIRowidToChar = function (rowidDesc: IntPtr; outbfp: IntPtr;
@@ -2671,13 +2726,17 @@ type
     FInited: boolean;
 
   {$IFDEF MSWINDOWS}
-    {$IFNDEF CLR}
-    function GetProc(Name: string): FARPROC;
-    function GetOraClientProc(Name: string): FARPROC;
-    {$ENDIF}
+    function GetProc(const Name: string): FARPROC;
+    function GetOraClientProc(const Name: string): FARPROC;
+    class function CheckProc(OCILib: HMODULE; const Name: string): boolean;
   {$ELSE}
-    function GetProc(Name: string): IntPtr;
-    function GetOraClientProc(Name: string): IntPtr;
+    function GetProc(const Name: string): IntPtr;
+    function GetOraClientProc(const Name: string): IntPtr;
+    {$IFDEF POSIX}
+    class function CheckProc(OCILib: NativeUInt; const Name: string): boolean;
+    {$ELSE}
+    class function CheckProc(OCILib: IntPtr; const Name: string): boolean;
+    {$ENDIF}
   {$ENDIF}
   public
     constructor Create(AHome: TOracleHome); virtual;
@@ -2789,6 +2848,7 @@ type
     OCIStmtPrepare2        : _OCIStmtPrepare2;
     OCIStmtPrepare3        : _OCIStmtPrepare3; // Direct mode only
     OCIStmtRelease         : _OCIStmtRelease;
+    OCIStmtGetNextResult   : _OCIStmtGetNextResult;
     OCIStmtSetPieceInfo    : _OCIStmtSetPieceInfo;
     OCISvcCtxToLda         : _OCISvcCtxToLda;
 
@@ -2947,6 +3007,10 @@ type
     OCIXMLTypeGetFromDOM          : _OCIXMLTypeGetFromDOM;
     OCIDOMFree                    : _OCIDOMFree;
 
+    OCIAnyDataAccess              : _OCIAnyDataAccess;
+    OCIAnyDataConvert             : _OCIAnyDataConvert;
+    OCIAnyDataGetType             : _OCIAnyDataGetType;
+
     OCIPStreamFromXMLType         : _OCIPStreamFromXMLType;
     OCIPStreamRead                : _OCIPStreamRead;
     OCIPStreamClose               : _OCIPStreamClose;
@@ -3047,6 +3111,7 @@ type
     FName: string;
     FPath: string;
     FTNSPath: string;
+    FNLSLang: string;
     FOCIDLL: string;
     FOCIClientDLL : string;
     FOCIVersionSt  : string;
@@ -3109,6 +3174,7 @@ type
     property Name: string read FName;
     property Path: string read FPath;
     property TNSPath: string read FTNSPath;
+    property NLSLang: string read FNLSLang;
     property OCIDLL: string read FOCIDLL;
     property OCIClientDLL: string read FOCIClientDLL;
     property OCIVersionSt: string read FOCIVersionSt;
@@ -3157,7 +3223,7 @@ type
     function GetDefault: TOracleHome;
     procedure SetDefault(Value: TOracleHome);
   protected
-    function Add(const Name, HomePath, OCIDLL, TNSPath: string; IsLite: boolean): TOracleHome;
+    function Add(const Name, HomePath, OCIDLL, TNSPath, NLSLang: string; IsLite: boolean): TOracleHome;
     procedure Clear;
 
     procedure OCINotFound(const Path: string);
@@ -3171,6 +3237,7 @@ type
     function AddHome(const Path: string): TOracleHome; overload;
     function AddHome(const Name, Path: string): TOracleHome; overload;
     function AddHome(const Name, Path, TNSPath: string; IsLite: boolean = False): TOracleHome; overload;
+    function AddHome(const Name, Path, TNSPath, NLSLang: string; IsLite: boolean = False): TOracleHome; overload;
 
     function FindHome(const HomeName: string): TOracleHome;
     function GetHome(const HomeName: string): TOracleHome;
@@ -3327,11 +3394,13 @@ type
   TDirectServerInfo = class
   private
     FFullInfo: boolean;
+    FProtocol: string;
     FHost: string;
     FPort: string;
     FSID: string;
     FServiceName: string;
 
+    function GetProtocol: string;
     function GetHost: string;
     function GetPort: string;
     function GetSID: string;
@@ -3339,13 +3408,14 @@ type
   public
     constructor Create;
 
-    procedure Clear;
+    procedure Clear; virtual;
 
     function GetServerInfo: string;
     procedure SetServerInfo(const Value: string);
 
     property FullInfo: boolean read FFullInfo write FFullInfo;
 
+    property Protocol: string read GetProtocol write FProtocol;
     property Host: string read GetHost write FHost;
     property Port: string read GetPort write FPort;
     property SID: string read GetSID write FSID;
@@ -3371,6 +3441,8 @@ type
   function VersionStrToWord(VersionSt: string): word;
   function GetMaxCharLength(Charset: word): Byte;
   function GetFixedCharLength(Charset: word): Byte;
+  function GetUTF8Charset(OracleVersion: Word): Integer;
+  function GetCodePageCharset(CodePage: Integer; OracleVersion: Word): Word;
 
 {$IFDEF CLR}
 const
@@ -3392,6 +3464,7 @@ var
   OCIEventsVersion: word;
   OCIUnicodeAsNational: boolean = False; // bind all Unicode params as NVarchar data type
   OCILite       : boolean;  // Oracle Lite
+  OCINCharLiteralReplace: boolean = True;
 
 const
   DACProductName = 'ODAC';
@@ -3419,6 +3492,7 @@ uses
 {$ENDIF}
 
 const
+  DefaultProtocol = 'TCP';
   DefaultHost = 'localhost';
   DefaultPort = '1521';
   DefaultSID = 'orcl';
@@ -3445,23 +3519,15 @@ begin
     Move(PWideChar(sw)^, Result^, Size + 2);
   {$ELSE}
     Size := Length(S) * SizeOf(WideChar);
-  {$IFNDEF CLR}
     Result := PWideChar(S);
-  {$ELSE}
-    Result := Marshal.StringToHGlobalUni(S);
-  {$ENDIF}
   {$ENDIF}
   end
   else begin
   {$IFDEF IS_UNICODE}
     sa := AnsiString(S);
     Size := LengthA(sa);
-  {$IFNDEF CLR}
     GetMem(Result, Size + 1);
     Move(PAnsiChar(sa)^, Result^, Size + 1);
-  {$ELSE}
-    Result := Marshal.StringToHGlobalAnsi(S);
-  {$ENDIF}
   {$ELSE}
     Size := Length(S);
     Result := PAnsiChar(S);
@@ -3471,12 +3537,8 @@ end;
 
 procedure FreeStringOCI(P: IntPtr; UnicodeEnv: boolean);
 begin
-{$IFNDEF CLR}
   if {$IFDEF IS_UNICODE} not {$ENDIF} UnicodeEnv then
     FreeMem(P);
-{$ELSE}
-  Marshal.FreeHGlobal(P);
-{$ENDIF}
 end;
 
 function PtrToStringOCI(P: IntPtr; UnicodeEnv: boolean): string;
@@ -3489,11 +3551,6 @@ end;
 
 function PtrToStringOCI(P: IntPtr; Size: integer; UnicodeEnv: boolean): string;
 begin
-{$IFDEF CLR}
-  if P = nil then
-    Result := ''
-  else
-{$ENDIF}
   if UnicodeEnv then
     Result := string(Marshal.PtrToStringUni(P, Size div 2))
   else
@@ -3552,14 +3609,14 @@ begin
     1860, // ZHT32EUCFIXED
     1863: // ZHT32TRISFIXED
       Result := 4;
-    1000, // CHARSET_UTF16
-    2000: // CHARSET_AL16UTF16
+    OCI_UTF16ID,      // CHARSET_UTF16
+    OCI_AL16UTF16ID:  // CHARSET_AL16UTF16
       Result := 2;
-    870, // CHARSET_AL24UTFFSS
-    871: // CHARSET_AL24UTF8
+    OCI_AL24UTFFSSID, // CHARSET_AL24UTFFSS
+    OCI_AL24UTF8ID:   // CHARSET_AL24UTF8
       Result := 3;
-    872, // CHARSET_UTFE
-    873: // CHARSET_AL32UTF8
+    OCI_UTFEID,       // CHARSET_UTFE
+    OCI_AL32UTF8ID:   // CHARSET_AL32UTF8
       Result := 4;
   end;
 end;
@@ -3572,6 +3629,104 @@ begin
     Result := 4
   else
     Result := 2;
+end;
+
+function GetUTF8Charset(OracleVersion: Word): Integer;
+begin
+  if OracleVersion >= 9000 then
+    Result := OCI_AL32UTF8ID
+  else if OracleVersion >= 8000 then
+    Result := OCI_AL24UTF8ID
+  else if OracleVersion >= 7000 then
+    Result := OCI_AL24UTFFSSID
+  else
+    Result := 0;
+end;
+
+function GetCodePageCharset(CodePage: Integer; OracleVersion: Word): Word;
+begin
+  case CodePage of
+    1256:    Result := 560; //AR8MSWIN
+    1250:    Result := 170; //EE8MSWIN
+    1251:    Result := 171; //CL8MSWIN
+    1252:    Result := 178; //WE8MSWIN
+    1253:    Result := 174; //EL8MSWIN
+    1254:    Result := 177; //TR8MSWIN
+    1255:    Result := 175; //IW8MSWIN
+    1257:    Result := 179; //BLT8MSWIN
+    1258:    Result := 45;  //VN8MSWIN
+    923:     Result := 172; //ET8MSWIN
+    921:     Result := 176; //LT8MSWIN
+    949:     Result := 846; //KO16MSWIN949
+    932:     Result := 832; //JA16SJIS
+    936:     Result := 852; //ZHS16GBK
+    950:     Result := 867; //ZHT16MSWIN950
+    20127:   Result := 1;   // "US-ASCII"
+    437:     Result := 4;   // "CP437"
+    37:      Result := 5;   // "CP037"
+    500:     Result := 6;   // "CP500"
+    1140:    Result := 7;   // "CP01140"
+    20285:   Result := 8;   // "CP285"
+    1146:    Result := 9;   // "CP01146"
+    850:     Result := 10;  // "CP850"
+    20106:   Result := 11;  // "DIN_66003"
+    20107:   Result := 15;  // "SEN_850200_B"
+    1148:    Result := $1b; // "CP01148"
+    858:     Result := $1c; // "CP00858"
+    28591:   Result := $1f; // "ISO-8859-1"
+    28592:   Result := $20; // "ISO-8859-2"
+    28593:   Result := $21; // "ISO-8859-3"
+    28594:   Result := $22; // "ISO-8859-4"
+    28595:   Result := $23; // "ISO-8859-5"
+    28596:   Result := $24; // "ISO-8859-6"
+    28597:   Result := $25; // "ISO-8859-7"
+    38598:   Result := $26; // "ISO-8859-8-I"
+    28599:   Result := $27; // "ISO-8859-9"
+    874:     Result := $29; // "TH8TISASCII"
+    28605:   Result := $2e; // "ISO-8859-15"
+    28603:   Result := $2f; // "ISO-8859-13"
+    21866:   Result := $33; // "KOI8-U"
+    20420:   Result := 70;  // "CP420"
+    20424:   Result := $5c; // "CP424"
+    1026:    Result := $5d; // "CP1026"
+    20871:   Result := $5e; // "CP871"
+    20284:   Result := $5f; // "CP284"
+    1145:    Result := $62; // "CP01145"
+    20924:   Result := $65; // "CP00924"
+    852:     Result := 150; // "CP852"
+    866:     Result := $98; // "CP866"
+    862:     Result := $9a; // "CP862"
+    855:     Result := $9b; // "CP855"
+    857:     Result := $9c; // "CP857"
+    860:     Result := 160; // "CP860"
+    861:     Result := $a1; // "CP861"
+    20273:   Result := 180; // "CP273"
+    20280:   Result := $b5; // "CP280"
+    20277:   Result := $b6; // "IBM277"
+    20278:   Result := $b7; // "CP278"
+    870:     Result := $b8; // "CP870"
+    20297:   Result := $ba; // "CP297"
+    1141:    Result := $bd; // "CP01141"
+    865:     Result := 190; // "CP865"
+    20866:   Result := $c4; // "KOI8-R"
+    1142:    Result := $c6; // "CP01142"
+    1143:    Result := $c7; // "CP01143"
+    1144:    Result := 200; // "CP01144"
+    20108:   Result := $cc; // "NS_4551-1"
+    1147:    Result := $d0; // "CP01147"
+    20423:   Result := $147;// "CP423"
+    51932:   Result := $33d;// "EUC-JP"
+    51949:   Result := 840; // "EUC-KR"
+    863:     Result := 390; // "CP863"
+    10000:   Result := $15f;// "MACINTOSH"
+    869:     Result := $181;// "CP869"
+    54936:   Result := $356;// "GB18030"
+    // Oracle 7.3 and 8.0.5 doesn't support AL32UTF8
+    65001:   Result := GetUTF8Charset(OracleVersion); // "UTF-8"
+    1200:    Result := $3e8;// "UTF-16"
+    1201:    Result := $7d0;// "UTF-16BE"
+    else     Result := 0;
+  end;
 end;
 
 {$IFDEF CLR}
@@ -3887,48 +4042,66 @@ begin
 end;
 
 {$IFDEF MSWINDOWS}
-{$IFNDEF CLR}
-function TOCIAPI.GetProc(Name: string): FARPROC;
+function TOCIAPI.GetProc(const Name: string): FARPROC;
 begin
-  Result := nil;
-
   if Home.OCILib <> 0 then
-    Result := GetProcAddress(Home.OCILib, PChar(Name));
-
-//  if (Result = nil) and (hOraLibClient > 0) then
-//    Result := GetProcAddress(hOraLibClient, PChar(Name));
+    Result := GetProcAddress(Home.OCILib, PChar(Name))
+  else
+    Result := nil;
 
   if Result = nil then
     Result := @NotLink;
 end;
 
-function TOCIAPI.GetOraClientProc(Name: string): FARPROC;
+function TOCIAPI.GetOraClientProc(const Name: string): FARPROC;
 begin
-  Result := nil;
-
   if Home.OCIClientLib <> 0 then
     Result := GetProcAddress(Home.OCIClientLib, PChar(Name))
   else if Home.OCILib <> 0 then
-    Result := GetProcAddress(Home.OCILib, PChar(Name));
+    Result := GetProcAddress(Home.OCILib, PChar(Name))
+  else
+    Result := nil;
 
   if Result = nil then
     Result := @NotLink;
 end;
 
-{$ENDIF}
+class function TOCIAPI.CheckProc(OCILib: HMODULE; const Name: string): boolean;
+begin
+  if OCILib <> 0 then
+    Result := GetProcAddress(OCILib, PChar(Name)) <> nil
+  else
+    Result := False;
+end;
 {$ENDIF}
 
 {$IFNDEF MSWINDOWS}
-function TOCIAPI.GetProc(Name: string): IntPtr;
+function TOCIAPI.GetProc(const Name: string): IntPtr;
 begin
-  Result := dlsym(Home.OCILib, PAnsiChar(AnsiString(Name)));
+  if NativeUInt(Home.OCILib) <> 0 then
+    Result := dlsym(Home.OCILib, PAnsiChar(AnsiString(Name)))
+  else
+    Result := nil;
+
   if Result = nil then
     Result := @NotLink;
 end;
 
-function TOCIAPI.GetOraClientProc(Name: string): IntPtr;
+function TOCIAPI.GetOraClientProc(const Name: string): IntPtr;
 begin
   Result := @NotLink;
+end;
+
+{$IFDEF POSIX}
+class function TOCIAPI.CheckProc(OCILib: NativeUInt; const Name: string): boolean;
+{$ELSE}
+class function TOCIAPI.CheckProc(OCILib: IntPtr; const Name: string): boolean;
+{$ENDIF}
+begin
+  if NativeUInt(OCILib) <> 0 then
+    Result := dlsym(OCILib, PAnsiChar(AnsiString(Name))) <> nil
+  else
+    Result := False;
 end;
 {$ENDIF}
 
@@ -4152,6 +4325,7 @@ begin
       OCIStmtPrepare2        := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIStmtPrepare2;
       OCIStmtPrepare3        := @NotLink;
       OCIStmtRelease         := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIStmtRelease;
+      OCIStmtGetNextResult   := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIStmtGetNextResult;
       OCIStmtSetPieceInfo    := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIStmtSetPieceInfo;
       OCISvcCtxToLda         := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCISvcCtxToLda;
       OCITransCommit         := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCITransCommit;
@@ -4507,6 +4681,12 @@ begin
       OCIXMLTypeGetFromDOM          := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIXMLTypeGetFromDOM;
       OCIDOMFree                    := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIDOMFree;
 
+      OCIAnyDataAccess              := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIAnyDataAccess;
+      OCIAnyDataConvert             := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIAnyDataConvert;
+      OCIAnyDataGetType             := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIAnyDataGetType;
+      OCIAnyDataIsNull              := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIAnyDataIsNull;
+      OCIAnyDataTypeCodeToSqlt      := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIAnyDataTypeCodeToSqlt;
+
       OCIRowidToChar                := {$IFNDEF UNIDACPRO}OraCallCLR{$ELSE}OraCallCLRUni{$ENDIF}.OCIRowidToChar;
 
       if Home.OCIVersion > 10000 then begin
@@ -4557,6 +4737,10 @@ begin
       OCIXMLTypeGetFromDOM          := GetProc('OCIXMLTypeGetFromDOM');
       OCIDOMFree                    := GetProc('OCIDOMFree');
 
+      OCIAnyDataAccess              := GetProc('OCIAnyDataAccess');
+      OCIAnyDataConvert             := GetProc('OCIAnyDataConvert');
+      OCIAnyDataGetType             := GetProc('OCIAnyDataGetType');
+
       OCIRowidToChar                := GetProc('OCIRowidToChar');
 
       OCIPStreamFromXMLType         := GetOraClientProc('OCIPStreamFromXMLType');
@@ -4565,9 +4749,10 @@ begin
 
       OCIStmtPrepare2               := GetProc('OCIStmtPrepare2');
       OCIStmtRelease                := GetProc('OCIStmtRelease');
+      OCIStmtGetNextResult          := GetProc('OCIStmtGetNextResult');
     {$ENDIF}
 
-      OCIStmtPrepare3        := @NotLink;
+      OCIStmtPrepare3               := @NotLink;
     end;
 
     if Home.OCIVersion >= 10000 then begin
@@ -4643,6 +4828,7 @@ begin
     OCIStmtPrepare2        := @NotLink;
     OCIStmtPrepare3        := @NotLink;
     OCIStmtRelease         := @NotLink;
+    OCIStmtGetNextResult   := @NotLink;
     OCIStmtSetPieceInfo    := @NotLink;
     OCISvcCtxToLda         := @NotLink;
 
@@ -4792,9 +4978,25 @@ begin
     OCIIntervalSetDaySecond       := @NotLink;
     OCIIntervalGetDaySecond       := @NotLink;
     OCIIntervalFromNumber         := @NotLink;
-    OCIRowidToChar                := @NotLink;
 
+    OCIRowidToChar                := @NotLink;
     OCIPing                       := @NotLink;
+
+    OCIXMLTypeNew                 := @NotLink;
+    OCIXMLTypeCreateFromSrc       := @NotLink;
+    OCIXMLTypeExtract             := @NotLink;
+    OCIXMLTypeTransform           := @NotLink;
+    OCIXMLTypeExists              := @NotLink;
+    OCIXMLTypeIsSchemaBased       := @NotLink;
+    OCIXMLTypeGetSchema           := @NotLink;
+    OCIXMLTypeValidate            := @NotLink;
+    OCIXMLTypeGetDOM              := @NotLink;
+    OCIXMLTypeGetFromDOM          := @NotLink;
+    OCIDOMFree                    := @NotLink;
+
+    OCIAnyDataAccess              := @NotLink;
+    OCIAnyDataConvert             := @NotLink;
+    OCIAnyDataGetType             := @NotLink;
   {$ENDIF}
   finally
     hInitLock.Leave;
@@ -5356,7 +5558,7 @@ end;
 
 function DefaultOCITimeStampFormat(Precision: Byte = 6): string;
 begin
-  Result := DefaultOCIDateFormat + ' ' + DefaultOCITimeFormat;
+  Result := DefaultOCIDateFormat + ' ' + DefaultOCITimeFormat(Precision);
 end;
 
 function DefaultOCITimeStampWithTZFormat(Precision: Byte = 6): string;
@@ -5374,17 +5576,13 @@ begin
     exit;
   end;
 
-  BPtr := OrdinalToPtr(BVal);
-  try
-    TOraError.Check(
-      @OCIErrorGet,
-      OCIAttrGet1(hOCIEnv, OCI_HTYPE_ENV, BPtr, nil, OCI_ATTR_ENV_UTF16, hOCIError),
-      False,
-      hOCIError
-    );
-  finally
-    PtrToOrdinal(BPtr, BVal);
-  end;
+  BPtr := @BVal;
+  TOraError.Check(
+    @OCIErrorGet,
+    OCIAttrGet1(hOCIEnv, OCI_HTYPE_ENV, BPtr, nil, OCI_ATTR_ENV_UTF16, hOCIError),
+    False,
+    hOCIError
+  );
   Result := BVal <> 0;
 end;
 
@@ -5511,6 +5709,7 @@ begin
   OCIStmtPrepare         := @OCIStmtPrepare_;
   OCIStmtPrepare2        := @OCIStmtPrepare2_;
   OCIStmtPrepare3        := @OCIStmtPrepare3_;
+  OCIStmtGetNextResult   := @OCIStmtGetNextResult_;
   OCITransCommit         := @OCITransCommit_;
   OCITransRollback       := @OCITransRollback_;
   OCILobCharSetForm      := @OCILobCharSetForm_;
@@ -5540,12 +5739,12 @@ begin
   OCILobDisableBuffering := @NotLink;
   OCILobEnableBuffering  := @NotLink;
   OCILobErase            := @NotLink;
-  OCILobFileClose        := @NotLink;
-  OCILobFileExists       := @NotLink;
-  OCILobFileGetName      := @NotLink;
-  OCILobFileIsOpen       := @NotLink;
-  OCILobFileOpen         := @NotLink;
-  OCILobFileSetName      := @NotLink;
+  OCILobFileClose        := OCILobFileClose_;
+  OCILobFileExists       := OCILobFileExists_;
+  OCILobFileGetName      := OCILobFileGetName_;
+  OCILobFileIsOpen       := OCILobFileIsOpen_;
+  OCILobFileOpen         := OCILobFileOpen_;
+  OCILobFileSetName      := OCILobFileSetName_;
   OCILobFlushBuffer      := @NotLink;
   OCILobIsEqual          := @NotLink;
   OCILobLoadFromFile     := @NotLink;
@@ -5615,6 +5814,7 @@ begin
   OCIObjectPin2          := @OCIObjectPin2_;
 
   OCICollSize            := @OCICollSize_;
+  OCICollTrim            := @OCICollTrim_;
   OCICollAppend          := @OCICollAppend_;
   OCICollAssign          := @OCICollAssign_;
   OCICollAssignElem      := @OCICollAssignElem_;
@@ -5629,6 +5829,10 @@ begin
   OCIPStreamFromXMLType   := @OCIPStreamFromXMLType_;
   OCIPStreamRead          := @OCIPStreamRead_;
   OCIPStreamClose         := @OCIPStreamClose_;
+
+  OCIAnyDataAccess        := @OCIAnyDataAccess_;
+  OCIAnyDataConvert       := @OCIAnyDataConvert_;
+  OCIAnyDataGetType       := @OCIAnyDataGetType_;
 
   FInited := True;
 {$ELSE}
@@ -5813,35 +6017,35 @@ begin
       end;
   end;
 
-  if FOCIVersionSt = '' then begin
-  {$IFDEF MSWINDOWS}
+{$IFDEF MSWINDOWS}
+  if FOCIVersionSt = '' then
     FOCIVersionSt := GetFileVersion(OCIDLL);
-  {$ELSE}
+{$ENDIF}
+
+  if FOCIVersionSt = '' then
     if Inited then begin
-      if OCI8.GetProc('OCIArrayDescriptorFree') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCIArrayDescriptorFree') then
         FOCIVersionSt := '11.1.0.0.0'
       else
-      if OCI8.GetProc('OCIClientVersion') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCIClientVersion') then
         FOCIVersionSt := '10.2.0.0.0'
       else
-      if OCI8.GetProc('OCILobWrite2') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCILobWrite2') then
         FOCIVersionSt := '10.1.0.0.0'
       else
-      if OCI8.GetProc('OCISessionPoolCreate') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCISessionPoolCreate') then
         FOCIVersionSt := '9.2.0.0.0'
       else
-      if OCI8.GetProc('OCIStmtFetch2') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCIStmtFetch2') then
         FOCIVersionSt := '9.0.0.0.0'
       else
-      if OCI8.GetProc('OCIEnvCreate') <> @NotLink then
+      if TOCIAPI.CheckProc(OCILib, 'OCIEnvCreate') then
         FOCIVersionSt := '8.1.0.0.0'
       else
         FOCIVersionSt := '8.0.0.0.0';
     end
     else
       FOCIVersionSt := '8.0.0.0.0';
-  {$ENDIF}
-  end;
 
   FOCIVersion := VersionStrToWord(FOCIVersionSt);
 
@@ -6056,6 +6260,16 @@ begin
         SysUtils.FindClose(SearchRec);
       end
       else if FindFirst(Path + '\' + 'oraclient*.dll', faAnyFile, SearchRec) = 0 then begin
+        FOCIDLL := Path + '\' + 'oci.dll';
+        FOCIClientDLL := Path + '\' + SearchRec.Name;
+        SysUtils.FindClose(SearchRec);
+      end
+      else if FindFirst(Path + '\BIN\' + 'oraociei*.dll', faAnyFile, SearchRec) = 0 then begin
+        FOCIDLL := Path + '\BIN\' + 'oci.dll';
+        FOCIClientDLL := Path + '\BIN\' + SearchRec.Name;
+        SysUtils.FindClose(SearchRec);
+      end
+      else if FindFirst(Path + '\' + 'oraociei*.dll', faAnyFile, SearchRec) = 0 then begin
         FOCIDLL := Path + '\' + 'oci.dll';
         FOCIClientDLL := Path + '\' + SearchRec.Name;
         SysUtils.FindClose(SearchRec);
@@ -6305,7 +6519,7 @@ begin
   raise Exception.Create('Invalid OracleHome');
 end;
 
-function TOracleHomes.Add(const Name, HomePath, OCIDLL, TNSPath: string; IsLite: boolean): TOracleHome;
+function TOracleHomes.Add(const Name, HomePath, OCIDLL, TNSPath, NLSLang: string; IsLite: boolean): TOracleHome;
 
   function NormalizePath(const Path: string; RemoveBin: boolean): string;
   begin
@@ -6329,6 +6543,7 @@ begin
     Result.FName := Name;
     Result.FPath := NormalizePath(HomePath, True);
     Result.FTNSPath := NormalizePath(TNSPath, False);
+    Result.FNLSLang := NLSLang;
     Result.FOCILite := IsLite;
     Result.FOCIDLL := OCIDLL;
     FHomes.Add(Result);
@@ -6378,12 +6593,14 @@ type
   procedure AddToOracleHomes(const Path, Key: string; ClientType: OralceClientType);
   var
     i: integer;
-    RegKey, TempTNSPAth: string;
+    RegKey: string;
+    TempStr: string;
     hOracleReg: HKEY;
     Home: TOracleHome;
     HomeName: array [0..100] of char;
     HomePath: array [0..255] of char;
     TNSPath: array [0..255] of char;
+    NLSLang: array [0..255] of char;
     Lite: array [0..10] of char;
     IsLite: boolean;
     Len: UINT;
@@ -6436,21 +6653,32 @@ type
               if StrLIComp(Lite, 'YES', 3) = 0 then
                 IsLite := True;
 
-            Len := Length(TNSPath) * SizeOf(Char);
             if FileExists('.\tnsnames.ora') then
               TNSPath := '.'
             else begin
-              TempTNSPAth := GetEnvironmentVariable('TNS_ADMIN');
-              if TempTNSPAth <> '' then
-                Move(TempTNSPAth[1], TNSPath, Length(TempTNSPAth) * SizeOf(Char))
-              else if RegQueryValueEx(hOracleReg, 'TNS_ADMIN', nil, nil, @TNSPath, @Len) <> ERROR_SUCCESS then
-                TNSPath[0] := #0; // clear value;
+              Len := Length(TNSPath) * SizeOf(Char);
+              if RegQueryValueEx(hOracleReg, 'TNS_ADMIN', nil, nil, @TNSPath, @Len) <> ERROR_SUCCESS then begin
+                TempStr := GetEnvironmentVariable('TNS_ADMIN');
+                if TempStr <> '' then
+                  Move(TempStr[1], TNSPath, Length(TempStr) * SizeOf(Char))
+                else
+                  TNSPath[0] := #0; // clear value;
+              end;
+            end;
+
+            Len := Length(NLSLang) * SizeOf(Char);
+            if RegQueryValueEx(hOracleReg, 'NLS_LANG', nil, nil, @NLSLang, @Len) <> ERROR_SUCCESS then begin
+              TempStr := GetEnvironmentVariable('NLS_LANG');
+              if TempStr <> '' then
+                Move(TempStr[1], NLSLang, Length(TempStr) * SizeOf(Char))
+              else
+                NLSLang[0] := #0; // clear value;
             end;
 
             if (ClientType = ctInstant) and (ExtractFileExt(HomePath) <> '') then
-              Home := OracleHomes.Add(HomeName, ExtractFilePath(HomePath), ExtractFileName(HomePath), TNSPath, IsLite)
+              Home := OracleHomes.Add(HomeName, ExtractFilePath(HomePath), ExtractFileName(HomePath), TNSPath, NLSLang, IsLite)
             else
-              Home := OracleHomes.Add(HomeName, HomePath, '', TNSPath, IsLite);
+              Home := OracleHomes.Add(HomeName, HomePath, '', TNSPath, NLSLang, IsLite);
           end;
 
           // Default home
@@ -6508,7 +6736,7 @@ type
 
       if (Home = nil) and CheckHomePath(Str) then begin
         Inc(InstantCount);
-        Home := OracleHomes.Add('InstantClient' + IntToStr(InstantCount), Str, '', '', True);
+        Home := OracleHomes.Add('InstantClient' + IntToStr(InstantCount), Str, '', '', '', True);
         if FDefault = nil then
           FDefault := Home;
       end;
@@ -6543,7 +6771,7 @@ begin
       OracleHomes.Clear;
 
       if CheckHomePath('.') then
-        FDefault := OracleHomes.Add('', '.', '', '', False);
+        FDefault := OracleHomes.Add('', '.', '', '', '', False);
 
       // find Oracle 7 homes
       if RegOpenKeyEx(HKEY_LOCAL_MACHINE, PChar(sOra7HomeKey),
@@ -6616,7 +6844,14 @@ begin
 end;
 {$ELSE}
 begin
-  Add('', '', '', GetEnvironmentVariable('ORACLE_HOME'), False);
+  Add(
+    '',
+    GetEnvironmentVariable('ORACLE_HOME'),
+    GetEnvironmentVariable('OCIDLL'),
+    GetEnvironmentVariable('TNS_ADMIN'),
+    GetEnvironmentVariable('NLS_LANG'),
+    False
+  );
   FDefault := TOracleHome(FHomes[0]);
 
   FInited := True;
@@ -6648,21 +6883,28 @@ function TOracleHomes.AddHome(const Path: string): TOracleHome;
 begin
   Init;
 
-  Result := Add('', Path, '', '', False);
+  Result := Add('', Path, '', '', '', False);
 end;
 
 function TOracleHomes.AddHome(const Name, Path: string): TOracleHome;
 begin
   Init;
 
-  Result := Add(Name, Path, '', '', False);
+  Result := Add(Name, Path, '', '', '', False);
 end;
 
 function TOracleHomes.AddHome(const Name, Path, TNSPath: string; IsLite: boolean): TOracleHome;
 begin
   Init;
 
-  Result := Add(Name, Path, '', TNSPath, IsLite);
+  Result := Add(Name, Path, '', TNSPath, '', IsLite);
+end;
+
+function TOracleHomes.AddHome(const Name, Path, TNSPath, NLSLang: string; IsLite: boolean = False): TOracleHome;
+begin
+  Init;
+
+  Result := Add(Name, Path, '', TNSPath, NLSLang, IsLite);
 end;
 
 function TOracleHomes.FindHome(const HomeName: string): TOracleHome;
@@ -6705,12 +6947,24 @@ begin
   FFullInfo := False;
 end;
 
+function TDirectServerInfo.GetProtocol: string;
+begin
+  if FProtocol <> '' then
+    Result := FProtocol
+  else if FFullInfo then
+    Result := DefaultProtocol
+  else
+    Result := '';
+end;
+
 function TDirectServerInfo.GetHost: string;
 begin
   if FHost <> '' then
     Result := FHost
   else if FFullInfo then
-    Result := DefaultHost;
+    Result := DefaultHost
+  else
+    Result := '';
 end;
 
 function TDirectServerInfo.GetPort: string;
@@ -6718,7 +6972,9 @@ begin
   if FPort <> '' then
     Result := FPort
   else if FFullInfo then
-    Result := DefaultPort;
+    Result := DefaultPort
+  else
+    Result := '';
 end;
 
 function TDirectServerInfo.GetSID: string;
@@ -6726,13 +6982,17 @@ begin
   if FSID <> '' then
     Result := FSID
   else if FFullInfo  and (FServiceName = '') then
-    Result := DefaultSID;
+    Result := DefaultSID
+  else
+    Result := '';
 end;
 
 function TDirectServerInfo.GetServiceName: string;
 begin
   if FServiceName <> '' then
-    Result := FServiceName;
+    Result := FServiceName
+  else
+    Result := '';
 end;
 
 procedure TDirectServerInfo.Clear;
@@ -6766,22 +7026,35 @@ begin
     Result := FHost + Result
   else if Result <> '' then
     Result := DefaultHost + Result;
+
+  if FProtocol <> '' then
+    Result := FProtocol + '://' + Result
+  else if FFullInfo then
+    Result := DefaultProtocol + '://' + Result;
 end;
 
 procedure TDirectServerInfo.SetServerInfo(const Value: string);
 var
-  i, j, l: integer;
+  i, j, l, k: integer;
   Str: string;
   StrArray: array of string;
 begin
   Clear;
+
+  k := Pos('://', Value);
+  if k > 0 then begin
+    FProtocol := Copy(Value, 1, k - 1);
+    k := k + 2;
+  end
+  else
+    FProtocol := '';
 
   SetLength(StrArray, 0);
 
   // Parse server name back to front
   i := Length(Value);
   l := i;
-  while i > 0 do begin
+  while i > k do begin
     if CharInSet(Value[i], [':', '/']) then begin
       j := Length(StrArray);
       SetLength(StrArray, j + 1);
@@ -6799,7 +7072,7 @@ begin
 
   j := Length(StrArray);
   SetLength(StrArray, j + 1);
-  StrArray[j] := copy(Value, 1, l);
+  StrArray[j] := copy(Value, k + 1, l - k);
 
   if Length(StrArray) > 3 then
     raise Exception.Create('Invalid server name')
@@ -7003,8 +7276,12 @@ begin
         // WAR problem with OCI_THREADED on HandelFree(hStmt... with Oracle 8.0.4
         //                  and create direct path handle
         InitMode := OCI_DEFAULT or OCI_OBJECT;
-        if UnicodeEnv and (Home.OCIVersion >= 9000) then
+        if UnicodeEnv and (Home.OCIVersion >= 9000) then begin
           InitMode := InitMode or OCI_UTF16;
+          if (Home.OCIVersion >= 10000) then
+            if OCINCharLiteralReplace then
+              InitMode := InitMode or OCI_NCHAR_LITERAL_REPLACE_ON;
+        end;
         if OCIThreaded and (Home.OCIVersion > 8040) then // supports from OCI 8.0.5
           InitMode := InitMode or OCI_THREADED;
         if OCIShared and (Home.OCIVersion >= 8140) then  // supports from OCI 8.1.5
@@ -7017,7 +7294,12 @@ begin
           if not OCIMutexed and OCIThreaded {$IFDEF LITE} or (Home.OCIVersion < 9000) {$ENDIF}then
             InitMode := InitMode or OCI_NO_MUTEX;
 
-          Res := Home.OCI8.OCIEnvCreate(FhOCIEnv, InitMode, nil, nil, nil, nil, 0, nil);
+        {$IFDEF IS_UTF8}
+          if (Home.OCIVersion >= 9000) and (OCI_UTF16 and InitMode = 0) then
+            Res := Home.OCI8.OCIEnvNlsCreate(FhOCIEnv, InitMode, nil, nil, nil, nil, 0, nil, GetUTF8Charset(Home.OCIVersion), OCI_UTF16ID)
+          else
+        {$ENDIF}
+            Res := Home.OCI8.OCIEnvCreate(FhOCIEnv, InitMode, nil, nil, nil, nil, 0, nil);
           if Res <> OCI_SUCCESS then
             OCIError(Res);
         end
@@ -7157,8 +7439,11 @@ begin
       Exit;
 
     InitMode := OCI_DEFAULT or OCI_OBJECT;
-    if UnicodeEnv and (Home.OCIVersion >= 9000) then
+    if UnicodeEnv then begin
       InitMode := InitMode or OCI_UTF16;
+      if OCINCharLiteralReplace then
+        InitMode := InitMode or OCI_NCHAR_LITERAL_REPLACE_ON;
+    end;
     if OCIThreaded then
       InitMode := InitMode or OCI_THREADED;
     if OCIShared then

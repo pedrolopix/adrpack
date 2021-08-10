@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Virtual Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -30,14 +30,15 @@ implementation
 
 uses
   Classes,
-{$IFDEF FPC}
-  LResources,
-{$ENDIF}
-  DacReg
 {$IFNDEF FPC}
 {$IFDEF VER9P}
-  , Windows
+  Windows,
 {$ENDIF}
+{$ENDIF}
+{$IFDEF FPC}
+  LResources
+{$ELSE}
+  DacReg
 {$ENDIF}
   ;
 
@@ -62,7 +63,7 @@ begin
                    VirtualDacVersion,
                    'http://www.devart.com/virtualdac/',
                    'Devart Virtual Data Access Components' + #13#10 +
-                   'Copyright 1998 - 2016 Devart. All rights reserved.' + #13#10 +
+                   'Copyright 1998 - 2020 Devart. All rights reserved.' + #13#10 +
                    'Web: www.devart.com/virtualdac/' + #13#10 +
                    'Support: www.devart.com/virtualdac/support.html',
                    LoadBitmap(HInstance, 'ABOUT'),

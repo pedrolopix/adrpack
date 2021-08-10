@@ -1,19 +1,17 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Objects Support
 //////////////////////////////////////////////////
 
-{$IFNDEF CLR}
 {$I Odac.inc}
-
 unit OraObjectsUni;
-{$ENDIF}
 
 interface
+
 uses
-  Classes, SysUtils,
+  Classes, SysUtils, {$IFNDEF FPC}SqlTimSt,{$ENDIF}
 {$IFDEF MSWINDOWS}
   Windows,
 {$ENDIF}
@@ -25,10 +23,7 @@ uses
 {$ELSE}
   OraCallUni, OraClassesUni,
 {$ENDIF}
-{$IFNDEF CLR}
-  CLRClasses,
-{$ENDIF}
-  CRTypes, MemUtils, MemData, CRAccess;
+  CLRClasses, CRTypes, MemUtils, MemData, CRAccess;
 
 type
 
@@ -50,10 +45,11 @@ type
 
     procedure SetOCISvcCtx(Value: TOCISvcCtx);
   protected
-    hType: pOCIType;
+    hTDO: pOCIType;
 
     procedure ClearAttributes;
     procedure Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
+    procedure DescribeAttribute(Attribute: TAttribute; TypeCode: Integer; National: Boolean; Len, Prec, Scale: Integer; const FullTypeName: string; var IndicatorSize: word);
     procedure DescribeHeader(OCISvcCtx: TOCISvcCtx);
     procedure Validate(OCISvcCtx: TOCISvcCtx);
 
@@ -65,14 +61,16 @@ type
 
     procedure Init(const Name: string);
 
-    property TDO: pOCIType read hType;
+    property TDO: pOCIType read hTDO;
     property DataSize: word read FDataSize;
     property IndicatorSize: word read FIndicatorSize;
+    property TypeCode: integer read FTypeCode;
     property Final: boolean read FFinal;
   end;
 
   TObjectTypes = class (TThreadList)
   public
+    function GetTypeName(OCISvcCtx: TOCISvcCtx; TDO: pOCIType): string;
     function FindType(OCISvcCtx: TOCISvcCtx; const Name: string): TOraType;
     procedure ClearTypes(OCISvcCtx: TOCISvcCtx; DisconnectMode: boolean);
   end;
@@ -93,9 +91,10 @@ type
     FAutoCreate: boolean;
     FTrimFixedChar: boolean;
     FOwner: TOraObject;
+    FOwnerIndex: Integer;
 
     procedure SetOCISvcCtx(Value: TOCISvcCtx);
-    procedure SetObjectType(Value: TOraType);
+    procedure SetObjectType(Value: TOraType); reintroduce;
     procedure SetInstance(Value: IntPtr);
     function GetFInstance: IntPtr;
     procedure SetFInstance(Value: IntPtr);
@@ -105,35 +104,59 @@ type
 
     function GetAsOCIDate(const Name: string): OCIDate;
     procedure SetAsOCIDate(const Name: string; Value: OCIDate);
+    function ReadAsOCIDate(Attr: TAttribute; Data: IntPtr): OCIDate;
+    procedure WriteAsOCIDate(Attr: TAttribute; Data: IntPtr; Value: OCIDate);
     function GetAsOCINumber(const Name: string): OCINumber;
     procedure SetAsOCINumber(const Name: string; const Value: OCINumber);
+    function ReadAsOCINumber(Attr: TAttribute; Data: IntPtr): OCINumber;
+    procedure WriteAsOCINumber(Attr: TAttribute; Data: IntPtr; const Value: OCINumber);
     function GetAsOCIString(const Name: string): pOCIString;
     procedure SetAsOCIString(const Name: string; Value: pOCIString);
+    function ReadAsOCIString(Attr: TAttribute; Data: IntPtr): pOCIString;
+    procedure WriteAsOCIString(Attr: TAttribute; Data: IntPtr; Value: pOCIString);
 
     function GetAsDateTime(const Name: string): TDateTime;
     procedure SetAsDateTime(const Name: string; Value: TDateTime);
+    function ReadAsDateTime(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): TDateTime;
+    procedure WriteAsDateTime(Attr: TAttribute; Data: IntPtr; Value: TDateTime);
     function GetAsFloat(const Name: string): double;
     procedure SetAsFloat(const Name: string; Value: double);
+    function ReadAsFloat(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): double;
+    procedure WriteAsFloat(Attr: TAttribute; Data: IntPtr; Value: double);
     function GetAsInteger(const Name: string): integer;
     procedure SetAsInteger(const Name: string; Value: integer);
+    function ReadAsInteger(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): integer;
+    procedure WriteAsInteger(Attr: TAttribute; Data: IntPtr; Value: integer);
     function GetAsLargeInt(const Name: string): int64;
     procedure SetAsLargeInt(const Name: string; Value: int64);
+    function ReadAsLargeInt(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): int64;
+    procedure WriteAsLargeInt(Attr: TAttribute; Data: IntPtr; Value: int64);
 
     function GetAsString(const Name: string): string;
     procedure SetAsString(const Name: string; const Value: string);
+    function ReadAsString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): string;
+    procedure WriteAsString(Attr: TAttribute; Data: IntPtr; const Value: string);
     function GetAsAnsiString(const Name: string): AnsiString;
     procedure SetAsAnsiString(const Name: string; const Value: AnsiString);
+    function ReadAsAnsiString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): AnsiString;
+    procedure WriteAsAnsiString(Attr: TAttribute; Data: IntPtr; const Value: AnsiString);
     function GetAsWideString(const Name: string): WideString;
     procedure SetAsWideString(const Name: string; const Value: WideString);
+    function ReadAsWideString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): WideString;
+    procedure WriteAsWideString(Attr: TAttribute; Data: IntPtr; const Value: WideString);
 
-    function GetComplexAttribute(const Name: string): TSharedObject;
     function GetAsObject(const Name: string): TOraObject;
+    function ReadAsObject(AttrChain: TAttributeChain): TOraObject;
     function GetAsRef(const Name: string): TOraRef;
+    function ReadAsRef(AttrChain: TAttributeChain): TOraRef;
     function GetAsArray(const Name: string): TOraArray;
+    function ReadAsArray(AttrChain: TAttributeChain): TOraArray;
     function GetAsLob(const Name: string): TOraLob;
+    function ReadAsLob(AttrChain: TAttributeChain): TOraLob;
     function GetAsOraTimeStamp(const Name: string): TOraTimeStamp;
+    function ReadAsOraTimeStamp(AttrChain: TAttributeChain): TOraTimeStamp;
     function GetAsOraInterval(const Name: string): TOraInterval;
-
+    function ReadAsOraInterval(AttrChain: TAttributeChain): TOraInterval;
   protected
     FInstancePtr: IntPtr;
     FIndicatorPtr: IntPtr;
@@ -149,24 +172,49 @@ type
 
     procedure FreeObjects;
 
-    procedure GetAttributeValue(const Name: string; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean); override;
-    procedure SetAttributeValue(const Name: string; Source: IntPtr); override;
-    function GetAttributeObject(Index: Integer): TSharedObject;
-    procedure SetAttributeObject(Index: Integer; Obj: TSharedObject);
+    function GetAttribute(const Name: string; out Data: IntPtr; out Ind: OCIInd;
+      out Indicator: IntPtr; AutoAlloc: boolean = False; MakeNotNull: boolean = False): TAttribute; overload;
+    function GetAttribute(AttrChain: TAttributeChain; out Data: IntPtr; out Ind: OCIInd;
+      out Indicator: IntPtr; AutoAlloc: boolean = False; MakeNotNull: boolean = False): TAttribute; overload;
+    procedure GetAttribute(Attr: TAttribute; Index: Integer; out Data: IntPtr; out Ind: OCIInd;
+      out Indicator: IntPtr; AutoAlloc: boolean = False; MakeNotNull: boolean = False); overload;
+
+    procedure GetAttributeData(AttrChain: TAttributeChain; Attr: TAttribute; var IsNotNull: boolean;
+      var Data: IntPtr; out Ind: OCIInd; var Indicator: IntPtr; AutoAlloc: boolean; MakeNotNull: boolean);
+    procedure GetAttributeItemData(Attr: TAttribute; Index: Integer; var Data: IntPtr; out Ind: OCIInd;
+      var Indicator: IntPtr; AutoAlloc: boolean; MakeNotNull: boolean);
+    procedure SetAttributeData(Attr: TAttribute; Data: IntPtr; Ind: OCIInd);
+    procedure SetAttributeItemData(Attr: TAttribute; Index: Integer; Data: IntPtr; Ind: OCIInd);
+
     function GetAttrIsNull(const Name: string): boolean; override;
     procedure SetAttrIsNull(const Name: string; Value: boolean);
+    function ReadAttrIsNull(Attr: TAttribute; Ind: OCIInd): boolean;
+    procedure WriteAttrIsNull(Attr: TAttribute; IndPtr: IntPtr; Value: Boolean);
 
-    procedure GetAttribute(Name: string; var Value: IntPtr; var Ind: OCIInd;
-      var Indicator: IntPtr; AutoAlloc: boolean = False; MakeNotNull: boolean = False);
-    procedure SetAttribute(Name: string; Value: IntPtr; Ind: OCIInd);
+    procedure GetAttributeValue(const Name: string; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean); overload; override;
+    procedure GetAttributeValue(AttrChain: TAttributeChain; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean); reintroduce; overload;
+    procedure SetAttributeValue(const Name: string; Source: IntPtr); overload; override;
+    procedure SetAttributeValue(AttrChain: TAttributeChain; Source: IntPtr); reintroduce; overload;
+
+    function GetComplexAttribute(const Name: string): TSharedObject; overload;
+    function GetComplexAttribute(AttrChain: TAttributeChain): TSharedObject; overload;
+    function FindComplexAttribute(AttrChain: TAttributeChain): TSharedObject;
+
+    function GetAttributeObject(Index: Integer): TSharedObject;
+    procedure SetAttributeObject(Index: Integer; Obj: TSharedObject);
 
     function GetIsNull: boolean; override;
     procedure SetIsNull(Value: boolean); virtual;
+    function ReadIndicator: OCIInd;
+    procedure WriteIndicator(Value: OCIInd);
 
     function GetIndicatorPtr: IntPtr; virtual;
     procedure AssignInstance(Value: IntPtr); virtual;
 
     function GetChildObject(Attr: TAttribute; ArrayIndex: integer = -1): TSharedObject;
+    function ReadChildObject(Parent: TOraObject; Attr: TAttribute; ArrayIndex: Integer; Value: IntPtr; Ind: OCIInd; IndPtr: IntPtr): TSharedObject;
+    function GetChildIndex(Child: TOraObject): Integer;
+    function GetOwnerIndex: Integer;
     procedure ChildAlloc(Child: TOraObject); virtual;
 
     function GetOCIRef: pOCIRef; virtual;
@@ -299,6 +347,9 @@ type
     procedure StartRead;
     function Read(Count: cardinal; Dest: IntPtr): cardinal;
 
+    function AccessBySQL: boolean; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure WriteXMLFromStringBySQL(Buf: IntPtr; BufSize: Integer);
+    procedure WriteXMLFromClobBySQL(OraLob: TOraLob);
   protected
     procedure CheckType; override;
     function GetIsNull: boolean; override;
@@ -306,7 +357,6 @@ type
     function GetIndicatorPtr: IntPtr; override;
     procedure AssignInstance(Value: IntPtr); override;
     procedure ReadLocalIndicator;
-
   public
     constructor Create(AOCISvcCtx: TOCISvcCtx; AObjectType: TOraType = nil);
     destructor Destroy; override;
@@ -334,6 +384,90 @@ type
 
     property AsString: string read GetAsString write SetAsString;
     property AsWideString: WideString read GetAsWideString write SetAsWideString;
+  end;
+
+{ TOraAnyData }
+
+  TOraAnyData = class (TOraObject)
+  private
+    FValueAttribute: TAttribute;
+    FValueTypeCode: OCITypeCode;
+    FValueData: IntPtr;
+    FValueObject: TSharedObject;
+    FValueIndicator: IntPtr;
+    FValueIndicatorPtr: IntPtr;
+    hValueTDO: pOCIType;
+
+    function GetValueType: Word;
+    procedure SetValueType(Value: Word);
+
+    function GetAsDateTime: TDateTime;
+    procedure SetAsDateTime(Value: TDateTime);
+    function GetAsFloat: double;
+    procedure SetAsFloat(Value: double);
+    function GetAsInteger: integer;
+    procedure SetAsInteger(Value: integer);
+    function GetAsLargeInt: int64;
+    procedure SetAsLargeInt(Value: int64);
+
+    function GetAsString: string;
+    procedure SetAsString(const Value: string);
+    function GetAsWideString: WideString;
+    procedure SetAsWideString(const Value: WideString);
+
+    function GetAsObject: TOraObject;
+    function GetAsRef: TOraRef;
+    function GetAsArray: TOraArray;
+    function GetAsLob: TOraLob;
+    function GetAsOraTimeStamp: TOraTimeStamp;
+    function GetAsOraInterval: TOraInterval;
+
+    function GetAsVariant: Variant;
+    procedure SetAsVariant(const Value: Variant);
+  protected
+    procedure CheckType; override;
+    function GetIsNull: boolean; override;
+    procedure SetIsNull(Value: boolean); override;
+    function GetIndicatorPtr: IntPtr; override;
+
+    procedure ClearValue;
+
+    function GetTypeCode(DataType: Word): OCITypeCode;
+    procedure ReadAttribute;
+
+    procedure AllocAttribute(DataType: Word; out TypeCode: OCITypeCode); overload;
+    procedure AllocAttribute(DataType: Word; Len: Integer; out TypeCode: OCITypeCode); overload;
+    procedure AllocAttribute(DataType: Word; Prec, Scale: Integer; out TypeCode: OCITypeCode); overload;
+    procedure AllocAttribute(DataType: Word; const FullTypeName: string; out TypeCode: OCITypeCode); overload;
+    procedure AllocAttribute(DataType: Word; Len, Prec, Scale: Integer; const FullTypeName: string; out TypeCode: OCITypeCode); overload;
+
+    procedure WriteData(Attribute: TAttribute; TypeCode: OCITypeCode; Data: IntPtr); overload;
+    procedure WriteData(Attribute: TAttribute; TypeCode: OCITypeCode; TDO: pOCIType; Data: IntPtr; IndPtr: IntPtr); overload;
+  public
+    constructor Create(AOCISvcCtx: TOCISvcCtx; AObjectType: TOraType = nil);
+    destructor Destroy; override;
+
+    procedure AllocObject; override;
+    procedure Assign(Source: TOraObject); override;
+    procedure WriteAnyData;
+
+    property ValueType: Word read GetValueType write SetValueType;
+
+    property AsDateTime: TDateTime read GetAsDateTime write SetAsDateTime;
+    property AsFloat: double read GetAsFloat write SetAsFloat;
+    property AsInteger: integer read GetAsInteger write SetAsInteger;
+    property AsLargeInt: int64 read GetAsLargeInt write SetAsLargeInt;
+    property AsString: string read GetAsString write SetAsString;
+    property AsWideString: WideString read GetAsWideString write SetAsWideString;
+
+    property AsObject: TOraObject read GetAsObject;
+    property AsRef: TOraRef read GetAsRef;
+    property AsArray: TOraArray read GetAsArray;
+    property AsLob: TOraLob read GetAsLob;
+    property AsTimeStamp: TOraTimeStamp read GetAsOraTimeStamp;
+    property AsInterval: TOraInterval read GetAsOraInterval;
+
+    property AsVariant: Variant read GetAsVariant write SetAsVariant;
   end;
 
 { TOraArray }
@@ -375,6 +509,11 @@ type
     function GetItemAsLob(Index: integer): TOraLob;
     procedure SetItemAsLob(Index: integer; Value: TOraLob);
 
+    function GetItemAsOraTimeStamp(Index: integer): TOraTimeStamp;
+    procedure SetItemAsOraTimeStamp(Index: integer; Value: TOraTimeStamp);
+    function GetItemAsOraInterval(Index: integer): TOraInterval;
+    procedure SetItemAsOraInterval(Index: integer; Value: TOraInterval);
+
   protected
     procedure CheckType; override;
 
@@ -411,6 +550,8 @@ type
     property ItemAsObject[Index: integer]: TOraObject read GetItemAsObject write SetItemAsObject;
     property ItemAsRef[Index: integer]: TOraRef read GetItemAsRef write SetItemAsRef;
     property ItemAsLob[Index: integer]: TOraLob read GetItemAsLob write SetItemAsLob;
+    property ItemAsTimeStamp[Index: integer]: TOraTimeStamp read GetItemAsOraTimeStamp write SetItemAsOraTimeStamp;
+    property ItemAsInterval[Index: integer]: TOraInterval read GetItemAsOraInterval write SetItemAsOraInterval;
   end;
 
 { TOraNestTable }
@@ -547,9 +688,6 @@ var
 implementation
 
 uses
-{$IFDEF CLR}
-  System.Runtime.InteropServices, System.Text,
-{$ENDIF}
   CRFunctions, DAConsts,
 {$IFNDEF UNIDACPRO}
   OraConsts, OraError;
@@ -563,6 +701,7 @@ const
 
 var
   NotNullInd: IntPtr;
+  NullInd: IntPtr;
   NullIndStruct: IntPtr;
   NullOCINumber: IntPtr;
   NullOCIDate: IntPtr;
@@ -612,270 +751,121 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
 
   function CreateAttr(hAttr: pOCIParam; AllignIsRequired: boolean): boolean;
   var
+    i: Integer;
     Attribute: TAttribute;
-    Ptr, ValuePtr, StrPtr: IntPtr;
+    Ptr, StrPtr: IntPtr;
     ValueInt: Integer;
-    Len: integer;
+    National: Boolean;
     DataSize: ub2;
-    DataType: ub2;
+    Len: integer;
     Scale: sb1;
     Prec: ub1;
+    TypeCode: OCITypeCode;
     TypeName: string;
     SchemaName: string;
     Res: sword;
     IndicatorSize: word;
-    UseUnicode: boolean;
-    CharUsed: boolean;
   begin
     Result := False;
 
     Attribute := TAttribute.Create;
-    FAttributes.Add(Attribute);
     Attribute.Owner := Self;
+    Attribute.Length := 0;
+    Attribute.Scale := 0;
+    Attribute.AttributeNo := FAttributes.Count + 1;
+
+    FAttributes.Add(Attribute);
 
     Ptr := Marshal.AllocHGlobal(sizeof(integer));
     try
-      Res := -1;
       StrPtr := nil;
-      ValuePtr := OrdinalToPtr(StrPtr);
-      try
-        Res := OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError);
-      finally
-        PtrToOrdinal(ValuePtr, StrPtr);
-
-        if (Res = OCI_SUCCESS) and (ValuePtr <> nil) and (StrPtr <> nil) then begin
-          Len := Marshal.ReadInt32(Ptr);
-          if OCISvcCtx.Home.OCIVersion < 8100 then
-            Attribute.Name := PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv) // with 0 terminator and Len += 1
-          else
-            Attribute.Name := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
-        end
+      Res := OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, @StrPtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError);
+      if (Res = OCI_SUCCESS) and (StrPtr <> nil) then begin
+        Len := Marshal.ReadInt32(Ptr);
+        if OCISvcCtx.Home.OCIVersion < 8100 then
+          Attribute.Name := PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv) // with 0 terminator and Len += 1
         else
-          Attribute.Name := 'ELEMENT';
-        if Attribute.Name = '' then
-          Attribute.Name := 'ELEMENT';
-      end;
+          Attribute.Name := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
+      end
+      else
+        Attribute.Name := 'ELEMENT';
+      if Attribute.Name = '' then
+        Attribute.Name := 'ELEMENT';
+
+      Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_TYPECODE, OCISvcCtx.hOCIError));
+      TypeCode := sb2(ValueInt);
 
       Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_DATA_SIZE, OCISvcCtx.hOCIError));
       DataSize := Word(ValueInt);
-      Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_DATA_TYPE, OCISvcCtx.hOCIError));
-      DataType := Word(ValueInt);
 
-      Attribute.Length := 0;
-      Attribute.Scale := 0;
-      Attribute.AttributeNo := FAttributes.Count;
+      National := False;
+      Prec := 0;
+      Scale := 0;
+      SchemaName := '';
+      TypeName := '';
 
-      IndicatorSize := SizeOf(OCIInd);
-
-      case DataType of
-        SQLT_CHR, SQLT_AFC, SQLT_VCS: begin
-          Attribute.Fixed := DataType = SQLT_AFC;
-
+      case TypeCode of
+        OCI_TYPECODE_CHAR,
+        OCI_TYPECODE_NCHAR,
+        OCI_TYPECODE_VARCHAR,
+        OCI_TYPECODE_VARCHAR2,
+        OCI_TYPECODE_NVARCHAR2: begin
           if OCISvcCtx.Home.OCIVersion >= 9000 then begin
             Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHAR_SIZE, OCISvcCtx.hOCIError));
             if ValueInt > 0 then
               DataSize := Word(ValueInt);
+
+            Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHARSET_FORM, OCISvcCtx.hOCIError));
+            National := ub1(ValueInt) = SQLCS_NCHAR;
           end;
-
-          Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHARSET_FORM, OCISvcCtx.hOCIError));
-
-          if OCISvcCtx.UnicodeEnv then begin
-            Attribute.DataType := dtWideString;
-            Attribute.Size := (DataSize + 1) * 2;
-            if ValueInt = 2 then
-              Attribute.SubDataType := dtNWideString
-            else
-              Attribute.SubDataType := dtWideString;
-          end
-          else begin
-            Attribute.DataType := dtString;
-            Attribute.Size := DataSize + 1;  // for null terminator
-            if ValueInt = 2 then
-              Attribute.SubDataType := dtNString
-            else
-              Attribute.SubDataType := dtString;
-          end;
-
-          if OCISvcCtx.Home.OCIVersion >= 9000 then begin
-            Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHAR_USED, OCISvcCtx.hOCIError));
-            CharUsed := ub1(ValueInt) = 1;
-          end
-          else
-            CharUsed := False;
-
-          if CharUsed then begin
-            Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHAR_SIZE, OCISvcCtx.hOCIError));
-            Attribute.Length := Word(ValueInt);
-          end
-          else
-            Attribute.Length := DataSize;
-          Attribute.DataSize := SizeOf(pOCIString);
         end;
-        SQLT_NUM: begin
+        OCI_TYPECODE_NUMBER,
+        OCI_TYPECODE_DECIMAL: begin
           Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PRECISION, OCISvcCtx.hOCIError));
           Prec := ub1(ValueInt);
           Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_SCALE, OCISvcCtx.hOCIError));
           Scale := sb1(ValueInt);
-          Attribute.Length := Prec;
-          Attribute.Scale := Abs(Scale);
-          Attribute.DataSize := OCI_NUMBER_SIZE;
-
-          if (Prec <= IntegerPrecision) and (Attribute.Scale = 0) then begin
-            Attribute.DataType := dtInteger;
-            Attribute.Size := sizeof(Integer);
-          end
+        end;
+        OCI_TYPECODE_OBJECT,
+        OCI_TYPECODE_OPAQUE,
+        OCI_TYPECODE_REF,
+        OCI_TYPECODE_VARRAY,
+        OCI_TYPECODE_TABLE,
+        OCI_TYPECODE_NAMEDCOLLECTION: begin
+          StrPtr := nil;
+          Check(OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, @StrPtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+          Len := Marshal.ReadInt32(Ptr);
+          if OCISvcCtx.Home.OCIVersion < 8100 then
+            SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
           else
-          if (Prec <= LargeIntPrecision) and (Attribute.Scale = 0) then begin
-            Attribute.DataType := dtLargeint;
-            Attribute.Size := sizeof(Int64);
-          end
-          else begin
-            Attribute.DataType := dtFloat;
-            Attribute.Size := SizeOf(Double);
-          end;
-        end;
-        SQLT_DAT: begin
-          Attribute.DataType := dtDateTime;
-          Attribute.Size := SizeOf(TDateTime);
-          Attribute.DataSize := (SizeOf(OCIDate) + 3) and not 3; // dword align
-        end;
-        SQLT_NTY, SQLT_REF: begin
-          Attribute.Size := SizeOf(IntPtr);
+            SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
           StrPtr := nil;
-          ValuePtr := OrdinalToPtr(StrPtr);
-          try
-            Check(OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
-          finally
-            PtrToOrdinal(ValuePtr, StrPtr);
-            Len := Marshal.ReadInt32(Ptr);
-            if OCISvcCtx.Home.OCIVersion < 8100 then
-              TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
-            else
-              TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
-          end;
-          StrPtr := nil;
-          ValuePtr := OrdinalToPtr(StrPtr);
-          try
-            Check(OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-          finally
-            PtrToOrdinal(ValuePtr, StrPtr);
-            Len := Marshal.ReadInt32(Ptr);
-            if OCISvcCtx.Home.OCIVersion < 8100 then
-              SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
-            else
-              SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
-          end;
-
-          if ObjectTypes <> nil then
-            Attribute.ObjectType := ObjectTypes.FindType(OCISvcCtx, SchemaName + '.' + TypeName);
-          if Attribute.ObjectType = nil then begin
-            Attribute.ObjectType := TOraType.Create(OCISvcCtx, SchemaName + '.' + TypeName);
-            Attribute.ObjectType.Release;
-          end;
-
-          if DataType = SQLT_NTY then
-            Attribute.DataType := Attribute.ObjectType.DataType
+          Check(OCI8.OCIAttrGet1(hAttr, OCI_DTYPE_PARAM, @StrPtr, Ptr, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
+          Len := Marshal.ReadInt32(Ptr);
+          if OCISvcCtx.Home.OCIVersion < 8100 then
+            TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
           else
-            Attribute.DataType := dtReference;
-
-          if (Attribute.DataType = dtObject) and TOraType(Attribute.ObjectType).FFinal then begin
-            Attribute.DataSize := TOraType(Attribute.ObjectType).DataSize;
-            if not OCISvcCtx.Home.Direct then // do not align for Direct mode
-              if TOraType(Attribute.ObjectType).FAlignNeeded then
-                Attribute.DataSize := (Attribute.DataSize + 3) and not 3;
-            IndicatorSize := TOraType(Attribute.ObjectType).IndicatorSize;
-          end
-          else begin
-            Attribute.DataSize := SizeOf(IntPtr);
-            IndicatorSize := SizeOf(OCIInd);
+            TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
+        end;
+        OCI_TYPECODE_CLOB,
+        OCI_TYPECODE_NCLOB: begin
+          if OCISvcCtx.Home.OCIVersion >= 9000 then begin
+            Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHARSET_FORM, OCISvcCtx.hOCIError));
+            National := ub1(ValueInt) = SQLCS_NCHAR;
           end;
         end;
-        SQLT_BLOB: begin
-          Attribute.DataType := dtOraBlob;
-          Attribute.Size := SizeOf(IntPtr);
-          Attribute.DataSize := SizeOf(pOCILobLocator);
-        end;
-        SQLT_CLOB: begin
-          UseUnicode := OCISvcCtx.UseUnicode;
-          Check(OCI8.OCIAttrGet2(hAttr, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_CHARSET_FORM, OCISvcCtx.hOCIError));
-          if UseUnicode then begin
-            Attribute.DataType := dtWideOraClob;
-            if ValueInt = 2 then
-              Attribute.SubDataType := dtNClob
-            else
-              Attribute.SubDataType := dtWideOraClob;
-          end
-          else begin
-            Attribute.DataType := dtOraClob;
-            if ValueInt = 2 then
-              Attribute.SubDataType := dtNClob
-            else
-              Attribute.SubDataType := dtOraClob;
-          end;
-          Attribute.Size := SizeOf(IntPtr);
-          Attribute.DataSize := SizeOf(pOCILobLocator);
-        end;
-        SQLT_BFILEE: begin
-          Attribute.DataType := dtBFILE;
-          Attribute.Size := sizeof(IntPtr);
-          Attribute.DataSize := SizeOf(pOCILobLocator);
-        end;
-        SQLT_CFILEE: begin
-          Attribute.DataType := dtCFILE;
-          Attribute.Size := sizeof(IntPtr);
-          Attribute.DataSize := SizeOf(pOCILobLocator);
-        end;
-        SQLT_BIN: begin  // WAR  RAW as STRING
-          Attribute.DataType := dtString;
-          Attribute.Size := DataSize * 2 + 1;  // for terminator and heximal represent
-          Attribute.Length := DataSize * 2;
-          Attribute.DataSize := SizeOf(pOCIString);
-        end;
-        SQLT_TIMESTAMP, SQLT_TIMESTAMP_TZ, SQLT_TIMESTAMP_LTZ, SQLT_INTERVAL_YM,
-        SQLT_INTERVAL_DS:
-        begin
-          if OCISvcCtx.Home.OCIVersion < 9000 then
-            RaiseError(SDataTypeNotSupported);
-          case DataType of
-            SQLT_TIMESTAMP:
-              Attribute.DataType := dtTimeStamp;
-            SQLT_TIMESTAMP_TZ:
-              Attribute.DataType := dtTimeStampTZ;
-            SQLT_TIMESTAMP_LTZ:
-              Attribute.DataType := dtTimeStampLTZ;
-            SQLT_INTERVAL_YM:
-              Attribute.DataType := dtIntervalYM;
-            SQLT_INTERVAL_DS:
-              Attribute.DataType := dtIntervalDS;
-          end;
-          Attribute.Size := SizeOf(IntPtr);
-          Attribute.DataSize := SizeOf(IntPtr);
-        end;
-        SQLT_IBFLOAT: begin
-          Attribute.DataType := dtFloat;
-          Attribute.SubDataType := dtBFloat;
-          Attribute.Size := SizeOf(Double);
-          Attribute.DataSize := SizeOf(Single);
-          //Attribute.Length := 38;
-          //Attribute.Scale := 127;
-        end;
-        SQLT_IBDOUBLE: begin
-          Attribute.DataType := dtFloat;
-          Attribute.SubDataType := dtBDouble;
-          Attribute.Size := SizeOf(Double);
-          Attribute.DataSize := SizeOf(Double);
-          //Attribute.Length := 38;
-          //Attribute.Scale := 127;
-        end;
-      else
-        Assert(False, SUnknownDataType);
       end;
 
+      IndicatorSize := SizeOf(OCIInd);
+
+      DescribeAttribute(Attribute, TypeCode, National, DataSize, Prec, Scale, SchemaName + '.' + TypeName, IndicatorSize);
+
       if not OCISvcCtx.Home.Direct then // do not align for Direct mode
-      // dword alignment                    // can't dword align dtDateTime, dtObject !!!
+        // dword alignment              // can't dword align dtDateTime, dtObject !!!
         if AllignIsRequired or
-           (Attribute.DataType in [dtString, dtWideString, {dtDateTime, dtObject,}
+           (Attribute.DataType in [dtString, dtWideString,
+                                   {dtDateTime, dtObject, dtAnyData, dtXML}
                                    dtReference, dtArray, dtTable,
                                    dtOraBlob, dtOraClob, dtWideOraClob, dtBFILE, dtCFILE,
                                    dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
@@ -883,17 +873,35 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
             // BINARY_FLOAT & BINARY_DOUBLE
            ((Attribute.DataType = dtFloat) and (Attribute.SubDataType in [dtBFloat, dtBDouble]))
         then begin
+          // BINARY_DOUBLE align at 8 bytes always
+          if (Attribute.DataType = dtFloat) and (Attribute.SubDataType = dtBDouble) then
+            FDataSize := (FDataSize + 7) and not 7
           // Align to size of Pointer
-          FDataSize := (FDataSize + (sizeof(IntPtr) - 1)) and not (sizeof(IntPtr) - 1);
+          else
+            FDataSize := (FDataSize + (sizeof(IntPtr) - 1)) and not (sizeof(IntPtr) - 1);
           FAlignNeeded := True;
           Result := True;
         end;
 
-      if not OCISvcCtx.Home.Direct then // do not align for Direct mode
-        if (Attribute.DataType = dtObject) and
-           ((TOraType(Attribute.ObjectType).FAlignNeeded) or (not TOraType(Attribute.ObjectType).Final))
-        then begin
+      if not OCISvcCtx.Home.Direct and (Attribute.DataType = dtObject) then // do not align for Direct mode
+        if not TOraType(Attribute.ObjectType).Final then begin
           FDataSize := (FDataSize + 3) and not 3;
+          FAlignNeeded := True;
+        end
+        else if TOraType(Attribute.ObjectType).FAlignNeeded then begin
+        {$IFDEF CPU64}
+          FDataSize := (FDataSize + 7) and not 7;
+        {$ELSE}
+          FDataSize := (FDataSize + 3) and not 3;
+        {$ENDIF}
+          for i := 0 to Attribute.ObjectType.AttributeCount - 1 do
+            // ObjectType has BINARY_FLOAT & BINARY_DOUBLE attributes
+            if (Attribute.ObjectType.Attributes[i].DataType = dtFloat) and
+               (Attribute.ObjectType.Attributes[i].SubDataType = dtBDouble)
+            then begin
+              FDataSize := (FDataSize + 7) and not 7;
+              break;
+            end;
           FAlignNeeded := True;
         end;
 
@@ -910,7 +918,7 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
 
   function GetSuperTypeAlignment(hParentParam: pOCIParam; Level: integer = 0): TIntArr;
   var
-    ValuePtr, Ptr, StrPtr: IntPtr;
+    Ptr, StrPtr: IntPtr;
     ValueInt: Integer;
     Len: integer;
     pName: IntPtr;
@@ -926,12 +934,7 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
     Ptr := Marshal.AllocHGlobal(sizeof(integer));
     try
       StrPtr := nil;
-      ValuePtr := OrdinalToPtr(StrPtr);
-      try
-        Check(OCI8.OCIAttrGet1(hParentParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SUPERTYPE_NAME, OCISvcCtx.hOCIError));
-      finally
-        PtrToOrdinal(ValuePtr, StrPtr);
-      end;
+      Check(OCI8.OCIAttrGet1(hParentParam, OCI_DTYPE_PARAM, @StrPtr, Ptr, OCI_ATTR_SUPERTYPE_NAME, OCISvcCtx.hOCIError));
       Len := Marshal.ReadInt32(Ptr);
       SuperTypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
@@ -941,12 +944,7 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
       end;
 
       StrPtr := nil;
-      ValuePtr := OrdinalToPtr(StrPtr);
-      try
-        Check(OCI8.OCIAttrGet1(hParentParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SUPERTYPE_SCHEMA_NAME, OCISvcCtx.hOCIError));
-      finally
-        PtrToOrdinal(ValuePtr, StrPtr);
-      end;
+      Check(OCI8.OCIAttrGet1(hParentParam, OCI_DTYPE_PARAM, @StrPtr, Ptr, OCI_ATTR_SUPERTYPE_SCHEMA_NAME, OCISvcCtx.hOCIError));
       Len := Marshal.ReadInt32(Ptr);
       SuperTypeSchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
@@ -962,12 +960,7 @@ procedure TOraType.Describe(OCISvcCtx: TOCISvcCtx; const Name: string);
           FreeStringOCI(pName, OCISvcCtx.UnicodeEnv);
         end;
 
-        ValuePtr := OrdinalToPtr(hParam);
-        try
-          Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hParam);
-        end;
+        Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, @hParam, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
         Result := GetSuperTypeAlignment(hParam, Level + 1);
 
@@ -993,7 +986,6 @@ var
   TypeName: string;
   SchemaName: string;
   TypeCode: OCITypeCode;
-  ValuePtr: IntPtr;
   ValueInt: Integer;
   pName: IntPtr;
   pS, pT: IntPtr;
@@ -1027,7 +1019,7 @@ begin
     pT := StringToHGlobalOCI(TypeName, TSize, OCISvcCtx.UnicodeEnv);
     try
       Res := OCI8.OCITypeByName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, pS, SSize, pT, TSize,
-                           nil, 0, OCI_DURATION_SESSION, OCI_TYPEGET_HEADER, hType);
+                           nil, 0, OCI_DURATION_SESSION, OCI_TYPEGET_HEADER, hTDO);
     finally
       FreeStringOCI(pT, OCISvcCtx.UnicodeEnv);
     end;
@@ -1046,19 +1038,14 @@ begin
       FreeStringOCI(pName, OCISvcCtx.UnicodeEnv);
     end;
 
-    ValuePtr := OrdinalToPtr(hParam);
-    try
-      Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-    finally
-      PtrToOrdinal(ValuePtr, hParam);
-    end;
+    Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, @hParam, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
     Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_TYPECODE, OCISvcCtx.hOCIError));
     TypeCode := sb2(ValueInt);
 
     if OCISvcCtx.Home.OCIVersion >= 9000 then begin
       Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_IS_FINAL_TYPE, OCISvcCtx.hOCIError));
-      FFinal := boolean(ValueInt);
+      FFinal := boolean(Byte(ValueInt));
     end
     else
       FFinal := True;
@@ -1069,22 +1056,18 @@ begin
     FTypeCode := TypeCode;
     if (TypeCode = OCI_TYPECODE_OBJECT) or (TypeCode = OCI_TYPECODE_OPAQUE) then begin
       FDataType := dtObject;
-      if (OCISvcCtx.Home.OCIVersion >= 9200) and
-         ((FName = 'SYS.XMLTYPE') or (FName = 'PUBLIC.XMLTYPE'))
-      then
-        FDataType := dtXML;
+      if OCISvcCtx.Home.OCIVersion >= 9200 then
+        if (FName = 'SYS.XMLTYPE') or (FName = 'PUBLIC.XMLTYPE') then
+          FDataType := dtXML
+        else if (FName = 'SYS.ANYDATA') or (FName = 'PUBLIC.ANYDATA') then
+          FDataType := dtAnyData;
 
       FSize := 0;
 
       Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_NUM_TYPE_ATTRS, OCISvcCtx.hOCIError));
       Count := sb2(ValueInt);
 
-      ValuePtr := OrdinalToPtr(hAttrList);
-      try
-        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_TYPE_ATTRS, OCISvcCtx.hOCIError));
-      finally
-        PtrToOrdinal(ValuePtr, hAttrList);
-      end;
+      Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, @hAttrList, nil, OCI_ATTR_LIST_TYPE_ATTRS, OCISvcCtx.hOCIError));
 
       AllignIsAllowed := False;
       for i := 1 to Count do begin
@@ -1122,12 +1105,7 @@ begin
           Assert(False);
         end;
 
-        ValuePtr := OrdinalToPtr(hCollElement);
-        try
-          Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_COLLECTION_ELEMENT, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hCollElement);
-        end;
+        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, @hCollElement, nil, OCI_ATTR_COLLECTION_ELEMENT, OCISvcCtx.hOCIError));
         OCI8.Check(OCI8.OCIAttrGet2(hCollElement, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_NUM_ELEMENTS, OCISvcCtx.hOCIError), OCISvcCtx);
         FSize := Integer(ValueInt);
 
@@ -1140,6 +1118,245 @@ begin
   end;
 
   FState := tsInit;
+end;
+
+procedure TOraType.DescribeAttribute(Attribute: TAttribute; TypeCode: Integer; National: Boolean; Len, Prec, Scale: Integer; const FullTypeName: string; var IndicatorSize: word);
+begin
+  case TypeCode of
+    OCI_TYPECODE_CHAR,
+    OCI_TYPECODE_NCHAR,
+    OCI_TYPECODE_VARCHAR,
+    OCI_TYPECODE_VARCHAR2,
+    OCI_TYPECODE_NVARCHAR2: begin
+      if (TypeCode = OCI_TYPECODE_CHAR) or (TypeCode = OCI_TYPECODE_NCHAR) then
+        Attribute.Fixed := True
+      else
+        Attribute.Fixed := False;
+
+      if OCISvcCtx.UnicodeEnv then begin
+        Attribute.DataType := dtWideString;
+        Attribute.Size := (Len + 1) * 2;
+        if National or
+           (TypeCode = OCI_TYPECODE_NCHAR) or
+           (TypeCode = OCI_TYPECODE_NVARCHAR2)
+        then
+          Attribute.SubDataType := dtNWideString
+        else
+          Attribute.SubDataType := dtWideString;
+      end
+      else begin
+        Attribute.DataType := dtString;
+        Attribute.Size := Len + 1;  // for null terminator
+        if National or
+           (TypeCode = OCI_TYPECODE_NCHAR) or
+           (TypeCode = OCI_TYPECODE_NVARCHAR2)
+        then
+          Attribute.SubDataType := dtNString
+        else
+          Attribute.SubDataType := dtString;
+      end;
+
+      Attribute.Length := Len;
+      Attribute.DataSize := SizeOf(pOCIString);
+    end;
+    OCI_TYPECODE_SIGNED8: begin
+      Attribute.DataType := dtInt8;
+      Attribute.DataSize := 1;
+      Attribute.Size := sizeof(ShortInt);
+    end;
+    OCI_TYPECODE_SIGNED16: begin
+      Attribute.DataType := dtInt16;
+      Attribute.DataSize := 2;
+      Attribute.Size := sizeof(SmallInt);
+    end;
+    OCI_TYPECODE_SIGNED32: begin
+      Attribute.DataType := dtInt32;
+      Attribute.DataSize := 4;
+      Attribute.Size := sizeof(Integer);
+    end;
+    OCI_TYPECODE_UNSIGNED8: begin
+      Attribute.DataType := dtUInt8;
+      Attribute.DataSize := 1;
+      Attribute.Size := sizeof(Byte);
+    end;
+    OCI_TYPECODE_UNSIGNED16: begin
+      Attribute.DataType := dtUInt16;
+      Attribute.DataSize := 2;
+      Attribute.Size := sizeof(Word);
+    end;
+    OCI_TYPECODE_UNSIGNED32: begin
+      Attribute.DataType := dtUInt32;
+      Attribute.DataSize := 4;
+      Attribute.Size := sizeof(Cardinal);
+    end;
+    OCI_TYPECODE_INTEGER,
+    OCI_TYPECODE_NUMBER,
+    OCI_TYPECODE_DECIMAL: begin
+      Attribute.Length := Prec;
+      Attribute.Scale := Abs(Scale);
+
+      if (Prec <= IntegerPrecision) and (Attribute.Scale = 0) then begin
+        Attribute.DataType := dtInteger;
+        Attribute.Size := sizeof(Integer);
+      end
+      else
+      if (Prec <= LargeIntPrecision) and (Attribute.Scale = 0) then begin
+        Attribute.DataType := dtLargeint;
+        Attribute.Size := sizeof(Int64);
+      end
+      else begin
+        Attribute.DataType := dtFloat;
+        Attribute.Size := SizeOf(Double);
+      end;
+
+      Attribute.DataSize := OCI_NUMBER_SIZE;
+    end;
+    OCI_TYPECODE_DATE: begin
+      Attribute.DataType := dtDateTime;
+      Attribute.Size := SizeOf(TDateTime);
+      Attribute.DataSize := (SizeOf(OCIDate) + 3) and not 3; // dword align
+    end;
+    OCI_TYPECODE_OBJECT,
+    OCI_TYPECODE_OPAQUE,
+    OCI_TYPECODE_REF,
+    OCI_TYPECODE_NAMEDCOLLECTION,
+    OCI_TYPECODE_VARRAY,
+    OCI_TYPECODE_TABLE: begin
+      Attribute.Size := SizeOf(IntPtr);
+
+      if FullTypeName <> '' then begin
+        if ObjectTypes <> nil then
+          Attribute.ObjectType := ObjectTypes.FindType(OCISvcCtx, FullTypeName);
+        if Attribute.ObjectType = nil then begin
+          Attribute.ObjectType := TOraType.Create(OCISvcCtx, FullTypeName);
+          Attribute.ObjectType.Release;
+        end;
+      end
+      else
+        Attribute.ObjectType := nil; // for ANYDATA only
+
+      case TypeCode of
+        OCI_TYPECODE_OBJECT:
+          Attribute.DataType := dtObject;
+        OCI_TYPECODE_REF:
+          Attribute.DataType := dtReference;
+        OCI_TYPECODE_OPAQUE,
+        OCI_TYPECODE_VARRAY,
+        OCI_TYPECODE_TABLE,
+        OCI_TYPECODE_NAMEDCOLLECTION:
+          if Attribute.ObjectType <> nil then
+            Attribute.DataType := Attribute.ObjectType.DataType
+          else
+            Assert(False, SUnknownDataType)
+        else
+          Assert(False, SUnknownDataType);
+      end;
+
+      if (Attribute.DataType = dtObject) and
+         (Attribute.ObjectType <> nil) and
+         TOraType(Attribute.ObjectType).FFinal
+      then begin
+        Attribute.DataSize := TOraType(Attribute.ObjectType).DataSize;
+        if not OCISvcCtx.Home.Direct then // do not align for Direct mode
+          if TOraType(Attribute.ObjectType).FAlignNeeded then
+            Attribute.DataSize := (Attribute.DataSize + 3) and not 3;
+        IndicatorSize := TOraType(Attribute.ObjectType).IndicatorSize;
+      end
+      else begin
+        Attribute.DataSize := SizeOf(IntPtr);
+        IndicatorSize := SizeOf(OCIInd);
+      end;
+    end;
+    OCI_TYPECODE_BLOB: begin
+      Attribute.DataType := dtOraBlob;
+      Attribute.Size := SizeOf(IntPtr);
+      Attribute.DataSize := SizeOf(pOCILobLocator);
+    end;
+    OCI_TYPECODE_CLOB,
+    OCI_TYPECODE_NCLOB: begin
+      if OCISvcCtx.UseUnicode then begin
+        Attribute.DataType := dtWideOraClob;
+        if National or (TypeCode = OCI_TYPECODE_NCLOB) then
+          Attribute.SubDataType := dtNClob
+        else
+          Attribute.SubDataType := dtWideOraClob;
+      end
+      else begin
+        Attribute.DataType := dtOraClob;
+        if National or (TypeCode = OCI_TYPECODE_NCLOB) then
+          Attribute.SubDataType := dtNClob
+        else
+          Attribute.SubDataType := dtOraClob;
+      end;
+      Attribute.Size := SizeOf(IntPtr);
+      Attribute.DataSize := SizeOf(pOCILobLocator);
+    end;
+    OCI_TYPECODE_BFILE: begin
+      Attribute.DataType := dtBFILE;
+      Attribute.Size := sizeof(IntPtr);
+      Attribute.DataSize := SizeOf(pOCILobLocator);
+    end;
+    OCI_TYPECODE_CFILE: begin
+      Attribute.DataType := dtCFILE;
+      Attribute.Size := sizeof(IntPtr);
+      Attribute.DataSize := SizeOf(pOCILobLocator);
+    end;
+    OCI_TYPECODE_RAW: begin  // WAR  RAW as STRING
+      Attribute.DataType := dtString;
+      Attribute.Size := Len * 2 + 1;  // for terminator and heximal represent
+      Attribute.Length := Len * 2;
+      Attribute.DataSize := SizeOf(pOCIString);
+    end;
+    OCI_TYPECODE_TIMESTAMP,
+    OCI_TYPECODE_TIMESTAMP_TZ,
+    OCI_TYPECODE_TIMESTAMP_LTZ,
+    OCI_TYPECODE_INTERVAL_YM,
+    OCI_TYPECODE_INTERVAL_DS:
+    begin
+      if OCISvcCtx.Home.OCIVersion < 9000 then
+        RaiseError(SDataTypeNotSupported);
+      case TypeCode of
+        OCI_TYPECODE_TIMESTAMP:
+          Attribute.DataType := dtTimeStamp;
+        OCI_TYPECODE_TIMESTAMP_TZ:
+          Attribute.DataType := dtTimeStampTZ;
+        OCI_TYPECODE_TIMESTAMP_LTZ:
+          Attribute.DataType := dtTimeStampLTZ;
+        OCI_TYPECODE_INTERVAL_YM:
+          Attribute.DataType := dtIntervalYM;
+        OCI_TYPECODE_INTERVAL_DS:
+          Attribute.DataType := dtIntervalDS;
+        else
+          Assert(False, SUnknownDataType);
+      end;
+      Attribute.Size := SizeOf(IntPtr);
+      Attribute.DataSize := SizeOf(IntPtr);
+    end;
+    OCI_TYPECODE_FLOAT,
+    OCI_TYPECODE_DOUBLE: begin
+      Attribute.DataType := dtFloat;
+      Attribute.Size := SizeOf(Double);
+      Attribute.DataSize := OCI_NUMBER_SIZE;
+    end;
+    OCI_TYPECODE_BFLOAT: begin
+      Attribute.DataType := dtFloat;
+      Attribute.SubDataType := dtBFloat;
+      Attribute.Size := SizeOf(Double);
+      Attribute.DataSize := SizeOf(Single);
+      //Attribute.Length := 38;
+      //Attribute.Scale := 127;
+    end;
+    OCI_TYPECODE_BDOUBLE: begin
+      Attribute.DataType := dtFloat;
+      Attribute.SubDataType := dtBDouble;
+      Attribute.Size := SizeOf(Double);
+      Attribute.DataSize := SizeOf(Double);
+      //Attribute.Length := 38;
+      //Attribute.Scale := 127;
+    end;
+  else
+    Assert(False, SUnknownDataType);
+  end;
 end;
 
 procedure TOraType.DescribeHeader(OCISvcCtx: TOCISvcCtx);
@@ -1167,7 +1384,7 @@ begin
   pS := StringToHGlobalOCI(SchemaName, SSize, OCISvcCtx.UnicodeEnv);
   pT := StringToHGlobalOCI(TypeName, TSize, OCISvcCtx.UnicodeEnv);
   Res := OCI8.OCITypeByName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, pS, SSize, pT, TSize,
-    nil, 0, OCI_DURATION_SESSION, OCI_TYPEGET_HEADER, hType);
+    nil, 0, OCI_DURATION_SESSION, OCI_TYPEGET_HEADER, hTDO);
   FreeStringOCI(pS, OCISvcCtx.UnicodeEnv);
   FreeStringOCI(pT, OCISvcCtx.UnicodeEnv);
   OCI8.Check(Res, OCISvcCtx);
@@ -1196,6 +1413,49 @@ begin
 end;
 
 { TObjectTypes }
+
+function TObjectTypes.GetTypeName(OCISvcCtx: TOCISvcCtx; TDO: pOCIType): string;
+
+  procedure Check(Status: sword);
+  begin
+    if Status <> OCI_SUCCESS then
+      OCISvcCtx.OCI8.DoOraError(Status, OCISvcCtx);
+  end;
+
+var
+  hDescribe: pOCIDescribe;
+  hParam: pOCIParam;
+  StrPtr: IntPtr;
+  TypeName: string;
+  SchemaName: string;
+  Len: Cardinal;
+begin
+  Check(OCISvcCtx.OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, hDescribe, OCI_HTYPE_DESCRIBE, 0, nil));
+  try
+    Check(OCISvcCtx.OCI8.OCIDescribeAny(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError,
+      TDO, 0 {SizeOf(IntPtr)}, OCI_OTYPE_PTR, 0, OCI_PTYPE_TYPE, hDescribe));
+
+    Check(OCISvcCtx.OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, @hParam, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
+
+    StrPtr := nil;
+    Check(OCISvcCtx.OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, @StrPtr, @Len, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+    if OCISvcCtx.Home.OCIVersion < 8100 then
+      TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
+    else
+      TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
+
+    StrPtr := nil;
+    Check(OCISvcCtx.OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, @StrPtr, @Len, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+    if OCISvcCtx.Home.OCIVersion < 8100 then
+      SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, OCISvcCtx.UnicodeEnv)) // with 0 terminator and Len += 1
+    else
+      SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
+
+    Result := SchemaName + '.' + TypeName
+  finally
+    OCISvcCtx.OCI8.OCIHandleFree(hDescribe, OCI_HTYPE_DESCRIBE);
+  end;
+end;
 
 function TObjectTypes.FindType(OCISvcCtx: TOCISvcCtx; const Name: string): TOraType;
 var
@@ -1232,7 +1492,7 @@ begin
         if oraType.FOCISvcCtx = OCISvcCtx then begin
           oraType.FState := tsDisconnected;
           oraType.FOCISvcCtx := nil;
-          oraType.hType := nil;
+          oraType.hTDO := nil;
         end;
       end;
     end
@@ -1260,7 +1520,7 @@ begin
           if oraType.RefCount > 1 then begin
             oraType.Release;
             oraType.FOCISvcCtx := nil;
-            oraType.hType := nil;
+            oraType.hTDO := nil;
           end
           else
             oraType.Release;
@@ -1278,6 +1538,7 @@ constructor TOraObject.Create(AObjectType: TOraType);
 begin
   inherited Create;
 
+  FOwnerIndex := -2;
   if AObjectType <> nil then
     SetOCISvcCtx(AObjectType.OCISvcCtx);
   FInstancePtr := Marshal.AllocHGlobal(Sizeof(IntPtr));
@@ -1291,14 +1552,15 @@ end;
 
 destructor TOraObject.Destroy;
 begin
-  if FObjectType <> nil then
-    FObjectType.Release;
-
   FreeObject;
   FreeObjects;
 
+  if FObjectType <> nil then
+    FObjectType.Release;
+
   Marshal.FreeHGlobal(FInstancePtr);
   Marshal.FreeHGlobal(FIndicatorPtr);
+
   inherited;
 end;
 
@@ -1357,10 +1619,16 @@ var
 begin
   if FObjectType.DataType = dtObject then
     TypeCode := FObjectType.FTypeCode // OCI_TYPECODE_OBJECT
+  else if FObjectType.DataType in [dtXML, dtAnyData] then
+    TypeCode := OCI_TYPECODE_OPAQUE
+  else if FObjectType.DataType = dtReference then
+    TypeCode := OCI_TYPECODE_REF
+  else if FObjectType.DataType in [dtArray, dtTable] then
+    TypeCode := OCI_TYPECODE_NAMEDCOLLECTION
   else
-    TypeCode := OCI_TYPECODE_NAMEDCOLLECTION;
+    TypeCode := 0;
 
-  Check(OCI8.OCIObjectNew(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, TypeCode, FObjectType.hType, nil,
+  Check(OCI8.OCIObjectNew(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, TypeCode, FObjectType.hTDO, nil,
     OCI_DURATION_SESSION, 1, Instance)); //If we need to pin Object then we should set Value to 0
 
   FInstance := Instance;
@@ -1436,7 +1704,8 @@ begin
     if not FCached then
       if FObjectType.FState = tsInit then
         // Check() doen't need here because exception will prevent executing subsequent code
-        OCI8.OCIObjectFree(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, FInstance, OCI_OBJECTFREE_FORCE);
+        if (FOwner = nil) or (FObjectType.FTypeCode <> OCI_TYPECODE_OBJECT) then
+          OCI8.OCIObjectFree(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, FInstance, OCI_OBJECTFREE_FORCE);
     FInstance := nil;
     FIndicator := nil;
     FNativeInstance := False;
@@ -1488,7 +1757,7 @@ begin
 
   if Source.Instance <> nil then begin
     Check(OCI8.OCIObjectCopy(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, Source.Instance, Source.Indicator,
-      Instance, Indicator, FObjectType.hType, OCI_DURATION_SESSION, 0));
+      Instance, Indicator, FObjectType.hTDO, OCI_DURATION_SESSION, 0));
     if OCISvcCtx.Home.OCIVersion >= 9000 then begin
       if Source.FOwner = nil then
         InstanceSrc := GetObjectData(nil, Source.ObjectType, Source.Instance)
@@ -1563,21 +1832,52 @@ begin
   end;
 end;
 
+function TOraObject.GetChildIndex(Child: TOraObject): Integer;
+var
+  i: integer;
+begin
+  for i := 0 to FObjects.Count - 1 do
+    if FObjects[i] = Child then begin
+      Result := i;
+      Exit;
+    end;
+
+  Result := -1;
+end;
+
+function TOraObject.GetOwnerIndex: Integer;
+begin
+  if FOwnerIndex < -1 then
+    if (FOwner <> nil) and (FOwner.ObjectType.DataType = dtObject) then
+      FOwnerIndex := FOwner.GetChildIndex(Self)
+    else
+      FOwnerIndex := -1;
+
+  Result := FOwnerIndex;
+end;
+
 procedure TOraObject.ChildAlloc(Child: TOraObject);
 var
+  ChildIndex: Integer;
   Value: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
-  i: integer;
 begin
+  if FObjectType.DataType in [dtArray, dtTable] then
+    ChildIndex := GetChildIndex(Child)
+  else
+    ChildIndex := Child.GetOwnerIndex;
+  if ChildIndex < 0 then
+    Exit;
+
   CheckType;
 
-  for i := 0 to FObjects.Count - 1 do
-    if Child = FObjects[i] then begin
-      GetAttribute(ObjectType.Attributes[i].Name, Value, Ind, IndPtr, True);
-      Child.Instance := Value;
-      Child.Indicator := IndPtr;
-    end;
+  if FObjectType.DataType in [dtArray, dtTable] then
+    GetAttribute(ObjectType.Attributes[0], ChildIndex, Value, Ind, IndPtr, True)
+  else
+    GetAttribute(ObjectType.Attributes[ChildIndex], -1, Value, Ind, IndPtr, True);
+  Child.Instance := Value;
+  Child.Indicator := IndPtr;
 end;
 
 function TOraObject.GetOCIRef: pOCIRef;
@@ -1586,7 +1886,7 @@ begin
 
   CheckAlloc;
   Check(OCI8.OCIObjectNew(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx,
-    OCI_TYPECODE_REF, FObjectType.hType, nil, OCI_DURATION_DEFAULT, 1, Result));
+    OCI_TYPECODE_REF, FObjectType.hTDO, nil, OCI_DURATION_DEFAULT, 1, Result));
   Check(OCI8.OCIObjectGetObjectRef(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, FInstance, Result));
 end;
 
@@ -1640,6 +1940,7 @@ var
   Ind: OCIInd;
   IndPtr: IntPtr;
   Attr: TAttribute;
+  Index: Integer;
 begin
   // Use SetAttribute for LOB attrubites.
   // Direct writing LOB locator to object causes AV in OCI.
@@ -1647,13 +1948,18 @@ begin
     for i := 0 to FObjects.Count - 1 do begin
       Obj := TObject(FObjects[i]);
       if Obj <> nil then begin
-        if FObjectType.DataType in [dtArray, dtTable] then
-          Attr := FObjectType.Attributes[0]
-        else
+        if FObjectType.DataType in [dtArray, dtTable] then begin
+          Attr := FObjectType.Attributes[0];
+          Index := i;
+        end
+        else begin
           Attr := FObjectType.Attributes[i];
+          Index := -1;
+        end;
+
         case Attr.DataType of
           dtOraBlob, dtOraClob, dtWideOraClob: begin
-            GetAttribute(Attr.Name, Value, Ind, IndPtr);
+            GetAttribute(Attr, Index, Value, Ind, IndPtr);
             if Ind = OCI_IND_NOTNULL then begin
               if Attr.DataType = dtNClob then
                 TOraLob(Obj).CreateTemporary(ltNClob)
@@ -1666,9 +1972,9 @@ begin
                 TOraLob(Obj).CreateTemporary(ltBlob);
               TOraLob(Obj).WriteLob;
               if FObjectType.DataType in [dtArray, dtTable] then
-                SetAttribute('[' + IntToStr(i) +']', TOraLob(Obj).OCILobLocator, OCI_IND_NOTNULL)
+                SetAttributeItemData(Attr, Index, TOraLob(Obj).OCILobLocator, OCI_IND_NOTNULL)
               else
-                SetAttribute(Attr.Name, TOraLob(Obj).OCILobLocator, OCI_IND_NOTNULL);
+                SetAttributeData(Attr, TOraLob(Obj).OCILobLocator, OCI_IND_NOTNULL);
             end;
           end;
           dtTimeStamp,
@@ -1695,10 +2001,11 @@ procedure TOraObject.ReadLobs;
 var
   i: integer;
   Obj: TObject;
-  Attr: TAttribute;
   Value: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
+  Attr: TAttribute;
+  Index: Integer;
 begin
   // Use SetAttribute for LOB attrubites.
   // Direct writing LOB locator to object causes AV in OCI.
@@ -1706,13 +2013,18 @@ begin
     for i := 0 to FObjects.Count - 1 do begin
       Obj := TObject(FObjects[i]);
       if Obj <> nil then begin
-        if FObjectType.DataType in [dtArray, dtTable] then
-          Attr := FObjectType.Attributes[0]
-        else
+        if FObjectType.DataType in [dtArray, dtTable] then begin
+          Attr := FObjectType.Attributes[0];
+          Index := i;
+        end
+        else begin
           Attr := FObjectType.Attributes[i];
+          Index := -1;
+        end;
+
         case Attr.DataType of
           dtOraBlob, dtOraClob, dtWideOraClob: begin
-            GetAttribute(Attr.Name, Value, Ind, IndPtr);
+            GetAttribute(Attr, Index, Value, Ind, IndPtr);
             if Ind = OCI_IND_NOTNULL then begin
               Value := Marshal.ReadIntPtr(Value);
               if TOraLob(Obj).OCILobLocator <> Value then
@@ -1735,9 +2047,10 @@ procedure TOraObject.ResetInstance(NewInstance, NewIndicator: IntPtr);
 var
   i: integer;
   Obj: TObject;
-  Attr: TAttribute;
   Value: IntPtr;
   Ind: OCIInd;
+  Attr: TAttribute;
+  Index: Integer;
   ObjIndicator: IntPtr;
 begin
   if NewInstance <> Instance then begin
@@ -1748,11 +2061,16 @@ begin
       for i := 0 to FObjects.Count - 1 do begin
         Obj := TObject(FObjects[i]);
         if Obj <> nil then begin
-          if FObjectType.DataType in [dtArray, dtTable] then
-            Attr := FObjectType.Attributes[0]
-          else
+          if FObjectType.DataType in [dtArray, dtTable] then begin
+            Attr := FObjectType.Attributes[0];
+            Index := i;
+          end
+          else begin
             Attr := FObjectType.Attributes[i];
-          GetAttribute(Attr.Name, Value, Ind, ObjIndicator);
+            Index := -1;
+          end;
+
+          GetAttribute(Attr, Index, Value, Ind, ObjIndicator);
           case Attr.DataType of
             dtOraBlob, dtOraClob, dtWideOraClob:
               TOraLob(Obj).OCILobLocator := Value;
@@ -1797,444 +2115,544 @@ end;
 const
   MaxNames = 30;
 
-procedure TOraObject.GetAttribute(Name: string;
-  var Value: IntPtr; var Ind: OCIInd; var Indicator: IntPtr;
-  AutoAlloc: boolean = False; MakeNotNull: boolean = False);
+function TOraObject.GetAttribute(const Name: string;
+  out Data: IntPtr; out Ind: OCIInd; out Indicator: IntPtr;
+  AutoAlloc: boolean = False; MakeNotNull: boolean = False): TAttribute;
 var
-  iPos, IndexPos: integer;
-  i: integer;
-  St: string;
-  Attr: TAttribute;
-  Index, ArrSize: integer;
-  Exists: tbool;
-  OType: TOraType;
-  IsNotNull, OldNull: boolean;
-  IndPtr, Instance, ItemInstance: IntPtr;
-  Obj: TSharedObject;
-  OraObj: TOraObject;
+  AttrChain: TAttributeChain;
 begin
+  AttrChain := ObjectType.GetAttributeChain(Name);
+  try
+    Result := GetAttribute(AttrChain, Data, Ind, Indicator, AutoAlloc, MakeNotNull);
+  finally
+    AttrChain.Free;
+  end;
+end;
+
+function TOraObject.GetAttribute(AttrChain: TAttributeChain;
+  out Data: IntPtr; out Ind: OCIInd; out Indicator: IntPtr;
+  AutoAlloc: boolean = False; MakeNotNull: boolean = False): TAttribute;
+var
+  Attr: TAttribute;
+  Index: integer;
+  IsNotNull: boolean;
+begin
+  Result := AttrChain.Last.Attribute;
+
   CheckAlloc;
 
-  Name := AnsiUpperCase(Name);
-
   if FOwner <> nil then
-    Value := GetObjectData(FOwner.ObjectType, ObjectType, FInstance)
+    Data := GetObjectData(FOwner.ObjectType, ObjectType, FInstance)
   else
-    Value := GetObjectData(nil, ObjectType, FInstance);
+    Data := GetObjectData(nil, ObjectType, FInstance);
 
   Indicator := FIndicator;
-  OType := ObjectType;
   if MakeNotNull then begin
-    Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+    WriteIndicator(OCI_IND_NOTNULL);
     IsNotNull := True;
   end
   else
     IsNotNull := not IsNull;
   repeat
-    Name := TrimLeft(Name);
+    Attr := AttrChain.Attribute;
+    Index := AttrChain.Index;
 
-    iPos := Pos('.', Name);
-    IndexPos := Pos('[', Name);
+    if Index >= 0 then
+      GetAttributeItemData(Attr, Index, Data, Ind, Indicator, AutoAlloc, MakeNotNull)
+    else
+      GetAttributeData(AttrChain, Attr, IsNotNull, Data, Ind, Indicator, AutoAlloc, MakeNotNull);
 
-    if IndexPos = 1 then begin
-      i := Pos(']', Name);
-      if i > 0 then
-        Index := StrToInt(Copy(Name, 2, i - 2))
-      else begin
-        RaiseError(SInvalidAttrName);
-        Index := -1;
+    AttrChain := AttrChain.Next;
+  until (AttrChain = nil) or (Data = nil);
+end;
+
+procedure TOraObject.GetAttribute(Attr: TAttribute; Index: Integer;
+  out Data: IntPtr; out Ind: OCIInd; out Indicator: IntPtr;
+  AutoAlloc: boolean = False; MakeNotNull: boolean = False);
+var
+  IsNotNull: boolean;
+begin
+  CheckAlloc;
+
+  if FOwner <> nil then
+    Data := GetObjectData(FOwner.ObjectType, ObjectType, FInstance)
+  else
+    Data := GetObjectData(nil, ObjectType, FInstance);
+
+  Indicator := FIndicator;
+  if MakeNotNull then begin
+    WriteIndicator(OCI_IND_NOTNULL);
+    IsNotNull := True;
+  end
+  else
+    IsNotNull := not IsNull;
+
+  if Index >= 0 then
+    GetAttributeItemData(Attr, Index, Data, Ind, Indicator, AutoAlloc, MakeNotNull)
+  else
+    GetAttributeData(nil, Attr, IsNotNull, Data, Ind, Indicator, AutoAlloc, MakeNotNull);
+end;
+
+procedure TOraObject.GetAttributeData(AttrChain: TAttributeChain; Attr: TAttribute; var IsNotNull: boolean;
+  var Data: IntPtr; out Ind: OCIInd; var Indicator: IntPtr; AutoAlloc: boolean; MakeNotNull: boolean);
+var
+  Obj: TSharedObject;
+  OraObj: TOraObject;
+  Instance: IntPtr;
+  IndPtr: IntPtr;
+  OldNull: boolean;
+begin
+  Data := PtrOffset(Data, Attr.Offset);
+  Indicator := PtrOffset(Indicator, Attr.IndicatorOffset);
+
+  if IsNotNull then begin
+    case Attr.DataType of
+      dtTimeStamp,
+      dtTimeStampTZ,
+      dtTimeStampLTZ: begin
+        if AttrChain = nil then
+          Obj := GetAttributeObject(Attr.AttributeNo - 1)
+        else if AttrChain.Next = nil then
+          Obj := FindComplexAttribute(AttrChain.First)
+        else
+          Obj := nil;
+        if Obj <> nil then
+          IndPtr := TOraTimeStamp(Obj).IndicatorPtr
+        else
+          IndPtr := Indicator;
       end;
-      if (i + 1 <= Length(Name)) and (Name[i + 1] = '.') then
-        Inc(i);
+      dtIntervalYM,
+      dtIntervalDS: begin
+        if AttrChain = nil then
+          Obj := GetAttributeObject(Attr.AttributeNo - 1)
+        else if AttrChain.Next = nil then
+          Obj := FindComplexAttribute(AttrChain.First)
+        else
+          Obj := nil;
+        if Obj <> nil then
+          IndPtr := TOraTimeStamp(Obj).IndicatorPtr
+        else
+          IndPtr := Indicator;
+      end;
+      else
+        IndPtr := Indicator;
+    end;
 
-      St := 'ELEMENT';
-      Name := Copy(Name, i + 1, Length(Name));
-      Attr := OType.Attributes[0];
-      if Attr = nil then
-        RaiseError(SInvalidAttrName);
+    Ind := Marshal.ReadInt16(IndPtr);
+    OldNull := (Ind <> OCI_IND_NOTNULL);
+    if MakeNotNull and OldNull then begin
+      Ind := OCI_IND_NOTNULL;
+      Marshal.WriteInt16(IndPtr, Ind);
+      IsNotNull := True;
+    end
+    else
+      IsNotNull := not OldNull;
+  end
+  else begin
+    Ind := OCI_IND_NULL;
+    OldNull := False;
+  end;
 
-      if AutoAlloc then begin
-        Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Value, ArrSize));
-        if Index >= ArrSize then
-          for i := ArrSize to Index do begin
-            case Attr.DataType of
-              dtDateTime:
-                ItemInstance := NullOCIDate;
-              dtInteger, dtLargeInt, dtFloat:
-                ItemInstance := NullOCINumber;
-              dtString, dtWideString:
-                ItemInstance := NullOCIString;
-              dtObject: begin
-                if OCISvcCtx.Home.Direct then
-                  ItemInstance := nil
-                else
-                  ItemInstance := Marshal.AllocHGlobal(TOraType(Attr.ObjectType).DataSize);
-                // Check(OCIObjectNew());
-              end;
-            else
-              ItemInstance := nil;
-              Assert(False, SUnknownDataType);
-            end;
+  if (Attr.ObjectType <> nil) and (Data <> nil) then
+    if Attr.ObjectType.DataType in [dtArray, dtTable] then
+      Data := Marshal.ReadIntPtr(Data)
+    else if (Attr.ObjectType.DataType = dtObject) and not TOraType(Attr.ObjectType).FFinal then begin
+      Instance := Marshal.ReadIntPtr(Data);
+      OraObj := nil;
 
-            // WAR need real Indicator for object
-            try
-              Check(OCI8.OCICollAppend(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ItemInstance, NullIndStruct, Value));
-            finally
-              if Attr.DataType = dtObject then
-                Marshal.FreeHGlobal(ItemInstance);
-            end;
+      if not OCISvcCtx.Home.Direct and OldNull then
+        if AutoAlloc then begin
+          // If attribute was NULL not we don't use Instance pointer from
+          // this attribute. Probably it is a ramdom value.
+          OraObj := TOraObject(GetChildObject(Attr));
+          if OraObj.FInstance = nil then begin// not yet allocated
+            OraObj.AllocNewObject;
+            Instance := OraObj.FInstance;
+            OraObj.FInstance := nil;
+            Marshal.WriteIntPtr(Data, Instance);
+            Check(OCI8.OCIObjectGetInd(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, OraObj.FIndicatorPtr));
           end;
-      end;
-
-      Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Value, Index, Exists,
-        Value, Indicator));
-
-      if Exists = 1 then begin
-        Value := GetObjectData(TOraType(Attr.Owner), TOraType(Attr.ObjectType), Value);
-
-        if MakeNotNull then begin
-          Ind := OCI_IND_NOTNULL;
-          Marshal.WriteInt16(Indicator, Ind);
         end
         else
-          Ind := Marshal.ReadInt16(Indicator)
-      end
-      else begin
-        Ind := OCI_IND_NULL;
-        Value := nil;
-        Indicator := nil;
-        Exit;
-      end;
+          Instance := nil;
 
-      if Name <> '' then
-        OType := TOraType(Attr.ObjectType);
-    end
-    else begin
-      if (iPos > 0) and ((iPos < IndexPos) or (IndexPos = 0)) then begin
-        St := Copy(Name, 1, iPos - 1);
-        Name := Copy(Name, iPos + 1, Length(Name));
-      end
-      else
-        if IndexPos > 0 then begin
-          St := Copy(Name, 1, IndexPos - 1);
-          Name := Copy(Name, IndexPos, Length(Name));
+      if Instance <> nil then begin
+        if OraObj <> nil then begin
+          IndPtr := OraObj.FIndicatorPtr;
+          Indicator := Marshal.ReadIntPtr(IndPtr);
         end
         else begin
-          St := Name;
-          Name := '';
+          IndPtr := @Indicator;
+          Check(OCI8.OCIObjectGetInd(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, IndPtr));
         end;
 
-      Attr := OType.FindAttribute(St);
-      if Attr = nil then
-        RaiseError(SInvalidAttrName);
+        if MakeNotNull then
+          Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);
 
-      Value := PtrOffset(Value, Attr.Offset);
-      Indicator := PtrOffset(Indicator, Attr.IndicatorOffset);
-
-      if IsNotNull then begin
-        case Attr.DataType of
-          dtTimeStamp,
-          dtTimeStampTZ,
-          dtTimeStampLTZ: begin
-            Obj := GetAttributeObject(Attr.AttributeNo - 1);
-            if Obj <> nil then
-              IndPtr := TOraTimeStamp(Obj).IndicatorPtr
-            else
-              IndPtr := Indicator;
-          end;
-          dtIntervalYM,
-          dtIntervalDS: begin
-            Obj := GetAttributeObject(Attr.AttributeNo - 1);
-            if Obj <> nil then
-              IndPtr := TOraTimeStamp(Obj).IndicatorPtr
-            else
-              IndPtr := Indicator;
-          end;
-          else
-            IndPtr := Indicator;
-        end;
-
-        Ind := Marshal.ReadInt16(IndPtr);
-        OldNull := (Ind <> OCI_IND_NOTNULL);
-        if MakeNotNull and OldNull then begin
-          Ind := OCI_IND_NOTNULL;
-          Marshal.WriteInt16(IndPtr, Ind);
-          IsNotNull := True;
-        end
-        else
-          IsNotNull := not OldNull;
+        if OCISvcCtx.Home.Direct then
+          Instance := OCI8.OCIObjectPtr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance);
       end
-      else begin
-        Ind := OCI_IND_NULL;
-        OldNull := False;
-      end;
+      else
+        Indicator := nil;
 
-      //if Name <> '' then begin
-      if (Attr.ObjectType <> nil) then begin
-        OType := TOraType(Attr.ObjectType);
-        if ((OType.DataType in [dtArray, dtTable]) or not OType.FFinal) and (Value <> nil) then begin
-          Instance := Marshal.ReadIntPtr(Value);
+      Data := Instance;
+    end;
+end;
 
-          if OType.DataType = dtObject then begin // not final object
-            OraObj := nil;
-            if OldNull then
-              if AutoAlloc then begin
-                // If attribute was NULL not we don't use Instance pointer from
-                // this attribute. Probably it is a ramdom value.
-                OraObj := TOraObject(GetChildObject(Attr));
-                if OraObj.FInstance = nil then // not yet allocated
-                  OraObj.AllocNewObject;
-                Instance := OraObj.FInstance;
-                Marshal.WriteIntPtr(Value, Instance);
-              end
-              else
-                Instance := nil;
-
-            if Instance <> nil then begin
-              if OraObj <> nil then
-                IndPtr := OraObj.FIndicatorPtr
-              else
-                IndPtr := OrdinalToPtr(Indicator);
-              try
-                Check(OCI8.OCIObjectGetInd(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, IndPtr));
-              finally
-                if OraObj <> nil then
-                  Indicator := Marshal.ReadIntPtr(IndPtr)
-                else
-                  PtrToOrdinal(IndPtr, Indicator);
-              end;
-              if MakeNotNull then
-                Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);
-            end
+procedure TOraObject.GetAttributeItemData(Attr: TAttribute; Index: Integer;
+  var Data: IntPtr; out Ind: OCIInd; var Indicator: IntPtr; AutoAlloc: boolean; MakeNotNull: boolean);
+var
+  i: Integer;
+  ArrSize: integer;
+  ItemExist: tbool;
+  ItemInstance: IntPtr;
+  ItemIndicator: IntPtr;
+begin
+  if AutoAlloc then begin
+    Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Data, ArrSize));
+    if Index >= ArrSize then
+      for i := ArrSize to Index do begin
+        case Attr.DataType of
+          dtDateTime:
+            ItemInstance := NullOCIDate;
+          dtInteger, dtLargeInt, dtFloat:
+            ItemInstance := NullOCINumber;
+          dtString, dtWideString:
+            ItemInstance := NullOCIString;
+          dtObject:
+            if OCISvcCtx.Home.Direct then
+              ItemInstance := nil
             else
-              Indicator := nil;
-          end;
-          Value := Instance;
+              ItemInstance := Marshal.AllocHGlobal(TOraType(Attr.ObjectType).DataSize);
+        else
+          ItemInstance := nil;
+          Assert(False, SUnknownDataType);
         end;
 
-        if Value = nil then
-          Exit;
+        // WAR need real Indicator for object
+        try
+          Check(OCI8.OCICollAppend(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ItemInstance, NullIndStruct, Data));
+        finally
+          if Attr.DataType = dtObject then
+            Marshal.FreeHGlobal(ItemInstance);
+        end;
       end;
-    end;
-  until (iPos = 0) and ((IndexPos = 0) or (Name = ''));
+  end;
+
+  Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Data, Index, ItemExist,
+    Data, ItemIndicator));
+
+  if ItemExist = 1 then begin
+    Data := GetObjectData(TOraType(Attr.Owner), TOraType(Attr.ObjectType), Data);
+    Indicator := ItemIndicator;
+    if MakeNotNull then begin
+      Ind := OCI_IND_NOTNULL;
+      Marshal.WriteInt16(ItemIndicator, Ind);
+    end
+    else
+      Ind := Marshal.ReadInt16(ItemIndicator);
+  end
+  else begin
+    Data := nil;
+    Indicator := nil;
+    Ind := OCI_IND_NULL;
+    Exit;
+  end;
 end;
 
 // this procedure cannot be used in Unicode environment because of OCI bug:
 // OCIObjectSetAttr compares 1 character of name
-procedure TOraObject.SetAttribute(Name: string; Value: IntPtr; Ind: OCIInd);
+//procedure TOraObject.SetAttribute(Name: string; Value: IntPtr; Ind: OCIInd);
+//var
+//  NamesArray: IntPtr;
+//  Names: array [0..MaxNames] of string;
+//  Lengths: IntPtr;
+//  Types: array [1..MaxNames] of TOraType;
+//  Attrs: array [0..MaxNames] of TAttribute;
+//  NameCount: integer;
+//  Instance, InstancePtr: IntPtr;
+//  Indicator: IntPtr;
+//  TDO: pOCIType;
+//  TDOPtr: IntPtr;
+//  i, Size: integer;
+//  IndexPos: integer;
+//  Index: integer;
+//  Exists: tbool;
+//  ArrSize: integer;
+//  OType: TObjectType;
+//  Attr: TAttribute;
+//  ItemInstance, ItemInstancePtr: IntPtr;
+//  ItemIndicator, ItemIndicatorPtr: IntPtr;
+//  ItemInd: OCIInd;
+//  ItemIndPtr: IntPtr;
+//  Curr: integer;
+//  NullBefore: boolean;
+//  TempInd: IntPtr;
+//begin
+//  CheckAlloc;
+//
+//  Name := AnsiUpperCase(Name);
+//
+//  Instance := FInstance;
+//  Indicator := FIndicator;
+//  TDO := ObjectType.TDO;
+//  OType := ObjectType;
+//
+//  Lengths := Marshal.AllocHGlobal(sizeof(integer) * (MaxNames + 1));
+//  try
+//    repeat
+//      Name := TrimLeft(Name);
+//
+//      IndexPos := Pos('[', Name);
+//      if IndexPos = 1 then begin
+//        i := Pos(']', Name);
+//        if i > 0 then
+//          Index := StrToInt(Copy(Name, 2, i - 2))
+//        else begin
+//          RaiseError(SInvalidAttrName);
+//          Index := -1;
+//        end;
+//
+//        if (i + 1 <= Length(Name)) and (Name[i + 1] = '.') then
+//          Inc(i);
+//
+//        Name := Copy(Name, i + 1, Length(Name));
+//        Attr := OType.Attributes[0];
+//        if Attr = nil then
+//          RaiseError(SInvalidAttrName);
+//
+//        Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ArrSize));
+//        if Index >= ArrSize then
+//          for i := ArrSize to Index do begin
+//            case Attr.DataType of
+//              dtDateTime:
+//                ItemInstance := NullOCIDate;
+//              dtInteger, dtLargeInt, dtFloat:
+//                ItemInstance := NullOCINumber;
+//              dtString, dtWideString:
+//                ItemInstance := NullOCIString;
+//              dtObject: begin
+//                if OCISvcCtx.Home.Direct then
+//                  ItemInstance := nil
+//                else
+//                  ItemInstance := Marshal.AllocHGlobal(TOraType(Attr.ObjectType).DataSize);
+//                // Check(OCIObjectNew());
+//              end;
+//            else
+//              ItemInstance := nil;
+//              Assert(False, SUnknownDataType);
+//            end;
+//
+//            // WAR need real Indicator for object
+//            try
+//              Check(OCI8.OCICollAppend(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ItemInstance, NullIndStruct, Instance));
+//            finally
+//              if Attr.DataType = dtObject then
+//                Marshal.FreeHGlobal(ItemInstance);
+//            end;
+//          end;
+//
+//        if Name = '' then begin
+//          if Value = nil then begin
+//            Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists, Value, TempInd));
+//            Value := Marshal.ReadIntPtr(Value);  // WAR for dtString only
+//          end;
+//
+//          TempInd := Marshal.AllocHGlobal(sizeof(Ind));
+//          Marshal.WriteInt16(TempInd, Ind);
+//          try
+//            Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Value, TempInd, Instance));
+//          finally
+//            Marshal.FreeHGlobal(TempInd);
+//          end;
+//        end
+//        else begin
+//          if Ind = OCI_IND_NOTNULL then
+//            Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
+//
+//          Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists,
+//            Instance, Indicator));
+//
+//          OType := OType.Attributes[0].ObjectType;
+//          TDO := TOraType(OType).TDO; // WAR for array of objects
+//        end;
+//      end
+//      else begin
+//        NameCount := 0;
+//        repeat
+//          i := Pos('.', Name);
+//          if (i > 0) and ((i < IndexPos) or (IndexPos = 0)) then begin
+//            Names[NameCount] := Copy(Name, 1, i - 1);
+//            Name := Copy(Name, i + 1, Length(Name));
+//          end
+//          else
+//            if IndexPos > 0 then begin
+//              Names[NameCount] := Copy(Name, 1, IndexPos - 1);
+//              Name := Copy(Name, IndexPos, Length(Name));
+//            end
+//            else
+//              Names[NameCount] := Name;
+//
+//          Attr := OType.FindAttribute(Names[NameCount]);
+//          Attrs[NameCount] := Attr;
+//          if Attr = nil then
+//            RaiseError(SInvalidAttrName);
+//          if Name <> '' then
+//            OType := Attr.ObjectType;
+//
+//          Types[NameCount + 1] := TOraType(OType);
+//          Inc(NameCount);
+//        until (i = 0) or (i > IndexPos) and (IndexPos <> 0);
+//
+//        NamesArray := Marshal.AllocHGlobal((MaxNames + 1) * sizeof(IntPtr));
+//        for i := 0 to NameCount - 1 do begin
+//          Marshal.WriteIntPtr(NamesArray, i * sizeof(IntPtr), StringToHGlobalOCI(Names[i], Size, OCISvcCtx.UnicodeEnv));
+//          Marshal.WriteInt32(Lengths, i * sizeof(integer), Size);
+//        end;
+//        try
+//          if IndexPos > 0 then begin
+//          // getting array
+//            // set array to notnull OPTIM?
+//            Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
+//              NamesArray, Lengths, NameCount, nil, 0, OCI_IND_NOTNULL, nil, nil));
+//
+//            InstancePtr := OrdinalToPtr(Instance);
+//            TDOPtr := OrdinalToPtr(TDO);
+//            try
+//              Check(OCI8.OCIObjectGetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
+//                NamesArray, Lengths, NameCount, nil, 0, nil, nil, InstancePtr, TDOPtr));
+//            finally
+//              PtrToOrdinal(InstancePtr, Instance);
+//              PtrToOrdinal(TDOPtr, TDO);
+//            end;
+//
+//            Instance := Marshal.ReadIntPtr(Instance);
+//          end
+//          else begin
+//            Curr := 0;
+//
+//            if (NameCount > 1) and (Ind = OCI_IND_NOTNULL) then // for object attributes
+//              for i := 1 to NameCount - 1 do begin
+//                NullBefore := not Types[i].FFinal and
+//                  (Marshal.ReadInt16(Indicator, Attrs[i-1].IndicatorOffset) = OCI_IND_NULL);
+//                Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
+//                  PtrOffset(NamesArray, Curr), PtrOffset(Lengths, Curr), i - Curr, nil, 0, OCI_IND_NOTNULL, nil, nil));
+//                if not Types[i].FFinal then begin
+//                  ItemIndicatorPtr := OrdinalToPtr(ItemIndicator);
+//                  ItemIndPtr := OrdinalToPtr(ItemInd);
+//                  ItemInstancePtr := OrdinalToPtr(ItemInstance);
+//                  try
+//                    Check(OCI8.OCIObjectGetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
+//                      PtrOffset(NamesArray, Curr), PtrOffset(Lengths, Curr), i - Curr, nil, 0, ItemIndPtr, ItemIndicatorPtr, ItemInstancePtr, nil));
+//                  finally
+//                    PtrToOrdinal(ItemInstancePtr, ItemInstance);
+//                    PtrToOrdinal(ItemIndPtr, ItemInd);
+//                    PtrToOrdinal(ItemIndicatorPtr, ItemIndicator);
+//                  end;
+//                  if (ItemInd = OCI_IND_NULL) or NullBefore then begin
+//                    FillChar(ItemIndicator, Types[i].IndicatorSize, byte(OCI_IND_NULL));
+//                    Marshal.WriteInt16(ItemIndicator, OCI_IND_NOTNULL);
+//                  end;
+//                  Instance := ItemInstance;
+//                  Indicator := ItemIndicator;
+//                  TDO := Types[i].TDO;
+//                  Curr := i;
+//                end;
+//              end;
+//
+//            // setting attribute
+//            Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
+//              PtrOffset(NamesArray, Curr * sizeof(IntPtr)), PtrOffset(Lengths, Curr * sizeof(IntPtr)), NameCount - Curr, nil, 0, Ind, nil, Value));
+//          end;
+//        finally
+//          for i := 0 to NameCount - 1 do
+//            FreeStringOCI(Marshal.ReadIntPtr(NamesArray, i * sizeof(IntPtr)), OCISvcCtx.UnicodeEnv);
+//          Marshal.FreeHGlobal(NamesArray);
+//        end;
+//
+//        {if Name <> '' then
+//          OType := Attr.ObjectType;}
+//      end;
+//    until (IndexPos = 0) or (Name = '');
+//  finally
+//    Marshal.FreeHGlobal(Lengths);
+//  end;
+//
+//  if (Ind = OCI_IND_NOTNULL) then
+//    Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
+//end;
+
+procedure TOraObject.SetAttributeData(Attr: TAttribute; Data: IntPtr; Ind: OCIInd);
 var
-  NamesArray: IntPtr;
-  Names: array [0..MaxNames] of string;
-  Lengths: IntPtr;
-  Types: array [1..MaxNames] of TOraType;
-  Attrs: array [0..MaxNames] of TAttribute;
-  NameCount: integer;
-  Instance, InstancePtr: IntPtr;
-  Indicator: IntPtr;
-  TDO: pOCIType;
-  TDOPtr: IntPtr;
-  i, Size: integer;
-  IndexPos: integer;
-  Index: integer;
-  Exists: tbool;
-  ArrSize: integer;
-  OType: TObjectType;
-  Attr: TAttribute;
-  ItemInstance, ItemInstancePtr: IntPtr;
-  ItemIndicator, ItemIndicatorPtr: IntPtr;
-  ItemInd: OCIInd;
-  ItemIndPtr: IntPtr;
-  Curr: integer;
-  NullBefore: boolean;
-  TempInd: IntPtr;
+  pName: IntPtr;
+  Len: integer;
 begin
   CheckAlloc;
 
-  Name := AnsiUpperCase(Name);
-
-  Instance := FInstance;
-  Indicator := FIndicator;
-  TDO := ObjectType.TDO;
-  OType := ObjectType;
-
-  Lengths := Marshal.AllocHGlobal(sizeof(integer) * (MaxNames + 1));
+  pName := StringToHGlobalOCI(Attr.Name, Len, OCISvcCtx.UnicodeEnv);
   try
-    repeat
-      Name := TrimLeft(Name);
-
-      IndexPos := Pos('[', Name);
-      if IndexPos = 1 then begin
-        i := Pos(']', Name);
-        if i > 0 then
-          Index := StrToInt(Copy(Name, 2, i - 2))
-        else begin
-          RaiseError(SInvalidAttrName);
-          Index := -1;
-        end;
-
-        if (i + 1 <= Length(Name)) and (Name[i + 1] = '.') then
-          Inc(i);
-
-        Name := Copy(Name, i + 1, Length(Name));
-        Attr := OType.Attributes[0];
-        if Attr = nil then
-          RaiseError(SInvalidAttrName);
-
-        Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ArrSize));
-        if Index >= ArrSize then
-          for i := ArrSize to Index do begin
-            case Attr.DataType of
-              dtDateTime:
-                ItemInstance := NullOCIDate;
-              dtInteger, dtLargeInt, dtFloat:
-                ItemInstance := NullOCINumber;
-              dtString, dtWideString:
-                ItemInstance := NullOCIString;
-              dtObject: begin
-                if OCISvcCtx.Home.Direct then
-                  ItemInstance := nil
-                else
-                  ItemInstance := Marshal.AllocHGlobal(TOraType(Attr.ObjectType).DataSize);
-                // Check(OCIObjectNew());
-              end;
-            else
-              ItemInstance := nil;
-              Assert(False, SUnknownDataType);
-            end;
-
-            // WAR need real Indicator for object
-            try
-              Check(OCI8.OCICollAppend(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ItemInstance, NullIndStruct, Instance));
-            finally
-              if Attr.DataType = dtObject then
-                Marshal.FreeHGlobal(ItemInstance);
-            end;
-          end;
-
-        if Name = '' then begin
-          if Value = nil then begin
-            Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists, Value, TempInd));
-            Value := Marshal.ReadIntPtr(Value);  // WAR for dtString only
-          end;
-
-          TempInd := Marshal.AllocHGlobal(sizeof(Ind));
-          Marshal.WriteInt16(TempInd, Ind);
-          try
-            Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Value, TempInd, Instance));
-          finally
-            Marshal.FreeHGlobal(TempInd);
-          end;
-        end
-        else begin
-          if Ind = OCI_IND_NOTNULL then
-            Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
-
-          Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists,
-            Instance, Indicator));
-
-          OType := OType.Attributes[0].ObjectType;
-          TDO := TOraType(OType).TDO; // WAR for array of objects
-        end;
-      end
-      else begin
-        NameCount := 0;
-        repeat
-          i := Pos('.', Name);
-          if (i > 0) and ((i < IndexPos) or (IndexPos = 0)) then begin
-            Names[NameCount] := Copy(Name, 1, i - 1);
-            Name := Copy(Name, i + 1, Length(Name));
-          end
-          else
-            if IndexPos > 0 then begin
-              Names[NameCount] := Copy(Name, 1, IndexPos - 1);
-              Name := Copy(Name, IndexPos, Length(Name));
-            end
-            else
-              Names[NameCount] := Name;
-
-          Attr := OType.FindAttribute(Names[NameCount]);
-          Attrs[NameCount] := Attr;
-          if Attr = nil then
-            RaiseError(SInvalidAttrName);
-          if Name <> '' then
-            OType := Attr.ObjectType;
-
-          Types[NameCount + 1] := TOraType(OType);
-          Inc(NameCount);
-        until (i = 0) or (i > IndexPos) and (IndexPos <> 0);
-
-        NamesArray := Marshal.AllocHGlobal((MaxNames + 1) * sizeof(IntPtr));
-        for i := 0 to NameCount - 1 do begin
-          Marshal.WriteIntPtr(NamesArray, i * sizeof(IntPtr), StringToHGlobalOCI(Names[i], Size, OCISvcCtx.UnicodeEnv));
-          Marshal.WriteInt32(Lengths, i * sizeof(integer), Size);
-        end;
-        try
-          if IndexPos > 0 then begin
-          // getting array
-            // set array to notnull OPTIM?
-            Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
-              NamesArray, Lengths, NameCount, nil, 0, OCI_IND_NOTNULL, nil, nil));
-
-            InstancePtr := OrdinalToPtr(Instance);
-            TDOPtr := OrdinalToPtr(TDO);
-            try
-              Check(OCI8.OCIObjectGetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
-                NamesArray, Lengths, NameCount, nil, 0, nil, nil, InstancePtr, TDOPtr));
-            finally
-              PtrToOrdinal(InstancePtr, Instance);
-              PtrToOrdinal(TDOPtr, TDO);
-            end;
-
-            Instance := Marshal.ReadIntPtr(Instance);
-          end
-          else begin
-            Curr := 0;
-
-            if (NameCount > 1) and (Ind = OCI_IND_NOTNULL) then // for object attributes
-              for i := 1 to NameCount - 1 do begin
-                NullBefore := not Types[i].FFinal and
-                  (Marshal.ReadInt16(Indicator, Attrs[i-1].IndicatorOffset) = OCI_IND_NULL);
-                Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
-                  PtrOffset(NamesArray, Curr), PtrOffset(Lengths, Curr), i - Curr, nil, 0, OCI_IND_NOTNULL, nil, nil));
-                if not Types[i].FFinal then begin
-                  ItemIndicatorPtr := OrdinalToPtr(ItemIndicator);
-                  ItemIndPtr := OrdinalToPtr(ItemInd);
-                  ItemInstancePtr := OrdinalToPtr(ItemInstance);
-                  try
-                    Check(OCI8.OCIObjectGetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
-                      PtrOffset(NamesArray, Curr), PtrOffset(Lengths, Curr), i - Curr, nil, 0, ItemIndPtr, ItemIndicatorPtr, ItemInstancePtr, nil));
-                  finally
-                    PtrToOrdinal(ItemInstancePtr, ItemInstance);
-                    PtrToOrdinal(ItemIndPtr, ItemInd);
-                    PtrToOrdinal(ItemIndicatorPtr, ItemIndicator);
-                  end;
-                  if (ItemInd = OCI_IND_NULL) or NullBefore then begin
-                    FillChar(ItemIndicator, Types[i].IndicatorSize, byte(OCI_IND_NULL));
-                    Marshal.WriteInt16(ItemIndicator, OCI_IND_NOTNULL);
-                  end;
-                  Instance := ItemInstance;
-                  Indicator := ItemIndicator;
-                  TDO := Types[i].TDO;
-                  Curr := i;
-                end;
-              end;
-
-            // setting attribute
-            Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, TDO,
-              PtrOffset(NamesArray, Curr * sizeof(IntPtr)), PtrOffset(Lengths, Curr * sizeof(IntPtr)), NameCount - Curr, nil, 0, Ind, nil, Value));
-          end;
-        finally
-          for i := 0 to NameCount - 1 do
-            FreeStringOCI(Marshal.ReadIntPtr(NamesArray, i * sizeof(IntPtr)), OCISvcCtx.UnicodeEnv);
-          Marshal.FreeHGlobal(NamesArray);
-        end;
-
-        {if Name <> '' then
-          OType := Attr.ObjectType;}
-      end;
-    until (IndexPos = 0) or (Name = '');
+    Check(OCI8.OCIObjectSetAttr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Indicator, ObjectType.TDO,
+      @pName, @Len, 1, nil, 0, Ind, nil, Data));
   finally
-    Marshal.FreeHGlobal(Lengths);
+    FreeStringOCI(pName, OCISvcCtx.UnicodeEnv);
+  end;
+
+  if (Ind = OCI_IND_NOTNULL) then
+    Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
+end;
+
+procedure TOraObject.SetAttributeItemData(Attr: TAttribute; Index: Integer; Data: IntPtr; Ind: OCIInd);
+var
+  i: integer;
+  ArrSize: integer;
+  ItemInstance: IntPtr;
+  TempInd: IntPtr;
+  Exists: tbool;
+begin
+  CheckAlloc;
+
+  Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ArrSize));
+  if Index >= ArrSize then
+    for i := ArrSize to Index do begin
+      case Attr.DataType of
+        dtDateTime:
+          ItemInstance := NullOCIDate;
+        dtInteger, dtLargeInt, dtFloat:
+          ItemInstance := NullOCINumber;
+        dtString, dtWideString:
+          ItemInstance := NullOCIString;
+        dtObject: begin
+          if OCISvcCtx.Home.Direct then
+            ItemInstance := nil
+          else
+            ItemInstance := Marshal.AllocHGlobal(TOraType(Attr.ObjectType).DataSize);
+          // Check(OCIObjectNew());
+        end;
+      else
+        ItemInstance := nil;
+        Assert(False, SUnknownDataType);
+      end;
+
+      // WAR need real Indicator for object
+      try
+        Check(OCI8.OCICollAppend(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ItemInstance, NullIndStruct, Instance));
+      finally
+        if Attr.DataType = dtObject then
+          Marshal.FreeHGlobal(ItemInstance);
+      end;
+    end;
+
+  if Data = nil then begin
+    Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists, Data, TempInd));
+    Data := Marshal.ReadIntPtr(Data);  // WAR for dtString only
+  end;
+
+  TempInd := Marshal.AllocHGlobal(sizeof(Ind));
+  Marshal.WriteInt16(TempInd, Ind);
+  try
+    Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Data, TempInd, Instance));
+  finally
+    Marshal.FreeHGlobal(TempInd);
   end;
 
   if (Ind = OCI_IND_NOTNULL) then
@@ -2244,18 +2662,34 @@ end;
 procedure TOraObject.GetAttributeValue(const Name: string; out AttrBuf: IntPtr;
   out IsBlank, NativeBuffer: boolean);
 var
+  AttrChain: TAttributeChain;
+begin
+  AttrChain := ObjectType.GetAttributeChain(Name);
+  try
+    GetAttributeValue(AttrChain, AttrBuf, IsBlank, NativeBuffer);
+  finally
+    AttrChain.Free;
+  end;
+end;
+
+procedure TOraObject.GetAttributeValue(AttrChain: TAttributeChain; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean);
+var
   i: Integer;
   Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
   Ptr: IntPtr;
   Size: integer;
   OCIStr: pOCIString;
 begin
-  IsBlank := AttrIsNull[Name];
-  Attr := ObjectType.AttributeByName(Name);
+  Attr := GetAttribute(AttrChain, Data, Ind, IndPtr);
+  IsBlank := ReadAttrIsNull(Attr, Ind);
 
   if IsBlank and
-    not (Attr.DataType in [dtObject,dtReference,dtArray,dtTable,dtOraBlob,dtOraClob,dtWideOraClob,
-      dtBFILE,dtCFILE{,dtTimeStamp,dtTimeStampTZ,dtTimeStampLTZ,dtIntervalYM,dtIntervalDS}])
+    not (Attr.DataType in [dtObject, dtReference, dtArray, dtTable,
+                           dtOraBlob, dtOraClob, dtWideOraClob, dtBFILE, dtCFILE{,
+                           dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ, dtIntervalYM, dtIntervalDS}])
   then begin
     NativeBuffer := True;
     AttrBuf := nil;
@@ -2267,7 +2701,7 @@ begin
   try
     case Attr.DataType of
       dtString: begin
-        OCIStr := AttrAsOCIString[Name];
+        OCIStr := ReadAsOCIString(Attr, Data);
         Size := OCI8.OCIStringSize(OCISvcCtx.hOCIEnv, OCIStr);
         Ptr := OCI8.OCIStringPtr(OCISvcCtx.hOCIEnv, OCIStr);
         if Ptr <> nil then begin
@@ -2289,7 +2723,7 @@ begin
         end;
       end;
       dtWideString: begin
-        OCIStr := AttrAsOCIString[Name];
+        OCIStr := ReadAsOCIString(Attr, Data);
         Size := OCI8.OCIStringSize(OCISvcCtx.hOCIEnv, OCIStr);
         Ptr := OCI8.OCIStringPtr(OCISvcCtx.hOCIEnv, OCIStr);
         if Ptr <> nil then begin
@@ -2316,31 +2750,35 @@ begin
         end;
       end;
       dtInteger:
-        Marshal.WriteInt32(AttrBuf, AttrAsInteger[Name]);
+        Marshal.WriteInt32(AttrBuf, ReadAsInteger(Attr, Data, Ind));
       dtLargeInt:
-        Marshal.WriteInt64(AttrBuf, AttrAsLargeInt[Name]);
+        Marshal.WriteInt64(AttrBuf, ReadAsLargeInt(Attr, Data, Ind));
       dtFloat:
-        Marshal.WriteInt64(AttrBuf, BitConverter.DoubleToInt64Bits(AttrAsFloat[Name]));
+        Marshal.WriteInt64(AttrBuf, BitConverter.DoubleToInt64Bits(ReadAsFloat(Attr, Data, Ind)));
       dtDateTime:
-        Marshal.WriteInt64(AttrBuf, BitConverter.DoubleToInt64Bits(AttrAsDateTime[Name]));
+        Marshal.WriteInt64(AttrBuf, BitConverter.DoubleToInt64Bits(ReadAsDateTime(Attr, Data, Ind)));
       dtObject,
-      dtReference,
+      dtAnyData,
+      dtXML:
+        Marshal.WriteIntPtr(AttrBuf, ReadAsObject(AttrChain).GCHandle);
+      dtReference:
+        Marshal.WriteIntPtr(AttrBuf, ReadAsRef(AttrChain).GCHandle);
       dtArray,
       dtTable:
-        Marshal.WriteIntPtr(AttrBuf, AttrAsObject[Name].GCHandle);
+        Marshal.WriteIntPtr(AttrBuf, ReadAsArray(AttrChain).GCHandle);
       dtOraBlob,
       dtOraClob,
       dtWideOraClob,
       dtBFILE,
       dtCFILE:
-        Marshal.WriteIntPtr(AttrBuf, AttrAsLob[Name].GCHandle);
+        Marshal.WriteIntPtr(AttrBuf, ReadAsLob(AttrChain).GCHandle);
       dtTimeStamp,
       dtTimeStampTZ,
       dtTimeStampLTZ:
-        Marshal.WriteIntPtr(AttrBuf, GetAsOraTimeStamp(Name).GCHandle);
+        Marshal.WriteIntPtr(AttrBuf, ReadAsOraTimeStamp(AttrChain).GCHandle);
       dtIntervalYM,
       dtIntervalDS:
-        Marshal.WriteIntPtr(AttrBuf, GetAsOraInterval(Name).GCHandle);
+        Marshal.WriteIntPtr(AttrBuf, ReadAsOraInterval(AttrChain).GCHandle);
     else
       Assert(False, SUnknownDataType);
     end;
@@ -2352,68 +2790,116 @@ end;
 
 procedure TOraObject.SetAttributeValue(const Name: string; Source: IntPtr);
 var
+  AttrChain: TAttributeChain;
+begin
+  AttrChain := ObjectType.GetAttributeChain(Name);
+  try
+    SetAttributeValue(AttrChain, Source);
+  finally
+    AttrChain.Free;
+  end;
+end;
+
+procedure TOraObject.SetAttributeValue(AttrChain: TAttributeChain; Source: IntPtr);
+var
   Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
   BFile: TOraFile;
 begin
   CheckType;
 
-  Attr := ObjectType.AttributeByName(Name);
+  Attr := GetAttribute(AttrChain, Data, Ind, IndPtr, True, True);
+
   if Source = nil then begin
     case Attr.DataType of
       dtOraBlob, dtOraClob, dtWideOraClob:
-        AttrIsNull[Name] := AttrAsLob[Name].IsNull;
+        WriteAttrIsNull(Attr, IndPtr, ReadAsLob(AttrChain).IsNull);
       dtBFILE, dtCFILE: begin
-        BFile := TOraFile(AttrAsLob[Name]);
-        AttrIsNull[Name] := BFile.IsNull or ((BFile.FileDir = '') and (BFile.FileName = ''));
+        BFile := TOraFile(ReadAsLob(AttrChain));
+        WriteAttrIsNull(Attr, IndPtr, BFile.IsNull or ((BFile.FileDir = '') and (BFile.FileName = '')));
       end
     else
-      AttrIsNull[Name] := True
+      WriteAttrIsNull(Attr, IndPtr, True);
     end;
     Exit;
   end;
 
   case Attr.DataType of
     dtString:
-      AttrAsAnsiString[Name] := Marshal.PtrToStringAnsi(Source);
+      WriteAsAnsiString(Attr, Data, Marshal.PtrToStringAnsi(Source));
     dtWideString:
-      AttrAsWideString[Name] := Marshal.PtrToStringUni(Source);
+      WriteAsWideString(Attr, Data, Marshal.PtrToStringUni(Source));
     dtInteger:
-      AttrAsInteger[Name] := Marshal.ReadInt32(Source);
+      WriteAsInteger(Attr, Data, Marshal.ReadInt32(Source));
     dtLargeInt:
-      AttrAsLargeInt[Name] := Marshal.ReadInt64(Source);
+      WriteAsLargeInt(Attr, Data, Marshal.ReadInt64(Source));
     dtFloat:
-      AttrAsFloat[Name] := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source));
+      WriteAsFloat(Attr, Data, BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source)));
     dtDateTime:
-      AttrAsDateTime[Name] := MemUtils.TimeStampToDateTime(MSecsToTimeStamp(Trunc(
-        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source))
-      )));
+      WriteAsDateTime(Attr, Data, MemUtils.TimeStampToDateTime(MSecsToTimeStamp(Trunc(
+        BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Source))))));
     dtBFILE, dtCFILE:
-      AttrIsNull[Name] := AttrAsLob[Name].Size = 0;
+      WriteAttrIsNull(Attr, IndPtr, ReadAsLob(AttrChain).Size = 0);
     dtOraBlob,
     dtOraClob,
-    dtWideOraClob: begin
-      // Empty
-    end;
+    dtWideOraClob:
+      ; // Empty
     dtTimeStamp,
     dtTimeStampTZ,
-    dtTimeStampLTZ: begin
-      AttrAsTimeStamp[Name].Assign(TOraTimeStamp(GetGCHandleTarget(Marshal.ReadIntPtr(Source))));
-    end;
+    dtTimeStampLTZ:
+      ReadAsOraTimeStamp(AttrChain).Assign(TOraTimeStamp(GetGCHandleTarget(Marshal.ReadIntPtr(Source))));
     dtIntervalYM,
-    dtIntervalDS: begin
-      AttrAsInterval[Name].Assign(TOraInterval(GetGCHandleTarget(Marshal.ReadIntPtr(Source))));
-    end;
+    dtIntervalDS:
+      ReadAsOraInterval(AttrChain).Assign(TOraInterval(GetGCHandleTarget(Marshal.ReadIntPtr(Source))));
   else
     RaiseError(SUnknownDataType);
   end;
 end;
 
+function TOraObject.GetComplexAttribute(const Name: string): TSharedObject;
+var
+  AttrChain: TAttributeChain;
+begin
+  AttrChain := ObjectType.GetAttributeChain(Name);
+  try
+    Result := GetComplexAttribute(AttrChain);
+  finally
+    AttrChain.Free;
+  end;
+end;
+
+function TOraObject.GetComplexAttribute(AttrChain: TAttributeChain): TSharedObject;
+begin
+  Result := GetChildObject(AttrChain.Attribute, AttrChain.Index);
+
+  if AttrChain.Next <> nil then
+    if Result is TOraObject then
+      Result := TOraObject(Result).GetComplexAttribute(AttrChain.Next)
+    else
+      RaiseError(SInvalidAttrName);
+end;
+
+function TOraObject.FindComplexAttribute(AttrChain: TAttributeChain): TSharedObject;
+begin
+  if AttrChain.Index < 0 then
+    Result := GetAttributeObject(AttrChain.Attribute.AttributeNo - 1)
+  else
+    Result := GetAttributeObject(AttrChain.Index);
+
+  if AttrChain.Next <> nil then
+    if Result is TOraObject then
+      Result := TOraObject(Result).FindComplexAttribute(AttrChain.Next)
+    else
+      Result := nil;
+end;
+
 function TOraObject.GetAttributeObject(Index: Integer): TSharedObject;
 begin
   if FObjects = nil then
-    FObjects := TList.Create;
-
-  if Index < FObjects.Count then
+    Result := nil
+  else if Index < FObjects.Count then
     Result := TSharedObject(FObjects[Index])
   else
     Result := nil;
@@ -2421,8 +2907,12 @@ end;
 
 procedure TOraObject.SetAttributeObject(Index: Integer; Obj: TSharedObject);
 begin
+  if FObjects = nil then
+    FObjects := TList.Create;
+
   while Index >= FObjects.Count do
     FObjects.Add(nil);
+
   FObjects[Index] := Obj;
 end;
 
@@ -2432,18 +2922,14 @@ var
 begin
   if (ObjectType <> nil) and (ObjectType.FTypeCode = OCI_TYPECODE_OPAQUE) then begin
     Result := FInstance = nil;
-    exit;
+    Exit;
   end;
 
   if (ObjectType <> nil) and ((FOwner <> nil) or (FInstance <> nil)) then
     CheckAlloc;
 
-  if FIndicator <> nil then begin
-    Ind := Marshal.ReadInt16(FIndicator);
-    Result := Ind <> OCI_IND_NOTNULL;
-  end
-  else
-    Result := True;
+  Ind := ReadIndicator;
+  Result := Ind <> OCI_IND_NOTNULL;
 end;
 
 procedure TOraObject.SetIsNull(Value: boolean);
@@ -2451,11 +2937,65 @@ begin
   if FOwner <> nil then
     CheckAlloc;
 
-  if FIndicator <> nil then
-    if Value then
-      Marshal.WriteInt16(FIndicator, OCI_IND_NULL)
-    else
-      Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  if Value then
+    WriteIndicator(OCI_IND_NULL)
+  else
+    WriteIndicator(OCI_IND_NOTNULL)
+end;
+
+function TOraObject.ReadIndicator: OCIInd;
+var
+  OnwerIndex: integer;
+  Attr: TAttribute;
+  IndPtr: IntPtr;
+begin
+  if (ObjectType <> nil) and
+     (ObjectType.DataType = dtObject) and
+     not TOraType(ObjectType).FFinal
+  then begin
+    OnwerIndex := GetOwnerIndex;
+    if OnwerIndex > 0 then begin
+      IndPtr := FOwner.FIndicator;
+      if IndPtr <> nil then begin
+        Attr := FOwner.ObjectType.Attributes[OnwerIndex];
+        IndPtr := PtrOffset(IndPtr, Attr.IndicatorOffset);
+        Result := Marshal.ReadInt16(IndPtr);
+        Exit;
+      end;
+    end;
+  end;
+
+  IndPtr := FIndicator;
+  if IndPtr <> nil then
+    Result := Marshal.ReadInt16(IndPtr)
+  else
+    Result := OCI_IND_NULL;
+end;
+
+procedure TOraObject.WriteIndicator(Value: OCIInd);
+var
+  OnwerIndex: integer;
+  Attr: TAttribute;
+  IndPtr: IntPtr;
+begin
+  if (ObjectType <> nil) and
+     (ObjectType.DataType = dtObject) and
+     not TOraType(ObjectType).FFinal
+  then begin
+    OnwerIndex := GetOwnerIndex;
+    if OnwerIndex > 0 then begin
+      IndPtr := FOwner.FIndicator;
+      if IndPtr <> nil then begin
+        Attr := FOwner.ObjectType.Attributes[OnwerIndex];
+        IndPtr := PtrOffset(IndPtr, Attr.IndicatorOffset);
+        Marshal.WriteInt16(IndPtr, Value)
+      end;
+    end;
+  end;
+
+  IndPtr := FIndicator;
+  if IndPtr <> nil then
+    Marshal.WriteInt16(IndPtr, Value);
 end;
 
 function TOraObject.GetIndicatorPtr: IntPtr;
@@ -2470,73 +3010,89 @@ end;
 
 function TOraObject.GetAttrIsNull(const Name: string): boolean;
 var
-  Value: IntPtr;
+  Attr: TAttribute;
+  Data: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
 begin
-  GetAttribute(Name, Value, Ind, IndPtr);
-  Result := Ind <> OCI_IND_NOTNULL;
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAttrIsNull(Attr, Ind);
 end;
 
 procedure TOraObject.SetAttrIsNull(const Name: string; Value: boolean);
 var
-  ValuePtr, IndPtr: IntPtr;
+  Attr: TAttribute;
+  Data: IntPtr;
   Ind: OCIInd;
+  IndPtr: IntPtr;
 begin
+  CheckType;
   if Value then begin
-    GetAttribute(Name, ValuePtr, Ind, IndPtr);
-    if IndPtr <> nil then
-      Marshal.WriteInt16(IndPtr, OCI_IND_NULL);
+    Attr := GetAttribute(Name, Data, Ind, IndPtr);
+    WriteAttrIsNull(Attr, IndPtr, Value);
   end
-  else
-    GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
+  else begin
+    Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+    WriteAttrIsNull(Attr, IndPtr, Value);
+  end;
+end;
+
+function TOraObject.ReadAttrIsNull(Attr: TAttribute; Ind: OCIInd): boolean;
+begin
+  Result := Ind <> OCI_IND_NOTNULL;
+end;
+
+procedure TOraObject.WriteAttrIsNull(Attr: TAttribute; IndPtr: IntPtr; Value: Boolean);
+begin
+  if IndPtr <> nil then
+    if Value then
+      Marshal.WriteInt16(IndPtr, OCI_IND_NULL)
+    else
+      Marshal.WriteInt16(IndPtr, OCI_IND_NOTNULL);
 end;
 
 function TOraObject.GetAsOCIDate(const Name: string): OCIDate;
 var
   Attr: TAttribute;
-  Value: IntPtr;
+  Data: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
 begin
   CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsOCIDate(Attr, Data);
+end;
 
-  Attr := ObjectType.AttributeByName(Name);
+procedure TOraObject.SetAsOCIDate(const Name: string; Value: OCIDate);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsOCIDate(Attr, Data, Value);
+end;
 
+function TOraObject.ReadAsOCIDate(Attr: TAttribute; Data: IntPtr): OCIDate;
+begin
   case Attr.DataType of
-    dtDateTime: begin
-      GetAttribute(Name, Value, Ind, IndPtr);
-    {$IFDEF CLR}
-      Result := OCIDate(Marshal.PtrToStructure(Value, typeof(OCIDate)));
-    {$ELSE}
-      Move(Value^, Result, sizeof(OCIDate));
-    {$ENDIF}
-    end;
+    dtDateTime:
+      Move(Data^, Result, sizeof(OCIDate));
   else
     raise EConvertError.Create(SCannotConvert + 'OCIDate');
     Result.OCIDateYYYY := 0; // anti warning
   end;
 end;
 
-procedure TOraObject.SetAsOCIDate(const Name: string; Value: OCIDate);
-var
-  Attr: TAttribute;
-  ValuePtr, IndPtr: IntPtr;
-  Ind: OCIInd;
+procedure TOraObject.WriteAsOCIDate(Attr: TAttribute; Data: IntPtr; Value: OCIDate);
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
-
   case Attr.DataType of
     dtDateTime: begin
-      GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
-      Assert(ValuePtr <> nil);
-    {$IFDEF CLR}
-      Marshal.StructureToPtr(Value, ValuePtr, False);
-    {$ELSE}
-      Move(Value, ValuePtr^, sizeof(OCIDate));
-    {$ENDIF}
+      Assert(Data <> nil);
+      Move(Value, Data^, sizeof(OCIDate));
     end;
   else
     raise EConvertError.Create(SCannotConvert + 'OCIDate');
@@ -2546,48 +3102,44 @@ end;
 function TOraObject.GetAsOCINumber(const Name: string): OCINumber;
 var
   Attr: TAttribute;
-  Value: IntPtr;
+  Data: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
 begin
   CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsOCINumber(Attr, Data);
+end;
 
-  Attr := ObjectType.AttributeByName(Name);
+procedure TOraObject.SetAsOCINumber(const Name: string; const Value: OCINumber);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsOCINumber(Attr, Data, Value);
+end;
 
+function TOraObject.ReadAsOCINumber(Attr: TAttribute; Data: IntPtr): OCINumber;
+begin
   case Attr.DataType of
-    dtInteger, dtLargeInt, dtFloat: begin
-      GetAttribute(Name, Value, Ind, IndPtr);
-    {$IFDEF CLR}
-      Marshal.Copy(Value, Result.OCINumberPart, 0, OCI_NUMBER_SIZE);
-    {$ELSE}
-      Move(Value^, Result.OCINumberPart, OCI_NUMBER_SIZE);
-    {$ENDIF}
-    end;
+    dtInteger, dtLargeInt, dtFloat:
+      Move(Data^, Result.OCINumberPart, OCI_NUMBER_SIZE);
   else
     raise EConvertError.Create(SCannotConvert + 'OCINumber');
     Result.OCINumberPart[0] := 0; // anti warning
   end;
 end;
 
-procedure TOraObject.SetAsOCINumber(const Name: string; const Value: OCINumber);
-var
-  Attr: TAttribute;
-  ValuePtr, IndPtr: IntPtr;
-  Ind: OCIInd;
+procedure TOraObject.WriteAsOCINumber(Attr: TAttribute; Data: IntPtr; const Value: OCINumber);
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
-
   case Attr.DataType of
     dtInteger, dtLargeInt, dtFloat: begin
-      GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
-      Assert(ValuePtr <> nil);
-    {$IFDEF CLR}
-      Marshal.Copy(Value.OCINumberPart, 0, ValuePtr, OCI_NUMBER_SIZE);
-    {$ELSE}
-      Move(Value.OCINumberPart, ValuePtr^, OCI_NUMBER_SIZE);
-    {$ENDIF}
+      Assert(Data <> nil);
+      Move(Value.OCINumberPart, Data^, OCI_NUMBER_SIZE);
     end;
   else
     raise EConvertError.Create(SCannotConvert + 'OCINumber');
@@ -2597,18 +3149,32 @@ end;
 function TOraObject.GetAsOCIString(const Name: string): pOCIString;
 var
   Attr: TAttribute;
-  Value: IntPtr;
+  Data: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
 begin
   CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsOCIString(Attr, Data);
+end;
 
-  Attr := ObjectType.AttributeByName(Name);
+procedure TOraObject.SetAsOCIString(const Name: string; Value: pOCIString);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsOCIString(Attr, Data, Value);
+end;
 
+function TOraObject.ReadAsOCIString(Attr: TAttribute; Data: IntPtr): pOCIString;
+begin
   case Attr.DataType of
     dtString, dtWideString: begin
-      GetAttribute(Name, Value, Ind, IndPtr);
-      Result := Marshal.ReadIntPtr(Value)
+      Result := Marshal.ReadIntPtr(Data)
       {if Ind >= OCI_IND_NOTNULL then
         Result := pOCIString(Value^)}
     end;
@@ -2617,22 +3183,11 @@ begin
   end;
 end;
 
-procedure TOraObject.SetAsOCIString(const Name: string; Value: pOCIString);
-var
-  Attr: TAttribute;
-  lOCIString: ppOCIString;
-  Ind: OCIInd;
-  IndPtr: IntPtr;
+procedure TOraObject.WriteAsOCIString(Attr: TAttribute; Data: IntPtr; Value: pOCIString);
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
-
   case Attr.DataType of
-    dtString, dtWideString: begin
-      GetAttribute(Name, lOCIString, Ind, IndPtr, True, True);
-      Check(OCI8.OCIStringAssign(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Value, lOCIString));
-    end;
+    dtString, dtWideString:
+      Check(OCI8.OCIStringAssign(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Value, Data));
   else
     raise EConvertError.Create(SCannotConvert + 'OCIString');
   end;
@@ -2640,11 +3195,35 @@ end;
 
 function TOraObject.GetAsDateTime(const Name: string): TDateTime;
 var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsDateTime(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsDateTime(const Name: string; Value: TDateTime);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsDateTime(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsDateTime(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): TDateTime;
+var
   lOCIDate: OCIDate;
   Time: TDateTime;
 begin
-  if not AttrIsNull[Name] then begin
-    lOCIDate := AttrAsOCIDate[Name];
+  if not ReadAttrIsNull(Attr, Ind) then begin
+    lOCIDate := ReadAsOCIDate(Attr, Data);
 
     Result := EncodeDate(lOCIDate.OCIDateYYYY, lOCIDate.OCIDateMM, lOCIDate.OCIDateDD);
     Time := EncodeTime(lOCIDate.OCIDateTime.OCITimeHH, lOCIDate.OCIDateTime.OCITimeMI, lOCIDate.OCIDateTime.OCITimeSS, 0);
@@ -2657,7 +3236,7 @@ begin
     Result := 0;
 end;
 
-procedure TOraObject.SetAsDateTime(const Name: string; Value: TDateTime);
+procedure TOraObject.WriteAsDateTime(Attr: TAttribute; Data: IntPtr; Value: TDateTime);
 var
   Year, Month, Day: word;
   Hour, Min, Sec, MSec: word;
@@ -2673,38 +3252,45 @@ begin
   lOCIDate.OCIDateTime.OCITimeMI := Min;
   lOCIDate.OCIDateTime.OCITimeSS := Sec;
 
-  AttrAsOCIDate[Name] := lOCIDate;
+  WriteAsOCIDate(Attr, Data, lOCIDate);
 end;
 
 function TOraObject.GetAsFloat(const Name: string): double;
 var
   Attr: TAttribute;
+  Data: IntPtr;
   Ind: OCIInd;
-  Value: IntPtr;
   IndPtr: IntPtr;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
-  if not AttrIsNull[Name] then begin
-    Attr := ObjectType.AttributeByName(Name);
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsFloat(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsFloat(const Name: string; Value: double);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsFloat(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsFloat(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): double;
+begin
+  if not ReadAttrIsNull(Attr, Ind) then begin
     case Attr.DataType of
       dtInteger, dtLargeInt, dtFloat: begin
-        GetAttribute(Name, Value, Ind, IndPtr);
         case Attr.SubDataType of
           dtBDouble:
-            Result := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value));
-          dtBFloat: begin
-          {$IFNDEF CLR}
-            Result := Single(Value^);
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Value, b, 0, 4);
-            Result := BitConverter.ToSingle(b, 0);
-          {$ENDIF}
-          end;
+            Result := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Data));
+          dtBFloat:
+            Result := Single(Data^);
         else
-          Check(OCI8.OCINumberToReal(OCISvcCtx.hOCIError, Value, SizeOf(Double), Result));
+          Check(OCI8.OCINumberToReal(OCISvcCtx.hOCIError, Data, SizeOf(Double), Result));
         end;
       end;
     else
@@ -2716,35 +3302,18 @@ begin
     Result := 0;
 end;
 
-procedure TOraObject.SetAsFloat(const Name: string; Value: double);
-var
-  Attr: TAttribute;
-  ValuePtr, IndPtr: IntPtr;
-  Ind: OCIInd;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
+procedure TOraObject.WriteAsFloat(Attr: TAttribute; Data: IntPtr; Value: double);
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
   case Attr.DataType of
     dtInteger, dtLargeInt, dtFloat: begin
-      GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
-      Assert(ValuePtr <> nil);
+      Assert(Data <> nil);
       case Attr.SubDataType of
         dtBDouble:
-          Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-        dtBFloat: begin
-        {$IFNDEF CLR}
-          Single(ValuePtr^) := Value;
-        {$ELSE}
-          b := BitConverter.GetBytes(Single(Value));
-          Marshal.Copy(b, 0, ValuePtr, 4);
-        {$ENDIF}
-        end;
+          Marshal.WriteInt64(Data, BitConverter.DoubleToInt64Bits(Value));
+        dtBFloat:
+          Single(Data^) := Value;
       else
-        Check(OCI8.OCINumberFromReal(OCISvcCtx.hOCIError, Value, SizeOf(Double), ValuePtr));
+        Check(OCI8.OCINumberFromReal(OCISvcCtx.hOCIError, Value, SizeOf(Double), Data));
       end;
     end;
   else
@@ -2755,33 +3324,41 @@ end;
 function TOraObject.GetAsInteger(const Name: string): integer;
 var
   Attr: TAttribute;
+  Data: IntPtr;
   Ind: OCIInd;
-  Value: IntPtr;
   IndPtr: IntPtr;
-  Val: int64;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
-  if not AttrIsNull[Name] then begin
-    Attr := ObjectType.AttributeByName(Name);
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsInteger(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsInteger(const Name: string; Value: integer);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsInteger(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsInteger(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): integer;
+var
+  Val: int64;
+begin
+  if not ReadAttrIsNull(Attr, Ind) then begin
     case Attr.DataType of
       dtInteger, dtLargeInt, dtFloat: begin
-        GetAttribute(Name, Value, Ind, IndPtr);
         case Attr.SubDataType of
           dtBDouble:
-            Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value)));
-          dtBFloat: begin
-          {$IFNDEF CLR}
-            Result := Trunc(Single(Value^));
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Value, b, 0, 4);
-            Result := Trunc(BitConverter.ToSingle(b, 0));
-          {$ENDIF}
-          end;
+            Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Data)));
+          dtBFloat:
+            Result := Trunc(Single(Data^));
         else
-          Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Value, SizeOf(Integer), OCI_NUMBER_SIGNED, Val));
+          Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Data, SizeOf(Integer), OCI_NUMBER_SIGNED, Val));
           Result := Integer(Val);
         end;
       end;
@@ -2793,39 +3370,21 @@ begin
     Result := 0;
 end;
 
-procedure TOraObject.SetAsInteger(const Name: string; Value: integer);
+procedure TOraObject.WriteAsInteger(Attr: TAttribute; Data: IntPtr; Value: integer);
 var
-  Attr: TAttribute;
-  ValuePtr, IndPtr: IntPtr;
-  Ind: OCIInd;
   Val: int64;
-{$IFDEF CLR}
-  b: TBytes;
-  s: single;
-{$ENDIF}
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
   case Attr.DataType of
     dtInteger, dtLargeInt, dtFloat: begin
-      GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
-      Assert(ValuePtr <> nil);
+      Assert(Data <> nil);
       case Attr.SubDataType of
         dtBDouble:
-          Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-        dtBFloat: begin
-        {$IFNDEF CLR}
-          Single(ValuePtr^) := Value;
-        {$ELSE}
-          s := Value;
-          b := BitConverter.GetBytes(s);
-          Marshal.Copy(b, 0, ValuePtr, 4);
-        {$ENDIF}
-        end;
+          Marshal.WriteInt64(Data, BitConverter.DoubleToInt64Bits(Value));
+        dtBFloat:
+          Single(Data^) := Value;
       else
         Val := Value;
-        Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Val, SizeOf(Integer), OCI_NUMBER_SIGNED, ValuePtr));
+        Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Val, SizeOf(Integer), OCI_NUMBER_SIGNED, Data));
       end;
     end;
   else
@@ -2836,33 +3395,41 @@ end;
 function TOraObject.GetAsLargeInt(const Name: string): int64;
 var
   Attr: TAttribute;
+  Data: IntPtr;
   Ind: OCIInd;
-  Value: IntPtr;
   IndPtr: IntPtr;
-  Val: int64;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
-  if not AttrIsNull[Name] then begin
-    Attr := ObjectType.AttributeByName(Name);
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsLargeInt(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsLargeInt(const Name: string; Value: int64);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsLargeInt(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsLargeInt(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): int64;
+var
+  Val: int64;
+begin
+  if not ReadAttrIsNull(Attr, Ind) then begin
     case Attr.DataType of
       dtInteger, dtLargeInt, dtFloat: begin
-        GetAttribute(Name, Value, Ind, IndPtr);
         case Attr.SubDataType of
           dtBDouble:
-            Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Value)));
-          dtBFloat: begin
-          {$IFNDEF CLR}
-            Result := Trunc(Single(Value^));
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Value, b, 0, 4);
-            Result := Trunc(BitConverter.ToSingle(b, 0));
-          {$ENDIF}
-          end;
+            Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Data)));
+          dtBFloat:
+            Result := Trunc(Single(Data^));
         else
-          Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Value, SizeOf(Int64), OCI_NUMBER_SIGNED, Val));
+          Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Data, SizeOf(Int64), OCI_NUMBER_SIGNED, Val));
           Result := Val;
         end;
       end;
@@ -2874,37 +3441,18 @@ begin
     Result := 0;
 end;
 
-procedure TOraObject.SetAsLargeInt(const Name: string; Value: int64);
-var
-  Attr: TAttribute;
-  ValuePtr, IndPtr: IntPtr;
-  Ind: OCIInd;
-{$IFDEF CLR}
-  b: TBytes;
-  s: single;
-{$ENDIF}
+procedure TOraObject.WriteAsLargeInt(Attr: TAttribute; Data: IntPtr; Value: int64);
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
   case Attr.DataType of
     dtInteger, dtLargeInt, dtFloat: begin
-      GetAttribute(Name, ValuePtr, Ind, IndPtr, True, True);
-      Assert(ValuePtr <> nil);
+      Assert(Data <> nil);
       case Attr.SubDataType of
         dtBDouble:
-          Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-        dtBFloat: begin
-        {$IFNDEF CLR}
-          Single(ValuePtr^) := Value;
-        {$ELSE}
-          s := Value;
-          b := BitConverter.GetBytes(s);
-          Marshal.Copy(b, 0, ValuePtr, 4);
-        {$ENDIF}
-        end;
+          Marshal.WriteInt64(Data, BitConverter.DoubleToInt64Bits(Value));
+        dtBFloat:
+          Single(Data^) := Value;
       else
-        Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Value, SizeOf(Int64), OCI_NUMBER_SIGNED, ValuePtr));
+        Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Value, SizeOf(Int64), OCI_NUMBER_SIGNED, Data));
       end;
     end;
   else
@@ -2913,45 +3461,83 @@ begin
 end;
 
 function TOraObject.GetAsString(const Name: string): string;
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
 begin
-{$IFDEF VER12P}
-  Result := AttrAsWideString[Name];
-{$ELSE}
-{$IFDEF CLR}
-  Result := AttrAsWideString[Name];
-{$ELSE}
-  Result := AttrAsAnsiString[Name];
-{$ENDIF}
-{$ENDIF}
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsString(Attr, Data, Ind);
 end;
 
 procedure TOraObject.SetAsString(const Name: string; const Value: string);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsString(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): string;
 begin
 {$IFDEF VER12P}
-  AttrAsWideString[Name] := Value;
+  Result := ReadAsWideString(Attr, Data, Ind);
 {$ELSE}
-{$IFDEF CLR}
-  AttrAsWideString[Name] := Value;
-{$ELSE}
-  AttrAsAnsiString[Name] := Value;
+  Result := ReadAsAnsiString(Attr, Data, Ind);
 {$ENDIF}
+end;
+
+procedure TOraObject.WriteAsString(Attr: TAttribute; Data: IntPtr; const Value: string);
+begin
+{$IFDEF VER12P}
+  WriteAsWideString(Attr, Data, Value);
+{$ELSE}
+  WriteAsAnsiString(Attr, Data, Value);
 {$ENDIF}
 end;
 
 function TOraObject.GetAsAnsiString(const Name: string): AnsiString;
 var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsAnsiString(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsAnsiString(const Name: string; const Value: AnsiString);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsAnsiString(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsAnsiString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): AnsiString;
+var
   lOCIString: pOCIString;
   pOCIString: IntPtr;
-  Attr: TAttribute;
   Len: Integer;
 begin
   Result := '';
 
-  if not AttrIsNull[Name] then begin
-    Attr := ObjectType.AttributeByName(Name);
+  if not ReadAttrIsNull(Attr, Ind) then begin
     case Attr.DataType of
       dtString: begin
-        lOCIString := AttrAsOCIString[Name];
+        lOCIString := ReadAsOCIString(Attr, Data);
         if lOCIString <> nil then begin
           pOCIString := OCI8.OCIStringPtr(OCISvcCtx.hOCIEnv, lOCIString);
           if pOCIString <> nil then begin
@@ -2972,42 +3558,33 @@ begin
         end;
       end;
       dtWideString:
-        Result := AnsiString(GetAsWideString(Name));
+        Result := AnsiString(ReadAsWideString(Attr, Data, Ind));
       else
         raise EConvertError.Create(SCannotConvert + 'OCIString');
     end;
   end;
 end;
 
-procedure TOraObject.SetAsAnsiString(const Name: string; const Value: AnsiString);
+procedure TOraObject.WriteAsAnsiString(Attr: TAttribute; Data: IntPtr; const Value: AnsiString);
 var
-  Attr: TAttribute;
-  lOCIString: ppOCIString;
-  Ind: OCIInd;
-  IndPtr: IntPtr;
   ValuePtr: IntPtr;
   Res: integer;
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
-
   case Attr.DataType of
     dtString: begin
-      GetAttribute(Name, lOCIString, Ind, IndPtr, True, True);
-      Assert(lOCIString <> nil);
+      Assert(Data <> nil);
       ValuePtr := Marshal.StringToHGlobalAnsi(Value);
       if not OCISvcCtx.Home.Direct then
-        Res := OCI8.OCIStringResize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, LengthA(Value) + 1, lOCIString) // bug in OCI 8.1
+        Res := OCI8.OCIStringResize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, LengthA(Value) + 1, Data) // bug in OCI 8.1
       else
         Res := 0;
       if Res = 0 then
-        Res := OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ValuePtr, LengthA(Value), lOCIString);
+        Res := OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ValuePtr, LengthA(Value), Data);
       FreeString(ValuePtr);
       Check(Res);
     end;
     dtWideString:
-      AttrAsWideString[Name] := WideString(Value);
+      WriteAsWideString(Attr, Data, WideString(Value));
   else
     raise EConvertError.Create(SCannotConvert + 'OCIString');
   end;
@@ -3015,21 +3592,43 @@ end;
 
 function TOraObject.GetAsWideString(const Name: string): WideString;
 var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr);
+  Result := ReadAsWideString(Attr, Data, Ind);
+end;
+
+procedure TOraObject.SetAsWideString(const Name: string; const Value: WideString);
+var
+  Attr: TAttribute;
+  Data: IntPtr;
+  Ind: OCIInd;
+  IndPtr: IntPtr;
+begin
+  CheckType;
+  Attr := GetAttribute(Name, Data, Ind, IndPtr, True, True);
+  WriteAsWideString(Attr, Data, Value);
+end;
+
+function TOraObject.ReadAsWideString(Attr: TAttribute; Data: IntPtr; Ind: OCIInd): WideString;
+var
   i: Integer;
   lOCIString: pOCIString;
   pOCIString: IntPtr;
-  Attr: TAttribute;
   Len: Integer;
 begin
   Result := '';
 
-  if not AttrIsNull[Name] then begin
-    Attr := ObjectType.AttributeByName(Name);
+  if not ReadAttrIsNull(Attr, Ind) then begin
     case Attr.DataType of
       dtString:
-        Result := WideString(GetAsAnsiString(Name));
+        Result := WideString(ReadAsAnsiString(Attr, Data, Ind));
       dtWideString: begin
-        lOCIString := AttrAsOCIString[Name];
+        lOCIString := ReadAsOCIString(Attr, Data);
         if lOCIString <> nil then begin
           pOCIString := OCI8.OCIStringPtr(OCISvcCtx.hOCIEnv, lOCIString);
           if pOCIString <> nil then begin
@@ -3057,30 +3656,21 @@ begin
   end;
 end;
 
-procedure TOraObject.SetAsWideString(const Name: string; const Value: WideString);
+procedure TOraObject.WriteAsWideString(Attr: TAttribute; Data: IntPtr; const Value: WideString);
 var
-  Attr: TAttribute;
-  lOCIString: ppOCIString;
-  Ind: OCIInd;
-  IndPtr: IntPtr;
   ValuePtr: IntPtr;
   Res: integer;
 begin
-  CheckType;
-
-  Attr := ObjectType.AttributeByName(Name);
-
   case Attr.DataType of
     dtWideString: begin
-      GetAttribute(Name, lOCIString, Ind, IndPtr, True, True);
-      Assert(lOCIString <> nil);
+      Assert(Data <> nil);
       ValuePtr := Marshal.StringToHGlobalUni(Value);
-      Res := OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ValuePtr, Length(Value) * 2, lOCIString);
+      Res := OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, ValuePtr, Length(Value) * 2, Data);
       FreeString(ValuePtr);
       Check(Res);
     end;
     dtString:
-      AttrAsAnsiString[Name] := AnsiString(Value);
+      WriteAsAnsiString(Attr, Data, AnsiString(Value));
   else
     raise EConvertError.Create(SCannotConvert + 'OCIString');
   end;
@@ -3092,30 +3682,31 @@ var
   Value: IntPtr;
   Ind: OCIInd;
   IndPtr: IntPtr;
-  AttrName: string;
 begin
   if ArrayIndex = -1 then
-  begin
-    AttrName := Attr.Name;
-    Index := Attr.AttributeNo - 1;
-  end
+    Index := Attr.AttributeNo - 1
   else
-  begin
-    AttrName := '[' + IntToStr(ArrayIndex) + ']';
     Index := ArrayIndex;
+
+  Result := GetAttributeObject(Index);
+  if Result = nil then begin
+    GetAttribute(Attr, ArrayIndex, Value, Ind, IndPtr);
+    Result := ReadChildObject(Self, Attr, ArrayIndex, Value, Ind, IndPtr);
+    if Result <> nil then
+      SetAttributeObject(Index, Result);
   end;
+end;
 
+function TOraObject.ReadChildObject(Parent: TOraObject; Attr: TAttribute; ArrayIndex: Integer; Value: IntPtr; Ind: OCIInd; IndPtr: IntPtr): TSharedObject;
+begin
   case Attr.DataType of
-    dtObject, dtReference, dtArray, dtTable, dtXML: begin
-      Result := GetAttributeObject(Index);
-
-      if Result = nil then begin
-        case Attr.DataType of
-          dtObject:
-            Result := TOraObject.Create(TOraType(Attr.ObjectType));
-          dtReference: begin
-            Result := TOraRef.Create(TOraType(Attr.ObjectType));
-            GetAttribute(AttrName, Value, Ind, IndPtr);
+    dtObject, dtReference, dtArray, dtTable, dtAnyData, dtXML: begin
+      case Attr.DataType of
+        dtObject:
+          Result := TOraObject.Create(TOraType(Attr.ObjectType));
+        dtReference: begin
+          Result := TOraRef.Create(TOraType(Attr.ObjectType));
+          try
             if Value = nil then
               TOraRef(Result).OCIRef := nil
             else
@@ -3123,138 +3714,115 @@ begin
 
             if not TOraRef(Result).IsNull then
               TOraRef(Result).Pin;  // ??? optim
+          except
+            Result.Free;
+            raise;
           end;
-          dtArray:
-            Result := TOraArray.Create(TOraType(Attr.ObjectType));
-          dtTable:
-            Result := TOraNestTable.Create(TOraType(Attr.ObjectType));
-          dtXML: begin
-            Result := TOraXML.Create(FOCISvcCtx, TOraType(Attr.ObjectType));
-            GetAttribute(AttrName, Value, Ind, IndPtr);
+        end;
+        dtArray:
+          Result := TOraArray.Create(TOraType(Attr.ObjectType));
+        dtTable:
+          Result := TOraNestTable.Create(TOraType(Attr.ObjectType));
+        dtAnyData: begin
+          Result := TOraAnyData.Create(FOCISvcCtx, TOraType(Attr.ObjectType));
+          try
+            TOraXML(Result).FInstance := Marshal.ReadIntPtr(Value);
+            TOraXML(Result).FIndicator := IndPtr;
+          except
+            Result.Free;
+            raise;
+          end;
+        end;
+        dtXML: begin
+          Result := TOraXML.Create(FOCISvcCtx, TOraType(Attr.ObjectType));
+          try
             TOraXML(Result).FInstance := Marshal.ReadIntPtr(Value);
             TOraXML(Result).FIndicator := IndPtr;
             TOraXML(Result).ReadXML;
+          except
+            Result.Free;
+            raise;
           end;
-          else
-            raise EConvertError.Create(SCannotConvert + 'Object');
         end;
-        TOraObject(Result).FOwner := Self;
-        //Result.ObjectType := TOraType(Attr.ObjectType);
-        TOraObject(Result).OCISvcCtx := FOCISvcCtx;
+        else
+          raise EConvertError.Create(SCannotConvert + 'Object');
+      end;
 
-        SetAttributeObject(Index, Result);
+      TOraObject(Result).OCISvcCtx := FOCISvcCtx;
 
+      if Parent <> nil then begin
+        TOraObject(Result).FOwner := Parent;
         if Attr.DataType = dtObject then
-          SetAttrIsNull(Attr.Name, False);
+          WriteAttrIsNull(Attr, IndPtr, False);
+      end
+      else begin
+        TOraObject(Result).FInstance := Marshal.ReadIntPtr(Value);
+        TOraObject(Result).FIndicator := IndPtr;
       end;
     end;
     dtOraBlob, dtOraClob, dtWideOraClob: begin
-      Result := GetAttributeObject(Index);
-
-      if Result = nil then begin
-        case Attr.DataType of
-          dtBlob, dtOraBlob: begin
-            Result := TOraLob.Create(FOCISvcCtx);
-            TOraLob(Result).LobType := ltBlob;
-          end;
-          dtOraClob, dtWideOraClob: begin
-            Result := TOraLob.Create(FOCISvcCtx);
-            if Attr.SubDataType = dtNClob then
-              TOraLob(Result).LobType := ltNClob
-            else
-              TOraLob(Result).LobType := ltClob;
-            TOraLob(Result).IsUnicode := True;
-          end;
-          dtNClob: begin
-            Result := TOraLob.Create(FOCISvcCtx);
-            TOraLob(Result).LobType := ltNClob;
-            TOraLob(Result).IsUnicode := True;
-          end;
-        else
-          raise EConvertError.Create(SCannotConvert + 'Lob');
+      case Attr.DataType of
+        dtBlob, dtOraBlob: begin
+          Result := TOraLob.Create(FOCISvcCtx);
+          TOraLob(Result).LobType := ltBlob;
         end;
-
-        GetAttribute(AttrName, Value, Ind, IndPtr);
-        if Ind = OCI_IND_NOTNULL then begin
-          TOraLob(Result).OCILobLocator := Marshal.ReadIntPtr(Value);
-          TOraLob(Result).ReadLob;
+        dtOraClob, dtWideOraClob: begin
+          Result := TOraLob.Create(FOCISvcCtx);
+          if Attr.SubDataType = dtNClob then
+            TOraLob(Result).LobType := ltNClob
+          else
+            TOraLob(Result).LobType := ltClob;
+          TOraLob(Result).IsUnicode := True;
         end;
+        dtNClob: begin
+          Result := TOraLob.Create(FOCISvcCtx);
+          TOraLob(Result).LobType := ltNClob;
+          TOraLob(Result).IsUnicode := True;
+        end;
+      else
+        raise EConvertError.Create(SCannotConvert + 'Lob');
+      end;
 
-        SetAttributeObject(Index, Result);
+      if Ind = OCI_IND_NOTNULL then begin
+        TOraLob(Result).OCILobLocator := Marshal.ReadIntPtr(Value);
+        TOraLob(Result).ReadLob;
       end;
     end;
     dtBFILE, dtCFILE: begin
-      Result := GetAttributeObject(Index);
-
-      if Result = nil then begin
-        Result := TOraFile.Create(FOCISvcCtx);
-        GetAttribute(AttrName, Value, Ind, IndPtr);
+      Result := TOraFile.Create(FOCISvcCtx);
+      try
         TOraFile(Result).OCILobLocator := Marshal.ReadIntPtr(Value);
         if Ind = OCI_IND_NOTNULL then begin
           TOraFile(Result).Open;
           TOraFile(Result).ReadLob;
           TOraFile(Result).Close;
         end;
-
-        SetAttributeObject(Index, Result);
+      except
+        Result.Free;
+        raise;
       end;
     end;
     dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
-      Result := GetAttributeObject(Index);
-
-      if Result = nil then begin
-        Result := TOraTimeStamp.Create(FOCISvcCtx, Attr.DataType);
-        GetAttribute(AttrName, Value, Ind, IndPtr);
-        TOraTimeStamp(Result).OCIDateTime := Marshal.ReadIntPtr(Value);
-        TOraTimeStamp(Result).IsNull := Ind <> OCI_IND_NOTNULL;
-
-        SetAttributeObject(Index, Result);
-      end;
+      Result := TOraTimeStamp.Create(FOCISvcCtx, Attr.DataType);
+      if Attr.DataType = dtTimeStampLTZ then
+        TOraTimeStamp(Result).DescriptorType := OCI_DTYPE_TIMESTAMP_LTZ;
+      if Pointer(Value^) <> nil then
+        TOraTimeStamp(Result).OCIDateTime := Pointer(Value^)
+      else if OCISvcCtx.Home.OCIVersion >= 11000 then
+        // may be nil for dtTimeStampLTZ
+        // but in Oracle client lower that 11 version it can raise AV
+        Pointer(Value^) := TOraTimeStamp(Result).OCIDateTime
+      else
+        TOraTimeStamp(Result).OCIDateTime := Pointer(Value^);
+      TOraTimeStamp(Result).IsNull := Ind <> OCI_IND_NOTNULL;
     end;
     dtIntervalYM, dtIntervalDS: begin
-      Result := GetAttributeObject(Index);
-
-      if Result = nil then begin
-        Result := TOraInterval.Create(FOCISvcCtx, Attr.DataType);
-        GetAttribute(AttrName, Value, Ind, IndPtr);
-        TOraInterval(Result).OCIInterval := Marshal.ReadIntPtr(Value);
-        TOraInterval(Result).IsNull := Ind <> OCI_IND_NOTNULL;
-
-        SetAttributeObject(Index, Result);
-      end;
+      Result := TOraInterval.Create(FOCISvcCtx, Attr.DataType);
+      TOraInterval(Result).OCIInterval := Marshal.ReadIntPtr(Value);
+      TOraInterval(Result).IsNull := Ind <> OCI_IND_NOTNULL;
     end;
   else
     Result := nil;
-  end;
-end;
-
-function TOraObject.GetComplexAttribute(const Name: string): TSharedObject;
-var
-  Attr: TAttribute;
-  i: integer;
-  iPos: integer;
-  Index: integer;
-  IndexPos: integer;
-begin
-  iPos := Pos('.', Name);
-  if iPos > 0 then
-    Result := GetAsObject(copy(Name, 1, iPos - 1)).GetComplexAttribute(copy(Name, iPos + 1, Length(Name)-iPos))
-  else begin
-    CheckAlloc;
-
-    Attr := ObjectType.AttributeByName(Name);
-
-    Index := -1;
-    IndexPos := Pos('[', Name);
-    if IndexPos = 1 then begin
-      i := Pos(']', Name);
-      if i > 0 then
-        Index := StrToInt(Copy(Name, 2, i - 2))
-      else
-        RaiseError(SInvalidAttrName);
-    end;
-
-    Result := GetChildObject(Attr, Index);
   end;
 end;
 
@@ -3263,6 +3831,17 @@ var
   Res: TSharedObject;
 begin
   Res := GetComplexAttribute(Name);
+  if Res is TOraObject then
+    Result := TOraObject(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'Object');
+end;
+
+function TOraObject.ReadAsObject(AttrChain: TAttributeChain): TOraObject;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
   if Res is TOraObject then
     Result := TOraObject(Res)
   else
@@ -3280,11 +3859,33 @@ begin
     raise EConvertError.Create(SCannotConvert + 'Reference');
 end;
 
+function TOraObject.ReadAsRef(AttrChain: TAttributeChain): TOraRef;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
+  if Res is TOraRef then
+    Result := TOraRef(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'Reference');
+end;
+
 function TOraObject.GetAsArray(const Name: string): TOraArray;
 var
   Res: TSharedObject;
 begin
   Res := GetComplexAttribute(Name);
+  if Res is TOraArray then
+    Result := TOraArray(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'Array');
+end;
+
+function TOraObject.ReadAsArray(AttrChain: TAttributeChain): TOraArray;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
   if Res is TOraArray then
     Result := TOraArray(Res)
   else
@@ -3302,6 +3903,17 @@ begin
     raise EConvertError.Create(SCannotConvert + 'Lob');
 end;
 
+function TOraObject.ReadAsLob(AttrChain: TAttributeChain): TOraLob;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
+  if Res is TOraLob then
+    Result := TOraLob(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'Lob');
+end;
+
 function TOraObject.GetAsOraTimeStamp(const Name: string): TOraTimeStamp;
 var
   Res: TSharedObject;
@@ -3313,11 +3925,33 @@ begin
     raise EConvertError.Create(SCannotConvert + 'TimeStamp');
 end;
 
+function TOraObject.ReadAsOraTimeStamp(AttrChain: TAttributeChain): TOraTimeStamp;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
+  if Res is TOraTimeStamp then
+    Result := TOraTimeStamp(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'TimeStamp');
+end;
+
 function TOraObject.GetAsOraInterval(const Name: string): TOraInterval;
 var
   Res: TSharedObject;
 begin
   Res := GetComplexAttribute(Name);
+  if Res is TOraInterval then
+    Result := TOraInterval(Res)
+  else
+    raise EConvertError.Create(SCannotConvert + 'Interval');
+end;
+
+function TOraObject.ReadAsOraInterval(AttrChain: TAttributeChain): TOraInterval;
+var
+  Res: TSharedObject;
+begin
+  Res := GetComplexAttribute(AttrChain);
   if Res is TOraInterval then
     Result := TOraInterval(Res)
   else
@@ -3355,10 +3989,15 @@ end;
 function TOraObject.GetObjectData(OwnerType, InstanceType: TOraType; Instance: IntPtr): IntPtr;
 begin
   if OCISvcCtx.Home.Direct and
-     ((InstanceType <> nil) and (InstanceType.FTypeCode in [OCI_TYPECODE_OBJECT])) and
-     ((OwnerType = nil) or (OwnerType.FTypeCode = OCI_TYPECODE_NAMEDCOLLECTION))
+     (InstanceType <> nil) and
+     (InstanceType.FTypeCode = OCI_TYPECODE_OBJECT)
   then
-    Result := OCI8.OCIObjectPtr(OCISvcCtx.Environment, OCISvcCtx.hOCIError, Instance)
+    if OwnerType = nil then
+      Result := OCI8.OCIObjectPtr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance)
+    else if OwnerType.FTypeCode = OCI_TYPECODE_NAMEDCOLLECTION then
+      Result := OCI8.OCIObjectPtr(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Marshal.ReadIntPtr(Instance))
+    else
+      Result := Instance
   else
     Result := Instance;
 end;
@@ -3541,6 +4180,7 @@ begin
   inherited Create(AObjectType);
 
   SetOCISvcCtx(AOCISvcCtx);
+
   phOCIDescriptor := nil;
   LocalIndicator := Marshal.AllocHGlobal(sizeof(Word));
   Marshal.WriteInt16(LocalIndicator, OCI_IND_NULL);
@@ -3578,10 +4218,8 @@ begin
       ObjType.Release;
     end;
   end
-  else begin
-    if FObjectType.DataType <> dtXML  then
-      RaiseError('Type of object must be XML');
-  end;
+  else if FObjectType.DataType <> dtXML  then
+    RaiseError('Type of object must be XML');
 end;
 
 function TOraXML.GetIsNull: boolean;
@@ -3644,8 +4282,6 @@ begin
     Check(OCI8.OCIPStreamClose(OCISvcCtx.hOCIError, phOCIDescriptor));
     Check(OCI8.OCIDescriptorFree(phOCIDescriptor, OCI_DTYPE_XML_STREAM));
     phOCIDescriptor := nil;
-
-    FNativeInstance := True;     //Fixed bug with memory leak
   end;
 end;
 
@@ -3709,27 +4345,33 @@ begin
             OraLob.IsUnicode := OCISvcCtx.Environment.UnicodeEnv;
             OraLob.Write(0, Len, @Buf[0]);
             OraLob.WriteLob;
-            Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
-              OCI_XMLTYPE_CREATE_CLOB, OraLob.OCILobLocator, OCI_IND_NOTNULL, Instance));
-            FInstance := Instance;
 
-            ReadLocalIndicator;
+            if AccessBySQL then
+              WriteXMLFromClobBySQL(OraLob)
+            else begin
+              Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
+                OCI_XMLTYPE_CREATE_CLOB, OraLob.OCILobLocator, OCI_IND_NOTNULL, Instance));
+              FInstance := Instance;
+            end;
           finally
             OraLob.Free;
           end;
         end
         else begin
-          Check(OCI8.OCIObjectNew(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx, OCI_TYPECODE_VARCHAR, nil, nil,
-            OCI_DURATION_SESSION, 1, OCIStr));
-          lOCIStr := OrdinalToPtr(OCIStr);
-          try
-            Check(OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, @Buf[0], Len, lOCIStr));
-            Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
-              OCI_XMLTYPE_CREATE_OCISTRING, Marshal.ReadIntPtr(lOCIStr), OCI_IND_NOTNULL, Instance));
-            FInstance := Instance;
-          finally
-            PtrToOrdinal(lOCIStr, OCIStr);
-            Check(OCI8.OCIObjectFree(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCIStr, OCI_OBJECTFREE_FORCE));
+          if AccessBySQL then
+            WriteXMLFromStringBySQL(@Buf[0], Len)
+          else begin
+            Check(OCI8.OCIObjectNew(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCISvcCtx.hOCISvcCtx,
+              OCI_TYPECODE_VARCHAR, nil, nil, OCI_DURATION_SESSION, 1, OCIStr));
+            try
+              lOCIStr := @OCIStr;
+              Check(OCI8.OCIStringAssignText(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, @Buf[0], Len, lOCIStr));
+              Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
+                OCI_XMLTYPE_CREATE_OCISTRING, Marshal.ReadIntPtr(lOCIStr), OCI_IND_NOTNULL, Instance));
+              FInstance := Instance;
+            finally
+              Check(OCI8.OCIObjectFree(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, OCIStr, OCI_OBJECTFREE_FORCE));
+            end;
           end;
         end;
 
@@ -3737,10 +4379,10 @@ begin
       end
       else begin
         Check(OCI8.OCIXMLTypeNew(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
-                 '', 0, '', 0, Instance));
+          '', 0, '', 0, Instance));
         FInstance := Instance;
         if (FIndicator = nil) and (FInstance <> nil) then
-           Check(OCI8.OCIObjectGetInd(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, FInstance, FIndicatorPtr));
+          Check(OCI8.OCIObjectGetInd(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, FInstance, FIndicatorPtr));
       end;
 
       FNativeInstance := True;
@@ -3778,9 +4420,13 @@ begin
   CheckSession;
 
   if FOwner = nil then begin
-    Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
-      OCI_XMLTYPE_CREATE_CLOB, AOraLob.OCILobLocator, OCI_IND_NOTNULL, Instance));
-    FInstance := Instance;
+    if AccessBySQL then
+      WriteXMLFromClobBySQL(AOraLob)
+    else begin
+      Check(OCI8.OCIXMLTypeCreateFromSrc(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DURATION_SESSION,
+        OCI_XMLTYPE_CREATE_CLOB, AOraLob.OCILobLocator, OCI_IND_NOTNULL, Instance));
+      FInstance := Instance;
+    end;
 
     ReadLocalIndicator;
 
@@ -3827,6 +4473,116 @@ begin
   Result := Len;
 end;
 
+function TOraXML.AccessBySQL: boolean;
+begin
+  Result := not OCISvcCtx.Environment.Home.Direct and
+            OCISvcCtx.Environment.UnicodeEnv;
+end;
+
+procedure TOraXML.WriteXMLFromStringBySQL(Buf: IntPtr; BufSize: Integer);
+const
+  SQL = 'DECLARE VAL VARCHAR2(4000) := :1; BEGIN :2 := XMLTYPE(TO_CLOB(VAL)); END;';
+var
+  strPtr: IntPtr;
+  strSize: Integer;
+  OCIStmt: pOCIStmt;
+  Bind: pOCIBind;
+  CharsetId: Integer;
+  Ind1, Ind2: SmallInt;
+begin
+  Check(OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, OCIStmt, OCI_HTYPE_STMT, 0, nil));
+  try
+    strPtr := StringToHGlobalOCI(SQL, strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Check(OCI8.OCIStmtPrepare(OCIStmt, OCISvcCtx.hOCIError, strPtr, strSize, OCI_NTV_SYNTAX, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    strPtr := StringToHGlobalOCI('1', strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Ind1 := OCI_IND_NOTNULL;
+      Check(OCI8.OCIBindByName(OCIStmt, Bind, OCISvcCtx.hOCIError, strPtr, strSize,
+        Buf, BufSize, SQLT_CHR, @Ind1, nil, nil, 0, nil, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    if OCISvcCtx.UnicodeEnv then begin
+      CharsetId := OCI_UTF16ID;
+      Check(OCI8.OCIAttrSet2(Bind, OCI_HTYPE_BIND, CharsetId, 0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
+    end;
+
+    strPtr := StringToHGlobalOCI('2', strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Ind2 := OCI_IND_NOTNULL;
+      Check(OCI8.OCIBindByName(OCIStmt, Bind, OCISvcCtx.hOCIError, strPtr, strSize,
+        nil, 0, SQLT_NTY, @Ind2, nil, nil, 0, nil, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    Check(OCI8.OCIBindObject(Bind, OCISvcCtx.hOCIError, Self.ObjectType.TDO, Self.InstancePtr, nil, Self.IndicatorPtr, nil));
+
+    Check(OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, 1, 0, nil, nil, OCI_DEFAULT));
+
+  finally
+    OCI8.OCIHandleFree(OCIStmt, OCI_HTYPE_STMT);
+  end;
+end;
+
+procedure TOraXML.WriteXMLFromClobBySQL(OraLob: TOraLob);
+const
+  SQL = 'DECLARE VAL CLOB := :1; BEGIN :2 := XMLTYPE(VAL); END;';
+var
+  strPtr: IntPtr;
+  strSize: Integer;
+  OCIStmt: pOCIStmt;
+  Bind: pOCIBind;
+  CharsetId: Integer;
+  Ind1, Ind2: SmallInt;
+begin
+  Check(OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, OCIStmt, OCI_HTYPE_STMT, 0, nil));
+  try
+    strPtr := StringToHGlobalOCI(SQL, strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Check(OCI8.OCIStmtPrepare(OCIStmt, OCISvcCtx.hOCIError, strPtr, strSize, OCI_NTV_SYNTAX, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    strPtr := StringToHGlobalOCI('1', strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Ind1 := OCI_IND_NOTNULL;
+      Check(OCI8.OCIBindByName(OCIStmt, Bind, OCISvcCtx.hOCIError, strPtr, strSize,
+        OraLob.OCILobLocatorPtr, OraLob.Size, SQLT_CLOB, @Ind1, nil, nil, 0, nil, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    if OCISvcCtx.UnicodeEnv then begin
+      CharsetId := OCI_UTF16ID;
+      Check(OCI8.OCIAttrSet2(Bind, OCI_HTYPE_BIND, CharsetId, 0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
+    end;
+
+    strPtr := StringToHGlobalOCI('2', strSize, OCISvcCtx.UnicodeEnv);
+    try
+      Ind2 := OCI_IND_NOTNULL;
+      Check(OCI8.OCIBindByName(OCIStmt, Bind, OCISvcCtx.hOCIError, strPtr, strSize,
+        nil, 0, SQLT_NTY, @Ind2, nil, nil, 0, nil, OCI_DEFAULT));
+    finally
+      FreeStringOCI(strPtr, OCISvcCtx.UnicodeEnv);
+    end;
+
+    Check(OCI8.OCIBindObject(Bind, OCISvcCtx.hOCIError, Self.ObjectType.TDO, Self.InstancePtr, nil, Self.IndicatorPtr, nil));
+
+    Check(OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, 1, 0, nil, nil, OCI_DEFAULT));
+
+  finally
+    OCI8.OCIHandleFree(OCIStmt, OCI_HTYPE_STMT);
+  end;
+end;
+
 procedure TOraXML.ReadXML;
 var
   TotalReaded, Readed: integer;
@@ -3837,8 +4593,9 @@ begin
   if ObjectIsNull then
     Exit;
 
-  TotalReaded := 0;
   StartRead;
+
+  TotalReaded := 0;
   repeat
     SetLength(Buffer, TotalReaded + DefaultPieceSize);
     Readed := Read(DefaultPieceSize, @Buffer[TotalReaded]);
@@ -3849,8 +4606,11 @@ begin
     CacheValue := Encoding.Convert(Encoding.Default, Encoding.UTF8, Buffer, 0, TotalReaded)
   else if OCISvcCtx.Home.Direct then
     CacheValue := Encoding.Convert(Encoding.Unicode, Encoding.UTF8, Buffer, 0, TotalReaded)
-  else
+  else begin
+    if Length(Buffer) <> TotalReaded then
+      SetLength(Buffer, TotalReaded);
     CacheValue := Buffer;
+  end;
 
   FreeXMLStream;
 end;
@@ -3989,6 +4749,741 @@ begin
     RootElem := '';
 end;
 
+{ TOraAnyData }
+
+constructor TOraAnyData.Create(AOCISvcCtx: TOCISvcCtx; AObjectType: TOraType = nil);
+begin
+  if (AObjectType <> nil) and (AObjectType.DataType <> dtAnyData) then
+    RaiseError('Type of object must be AnyData');
+
+  inherited Create(AObjectType);
+
+  SetOCISvcCtx(AOCISvcCtx);
+
+  FValueAttribute := nil;
+  FValueData := nil;
+  FValueIndicator := nil;
+  FValueIndicatorPtr := @FValueIndicator;
+end;
+
+destructor TOraAnyData.Destroy;
+begin
+  ClearValue;
+
+  inherited;
+end;
+
+function TOraAnyData.GetValueType: Word;
+begin
+  ReadAttribute;
+
+  if IsNull then
+    Result := dtUnknown
+  else
+    Result := FValueAttribute.DataType;
+end;
+
+procedure TOraAnyData.SetValueType(Value: Word);
+begin
+  if (FValueAttribute = nil) or (FValueAttribute.DataType <> value) then
+    AllocAttribute(Value, FValueTypeCode);
+end;
+
+function TOraAnyData.GetAsDateTime: TDateTime;
+begin
+  ReadAttribute;
+
+  Result := ReadAsDateTime(FValueAttribute, FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsDateTime(Value: TDateTime);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtDateTime, TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      WriteAsDateTime(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Buf);
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsFloat: double;
+begin
+  ReadAttribute;
+
+  Result := ReadAsFloat(FValueAttribute, FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsFloat(Value: double);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtFloat, 39, 39, TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      WriteAsFloat(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Buf);
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsInteger: integer;
+begin
+  ReadAttribute;
+
+  Result := ReadAsInteger(FValueAttribute, FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsInteger(Value: integer);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtInteger, TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      WriteAsInteger(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Buf);
+
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsLargeInt: int64;
+begin
+  ReadAttribute;
+
+  Result := ReadAsLargeInt(FValueAttribute, FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsLargeInt(Value: int64);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtLargeint, TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      WriteAsDateTime(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Buf);
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsString: string;
+begin
+  ReadAttribute;
+
+  Result := ReadAsString(FValueAttribute, @FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsString(const Value: string);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtString, Length(Value), TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      FillChar(Buf, FValueAttribute.DataSize, 0);
+      WriteAsString(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Pointer(Buf^));
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsWideString: WideString;
+begin
+  ReadAttribute;
+
+  Result := ReadAsWideString(FValueAttribute, @FValueData, OCIInd(FValueIndicatorPtr^));
+end;
+
+procedure TOraAnyData.SetAsWideString(const Value: WideString);
+var
+  TypeCode: OCITypeCode;
+  Buf: IntPtr;
+begin
+  AllocAttribute(dtWideString, Length(Value), TypeCode);
+  try
+    Buf := Marshal.AllocHGlobal(FValueAttribute.DataSize);
+    try
+      WriteAsWideString(FValueAttribute, Buf, Value);
+      WriteData(FValueAttribute, TypeCode, Pointer(Buf^));
+    finally
+      Marshal.FreeHGlobal(Buf);
+    end;
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+function TOraAnyData.GetAsObject: TOraObject;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraObject then
+    Result := TOraObject(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType = dtObject)
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData, OCIInd(FValueIndicator^), FValueIndicator)
+    else begin
+      FValueObject := TOraObject.Create(nil);
+      TOraObject(FValueObject).SetOCISvcCtx(FOCISvcCtx);
+    end;
+    Result := FValueObject as TOraObject;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'Object');
+end;
+
+function TOraAnyData.GetAsRef: TOraRef;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraRef then
+    Result := TOraRef(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType = dtReference)
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData, OCIInd(FValueIndicator^), FValueIndicator)
+    else begin
+      FValueObject := TOraRef.Create(nil);
+      TOraRef(FValueObject).SetOCISvcCtx(FOCISvcCtx);
+    end;
+    Result := FValueObject as TOraRef;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'Reference');
+end;
+
+function TOraAnyData.GetAsArray: TOraArray;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraArray then
+    Result := TOraArray(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType = dtArray)
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData, OCIInd(FValueIndicator^), FValueIndicator)
+    else begin
+      FValueObject := TOraArray.Create(nil);
+      TOraArray(FValueObject).SetOCISvcCtx(FOCISvcCtx);
+    end;
+    Result := FValueObject as TOraArray;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'Array');
+end;
+
+function TOraAnyData.GetAsLob: TOraLob;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraLob then
+    Result := TOraLob(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType in [dtOraBlob, dtOraClob, dtNClob])
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData, OCIInd(FValueIndicatorPtr^), FValueIndicatorPtr)
+    else begin
+      FValueObject := TOraLob.Create(FOCISvcCtx);
+      if FValueAttribute.DataType = dtOraClob then
+        TOraLob(FValueObject).LobType := ltClob
+      else if FValueAttribute.DataType = dtNClob then
+        TOraLob(FValueObject).LobType := ltNClob
+      else
+        TOraLob(FValueObject).LobType := ltBlob;
+    end;
+    Result := FValueObject as TOraLob;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'Lob');
+end;
+
+function TOraAnyData.GetAsOraTimeStamp: TOraTimeStamp;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraTimeStamp then
+    Result := TOraTimeStamp(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType in [dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ])
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData,  OCIInd(FValueIndicatorPtr^), FValueIndicatorPtr)
+    else
+      FValueObject := TOraTimeStamp.Create(FOCISvcCtx, FValueAttribute.DataType);
+    Result := FValueObject as TOraTimeStamp;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'TimeStamp');
+end;
+
+function TOraAnyData.GetAsOraInterval: TOraInterval;
+begin
+  ReadAttribute;
+
+  if FValueObject is TOraInterval then
+    Result := TOraInterval(FValueObject)
+  else if (FValueObject = nil) and
+          (FValueAttribute.DataType in [dtIntervalYM, dtIntervalDS])
+  then begin
+    if (Instance <> nil) and (FValueData <> nil) then
+      FValueObject := ReadChildObject(nil, FValueAttribute, -1, @FValueData, OCIInd(FValueIndicatorPtr^), FValueIndicatorPtr)
+    else
+      FValueObject := TOraInterval.Create(FOCISvcCtx, FValueAttribute.DataType);
+    Result := FValueObject as TOraInterval;
+  end
+  else
+    raise EConvertError.Create(SCannotConvert + 'Interval');
+end;
+
+function TOraAnyData.GetAsVariant: Variant;
+begin
+  ReadAttribute;
+
+  if IsNull then
+    Result := null
+  else
+    case FValueAttribute.DataType of
+      dtFixedChar,
+      dtFixedNChar,
+      dtString,
+      dtExtString,
+      dtNString:
+        Result := GetAsString;
+      dtFixedWideChar,
+      dtFixedNWideChar,
+      dtWideString,
+      dtExtWideString,
+      dtNWideString:
+        Result := GetAsWideString;
+      dtInt8,
+      dtInt16,
+      dtInt32:
+        Result := GetAsInteger;
+      dtInt64:
+        Result := GetAsLargeInt;
+      dtFloat:
+        Result := GetAsFloat;
+      dtDateTime:
+        Result := GetAsDateTime;
+      dtSQLTimeStamp,
+      dtTimeStamp,
+      dtTimeStampTZ,
+      dtTimeStampLTZ:
+        Result := GetAsOraTimeStamp.AsDateTime;
+      else
+        raise EConvertError.Create(SCannotConvert + 'Variant');
+    end;
+end;
+
+procedure TOraAnyData.SetAsVariant(const Value: Variant);
+begin
+  if VarIsNull(Value) or VarIsEmpty(Value) then
+    SetIsNull(True)
+  else
+    case TVarData(Value).VType of
+      varString:
+        SetAsString(Value);
+    {$IFDEF VER12P}
+      varUString,
+    {$ENDIF}
+      varOleStr:
+        SetAsWideString(Value);
+      varShortInt,
+      varSmallint,
+      varInteger,
+      varByte,
+      varWord:
+        SetAsInteger(Value);
+      varLongWord,
+    {$IFDEF VER12P}
+      varUInt64,
+    {$ENDIF}
+      varInt64:
+        SetAsLargeInt(Value);
+      varSingle,
+      varDouble,
+      varCurrency:
+        SetAsFloat(Value);
+      varDate:
+        SetAsDateTime(value);
+      else
+      {$IFNDEF FPC}
+        if VarIsSQLTimeStamp(Value) then begin
+          ValueType := dtTimeStamp;
+          GetAsOraTimeStamp.AsTimeStamp := VarToSQLTimeStamp(Value);
+        end
+        else
+      {$ENDIF}
+          raise EConvertError.Create(SCannotConvertType);
+    end;
+end;
+
+procedure TOraAnyData.CheckType;
+var
+  ObjType: TOraType;
+begin
+  if FObjectType = nil then begin
+    ObjType := nil;
+    if ObjectTypes <> nil then begin
+      ObjType := ObjectTypes.FindType(FOCISvcCtx, 'SYS.ANYDATA');
+      SetObjectType(ObjType);
+    end;
+    if ObjType = nil then begin
+      ObjType := TOraType.Create(FOCISvcCtx, 'SYS.ANYDATA');
+      SetObjectType(ObjType);
+      ObjType.Release;
+    end;
+  end
+  else if FObjectType.DataType <> dtAnyData  then
+    RaiseError('Type of object must be ANYDATA');
+end;
+
+function TOraAnyData.GetIsNull: boolean;
+begin
+  Result := OCIInd(Pointer(GetIndicatorPtr^)^) = OCI_IND_NULL;
+end;
+
+procedure TOraAnyData.SetIsNull(Value: boolean);
+begin
+  ClearValue;
+end;
+
+function TOraAnyData.GetIndicatorPtr: IntPtr;
+begin
+  if FValueObject <> nil then
+    case FValueAttribute.DataType of
+      dtOraBlob,
+      dtOraClob,
+      dtWideOraClob:
+        if TOraLob(FValueObject).IsNull then
+          Result := @NullInd
+        else
+          Result := @NotNullInd;
+      dtTimeStamp,
+      dtTimeStampTZ,
+      dtTimeStampLTZ:
+        if TOraTimeStamp(FValueObject).IsNull then
+          Result := @NullInd
+        else
+          Result := @NotNullInd;
+      dtIntervalYM,
+      dtIntervalDS:
+        if TOraInterval(FValueObject).IsNull then
+          Result := @NullInd
+        else
+          Result := @NotNullInd;
+      dtObject,
+      dtReference,
+      dtArray,
+      dtTable,
+      dtAnyData,
+      dtXML:
+        if TOraObject(FValueObject).IsNull then
+          Result := @NullInd
+        else
+          Result := @NotNullInd;
+      else
+        if Instance = nil then
+          Result := @NullInd
+        else
+          Result := @NotNullInd;
+    end
+  else if Instance = nil then
+    Result := @NullInd
+  else
+    Result := @NotNullInd;
+end;
+
+procedure TOraAnyData.ClearValue;
+begin
+  FValueData := nil;
+  FValueTypeCode := 0;
+  FValueIndicator := nil;
+  FValueIndicatorPtr := @FValueIndicator;
+
+  if FValueAttribute <> nil then
+    FreeAndNil(FValueAttribute);
+
+  if FValueObject <> nil then
+    FreeAndNil(FValueObject);
+end;
+
+function TOraAnyData.GetTypeCode(DataType: Word): OCITypeCode;
+begin
+  case DataType of
+    dtFixedChar,
+    dtFixedWideChar:
+      Result := OCI_TYPECODE_CHAR;
+    dtFixedNChar,
+    dtFixedNWideChar:
+      Result := OCI_TYPECODE_NCHAR;
+    dtString,
+    dtExtString,
+    dtWideString,
+    dtExtWideString:
+      Result := OCI_TYPECODE_VARCHAR2;
+    dtNString,
+    dtNWideString:
+      Result := OCI_TYPECODE_NVARCHAR2;
+    dtUInt8,
+    dtUInt16,
+    dtUInt32,
+    dtUInt64,
+    dtInt8,
+    dtInt16,
+    dtInt32,
+    dtInt64:
+      Result := OCI_TYPECODE_NUMBER;
+    dtSingle,
+    dtFloat,
+    dtExtended,
+    dtBCD,
+    dtFMTBCD:
+      Result := OCI_TYPECODE_NUMBER;
+    dtBytes,
+    dtVarBytes,
+    dtExtVarBytes:
+      Result := OCI_TYPECODE_RAW;
+    dtDateTime:
+      Result := OCI_TYPECODE_DATE;
+    dtSQLTimeStamp,
+    dtTimeStamp:
+      Result := OCI_TYPECODE_TIMESTAMP;
+    dtTimeStampTZ:
+      Result := OCI_TYPECODE_TIMESTAMP_TZ;
+    dtTimeStampLTZ:
+      Result := OCI_TYPECODE_TIMESTAMP_LTZ;
+    dtIntervalYM:
+      Result := OCI_TYPECODE_INTERVAL_YM;
+    dtIntervalDS:
+      Result := OCI_TYPECODE_INTERVAL_DS;
+    dtOraBlob:
+      Result := OCI_TYPECODE_BLOB;
+    dtOraClob:
+      Result := OCI_TYPECODE_CLOB;
+    dtNClob:
+      Result := OCI_TYPECODE_NCLOB;
+    dtObject:
+      Result := OCI_TYPECODE_OBJECT;
+    dtReference:
+      Result := OCI_TYPECODE_REF;
+    dtAnyData, dtXML:
+      Result := OCI_TYPECODE_OPAQUE;
+    dtArray:
+      Result := OCI_TYPECODE_NAMEDCOLLECTION;
+    else begin
+      Assert(False, SUnknownDataType);
+      Result := 0;
+    end;
+  end;
+end;
+
+procedure TOraAnyData.ReadAttribute;
+var
+  Len: Cardinal;
+  FullTypeName: string;
+  IndicatorSize: Word;
+begin
+  if FValueAttribute <> nil then
+    Exit;
+
+  if Instance <> nil then begin
+    CheckAlloc;
+
+    FValueAttribute := TAttribute.Create;
+    try
+      Check(OCI8.OCIAnyDataGetType(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, Instance, FValueTypeCode, hValueTDO));
+
+      FValueIndicator := nil;
+      Check(OCI8.OCIAnyDataAccess(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, Instance, FValueTypeCode, hValueTDO,
+        FValueIndicatorPtr, FValueData, Len));
+
+      if hValueTDO <> nil then
+        FullTypeName := ObjectTypes.GetTypeName(OCISvcCtx, hValueTDO)
+      else
+        FullTypeName := '';
+
+      ObjectType.DescribeAttribute(FValueAttribute, FValueTypeCode, False, Len, 39, 39, FullTypeName, IndicatorSize);
+    except
+      FreeAndNil(FValueAttribute);
+      raise;
+    end;
+  end
+  else
+    FValueIndicator := nil;
+end;
+
+procedure TOraAnyData.AllocAttribute(DataType: Word; out TypeCode: OCITypeCode);
+begin
+  AllocAttribute(DataType, 0, 0, 0, '', TypeCode);
+end;
+
+procedure TOraAnyData.AllocAttribute(DataType: Word; Len: Integer; out TypeCode: OCITypeCode);
+begin
+  AllocAttribute(DataType, Len, 0, 0, '', TypeCode);
+end;
+
+procedure TOraAnyData.AllocAttribute(DataType: Word; Prec, Scale: Integer; out TypeCode: OCITypeCode);
+begin
+  AllocAttribute(DataType, 0, Prec, Scale, '', TypeCode);
+end;
+
+procedure TOraAnyData.AllocAttribute(DataType: Word; const FullTypeName: string; out TypeCode: OCITypeCode);
+begin
+  AllocAttribute(DataType, 0, 0, 0, FullTypeName, TypeCode);
+end;
+
+procedure TOraAnyData.AllocAttribute(DataType: Word; Len, Prec, Scale: Integer; const FullTypeName: string; out TypeCode: OCITypeCode);
+var
+  IndicatorSize: Word;
+begin
+  CheckType;
+  ClearValue;
+
+  TypeCode := GetTypeCode(DataType);
+
+  FValueAttribute := TAttribute.Create;
+  try
+    ObjectType.DescribeAttribute(FValueAttribute, TypeCode, False, Len, Prec, Scale, FullTypeName, IndicatorSize);
+  except
+    FreeAndNil(FValueAttribute);
+    raise;
+  end;
+end;
+
+procedure TOraAnyData.WriteData(Attribute: TAttribute; TypeCode: OCITypeCode; Data: IntPtr);
+begin
+  WriteData(Attribute, TypeCode, nil, Data, NotNullInd);
+end;
+
+procedure TOraAnyData.WriteData(Attribute: TAttribute; TypeCode: OCITypeCode; TDO: pOCIType; Data: IntPtr; IndPtr: IntPtr);
+var
+  Len: Cardinal;
+begin
+  try
+    Check(OCI8.OCIAnyDataConvert(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, TypeCode, TDO,
+      OCI_DURATION_SESSION, IndPtr, Data, Attribute.DataSize, FInstancePtr));
+
+    Check(OCI8.OCIAnyDataAccess(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, Instance, TypeCode, TDO,
+      @FValueIndicator, FValueData, Len));
+
+//    if FValueAttribute <> Attribute then begin
+//      FreeAndNil(FValueAttribute);
+//      FValueAttribute := Attribute;
+//    end;
+//
+//    FValueTypeCode := TypeCode;
+//    hValueTDO := TDO;
+  except
+    FreeAndNil(FValueAttribute);
+    FValueTypeCode := 0;
+    hValueTDO := nil;
+    raise;
+  end;
+end;
+
+procedure TOraAnyData.AllocObject;
+begin
+  CheckType;
+  CheckSession;
+
+  FNativeInstance := True;
+end;
+
+procedure TOraAnyData.Assign(Source: TOraObject);
+begin
+  FreeObject;
+  AsVariant := TOraAnyData(Source).AsVariant;
+end;
+
+procedure TOraAnyData.WriteAnyData;
+var
+  OraLob: TOraLob;
+  OraTimeStamp: TOraTimeStamp;
+  OraInterval: TOraInterval;
+begin
+  if not IsNull and (FValueObject <> nil) then begin
+     case FValueAttribute.DataType of
+        dtOraBlob, dtOraClob, dtWideOraClob: begin
+          OraLob := TOraLob(FValueObject);
+          if FValueTypeCode = OCI_TYPECODE_BLOB then
+            OraLob.CreateTemporary(ltNClob)
+          else if FValueTypeCode = OCI_TYPECODE_CLOB then
+            OraLob.CreateTemporary(ltClob)
+          else if FValueTypeCode = OCI_TYPECODE_NCLOB then
+            OraLob.CreateTemporary(ltNClob)
+          else
+            OraLob.CreateTemporary(ltBlob);
+          OraLob.WriteLob;
+          WriteData(FValueAttribute, FValueTypeCode, OraLob.OCILobLocator);
+        end;
+        dtTimeStamp,
+        dtTimeStampTZ,
+        dtTimeStampLTZ: begin
+          OraTimeStamp := TOraTimeStamp(FValueObject);
+          WriteData(FValueAttribute, FValueTypeCode, OraTimeStamp.OCIDateTime);
+          ShareOraTimeStamp(OraTimeStamp);
+        end;
+        dtIntervalYM,
+        dtIntervalDS: begin
+          OraInterval := TOraInterval(FValueObject);
+          WriteData(FValueAttribute, FValueTypeCode, OraInterval.OCIInterval);
+          ShareOraInterval(OraInterval);
+        end;
+        dtObject: begin
+          TOraObject(FValueObject).WriteLobs;
+          WriteData(FValueAttribute, FValueTypeCode, TOraObject(FValueObject).ObjectType.TDO, TOraObject(FValueObject).Instance, TOraObject(FValueObject).Indicator);
+          TOraObject(FValueObject).NativeInstance := False;
+        end;
+     end;
+  end;
+end;
+
 { TOraArray }
 
 procedure TOraArray.CheckType;
@@ -4020,6 +5515,10 @@ begin
       ItemInstance := NullOCINumber;
     dtString, dtWideString:
       ItemInstance := NullOCIString;
+    dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
+      ItemInstance := nil;
+    dtIntervalYM, dtIntervalDS:
+      ItemInstance := nil;
     dtBlob, dtOraBlob, dtOraClob, dtNClob, dtWideOraClob:
       ItemInstance := nil;
     dtObject: begin
@@ -4058,23 +5557,22 @@ end;
 
 procedure TOraArray.ChildAlloc(Child: TOraObject);
 var
+  ChildIndex: Integer;
   Exists: tbool;
   ObjectPtr: IntPtr;
   ItemIndicator: IntPtr;
-  i: integer;
 begin
-  for i := 0 to FObjects.Count - 1 do
-    if Child = FObjects[i] then begin
-      InsertItem(i);
+  ChildIndex := GetChildIndex(Child);
+  if ChildIndex < 0 then
+    Exit;
 
-      Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, i, Exists,
-        ObjectPtr, ItemIndicator));
+  InsertItem(ChildIndex);
 
-      if Exists = 1 then begin
-        Child.Instance := ObjectPtr;
-        Child.Indicator := ItemIndicator;
-      end;
-    end;
+  Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ChildIndex, Exists, ObjectPtr, ItemIndicator));
+  if Exists = 1 then begin
+    Child.Instance := ObjectPtr;
+    Child.Indicator := ItemIndicator;
+  end;
 end;
 
 function TOraArray.GetItemExists(Index: integer): boolean;
@@ -4178,7 +5676,7 @@ begin
           Result := Result + Time;
       end;
     else
-      raise EConvertError.Create(SCannotConvert + 'Date');
+      raise EConvertError.Create(SCannotConvert + 'DateTime');
     end
   else
     Result := 0;
@@ -4206,13 +5704,25 @@ begin
         Marshal.WriteByte(lOCIDate, 4, Lo(Hour));
         Marshal.WriteByte(lOCIDate, 5, Lo(Min));
         Marshal.WriteByte(lOCIDate, 6, Lo(Sec));
+
+        Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, lOCIDate, NotNullInd, Instance));
       end;
+//      dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
+//        DecodeDate(Value, Year, Month, Day);
+//        DecodeTime(Value, Hour, Min, Sec, MSec);
+//
+//        OraTimeStamp := TOraTimeStamp.Create(OCISvcCtx, ItemType);
+//        try
+//          OraTimeStamp.Construct(Year, Month, Day, Hour, Min, Sec, MSec, '');
+//          Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, OraTimeStamp.OCIDateTime, NotNullInd, Instance));
+//        finally
+//          OraTimeStamp.Free;
+//        end;
+//      end
     else
-      raise EConvertError.Create(SCannotConvert + 'Float');
+      raise EConvertError.Create(SCannotConvert + 'DateTime');
     end;
 
-    Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, lOCIDate, NotNullInd,
-      Instance));
   finally
     Marshal.FreeHGlobal(lOCIDate);
   end;
@@ -4224,9 +5734,6 @@ var
   Elem: IntPtr;
   ItemIndicator: IntPtr;
   Exists: tbool;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
   CheckAlloc;
 
@@ -4239,15 +5746,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Result := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Elem));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Result := Single(Elem^);
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Elem, b, 0, 4);
-            Result := BitConverter.ToSingle(b, 0);
-          {$ENDIF}
-          end;
         else
           Check(OCI8.OCINumberToReal(OCISvcCtx.hOCIError, Elem, SizeOf(Double), Result));
         end
@@ -4262,9 +5762,6 @@ end;
 procedure TOraArray.SetItemAsFloat(Index: integer; Value: double);
 var
   ValuePtr: IntPtr;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
   CheckAlloc;
   CheckIndex(Index);
@@ -4276,14 +5773,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Single(ValuePtr^) := Value;
-          {$ELSE}
-            b := BitConverter.GetBytes(Single(Value));
-            Marshal.Copy(b, 0, ValuePtr, 4);
-          {$ENDIF}
-          end;
         else
           Check(OCI8.OCINumberFromReal(OCISvcCtx.hOCIError, Value, SizeOf(Double), ValuePtr));
         end;
@@ -4306,9 +5797,6 @@ var
   ItemIndicator: IntPtr;
   Exists: tbool;
   Val: int64;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
   CheckAlloc;
 
@@ -4321,15 +5809,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Elem)));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Result := Trunc(Single(Elem^));
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Elem, b, 0, 4);
-            Result := Trunc(BitConverter.ToSingle(b, 0));
-          {$ENDIF}
-          end;
         else
           Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Elem, SizeOf(Integer), OCI_NUMBER_SIGNED, Val));
           Result := Integer(Val);
@@ -4346,10 +5827,6 @@ procedure TOraArray.SetItemAsInteger(Index: integer; Value: integer);
 var
   ValuePtr: IntPtr;
   Val: int64;
-{$IFDEF CLR}
-  b: TBytes;
-  s: single;
-{$ENDIF}
 begin
   CheckAlloc;
   CheckIndex(Index);
@@ -4361,15 +5838,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Single(ValuePtr^) := Value;
-          {$ELSE}
-            s := Value;
-            b := BitConverter.GetBytes(s);
-            Marshal.Copy(b, 0, ValuePtr, 4);
-          {$ENDIF}
-          end;
         else
           Val := Value;
           Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Val, SizeOf(Integer), OCI_NUMBER_SIGNED, ValuePtr));
@@ -4392,9 +5862,6 @@ var
   Elem: IntPtr;
   ItemIndicator: IntPtr;
   Exists: tbool;
-{$IFDEF CLR}
-  b: TBytes;
-{$ENDIF}
 begin
   CheckAlloc;
 
@@ -4407,15 +5874,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Result := Trunc(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(Elem)));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Result := Trunc(Single(Elem^));
-          {$ELSE}
-            SetLength(b, 4);
-            Marshal.Copy(Elem, b, 0, 4);
-            Result := Trunc(BitConverter.ToSingle(b, 0));
-          {$ENDIF}
-          end;
         else
           Check(OCI8.OCINumberToInt(OCISvcCtx.hOCIError, Elem, SizeOf(Int64), OCI_NUMBER_SIGNED, Result));
         end
@@ -4423,17 +5883,13 @@ begin
         Result := 0;
     end;
   else
-    raise EConvertError.Create(SCannotConvert + 'Integer');
+    raise EConvertError.Create(SCannotConvert + 'Int64');
   end;
 end;
 
 procedure TOraArray.SetItemAsLargeInt(Index: integer; Value: int64);
 var
   ValuePtr: IntPtr;
-{$IFDEF CLR}
-  b: TBytes;
-  s: single;
-{$ENDIF}
 begin
   CheckAlloc;
   CheckIndex(Index);
@@ -4445,15 +5901,8 @@ begin
         case ItemSubType of
           dtBDouble:
             Marshal.WriteInt64(ValuePtr, BitConverter.DoubleToInt64Bits(Value));
-          dtBFloat: begin
-          {$IFNDEF CLR}
+          dtBFloat:
             Single(ValuePtr^) := Value;
-          {$ELSE}
-            s := Value;
-            b := BitConverter.GetBytes(s);
-            Marshal.Copy(b, 0, ValuePtr, 4);
-          {$ENDIF}
-          end;
         else
           Check(OCI8.OCINumberFromInt(OCISvcCtx.hOCIError, Value, SizeOf(Int64), OCI_NUMBER_SIGNED, ValuePtr));
         end;
@@ -4466,7 +5915,7 @@ begin
       end;
     end;
   else
-    raise EConvertError.Create(SCannotConvert + 'Integer');
+    raise EConvertError.Create(SCannotConvert + 'Int64');
   end;
 end;
 
@@ -4570,7 +6019,7 @@ begin
       dtWideString:
         Result := Marshal.PtrToStringUni(OCI8.OCIStringPtr(OCISvcCtx.hOCIEnv, Marshal.ReadIntPtr(lOCIString)));
     else
-      raise EConvertError.Create(SCannotConvert + 'String');
+      raise EConvertError.Create(SCannotConvert + 'WideString');
       Result := '';
     end
   else
@@ -4603,7 +6052,7 @@ begin
       Exit;
     end;
   else
-    raise EConvertError.Create(SCannotConvert + 'String');
+    raise EConvertError.Create(SCannotConvert + 'WideString');
   end;
 
   Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Marshal.ReadIntPtr(lOCIString), NotNullInd,
@@ -4689,10 +6138,15 @@ begin
               Result := TOraObject.Create(TOraType(Attr.ObjectType));
             dtReference: begin
               Result := TOraRef.Create(TOraType(Attr.ObjectType));
-              GetAttribute(Name, Value, Ind);
-              TOraRef(Result).OCIRef := IntPtr(Value^);
-              if not TOraRef(Result).IsNull then
-                TOraRef(Result).Pin;  // ??? optim
+              try
+                GetAttribute(Name, Value, Ind);
+                TOraRef(Result).OCIRef := IntPtr(Value^);
+                if not TOraRef(Result).IsNull then
+                  TOraRef(Result).Pin;  // ??? optim
+              except
+                Result.Free;
+                raise;
+              end;
             end;
             dtArray:
               Result := TOraArray.Create(TOraType(Attr.ObjectType));
@@ -4716,7 +6170,7 @@ begin
       //Value.FNativeInstance := False;  // ???
     end;
   else
-    raise EConvertError.Create(SCannotConvert + 'Integer');
+    raise EConvertError.Create(SCannotConvert + 'Object');
   end;
 
   Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for array
@@ -4906,6 +6360,140 @@ begin
   Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for array
 end;
 
+function TOraArray.GetItemAsOraTimeStamp(Index: integer): TOraTimeStamp;
+var
+  ItemIndicator: IntPtr;
+  Exists: tbool;
+  ObjectPtr: IntPtr;
+  ArrSize, i: integer;
+  Attr: TAttribute;
+  Ind: Integer;
+begin
+  CheckAlloc;
+
+  if not ItemType in [dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ] then
+    raise EConvertError.Create(SCannotConvert + 'OraTimeStamp');
+
+  Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ArrSize));
+
+  Attr := ObjectType.Attributes[0];
+  if Attr = nil then
+    RaiseError(SInvalidAttrName);
+  if Index >= ArrSize then
+    for i := ArrSize to Index do
+      AppendItem;
+  Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
+
+  Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists,
+    ObjectPtr, ItemIndicator));
+
+  if (FObjects <> nil) and (Index < FObjects.Count) then
+    Result := TOraTimeStamp(FObjects[Index])
+  else
+    Result := nil;
+
+  if Result = nil then begin
+    if FObjects = nil then
+      FObjects := TList.Create;
+
+    Result := TOraTimeStamp.Create(FOCISvcCtx, ItemType);
+
+    Ind := Marshal.ReadInt16(ItemIndicator);
+    if Ind = OCI_IND_NOTNULL then
+      Result.OCIDateTime := Marshal.ReadIntPtr(ObjectPtr);
+
+    while Index >= FObjects.Count do
+      FObjects.Add(nil);
+    FObjects[Index] := Result;
+  end;
+end;
+
+procedure TOraArray.SetItemAsOraTimeStamp(Index: integer; Value: TOraTimeStamp);
+begin
+  CheckAlloc;
+  CheckIndex(Index);
+
+  // WAR need modify TObjects
+
+  case ItemType of
+    dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
+      Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Value.OCIDateTime, NotNullInd,
+        Instance));
+    end;
+  else
+    raise EConvertError.Create(SCannotConvert + 'OraTimeStamp');
+  end;
+
+  Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for array
+end;
+
+function TOraArray.GetItemAsOraInterval(Index: integer): TOraInterval;
+var
+  ItemIndicator: IntPtr;
+  Exists: tbool;
+  ObjectPtr: IntPtr;
+  ArrSize, i: integer;
+  Attr: TAttribute;
+  Ind: Integer;
+begin
+  CheckAlloc;
+
+  if not ItemType in [dtIntervalYM, dtIntervalDS] then
+    raise EConvertError.Create(SCannotConvert + 'OraTimeStamp');
+
+  Check(OCI8.OCICollSize(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, ArrSize));
+
+  Attr := ObjectType.Attributes[0];
+  if Attr = nil then
+    RaiseError(SInvalidAttrName);
+  if Index >= ArrSize then
+    for i := ArrSize to Index do
+      AppendItem;
+  Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for object
+
+  Check(OCI8.OCICollGetElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Instance, Index, Exists,
+    ObjectPtr, ItemIndicator));
+
+  if (FObjects <> nil) and (Index < FObjects.Count) then
+    Result := TOraInterval(FObjects[Index])
+  else
+    Result := nil;
+
+  if Result = nil then begin
+    if FObjects = nil then
+      FObjects := TList.Create;
+
+    Result := TOraInterval.Create(FOCISvcCtx, ItemType);
+
+    Ind := Marshal.ReadInt16(ItemIndicator);
+    if Ind = OCI_IND_NOTNULL then
+      Result.OCIInterval := Marshal.ReadIntPtr(ObjectPtr);
+
+    while Index >= FObjects.Count do
+      FObjects.Add(nil);
+    FObjects[Index] := Result;
+  end;
+end;
+
+procedure TOraArray.SetItemAsOraInterval(Index: integer; Value: TOraInterval);
+begin
+  CheckAlloc;
+  CheckIndex(Index);
+
+  // WAR need modify TObjects
+
+  case ItemType of
+    dtIntervalYM, dtIntervalDS: begin
+      Check(OCI8.OCICollAssignElem(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, Index, Value.OCIInterval, NotNullInd,
+        Instance));
+    end;
+  else
+    raise EConvertError.Create(SCannotConvert + 'OraInterval');
+  end;
+
+  Marshal.WriteInt16(Indicator, OCI_IND_NOTNULL);  // for array
+end;
+
 procedure TOraArray.Assign(Source: TOraObject);
 begin
   if Source is TOraArray then begin
@@ -4965,7 +6553,6 @@ begin
   FreeObjects;
   Check(OCI8.OCICollTrim(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, GetSize, Instance));
 end;
-
 
 { TOraNestTable }
 
@@ -5129,20 +6716,40 @@ var
 begin
   Ptr := PtrOffset(RecBuf, Field.Offset);
   case Field.DataType of
-    dtXML: begin
-      OraObject := TOraXML.Create(FRef.OCISvcCtx, TOraType(Field.ObjectType));
-      OraObject.AllocObject;
-      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
-    end;
     dtObject: begin
       OraObject := TOraObject.Create(TOraType(Field.ObjectType));
-      OraObject.AllocObject(FRef.OCISvcCtx);
+      try
+        OraObject.AllocObject(FRef.OCISvcCtx);
+      except
+        OraObject.Free;
+        raise;
+      end;
       Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
     end;
     dtReference: begin
       OraRef := TOraRef.Create(TOraType(Field.ObjectType));
       Marshal.WriteIntPtr(Ptr, OraRef.GCHandle);
-    end
+    end;
+    dtAnyData: begin
+      OraObject := TOraAnyData.Create(FRef.OCISvcCtx, TOraType(Field.ObjectType));
+      try
+        OraObject.AllocObject;
+      except
+        OraObject.Free;
+        raise;
+      end;
+      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
+    end;
+    dtXML: begin
+      OraObject := TOraXML.Create(FRef.OCISvcCtx, TOraType(Field.ObjectType));
+      try
+        OraObject.AllocObject;
+      except
+        OraObject.Free;
+        raise;
+      end;
+      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
+    end;
     else
       inherited;
   end;
@@ -5512,13 +7119,7 @@ var
   OraObject: TOraObject;
 begin
   case Field.DataType of
-    dtXML: begin
-      Ptr := PtrOffset(RecBuf, Field.Offset);
-      OraObject := FTable.ItemAsObject[LastIndex];
-      OraObject.AddRef;
-      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
-    end;
-    dtObject: begin
+    dtObject, dtAnyData, dtXML: begin
       Ptr := PtrOffset(RecBuf, Field.Offset);
       OraObject := FTable.ItemAsObject[LastIndex];
       OraObject.AddRef;
@@ -5543,19 +7144,39 @@ var
 begin
   Ptr := PtrOffset(RecBuf, Field.Offset);
   case Field.DataType of
-    dtXML: begin
-      OraObject := TOraXML.Create(FTable.OCISvcCtx, TOraType(Field.ObjectType));
-      OraObject.AllocObject;
-      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
-    end;
     dtObject: begin
       OraObject := TOraObject.Create(TOraType(Field.ObjectType));
-      OraObject.AllocObject(FTable.OCISvcCtx);
+      try
+        OraObject.AllocObject(FTable.OCISvcCtx);
+      except
+        OraObject.Free;
+        raise;
+      end;
       Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
     end;
     dtReference: begin
       OraRef := TOraRef.Create(TOraType(Field.ObjectType));
       Marshal.WriteIntPtr(Ptr, OraRef.GCHandle);
+    end;
+    dtAnyData: begin
+      OraObject := TOraAnyData.Create(FTable.OCISvcCtx, TOraType(Field.ObjectType));
+      try
+        OraObject.AllocObject;
+      except
+        OraObject.Free;
+        raise;
+      end;
+      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
+    end;
+    dtXML: begin
+      OraObject := TOraXML.Create(FTable.OCISvcCtx, TOraType(Field.ObjectType));
+      try
+        OraObject.AllocObject;
+      except
+        OraObject.Free;
+        raise;
+      end;
+      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
     end;
     else
       inherited;
@@ -5567,7 +7188,7 @@ var
   OraObject: TOraObject;
 begin
   case Field.DataType of
-    dtObject, dtReference, dtXML: begin
+    dtObject, dtReference, dtAnyData, dtXML: begin
       OraObject := TOraObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
       OraObject.Release;
     end
@@ -5672,6 +7293,8 @@ begin
   if FTable.ItemType = dtObject then begin
     Exists := 1;
     FTable.OCI8.OCICollGetElem(FTable.OCISvcCtx.hOCIEnv, FTable.OCISvcCtx.hOCIError, FTable.Instance, LastIndex, Exists, Instance, Indicator);
+    if OraObject.OCISvcCtx.Home.Direct then
+      Instance := Marshal.ReadIntPtr(Instance);
     OraObject.ResetInstance(Instance, Indicator);
     with FTable do begin
       if FObjects = nil then
@@ -5753,40 +7376,52 @@ begin
   Result := LastIndex + 1;
 end;
 
+{$IFDEF CRDEBUG}
 var
   i: integer;
+{$ENDIF}
 
 initialization
   ObjectTypes := nil;
+
   NotNullInd := Marshal.AllocHGlobal(sizeof(OCIInd));
   Marshal.WriteInt16(NotNullInd, OCI_IND_NOTNULL);
+  NullInd := Marshal.AllocHGlobal(sizeof(OCIInd));
+  Marshal.WriteInt16(NullInd, OCI_IND_NULL);
   NullIndStruct := Marshal.AllocHGlobal(100);
-  for i := 0 to 49 do
-    Marshal.WriteInt16(NullIndStruct, i * 2, -1);
+  FillChar(NullIndStruct, 100, $FF);
   NullOCINumber := Marshal.AllocHGlobal(OCI_NUMBER_SIZE);
-  NullOCIDate := Marshal.AllocHGlobal(sizeof(OCIDate));
+  FillChar(NullOCINumber, OCI_NUMBER_SIZE, 0);
+  NullOCIDate := Marshal.AllocHGlobal(SizeOf(OCIDate));
+  FillChar(NullOCIDate, SizeOf(OCIDate), 0);
   NullOCIString := Marshal.AllocHGlobal(sizeof(IntPtr));
   Marshal.WriteIntPtr(NullOCIString, nil);
 
 finalization
-  if ObjectTypes <> nil then begin
-    {$IFDEF CRDEBUG}
+{$IFDEF CRDEBUG}
+  if ObjectTypes <> nil then
     with ObjectTypes.LockList do
     try
-      Assert(Count = 0, IntToStr(Count) + ' ObjecType(s) hasn''t been released');
+      i := Count;
     finally
       ObjectTypes.UnlockList;
-    end;
-    {$ENDIF}
-    ObjectTypes.Free;
-    ObjectTypes := nil;
-  end;
+    end
+  else
+    i := 0;
+{$ENDIF}
+
+  FreeAndNil(ObjectTypes);
 
   Marshal.FreeHGlobal(NotNullInd);
+  Marshal.FreeHGlobal(NullInd);
   Marshal.FreeHGlobal(NullIndStruct);
   Marshal.FreeHGlobal(NullOCINumber);
   Marshal.FreeHGlobal(NullOCIDate);
   Marshal.FreeHGlobal(NullOCIString);
+
+{$IFDEF CRDEBUG}
+  Assert(i = 0, IntToStr(i) + ' ObjecType(s) hasn''t been released');
+{$ENDIF}
 
 end.
 

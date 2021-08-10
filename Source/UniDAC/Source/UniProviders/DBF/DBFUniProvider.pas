@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -17,15 +17,20 @@ uses
   CRAccess, MemData, CRTypes, CRParser, CRDataTypeMap,
   CRConnectionPool, CRConnectionString,
   {$IFNDEF FPC}MemDS{$ELSE}MemDataSet{$ENDIF}, DBAccess, DAScript,
-  {$IFDEF ODBC_PROVIDER}ODBCUniProvider,{$ELSE}{$IFDEF NEXTGEN}ODBCUniProvider,{$ENDIF}{$ENDIF}
+  {$IFDEF ODBC_PROVIDER}ODBCUniProvider,{$ELSE}{$IFDEF MOBILE}ODBCUniProvider,{$ENDIF}{$ENDIF}
   UniProvider;
 
 type
 
 {$IFDEF VER16P}
-  [ComponentPlatformsAttribute(pidWin32 or pidWin64 or pidOSX32{$IFDEF VER18P} or pidiOSSimulator{$IFNDEF VER22P} or pidiOSDevice{$ELSE} or pidiOSDevice32 or pidiOSDevice64{$ENDIF}{$IFDEF VER19P} or pidAndroid{$ENDIF}{$ENDIF})]
+  [ComponentPlatformsAttribute({$IFDEF STD}pidDevartWinPlatforms{$ELSE}pidDevartAllPlatforms{$ENDIF})]
 {$ENDIF}
   TDBFUniProvider = class({$IFDEF ODBC_PROVIDER}TODBCUniProvider{$ELSE}TUniProvider{$ENDIF})
+  protected
+    procedure CreateConnectionOptions; override;
+    procedure CreateSQLOptions; override;
+    procedure CreateDataSetOptions; override;
+
   public
     class function GetProviderName: string; override;
     class function GetConnectionStringClass: TCRConnectionStringBuilderClass; override;
@@ -47,16 +52,15 @@ type
   {$IFNDEF ODBC_PROVIDER}
     function GetFieldTypeMapClass: TDAFieldTypeMapClass; override;
   {$ENDIF}
-
-    function GetConnectionOptions: TOptionsList; override;
-    function GetSQLOptions: TOptionsList; override;
-    function GetDataSetOptions: TOptionsList; override;
   end;
 
   TDBFConnectDialogService = class(TConnectDialogService)
   public
     function UseDatabaseHistory: boolean; override;
     function ServerEnabled: boolean; override;
+    function UsernameEnabled: boolean; override;
+    function PasswordEnabled: boolean; override;
+    function PortEnabled: boolean; override;
   end;
 
   TDBFFormatter = class(TUniSqlFormatter)
@@ -170,7 +174,7 @@ begin
 end;
 {$ENDIF}
 
-function TDBFUniProvider.GetConnectionOptions: TOptionsList;
+procedure TDBFUniProvider.CreateConnectionOptions;
 begin
   if FConnectionOptions = nil then begin
     FConnectionOptions := TOptionsList.Create(GetProviderName);
@@ -181,21 +185,26 @@ begin
     FConnectionOptions.Add(TIntegerOption.Create('ConnectionTimeout', prConnectionTimeout, [TDBFConnection], 15));
     FConnectionOptions.Add(TBooleanOption.Create('UseUnicode', prUseUnicode, [TDBFConnection], False));
     FConnectionOptions.Add(TBooleanOption.Create('Direct', prDirect, [TDBFConnection], False));
-    FConnectionOptions.Add(TEnumeratorOption.Create('DBFFormat', prDBFFormat, [TDBFConnection], Variant(dfdBaseVII), TypeInfo(TDBFFormat)));
+    FConnectionOptions.Add(TEnumeratorOption.Create('DBFFormat', prDBFFormat, [TDBFConnection], Variant(dfAuto), TypeInfo(TDBFFormat)));
+    FConnectionOptions.Add(TEnumeratorOption.Create('CodePage', prCodePage, [TDBFConnection], Variant(dpDefault), TypeInfo(TDBFCodePage)));
+    FConnectionOptions.Add(TEnumeratorOption.Create('ConnectMode', prConnectMode, [TDBFConnection], Variant(cmShared), TypeInfo(TDBFConnectMode)));
+    FConnectionOptions.Add(TEnumeratorOption.Create('IndexOnReading', prIndexOnReading, [TDBFConnection], Variant(ikNative), TypeInfo(TDBFIndexKind)));
+    FConnectionOptions.Add(TBooleanOption.Create('IgnoreDataErrors', prIgnoreDataErrors, [TDBFConnection], False));
+    FConnectionOptions.Add(TBooleanOption.Create('IgnoreMetadataErrors', prIgnoreMetadataErrors, [TDBFConnection], False));
+    FConnectionOptions.Add(TEnumeratorOption.Create('IdentifierCase', prIdentifierCase, [TDBFConnection], Variant(icOriginal), TypeInfo(TDBFIdentifierCase)));
+    FConnectionOptions.Add(TBooleanOption.Create('AllFieldsAsNullable', prAllFieldsAsNullable, [TDBFConnection], False));
   end;
-  Result := FConnectionOptions;
 end;
 
-function TDBFUniProvider.GetSQLOptions: TOptionsList;
+procedure TDBFUniProvider.CreateSQLOptions;
 begin
   if FSQLOptions = nil then begin
     FSQLOptions := TOptionsList.Create(GetProviderName);
     FSQLOptions.Add(TIntegerOption.Create('CommandTimeout', prCommandTimeout, [{$IFDEF ODBC_PROVIDER}TDBFCommand{$ENDIF}], 0));
   end;
-  Result := FSQLOptions;
 end;
 
-function TDBFUniProvider.GetDataSetOptions: TOptionsList;
+procedure TDBFUniProvider.CreateDataSetOptions;
 begin
   if FDataSetOptions = nil then begin
     FDataSetOptions := TOptionsList.Create(GetProviderName);
@@ -203,7 +212,6 @@ begin
     FDataSetOptions.Add(TBooleanOption.Create('ExtendedFieldsInfo', prExtendedFieldsInfo, [{$IFDEF ODBC_PROVIDER}TDBFRecordSet{$ENDIF}], True));
     FDataSetOptions.Add(TBooleanOption.Create('FetchAll', prFetchAll, [{$IFDEF ODBC_PROVIDER}TDBFRecordSet{$ENDIF}], True));
   end;
-  Result := FDataSetOptions;
 end;
 
 { TDBFConnectDialogService }
@@ -214,6 +222,21 @@ begin
 end;
 
 function TDBFConnectDialogService.ServerEnabled: boolean;
+begin
+  Result := False;
+end;
+
+function TDBFConnectDialogService.UsernameEnabled: boolean;
+begin
+  Result := False;
+end;
+
+function TDBFConnectDialogService.PasswordEnabled: boolean;
+begin
+  Result := False;
+end;
+
+function TDBFConnectDialogService.PortEnabled: boolean;
 begin
   Result := False;
 end;
@@ -250,6 +273,8 @@ initialization
   DBFFunctions.Add('TRIM', 'TRIM(%s)');
   DBFFunctions.Add('TRUNCATE', 'TRUNC(%s, %s)');
   DBFFunctions.Add('CEILING', 'CEILING(%s)');
+  DBFFunctions.Add('UPPER',   'UPPER(%s)');
+  DBFFunctions.Add('LOWER',   'LOWER(%s)');
   // Date-time
   DBFFunctions.Add('CURRENT_DATE', 'CURRENT_DATE');
   DBFFunctions.Add('YEAR', 'YEAR(%s)');

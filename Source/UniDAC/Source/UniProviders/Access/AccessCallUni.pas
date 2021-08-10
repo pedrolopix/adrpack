@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MS Access Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -18,6 +18,9 @@ uses
 const
   ODBCPP32 = 'odbccp32.dll';
 
+  mdbDriver = 'Microsoft Access Driver (*.mdb)';
+  accdbDriver = 'Microsoft Access Driver (*.mdb, *.accdb)';
+
 type
   TSQLConfigDataSource =
     function(hwndParent: Integer;
@@ -25,7 +28,7 @@ type
     lpszDriverString: PAnsiChar;
     lpszAttributes: PAnsiChar): Integer; stdcall;
 
-  procedure CreateNewDataBase(DBName: string);
+  procedure CreateNewDataBase(const DBName: string; accdbFormat: Boolean);
 
 implementation
 
@@ -36,10 +39,11 @@ const
   ODBC_ADD_DSN = 1;
 
 
-procedure CreateNewDataBase(DBName: string);
+procedure CreateNewDataBase(const DBName: string; accdbFormat: Boolean);
 var
   hLib: HMODULE;
   SQLConfigDataSource: TSQLConfigDataSource;
+  CreationResult: Integer;
 begin
   if FileExists(DBName) then Exit;
 
@@ -52,7 +56,12 @@ begin
     if @SQLConfigDataSource = nil then
       raise Exception.Create('SQLConfigDataSource function is not linked');
 
-    if SQLConfigDataSource(0, ODBC_ADD_DSN, PAnsiChar('Microsoft Access Driver (*.mdb)'), PAnsiChar('CREATE_DB="' + AnsiString(DBName) +'"')) <> 1 then
+    if accdbFormat then
+      CreationResult := SQLConfigDataSource(0, ODBC_ADD_DSN, PAnsiChar(accdbDriver), PAnsiChar('CREATE_DBV12="' + AnsiString(DBName) +'"'))
+    else
+      CreationResult := SQLConfigDataSource(0, ODBC_ADD_DSN, PAnsiChar(mdbDriver), PAnsiChar('CREATE_DB="' + AnsiString(DBName) +'"'));
+
+    if CreationResult <> 1 then
       raise Exception.Create('Cannot create ODBC alias');
   finally
     FreeLibrary(hLib);

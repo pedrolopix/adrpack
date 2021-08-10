@@ -1,14 +1,11 @@
 
 //////////////////////////////////////////////////
 //  OBDBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
-
-{$IFNDEF CLR}
 
 {$I ODBCDac.inc}
 unit ODBCDataTypeMapUni;
-{$ENDIF}
 
 interface
 
@@ -45,6 +42,10 @@ const
   odbcClob                  = odbcBase + 25; // DB2 data type
   odbcXml                   = odbcBase + 26;
   odbcVariant               = odbcBase + 27;
+  odbcUTinyInt              = odbcBase + 28;
+  odbcUSmallInt             = odbcBase + 29;
+  odbcUInteger              = odbcBase + 30;
+  odbcUBigInt               = odbcBase + 31;
 
 type
 
@@ -58,7 +59,7 @@ type
     constructor Create;
 
     class function GetDBProvider: Word; override;
-    class function GetDBType(SQLType: Integer): Word; virtual;
+    class function GetDBType(SQLType: Integer; Unsigned: Boolean): Word; virtual;
   end;
 
   procedure InitODBCTypes;
@@ -88,9 +89,13 @@ begin
   DBTypeInfos.Add(odbcWideLongVarChar,   'WideLongVarChar',   False, False);
   DBTypeInfos.Add(odbcBit,               'Bit',               False, False);
   DBTypeInfos.Add(odbcTinyInt,           'TinyInt',           False, False);
+  DBTypeInfos.Add(odbcUTinyInt,          'Unsigned TinyInt',  False, False);
   DBTypeInfos.Add(odbcSmallInt,          'SmallInt',          False, False);
+  DBTypeInfos.Add(odbcUSmallInt,         'Unsigned SmallInt', False, False);
   DBTypeInfos.Add(odbcInteger,           'Integer',           False, False);
+  DBTypeInfos.Add(odbcUInteger,          'Unsigned Integer',  False, False);
   DBTypeInfos.Add(odbcBigInt,            'BigInt',            False, False);
+  DBTypeInfos.Add(odbcUBigInt,           'Unsigned BigInt',   False, False);
   DBTypeInfos.Add(odbcReal,              'Real',              False, False);
   DBTypeInfos.Add(odbcFloat,             'Float',             False, False);
   DBTypeInfos.Add(odbcDouble,            'Double',            False, False);
@@ -128,7 +133,7 @@ begin
   Result := odbcBase;
 end;
 
-class function TODBCConverterManager.GetDBType(SQLType: Integer): Word;
+class function TODBCConverterManager.GetDBType(SQLType: Integer; Unsigned: Boolean): Word;
 begin
   case SQLType of
     SQL_CHAR:
@@ -144,13 +149,25 @@ begin
     SQL_WLONGVARCHAR:
       Result := odbcWideLongVarChar;
     SQL_SMALLINT:
-      Result := odbcSmallInt;
+      if Unsigned then
+        Result := odbcUSmallInt
+      else
+        Result := odbcSmallInt;
     SQL_TINYINT:
-      Result := odbcTinyInt;
+      if Unsigned then
+        Result := odbcUTinyInt
+      else
+        Result := odbcTinyInt;
     SQL_INTEGER:
-      Result := odbcInteger;
+      if Unsigned then
+        Result := odbcUInteger
+      else
+        Result := odbcInteger;
     SQL_BIGINT:
-      Result := odbcBigInt;
+      if Unsigned then
+        Result := odbcUBigInt
+      else
+        Result := odbcBigInt;
     SQL_DECIMAL:
       Result := odbcDecimal;
     SQL_FLOAT:

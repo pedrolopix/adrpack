@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Mem Data
 //  Created:            20.02.98
 //////////////////////////////////////////////////
@@ -89,8 +89,6 @@ const
   dtCursor        = 39;
   dtXML           = 40;
 
-  varSharedObject = varByRef; // {$IFDEF FPC}or varVariant{$ENDIF}
-
 { StringHeap const }
 
 const
@@ -160,6 +158,11 @@ type
     SavedOrder: integer;
     Flag: byte;
     FilterResult: TItemFilterState;
+  {$IFNDEF FPC}
+  {$IFOPT Z+}{$ELSE}
+    AlignByte: byte; // for align struct size only: SizeOf(TItemHeader) mod 2 = 0
+  {$ENDIF}
+  {$ENDIF}
   end;
 
   TBlockManager = class
@@ -273,6 +276,8 @@ type
 
   TConvertProcedure = function (var ConvertInfo: TConvertInfo): TConvertStatus of object;
 
+  TFieldConstraint = class;
+
   TFieldDesc = class
   private
     FRecordSetClass: TRecordSetClass;
@@ -282,6 +287,7 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FParentField: TFieldDesc;
     FUpdateable: boolean;
+    FCustomConstraint: TFieldConstraint;
 
     procedure SetObjectType(Value: TObjectType);
     procedure SetParentField(Value: TFieldDesc);
@@ -349,6 +355,7 @@ type
     property IsSharedObject: boolean read FIsSharedObject;
     property IsComplex: boolean read FIsComplex;
     property HasParent: boolean read FHasParent;
+    property CustomConstraint: TFieldConstraint read FCustomConstraint write FCustomConstraint;
   end;
 
   TFieldDescClass = class of TFieldDesc;
@@ -372,6 +379,8 @@ type
     FieldDesc: TFieldDesc;
     DescendingOrder: boolean;
     SortType: TSortType;
+    UseForRangeStart: boolean;
+    UseForRangeEnd: boolean;
   end;
 
 { TSharedObject }
@@ -426,12 +435,15 @@ type
     FFixed: boolean;
 
     procedure SetObjectType(Value: TObjectType);
-
+  protected
+    function GetActualName: string; virtual;
+    procedure SetActualName(const Value: string); virtual;
   public
     constructor Create;
     destructor Destroy; override;
 
     property Name: string read FName write FName;
+    property ActualName: string read GetActualName write SetActualName;
     property DataType: Word read FDataType write FDataType;
     property SubDataType: Word read FSubDataType write FSubDataType;
     property Fixed: boolean read FFixed write FFixed;
@@ -446,26 +458,49 @@ type
     property Owner: TObjectType read FOwner write FOwner;
   end;
 
+  TAttributeChain = class
+  private
+    FAttribute: TAttribute;
+    FIndex: Integer;
+
+    FPrev: TAttributeChain;
+    FNext: TAttributeChain;
+
+    function GetAsString: string;
+  public
+    constructor Create(Attribute: TAttribute; Prev: TAttributeChain; Index: Integer);
+    destructor Destroy; override;
+
+    function First: TAttributeChain;
+    function Last: TAttributeChain;
+
+    property Attribute: TAttribute read FAttribute;
+    property Index: Integer read FIndex;
+    property Prev: TAttributeChain read FPrev;
+    property Next: TAttributeChain read FNext;
+
+    property AsString: string read GetAsString;
+  end;
+
   TObjectType = class (TSharedObject)
   private
     function GetAttributes(Index: integer): TAttribute;
     function GetAttributeCount: integer;
-
   protected
     FName: string;
     FDataType: Word;
     FSize: Integer;
     FAttributes: TCRObjectList;
 
-  protected
     procedure ClearAttributes;
-
+    function ParseAttribute(Name: string): TAttributeChain;
   public
     constructor Create;
     destructor Destroy; override;
 
-    function FindAttribute(Name: string): TAttribute;
-    function AttributeByName(const Name: string): TAttribute;
+    function FindAttribute(const Name: string): TAttribute; virtual;
+    function GetAttribute(const Name: string): TAttribute;
+    function GetAttributeChain(const Name: string): TAttributeChain;
 
     property Name: string read FName;
     property DataType: Word read FDataType;
@@ -479,7 +514,7 @@ type
     FObjectType: TObjectType;
 
   protected
-    procedure SetObjectType(Value: TObjectType);
+    procedure SetObjectType(Value: TObjectType); virtual;
 
     function GetIsNull: boolean; virtual; abstract;
 
@@ -511,10 +546,15 @@ type
   TFilterFunc = function(RecBuf: IntPtr): boolean of object;
 
   TBoolParser = class (TParser)
+  private
+    FOmitStringQuote: boolean;
   protected
+    function IsStringQuote(Ch: char): boolean; override;
     procedure ToRightQuote(LeftQuote: char); override;
   public
     constructor Create(const Text: string); override;
+
+    property OmitStringQuote: boolean read FOmitStringQuote write FOmitStringQuote;
   end;
 
   TExpressionType = (ntEqual, ntMore, ntLess, ntMoreEqual, ntLessEqual, ntNoEqual,
@@ -532,6 +572,76 @@ type
     FieldDesc: TFieldDesc; // used only when TExpressionType = ntField
     Value: variant;
     UseCalculatedFields: boolean; // speed optimization
+  end;
+
+  TCondition = class
+  private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FData: TData;
+    FExpression: TExpressionNode;
+    FFirstAlloc: TExpressionNode;
+    FParser: TBoolParser;
+    FCode: Integer;
+    FStrLexem: string;
+    FText: string;
+
+  public
+    constructor Create(Data: TData; const Text: string);
+    destructor Destroy; override;
+
+    procedure ExpressionError; virtual; abstract;
+    function GetField(const FieldName: string): TFieldDesc; virtual;
+    function AllocNode: TExpressionNode;
+    function OrExpr: TExpressionNode;
+    function AndExpr: TExpressionNode;
+    function Condition: TExpressionNode;
+    function Argument: TExpressionNode;
+
+    procedure CreateExpression; virtual;
+    procedure FreeExpression; virtual;
+
+    property Data: TData read FData write FData;
+    property Text: string read FText write FText;
+    property Expression: TExpressionNode read FExpression;
+  end;
+
+  TFilter = class (TCondition)
+  public
+    procedure ExpressionError; override;
+  end;
+
+  TConstraint = class (TCondition)
+    FErrorMessage: string;
+    FAlias: string;
+    FComplexConstraint: Boolean;
+  public
+    constructor Create(Data: TData; const Text: string; const ConstraintErrorMessage: string; UseCreateExpression: boolean = False);
+
+    procedure ExpressionError; override;
+    procedure ConstraintError;
+
+    procedure CreateExpression; override;
+    procedure FreeExpression; override;
+
+    procedure EmptyConstraint; virtual;
+    procedure UpdateConstraint(const Text: string; const ConstraintErrorMessage: string);
+
+    property ErrorMessage: string read FErrorMessage write FErrorMessage;
+    property ComplexConstraint: Boolean read FComplexConstraint;
+  end;
+
+  TFieldConstraint = class (TConstraint)
+  private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FField: TFieldDesc;
+  public
+    constructor Create(Data: TData; const Text: string; const ConstraintErrorMessage: string; Field: TFieldDesc; UseCreateExpression: boolean = False);
+
+    function GetField(const FieldName: string): TFieldDesc; override;
+    procedure EmptyConstraint; override;
+    procedure UpdateConstraint(const Text: string; const ConstraintErrorMessage: string; Field: TFieldDesc);
+
+    property Field: TFieldDesc read FField write FField;
   end;
 
   TBlob = class;
@@ -572,7 +682,6 @@ type
     FFilterFunc: TFilterFunc;
     FFilterMDFunc: TFilterFunc;
     FFilterRangeFunc: TFilterFunc;
-    FFilterText: string;
     FFilterCaseInsensitive: boolean;
     FFilterNoPartialCompare: boolean;
     FFilterItemTypes: TItemTypes;
@@ -580,11 +689,9 @@ type
 
     FParser: TBoolParser;
     FCode: Integer;
-    FStrLexem: string;
-    FFilterExpression: TExpressionNode;
-    FFirstAlloc: TExpressionNode;
-
-    FSetEmptyStrToNull: boolean;
+    FFilterCondition: TCondition;
+    FConstraints: TCRObjectList;
+    FFieldConstraints: TCRObjectList;
 
     FHasBlobFields: boolean;
     FHasComplexFields: boolean;
@@ -593,15 +700,7 @@ type
     FOnGetCachedFields: TOnGetCachedFields;
     FOnGetCachedBuffer: TOnGetCachedBuffer;
 
-    procedure FilterError;
-    function AllocNode: TExpressionNode;
-    function OrExpr: TExpressionNode;
-    function AndExpr: TExpressionNode;
-    function Condition: TExpressionNode;
-    function Argument: TExpressionNode;
-
-    procedure CreateFilterExpression(const Text: string);
-    procedure FreeFilterExpression;
+    function GetFilterExpression: TExpressionNode;
 
     function InternalCompareFields(FieldBuf: IntPtr; IsBlank: boolean; DataType: integer;
       RecBuf: IntPtr; FieldDesc: TFieldDesc; const Options: TCompareOptions; Mapped: boolean): integer; {$IFDEF USE_INLINE}inline;{$ENDIF}
@@ -616,6 +715,7 @@ type
 
     FStringHeap: TStringHeap;
 
+    FSetEmptyStrToNull: boolean;
     /// if True then PutField set Null for string fields with empty value ('')
     FRequireEmptyStrToNull: boolean;
 
@@ -655,9 +755,9 @@ type
     function GetIndicatorSize: Integer; virtual;
 
     procedure GetChildFieldInfo(Field: TFieldDesc; out RootField: TFieldDesc; out AttrName: string);
-    procedure GetChildField(Field: TFieldDesc; RecBuf: IntPtr; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean);
+    procedure GetChildField(Field: TFieldDesc; RecBuf: IntPtr; out AttrBuf: IntPtr; out IsBlank, NativeBuffer: boolean); virtual;
     procedure PutChildField(Field: TFieldDesc; RecBuf: IntPtr; Source: IntPtr);
-    function GetChildFieldIsNull(Field: TFieldDesc; RecBuf: IntPtr): boolean;
+    function GetChildFieldIsNull(Field: TFieldDesc; RecBuf: IntPtr): boolean; virtual;
 
   { Navigation }
     function GetEOF: boolean; virtual;
@@ -674,6 +774,7 @@ type
 
   { Filter }
     function Filtered: boolean;
+    function GetFilterText: string;
     procedure SetFilterText(const Value: string); virtual;
     function InternalAnsiStrComp(const Value1, Value2: IntPtr;
       const Options: TCompareOptions): integer; virtual;
@@ -702,7 +803,7 @@ type
     destructor Destroy; override;
 
     // for TVirtualQuery
-    function Eval(Node: TExpressionNode): boolean;
+    function Eval(Node: TExpressionNode; ConstraintField: TFieldDesc = nil; ValuePtr: IntPtr = nil): boolean;
 
   { Open/Close }
     procedure Open;
@@ -741,7 +842,7 @@ type
 
     procedure GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean); virtual;
     procedure GetFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False); virtual;
-    procedure GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False); virtual;
+    procedure GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False; FlatRecBuf: boolean = False); virtual;
     procedure PutDataAsVariant(DataBuf: IntPtr; DataType: Word; DataSize: Integer; Len, Scale: Word; HasParent: boolean; const Value: variant; IsDatabaseValue: boolean); virtual;
     procedure PutFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; const Value: variant; IsDatabaseValue: boolean = False); virtual;
 
@@ -777,8 +878,8 @@ type
     procedure UpdateRecord(RecBuf: IntPtr); virtual; abstract; // Modify
     procedure DeleteRecord; virtual; abstract;
 
-    procedure EditRecord(RecBuf: IntPtr);
-    procedure PostRecord(RecBuf: IntPtr);
+    procedure EditRecord(RecBuf: IntPtr); virtual;
+    procedure PostRecord(RecBuf: IntPtr); virtual;
     procedure CancelRecord(RecBuf: IntPtr); virtual;
 
     procedure CreateComplexFields(RecBuf: IntPtr; WithBlob: boolean);
@@ -819,6 +920,10 @@ type
 
     procedure GetOldRecord(RecBuf: IntPtr); virtual; // get rollback data
 
+  { Constraint }
+    procedure CheckConstraint(Field: TFieldDesc; RecBuf: IntPtr; ValuePtr: IntPtr; FieldConstraint: TFieldConstraint);
+    procedure CheckConstraints(RecBuf: IntPtr; Constraints: TCRObjectList);
+
   { Filter }
     procedure FilterUpdated; virtual;
     function CompareFieldValue(ValuePtr: IntPtr; ValueType: Word; FieldDesc: TFieldDesc; RecBuf: IntPtr; const Options: TCompareOptions; Mapped: boolean): integer;
@@ -826,8 +931,8 @@ type
     function CompareFields(RecBuf1: IntPtr; RecBuf2: IntPtr; FieldDesc: TFieldDesc; const Options: TCompareOptions; Mapped: boolean): integer; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
   { Blobs }
-    function GetObject(Field: TFieldDesc; RecBuf: IntPtr): TSharedObject;
-    procedure SetObject(Field: TFieldDesc; RecBuf: IntPtr; Obj: TSharedObject);
+    function GetBlob(Field: TFieldDesc; RecBuf: IntPtr): TBlob;
+    procedure SetBlob(Field: TFieldDesc; RecBuf: IntPtr; Blob: TBlob);
     function ReadBlob(Blob: TBlob; Position: Cardinal;
       Count: Cardinal; Dest: IntPtr; FromRollback: boolean = False; TrueUnicode: boolean = False): Cardinal; overload;
     function ReadBlob(Field: TFieldDesc; RecBuf: IntPtr; Position: Cardinal;
@@ -869,17 +974,20 @@ type
     property FilterFunc: TFilterFunc read FFilterFunc write FFilterFunc;
     property FilterMDFunc: TFilterFunc read FFilterMDFunc write FFilterMDFunc;
     property FilterRangeFunc: TFilterFunc read FFilterRangeFunc write FFilterRangeFunc;
-    property FilterText: string read FFilterText write SetFilterText;
+    property FilterText: string read GetFilterText write SetFilterText;
     property FilterCaseInsensitive: boolean read FFilterCaseInsensitive write FFilterCaseInsensitive;
     property FilterNoPartialCompare: boolean read FFilterNoPartialCompare write FFilterNoPartialCompare;
     property FilterItemTypes: TItemTypes read FFilterItemTypes write SetFilterItemTypes;
-    property FilterExpression: TExpressionNode read FFilterExpression;
+    property FilterExpression: TExpressionNode read GetFilterExpression;
     property AutoInitFields: boolean read FAutoInitFields write FAutoInitFields;
     property TrimFixedChar: boolean read FTrimFixedChar write SetTrimFixedChar;
     property TrimVarChar: boolean read FTrimVarChar write SetTrimVarChar;
     /// if True then PutField set Null for string fields with empty value ('')
     property SetEmptyStrToNull: boolean read FSetEmptyStrToNull write FSetEmptyStrToNull;
     property RequireEmptyStrToNull: boolean read FRequireEmptyStrToNull;
+
+    property Constraints: TCRObjectList read FConstraints;
+    property FieldConstraints: TCRObjectList read FFieldConstraints;
 
     property SparseArrays: boolean read FSparseArrays write FSparseArrays;
     property HasBlobFields: boolean read FHasBlobFields write FHasBlobFields;
@@ -998,6 +1106,8 @@ type
     procedure RemoveRecord;  // remove record from memory
     procedure RefreshRecord(RecBuf: IntPtr);
 
+    procedure PostRecord(RecBuf: IntPtr); override;
+
     function OmitRecord(Item: PItemHeader): boolean;
     procedure UpdateCachedBuffer(FItem, LItem: PItemHeader); // FItem and LItem can be nil. In this case FirstItem and LastItem used
 
@@ -1007,6 +1117,7 @@ type
     function GetCurrentItem: PItemHeader;
     procedure SetToBegin; override;
     procedure SetToEnd; override;
+    function SetToItem(Item: PItemHeader): Boolean;
     procedure PrepareRecNoCache(out Count: integer);
 
   { BookMarks }
@@ -1057,13 +1168,13 @@ type
 
   TCRBlobData = class (TSharedObject)
   private
-    FIsNull: boolean;
     FFirstPiece: PPieceHeader;
     FPieceSize: Integer;
   protected
+    FIsNull: boolean;
+
     property FirstPiece: PPieceHeader read FFirstPiece;
     property PieceSize: Integer read FPieceSize;
-
   public
     constructor Create;
     destructor Destroy; override;
@@ -1114,8 +1225,10 @@ type
 
     function GetAsString: string;
     procedure SetAsString(const Value: string);
+  {$IFNDEF NEXTGEN}
     function GetAsAnsiString: AnsiString; //virtual;
     procedure SetAsAnsiString(const Value: AnsiString); //virtual;
+  {$ENDIF}
     function GetAsWideString: WideString; //virtual;
     procedure SetAsWideString(const Value: WideString); //virtual;
     function GetAsBytes: TBytes;
@@ -1157,7 +1270,7 @@ type
     procedure FreeBlob; virtual;
 
   { Pieces }
-    class procedure AllocPiece(var Piece: PPieceHeader; Size: Integer);
+    class procedure AllocPiece(out Piece: PPieceHeader; Size: Integer);
     procedure ReallocPiece(var Piece: PPieceHeader; Size: Integer);
     procedure FreePiece(Piece: PPieceHeader);
     procedure AppendPiece(Piece: PPieceHeader);
@@ -1198,7 +1311,9 @@ type
 
     property Size: Cardinal read GetSize write SetSize;
     property AsString: string read GetAsString write SetAsString;
+  {$IFNDEF NEXTGEN}
     property AsAnsiString: AnsiString read GetAsAnsiString write SetAsAnsiString;
+  {$ENDIF}
     property AsWideString: WideString read GetAsWideString write SetAsWideString;
     property AsBytes: TBytes read GetAsBytes write SetAsBytes;
     property IsUnicode: boolean read FIsUnicode write SetIsUnicode;
@@ -1283,9 +1398,6 @@ const
   varLongWord = $0013;
 
 var
-{$IFDEF CRDEBUG}
-  ShareObjectCnt: integer = 0;
-{$ENDIF}
   StartWaitProc: procedure;
   StopWaitProc: procedure;
   ApplicationTitleProc: function: string;
@@ -1297,15 +1409,24 @@ var
   UniqueFieldIndexSeparator: string = '_';
   DefaultExpressionOldBehavior: boolean = False; // moved to MemData 04.12.2015
 
+{$IFDEF CRDEBUG}
+var
+  ShareObjectCnt: integer = 0;
+  ShareObjectList: TList;
+
+procedure ShowWarningMessage(const MessageStr: string; Count: integer = 0);
+procedure ShowNotReleasedObjects;
+{$ENDIF}
+
 procedure StartWait;
 procedure StopWait;
 function ApplicationTitle: string;
 
-function AddCRString(Source, Dest: IntPtr; Count: integer): integer; overload;
-function RemoveCRString(Source, Dest: IntPtr; DestLen, Count: integer): integer; overload;
+function AddCRString(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
+function RemoveCRString(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 
-function AddCRUnicode(Source, Dest: IntPtr; Count: integer): integer; overload;
-function RemoveCRUnicode(Source, Dest: IntPtr; DestLen, Count: integer): integer; overload;
+function AddCRUnicode(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
+function RemoveCRUnicode(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 
 implementation
 
@@ -1341,9 +1462,8 @@ const
   lxBETWEEN         = lxUPPER + 1;
 
 var
-  BoolSymbolLexems, BoolKeywordLexems: TIntValueStringList;
+  BoolSymbolLexems, BoolKeywordLexems: TLexemList;
   RefreshIteration: Integer;
-  BoolSymbolChars: CRParser.TCharSet;
   SizeOf_TStrData: Integer;
   SizeOf_TBlock: Integer;
 
@@ -1523,7 +1643,7 @@ end;
 
 destructor TAttribute.Destroy;
 begin
-  if (FObjectType <> nil) and (FOwner.Name <> FObjectType.Name) then
+  if FObjectType <> nil then
     FObjectType.Release;
 
   inherited;
@@ -1531,15 +1651,86 @@ end;
 
 procedure TAttribute.SetObjectType(Value: TObjectType);
 begin
-  if Value <> FObjectType then begin
+  if FObjectType <> Value then begin
     if FObjectType <> nil then
       FObjectType.Release;
 
     FObjectType := Value;
 
-    if (FObjectType <> nil) and (FOwner.Name <> FObjectType.Name) then
+    if FObjectType <> nil then
       FObjectType.AddRef;
   end;
+end;
+
+function TAttribute.GetActualName: string;
+begin
+  Result := FName;
+end;
+
+procedure TAttribute.SetActualName(const Value: string);
+begin
+  // do nothing
+end;
+
+{ TAttributeChain }
+
+constructor TAttributeChain.Create(Attribute: TAttribute; Prev: TAttributeChain; Index: Integer);
+begin
+  inherited Create;
+
+  FAttribute := Attribute;
+  FIndex := Index;
+  FNext := nil;
+  FPrev := Prev;
+  if FPrev <> nil then
+    FPrev.FNext := Self;
+end;
+
+destructor TAttributeChain.Destroy;
+begin
+  if FPrev <> nil then begin
+    FPrev.FNext := nil;
+    FPrev.Free;
+  end;
+
+  if FNext <> nil then begin
+    FNext.FPrev := nil;
+    FNext.Free;
+  end;
+
+  inherited;
+end;
+
+function TAttributeChain.GetAsString: string;
+var
+  Chain: TAttributeChain;
+begin
+  Result := '';
+
+  Chain := Self;
+  repeat
+    if Chain.Index >= 0 then
+      Result := Result + '[' + IntToStr(Chain.Index) + ']'
+    else if Result <> '' then
+      Result := Result + '.' + Chain.Attribute.Name
+    else
+      Result := Chain.Attribute.Name;
+    Chain := Chain.Next;
+  until Chain = nil;
+end;
+
+function TAttributeChain.First: TAttributeChain;
+begin
+  Result := Self;
+  while Result.Prev <> nil do
+    Result := Result.Prev;
+end;
+
+function TAttributeChain.Last: TAttributeChain;
+begin
+  Result := Self;
+  while Result.Next <> nil do
+    Result := Result.Next;
 end;
 
 { TObjectType }
@@ -1564,27 +1755,37 @@ begin
   FAttributes.Clear;
 end;
 
-function TObjectType.FindAttribute(Name: string): TAttribute;
+function TObjectType.ParseAttribute(Name: string): TAttributeChain;
 var
-  St: string;
-  iPos,IndexPos: integer;
   i: integer;
+  St: string;
+  iPos, IndexPos: integer;
+  Index: Integer;
   OType: TObjectType;
+  Attribute: TAttribute;
 begin
+  Result := nil;
+
   Name := AnsiUpperCase(Name);
   OType := Self;
 
   repeat
     Name := TrimLeft(Name);
 
+    Index := -1;
     iPos := Pos('.', Name);
     IndexPos := Pos('[', Name);
     if IndexPos = 1 then begin
       i := Pos(']', Name);
       if i = 0 then begin
-        Result := nil;
+        FreeAndNil(Result);
+        Exit;
+      end
+      else if not TryStrToInt(Copy(Name, IndexPos + 1, i - IndexPos - 1), Index) then begin
+        FreeAndNil(Result);
         Exit;
       end;
+
       if (i + 1 <= Length(Name)) and (Name[i + 1] = '.') then
         Inc(i);
 
@@ -1604,28 +1805,53 @@ begin
         else
           St := Name;
 
-    Result := nil;
+    Attribute := nil;
     for i := 0 to OType.AttributeCount - 1 do
       if AnsiUpperCase(TAttribute(OType.Attributes[i]).Name) = St then begin
-        Result := OType.Attributes[i];
+        Attribute := OType.Attributes[i];
+        Result := TAttributeChain.Create(Attribute, Result, Index);
         break;
       end;
 
-    if (Result = nil) or not (Result.DataType in [dtObject, dtArray, dtTable, dtReference]) and
-      (iPos <> 0)
-    then begin
-      Result := nil;
+    if Attribute = nil then begin
+      FreeAndNil(Result);
+      Exit;
+    end
+    else if (iPos <> 0) and not (Attribute.DataType in [dtObject, dtArray, dtTable, dtReference]) then begin
+      FreeAndNil(Result);
       Exit;
     end;
 
-    OType := Result.ObjectType;
+    OType := Attribute.ObjectType;
   until (iPos = 0) and ((IndexPos = 0) or (Name = ''));
 end;
 
-function TObjectType.AttributeByName(const Name: string): TAttribute;
+function TObjectType.FindAttribute(const Name: string): TAttribute;
+var
+  AttrChain: TAttributeChain;
+begin
+  AttrChain := ParseAttribute(Name);
+  if AttrChain <> nil then
+    Result := AttrChain.Attribute
+  else
+    Result := nil;
+  AttrChain.Free;
+end;
+
+function TObjectType.GetAttribute(const Name: string): TAttribute;
 begin
   Result := FindAttribute(Name);
   if Result = nil then
+    raise Exception.Create(Format(SAttributeNotFount, [Name]));
+end;
+
+function TObjectType.GetAttributeChain(const Name: string): TAttributeChain;
+begin
+  Result := ParseAttribute(Name);
+
+  if Result <> nil then
+    Result := Result.First
+  else
     raise Exception.Create(Format(SAttributeNotFount, [Name]));
 end;
 
@@ -1648,13 +1874,15 @@ end;
 
 procedure TDBObject.SetObjectType(Value: TObjectType);
 begin
-  if FObjectType <> nil then
-    FObjectType.Release;
+  if Value <> FObjectType then begin
+    if FObjectType <> nil then
+      FObjectType.Release;
 
-  FObjectType := Value;
+    FObjectType := Value;
 
-  if FObjectType <> nil then
-    FObjectType.AddRef;
+    if FObjectType <> nil then
+      FObjectType.AddRef;
+  end;
 end;
 
 procedure TDBObject.GetAttributeValue(const Name: string; out AttrBuf: IntPtr;
@@ -1681,8 +1909,17 @@ begin
   inherited Create(Text);
 
   FSymbolLexems := BoolSymbolLexems;
-  FSymbolChars := BoolSymbolChars;
   FKeywordLexems := BoolKeywordLexems;
+
+  FOmitStringQuote := False;
+end;
+
+function TBoolParser.IsStringQuote(Ch: char): boolean;
+begin
+  if OmitStringQuote then
+    Result := False
+  else
+    Result := inherited IsStringQuote(Ch);
 end;
 
 procedure TBoolParser.ToRightQuote(LeftQuote: char);
@@ -1698,6 +1935,538 @@ begin
     else
       Inc(Pos)
   end;
+end;
+
+{ TCondition }
+
+constructor TCondition.Create(Data: TData; const Text: string);
+begin
+  inherited Create;
+
+  FData := Data;
+  FText := Text;
+end;
+
+destructor TCondition.Destroy;
+begin
+  if FExpression <> nil then
+    FreeExpression;
+
+  inherited;
+end;
+
+function TCondition.GetField(const FieldName: string): TFieldDesc;
+begin
+  Result := FData.FindField(FieldName);
+end;
+
+function TCondition.AllocNode: TExpressionNode;
+begin
+  Result := TExpressionNode.Create;
+  Result.NextAlloc := FFirstAlloc;
+  FFirstAlloc := Result;
+  Result.LeftOperand := nil;
+  Result.RightOperand := nil;
+  Result.NextOperand := nil;
+end;
+
+function TCondition.OrExpr: TExpressionNode;
+var
+  Node: TExpressionNode;
+begin
+  Result := AndExpr;
+  while FCode = lxOR do begin
+    FCode := FParser.GetNext(FStrLexem);
+    Node := AllocNode;
+    Node.NodeType := ntOr;
+    Node.LeftOperand := Result;
+    Node.RightOperand := AndExpr;
+    Result := Node;
+  end;
+end;
+
+function TCondition.AndExpr: TExpressionNode;
+var
+  Node: TExpressionNode;
+begin
+  Result := Condition;
+  while FCode = lxAND do begin
+    FCode := FParser.GetNext(FStrLexem);
+    Node := AllocNode;
+    Node.NodeType := ntAnd;
+    Node.LeftOperand := Result;
+    Node.RightOperand := Condition;
+    Result := Node;
+  end;
+end;
+
+function TCondition.Condition: TExpressionNode;
+var
+  OpCode: integer;
+  PrevNode, NextNode: TExpressionNode;
+  NodeType: TExpressionType;
+begin
+  Result := nil;
+  if (FCode = lcIdent) or (FCode = lcNumber) or (FCode = lcString) or
+     (FCode in [lxMinus, lxPlus, lxLeftSqBracket, lxRightSqBracket, lxLOWER, lxUPPER, lxBETWEEN])
+  then begin
+    Result := AllocNode;
+    Result.LeftOperand := Argument;
+    OpCode := FCode;
+    case FCode of
+      lxEqual, lxIS:
+        Result.NodeType := ntEqual;
+      lxMore:
+        Result.NodeType := ntMore;
+      lxLess:
+        Result.NodeType := ntLess;
+      lxMoreEqual:
+        Result.NodeType := ntMoreEqual;
+      lxLessEqual:
+        Result.NodeType := ntLessEqual;
+      lxNoEqual:
+        Result.NodeType := ntNoEqual;
+      lxLike:
+        Result.NodeType := ntLike;
+      lxNOT:
+        Result.NodeType := ntNot;
+      lxIN:
+        Result.NodeType := ntIn;
+      lxBETWEEN:
+        Result.NodeType := ntBetween;
+    else
+      ExpressionError;
+    end;
+    FCode := FParser.GetNext(FStrLexem);
+    if OpCode = lxIS then begin
+      if FCode = lxNOT then begin
+        FCode := FParser.GetNext(FStrLexem);
+        if FCode <> lxNULL then
+          ExpressionError;
+        Result.NodeType := ntNoEqual;
+      end
+      else if FCode <> lxNULL then
+        ExpressionError;
+    end
+    else
+    if OpCode = lxNOT then begin
+      if FCode = lxLike then begin
+        FCode := FParser.GetNext(FStrLexem);
+        Result.NodeType := ntNotLike;
+      end
+      else
+      if FCode = lxIN then begin
+        FCode := FParser.GetNext(FStrLexem);
+        if FCode <> lxLeftBracket then
+          ExpressionError;
+        Result.NodeType := ntNotIn;
+      end
+      else
+      if FCode = lxBETWEEN then begin
+        FCode := FParser.GetNext(FStrLexem);
+        if (FCode <> lcString) and (FCode <> lcNumber) then
+          ExpressionError;
+        Result.NodeType := ntNotBetween;
+      end
+      else
+        ExpressionError;
+    end
+    else
+    if OpCode = lxIN then begin
+      if FCode <> lxLeftBracket then
+        ExpressionError;
+    end;
+    if Result.NodeType in [ntBetween, ntNotBetween] then begin
+      NodeType := Result.NodeType;
+      Result.RightOperand := Argument;
+      if FCode <> lxAND then
+        ExpressionError;
+      NextNode := AllocNode;
+      NextNode.LeftOperand := Result.LeftOperand;
+      if Result.NodeType = ntBetween then begin
+        Result.NodeType := ntMoreEqual;
+        NextNode.NodeType := ntLessEqual;
+      end
+      else begin
+        Result.NodeType := ntLess;
+        NextNode.NodeType := ntMore;
+      end;
+      FCode := FParser.GetNext(FStrLexem);
+      if (FCode <> lcString) and (FCode <> lcNumber) then
+        ExpressionError;
+      NextNode.RightOperand := Argument;
+      PrevNode := Result;
+      Result := AllocNode;
+      if NodeType = ntBetween then
+        Result.NodeType := ntAnd
+      else
+        Result.NodeType := ntOr;
+      Result.LeftOperand := PrevNode;
+      Result.RightOperand := NextNode;
+    end
+    else
+      Result.RightOperand := Argument;
+  end
+  else
+    if FCode = lxNOT then begin
+      FCode := FParser.GetNext(FStrLexem);
+      Result := AllocNode;
+      Result.NodeType := ntNot;
+      Result.LeftOperand := Condition;
+    end
+    else
+      if FCode = lxTRUE then begin
+        FCode := FParser.GetNext(FStrLexem);
+        Result := AllocNode;
+        Result.NodeType := ntTrue;
+      end
+      else
+        if FCode = lxFALSE then begin
+          FCode := FParser.GetNext(FStrLexem);
+          Result := AllocNode;
+          Result.NodeType := ntFalse;
+        end
+        else
+          if FCode = lxLeftBracket then begin
+            FCode := FParser.GetNext(FStrLexem);
+            Result := OrExpr;
+            if FCode = lxRightBracket then
+              FCode := FParser.GetNext(FStrLexem)
+            else
+              ExpressionError;
+          end
+          else
+            ExpressionError;
+end;
+
+function TCondition.Argument: TExpressionNode;
+var
+  Field: TFieldDesc;
+  FieldName, ASign, Buf, Prefix: string;
+  InValuesStr: TIntValueStringList;
+  InValues: Variant;
+  OldDecSeparator: Char;
+  i: integer;
+  Node: TExpressionNode;
+  ValCode: integer;
+  ValValueInt64: Int64;
+
+  function ParseFieldName(const FirstPart: string): string;
+  begin
+    Result := FirstPart;
+    FCode := FParser.GetNext(FStrLexem);
+    if FStrLexem = '.' then
+      repeat
+        FCode := FParser.GetNext(FStrLexem);
+        if FCode = lcIdent then
+          Result := Result + '.' + FStrLexem
+        else
+          break;
+        FCode := FParser.GetNext(FStrLexem);
+      until FStrLexem <> '.';
+  end;
+
+begin
+  Result := AllocNode;
+  case FCode of
+    lcIdent: begin
+      FieldName := ParseFieldName(FStrLexem);
+      Field := GetField(FieldName);
+      if Field = nil then
+        raise Exception.Create(Format(SFieldNotFound, [FieldName]));
+      Result.NodeType := ntField;
+      Result.FieldDesc := Field;
+      Result.Value := FStrLexem;
+      Exit;
+    end;
+    lxLeftSqBracket: begin
+      FieldName := '';
+      FParser.OmitBlank := False;
+      FParser.OmitStringQuote := True;
+      FCode := FParser.GetNext(FStrLexem);
+      while (FCode <> lxRightSqBracket) and (FCode <> lcEnd) do begin
+        FieldName := FieldName + FStrLexem;
+        FCode := FParser.GetNext(FStrLexem);
+      end;
+      FParser.OmitBlank := True;
+      FParser.OmitStringQuote := False;
+      Field := GetField(FieldName);
+      if Field = nil then
+        raise Exception.Create(Format(SFieldNotFound, [FieldName]));
+      Result.NodeType := ntField;
+      Result.FieldDesc := Field;
+      Result.Value := FieldName;
+    end;
+    lcString: begin
+      Result.NodeType := ntValue;
+      if FStrLexem <> '' then
+        Result.Value := AnsiDequotedStr('''' + FStrLexem + '''', '''') // TODO Optimize with StringBuilder
+      else
+        Result.Value := '';
+    end;
+    lcNumber: begin
+      Result.NodeType := ntValue;
+      Val(FStrLexem, ValValueInt64, ValCode);
+      if ValCode = 0 then
+        Result.Value := ValValueInt64
+      else
+        Result.Value := StrToFloat(FStrLexem);
+    end;
+    lxMinus, lxPlus: begin
+      Result.NodeType := ntValue;
+      ASign := FStrLexem;
+      FCode := FParser.GetNext(FStrLexem);
+      if FCode = lcNumber then
+        Result.Value := StrToFloat(ASign + FStrLexem)
+      else
+        ExpressionError;
+    end;
+    lxNULL: begin
+      Result.NodeType := ntValue;
+      Result.Value := Null;
+    end;
+    lxTRUE: begin
+      Result.NodeType := ntValue;
+      Result.Value := True;
+    end;
+    lxFALSE: begin
+      Result.NodeType := ntValue;
+      Result.Value := False;
+    end;
+    lxLeftBracket: begin
+      InValuesStr := TIntValueStringList.Create;
+      OldDecSeparator := FParser.DecSeparator;
+      try
+        FParser.DecSeparator := '.';
+        FCode := FParser.GetNext(FStrLexem);
+        if (FCode = lxRightBracket) or (FCode = lcEnd) then
+          ExpressionError;
+        while (FCode <> lxRightBracket) and (FCode <> lcEnd) do begin
+          if FStrLexem <> ',' then begin
+            Prefix := '';
+            if FCode in [lxMinus, lxPlus] then begin
+              if FCode = lxMinus then
+                Prefix := '-'
+              else if FCode = lxPlus then
+                Prefix := '+';
+              FCode := FParser.GetNext(FStrLexem);
+            end;
+            if (FCode <> lcNumber) and (FCode <> lcString) then
+              ExpressionError;
+            InValuesStr.Insert(InValuesStr.Count, Prefix + FStrLexem, FCode);
+          end;
+          FCode := FParser.GetNext(FStrLexem);
+        end;
+        if FCode <> lxRightBracket then
+          ExpressionError;
+        InValues := VarArrayCreate([0, InValuesStr.Count - 1], varVariant);
+        for i := 0 to InValuesStr.Count - 1 do
+          if InValuesStr.Values[i] = lcNumber then begin
+            Val(InValuesStr[i], ValValueInt64, ValCode);
+            if ValCode = 0 then
+              InValues[i] := ValValueInt64
+            else begin
+              Buf := StringReplace(InValuesStr[i], '.', {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []);
+              InValues[i] := StrToFloat(Buf);
+            end;
+          end
+          else
+            InValues[i] := InValuesStr[i];
+        Result.NodeType := ntValue;
+        Result.Value := InValues;
+      finally
+        FParser.DecSeparator := OldDecSeparator;
+        InValuesStr.Free;
+      end;
+    end;
+    lxLOWER, lxUPPER: begin
+      case FCode of
+        lxLOWER:
+          Result.NodeType := ntLower;
+        lxUPPER:
+          Result.NodeType := ntUpper;
+      end;
+      FCode := FParser.GetNext(FStrLexem);
+      if (FCode <> lxLeftBracket) then
+        ExpressionError;
+      FCode := FParser.GetNext(FStrLexem);
+      case FCode of
+        lcIdent: begin
+          FieldName := ParseFieldName(FStrLexem);
+          Field := GetField(FieldName);
+          if Field = nil then
+            raise Exception.Create(Format(SFieldNotFound, [FieldName]));
+          Node := AllocNode;
+          Node.NodeType := ntField;
+          Node.FieldDesc := Field;
+          if FCode = lxRightBracket then
+            FCode := FParser.GetNext(FStrLexem)
+          else
+            ExpressionError;
+          Node.Value := FStrLexem;
+          Node.LeftOperand := Result;
+          Result := Node;
+          exit;
+        end;
+        lcString: begin
+          Node := AllocNode;
+          Node.NodeType := ntValue;
+          if FStrLexem <> '' then
+            Node.Value := AnsiDequotedStr('''' + FStrLexem + '''', '''') // TODO Optimize with StringBuilder
+          else
+            Node.Value := '';
+          FCode := FParser.GetNext(FStrLexem);
+          if FCode <> lxRightBracket then
+            ExpressionError;
+          Node.LeftOperand := Result;
+          Result := Node;
+        end;
+      end;
+    end;
+  else
+    ExpressionError;
+  end;
+
+  FCode := FParser.GetNext(FStrLexem);
+end;
+
+procedure TCondition.CreateExpression;
+var
+  Node: TExpressionNode;
+begin
+  FreeExpression;
+  if Trim(Text) <> '' then begin
+    FParser := TBoolParser.Create(Text);
+    try
+      try
+        FParser.ToBegin();
+        FCode := FParser.GetNext(FStrLexem);
+        FExpression := OrExpr();
+
+        Node := FFirstAlloc;
+        while Node <> nil do begin
+          if (Node.NodeType = ntField) and (Node.FieldDesc.FieldDescKind = fdkCalculated) then begin
+            FExpression.UseCalculatedFields := True;
+            break;
+          end;
+          Node := Node.NextAlloc;
+        end;
+
+        if (FCode <> lcEnd) then
+          ExpressionError;
+      except
+        FreeExpression;
+        raise;
+      end;
+    finally
+      FParser.Free;
+    end;
+  end;
+end;
+
+procedure TCondition.FreeExpression;
+var
+  Node: TExpressionNode;
+begin
+  while FFirstAlloc <> nil do begin
+    Node := FFirstAlloc;
+    FFirstAlloc := FFirstAlloc.NextAlloc;
+    Node.Free;
+  end;
+  FExpression := nil;
+end;
+
+{ TFilter }
+
+procedure TFilter.ExpressionError;
+begin
+  raise Exception.Create(SIllegalFilter);
+end;
+
+{ TConstraint }
+
+constructor TConstraint.Create(Data: TData; const Text: string; const ConstraintErrorMessage: string; UseCreateExpression: boolean = False);
+begin
+  inherited Create(Data, Text);
+
+  FErrorMessage := ConstraintErrorMessage;
+  FComplexConstraint := False;
+  if UseCreateExpression then
+    CreateExpression;
+end;
+
+procedure TConstraint.ExpressionError;
+begin
+  raise Exception.Create(SIllegalConstraint);
+end;
+
+procedure TConstraint.ConstraintError;
+begin
+  raise Exception.Create(FErrorMessage);
+end;
+
+procedure TConstraint.CreateExpression;
+begin
+  FComplexConstraint := False;
+
+  inherited;
+end;
+
+procedure TConstraint.FreeExpression;
+begin
+  inherited;
+
+  FComplexConstraint := False;
+  FAlias := '';
+end;
+
+procedure TConstraint.EmptyConstraint;
+begin
+  FreeExpression;
+
+  FErrorMessage := '';
+  FText := '';
+end;
+
+procedure TConstraint.UpdateConstraint(const Text: string; const ConstraintErrorMessage: string);
+begin
+  FErrorMessage := ConstraintErrorMessage;
+  FText := Text;
+  CreateExpression;
+end;
+
+constructor TFieldConstraint.Create(Data: TData; const Text: string; const ConstraintErrorMessage: string; Field: TFieldDesc; UseCreateExpression: boolean = False);
+begin
+  FField := Field;
+
+  inherited Create(Data, Text, ConstraintErrorMessage, UseCreateExpression);
+end;
+
+function TFieldConstraint.GetField(const FieldName: string): TFieldDesc;
+begin
+  Result := FData.FindField(FieldName);
+  if Result = nil then begin
+    if FAlias = '' then
+      FAlias := FieldName;
+    if AnsiCompareText(FieldName, FAlias) = 0 then
+      Result := Field;
+  end
+  else
+    FComplexConstraint := (AnsiCompareText(Field.FName, FieldName) <> 0) or FComplexConstraint;
+end;
+
+procedure TFieldConstraint.EmptyConstraint;
+begin
+  inherited;
+
+  FField := nil;
+end;
+
+procedure TFieldConstraint.UpdateConstraint(const Text: string; const ConstraintErrorMessage: string; Field: TFieldDesc);
+begin
+  FField := Field;
+
+  inherited UpdateConstraint(Text, ConstraintErrorMessage);
 end;
 
 { TData }
@@ -1718,8 +2487,12 @@ begin
   FRequireEmptyStrToNull := False;
   FSetEmptyStrToNull := False;
   FFilterUseRollBack := False;
-
-{$IFDEF CRDEBUG} Inc(DataCnt); {$ENDIF}
+  FConstraints := TCRObjectList.Create;
+  FFieldConstraints := TCRObjectList.Create;
+{$IFDEF CRDEBUG}
+  Inc(DataCnt);
+  ShareObjectList.Add(Self);
+{$ENDIF}
   FStringHeap := TStringHeap.Create;
 end;
 
@@ -1730,10 +2503,16 @@ begin
   ClearFields;
   FFields.Free;
   FStringHeap.Free;
+  FFilterCondition.Free;
+  FConstraints.Free;
+  FFieldConstraints.Free;
+
+{$IFDEF CRDEBUG}
+  Dec(DataCnt);
+  ShareObjectList.Remove(Self);
+{$ENDIF}
 
   inherited;
-
-{$IFDEF CRDEBUG} Dec(DataCnt); {$ENDIF}
 end;
 
 { Data }
@@ -1803,7 +2582,8 @@ begin
       InternalOpen;
 
       try
-        CreateFilterExpression(FFilterText);
+        if (FFilterCondition <> nil) and (FFilterCondition.Text <> '') then
+          FFilterCondition.CreateExpression;
       except
         InternalClose; // Bug with invalid filtertext on second openning
 
@@ -1811,8 +2591,8 @@ begin
       end;
     except
       FreeData;
-      FreeFilterExpression;
-
+      if FFilterCondition <> nil then
+        FFilterCondition.FreeExpression;
       raise;
     end;
     Active := True;
@@ -1835,7 +2615,8 @@ begin
     if FAutoInitFields and not Prepared then // After FreeData!
       ClearFields;
 
-    FreeFilterExpression;
+    if FFilterCondition <> nil then
+      FFilterCondition.FreeExpression;
   end;
 end;
 
@@ -2054,13 +2835,7 @@ begin
 end;
 
 function TData.GetIndicatorSize: Integer;
-var
-  n: integer;
 begin
-  n := FFields.Count;
-  while (n > 0) and (FFields[n - 1].FieldDescKind = fdkCalculated) do
-    Dec(n);
-
   Result := FFields.Count * GetIndicatorItemSize;
 end;
 
@@ -2105,7 +2880,6 @@ var
   Ts: TTimeStamp;
   DateTime: TDateTime;
 begin
-  DateTime := 0;
   case Format of
     dfMSecs: begin
     {$IFDEF FPC}
@@ -2126,6 +2900,8 @@ begin
       Ts.Time := Marshal.ReadInt32(Date);
       DateTime := MemUtils.TimeStampToDateTime(Ts);
     end;
+    else
+      DateTime := 0;
   end;
   Marshal.WriteInt64(Buf, BitConverter.DoubleToInt64Bits(DateTime));
 end;
@@ -2196,16 +2972,16 @@ const
   CRLF_UTF16 = $000A000D;
   LF_UTF16   = $000A;
 
-function AddCRString(Source, Dest: IntPtr; Count: integer): integer;
+function AddCRString(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 var
   SourceEnd, DestStart, DestEnd: IntPtr;
   w: Word;
   b: byte;
 begin
   DestStart := Dest;
-  SourceEnd := PtrOffset(Source, Count);
+  SourceEnd := PtrOffset(Source, SourceLen);
   // Count does not include zero terminator
-  DestEnd   := PtrOffset(Dest, Count);
+  DestEnd   := PtrOffset(Dest, DestLen);
   while (PtrCompare(Source, SourceEnd) < 0) and
         (PtrCompare(Dest, DestEnd) < 0)
   do begin
@@ -2238,13 +3014,13 @@ begin
   Result := PtrSubstract(Dest, DestStart);
 end;
 
-function RemoveCRString(Source, Dest: IntPtr; DestLen, Count: integer): integer;
+function RemoveCRString(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 var
   SourceEnd, DestStart, DestEnd: IntPtr;
   w: Word;
 begin
   DestStart := Dest;
-  SourceEnd := PtrOffset(Source, Count);
+  SourceEnd := PtrOffset(Source, SourceLen);
   DestEnd   := PtrOffset(Dest, DestLen);
   while (PtrCompare(Source, SourceEnd) < 0) and
         (PtrCompare(Dest, DestEnd) < 0)
@@ -2266,16 +3042,16 @@ begin
   Result := PtrSubstract(Dest, DestStart);
 end;
 
-function AddCRUnicode(Source, Dest: IntPtr; Count: integer): integer;
+function AddCRUnicode(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 var
   SourceEnd, DestStart, DestEnd: IntPtr;
   w: Cardinal;
   b: Word;
 begin
   DestStart := Dest;
-  SourceEnd := PtrOffset(Source, Count * 2);
+  SourceEnd := PtrOffset(Source, SourceLen * 2);
   // Count does not include zero terminator
-  DestEnd := PtrOffset(Dest, Count * 2);
+  DestEnd := PtrOffset(Dest, DestLen * 2);
   while (PtrCompare(Source, SourceEnd) < 0) and
         (PtrCompare(Dest, DestEnd) < 0)
   do begin
@@ -2308,13 +3084,13 @@ begin
   Result := PtrSubstract(Dest, DestStart) div 2;
 end;
 
-function RemoveCRUnicode(Source, Dest: IntPtr; DestLen, Count: integer): integer;
+function RemoveCRUnicode(Source: IntPtr; SourceLen: Integer; Dest: IntPtr; DestLen: integer): integer;
 var
   SourceEnd, DestStart, DestEnd: IntPtr;
   w: Cardinal;
 begin
   DestStart := Dest;
-  SourceEnd := PtrOffset(Source, Count * 2);
+  SourceEnd := PtrOffset(Source, SourceLen * 2);
   DestEnd   := PtrOffset(Dest, DestLen * 2);
   while (PtrCompare(Source, SourceEnd) < 0) and
         (PtrCompare(Dest, DestEnd) < 0)
@@ -2377,30 +3153,33 @@ begin
       CopyBuffer(FieldBuf, Dest, SizeOfTBcd); // To avoid errors if Field.Size > SizeOfTBcd
     dtString:
       if NeedConvertEOL then
-        AddCRString(FieldBuf, Dest, Field.Length)
-      else
-        {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}
-        StrLCopy(PAChar(Dest), FieldBuf, Field.Length);
+        AddCRString(FieldBuf, Field.Length, Dest, Field.Length)
+      else begin
+        Move(FieldBuf^, Dest^, Field.Length);
+        Marshal.WriteByte(Dest, Field.Length, 0);
+      end;
     dtWideString: begin
       if NeedConvertEOL then
-        AddCRUnicode(FieldBuf, Dest, Field.Length)
-      else
-        StrLCopyW(Dest, FieldBuf, Field.Length);
+        AddCRUnicode(FieldBuf, Field.Length, Dest, Field.Length)
+      else begin
+        Move(FieldBuf^, Dest^, Field.Length * 2);
+        Marshal.WriteInt16(Dest, Field.Length * 2, 0);
+      end;
     end;
     dtExtString: begin
       Assert(Marshal.ReadIntPtr(FieldBuf) <> nil);
       if NeedConvertEOL then
-        AddCRString(Marshal.ReadIntPtr(FieldBuf), Dest, Field.Length)
+        AddCRString(Marshal.ReadIntPtr(FieldBuf), Field.Length, Dest, Field.Length)
       else
         {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}
-        StrCopy(PAChar(Dest), Marshal.ReadIntPtr(FieldBuf));
+        StrLCopy(PAChar(Dest), Marshal.ReadIntPtr(FieldBuf), Field.Length);
     end;
     dtExtWideString: begin
       Assert(Marshal.ReadIntPtr(FieldBuf) <> nil);
       if NeedConvertEOL then
-        AddCRUnicode(Marshal.ReadIntPtr(FieldBuf), Dest, Field.Length)
+        AddCRUnicode(Marshal.ReadIntPtr(FieldBuf), Field.Length, Dest, Field.Length)
       else
-        StrLCopyW(Dest, Marshal.ReadIntPtr(FieldBuf), Field.Length);
+        StrLCopyW(PWChar(Dest), Marshal.ReadIntPtr(FieldBuf), Field.Length);
     end;
     dtBytes:
       CopyBuffer(FieldBuf, Dest, Field.Length);
@@ -2593,13 +3372,6 @@ function SetScale(D: Double; Scale: Integer): Double;
 type
   TWordArray = array[0..3] of Word;
   PWordArray = ^TWordArray;
-const
-  max_power10 = 18;
-  power10: array[1..max_power10] of double = (
-    10, 100, 1000, 10000, 100000,
-    1000000, 10000000, 100000000, 1000000000, 10000000000,
-    100000000000, 1000000000000, 10000000000000, 100000000000000, 1000000000000000,
-    10000000000000000, 100000000000000000, 1000000000000000000);
 var
   hhword: Word;
   exp2: Integer;
@@ -2609,18 +3381,7 @@ begin
     hhword := PWordArray(@D)[3];
     exp2 := (hhword shr 4) and $7FF;
     if (exp2 > 0) and (exp2 - $3FF < 50) then begin
-      if Scale <= max_power10 then
-        exp10 := power10[Scale]
-      else begin
-        exp10 := power10[max_power10];
-        Scale := Scale - max_power10;
-        while Scale > max_power10 do begin
-          exp10 := exp10 * power10[max_power10];
-          Scale := Scale - max_power10;
-        end;
-        exp10 := exp10 * power10[Scale];
-      end;
-
+      exp10 := Exponent10(Scale);
       Result := D * exp10;
       if System.Frac(Result) <> 0 then begin
         if hhword and $8000 = 0 then
@@ -2646,6 +3407,7 @@ var
 {$IFNDEF VER14P}{$IFNDEF LITE}
   s: single;
 {$ENDIF}{$ENDIF}
+  VarObj: TVariantObject;
   Len: integer;
 begin
   case Field.DataType of
@@ -2670,8 +3432,13 @@ begin
       PutDateToBuf(FieldBuf, Source, Field.HasParent, dfDate);
     dtTime:
       PutDateToBuf(FieldBuf, Source, Field.HasParent, dfTime);
-    dtVariant:
-      TVariantObject(InternalGetObject(FieldBuf)).Value := Variant(Source^);
+    dtVariant: begin
+      VarObj := TVariantObject(InternalGetObject(FieldBuf));
+      VarObj.Value := Variant(Source^);
+    {$IFDEF VER22P}
+      Variant(Source^) := Unassigned;
+    {$ENDIF}
+    end;
     dtString:
       {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}
       StrLCopy(PAChar(FieldBuf), Source, Field.Size - 1);
@@ -2728,6 +3495,8 @@ begin
 {$IFNDEF FPC}{$IFNDEF VER10P}
   Source := GetSourcePtr(Field, Source);
 {$ENDIF}{$ENDIF}
+  if Assigned(Field.CustomConstraint) and not Field.CustomConstraint.ComplexConstraint then
+    CheckConstraint(Field, RecBuf, Source, Field.CustomConstraint);
 
   if Source = nil then begin
     SetNull(Field, RecBuf, True);
@@ -2851,14 +3620,15 @@ procedure TData.GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: W
 
   procedure BlobToVariant(Blob: TBlob; var V: Variant); {$IFDEF USE_INLINE}inline;{$ENDIF}
   var
-    l: integer;
+    DataSize: integer;
   begin
     if Blob.IsNull then
       V := Null
     else begin
-      l := Blob.Size;
-      V := VarArrayCreate([0, l - 1], varByte);
-      Blob.Read(0, l, TVarData(V).VArray.Data);
+      DataSize := Blob.Size;
+      V := VarArrayCreate([0, DataSize - 1], varByte);
+      if DataSize > 0 then
+        Blob.Read(0, DataSize, TVarData(V).VArray.Data);
     end;
   end;
 
@@ -2867,13 +3637,12 @@ var
   Date32: Integer;
   Date64: Int64;
   PDate: IntPtr;
-  Data: TBytes;
   t: boolean;
   Blob: TBlob;
+  ArraySize: Integer;
 {$IFDEF VER6}
   ui64: UInt64;
 {$ENDIF}
-  i64: Int64;
   bcd: TBcd;
   ts: TSQLTimeStamp;
 {$IFDEF VER14P}
@@ -2889,8 +3658,8 @@ begin
       else
         t := FTrimVarChar;
       if t then
-      // trim fixed char values
-        Value := TrimRight(Marshal.PtrToStringAnsi(DataBuf{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, FieldLength{$ENDIF}))
+        // trim fixed char values
+        Value := StrTrimmed(DataBuf)
       else
         Value := Marshal.PtrToStringAnsi(DataBuf{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, FieldLength{$ENDIF});
     end;
@@ -2902,48 +3671,44 @@ begin
       else
         t := FTrimVarChar;
       if t then
-      // trim fixed char values
-        Value := TrimRight(Marshal.PtrToStringUni(DataBuf{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, FieldLength{$ENDIF}))
+        // trim fixed char values
+        Value := StrTrimmedW(DataBuf)
       else
         Value := Marshal.PtrToStringUni(DataBuf{$IFNDEF ONLY_NULL_TERMINATED_STRINGS}, FieldLength{$ENDIF});
     end;
     dtInt8:
-      Value := shortint(Marshal.ReadByte(DataBuf));
+      Value := ShortInt(DataBuf^);
     dtUInt8:
-      Value := Marshal.ReadByte(DataBuf);
+      Value := Byte(DataBuf^);
     dtInt16:
-      Value := Marshal.ReadInt16(DataBuf);
+      Value := SmallInt(DataBuf^);
     dtUInt16:
-      Value := Word(Marshal.ReadInt16(DataBuf));
+      Value := Word(DataBuf^);
     dtInt32:
-      Value := Marshal.ReadInt32(DataBuf);
+      Value := Integer(DataBuf^);
     dtUInt32:
-      Value := Cardinal(Marshal.ReadInt32(DataBuf));
-    dtInt64: begin
-      i64 := Marshal.ReadInt64(DataBuf);
-      Value := i64;
-    end;
+      Value := Cardinal(DataBuf^);
+    dtInt64:
+      Value := Int64(DataBuf^);
     dtUInt64: begin
     {$IFDEF FPC}
-      Value := UInt64(Marshal.ReadInt64(DataBuf));
+      Value := UInt64(DataBuf^);
     {$ELSE}{$IFDEF VER7P}
-      Value := UInt64(Marshal.ReadInt64(DataBuf));
+      Value := UInt64(DataBuf^);
     {$ELSE}{$IFDEF VER6}
       // Delphi 6 conversion bug
-      i64 := Marshal.ReadInt64(DataBuf);
-      ui64 := UInt64(i64);
+      ui64 := UInt64(DataBuf^);
       Value := ui64;
-    {$ELSE}
-      TVarData(Value).VType := varDecimal;
-      TVarDataD6(Value).VInt64 := UInt64(DataBuf^);
     {$ENDIF}{$ENDIF}{$ENDIF}
     end;
     dtBoolean:
-      Value := WordBool(Marshal.ReadInt16(DataBuf));
-    dtFloat, dtCurrency:
-      Value := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(DataBuf));
+      Value := WordBool(DataBuf^);
     dtSingle:
-      Value := CRBitConverter.Int32BitsToSingle(Marshal.ReadInt32(DataBuf));
+      Value := Single(DataBuf^);
+    dtFloat, dtCurrency:
+      Value := Double(DataBuf^);
+    dtExtended:
+      Value := Extended(DataBuf^);
     dtDateTime: begin
       PDate := OrdinalToPtr(Date64);
       try
@@ -2984,13 +3749,18 @@ begin
       if UseRollback and not Blob.UseRollback and Blob.CanRollback then begin
         Blob.UseRollback := True;
         try
-          Value := Blob.AsAnsiString;
+          if Blob.IsNull then
+            Value := Null
+          else
+            Value := Blob.AsString;
         finally
           Blob.UseRollback := False;
         end;
       end
+      else if Blob.IsNull then
+        Value := Null
       else
-        Value := Blob.AsAnsiString;
+        Value := Blob.AsString;
     end;
   {$ENDIF}
     dtWideMemo{$IFDEF NEXTGEN}, dtMemo{$ENDIF}: begin
@@ -2998,30 +3768,33 @@ begin
       if UseRollback and not Blob.UseRollback and Blob.CanRollback then begin
         Blob.UseRollback := True;
         try
-          Value := Blob.AsWideString;
+          if Blob.IsNull then
+            Value := Null
+          else
+            Value := Blob.AsWideString;
         finally
           Blob.UseRollback := False;
         end;
       end
+      else if Blob.IsNull then
+        Value := Null
       else
         Value := Blob.AsWideString;
     end;
     dtVariant:
       Value := TVariantObject(InternalGetObject(DataBuf)).Value;
     dtBytes: begin
-      SetLength(Data, FieldLength);
-      Marshal.Copy(DataBuf, Data, 0, FieldLength);
-      Value := Data;
+      Value := VarArrayCreate([0, FieldLength - 1], varByte);
+      if FieldLength > 0 then
+        Move(DataBuf^, TVarData(Value).VArray.Data^, FieldLength);
     end;
-    dtVarBytes: begin
-      SetLength(Data, Word(Marshal.ReadInt16(DataBuf)));
-      Marshal.Copy(PtrOffset(DataBuf, SizeOf(word)), Data, 0, Length(Data));
-      Value := Data;
-    end;
-    dtExtVarBytes: begin
-      SetLength(Data, Word(Marshal.ReadInt16(Marshal.ReadIntPtr(DataBuf))));
-      Marshal.Copy(PtrOffset(Marshal.ReadIntPtr(DataBuf), SizeOf(word)), Data, 0, Length(Data));
-      Value := Data;
+    dtVarBytes, dtExtVarBytes: begin
+      if DataType = dtExtVarBytes then
+        DataBuf := Marshal.ReadIntPtr(DataBuf);
+      ArraySize := Word(Marshal.ReadInt16(DataBuf));
+      Value :=  VarArrayCreate([0, ArraySize - 1], varByte);
+      if ArraySize > 0 then
+        Move(PtrOffset(DataBuf, SizeOf(word))^, TVarData(Value).VArray.Data^, ArraySize);
     end;
     dtBlob: begin
       Blob := TBlob(InternalGetObject(DataBuf));
@@ -3055,8 +3828,11 @@ begin
       Value := VarSQLTimeStampCreate(ts);
     {$ENDIF}
     end;
-    dtGuid:
+    dtGuid: begin
       Value := Marshal.PtrToStringAnsi(DataBuf);
+      if Value = '' then
+        Value := EMPTY_GUID;
+    end;
   else
     raise EConvertError.Create(SCannotConvertType + ' ' + IntToStr(Integer(DataType)));
   end;
@@ -3089,7 +3865,7 @@ begin
   end;
 end;
 
-procedure TData.GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False);
+procedure TData.GetMappedFieldAsVariant(Field: TFieldDesc; RecBuf: IntPtr; out Value: variant; UseRollback: boolean = False; FlatRecBuf: boolean = False);
 var
   DataType: Word;
   FieldLength: Integer;
@@ -3106,6 +3882,16 @@ begin
     Exit;
   end;
 
+  if FlatRecBuf then
+    case DataType of
+      dtExtString:
+        DataType := dtString;
+      dtExtWideString:
+        DataType := dtWideString;
+      dtExtVarBytes:
+        DataType := dtVarBytes;
+    end;
+
   try
     GetDataAsVariant(FieldBuf, DataType, Field.SubDataType, FieldLength, HasParent, IsFixed, Value, UseRollback);
   finally
@@ -3116,7 +3902,7 @@ end;
 
 procedure TData.PutDataAsVariant(DataBuf: IntPtr; DataType: Word; DataSize: Integer; Len, Scale: Word; HasParent: boolean; const Value: variant; IsDatabaseValue: boolean);
 var
-  i, i32: integer;
+  i32: integer;
   i64: Int64;
 {$IFDEF VER12P}
   ui64: UInt64;
@@ -3124,8 +3910,10 @@ var
   lw: Cardinal;
   p: IntPtr;
   ws: WideString;
-  wlen: Word;
   sa: AnsiString;
+  DataPtr: IntPtr;
+  SafeArray: PVarArray;
+  ArraySize: Integer;
 begin
 ////////////////////////////////////////////////////////////////////////////////
 //    The problem is 442.65 <> SetScale(442.65, 2) , it means that number that
@@ -3159,7 +3947,9 @@ begin
     dtInt16, dtUInt16:
       case VarType(Value) of
         varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}{$IFDEF VER12P}, varUInt64{$ENDIF}: begin
+        varSingle, varDouble, varCurrency
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}: begin
           i32 := Value;
           Marshal.WriteInt16(DataBuf, smallint(i32));
         end;
@@ -3172,7 +3962,9 @@ begin
     dtInt32:
       case VarType(Value) of
         varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}{$IFDEF VER12P}, varUInt64{$ENDIF}:
+        varSingle, varDouble, varCurrency
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}:
           Marshal.WriteInt32(DataBuf, Integer(Value));
       else
         if VarIsStr(Value) then
@@ -3182,10 +3974,10 @@ begin
       end;
     dtUInt32:
       case VarType(Value) of
-        varSmallint, varInteger, varByte, varWord, varShortInt:
+        varSmallint, varInteger, varByte, varWord, varShortInt{$IFDEF FPC}, varQWord{$ENDIF}:
           Marshal.WriteInt32(DataBuf, Integer(Value));
         varLongWord, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}{$IFDEF VER12P}, varUInt64{$ENDIF}: begin
+        varSingle, varDouble, varCurrency{$IFDEF VER12P}, varUInt64{$ENDIF}: begin
           // To prevent range-checking error on large values (for example, 4294967295)
           i64 := Value;
           lw := Cardinal(i64);
@@ -3200,7 +3992,9 @@ begin
     dtInt64:
       case VarType(Value) of
         varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}{$IFDEF VER12P}, varUInt64{$ENDIF}: begin
+        varSingle, varDouble, varCurrency
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}: begin
           i64 := Value;
           Marshal.WriteInt64(DataBuf, i64);
         end;
@@ -3219,7 +4013,9 @@ begin
         end;
       {$ELSE}
         varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}: begin
+        varSingle, varDouble
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF MSWINDOWS}, varCurrency{$ENDIF}{$ENDIF}: begin
           i64 := Value;
           Marshal.WriteInt64(DataBuf, i64);
         end;
@@ -3233,7 +4029,9 @@ begin
     dtBoolean:
       case VarType(Value) of
         varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}{$IFDEF VER12P}, varUInt64{$ENDIF}: begin
+        varSingle, varDouble, varCurrency
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}: begin
           i32 := Value;
           Marshal.WriteInt16(DataBuf, smallint(i32));
         end;
@@ -3247,9 +4045,11 @@ begin
       end;
     dtFloat, dtCurrency:
       case VarType(Value) of
-        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64 {$IFDEF VER12P}, varUInt64{$ENDIF}:
+        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}:
           Marshal.WriteInt64(DataBuf, BitConverter.DoubleToInt64Bits(Value));
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}:
+        varSingle, varDouble, varCurrency:
           if not IsDatabaseValue then
             Marshal.WriteInt64(DataBuf, BitConverter.DoubleToInt64Bits(SetScale(Value, Scale)))
           else
@@ -3265,9 +4065,11 @@ begin
       end;
     dtSingle:
       case VarType(Value) of
-        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64 {$IFDEF VER12P}, varUInt64{$ENDIF}:
+        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}:
           Marshal.WriteInt32(DataBuf, CRBitConverter.SingleToInt32Bits(Value));
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}:
+        varSingle, varDouble, varCurrency:
           if not IsDatabaseValue then
             Marshal.WriteInt32(DataBuf, CRBitConverter.SingleToInt32Bits(SetScale(Value, Scale)))
           else
@@ -3283,9 +4085,11 @@ begin
       end;
     dtExtended:
       case VarType(Value) of
-        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64 {$IFDEF VER12P}, varUInt64{$ENDIF}:
+        varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64
+        {$IFDEF FPC}, varQWord{$ELSE}
+        {$IFDEF VER12P}, varUInt64{$ENDIF}{$ENDIF}:
           Marshal.Copy(CRBitConverter.ExtendedToBytes(Value), 0, DataBuf, SizeOf(Extended));
-        varSingle, varDouble{$IFDEF WIN32_64}, varCurrency{$ENDIF}:
+        varSingle, varDouble, varCurrency:
           if not IsDatabaseValue then
             Marshal.Copy(CRBitConverter.ExtendedToBytes(SetScale(Value, Scale)), 0, DataBuf, SizeOf(Extended))
           else
@@ -3337,26 +4141,32 @@ begin
     end;
     dtBytes: begin
       Assert(VarType(Value) = varArray + varByte, 'Invalid VType');
-      Assert(TVarData(Value).VArray.Bounds[0].ElementCount = Len, 'Invalid data size');
-      Move(TVarData(Value).VArray.Data^, DataBuf^, Len);
+      SafeArray := VarArrayAsPSafeArray(Value);
+      ArraySize := SafeArray.Bounds[0].ElementCount - SafeArray.Bounds[0].LowBound;
+      Assert(ArraySize = Len, 'Invalid data size');
+      if ArraySize > 0 then
+        Move(SafeArray.Data^, DataBuf^, ArraySize);
     end;
     dtVarBytes: begin
       Assert(VarType(Value) = varArray + varByte, 'Invalid VType');
-      Assert(TVarData(Value).VArray.Bounds[0].ElementCount <= Len, 'Invalid data size');
-      Word(DataBuf^) := TVarData(Value).VArray.Bounds[0].ElementCount;
-      Move(TVarData(Value).VArray.Data^, PtrOffset(DataBuf, sizeof(word))^, Word(DataBuf^));
+      SafeArray := VarArrayAsPSafeArray(Value);
+      ArraySize := SafeArray.Bounds[0].ElementCount - SafeArray.Bounds[0].LowBound;
+      Assert(ArraySize <= Len, 'Invalid data size');
+      Word(DataBuf^) := Word(ArraySize);
+      if ArraySize > 0 then
+        Move(SafeArray.Data^, PtrOffset(DataBuf, sizeof(Word))^, ArraySize);
     end;
     dtExtVarBytes: begin
       Assert(VarType(Value) = varArray + varByte, 'Invalid VType');
+      SafeArray := VarArrayAsPSafeArray(Value);
+      ArraySize := SafeArray.Bounds[0].ElementCount - SafeArray.Bounds[0].LowBound;
       // Assert(VarArrayHighBound(Value, 1) - VarArrayLowBound(Value, 1) + 1 <= Length, 'Invalid data size');
-
       FStringHeap.DisposeBuf(Marshal.ReadIntPtr(DataBuf));
-      wlen := VarArrayHighBound(Value, 1) - VarArrayLowBound(Value, 1) + 1;
-      Marshal.WriteIntPtr(DataBuf, FStringHeap.NewBuf(wlen + sizeof(Word)));
-
-      Marshal.WriteInt16(Marshal.ReadIntPtr(DataBuf), wlen);
-      for i := VarArrayLowBound(Value, 1) to VarArrayHighBound(Value, 1) do
-        Marshal.WriteByte(PtrOffset(Marshal.ReadIntPtr(DataBuf), sizeof(word) + i - VarArrayLowBound(Value, 1)),  Value[i]);
+      DataPtr := FStringHeap.NewBuf(ArraySize + sizeof(Word));
+      Marshal.WriteIntPtr(DataBuf, DataPtr);
+      Word(DataPtr^) := Word(ArraySize);
+      if ArraySize > 0 then
+        Move(SafeArray.Data^, PtrOffset(DataPtr, sizeof(Word))^, ArraySize);
     end;
     dtBCD:
       PCurrency(DataBuf)^ := Value;
@@ -3529,7 +4339,7 @@ begin
       // RollBack is always on for LOB fields. Otherwise modification
       // that cannot be canceled is possible.
       TBlob(Obj).EnableRollback;
-      SetObject(Field, RecBuf, Obj);
+      SetBlob(Field, RecBuf, TBlob(Obj));
     end;
     dtVariant: begin
       Obj := TVariantObject.Create;
@@ -3605,7 +4415,7 @@ begin
       if not FStringHeap.Empty then begin
         DataBuf := Marshal.ReadIntPtr(RecBuf, Field.Offset);
         if DataBuf <> nil then begin
-          if Marshal.ReadInt16(PtrOffset(DataBuf, - SizeOf(Word))) = RefNull then begin
+          if Marshal.ReadInt16(DataBuf, - SizeOf(Word)) = RefNull then begin
             FStringHeap.DisposeBuf(DataBuf);
             Marshal.WriteIntPtr(RecBuf, Field.Offset, nil);
           end
@@ -3684,7 +4494,8 @@ begin
 
   for i := 0 to FFields.Count - 1 do begin
     Field := FFields[i];
-    SetNull(Field, RecBuf, True);
+    if not Field.HasParent and (Field.FieldDescKind <> fdkCalculated) then
+      SetNull(Field, RecBuf, True);
   end;
 end;
 
@@ -3950,7 +4761,7 @@ end;
 function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; FieldBuf: IntPtr; FieldType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; const Options: TCompareOptions): integer;
 
   // performance optimization
-  function CompareStrFieldValues(FieldBuf: IntPtr): integer;
+  function CompareStrFieldValues(FieldBuf: IntPtr; NeedTrim: Boolean): integer;
   var
     St: AnsiString;
     PDate: IntPtr;
@@ -3967,27 +4778,43 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
   begin
     case FieldType of
       dtString: begin
-        if not (coPartialKey in Options)
-          and not (coPartialCompare in Options)
-          and not (IsFixed and TrimFixedChar)
-          and not (not IsFixed and TrimVarChar)
+        if not NeedTrim and
+           not (coPartialKey in Options) and
+           not (coPartialCompare in Options)
         then begin
           Result := InternalAnsiStrComp(ValuePtr, FieldBuf, Options);
           Exit;
         end;
-        St := Marshal.PtrToStringAnsi(FieldBuf);
+
+        if NeedTrim then
+          St := StrTrimmed(FieldBuf)
+        else
+          St := Marshal.PtrToStringAnsi(FieldBuf);
       end;
       dtWideString:
-        St := AnsiString(Marshal.PtrToStringUni(FieldBuf));
+        if NeedTrim then
+          St := AnsiString(StrTrimmedW(FieldBuf))
+        else
+          St := AnsiString(Marshal.PtrToStringUni(FieldBuf));
       dtExtString: begin
-        if not (coPartialKey in Options) and not (coPartialCompare in Options) then begin
+        if not NeedTrim and
+           not (coPartialKey in Options) and
+           not (coPartialCompare in Options)
+        then begin
           Result := InternalAnsiStrComp(ValuePtr, Marshal.ReadIntPtr(FieldBuf), Options);
           Exit;
         end;
-        St := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(FieldBuf));
+
+        if NeedTrim then
+          St := StrTrimmed(Marshal.ReadIntPtr(FieldBuf))
+        else
+          St := Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(FieldBuf));
       end;
       dtExtWideString:
-        St := AnsiString(Marshal.PtrToStringUni(Marshal.ReadIntPtr(FieldBuf)));
+        if NeedTrim then
+          St := AnsiString(StrTrimmedW(Marshal.ReadIntPtr(FieldBuf)))
+        else
+          St := AnsiString(Marshal.PtrToStringUni(Marshal.ReadIntPtr(FieldBuf)));
       dtVariant:
         St := AnsiString(TVariantObject(InternalGetObject(FieldBuf)).Value);
       dtInt8:
@@ -4026,9 +4853,9 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
       end;
       dtSQLTimeStamp: begin
         ts := PSQLTimeStamp(FieldBuf)^;
-        fmt := FormatSettings.ShortDateFormat + ' ' + FormatSettings.LongTimeFormat;
+        fmt := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}ShortDateFormat + ' ' + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}LongTimeFormat;
         if ts.Fractions <> 0 then
-          fmt := fmt + FormatSettings.DecimalSeparator + 'zzz';
+          fmt := fmt + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator + 'zzz';
         DateTimeToString(str, fmt, ts, FormatSettings);
         St := AnsiString(str);
       end;
@@ -4066,18 +4893,18 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
         raise EConvertError.Create(SCannotConvertType);
     end;
 
-    if (FieldType in [dtString, dtWideString, dtExtString, dtExtWideString])
-      and ((IsFixed and TrimFixedChar) or (not IsFixed and TrimVarChar)) then begin
-      Value := TrimRight(Marshal.PtrToStringAnsi(ValuePtr));
-      St := TrimRight(St);
-    end
+    if FieldType in [dtString, dtWideString, dtExtString, dtExtWideString] then
+      if NeedTrim then
+        Value := StrTrimmed(ValuePtr)
+      else
+        Value := Marshal.PtrToStringAnsi(ValuePtr)
     else
       Value := Marshal.PtrToStringAnsi(ValuePtr);
 
     Result := CompareStrValues(Value, St, Options);
   end;
 
-  function CompareWideStrFieldValues(FieldBuf: IntPtr): integer;
+  function CompareWideStrFieldValues(FieldBuf: IntPtr; NeedTrim: Boolean): integer;
   var
     WSt: WideString;
     PDate: IntPtr;
@@ -4094,13 +4921,25 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
   begin
     case FieldType of
       dtString:
-        WSt := WideString(Marshal.PtrToStringAnsi(FieldBuf));
+        if NeedTrim then
+          WSt := WideString(StrTrimmed(FieldBuf))
+        else
+          WSt := WideString(Marshal.PtrToStringAnsi(FieldBuf));
       dtExtString:
-        WSt := WideString(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(FieldBuf)));
+        if NeedTrim then
+          WSt := WideString(StrTrimmed(Marshal.ReadIntPtr(FieldBuf)))
+        else
+          WSt := WideString(Marshal.PtrToStringAnsi(Marshal.ReadIntPtr(FieldBuf)));
       dtWideString:
-        WSt := Marshal.PtrToStringUni(FieldBuf);
+        if NeedTrim then
+          WSt := StrTrimmedW(FieldBuf)
+        else
+          WSt := Marshal.PtrToStringUni(FieldBuf);
       dtExtWideString:
-        WSt := Marshal.PtrToStringUni(Marshal.ReadIntPtr(FieldBuf));
+        if NeedTrim then
+          WSt := StrTrimmedW(Marshal.ReadIntPtr(FieldBuf))
+        else
+          WSt := Marshal.PtrToStringUni(Marshal.ReadIntPtr(FieldBuf));
       dtVariant:
         WSt := TVariantObject(InternalGetObject(FieldBuf)).Value;
       dtInt8:
@@ -4139,9 +4978,9 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
       end;
       dtSQLTimeStamp: begin
         ts := PSQLTimeStamp(FieldBuf)^;
-        fmt := FormatSettings.ShortDateFormat + ' ' + FormatSettings.LongTimeFormat;
+        fmt := {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}ShortDateFormat + ' ' + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}LongTimeFormat;
         if ts.Fractions <> 0 then
-          fmt := fmt + FormatSettings.DecimalSeparator + 'zzz';
+          fmt := fmt + {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator + 'zzz';
         DateTimeToString(str, fmt, ts, FormatSettings);
         WSt := WideString(str);
       end;
@@ -4175,11 +5014,11 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
         raise EConvertError.Create(SCannotConvertType);
     end;
 
-    if (FieldType in [dtString, dtWideString, dtExtString, dtExtWideString])
-      and ((IsFixed and TrimFixedChar) or (not IsFixed and TrimVarChar)) then begin
-      WValue := TrimRight(Marshal.PtrToStringUni(ValuePtr));
-      WSt := TrimRight(WSt);
-    end
+    if FieldType in [dtString, dtWideString, dtExtString, dtExtWideString] then
+      if NeedTrim then
+        WValue := StrTrimmedW(ValuePtr)
+      else
+        WValue := Marshal.PtrToStringUni(ValuePtr)
     else
       WValue := Marshal.PtrToStringUni(ValuePtr);
 
@@ -4279,14 +5118,12 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
         Result := -1;
   end;
 
-{$IFDEF VER10}
-  function BcdFromBytes(const AValue: TBytes): TBcd;
+  function BcdFromPBytes(const AValue: PByteArray): TBcd;
   begin
     Result.Precision := AValue[0];
     Result.SignSpecialPlaces := AValue[1];
     Move(AValue[2], Result.Fraction, 32);
   end;
-{$ENDIF}
 
 {$IFDEF VER10P}
   function BcdCompare(Bcd1, Bcd2: TBcd): Integer;
@@ -4296,8 +5133,8 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
   var
     OneBcd, MinusOneBcd: TBcd;
   begin
-    OneBcd := BcdFromBytes(TBytes(@OneBcdBytes));
-    MinusOneBcd := BcdFromBytes(TBytes(@MinusOneBcdBytes));
+    OneBcd := BcdFromPBytes(@OneBcdBytes);
+    MinusOneBcd := BcdFromPBytes(@MinusOneBcdBytes);
     if (FMTBcd.BcdCompare(OneBcd, Bcd1) > 0) and (FMTBcd.BcdCompare(MinusOneBcd, Bcd1) < 0) then
       if IsBcdNegative(Bcd1) then begin
         BcdSubtract(Bcd1, OneBcd, Bcd1);
@@ -4311,6 +5148,17 @@ function TData.InternalCompareFieldValue(ValuePtr: IntPtr; ValueType: Word; Fiel
     Result := FMTBcd.BcdCompare(Bcd1, Bcd2);
   end;
 {$ENDIF}
+
+  function CompareCardinalValues(Value1: Cardinal; Value2: Cardinal): Integer;
+  begin
+    if Value1 = Value2 then
+      Result := 0
+    else
+    if Value1 < Value2 then
+      Result := -1
+    else
+      Result := 1;
+  end;
 
 var
   PDate: IntPtr;
@@ -4333,26 +5181,29 @@ begin
       case FieldType of
         dtString:
           if not (coPartialKey in Options) and not (coPartialCompare in Options)
-            and not (IsFixed and TrimFixedChar)
-            and not (not IsFixed and TrimVarChar)
+             and not (IsFixed and TrimFixedChar)
+             and not (not IsFixed and TrimVarChar)
           then begin
             Result := InternalAnsiStrComp(ValuePtr, FieldBuf, Options);
             Exit;
           end;
         dtExtString:
-          if not (coPartialKey in Options) and not (coPartialCompare in Options) then begin
+          if not (coPartialKey in Options) and not (coPartialCompare in Options)
+             and not (IsFixed and TrimFixedChar)
+             and not (not IsFixed and TrimVarChar)
+          then begin
             Result := InternalAnsiStrComp(ValuePtr, Marshal.ReadIntPtr(FieldBuf), Options);
             Exit;
           end;
       end;
 
-      Result := CompareStrFieldValues(FieldBuf);
+      Result := CompareStrFieldValues(FieldBuf, (IsFixed and TrimFixedChar) or (not IsFixed and TrimVarChar));
     end;
     dtWideString:
-      Result := CompareWideStrFieldValues(FieldBuf);
+      Result := CompareWideStrFieldValues(FieldBuf, (IsFixed and TrimFixedChar) or (not IsFixed and TrimVarChar));
     dtExtWideString: begin
       ValuePtr := Marshal.ReadIntPtr(ValuePtr);
-      Result := CompareWideStrFieldValues(FieldBuf);
+      Result := CompareWideStrFieldValues(FieldBuf, (IsFixed and TrimFixedChar) or (not IsFixed and TrimVarChar));
     end;
     dtInt8:
       if ShortInt(Marshal.ReadByte(FieldBuf)) < ShortInt(Marshal.ReadByte(ValuePtr)) then
@@ -4584,7 +5435,7 @@ begin
         if Len > 0 then
           ReadBlob(Blob, 0, Len, ValuePtr);
         Marshal.WriteByte(ValuePtr, Len, 0);
-        Result := CompareStrFieldValues(FieldBuf);
+        Result := CompareStrFieldValues(FieldBuf, False);
       finally
         Marshal.FreeHGlobal(ValuePtr);
       end;
@@ -4649,6 +5500,14 @@ begin
   end;
 end;
 
+function TData.GetFilterExpression: TExpressionNode;
+begin
+  if FFilterCondition <> nil then
+    Result := FFilterCondition.FExpression
+  else
+    Result := nil;
+end;
+
 function TData.InternalCompareFields(FieldBuf: IntPtr; IsBlank: boolean; DataType: integer;
   RecBuf: IntPtr; FieldDesc: TFieldDesc; const Options: TCompareOptions; Mapped: boolean): integer;
 var
@@ -4698,426 +5557,7 @@ begin
     end;
 end;
 
-function TData.AllocNode: TExpressionNode;
-begin
-  Result := TExpressionNode.Create;
-  Result.NextAlloc := FFirstAlloc;
-  FFirstAlloc := Result;
-  Result.LeftOperand := nil;
-  Result.RightOperand := nil;
-  Result.NextOperand := nil;
-end;
-
-procedure TData.FilterError;
-begin
-  raise Exception.Create(SIllegalFilter);
-end;
-
-function TData.OrExpr: TExpressionNode;
-var
-  Node: TExpressionNode;
-begin
-  Result := AndExpr;
-  while FCode = lxOR do begin
-    FCode := FParser.GetNext(FStrLexem);
-    Node := AllocNode;
-    Node.NodeType := ntOr;
-    Node.LeftOperand := Result;
-    Node.RightOperand := AndExpr;
-    Result := Node;
-  end;
-end;
-
-function TData.AndExpr: TExpressionNode;
-var
-  Node: TExpressionNode;
-begin
-  Result := Condition;
-  while FCode = lxAND do begin
-    FCode := FParser.GetNext(FStrLexem);
-    Node := AllocNode;
-    Node.NodeType := ntAnd;
-    Node.LeftOperand := Result;
-    Node.RightOperand := Condition;
-    Result := Node;
-  end;
-end;
-
-function TData.Condition: TExpressionNode;
-var
-  OpCode: integer;
-  PrevNode, NextNode: TExpressionNode;
-  NodeType: TExpressionType;
-begin
-  Result := nil;
-  if (FCode = lcIdent) or (FCode = lcNumber) or (FCode = lcString) or
-     (FCode in [lxMinus, lxPlus, lxLeftSqBracket, lxRightSqBracket, lxLOWER, lxUPPER, lxBETWEEN])
-  then begin
-    Result := AllocNode;
-    Result.LeftOperand := Argument;
-    OpCode := FCode;
-    case FCode of
-      lxEqual, lxIS:
-        Result.NodeType := ntEqual;
-      lxMore:
-        Result.NodeType := ntMore;
-      lxLess:
-        Result.NodeType := ntLess;
-      lxMoreEqual:
-        Result.NodeType := ntMoreEqual;
-      lxLessEqual:
-        Result.NodeType := ntLessEqual;
-      lxNoEqual:
-        Result.NodeType := ntNoEqual;
-      lxLike:
-        Result.NodeType := ntLike;
-      lxNOT:
-        Result.NodeType := ntNot;
-      lxIN:
-        Result.NodeType := ntIn;
-      lxBETWEEN:
-        Result.NodeType := ntBetween;
-    else
-      FilterError;
-    end;
-    FCode := FParser.GetNext(FStrLexem);
-    if OpCode = lxIS then begin
-      if FCode = lxNOT then begin
-        FCode := FParser.GetNext(FStrLexem);
-        if FCode <> lxNULL then
-          FilterError;
-        Result.NodeType := ntNoEqual;
-      end
-      else if FCode <> lxNULL then
-        FilterError;
-    end
-    else
-    if OpCode = lxNOT then begin
-      if FCode = lxLike then begin
-        FCode := FParser.GetNext(FStrLexem);
-        Result.NodeType := ntNotLike;
-      end
-      else
-      if FCode = lxIN then begin
-        FCode := FParser.GetNext(FStrLexem);
-        if FCode <> lxLeftBracket then
-          FilterError;
-        Result.NodeType := ntNotIn;
-      end
-      else
-      if FCode = lxBETWEEN then begin
-        FCode := FParser.GetNext(FStrLexem);
-        if (FCode <> lcString) and (FCode <> lcNumber) then
-          FilterError;
-        Result.NodeType := ntNotBetween;
-      end
-      else
-        FilterError;
-    end
-    else
-    if OpCode = lxIN then begin
-      if FCode <> lxLeftBracket then
-        FilterError;
-    end;
-    if Result.NodeType in [ntBetween, ntNotBetween] then begin
-      NodeType := Result.NodeType;
-      Result.RightOperand := Argument;
-      if FCode <> lxAND then
-        FilterError;
-      NextNode := AllocNode;
-      NextNode.LeftOperand := Result.LeftOperand;
-      if Result.NodeType = ntBetween then begin
-        Result.NodeType := ntMoreEqual;
-        NextNode.NodeType := ntLessEqual;
-      end
-      else begin
-        Result.NodeType := ntLess;
-        NextNode.NodeType := ntMore;
-      end;
-      FCode := FParser.GetNext(FStrLexem);
-      if (FCode <> lcString) and (FCode <> lcNumber) then
-        FilterError;
-      NextNode.RightOperand := Argument;
-      PrevNode := Result;
-      Result := AllocNode;
-      if NodeType = ntBetween then
-        Result.NodeType := ntAnd
-      else
-        Result.NodeType := ntOr;
-      Result.LeftOperand := PrevNode;
-      Result.RightOperand := NextNode;
-    end
-    else
-      Result.RightOperand := Argument;
-  end
-  else
-    if FCode = lxNOT then begin
-      FCode := FParser.GetNext(FStrLexem);
-      Result := AllocNode;
-      Result.NodeType := ntNot;
-      Result.LeftOperand := Condition;
-    end
-    else
-      if FCode = lxTRUE then begin
-        FCode := FParser.GetNext(FStrLexem);
-        Result := AllocNode;
-        Result.NodeType := ntTrue;
-      end
-      else
-        if FCode = lxFALSE then begin
-          FCode := FParser.GetNext(FStrLexem);
-          Result := AllocNode;
-          Result.NodeType := ntFalse;
-        end
-        else
-          if FCode = lxLeftBracket then begin
-            FCode := FParser.GetNext(FStrLexem);
-            Result := OrExpr;
-            if FCode = lxRightBracket then
-              FCode := FParser.GetNext(FStrLexem)
-            else
-              FilterError;
-          end
-          else
-            FilterError;
-end;
-
-function TData.Argument: TExpressionNode;
-var
-  Field: TFieldDesc;
-  FieldName, ASign, Buf, Prefix: string;
-  InValuesStr: TIntValueStringList;
-  InValues: Variant;
-  OldDecSeparator: Char;
-  i: integer;
-  Node: TExpressionNode;
-  ValCode: integer;
-  ValValueInt64: Int64;
-
-  function ParseFieldName(const FirstPart: string): string;
-  begin
-    Result := FirstPart;
-    FCode := FParser.GetNext(FStrLexem);
-    if FStrLexem = '.' then
-      repeat
-        FCode := FParser.GetNext(FStrLexem);
-        if FCode = lcIdent then
-          Result := Result + '.' + FStrLexem
-        else
-          break;
-        FCode := FParser.GetNext(FStrLexem);
-      until FStrLexem <> '.';
-  end;
-
-begin
-  Result := AllocNode;
-  case FCode of
-    lcIdent: begin
-      FieldName := ParseFieldName(FStrLexem);
-      Field := FindField(FieldName);
-      if Field = nil then
-        raise Exception.Create(Format(SFieldNotFound, [FieldName]));
-      Result.NodeType := ntField;
-      Result.FieldDesc := Field;
-      Result.Value := FStrLexem;
-      Exit;
-    end;
-    lxLeftSqBracket: begin
-      FieldName := '';
-      FParser.OmitBlank := False;
-      FCode := FParser.GetNext(FStrLexem);
-      while (FCode <> lxRightSqBracket) and (FCode <> lcEnd) do begin
-        FieldName := FieldName + FStrLexem;
-        FCode := FParser.GetNext(FStrLexem);
-      end;
-      FParser.OmitBlank := True;
-      Field := FindField(FieldName);
-      if Field = nil then
-        raise Exception.Create(Format(SFieldNotFound, [FieldName]));
-      Result.NodeType := ntField;
-      Result.FieldDesc := Field;
-      Result.Value := FieldName;
-    end;
-    lcString: begin
-      Result.NodeType := ntValue;
-      if FStrLexem <> '' then
-        Result.Value := AnsiDequotedStr('''' + FStrLexem + '''', '''') // TODO Optimize with StringBuilder
-      else
-        Result.Value := '';
-    end;
-    lcNumber: begin
-      Result.NodeType := ntValue;
-      Val(FStrLexem, ValValueInt64, ValCode);
-      if ValCode = 0 then
-        Result.Value := ValValueInt64
-      else
-        Result.Value := StrToFloat(FStrLexem);
-    end;
-    lxMinus, lxPlus: begin
-      Result.NodeType := ntValue;
-      ASign := FStrLexem;
-      FCode := FParser.GetNext(FStrLexem);
-      if FCode = lcNumber then
-        Result.Value := StrToFloat(ASign + FStrLexem)
-      else
-        FilterError;
-    end;
-    lxNULL: begin
-      Result.NodeType := ntValue;
-      Result.Value := Null;
-    end;
-    lxTRUE: begin
-      Result.NodeType := ntValue;
-      Result.Value := True;
-    end;
-    lxFALSE: begin
-      Result.NodeType := ntValue;
-      Result.Value := False;
-    end;
-    lxLeftBracket: begin
-      InValuesStr := TIntValueStringList.Create;
-      OldDecSeparator := FParser.DecSeparator;
-      try
-        FParser.DecSeparator := '.';
-        FCode := FParser.GetNext(FStrLexem);
-        if (FCode = lxRightBracket) or (FCode = lcEnd) then
-          FilterError;
-        while (FCode <> lxRightBracket) and (FCode <> lcEnd) do begin
-          if FStrLexem <> ',' then begin
-            Prefix := '';
-            if FCode in [lxMinus, lxPlus] then begin
-              if FCode = lxMinus then
-                Prefix := '-'
-              else if FCode = lxPlus then
-                Prefix := '+';
-              FCode := FParser.GetNext(FStrLexem);
-            end;
-            if (FCode <> lcNumber) and (FCode <> lcString) then
-              FilterError;
-            InValuesStr.Insert(InValuesStr.Count, Prefix + FStrLexem, FCode);
-          end;
-          FCode := FParser.GetNext(FStrLexem);
-        end;
-        if FCode <> lxRightBracket then
-          FilterError;
-        InValues := VarArrayCreate([0, InValuesStr.Count - 1], varVariant);
-        for i := 0 to InValuesStr.Count - 1 do
-          if InValuesStr.Values[i] = lcNumber then begin
-            Val(InValuesStr[i], ValValueInt64, ValCode);
-            if ValCode = 0 then
-              InValues[i] := ValValueInt64
-            else begin
-              Buf := StringReplace(InValuesStr[i], '.', {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, []);
-              InValues[i] := StrToFloat(Buf);
-            end;
-          end
-          else
-            InValues[i] := InValuesStr[i];
-        Result.NodeType := ntValue;
-        Result.Value := InValues;
-      finally
-        FParser.DecSeparator := OldDecSeparator;
-        InValuesStr.Free;
-      end;
-    end;
-    lxLOWER, lxUPPER: begin
-      case FCode of
-        lxLOWER:
-          Result.NodeType := ntLower;
-        lxUPPER:
-          Result.NodeType := ntUpper;
-      end;
-      FCode := FParser.GetNext(FStrLexem);
-      if (FCode <> lxLeftBracket) then
-        FilterError;
-      FCode := FParser.GetNext(FStrLexem);
-      case FCode of
-        lcIdent: begin
-          FieldName := ParseFieldName(FStrLexem);
-          Field := FindField(FieldName);
-          if Field = nil then
-            raise Exception.Create(Format(SFieldNotFound, [FieldName]));
-          Node := AllocNode;
-          Node.NodeType := ntField;
-          Node.FieldDesc := Field;
-          if FCode = lxRightBracket then
-            FCode := FParser.GetNext(FStrLexem)
-          else
-            FilterError;
-          Node.Value := FStrLexem;
-          Node.LeftOperand := Result;
-          Result := Node;
-          exit;
-        end;
-        lcString: begin
-          Node := AllocNode;
-          Node.NodeType := ntValue;
-          if FStrLexem <> '' then
-            Node.Value := AnsiDequotedStr('''' + FStrLexem + '''', '''') // TODO Optimize with StringBuilder
-          else
-            Node.Value := '';
-          FCode := FParser.GetNext(FStrLexem);
-          if FCode <> lxRightBracket then
-            FilterError;
-          Node.LeftOperand := Result;
-          Result := Node;
-        end;
-      end;
-    end;
-  else
-    FilterError;
-  end;
-
-  FCode := FParser.GetNext(FStrLexem);
-end;
-
-procedure TData.CreateFilterExpression(const Text: string);
-var
-  Node: TExpressionNode;
-begin
-  FreeFilterExpression;
-  if Trim(Text) <> '' then begin
-    FParser := TBoolParser.Create(Text);
-    try
-      try
-        FParser.ToBegin();
-        FCode := FParser.GetNext(FStrLexem);
-        FFilterExpression := OrExpr();
-
-        Node := FFirstAlloc;
-        while Node <> nil do begin
-          if (Node.NodeType = ntField) and (Node.FieldDesc.FieldDescKind = fdkCalculated) then begin
-            FFilterExpression.UseCalculatedFields := True;
-            break;
-          end;
-          Node := Node.NextAlloc;
-        end;
-
-        if (FCode <> lcEnd) then
-          FilterError;
-      except
-        FreeFilterExpression;
-        raise;
-      end;
-    finally
-      FParser.Free;
-    end;
-  end;
-end;
-
-procedure TData.FreeFilterExpression;
-var
-  Node: TExpressionNode;
-begin
-  while FFirstAlloc <> nil do begin
-    Node := FFirstAlloc;
-    FFirstAlloc := FFirstAlloc.NextAlloc;
-    Node.Free;
-  end;
-  FFilterExpression := nil;
-end;
-
-function TData.Eval(Node: TExpressionNode): boolean;
+function TData.Eval(Node: TExpressionNode; ConstraintField: TFieldDesc = nil; ValuePtr: IntPtr = nil): boolean;
 var
   V1, V2, V2i: variant;
   DateField1, DateField2, IsFloatField, IsBooleanField: boolean;
@@ -5164,9 +5604,9 @@ var
             end;
         end
         else begin
-          if (Mask[MaskIndex] = '\') and (MaskIndex < Length(Mask)) then
+          if (Mask[MaskIndex] = '\') and (MaskIndex < Length(Mask)) and (Mask[MaskIndex + 1] = WildcardOne) then
             Inc(MaskIndex);
-          if (St[StIndex] = Mask[MaskIndex]) or ((Mask[MaskIndex] = WildcardOne) and (Mask[MaskIndex - 1] <> '\'))
+          if (St[StIndex] = Mask[MaskIndex]) or ((Mask[MaskIndex] = WildcardOne) and not ((MaskIndex > 1) and (Mask[MaskIndex - 1] = '\')))
           then begin
             Inc(StIndex);
             Inc(MaskIndex);
@@ -5201,6 +5641,23 @@ var
         V := VarToDateTime(V);
   end;
 
+  function GetNodeValue(ConstraintField: TFieldDesc; Field: TFieldDesc; ValuePtr: IntPtr): Variant;
+  var
+    OldOffset: integer;
+  begin
+    if (ConstraintField = Field) and (ValuePtr <> nil) then begin
+      OldOffset := Field.Offset;
+      Field.Offset := 0;
+      try
+        GetMappedFieldAsVariant(Field, ValuePtr, Result, FFilterUseRollBack, True);
+      finally
+        Field.Offset := OldOffset;
+      end;
+    end
+    else
+      GetMappedFieldAsVariant(Field, FilterRecBuf, Result, FFilterUseRollBack, False)
+  end;
+
 begin
   Assert(Node <> nil);
 
@@ -5220,7 +5677,7 @@ begin
     case Node.LeftOperand.NodeType of
       ntField: begin
         FieldDesc := Node.LeftOperand.FieldDesc;
-        GetMappedFieldAsVariant(FieldDesc, FilterRecBuf, V1, FFilterUseRollBack);
+        V1 := GetNodeValue(ConstraintField, FieldDesc, ValuePtr);
         DateField1 := FieldDesc.DataType in [dtDateTime, dtDate, dtTime];
         IsFloatField := FieldDesc.DataType in [dtFloat, dtCurrency, dtSingle];
         IsBooleanField := FieldDesc.DataType = dtBoolean;
@@ -5232,7 +5689,7 @@ begin
     case Node.RightOperand.NodeType of
       ntField: begin
         FieldDesc := Node.RightOperand.FieldDesc;
-        GetMappedFieldAsVariant(FieldDesc, FilterRecBuf, V2, FFilterUseRollBack);
+        V2 := GetNodeValue(ConstraintField, FieldDesc, ValuePtr);
         DateField2 := FieldDesc.DataType in [dtDateTime, dtDate, dtTime];
         IsFloatField := IsFloatField or (FieldDesc.DataType in [dtFloat, dtCurrency, dtSingle]);
         IsBooleanField := IsBooleanField or (FieldDesc.DataType = dtBoolean);
@@ -5330,11 +5787,11 @@ begin
     ntLessEqual:
       Result := V1 <= V2;
     ntAnd:
-      Result := Eval(Node.LeftOperand) and Eval(Node.RightOperand);
+      Result := Eval(Node.LeftOperand, ConstraintField, ValuePtr) and Eval(Node.RightOperand, ConstraintField, ValuePtr);
     ntOr:
-      Result := Eval(Node.LeftOperand) or Eval(Node.RightOperand);
+      Result := Eval(Node.LeftOperand, ConstraintField, ValuePtr) or Eval(Node.RightOperand, ConstraintField, ValuePtr);
     ntNot:
-      Result := not Eval(Node.LeftOperand);
+      Result := not Eval(Node.LeftOperand, ConstraintField, ValuePtr);
     ntTrue:
       Result := True;
     ntFalse:
@@ -5344,14 +5801,41 @@ begin
   end;
 end;
 
+procedure TData.CheckConstraint(Field: TFieldDesc; RecBuf: IntPtr; ValuePtr: IntPtr; FieldConstraint: TFieldConstraint);
+begin
+  FilterRecBuf := RecBuf;
+  if FieldConstraint <> nil then
+    if FieldConstraint.Expression <> nil then
+      if not Eval(FieldConstraint.Expression, Field, ValuePtr) then
+        FieldConstraint.ConstraintError;
+end;
+
+procedure TData.CheckConstraints(RecBuf: IntPtr; Constraints: TCRObjectList);
+var
+  i: integer;
+  Constraint: TConstraint;
+begin
+  if (Constraints = nil) or (Constraints.Count = 0) then
+    Exit;
+
+  for i := 0 to Constraints.Count - 1 do begin
+    Constraint := TConstraint(Constraints.Items[i]);
+    FilterRecBuf := RecBuf;
+    if (Constraint <> nil) and (Constraint.Expression <> nil) then
+      if not Eval(Constraint.Expression, nil, nil) then
+        Constraint.ConstraintError;
+  end;
+end;
+
 procedure TData.FilterUpdated;
 begin
 end;
 
 function TData.Filtered: boolean;
 begin
-  Result := CachedUpdates or
-    Assigned(FFilterFunc) or Assigned(FFilterExpression) or Assigned(FFilterMDFunc);
+  Result := CachedUpdates or Assigned(FFilterFunc) or
+    (Assigned(FFilterCondition) and Assigned(FFilterCondition.FExpression)) or
+    Assigned(FFilterMDFunc);
 end;
 
 { Blobs }
@@ -5375,22 +5859,22 @@ begin
   Marshal.WriteIntPtr(FieldBuf, Obj.GCHandle);
 end;
 
-function TData.GetObject(Field: TFieldDesc; RecBuf: IntPtr): TSharedObject;
+function TData.GetBlob(Field: TFieldDesc; RecBuf: IntPtr): TBlob;
 begin
   if not Field.IsBlob then
     raise Exception.Create(SNeedBlobType);
 
-  Result := InternalGetObject(Field, RecBuf);
+  Result := InternalGetObject(Field, RecBuf) as TBlob;
 
   Assert(Result <> nil, 'Object for field ' + Field.Name + ' (' + IntToStr(Field.FieldNo - 1) + ') = nil');
 end;
 
-procedure TData.SetObject(Field: TFieldDesc; RecBuf: IntPtr; Obj: TSharedObject);
+procedure TData.SetBlob(Field: TFieldDesc; RecBuf: IntPtr; Blob: TBlob);
 begin
   if not Field.IsBlob then
     raise Exception.Create(SNeedBlobType);
 
-  InternalSetObject(PtrOffset(RecBuf, Field.Offset), Obj);
+  InternalSetObject(PtrOffset(RecBuf, Field.Offset), Blob);
 end;
 
 {$IFDEF VER6}
@@ -5595,7 +6079,7 @@ function TData.ReadBlob(Field: TFieldDesc; RecBuf: IntPtr; Position: Cardinal;
 var
   Blob: TBlob;
 begin
-  Blob := TBlob(GetObject(Field, RecBuf));
+  Blob := GetBlob(Field, RecBuf);
   Result := ReadBlob(Blob, Position, Count, Dest, FromRollback, TrueUnicode);
 end;
 
@@ -5631,7 +6115,7 @@ procedure TData.WriteBlob(Field: TFieldDesc; RecBuf: IntPtr; Position: Cardinal;
 var
   Blob: TBlob;
 begin
-  Blob := TBlob(GetObject(Field, RecBuf));
+  Blob := GetBlob(Field, RecBuf);
   WriteBlob(Blob, Position, Count, Source, TrueUnicode);
   SetNull(Field, RecBuf, False);
 end;
@@ -5655,7 +6139,7 @@ function TData.TruncateBlob(Field: TFieldDesc; RecBuf: IntPtr; Size: Cardinal;
 var
   Blob: TBlob;
 begin
-  Blob := TBlob(GetObject(Field, RecBuf));
+  Blob := GetBlob(Field, RecBuf);
   Result := TruncateBlob(Blob, Size, TrueUnicode);
 
   if Result = 0 then
@@ -5688,7 +6172,7 @@ begin
     Exit;
   end;
 
-  Blob := TBlob(GetObject(Field, RecBuf));
+  Blob := GetBlob(Field, RecBuf);
   Result := GetBlobSize(Blob, FromRollback, TrueUnicode);
 end;
 
@@ -5729,7 +6213,7 @@ var
 begin
   SetNull(Field, RecBuf, False);
 
-  Blob := TBlob(GetObject(Field, RecBuf));
+  Blob := GetBlob(Field, RecBuf);
   SetBlobSize(Blob, NewSize, FromRollback, TrueUnicode);
 end;
 
@@ -5744,13 +6228,22 @@ begin
   end;
 end;
 
+function TData.GetFilterText: string;
+begin
+  if FFilterCondition <> nil then
+    Result := FFilterCondition.FText
+  else
+    Result := '';
+end;
+
 procedure TData.SetFilterText(const Value: string);
 begin
-  if Value <> FFilterText then begin
-    if Active then
-      CreateFilterExpression(Value);
-    FFilterText := Value;
-  end;
+  if FFilterCondition = nil then
+    FFilterCondition := TFilter.Create(Self, Value);
+
+  FFilterCondition.Text := Value;
+  if Active then
+    FFilterCondition.CreateExpression;
 end;
 
 procedure TData.SetFilterItemTypes(const Value: TItemTypes);
@@ -6695,7 +7188,7 @@ begin
         FilterRecBuf := BlockMan.GetRecordPtr(Item);
         if (FCalcRecordSize > 0) and
           (Assigned(FFilterMDFunc) or Assigned(FFilterFunc) or
-          (Assigned(FFilterExpression) and FFilterExpression.UseCalculatedFields))
+          (Assigned(FFilterCondition) and Assigned(FFilterCondition.FExpression) and FFilterCondition.FExpression.UseCalculatedFields))
         then begin
           if FCalcRecBuf = nil then
             FCalcRecBuf := Marshal.AllocHGlobal(FRecordSize + FCalcRecordSize);
@@ -6710,7 +7203,7 @@ begin
 
         Result := Assigned(FFilterFunc) and not FFilterFunc(FilterRecBuf) or
           Assigned(FFilterMDFunc) and not FFilterMDFunc(FilterRecBuf) or
-          Assigned(FFilterExpression) and not Eval(FFilterExpression) or
+          (Assigned(FFilterCondition) and Assigned(FFilterCondition.FExpression) and not Eval(FFilterCondition.FExpression)) or
           Assigned(FFilterRangeFunc) and not FFilterRangeFunc(FilterRecBuf);
       end;
 
@@ -6834,6 +7327,29 @@ begin
   CurrentItem.Status := isUnmodified;
   CurrentItem.UpdateResult := urNone;
   PutRecord(RecBuf);
+end;
+
+procedure TMemData.PostRecord(RecBuf: IntPtr);
+var
+  TempFilterFunc: TFilterFunc;
+begin
+  TempFilterFunc := FilterFunc;
+  FilterFunc := nil;
+  try
+    inherited PostRecord(RecBuf);
+
+    if Assigned(TempFilterFunc) then begin
+      FilterFunc := TempFilterFunc;
+      if CurrentItem <> nil then begin
+        CurrentItem.FilterResult := fsNotChecked;
+        if OmitRecord(CurrentItem) then
+          Dec(FRecordCount);
+      end;
+    end;
+  except
+    FilterFunc := TempFilterFunc;
+    raise;
+  end;
 end;
 
 procedure TMemData.AddRecord(RecBuf: IntPtr);
@@ -7108,6 +7624,19 @@ begin
     FBOF := False;
 end;
 
+function TMemData.SetToItem(Item: PItemHeader): Boolean;
+begin
+  if Item.Flag = flUsed then begin
+    CurrentItem := Item;
+    FBOF := False;
+    FEOF := False;
+    Result := True;
+  end
+  else
+    Result := False;
+end;
+
+
 procedure TMemData.PrepareRecNoCache(out Count: integer);
 var
   Item: PItemHeader;
@@ -7258,28 +7787,15 @@ begin
 end;
 
 procedure TMemData.SetToBookmark(Bookmark: PRecBookmark);
-var
-  OldCurrentItem: PItemHeader;
 begin
-  if (IntPtr(Bookmark) <> nil) and (Bookmark.RefreshIteration = FRefreshIteration) and
-    (IntPtr(Bookmark.Item) <> nil)
-  then begin
-    OldCurrentItem := CurrentItem;
-    try // for freed item
-      CurrentItem := Bookmark.Item;
-      if CurrentItem.Flag = flUsed then begin
-        FBOF := False;
-        FEOF := False;
-        Exit;
-      end
-      else
-        CurrentItem := OldCurrentItem;
-    except
-      CurrentItem := OldCurrentItem;
-    end;
-  end;
+  if (IntPtr(Bookmark) <> nil) and
+     (Bookmark.RefreshIteration = FRefreshIteration) and
+     (IntPtr(Bookmark.Item) <> nil) and
+     SetToItem(Bookmark.Item)
+  then
+    Exit;
 
-// Set by order
+  // Set by order
   inherited;
 end;
 
@@ -7292,7 +7808,7 @@ begin
   else
     Result := False;
 
-  if Result and Filtered then
+  if Result and Filtered and (Bookmark.RefreshIteration = FRefreshIteration) then
     Result := not OmitRecord(Bookmark.Item);
 end;
 
@@ -7506,23 +8022,25 @@ begin
                     BlockMan.GetRecord(CacheItem.Item, NewCacheRecBuf);
                     BlockMan.GetRecord(CacheItem.Item.Rollback, OldCacheRecBuf);
                     ApplyRecord(ukUpdate, Action, CacheItem.Next = nil);
-                    if FIndexFields.Count > 0 then
-                      MoveDir := CompareRecords(NewCacheRecBuf, PtrOffset(CacheItem.Item, sizeof(TItemHeader)))
-                    else
-                      MoveDir := 0;
-                    BlockMan.PutRecord(CacheItem.Item, NewCacheRecBuf); // for ReturnParams
-                    if IntPtr(CacheItem.Restore) = nil then begin // Restore point
-                      BlockMan.AllocItem(CacheItem.Restore);
-                      InitItem(CacheItem.Restore);
-                      BlockMan.CopyRecord(CacheItem.Item.Rollback, CacheItem.Restore);
-                      AddRefComplexFields(PtrOffset(CacheItem.Restore, sizeof(TItemHeader)));
-                    end;
-                    FreeComplexFields(PtrOffset(CacheItem.Item.Rollback, SizeOf(TItemHeader)), True);
-                    BlockMan.CopyRecord(CacheItem.Item, CacheItem.Item.Rollback);
-                    AddRefComplexFields(PtrOffset(CacheItem.Item.Rollback, sizeof(TItemHeader)));
-                    if MoveDir <> 0 then begin
-                      IsRecordMoved := True;
-                      MoveSortedRecord(MoveDir);
+                    if Action <> urSkip then begin
+                      if FIndexFields.Count > 0 then
+                        MoveDir := CompareRecords(NewCacheRecBuf, PtrOffset(CacheItem.Item, sizeof(TItemHeader)))
+                      else
+                        MoveDir := 0;
+                      BlockMan.PutRecord(CacheItem.Item, NewCacheRecBuf); // for ReturnParams
+                      if IntPtr(CacheItem.Restore) = nil then begin // Restore point
+                        BlockMan.AllocItem(CacheItem.Restore);
+                        InitItem(CacheItem.Restore);
+                        BlockMan.CopyRecord(CacheItem.Item.Rollback, CacheItem.Restore);
+                        AddRefComplexFields(PtrOffset(CacheItem.Restore, sizeof(TItemHeader)));
+                      end;
+                      FreeComplexFields(PtrOffset(CacheItem.Item.Rollback, SizeOf(TItemHeader)), True);
+                      BlockMan.CopyRecord(CacheItem.Item, CacheItem.Item.Rollback);
+                      AddRefComplexFields(PtrOffset(CacheItem.Item.Rollback, sizeof(TItemHeader)));
+                      if MoveDir <> 0 then begin
+                        IsRecordMoved := True;
+                        MoveSortedRecord(MoveDir);
+                      end;
                     end;
                   end;
                 end;
@@ -7851,6 +8369,9 @@ var
 begin
   BlockSize := sizeof(TBlockHeader) + ItemCount * (sizeof(TItemHeader) + RecordSize);
   GetMem(Block, BlockSize);
+{$IFDEF CRDEBUG}
+  FillChar(Block, BlockSize, 255);
+{$ENDIF}
 
   Block.ItemCount := ItemCount;
   Block.UsedItems := 0;
@@ -7921,13 +8442,15 @@ end;
 
 procedure TBlockManager.AddFreeBlock;
 var
+  i: Word;
   Block: PBlockHeader;
   Item: PItemHeader;
-  i: Word;
+  ItemSize: Integer;
 begin
   AllocBlock(Block, DefaultItemCount);
 
   Item := PtrOffset(Block, sizeof(TBlockHeader));
+  ItemSize := sizeof(TItemHeader) + RecordSize;
   for i := 1 to DefaultItemCount do begin
     Item.Prev := nil;
     Item.Next := FirstFree;
@@ -7938,7 +8461,7 @@ begin
       FirstFree.Prev := Item;
     FirstFree := Item;
 
-    Item := PtrOffset(Item, sizeof(TItemHeader) + RecordSize);
+    Item := PtrOffset(Item, ItemSize);
   end;
   Block.UsedItems := 0;
 end;
@@ -7962,8 +8485,9 @@ end;
 
 procedure TBlockManager.FreeItem(Item: PItemHeader);
 var
-  Free: PItemHeader;
   i: integer;
+  Free: PItemHeader;
+  ItemSize: integer;
 begin
   Assert(Item.Flag = flUsed);
   Item.Flag := flFree;
@@ -7971,6 +8495,7 @@ begin
   if Item.Block.UsedItems = 1 then begin
   // Procesing Free List
     Free := PtrOffset(Item.Block, sizeof(TBlockHeader));
+    ItemSize := sizeof(TItemHeader) + RecordSize;
     for i := 1 to Item.Block.ItemCount do begin
       if not (Free = Item) then begin
         Assert(Free.Flag = flFree);
@@ -7986,7 +8511,7 @@ begin
             Free.Next.Prev := Free.Prev;
         end;
       end;
-      Free := PtrOffset(Free, sizeof(TItemHeader) + RecordSize);
+      Free := PtrOffset(Free, ItemSize);
     end;
     FreeBlock(Item.Block);
   end
@@ -8090,45 +8615,63 @@ end;
 
 function TStringHeap.AllocStr(Str: IntPtr; Trim: boolean = false; Len: integer = -1): IntPtr;
 var
-  EndPtr: IntPtr;
+  EndPtr: PByte;
 begin
   if Str = nil then
     Result := nil
   else begin
-    if Len = -1 then
+    if Len < 0 then begin
       Len := {$IFDEF VER18P}{$IFNDEF NEXTGEN}AnsiStrings.{$ENDIF}{$ENDIF}StrLen(PAChar(Str));
-    if Trim then begin
-      EndPtr := PtrOffset(Str, Len - 1);
-      while (Len > 0) and (PByte(EndPtr)^ = Byte(' ')) do begin
-        EndPtr := PtrOffset(EndPtr, -1 {sizeof(AsciiChar)});
-        Dec(Len);
+      if Trim then begin
+        EndPtr := PtrOffset(Str, Len - 1);
+        // check for ' ' only
+        while (NativeUInt(EndPtr) >= NativeUInt(Str)) and (EndPtr^ = $20 {' '}) do
+          Dec(EndPtr);
+        Len := PtrSubstract(EndPtr, Str) + 1;
       end;
+    end
+    else if Trim then begin
+      EndPtr := PtrOffset(Str, Len - 1);
+      // check for both $00 and ' '
+      while (NativeUInt(EndPtr) >= NativeUInt(Str)) and (EndPtr^ in [$00, $20 {' '}]) do
+        Dec(EndPtr);
+      Len := PtrSubstract(EndPtr, Str) + 1;
     end;
     Result := NewBuf(Len + 1);
-    CopyBuffer(Str, Result, Len);
-    Marshal.WriteByte(Result, Len, byte(#0));
+    if Len > 0 then
+      CopyBuffer(Str, Result, Len);
+    Marshal.WriteByte(Result, Len, 0);
   end;
 end;
 
 function TStringHeap.AllocWideStr(Str: IntPtr; Trim: boolean = false; Len: integer = -1): IntPtr;
 var
-  EndPtr: IntPtr;
+  EndPtr: PWord;
 begin
   if Str = nil then
     Result := nil
   else begin
-    if Len = -1 then
+    if Len < 0 then begin
       Len := StrLenW(Str);
-    if Trim then begin
-      EndPtr := PtrOffset(Str, (Len - 1) * sizeof(WideChar));
-      while (Len > 0) and (PSmallInt(EndPtr)^ = SmallInt(' ')) do begin
-        EndPtr := PtrOffset(EndPtr, - SizeOf(WideChar));
-        Dec(Len);
+      if Trim then begin
+        EndPtr := PtrOffset(Str, (Len - 1) * SizeOf(WideChar));
+        // check for ' ' only
+        while (NativeUInt(EndPtr) >= NativeUInt(Str)) and (EndPtr^ = $0020 {' '}) do
+          Dec(EndPtr);
+        Len := (PtrSubstract(EndPtr, Str) + 2) shr 1;
       end;
+    end
+    else if Trim then begin
+      EndPtr := PtrOffset(Str, (Len - 1) * SizeOf(WideChar));
+      // check for both $0000 and ' '
+      while (NativeUInt(EndPtr) >= NativeUInt(Str)) and (EndPtr^ in [$0000, $0020 {' '}]) do
+        Dec(EndPtr);
+      Len := (PtrSubstract(EndPtr, Str) + 2) shr 1;
     end;
-    Result := NewBuf((Len + 1) * sizeof(WideChar));
-    CopyBuffer(Str, Result, Len * sizeof(WideChar));
-    Marshal.WriteInt16(Result, Len * sizeof(WideChar), byte(#0));
+    Result := NewBuf((Len + 1) * SizeOf(WideChar));
+    if Len > 0 then
+      CopyBuffer(Str, Result, Len * SizeOf(WideChar));
+    Marshal.WriteInt16(Result, Len * SizeOf(WideChar), 0);
   end;
 end;
 
@@ -8253,7 +8796,7 @@ begin
       Assert(RefCount >= RefNull, 'DisposeBuf failed');
       if RefCount = RefNull then begin
         Marshal.WriteInt16(PRefCount, RefCount - 1);
-        Size := Marshal.ReadInt32(PtrOffset(PRefCount, - SizeOf(Integer)));
+        Size := Marshal.ReadInt32(PRefCount, - SizeOf(Integer));
         divSize := (Size + Align - 1) div Align;
         Assert(divSize <> 0, 'SmallTab in DisposeBuf failed');
         if UseSmallTabs(divSize) then begin
@@ -8338,7 +8881,7 @@ end;
 
 class function TSharedObject.FromVariant(const Source: Variant): TSharedObject;
 begin
-  if VarIsNull(Source) or VarIsEmpty(Source) then
+  if TVarData(Source).VType in [varEmpty, varNull] then
     Result := nil
   else begin
     Assert(TVarData(Source).VType = varSharedObject);
@@ -8813,7 +9356,7 @@ begin
            (
             (
              (SourcePiece.Next <> nil) and
-             (Marshal.ReadByte(PtrOffset(SourcePiece.Next, SizeOf(TPieceHeader))) = 10)
+             (Marshal.ReadByte(SourcePiece.Next, SizeOf(TPieceHeader)) = 10)
             )
             or
             (SourcePiece.Next = nil)
@@ -8830,7 +9373,8 @@ begin
           Marshal.WriteByte(Dest, c);
           Dest := PtrOffset(Dest, 1);
         end;
-      end else
+      end
+      else
         Shift := 0;
     end;
     Dec(Used, SourcePiece.Used);
@@ -8926,12 +9470,13 @@ begin
           AllocDestPiece;
         Shift := Ord((c = 13) and
                 (SourcePiece.Next <> nil) and
-                (Marshal.ReadByte(PtrOffset(SourcePiece.Next, SizeOf(TPieceHeader))) = 10));
+                (Marshal.ReadByte(SourcePiece.Next, SizeOf(TPieceHeader)) = 10));
         if Shift = 1 then
           c := 10;
         Marshal.WriteByte(Dest, c);
         Dest := PtrOffset(Dest, 1);
-      end else
+      end
+      else
         Shift := 0;
     end;
     Dec(Used, SourcePiece.Used);
@@ -9038,7 +9583,7 @@ begin
         Shift := Ord(
           (c = 13) and
           (SourcePiece.Next <> nil) and
-          (Marshal.ReadInt16(PtrOffset(SourcePiece.Next, SizeOf(TPieceHeader))) = 10)) * sizeof(WideChar);
+          (Marshal.ReadInt16(SourcePiece.Next, SizeOf(TPieceHeader)) = 10)) * sizeof(WideChar);
         if Shift = sizeof(WideChar) then begin
           Marshal.WriteInt32(Dest, CRLF_UTF16);
           Dest := PtrOffset(Dest, 4);
@@ -9047,7 +9592,8 @@ begin
           Marshal.WriteInt16(Dest, c);
           Dest := PtrOffset(Dest, 2);
         end;
-      end else
+      end
+      else
         Shift := 0;
     end;
     Dec(Used, SourcePiece.Used);
@@ -9144,12 +9690,13 @@ begin
         Shift := Ord(
           (c = 13) and
           (SourcePiece.Next <> nil) and
-          (Marshal.ReadInt16(PtrOffset(SourcePiece.Next, SizeOf(TPieceHeader))) = 10)) * sizeof(WideChar);
+          (Marshal.ReadInt16(SourcePiece.Next, SizeOf(TPieceHeader)) = 10)) * sizeof(WideChar);
         if Shift = sizeof(WideChar) then
           c := 10;
         Marshal.WriteInt16(Dest, c);
         Dest := PtrOffset(Dest, 2);
-      end else
+      end
+      else
         Shift := 0;
     end;
     Dec(Used, SourcePiece.Used);
@@ -9245,11 +9792,11 @@ begin
         s := AnsiString(w[i]);
         Dec(CurPosUni, 2);
         Dec(CurPosAnsi, LengthA(s));
-        if CurPosUni <= Position then begin
-          Result := CurPosUni;
+        if CurPosUni = Position then begin
+          Result := CurPosAnsi;
           Exit;
         end;
-        if CurPosAnsi < Position then
+        if CurPosUni < Position then
           raise Exception.Create(SInvalidBlobPosition);
       end;
 
@@ -9266,7 +9813,7 @@ var
   w: WideString;
   s: AnsiString;
 begin
-  if not SysLocale.FarEast then begin
+  if not SysLocale.FarEast and Encoding.Default.IsSingleByte then begin
     Result := GetSize div 2;
     Exit;
   end;
@@ -9289,7 +9836,7 @@ var
   w: WideString;
   s: AnsiString;
 begin
-  if not SysLocale.FarEast then begin
+  if not SysLocale.FarEast and Encoding.Default.IsSingleByte then begin
     Result := GetSize * 2;
     Exit;
   end;
@@ -9481,7 +10028,7 @@ end;
 
 { Pieces }
 
-class procedure TBlob.AllocPiece(var Piece: PPieceHeader; Size: Integer);
+class procedure TBlob.AllocPiece(out Piece: PPieceHeader; Size: Integer);
 begin
   TCRBlobData.AllocPiece(Piece, Size);
 end;
@@ -9814,61 +10361,70 @@ begin
 {$ENDIF}
 end;
 
+{$IFNDEF NEXTGEN}
+
 function TBlob.GetAsAnsiString: AnsiString;
 begin
   if FIsUnicode then
     Result := AnsiString(GetAsWideString())
   else begin
-    SetLengthA(Result, Size);
+    SetLength(Result, Size);
     Read(0, 0, IntPtr(Result));
   end;
 end;
 
 procedure TBlob.SetAsAnsiString(const Value: AnsiString);
 var
-  Buffer: IntPtr;
   Size: Cardinal;
 begin
   if FIsUnicode then
     SetAsWideString(WideString(Value))
+{$IFDEF VER12P}{$IFDEF IS_UTF8}
+  else if StringCodePage(Value) <> 65001 then
+    SetAsWideString(WideString(Value))
+{$ENDIF}{$ENDIF}
   else begin
     Clear;
-    Size := LengthA(Value);
-    Buffer := Marshal.StringToHGlobalAnsi(Value);
-    try
-      Write(0, Size, Buffer);
-    finally
-      Marshal.FreeCoTaskMem(Buffer);
-    end;
+    Size := Length(Value);
+    Write(0, Size, PAChar(Value));
   end;
 end;
+
+{$ENDIF}
 
 function TBlob.GetAsWideString: WideString;
 begin
   if FIsUnicode then begin
     SetLength(Result, (Size + 1) shr 1);
     Read(0, 0, IntPtr(Result));
-  end else
+  end
+  else
+  {$IFDEF IS_UNICODE}
+    {$IFDEF IS_UTF8_INCLUDE_MEMO}
+    Result := Encoding.UTF8.GetString(GetAsBytes);
+    {$ELSE}
+    Result := Encoding.ANSI.GetString(GetAsBytes);
+    {$ENDIF}
+  {$ELSE}
     Result := WideString(GetAsAnsiString);
+  {$ENDIF}
 end;
 
 procedure TBlob.SetAsWideString(const Value: WideString);
 var
-  Buffer: IntPtr;
   Size: Cardinal;
 begin
   if FIsUnicode then begin
     Clear;
     Size := Length(Value) * 2;
-    Buffer := Marshal.StringToHGlobalUni(Value);
-    try
-      Write(0, Size, Buffer);
-    finally
-      Marshal.FreeCoTaskMem(Buffer);
-    end;
+    Write(0, Size, PWChar(Value));
   end
   else
-    SetAsAnsiString(AnsiString(Value));
+  {$IFDEF IS_UTF8_INCLUDE_MEMO}
+    SetAsBytes(Encoding.UTF8.GetBytes(Value));
+  {$ELSE}
+    SetAsBytes(Encoding.ANSI.GetBytes(Value));
+  {$ENDIF}
 end;
 
 function TBlob.GetAsBytes: TBytes;
@@ -10202,8 +10758,50 @@ end;
 {$ENDIF}
 {$ENDIF}
 
+{$IFDEF CRDEBUG}
+procedure ShowWarningMessage(const MessageStr: string; Count: integer = 0);
 var
-  i: integer;
+  str: string;
+begin
+  if Count = 0 then
+    str := MessageStr
+  else
+    str := IntToStr(Count) + MessageStr;
+{$IFDEF CONSOLE}
+  WriteLn(str);
+{$ELSE}{$IFDEF MSWINDOWS}
+  MessageBox(0, PChar(str), 'DA warning', MB_OK); 
+{$ENDIF}{$ENDIF}
+end;
+
+procedure ShowNotReleasedObjects;
+var
+  i: Integer;
+  cnt: Integer;
+  str: string;
+  ClassType: TClass;
+begin
+  if ShareObjectList.Count > 0 then begin
+  {$IFDEF CONSOLE}
+    WriteLn;
+  {$ENDIF}
+    str := '--- Not released objects ---' + #13#10;
+    while ShareObjectList.Count > 0 do begin
+      ClassType := TObject(ShareObjectList[0]).ClassType;
+      cnt := 0;
+      for i := ShareObjectList.Count - 1 downto 0 do
+        if TObject(ShareObjectList[i]).ClassType = ClassType then begin
+          Inc(cnt);
+          ShareObjectList.Delete(i);
+        end;
+      str := str + '  ' + ClassType.ClassName + ': ' + IntToStr(cnt) + #13#10;
+    end;
+
+    ShowWarningMessage(str);
+  end;
+end;
+{$ENDIF}
+
 initialization
   StartWaitProc := nil;
   StopWaitProc := nil;
@@ -10229,8 +10827,8 @@ initialization
 {$ENDIF}
 {$ENDIF}
 
-  BoolSymbolLexems := TIntValueStringList.Create;
-  BoolKeywordLexems := TIntValueStringList.Create;
+  BoolSymbolLexems := TLexemList.Create;
+  BoolKeywordLexems := TLexemList.Create;
 
   BoolSymbolLexems.Add('=', lxEqual);
   BoolSymbolLexems.Add('>', lxMore);
@@ -10245,11 +10843,6 @@ initialization
   BoolSymbolLexems.Add('[', lxLeftSqBracket);
   BoolSymbolLexems.Add(']', lxRightSqBracket);
   BoolSymbolLexems.Sort;
-
-  // Performance optimization
-  BoolSymbolChars := [];
-  for i := 0 to BoolSymbolLexems.Count - 1 do
-    BoolSymbolChars := BoolSymbolChars + [AnsiChar(BoolSymbolLexems[i][1])];
 
   BoolKeywordLexems.Add('AND', lxAND);
   BoolKeywordLexems.Add('FALSE', lxFALSE);
@@ -10267,13 +10860,24 @@ initialization
 
   RefreshIteration := 1;
 
+{$IFDEF CRDEBUG}
+  ShareObjectList := TList.Create;
+{$ENDIF}
+
 finalization
   BoolSymbolLexems.Free;
   BoolKeywordLexems.Free;
 
-{$IFDEF MSWINDOWS}
-  {$IFDEF CRDEBUG} if DataCnt <> 0 then MessageBox(0, PChar(IntToStr(DataCnt) + ' Data(s) hasn''t been released'), 'DA warning', MB_OK); {$ENDIF}
-  {$IFDEF CRDEBUG} if ShareObjectCnt <> 0 then MessageBox(0, PChar(IntToStr(ShareObjectCnt) + ' ShareObject(s) hasn''t been released'), 'DA warning', MB_OK); {$ENDIF}
+{$IFDEF CRDEBUG}
+  {$IFDEF MSWINDOWS}
+  if DataCnt <> 0 then
+    ShowWarningMessage(' Data(s) hasn''t been released', DataCnt);
+  if ShareObjectCnt <> 0 then
+    ShowWarningMessage(' ShareObject(s) hasn''t been released', ShareObjectCnt);
+  {$ELSE}{$IFNDEF CONSOLE}
+  ShowNotReleasedObjects;
+  {$ENDIF}{$ENDIF}
+  ShareObjectList.Free;
 {$ENDIF}
 
 end.

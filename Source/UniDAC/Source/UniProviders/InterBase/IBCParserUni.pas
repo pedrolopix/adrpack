@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  IBC Parser
 //////////////////////////////////////////////////
 
@@ -15,7 +15,8 @@ uses
   Classes, CRTypes, CRParser;
 
 var
-  IBCKeywordLexems: TIntValueStringList;
+  IBCKeywordLexems: TLexemList;
+  IBCClauses: TClauseList;
 
 const
   lxIBCFirst  = 1000;
@@ -26,8 +27,7 @@ const
   lxCONNECT   = lxBLOCK + 1;
   lxCREATE    = lxCONNECT + 1;
   lxDATABASE  = lxCREATE + 1;
-  lxDECLARE   = lxDATABASE + 1;
-  lxDIALECT   = lxDECLARE + 1;
+  lxDIALECT   = lxDATABASE + 1;
   lxDROP      = lxDIALECT + 1;
   lxFUNCTION  = lxDROP + 1;
   lxGENERATOR = lxFUNCTION + 1;
@@ -66,37 +66,14 @@ begin
   inherited;
 
   FKeywordLexems := IBCKeywordLexems;
+  FClauses := IBCClauses;
+
   CommentBegin := '/*';
   CommentEnd := '*/';
-
-(*  SELECT [TRANSACTION transaction]
-    [DISTINCT | ALL]
-    {* | val [, val …]}
-    [INTO :var [, :var …]]
-    FROM tableref [, tableref …]
-    [WHERE search_condition]
-    [GROUP BY col [COLLATE collation] [, col [COLLATE collation] …]
-    [HAVING search_condition]
-    [UNION [ALL] select_expr]
-    [PLAN plan_expr]
-    [ORDER BY order_list]
-    [ROWS value [TO upper_value] [BY step_value][PERCENT][WITH TIES]]
-    [FOR UPDATE [OF col [, col …]]];*)
-
-
-  SetLength(FClauses, 8);
-  FClauses[0] := lxWHERE;
-  FClauses[1] := lxGROUP;
-  FClauses[2] := lxHAVING;
-  FClauses[3] := lxUNION;
-  FClauses[4] := lxPLAN;
-  FClauses[5] := lxORDER;
-  FClauses[6] := lxROWS;
-  FClauses[7] := lxFOR;
 end;
 
 initialization
-  IBCKeywordLexems := TIntValueStringList.Create;
+  IBCKeywordLexems := TLexemList.Create;
   IBCKeywordLexems.Assign(SQLKeywordLexems);
 
   IBCKeywordLexems.Add('ALTER',     lxALTER    );
@@ -128,6 +105,32 @@ initialization
   IBCKeywordLexems.Add('FIRST',     lxFIRST    );
   IBCKeywordLexems.Sort;
 
+(*  SELECT [TRANSACTION transaction]
+    [DISTINCT | ALL]
+    {* | val [, val …]}
+    [INTO :var [, :var …]]
+    FROM tableref [, tableref …]
+    [WHERE search_condition]
+    [GROUP BY col [COLLATE collation] [, col [COLLATE collation] …]
+    [HAVING search_condition]
+    [UNION [ALL] select_expr]
+    [PLAN plan_expr]
+    [ORDER BY order_list]
+    [ROWS value [TO upper_value] [BY step_value][PERCENT][WITH TIES]]
+    [FOR UPDATE [OF col [, col …]]];*)
+
+  IBCClauses := TClauseList.Create;
+  IBCClauses.Add(lxWHERE);
+  IBCClauses.Add(lxGROUP);
+  IBCClauses.Add(lxHAVING);
+  IBCClauses.Add(lxUNION);
+  IBCClauses.Add(lxPLAN);
+  IBCClauses.Add(lxORDER);
+  IBCClauses.Add(lxROWS);
+  IBCClauses.Add(lxFOR);
+
 finalization
   IBCKeywordLexems.Free;
+  IBCClauses.Free;
+
 end.

@@ -7,7 +7,7 @@ unit vquery10;
 interface
 
 uses
-  CRVirtualConsts, CRVirtualData, CRVirtualQuery, VirtualDataTypeMap, VirtualQuery, LiteClassesVirtual, LiteDataTypeMapVirtual, LiteConstsVirtual, LiteCallVirtual, LiteStaticCallVirtual, LiteErrorVirtual, LiteParserVirtual, LitePropsVirtual;
+  CRVirtualConsts, CRVirtualData, CRVirtualQuery, VirtualDataTypeMap, VirtualQuery, LiteClassesVirtual, LiteDataTypeMapVirtual, LiteConstsVirtual, LiteCallVirtual, LiteStaticCallVirtual, LiteErrorVirtual, LiteParserVirtual, LitePropsVirtual, LiteFunctionVirtual, LiteCollationVirtual;
 
 implementation
 

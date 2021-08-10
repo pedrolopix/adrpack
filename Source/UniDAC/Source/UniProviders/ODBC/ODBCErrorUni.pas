@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ODBC Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ODBCDac.inc}
@@ -17,11 +17,12 @@ type
 
 { EODBCError }
 
-  EODBCError = class({$IFDEF LITE}Exception{$ELSE}EDAError{EDatabaseError}{$ENDIF})
+{$IFDEF NODBACCESS}
+  EODBCError = class(ECRError)
+{$ELSE}
+  EODBCError = class(EDAError)
+{$ENDIF}
   private
-  {$IFDEF LITE}
-    FErrorCode: integer;
-  {$ENDIF}
     FState: string;
     FNativeErrorCode: integer;
 
@@ -29,15 +30,13 @@ type
     constructor Create(ErrorCode: integer; const ErrorMsg, State: string; NativeErrorCode: integer);
     destructor Destroy; override;
 
-  {$IFNDEF LITE}
+  {$IFNDEF NODBACCESS}
     function IsFatalError: boolean; override;
     function IsKeyViolation: boolean; override;
   {$ENDIF}
 
-  {$IFDEF LITE}
-    property ErrorCode: integer read FErrorCode;
-  {$ENDIF}
     property State: string read FState;
+    property NativeErrorCode: integer read FNativeErrorCode;
   end;
 
 implementation
@@ -53,12 +52,8 @@ uses
 
 constructor EODBCError.Create(ErrorCode: integer; const ErrorMsg, State: string; NativeErrorCode: integer);
 begin
-{$IFDEF LITE}
-  inherited Create(ErrorMsg);
-  FErrorCode := ErrorCode;
-{$ELSE}
   inherited Create(ErrorCode, ErrorMsg);
-{$ENDIF}
+
   FState := State;
   FNativeErrorCode := NativeErrorCode;
 end;
@@ -68,7 +63,7 @@ begin
   inherited;
 end;
 
-{$IFNDEF LITE}
+{$IFNDEF NODBACCESS}
 function EODBCError.IsFatalError: boolean;
 begin
   Result := False;

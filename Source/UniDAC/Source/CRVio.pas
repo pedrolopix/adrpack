@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Dac.inc}
@@ -22,7 +22,6 @@ uses
 
 resourcestring
   SVioError = 'Input/Output error';
-  SCannotCreateEvent = 'Cannot create event';
   SNotOverriden = 'Not overriden in an inherited class';
 
 {$DEFINE BUFFERED_READ}
@@ -36,8 +35,12 @@ const
 
 type
   TIPVersion = (ivIPv4, ivIPv6, ivIPBoth);
+  TCRSocksVersion = (svNoSocks, svSocks4, svSocks5);
+
 const
   DefValIPVersion = ivIPv4;
+  DefValSocksVersion = svNoSocks;
+  DefValResolveDNS = True;
 
 type
   SocketException = class(Exception)
@@ -45,7 +48,7 @@ type
     FErrorCode: integer;
   public
     constructor Create(const Msg: string); overload;
-    constructor Create(const Msg: string; ErrorCode: integer{$IFDEF BCB}; AHelpContext: Integer = 0{$ENDIF}{$IFDEF VER10P}; AHelpContext: Integer = 0{$ENDIF}); overload;
+    constructor Create(const Msg: string; ErrorCode: integer{$IFDEF BCB}; AHelpContext: integer = 0{$ENDIF}{$IFDEF VER10P}; AHelpContext: integer = 0{$ENDIF}); overload;
     {$EXTERNALSYM SocketException.Create}
     constructor CreateFmt(const Msg: string; const Args: array of const; ErrorCode: integer);
     {$EXTERNALSYM SocketException.CreateFmt}
@@ -57,12 +60,15 @@ type
 
   TCRVio = class
   private
-    FClosing: Boolean;
-
-    FBeginSend: Boolean;
-    FBeginReceive: Boolean;
+    FClosing: boolean;
+    FOnClose: TNotifyEvent;
     FReceiveThread: TAsyncThread;
-    FSendThread: TAsyncThread;
+    FNonBlocking: boolean;
+    FOnAsyncReceive: TNotifyEvent;
+
+    procedure SetNonBlocking(Value: boolean);
+    procedure OnReceive(ar: IScAsyncResult);
+    procedure DoOnClose;
 
   protected
     FEvClose: TCriticalSection;
@@ -71,7 +77,7 @@ type
 
   {$IFDEF BUFFERED_READ}
     FBuffer: TBytes;
-    FBufferLen{read_end}, FBufferPos {read_pos}: integer;
+    FBufferLen, FBufferPos: integer;
   {$ENDIF}
 
     function GetTimeout: integer; virtual;
@@ -87,7 +93,7 @@ type
 
     procedure BeforeClosing; virtual;
     procedure InternalClose; virtual;
-    function GetAvailable: Integer; virtual;
+    function GetAvailable: integer; virtual;
 
   public
     constructor Create;
@@ -97,18 +103,17 @@ type
     procedure Connect; virtual; abstract;
     procedure Close; virtual;
 
-    function ReadNoWait(const buffer: TValueArr; offset, count: integer): integer; virtual; abstract;
-    function WriteNoWait(const buffer: TValueArr; offset, count: integer): integer; virtual; abstract;
-    function Read(const buffer: TValueArr; offset, count: integer): integer; virtual;
-    function Write(const buffer: TValueArr; offset, count: integer): integer; virtual;
-    function WaitForData(Timeout: integer = -1): boolean; virtual;
+    function ReadNoWait(const Buffer: TValueArr; Offset, Count: integer): integer; virtual; abstract;
+    function WriteNoWait(const Buffer: TValueArr; Offset, Count: integer): integer; virtual; abstract;
+    function Read(const Buffer: TValueArr; Offset, Count: integer): integer; virtual;
+    function Write(const Buffer: TValueArr; Offset, Count: integer): integer; virtual;
+    function WaitForData(MillisecondsTimeout: integer = -1): boolean; virtual;
 
-    function BeginSend(const Buffer: TBytes; const Offset, Size: Integer; Callback: AsyncCallback; State: TObject): IScAsyncResult;
-    function EndSend(AsyncResult: IScAsyncResult): Integer;
-    function BeginReceive(var Buffer: TBytes; const Offset, Size: Integer; Callback: AsyncCallback; State: TObject): IScAsyncResult;
-    function EndReceive(AsyncResult: IScAsyncResult): Integer;
+    function BeginReceive(var Buffer: TBytes; const Offset, Size: integer; Callback: AsyncCallback; State: TObject): IScAsyncResult; virtual;
+    function EndReceive(AsyncResult: IScAsyncResult): integer; virtual;
+    procedure StopAsync;
 
-    property Available: Integer read GetAvailable;
+    property Available: integer read GetAvailable;
     property Connected: boolean read GetConnected;
     property ConnectionTimeout: integer read GetConnectionTimeout write SetConnectionTimeout;
     property SendTimeout: integer read GetSendTimeout write SetSendTimeout;
@@ -116,30 +121,44 @@ type
     property Timeout: integer read GetTimeout write SetTimeout;
     property LastError: string read FLastError;
     property LastErrorCode: integer read FLastErrorCode;
+
+    property NonBlocking: boolean read FNonBlocking write SetNonBlocking;
+    property OnAsyncReceive: TNotifyEvent read FOnAsyncReceive write FOnAsyncReceive;
+    property OnClose: TNotifyEvent read FOnClose write FOnClose;
   end;
 
   TCRIOHandle = TObject;
   THttpOptions = class;
+  TProxyOptions = class;
   TSSLOptions = class;
   TSSHOptions = class;
 
   TCRIOHandler = class (TComponent)
   protected
-    procedure RegisterClient(Client: TObject); virtual;
-    procedure UnRegisterClient(Client: TObject); virtual;
+    FList: TCRList;
+
+    procedure RegisterClient(Client: TObject);
+    procedure UnRegisterClient(Client: TObject);
 
     class procedure SetIsSecure(Handle: TCRIOHandle; const Value: Boolean); virtual;
     class function GetIsSecure(Handle: TCRIOHandle): Boolean; virtual;
+    class procedure Renegotiate(Handle: TCRIOHandle); virtual;
     function GetHandlerType: string; virtual;
 
   public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
     function Connect(const Server: string; const Port: integer;
-      HttpOptions: THttpOptions; SSLOptions: TSSLOptions; SSHOptions: TSSHOptions): TCRIOHandle; virtual; abstract;
+      HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+      SSLOptions: TSSLOptions; SSHOptions: TSSHOptions;
+      IPVersion: TIPVersion = ivIPv4): TCRIOHandle; virtual; abstract;
     procedure Disconnect(Handle: TCRIOHandle); virtual;
-    class function ReadNoWait(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer; virtual;
-    class function Read(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer; virtual;
-    class function Write(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer; virtual;
-    class function WaitForData(Handle: TCRIOHandle; Timeout: integer = -1): boolean; virtual;
+
+    class function ReadNoWait(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer; virtual;
+    class function Read(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer; virtual;
+    class function Write(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer; virtual;
+    class function WaitForData(Handle: TCRIOHandle; MillisecondsTimeout: integer = -1): boolean; virtual;
 
     class function GetTimeout(Handle: TCRIOHandle): integer; virtual;
     class procedure SetTimeout(Handle: TCRIOHandle; Value: integer); virtual;
@@ -150,11 +169,12 @@ type
   protected
     FIOHandler: TCRIOHandler;
     FHandle: TCRIOHandle;
-    Fhostname: string;
-    Fport: integer;
+    FHostname: string;
+    FPort: integer;
     FTimeout: integer;
     FIPVersion: TIPVersion;
     FHttpOptions: THttpOptions;
+    FProxyOptions: TProxyOptions;
     FSSLOptions: TSSLOptions;
     FSSHOptions: TSSHOptions;
 
@@ -165,20 +185,27 @@ type
     procedure SetIsSecure(const Value: Boolean);
     function GetIsSecure: Boolean;
   public
-    constructor Create(const hostname: string; const port: integer;
-      IOHandler: TCRIOHandler; HttpOptions: THttpOptions; SSLOptions: TSSLOptions; SSHOptions: TSSHOptions;
+    constructor Create(const Hostname: string; const Port: integer;
+      IOHandler: TCRIOHandler; HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+      SSLOptions: TSSLOptions; SSHOptions: TSSHOptions;
       IPVersion: TIPVersion = ivIPv4);
     destructor Destroy; override;
 
     procedure Connect; override;
     procedure Close; override;
+    procedure Renegotiate;
 
-    function ReadNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
-    function WriteNoWait(const buffer: TValueArr; offset, count: integer): integer; override;
-    function Read(const buffer: TValueArr; offset, count: integer): integer; override;
-    function Write(const buffer: TValueArr; offset, count: integer): integer; override;
-    function WaitForData(Timeout: integer = -1): boolean; override;
+    function BeginReceive(var Buffer: TBytes; const Offset, Size: integer; Callback: AsyncCallback; State: TObject): IScAsyncResult; override;
+    function EndReceive(AsyncResult: IScAsyncResult): integer; override;
+
+    function ReadNoWait(const Buffer: TValueArr; Offset, Count: integer): integer; override;
+    function WriteNoWait(const Buffer: TValueArr; Offset, Count: integer): integer; override;
+    function Read(const Buffer: TValueArr; Offset, Count: integer): integer; override;
+    function Write(const Buffer: TValueArr; Offset, Count: integer): integer; override;
+    function WaitForData(MillisecondsTimeout: integer = -1): boolean; override;
     property IsSecure: Boolean read GetIsSecure write SetIsSecure;
+    property Host: string read FHostName;
+    property Port: integer read FPort;
   end;
 
   TCRIOHandlerUtils = class
@@ -192,13 +219,20 @@ type
     FPort: integer;
     FUsername: string;
     FPassword: string;
+    FSocksVersion: TCRSocksVersion;
+    FResolveDNS: boolean;
   protected
     procedure AssignTo(Dest: TPersistent); override;
+  public
+    constructor Create;
+    function Equals(ProxyOptions: TProxyOptions): boolean; reintroduce;
   published
     property Hostname: string read FHostname write FHostname;
     property Port: integer read FPort write FPort default 0;
     property Username: string read FUsername write FUsername;
     property Password: string read FPassword write FPassword;
+    property SocksVersion: TCRSocksVersion read FSocksVersion write FSocksVersion default DefValSocksVersion;
+    property ResolveDNS: boolean read FResolveDNS write FResolveDNS default DefValResolveDNS;
   end;
 
   THttpOptions = class(TPersistent)
@@ -207,15 +241,26 @@ type
     FUrl: string;
     FUsername: string;
     FPassword: string;
+    FTrustServerCertificate: boolean;
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FProxyOptions: TProxyOptions;
+
+    function GetProxyOptions: TProxyOptions;
     procedure SetProxyOptions(Value: TProxyOptions);
+
+    procedure ReadProxyHostname(Reader: TReader);
+    procedure ReadProxyPort(Reader: TReader);
+    procedure ReadProxyUsername(Reader: TReader);
+    procedure ReadProxyPassword(Reader: TReader);
+
   protected
+    procedure DefineProperties(Filer: TFiler); override;
     procedure AssignTo(Dest: TPersistent); override;
 
   public
-    constructor Create;
-    destructor Destroy; override;
     function Equals(HttpOptions: THttpOptions): boolean; reintroduce;
+
+    property ProxyOptions: TProxyOptions read GetProxyOptions write SetProxyOptions;
 
     property Enabled: boolean read FEnabled write FEnabled default False;
 
@@ -223,7 +268,7 @@ type
     property Url: string read FUrl write FUrl;
     property Username: string read FUsername write FUsername;
     property Password: string read FPassword write FPassword;
-    property ProxyOptions: TProxyOptions read FProxyOptions write SetProxyOptions;
+    property TrustServerCertificate: boolean read FTrustServerCertificate write FTrustServerCertificate default False;
   end;
 
   TSSLOptions = class(TPersistent)
@@ -233,14 +278,35 @@ type
     FCert: string;
     FKey: string;
     FCipher: string;
+    FIgnoreServerCertificateValidity: boolean;
+    FIgnoreServerCertificateConstraints: boolean;
+    FIgnoreServerCertificateInsecurity: boolean;
+    FTrustServerCertificate: boolean;
+    FTrustSelfSignedCertificate: boolean;
+    FForceUseTrustServerCertificate: boolean;
+    FServerCertDN: string;
+    FIdentityDNSName: string;
   protected
     procedure AssignTo(Dest: TPersistent); override;
+  public
+    constructor Create;
+  public
+    function Equals(SslOptions: TSSLOptions): boolean; reintroduce;
+
+    property IdentityDNSName: string read FIdentityDNSName write FIdentityDNSName;
+    property ServerCertDN: string read FServerCertDN write FServerCertDN;
+    property ForceUseTrustServerCertificate: boolean read FForceUseTrustServerCertificate write FForceUseTrustServerCertificate;
+    property TrustSelfSignedCertificate: boolean read FTrustSelfSignedCertificate write FTrustSelfSignedCertificate;
   published
     property Enabled: boolean read FEnabled write FEnabled;
     property CA: string read FCA write FCA;
     property Cert: string read FCert write FCert;
     property Key: string read FKey write FKey;
     property Cipher: string read FCipher write FCipher;
+    property IgnoreServerCertificateValidity: boolean read FIgnoreServerCertificateValidity write FIgnoreServerCertificateValidity default False;
+    property IgnoreServerCertificateConstraints: boolean read FIgnoreServerCertificateConstraints write FIgnoreServerCertificateConstraints default False;
+    property IgnoreServerCertificateInsecurity: boolean read FIgnoreServerCertificateInsecurity write FIgnoreServerCertificateInsecurity default False;
+    property TrustServerCertificate: boolean read FTrustServerCertificate write FTrustServerCertificate default False;
   end;
 
   TSSHOptions = class(TPersistent)
@@ -251,6 +317,7 @@ type
     FUsername: string;
     FPassword: string;
     FClientKey: string;
+    FClientKeyPassword: string;
     FServerKey: string;
     FPath: string;
   protected
@@ -262,6 +329,7 @@ type
     property Username: string read FUsername write FUsername;
     property Password: string read FPassword write FPassword;
     property ClientKey: string read FClientKey write FClientKey;
+    property ClientKeyPassword: string read FClientKeyPassword write FClientKeyPassword;
     property ServerKey: string read FServerKey write FServerKey;
     property Path: string read FPath write FPath;
   end;
@@ -270,29 +338,25 @@ type
   private
     FFinished: boolean;
   protected
-    FDataAvailable: TEvent;
+    FLock: TCriticalSection;
+    FResumedEvent: TEvent;
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FVio: TCRVio;
     FCallbackProc: AsyncCallback;
     FBuffer: TBytes;
-    FOffset: Integer;
-    FSize: Integer;
-    FSent: Integer;
+    FOffset: integer;
+    FSize: integer;
 
   public
     constructor Create(out Addr: TAsyncThread; Vio: TCRVio; CallbackProc: AsyncCallback;
-      const Buffer: TBytes; Offset, Size: Integer);
+      const Buffer: TBytes; Offset, Size: integer);
     destructor Destroy; override;
-    procedure Restart(Vio: TCRVio; CallbackProc: AsyncCallback;
-      const Buffer: TBytes; Offset, Size: Integer);
+
+    procedure Restart(Vio: TCRVio; CallbackProc: AsyncCallback; const Buffer: TBytes; Offset, Size: integer);
+    procedure Pause;
   end;
 
   TAsyncReceiveThread = class(TAsyncThread)
-  protected
-    procedure Execute; override;
-  end;
-
-  TAsyncSendThread = class(TAsyncThread)
   protected
     procedure Execute; override;
   end;
@@ -309,6 +373,10 @@ var
 implementation
 
 uses
+{$IFDEF VER17P}
+  {$WARN SYMBOL_DEPRECATED OFF}
+  Types,
+{$ENDIF}
   Math,
   CRFunctions;
 
@@ -329,7 +397,7 @@ begin
   FErrorCode := 0;
 end;
 
-constructor SocketException.Create(const Msg: string; ErrorCode: integer{$IFDEF BCB}; AHelpContext: Integer = 0{$ENDIF}{$IFDEF VER10P}; AHelpContext: Integer = 0{$ENDIF});
+constructor SocketException.Create(const Msg: string; ErrorCode: integer{$IFDEF BCB}; AHelpContext: integer = 0{$ENDIF}{$IFDEF VER10P}; AHelpContext: integer = 0{$ENDIF});
 begin
   inherited Create(Msg);
   FErrorCode := ErrorCode;
@@ -344,14 +412,10 @@ end;
 { TAsyncThread }
 
 constructor TAsyncThread.Create(out Addr: TAsyncThread; Vio: TCRVio; CallbackProc: AsyncCallback;
-  const Buffer: TBytes; Offset, Size: Integer);
+  const Buffer: TBytes; Offset, Size: integer);
 begin
-  FDataAvailable := TEvent.Create(nil, True, False, '');
-{$IFDEF MSWINDOWS}
-  if GetLastError <> 0 then
-    raise Exception.Create(SCannotCreateEvent);
-{$ENDIF}
-
+  FLock := TCriticalSection.Create;
+  FResumedEvent := CreateEvent;
   Restart(Vio, CallbackProc, Buffer, Offset, Size);
 
   Addr := Self; /// for non-Windows platforms
@@ -360,21 +424,33 @@ end;
 
 destructor TAsyncThread.Destroy;
 begin
+  Terminate;
+  FResumedEvent.SetEvent;
+
   inherited;
 
-  FDataAvailable.Free;
+  FLock.Free;
+  FResumedEvent.Free;
 end;
 
 procedure TAsyncThread.Restart(Vio: TCRVio; CallbackProc: AsyncCallback;
-  const Buffer: TBytes; Offset, Size: Integer);
+  const Buffer: TBytes; Offset, Size: integer);
 begin
   FVio := Vio;
-  FCallbackProc := CallbackProc;
   FBuffer := Buffer;
   FOffset := Offset;
   FSize := Size;
-  FSent := -1;
-  FDataAvailable.SetEvent;
+  FCallbackProc := CallbackProc;
+  FResumedEvent.SetEvent;
+end;
+
+procedure TAsyncThread.Pause;
+begin
+  FResumedEvent.ResetEvent;
+
+  FLock.Acquire; // to make sure, that FCallbackProc will not be called more
+  FCallbackProc := nil;
+  FLock.Release;
 end;
 
 { TAsyncReceiveThread }
@@ -382,44 +458,33 @@ end;
 procedure TAsyncReceiveThread.Execute;
 begin
   try
-    while not Terminated do begin
-      if (FDataAvailable.WaitFor($FFFFFFFF) = wrSignaled) and not Terminated then begin
-      {$IFDEF ANDROID}
-        while not FVio.WaitForData(1) and not Terminated do ;
-        if not Terminated then begin
-      {$ELSE}
-        if FVio.WaitForData(-1) and not Terminated then begin
-      {$ENDIF}
-          FDataAvailable.ResetEvent;
-          if Assigned(FCallbackProc) then
-            FCallbackProc(nil);
+    try
+      while not Terminated do begin
+        if (FResumedEvent.WaitFor($FFFFFFFF) = wrSignaled) and not Terminated then begin
+        {$IFDEF ANDROID}
+          while not FVio.WaitForData(1000) and not Terminated do ;
+          if not Terminated then begin
+        {$ELSE}
+          if FVio.WaitForData(-1) and not Terminated then begin
+        {$ENDIF}
+            FLock.Acquire;
+            try
+              if Assigned(FCallbackProc) then
+                FCallbackProc(nil);
+            finally
+              FLock.Release;
+            end;
+          end;
         end;
       end;
+    finally
+    {$IFDEF LINUX}
+      FVio.InternalClose;
+    {$ENDIF}
+      FVio.Close;
     end;
   finally
-    FFinished := True;
-  end;
-end;
-
-{ TAsyncSendThread }
-
-procedure TAsyncSendThread.Execute;
-begin
-  try
-    while not Terminated do begin
-      if (FDataAvailable.WaitFor($FFFFFFFF) = wrSignaled) and not Terminated then begin
-        try
-          FSent := FVio.Write(TValueArr(FBuffer), FOffset, FSize);
-          if (FSent <> FSize) and (FVio.LastError <> '') then
-            raise SocketException.Create(FVio.LastError, FVio.LastErrorCode);
-        finally
-          FDataAvailable.ResetEvent;
-          if Assigned(FCallbackProc) and not Terminated then
-            FCallbackProc(nil);
-        end;
-      end;
-    end;
-  finally
+    FCallbackProc := nil;
     FFinished := True;
   end;
 end;
@@ -440,8 +505,7 @@ begin
   except
   end;
 
-  FreeAndNil(FReceiveThread);
-  FreeAndNil(FSendThread);
+  FReceiveThread.Free;
   FEvClose.Free;
 
   inherited;
@@ -463,15 +527,11 @@ end;
 procedure TCRVio.Close;
   procedure TerminateThreads;
   begin
-    if (FSendThread <> nil) and (FSendThread.ThreadID <> GetCurrentThreadID) then
-      if (FReceiveThread = nil) or (FReceiveThread.ThreadID <> GetCurrentThreadID) then
-        if not FSendThread.FFinished then
-          FSendThread.WaitFor;
-
-    if (FReceiveThread <> nil) and (FReceiveThread.ThreadID <> GetCurrentThreadID) then
-      if (FSendThread = nil) or (FSendThread.ThreadID <> GetCurrentThreadID) then
-        if not FReceiveThread.FFinished then
-          FReceiveThread.WaitFor;
+    if (FReceiveThread <> nil) and (FReceiveThread.ThreadID <> GetCurrentThreadID) then begin
+      FReceiveThread.WaitFor;
+      FReceiveThread.Free; // don't use FreeAndNil because of multi-threading
+      FReceiveThread := nil;
+    end;
   end;
 
 begin
@@ -481,45 +541,50 @@ begin
   end;
 
   FEvClose.Acquire;
-  try
-    if FClosing then begin
-      TerminateThreads;
-      Exit;
-    end;
-
-    FClosing := True;
-  finally
+  if FClosing then begin
     FEvClose.Release;
-  end;
+    TerminateThreads;
+    Exit;
+  end
+  else
+    FClosing := True;
+  FEvClose.Release;
 
-  BeforeClosing;
+  try
+    BeforeClosing;
 
-  if FSendThread <> nil then begin
-    FSendThread.Terminate;
-    FSendThread.FDataAvailable.SetEvent;
-
-    if FSendThread.ThreadID <> GetCurrentThreadID then begin
-      if (FReceiveThread = nil) or (FReceiveThread.ThreadID <> GetCurrentThreadID) then begin
-        FSendThread.WaitFor;
-        FSendThread.FFinished := True;
-      end;
-    end;
-  end;
-
-  if FReceiveThread <> nil then begin
-    FReceiveThread.Terminate;
-    FReceiveThread.FDataAvailable.SetEvent;
-
-    if FReceiveThread.ThreadID <> GetCurrentThreadID then begin
-      if (FSendThread = nil) or (FSendThread.ThreadID <> GetCurrentThreadID) then begin
-        InternalClose;
+    if FReceiveThread <> nil then begin
+      FReceiveThread.Terminate;
+    {$IFNDEF LINUX}
+      InternalClose;
+    {$ENDIF}
+      if FReceiveThread.ThreadID <> GetCurrentThreadID then begin
         FReceiveThread.WaitFor;
-        FReceiveThread.FFinished := True;
+        FReceiveThread.Free; // don't use FreeAndNil because of multi-threading
+        FReceiveThread := nil;
       end;
-    end;
+    end
+    else
+      InternalClose;
+  finally
+    DoOnClose;
   end;
+end;
 
-  InternalClose;
+procedure TCRVio.DoOnClose;
+var
+  OldOnClose: TNotifyEvent;
+begin
+  FEvClose.Acquire;
+  OldOnClose := FOnClose;
+  FOnClose := nil;
+  FEvClose.Release;
+
+  if Assigned(OldOnClose) then
+    try
+      OldOnClose(Self);
+    except
+    end;
 end;
 
 function TCRVio.TryConnect: Boolean;
@@ -535,22 +600,22 @@ begin
   Result := False;
 end;
 
-function TCRVio.Read(const buffer: TValueArr; offset, count: integer): integer;
+function TCRVio.Read(const Buffer: TValueArr; Offset, Count: integer): integer;
 {$IFDEF BUFFERED_READ}
   procedure ReadFromBuffer;
   var
-    rc: integer;
+    Cnt: integer;
   begin
     if FBufferPos >= FBufferLen then
       Exit;
 
-    rc := Min(FBufferLen - FBufferPos, count);
-    Move(FBuffer[FBufferPos], buffer[offset], rc);
+    Cnt := Min(FBufferLen - FBufferPos, Count);
+    Move(FBuffer[FBufferPos], Buffer[Offset], Cnt);
 
-    Inc(offset, rc);
-    Inc(Result, rc);
-    Dec(count, rc);
-    Inc(FBufferPos, rc);
+    Inc(Offset, Cnt);
+    Inc(Result, Cnt);
+    Dec(Count, Cnt);
+    Inc(FBufferPos, Cnt);
     if FBufferPos = FBufferLen then begin
       FBufferPos := 0;
       FBufferLen := 0;
@@ -562,16 +627,16 @@ var
 {$IFDEF VIO_DEBUG}
   o, c, c1,
 {$ENDIF}
-  readCount: integer;
+  ReadCount: integer;
 {$IFDEF VIO_TIME}
   tc1, tc2: Int64;
 {$ENDIF}
 begin
 {$IFDEF VIO_DEBUG}
 try
-  o := offset;
-  c := count;//}
-  // OFS('+' + Format(ClassName + '.Read (%d, %d). Self = %s', [o, c, IntToHex(Integer(Self), 8)]));
+  o := Offset;
+  c := Count;
+  // OFS('+' + Format(ClassName + '.Read (%d, %d). Self = %s', [o, c, IntToHex(integer(Self), 8)]));
   OFS('+' + Format(ClassName + '.Read (%d, %d)', [o, c]));
 {$ENDIF}
 {$IFDEF PERF_COUNTER}
@@ -584,11 +649,11 @@ try
   Result := 0;
 {$IFDEF BUFFERED_READ}
   ReadFromBuffer; // read cached data from FBuffer
-  if count = 0 then // All data readed from FBuffer
+  if Count = 0 then // All data readed from FBuffer
     Exit;
 
   Assert(FBufferPos = 0);
-  if count < VIO_UNBUFFERED_READ_MIN_SIZE then begin
+  if Count < VIO_UNBUFFERED_READ_MIN_SIZE then begin
     FBufferLen := ReadNoWait(@FBuffer[0], 0, VIO_READ_BUFFER_SIZE);
     if (FBufferLen = 0) and (LastErrorCode <> 0) then
       Exit;
@@ -597,14 +662,14 @@ try
   end;
 {$ENDIF}
 
-  while count > 0 do begin
-    readCount := ReadNoWait(buffer, offset, count);
-    if readCount = 0 then
+  while Count > 0 do begin
+    ReadCount := ReadNoWait(Buffer, Offset, Count);
+    if ReadCount = 0 then
       Break;
 
-    Inc(Result, readCount);
-    Inc(offset, readCount);
-    Dec(count, readCount);
+    Inc(Result, ReadCount);
+    Inc(Offset, ReadCount);
+    Dec(Count, ReadCount);
   end;
 
 {$IFDEF VIO_TIME}
@@ -620,15 +685,15 @@ finally
   c1 := Result;
   if c1 > 200 then
     c1 := 200;
-  OFS(Copy(buffer, o, c1));
+  OFS(Copy(Buffer, o, c1));
 end;
 {$ENDIF}
 end;
 
-function TCRVio.Write(const buffer: TValueArr; offset, count: integer): integer;
+function TCRVio.Write(const Buffer: TValueArr; Offset, Count: integer): integer;
 var
-  writeCount: integer;
-  retryCount: integer;
+  WriteCount: integer;
+  RetryCount: integer;
 {$IFDEF VIO_DEBUG}
   o, c, c1: integer;
 {$ENDIF}
@@ -638,14 +703,14 @@ var
 begin
 {$IFDEF VIO_DEBUG}
   try
-    o := offset;
-    c := count;
-    //OFS('+' + Format(ClassName + '.Write (%d, %d). Self = %s', [o, c, IntToHex(Integer(Self), 8)]));
+    o := Offset;
+    c := Count;
+    //OFS('+' + Format(ClassName + '.Write (%d, %d). Self = %s', [o, c, IntToHex(integer(Self), 8)]));
     OFS('+' + Format(ClassName + '.Write (%d, %d)', [o, c]));
     c1 := c;
     if c > 200 then
       c1 := 200;
-    OFS(buffer + o, c1);
+    OFS(Buffer + o, c1);
 {$ENDIF}
 {$IFDEF VIO_TIME}
   QueryPerformanceCounter(tc1);
@@ -654,26 +719,26 @@ begin
   PerfCounters[1].Start;
 {$ENDIF}
 
-  retryCount := 3;
+  RetryCount := 3;
   Result := 0;
 
-  while count > 0 do begin
-    writeCount := WriteNoWait(buffer, offset, count);
+  while Count > 0 do begin
+    WriteCount := WriteNoWait(Buffer, Offset, Count);
 
-    if writeCount <= 0 then begin
+    if WriteCount <= 0 then begin
       if LastErrorCode <> 0 then
         Exit;
 
-      Dec(retryCount);
-      if retryCount = 0 then
+      Dec(RetryCount);
+      if RetryCount = 0 then
         Exit;
       Sleep(10); // silent error handling
     end
     else begin
-      Inc(Result, writeCount);
-      Inc(offset, writeCount);
-      Dec(count, writeCount);
-      retryCount := 3;
+      Inc(Result, WriteCount);
+      Inc(Offset, WriteCount);
+      Dec(Count, WriteCount);
+      RetryCount := 3;
     end;
   end;
 
@@ -691,13 +756,13 @@ begin
 {$ENDIF}
 end;
 
-function TCRVio.WaitForData(Timeout: integer = -1): boolean;
+function TCRVio.WaitForData(MillisecondsTimeout: integer = -1): boolean;
 begin
   Assert(False);
   Result := False;
 end;
 
-function TCRVio.GetAvailable: Integer;
+function TCRVio.GetAvailable: integer;
 begin
   if WaitForData(0) then
     Result := 1
@@ -705,67 +770,73 @@ begin
     Result := 0;
 end;
 
-function TCRVio.BeginSend(const Buffer: TBytes; const Offset, Size: Integer; Callback: AsyncCallback; State: TObject): IScAsyncResult;
+function TCRVio.BeginReceive(var Buffer: TBytes; const Offset, Size: integer;
+  Callback: AsyncCallback; State: TObject): IScAsyncResult;
 begin
-  if FBeginSend then
+  if (FReceiveThread <> nil) and Assigned(FReceiveThread.FCallbackProc) then
     raise Exception.Create(SVioError);
 
   Result := nil;
-  FBeginSend := True;
-
-  if FSendThread = nil then
-    FSendThread := TAsyncSendThread.Create(FSendThread, Self, Callback, Buffer, Offset, Size)
-  else
-    FSendThread.Restart(Self, Callback, Buffer, Offset, Size);
-end;
-
-function TCRVio.EndSend(AsyncResult: IScAsyncResult): Integer;
-begin
-  if not FBeginSend then
-    raise Exception.Create(SVioError);
-
-  if FSendThread <> nil then begin
-    Result := FSendThread.FSent;
-    if (Result <= 0) and (FLastError <> '') then
-      raise SocketException.Create(FLastError, FLastErrorCode);
-  end
-  else
-    Result := 0;
-
-  FBeginSend := False;
-end;
-
-function TCRVio.BeginReceive(var Buffer: TBytes; const Offset, Size: Integer; Callback: AsyncCallback; State: TObject): IScAsyncResult;
-begin
-  if FBeginReceive then
-    raise Exception.Create(SVioError);
-
-  Result := nil;
-  FBeginReceive := True;
-
   if FReceiveThread = nil then
     FReceiveThread := TAsyncReceiveThread.Create(FReceiveThread, Self, Callback, Buffer, Offset, Size)
   else
     FReceiveThread.Restart(Self, Callback, Buffer, Offset, Size);
 end;
 
-function TCRVio.EndReceive(AsyncResult: IScAsyncResult): Integer;
+function TCRVio.EndReceive(AsyncResult: IScAsyncResult): integer;
 begin
-  if not FBeginReceive then
+  if (FReceiveThread = nil) or not Assigned(FReceiveThread.FCallbackProc) then
     raise Exception.Create(SVioError);
 
   Result := 0;
   if FReceiveThread <> nil then begin
-    Result := ReadNoWait(TValueArr(FReceiveThread.FBuffer), FReceiveThread.FOffset, FReceiveThread.FSize);
+    FReceiveThread.Pause;
+    if GetConnected then
+      Result := ReadNoWait(TValueArr(FReceiveThread.FBuffer), FReceiveThread.FOffset, FReceiveThread.FSize)
+    else
+      Result := 0;
 
     if Result <= 0 then begin
       FReceiveThread.Terminate;
-      if FLastError <> '' then
+      if (FLastError <> '') and not FClosing then
         raise SocketException.Create(FLastError, FLastErrorCode);
     end;
   end;
+end;
 
-  FBeginReceive := False;
+procedure TCRVio.StopAsync;
+begin
+  if FReceiveThread <> nil then begin
+    FReceiveThread.Terminate;
+    FReceiveThread.FResumedEvent.SetEvent;
+  end;
+end;
+
+procedure TCRVio.SetNonBlocking(Value: boolean);
+begin
+  if Value <> FNonBlocking then begin
+    FNonBlocking := Value;
+
+    if FNonBlocking then begin
+      if FReceiveThread = nil then
+        FReceiveThread := TAsyncReceiveThread.Create(FReceiveThread, Self, OnReceive, nil, 0, 0)
+      else
+        FReceiveThread.Restart(Self, OnReceive, nil, 0, 0);
+    end
+    else begin
+      if FReceiveThread <> nil then
+        FReceiveThread.Pause;
+    end;
+  end
+  else
+  if not Value and (FReceiveThread <> nil) then
+    FReceiveThread.Pause;
+end;
+
+procedure TCRVio.OnReceive(ar: IScAsyncResult);
+begin
+  if Assigned(FOnAsyncReceive) then
+    FOnAsyncReceive(Self);
 end;
 
 function TCRVio.GetTimeout: integer;
@@ -808,31 +879,49 @@ end;
 
 { TCRIOHandler }
 
+constructor TCRIOHandler.Create(AOwner: TComponent);
+begin
+  inherited;
+
+  FList := TCRList.Create;
+end;
+
+destructor TCRIOHandler.Destroy;
+begin
+  inherited;
+
+  FList.Free;
+end;
+
 procedure TCRIOHandler.Disconnect(Handle: TCRIOHandle);
 begin
   Assert(False, SNotOverriden);
 end;
 
-class function TCRIOHandler.ReadNoWait(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer;
+class procedure TCRIOHandler.Renegotiate(Handle: TCRIOHandle);
+begin
+  Assert(False, SNotOverriden);
+end;
+
+class function TCRIOHandler.ReadNoWait(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer;
 begin
   Assert(False, SNotOverriden);
   Result := 0;
 end;
 
-
-class function TCRIOHandler.Read(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer;
+class function TCRIOHandler.Read(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer;
 begin
   Assert(False, SNotOverriden);
   Result := 0;
 end;
 
-class function TCRIOHandler.Write(Handle: TCRIOHandle; const buffer: TValueArr; offset, count: integer): integer;
+class function TCRIOHandler.Write(Handle: TCRIOHandle; const Buffer: TValueArr; Offset, Count: integer): integer;
 begin
   Assert(False, SNotOverriden);
   Result := 0;
 end;
 
-class function TCRIOHandler.WaitForData(Handle: TCRIOHandle; Timeout: integer = -1): boolean;
+class function TCRIOHandler.WaitForData(Handle: TCRIOHandle; MillisecondsTimeout: integer = -1): boolean;
 begin
   Assert(False, SNotOverriden);
   Result := False;
@@ -851,10 +940,12 @@ end;
 
 procedure TCRIOHandler.RegisterClient(Client: TObject);
 begin
+  FList.Add(Client);
 end;
 
 procedure TCRIOHandler.UnRegisterClient(Client: TObject);
 begin
+  FList.Remove(Client);
 end;
 
 class procedure TCRIOHandler.SetIsSecure(Handle: TCRIOHandle; const Value: Boolean);
@@ -873,24 +964,28 @@ end;
 
 { TCRVioHandler }
 
-constructor TCRVioHandler.Create(const hostname: string; const port: integer;
-  IOHandler: TCRIOHandler; HttpOptions: THttpOptions; SSLOptions: TSSLOptions; SSHOptions: TSSHOptions;
-  IPVersion: TIPVersion);
+constructor TCRVioHandler.Create(const Hostname: string; const Port: integer;
+  IOHandler: TCRIOHandler; HttpOptions: THttpOptions; ProxyOptions: TProxyOptions;
+  SSLOptions: TSSLOptions; SSHOptions: TSSHOptions;
+  IPVersion: TIPVersion = ivIPv4);
 begin
   inherited Create;
 
-  Fhostname := hostname;
-  Fport := port;
+  FHostname := Hostname;
+  FPort := Port;
   FIPVersion := IPVersion;
   FIOHandler := IOHandler;
   Assert(FIOHandler <> nil);
 
   FHttpOptions := THttpOptions.Create;
+  FProxyOptions := TProxyOptions.Create;
   FSSLOptions := TSSLOptions.Create;
   FSSHOptions := TSSHOptions.Create;
 
   if HttpOptions <> nil then
     FHttpOptions.Assign(HttpOptions);
+  if ProxyOptions <> nil then
+    FProxyOptions.Assign(ProxyOptions);
   if SSLOptions <> nil then
     FSSLOptions.Assign(SSLOptions);
   if SSHOptions <> nil then
@@ -899,26 +994,28 @@ end;
 
 destructor TCRVioHandler.Destroy;
 begin
+  inherited;
+  FHandle.Free;
   FHttpOptions.Free;
+  FProxyOptions.Free;
   FSSLOptions.Free;
   FSSHOptions.Free;
-  inherited;
 end;
 
 function TCRVioHandler.GetTimeout: integer;
 begin
-  if FHandle = nil then
-    Result := FTimeout
+  if FHandle <> nil then
+    Result := FIOHandler.GetTimeout(FHandle)
   else
-    Result := FIOHandler.GetTimeout(FHandle);
+    Result := FTimeout;
 end;
 
 procedure TCRVioHandler.SetTimeout(Value: integer);
 begin
-  if FHandle = nil then
-    FTimeout := Value
+  if FHandle <> nil then
+    FIOHandler.SetTimeout(FHandle, Value)
   else
-    FIOHandler.SetTimeout(FHandle, Value);
+    FTimeout := Value;
 end;
 
 function TCRVioHandler.GetReceiveTimeout: integer;
@@ -931,62 +1028,84 @@ begin
   SetTimeout(Value);
 end;
 
-function TCRVioHandler.ReadNoWait(const buffer: TValueArr; offset, count: integer): integer;
+function TCRVioHandler.ReadNoWait(const Buffer: TValueArr; Offset, Count: integer): integer;
 begin
-  if FHandle = nil then // To avoid assertion on closing connection
-    Result := 0
+  if FHandle <> nil then // To avoid assertion on closing connection
+    Result := FIOHandler.ReadNoWait(FHandle, Buffer, Offset, Count)
   else
-    Result := FIOHandler.ReadNoWait(FHandle, buffer, offset, count);
+    Result := 0;
 end;
 
-function TCRVioHandler.WriteNoWait(const{performance opt} buffer: TValueArr; offset, count: integer): integer;
+function TCRVioHandler.WriteNoWait(const Buffer: TValueArr; Offset, Count: integer): integer;
 begin
-  Assert(False, 'Not implemented');
-  Result := 0;
+  if FHandle <> nil then // To avoid assertion on closing connection
+    Result := FIOHandler.Write(FHandle, Buffer, Offset, Count)
+  else
+    Result := 0;
 end;
 
 procedure TCRVioHandler.Connect;
 begin
   TryConnect;
 
-  Assert(FHandle = nil);
-  FHandle := FIOHandler.Connect(Fhostname, Fport, FHttpOptions, FSSLOptions, FSSHOptions);
+  FreeAndNil(FHandle);
+  FHandle := FIOHandler.Connect(FHostname, FPort, FHttpOptions, FProxyOptions,
+    FSSLOptions, FSSHOptions, FIPVersion);
   if FTimeout > 0 then
     FIOHandler.SetTimeout(FHandle, FTimeout);
 end;
 
 procedure TCRVioHandler.Close;
 begin
-  if FHandle = nil then // To avoid assertion on closing connection
-    Exit;
-  FIOHandler.Disconnect(FHandle);
-  FHandle := nil;
+  if FHandle <> nil then // To avoid assertion on closing connection
+    FIOHandler.Disconnect(FHandle);
 end;
 
-function TCRVioHandler.Read(const buffer: TValueArr; offset,
-  count: integer): integer;
+procedure TCRVioHandler.Renegotiate;
 begin
-  if FHandle = nil then // To avoid assertion on closing connection
-    Result := 0
-  else
-    Result := inherited Read(buffer, offset, count);
+  if FHandle <> nil then
+    FIOHandler.Renegotiate(FHandle);
 end;
 
-function TCRVioHandler.Write(const buffer: TValueArr; offset,
-  count: integer): integer;
+function TCRVioHandler.BeginReceive(var Buffer: TBytes; const Offset, Size: integer; Callback: AsyncCallback; State: TObject): IScAsyncResult;
 begin
-  if FHandle = nil then // To avoid assertion on closing connection
-    Result := 0
-  else
-    Result := FIOHandler.Write(FHandle, buffer, offset, count);
+{$IFDEF FPC}
+  Result := nil;
+{$ENDIF}
+  // Async Receive is forbidden
+  raise Exception.Create(SVioError);
 end;
 
-function TCRVioHandler.WaitForData(Timeout: integer = -1): boolean;
+function TCRVioHandler.EndReceive(AsyncResult: IScAsyncResult): integer;
 begin
-  if FHandle = nil then // To avoid assertion on closing connection
-    Result := False
+{$IFDEF FPC}
+  Result := 0;
+{$ENDIF}
+  raise Exception.Create(SVioError);
+end;
+
+function TCRVioHandler.Read(const Buffer: TValueArr; Offset, Count: integer): integer;
+begin
+  if FHandle <> nil then // To avoid assertion on closing connection
+    Result := inherited Read(Buffer, Offset, Count)
   else
-    Result := FIOHandler.WaitForData(FHandle, Timeout);
+    Result := 0;
+end;
+
+function TCRVioHandler.Write(const Buffer: TValueArr; Offset, Count: integer): integer;
+begin
+  if FHandle <> nil then // To avoid assertion on closing connection
+    Result := FIOHandler.Write(FHandle, Buffer, Offset, Count)
+  else
+    Result := 0;
+end;
+
+function TCRVioHandler.WaitForData(MillisecondsTimeout: integer = -1): boolean;
+begin
+  if FHandle <> nil then // To avoid assertion on closing connection
+    Result := FIOHandler.WaitForData(FHandle, MillisecondsTimeout)
+  else
+    Result := False;
 end;
 
 procedure TCRVioHandler.SetIsSecure(const Value: Boolean);
@@ -997,10 +1116,10 @@ end;
 
 function TCRVioHandler.GetIsSecure: Boolean;
 begin
-  if FHandle = nil then
-    Result := False
+  if FHandle <> nil then
+    Result := FIOHandler.GetIsSecure(FHandle)
   else
-    Result := FIOHandler.GetIsSecure(FHandle);
+    Result := False;
 end;
 
 { TCRIOHandlerUtils }
@@ -1017,6 +1136,14 @@ end;
 
 { TProxyOptions }
 
+constructor TProxyOptions.Create;
+begin
+  inherited;
+
+  FSocksVersion := DefValSocksVersion;
+  FResolveDNS := DefValResolveDNS;
+end;
+
 procedure TProxyOptions.AssignTo(Dest: TPersistent);
 begin
   if Dest.ClassName = TProxyOptions.ClassName then begin
@@ -1024,41 +1151,88 @@ begin
     TProxyOptions(Dest).FPort := FPort;
     TProxyOptions(Dest).FUsername := FUsername;
     TProxyOptions(Dest).FPassword := FPassword;
+    TProxyOptions(Dest).FSocksVersion := FSocksVersion;
+    TProxyOptions(Dest).FResolveDNS := FResolveDNS;
   end
   else
     inherited;
+end;
+
+function TProxyOptions.Equals(ProxyOptions: TProxyOptions): boolean;
+begin
+  Result := False;
+  if ProxyOptions <> nil then
+    Result :=
+      (Hostname = ProxyOptions.Hostname) and
+      (Port = ProxyOptions.Port) and
+      (Username = ProxyOptions.Username) and
+      (Password = ProxyOptions.Password) and
+      (SocksVersion = ProxyOptions.SocksVersion);
 end;
 
 { THttpOptions }
 
-constructor THttpOptions.Create;
-begin
-  inherited;
-  FProxyOptions := TProxyOptions.Create;
-end;
-
-destructor THttpOptions.Destroy;
-begin
-  FProxyOptions.Free;
-  inherited;
-end;
-
 procedure THttpOptions.AssignTo(Dest: TPersistent);
 begin
-  if Dest.ClassName = THttpOptions.ClassName then begin
+  if GetIsClassByName(Dest, THttpOptions.ClassName) then begin
     THttpOptions(Dest).FEnabled := FEnabled;
     THttpOptions(Dest).FUrl := FUrl;
     THttpOptions(Dest).FUsername := FUsername;
     THttpOptions(Dest).FPassword := FPassword;
-    THttpOptions(Dest).FProxyOptions.Assign(FProxyOptions);
+    THttpOptions(Dest).FTrustServerCertificate := FTrustServerCertificate;
+
+    if (THttpOptions(Dest).FProxyOptions <> nil) and (FProxyOptions <> nil) then
+      THttpOptions(Dest).FProxyOptions.Assign(FProxyOptions);
   end
   else
     inherited;
 end;
 
+procedure THttpOptions.ReadProxyHostname(Reader: TReader);
+begin
+  if FProxyOptions <> nil then
+    FProxyOptions.Hostname := Reader.ReadString;
+end;
+
+procedure THttpOptions.ReadProxyPort(Reader: TReader);
+begin
+  if FProxyOptions <> nil then
+    FProxyOptions.Port := Reader.ReadInteger;
+end;
+
+procedure THttpOptions.ReadProxyUsername(Reader: TReader);
+begin
+  if FProxyOptions <> nil then
+    FProxyOptions.Username := Reader.ReadString;
+end;
+
+procedure THttpOptions.ReadProxyPassword(Reader: TReader);
+begin
+  if FProxyOptions <> nil then
+    FProxyOptions.Password := Reader.ReadString;
+end;
+
+procedure THttpOptions.DefineProperties(Filer: TFiler);
+begin
+  inherited;
+
+  Filer.DefineProperty('HttpOptions.ProxyOptions.Hostname', ReadProxyHostname, nil, False);
+  Filer.DefineProperty('HttpOptions.ProxyOptions.Port', ReadProxyPort, nil, False);
+  Filer.DefineProperty('HttpOptions.ProxyOptions.Username', ReadProxyUsername, nil, False);
+  Filer.DefineProperty('HttpOptions.ProxyOptions.Password', ReadProxyPassword, nil, False);
+end;
+
+function THttpOptions.GetProxyOptions: TProxyOptions;
+begin
+  if FProxyOptions = nil then
+    raise ArgumentException.Create('ProxyOptions');
+
+  Result := FProxyOptions;
+end;
+
 procedure THttpOptions.SetProxyOptions(Value: TProxyOptions);
 begin
-  FProxyOptions.Assign(Value);
+  FProxyOptions := Value;
 end;
 
 function THttpOptions.Equals(HttpOptions: THttpOptions): boolean;
@@ -1069,13 +1243,22 @@ begin
       (Url = HttpOptions.Url) and
       (Username = HttpOptions.Username) and
       (Password = HttpOptions.Password) and
-      (ProxyOptions.Hostname = HttpOptions.ProxyOptions.Hostname) and
-      (ProxyOptions.Port = HttpOptions.ProxyOptions.Port) and
-      (ProxyOptions.Username = HttpOptions.ProxyOptions.Username) and
-      (ProxyOptions.Password = HttpOptions.ProxyOptions.Password);
+      (TrustServerCertificate = HttpOptions.TrustServerCertificate);
 end;
 
 { TSSLOptions }
+
+constructor TSSLOptions.Create;
+begin
+  inherited;
+
+  FIgnoreServerCertificateValidity := False;
+  FIgnoreServerCertificateConstraints := False;
+  FIgnoreServerCertificateInsecurity := False;
+  FTrustServerCertificate := False;
+  FTrustSelfSignedCertificate := False;
+  FForceUseTrustServerCertificate := False;
+end;
 
 procedure TSSLOptions.AssignTo(Dest: TPersistent);
 begin
@@ -1085,9 +1268,41 @@ begin
     TSSLOptions(Dest).FCert := FCert;
     TSSLOptions(Dest).FKey := FKey;
     TSSLOptions(Dest).FCipher := FCipher;
+
+    TSSLOptions(Dest).FIgnoreServerCertificateValidity := FIgnoreServerCertificateValidity;
+    TSSLOptions(Dest).FIgnoreServerCertificateConstraints := FIgnoreServerCertificateConstraints;
+    TSSLOptions(Dest).FIgnoreServerCertificateInsecurity := FIgnoreServerCertificateInsecurity;
+    TSSLOptions(Dest).FTrustServerCertificate := FTrustServerCertificate;
+    TSSLOptions(Dest).FTrustSelfSignedCertificate := FTrustSelfSignedCertificate;
+    TSSLOptions(Dest).FForceUseTrustServerCertificate := FForceUseTrustServerCertificate;
+
+    TSSLOptions(Dest).FServerCertDN := FServerCertDN;
+    TSSLOptions(Dest).FIdentityDNSName := FIdentityDNSName;
   end
   else
     inherited;
+end;
+
+function TSSLOptions.Equals(SslOptions: TSSLOptions): boolean;
+begin
+  Result := False;
+  if SslOptions <> nil then
+    Result :=
+      (SslOptions.FEnabled = FEnabled) and
+      (SslOptions.FCA = FCA) and
+      (SslOptions.FCert = FCert) and
+      (SslOptions.FKey = FKey) and
+      (SslOptions.FCipher = FCipher) and
+
+      (SslOptions.FIgnoreServerCertificateValidity = FIgnoreServerCertificateValidity) and
+      (SslOptions.FIgnoreServerCertificateConstraints = FIgnoreServerCertificateConstraints) and
+      (SslOptions.FIgnoreServerCertificateInsecurity = FIgnoreServerCertificateInsecurity) and
+      (SslOptions.FTrustServerCertificate = FTrustServerCertificate) and
+      (SslOptions.FTrustSelfSignedCertificate = FTrustSelfSignedCertificate) and
+      (SslOptions.FForceUseTrustServerCertificate = FForceUseTrustServerCertificate) and
+
+      (SslOptions.FServerCertDN = FServerCertDN) and
+      (SslOptions.FIdentityDNSName = FIdentityDNSName);
 end;
 
 { TSSHOptions }
@@ -1101,6 +1316,7 @@ begin
     TSSHOptions(Dest).FUsername := FUsername;
     TSSHOptions(Dest).FPassword := FPassword;
     TSSHOptions(Dest).FClientKey := FClientKey;
+    TSSHOptions(Dest).FClientKeyPassword := FClientKeyPassword;
     TSSHOptions(Dest).FServerKey := FServerKey;
     TSSHOptions(Dest).FPath := FPath;
   end

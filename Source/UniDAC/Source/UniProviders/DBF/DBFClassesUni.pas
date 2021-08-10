@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I DBFDac.inc}
@@ -14,13 +14,10 @@ unit DBFClassesUni;
 interface
 
 uses
-{$IFDEF MSWINDOWS}
-  Windows,
-{$ENDIF}
   Classes, SysUtils, FMTBcd, Variants,
-{$IFDEF VER12P}
+{$IFDEF VER12P}{$IFNDEF NEXTGEN}
   AnsiStrings,
-{$ENDIF}
+{$ENDIF}{$ENDIF}
   CLRClasses, CRTypes, CRParser, CRAccess, CRDataTypeMap,
 {$IFDEF ODBC_PROVIDER}
 {$IFNDEF UNIDACPRO}
@@ -32,16 +29,13 @@ uses
   MemData;
 
 type
-  TDBFSQLInfo = class({$IFDEF ODBC_PROVIDER}TODBCSQLInfo{$ELSE}TSQLInfo{$ENDIF})
-  public
-    function IdentCase: TIdentCase; override;
-  end;
-
   TDBFCommand = class({$IFDEF ODBC_PROVIDER}TODBCCommand{$ELSE}TCRCommand{$ENDIF})
   protected
   public
     class function GetSQLInfoClass: TSQLInfoClass; override;
     class function GetMapRulesClass: TCRMapRulesClass; override;
+
+    procedure Prepare; override;
   end;
 
   TDBFRecordSet = class({$IFDEF ODBC_PROVIDER}TODBCRecordSet{$ELSE}TCRRecordSet{$ENDIF})
@@ -66,17 +60,10 @@ implementation
 uses
   CRFunctions,
 {$IFNDEF UNIDACPRO}
-  DBFDataTypeMap;
+  DBFConnection, DBFDataTypeMap;
 {$ELSE}
-  DBFDataTypeMapUni;
+  DBFConnectionUni, DBFDataTypeMapUni;
 {$ENDIF}
-
-{ TDBFSQLInfo }
-
-function TDBFSQLInfo.IdentCase: TIdentCase;
-begin
-  Result := icMixed;
-end;
 
 { TDBFCommand }
 
@@ -88,6 +75,14 @@ end;
 class function TDBFCommand.GetMapRulesClass: TCRMapRulesClass;
 begin
   Result := TDBFMapRules;
+end;
+
+procedure TDBFCommand.Prepare;
+begin
+{$IFDEF DBFENGINE}
+  if not TDBFConnection(FConnection).Direct then
+{$ENDIF}
+    inherited;
 end;
 
 { TDBFRecordSet }
@@ -115,3 +110,4 @@ end;
 {$ENDIF}
 
 end.
+

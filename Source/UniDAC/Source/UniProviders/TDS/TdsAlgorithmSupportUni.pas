@@ -1,10 +1,11 @@
+//////////////////////////////////////////////////
+//  SecureBridge Components
+//  Copyright © 2007-2020 Devart. All right reserved.
+//////////////////////////////////////////////////
 {$I Tds.inc}
 unit TdsAlgorithmSupportUni;
 interface
 uses
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-ZLib,ZLibConst,
-{$ENDIF}
 SysUtils,
 CRTypes,CRSymmetricAlgorithm,CRHashAlgorithm,CRCryptoTransformIntf,
 {$IFNDEF UNIDACPRO}
@@ -13,672 +14,820 @@ TdsUtils;
 TdsUtilsUni;
 {$ENDIF}
 type
-OOO0O0O0Q0=class
+OOOQ0C0OQ0=class
 public
-class function OQO0O0O0Q0(
-OCO0O0O0Q0:OQO0OQQOQ0;const O0Q0O0O0Q0,OOQ0O0O0Q0:TBytes):TSymmetricAlgorithm;
-class function OQQ0O0O0Q0(OCQ0O0O0Q0:O00OOQQOQ0):THashAlgorithm;
-class function O0C0O0O0Q0(OOC0O0O0Q0:OCOOOQQOQ0;const OQC0O0O0Q0:TBytes):IHashTransform;
-class function O00OO0O0Q0(OO0OO0O0Q0:OCOOOQQOQ0):Integer;
-class function OQ0OO0O0Q0(OC0OO0O0Q0:OQO0OQQOQ0):Integer;
-class function O0OOO0O0Q0(OOOOO0O0Q0:OQO0OQQOQ0):Integer;
-class function OQOOO0O0Q0(OCOOO0O0Q0:OQO0OQQOQ0):string;
-class function O0QOO0O0Q0(const OOQOO0O0Q0:string):OQO0OQQOQ0;
-class function OQQOO0O0Q0(OCQOO0O0Q0:OOCOOQQOQ0):string;
-class function O0COO0O0Q0(const OOCOO0O0Q0:string):OOCOOQQOQ0;
-class function OQCOO0O0Q0(OCCOO0O0Q0:OOCOOQQOQ0):string;
-class function O00Q00O0Q0(const OO0Q00O0Q0:string):OOCOOQQOQ0;
-class function OQ0Q00O0Q0(const OC0Q00O0Q0:string):OCOOOQQOQ0;
-class function O0OQ00O0Q0(OOOQ00O0Q0:OCOOOQQOQ0):string;
-class function OQOQ00O0Q0(OCOQ00O0Q0:OO0C0QQOQ0):string;
-class function O0QQ00O0Q0(const OOQQ00O0Q0:string):OO0C0QQOQ0;
-class function OQQQ00O0Q0(OCQQ00O0Q0:OQQOOQQOQ0):string;
-class function O0CQ00O0Q0(const OOCQ00O0Q0:string):OQQOOQQOQ0;
-class function OQCQ00O0Q0(const OCCQ00O0Q0:string):O00OOQQOQ0;
-class function O00C00O0Q0(const OO0C00O0Q0:O00OOQQOQ0):string;
-class function OQ0C00O0Q0(const OC0C00O0Q0:string):OOCQ0QQOQ0;
-class function O0OC00O0Q0(const OOOC00O0Q0:OOCQ0QQOQ0):string;
-class function OQOC00O0Q0(const OCOC00O0Q0:string):OQO0OQQOQ0;
-class function O0QC00O0Q0(const OOQC00O0Q0:OQO0OQQOQ0):string;
-end;
-OQQC00O0Q0=interface
-['{94EC0E52-388C-49DA-A1C6-3DEF7B27C117}']
-procedure OCQC00O0Q0(const O0CC00O0Q0:TBytes;OOCC00O0Q0,OQCC00O0Q0:Cardinal;
-const OCCC00O0Q0:TBytes;O00000O0Q0:Cardinal;var OO0000O0Q0:Cardinal);
-function OQ0000O0Q0(const OC0000O0Q0:TBytes;var O0O000O0Q0,OOO000O0Q0:Cardinal;
-const OQO000O0Q0:TBytes;OCO000O0Q0:Cardinal;var O0Q000O0Q0:Cardinal):boolean;
-end;
-OOQ000O0Q0=class(TInterfacedObject,OQQC00O0Q0)
-private
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-OCC000O0Q0:TZStreamRec;
-O00O00O0Q0:TZStreamRec;
-OO0O00O0Q0:Boolean;
-OQ0O00O0Q0:Boolean;
-procedure OC0O00O0Q0;
-procedure O0OO00O0Q0;
-function OOOO00O0Q0(OQOO00O0Q0:Integer):Integer;
-function OCOO00O0Q0(O0QO00O0Q0:Integer):Integer;
-{$ENDIF}
-public
-destructor Destroy;override;
-procedure OCQC00O0Q0(const O0CC00O0Q0:TBytes;OOCC00O0Q0,OQCC00O0Q0:Cardinal;
-const OCCC00O0Q0:TBytes;O00000O0Q0:Cardinal;var OO0000O0Q0:Cardinal);virtual;
-function OQ0000O0Q0(const OC0000O0Q0:TBytes;var O0O000O0Q0,OOO000O0Q0:Cardinal;
-const OQO000O0Q0:TBytes;OCO000O0Q0:Cardinal;var O0Q000O0Q0:Cardinal):boolean;virtual;
+class function OQOQ0C0OQ0(OCOQ0C0OQ0:OCCCCOQOQ0;
+const O0QQ0C0OQ0,OOQQ0C0OQ0:TBytes):TSymmetricAlgorithm;
+class function OQQQ0C0OQ0(OCQQ0C0OQ0:OOQ0COQOQ0;
+O0CQ0C0OQ0:TCipherMode):TSymmetricAlgorithm;
+class function OOCQ0C0OQ0(OQCQ0C0OQ0:OC0OCOQOQ0):THashAlgorithm;
+class function OCCQ0C0OQ0(O00C0C0OQ0:OQQOCOQOQ0;const OO0C0C0OQ0:TBytes):IHashTransform;
+class function OC0C0C0OQ0(O0OC0C0OQ0:OQQOCOQOQ0):Integer;
+class function OOOC0C0OQ0(OQOC0C0OQ0:OCCCCOQOQ0):Integer;
+class function OCOC0C0OQ0(O0QC0C0OQ0:OCCCCOQOQ0):Integer;
+class function OOQC0C0OQ0(OQQC0C0OQ0:OC0OCOQOQ0):Integer;
+class function OCQC0C0OQ0(O0CC0C0OQ0:OCCCCOQOQ0):string;
+class function OOCC0C0OQ0(const OQCC0C0OQ0:string):OCCCCOQOQ0;
+class function OCCC0C0OQ0(O0000C0OQ0:OCOQQOQOQ0):string;
+class function OO000C0OQ0(OQ000C0OQ0:OCOQQOQOQ0;OC000C0OQ0:OCOOQOQOQ0):string;
+class function OOO00C0OQ0(OQO00C0OQ0:OCOQQOQOQ0):string;
+class function OCO00C0OQ0(O0Q00C0OQ0:OCOQQOQOQ0;OOQ00C0OQ0:OCOOQOQOQ0=OQOOQOQOQ0):OC0OCOQOQ0;
+class function OCQ00C0OQ0(const O0C00C0OQ0:string):OCOQQOQOQ0;
+class function OOC00C0OQ0(const OQC00C0OQ0:string):OC0OCOQOQ0;
+class function OCC00C0OQ0(O00O0C0OQ0:OCOQQOQOQ0):string;
+class function OO0O0C0OQ0(const OQ0O0C0OQ0:string):OCOQQOQOQ0;
+class function OC0O0C0OQ0(O0OO0C0OQ0:OC0OCOQOQ0):string;
+class function OOOO0C0OQ0(const OQOO0C0OQ0:string):OC0OCOQOQ0;
+class function OCOO0C0OQ0(const O0QO0C0OQ0:string):OQQOCOQOQ0;
+class function OOQO0C0OQ0(OQQO0C0OQ0:OQQOCOQOQ0):string;
+class function OCQO0C0OQ0(O0CO0C0OQ0:OCQOQOQOQ0):string;
+class function OOCO0C0OQ0(const OQCO0C0OQ0:string):OCQOQOQOQ0;
+class function OCCO0C0OQ0(O00QCC0OQ0:OC0QQOQOQ0):string;
+class function OO0QCC0OQ0(const OQ0QCC0OQ0:string):OC0QQOQOQ0;
+class function OC0QCC0OQ0(const O0OQCC0OQ0:string):OC0OCOQOQ0;
+class function OOOQCC0OQ0(const OQOQCC0OQ0:OC0OCOQOQ0):string;
+class function OCOQCC0OQ0(const O0QQCC0OQ0:string):O0CCQOQOQ0;
+class function OOQQCC0OQ0(const OQQQCC0OQ0:O0CCQOQOQ0):string;
+class function OCQQCC0OQ0(const O0CQCC0OQ0:O0CCQOQOQ0):OC0OCOQOQ0;
+class function OOCQCC0OQ0(const OQCQCC0OQ0:string):OCCCCOQOQ0;
+class function OCCQCC0OQ0(const O00CCC0OQ0:OCCCCOQOQ0):string;
 end;
 implementation
 uses
-CRCipher,CRHash,
+CRCipher,CRHash,CRHMAC,
 {$IFNDEF UNIDACPRO}
-TdsSSLConsts,TdsHMAC,TdsCertificateConsts;
+TdsSSLConsts,TdsCertificateConsts,TdsCipherSuites;
 {$ELSE}
-TdsSSLConstsUni,TdsHMACUni,TdsCertificateConstsUni;
+TdsSSLConstsUni,TdsCertificateConstsUni,TdsCipherSuitesUni;
 {$ENDIF}
-class function OOO0O0O0Q0.OQO0O0O0Q0(
-OCO0O0O0Q0:OQO0OQQOQ0;const O0Q0O0O0Q0,OOQ0O0O0Q0:TBytes):TSymmetricAlgorithm;
+class function OOOQ0C0OQ0.OQOQ0C0OQ0(OCOQ0C0OQ0:OCCCCOQOQ0;
+const O0QQ0C0OQ0,OOQQ0C0OQ0:TBytes):TSymmetricAlgorithm;
 begin
-case OCO0O0O0Q0 of
-OQQCOQQOQ0:begin
+case OCOQ0C0OQ0 of
+OC0CCOQOQ0:begin
 Result:=TCipher_3DES.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCBC;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-OCQCOQQOQ0:begin
+O0OCCOQOQ0:begin
 Result:=TCipher_Blowfish.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCBC;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-O0CCOQQOQ0,OOCCOQQOQ0,OQCCOQQOQ0:begin
+OOOCCOQOQ0,OQOCCOQOQ0,OCOCCOQOQ0:begin
 Result:=TCipher_Rijndael.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCBC;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-OCCCOQQOQ0:begin
+O0QCCOQOQ0:begin
 Result:=TCipher_Cast128.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCBC;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-O000OQQOQ0:begin
+OOQCCOQOQ0:begin
 Result:=TCipher_3DES.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCTR;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-OO00OQQOQ0:begin
+OQQCCOQOQ0:begin
 Result:=TCipher_Blowfish.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCTR;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-OQ00OQQOQ0,OC00OQQOQ0,O0O0OQQOQ0:begin
+OCQCCOQOQ0,O0CCCOQOQ0,OOCCCOQOQ0:begin
 Result:=TCipher_Rijndael.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCTR;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
-OOO0OQQOQ0:begin
+OQCCCOQOQ0:begin
 Result:=TCipher_Cast128.Create;
-Result.Key:=O0Q0O0O0Q0;
-Result.IV:=OOQ0O0O0Q0;
 Result.Mode:=cmCTR;
+Result.Key:=O0QQ0C0OQ0;
+Result.IV:=OOQQ0C0OQ0;
 end;
 else
 raise EScError.Create(seInvalidCipherAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQQ0O0O0Q0(OCQ0O0O0Q0:O00OOQQOQ0):THashAlgorithm;
+class function OOOQ0C0OQ0.OQQQ0C0OQ0(OCQQ0C0OQ0:OOQ0COQOQ0;
+O0CQ0C0OQ0:TCipherMode):TSymmetricAlgorithm;
 begin
-case OCQ0O0O0Q0 of
-O0Q0OQQOQ0:
+case OCQQ0C0OQ0 of
+O000COQOQ0:
+Result:=TCipher_1DES.Create;
+OO00COQOQ0:
+Result:=TCipher_3DES.Create;
+OQ00COQOQ0:
+Result:=TCipher_Blowfish.Create;
+OC00COQOQ0,O0O0COQOQ0,OOO0COQOQ0:
+Result:=TCipher_Rijndael.Create;
+OQO0COQOQ0:
+Result:=TCipher_Cast128.Create;
+OCO0COQOQ0:
+Result:=TCipher_RC2.Create;
+O0Q0COQOQ0:
+Result:=TCipher_RC4.Create;
+else
+raise EScError.Create(seInvalidCipherAlgorithm);
+end;
+Result.Mode:=O0CQ0C0OQ0;
+end;
+class function OOOQ0C0OQ0.OOCQ0C0OQ0(OQCQ0C0OQ0:OC0OCOQOQ0):THashAlgorithm;
+begin
+case OQCQ0C0OQ0 of
+OCQ0COQOQ0:
 Result:=THash_SHA1.Create;
-OOQ0OQQOQ0:
+O0C0COQOQ0:
 Result:=THash_SHA2_256.Create;
-OQQ0OQQOQ0:
+OOC0COQOQ0:
 Result:=THash_SHA2_512.Create;
-OCQ0OQQOQ0:
+OQC0COQOQ0:
 Result:=THash_SHA2_224.Create;
-O0C0OQQOQ0:
+OCC0COQOQ0:
 Result:=THash_SHA2_384.Create;
-OCC0OQQOQ0:
+OQ0OCOQOQ0:
 Result:=THash_MD2.Create;
-OQC0OQQOQ0:
+OO0OCOQOQ0:
 Result:=THash_MD4.Create;
-OOC0OQQOQ0:
+O00OCOQOQ0:
 Result:=THash_MD5.Create;
 else
 raise EScError.Create(seInvalidHashAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0C0O0O0Q0(OOC0O0O0Q0:OCOOOQQOQ0;const OQC0O0O0Q0:TBytes):IHashTransform;
+class function OOOQ0C0OQ0.OCCQ0C0OQ0(O00C0C0OQ0:OQQOCOQOQ0;const OO0C0C0OQ0:TBytes):IHashTransform;
 var
-OCC0O0O0Q0:THashAlgorithm;
+OQ0C0C0OQ0:THashAlgorithm;
 begin
-case OOC0O0O0Q0 of
-OO0OOQQOQ0:
-OCC0O0O0Q0:=THash_SHA1.Create;
-OQ0OOQQOQ0:
-OCC0O0O0Q0:=THash_SHA2_256.Create;
-OC0OOQQOQ0:
-OCC0O0O0Q0:=THash_SHA2_512.Create;
-O0OOOQQOQ0:
-OCC0O0O0Q0:=THash_SHA2_224.Create;
-OOOOOQQOQ0:
-OCC0O0O0Q0:=THash_SHA2_384.Create;
-OQOOOQQOQ0:
-OCC0O0O0Q0:=THash_MD5.Create;
+case O00C0C0OQ0 of
+O0OOCOQOQ0:
+OQ0C0C0OQ0:=THash_SHA1.Create;
+OOOOCOQOQ0:
+OQ0C0C0OQ0:=THash_SHA2_256.Create;
+OQOOCOQOQ0:
+OQ0C0C0OQ0:=THash_SHA2_512.Create;
+OCOOCOQOQ0:
+OQ0C0C0OQ0:=THash_SHA2_224.Create;
+O0QOCOQOQ0:
+OQ0C0C0OQ0:=THash_SHA2_384.Create;
+OOQOCOQOQ0:
+OQ0C0C0OQ0:=THash_MD5.Create;
 else
 raise EScError.Create(seInvalidHashAlgorithm);
 end;
-Result:=OC0COO0OQ0.Create(OCC0O0O0Q0,OQC0O0O0Q0);
+Result:=THMAC.Create(OQ0C0C0OQ0,OO0C0C0OQ0);
 end;
-class function OOO0O0O0Q0.O00OO0O0Q0(OO0OO0O0Q0:OCOOOQQOQ0):Integer;
+class function OOOQ0C0OQ0.OC0C0C0OQ0(O0OC0C0OQ0:OQQOCOQOQ0):Integer;
 begin
-case OO0OO0O0Q0 of
-OO0OOQQOQ0:
+case O0OC0C0OQ0 of
+O0OOCOQOQ0:
 Result:=THash_SHA1.GetHashSize;
-OQ0OOQQOQ0:
+OOOOCOQOQ0:
 Result:=THash_SHA2_256.GetHashSize;
-OC0OOQQOQ0:
+OQOOCOQOQ0:
 Result:=THash_SHA2_512.GetHashSize;
-O0OOOQQOQ0:
+OCOOCOQOQ0:
 Result:=THash_SHA2_224.GetHashSize;
-OOOOOQQOQ0:
+O0QOCOQOQ0:
 Result:=THash_SHA2_384.GetHashSize;
-OQOOOQQOQ0:
+OOQOCOQOQ0:
 Result:=THash_MD5.GetHashSize;
 else
 raise EScError.Create(seInvalidHashAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQ0OO0O0Q0(OC0OO0O0Q0:OQO0OQQOQ0):Integer;
+class function OOOQ0C0OQ0.OOOC0C0OQ0(OQOC0C0OQ0:OCCCCOQOQ0):Integer;
 begin
-case OC0OO0O0Q0 of
-OQQCOQQOQ0,O000OQQOQ0:
+case OQOC0C0OQ0 of
+OC0CCOQOQ0,OOQCCOQOQ0:
 Result:=24;
-OCQCOQQOQ0:
+O0OCCOQOQ0:
 Result:=16;
-OO00OQQOQ0:
+OQQCCOQOQ0:
 Result:=32;
-O0CCOQQOQ0,OQ00OQQOQ0:
+OOOCCOQOQ0,OCQCCOQOQ0:
 Result:=16;
-OOCCOQQOQ0,OC00OQQOQ0:
+OQOCCOQOQ0,O0CCCOQOQ0:
 Result:=24;
-OQCCOQQOQ0,O0O0OQQOQ0:
+OCOCCOQOQ0,OOCCCOQOQ0:
 Result:=32;
-OCCCOQQOQ0,OOO0OQQOQ0:
+O0QCCOQOQ0,OQCCCOQOQ0:
 Result:=16;
 else
 raise EScError.Create(seInvalidCipherAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0OOO0O0Q0(OOOOO0O0Q0:OQO0OQQOQ0):Integer;
+class function OOOQ0C0OQ0.OCOC0C0OQ0(O0QC0C0OQ0:OCCCCOQOQ0):Integer;
 begin
-case OOOOO0O0Q0 of
-OQQCOQQOQ0,O000OQQOQ0:
+case O0QC0C0OQ0 of
+OC0CCOQOQ0,OOQCCOQOQ0:
 Result:=8;
-OCQCOQQOQ0,OO00OQQOQ0:
+O0OCCOQOQ0,OQQCCOQOQ0:
 Result:=8;
-O0CCOQQOQ0,OOCCOQQOQ0,OQCCOQQOQ0,OQ00OQQOQ0,OC00OQQOQ0,O0O0OQQOQ0:
+OOOCCOQOQ0,OQOCCOQOQ0,OCOCCOQOQ0:
 Result:=16;
-OCCCOQQOQ0,OOO0OQQOQ0:
+OCQCCOQOQ0,O0CCCOQOQ0,OOCCCOQOQ0:
+Result:=16;
+O0QCCOQOQ0,OQCCCOQOQ0:
 Result:=8;
 else
 raise EScError.Create(seInvalidCipherAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQOOO0O0Q0(OCOOO0O0Q0:OQO0OQQOQ0):string;
+class function OOOQ0C0OQ0.OOQC0C0OQ0(OQQC0C0OQ0:OC0OCOQOQ0):Integer;
 begin
-case OCOOO0O0Q0 of
-OQQCOQQOQ0:
+case OQQC0C0OQ0 of
+OQQ0COQOQ0:
+Result:=0;
+OCQ0COQOQ0:
+Result:=THash_SHA1.GetHashSize;
+O0C0COQOQ0:
+Result:=THash_SHA2_256.GetHashSize;
+OOC0COQOQ0:
+Result:=THash_SHA2_512.GetHashSize;
+OQC0COQOQ0:
+Result:=THash_SHA2_224.GetHashSize;
+OCC0COQOQ0:
+Result:=THash_SHA2_384.GetHashSize;
+O00OCOQOQ0:
+Result:=THash_MD5.GetHashSize;
+OO0OCOQOQ0:
+Result:=THash_MD4.GetHashSize;
+OQ0OCOQOQ0:
+Result:=THash_MD2.GetHashSize;
+else
+raise EScError.Create(seInvalidHashAlgorithm);
+end;
+end;
+class function OOOQ0C0OQ0.OCQC0C0OQ0(O0CC0C0OQ0:OCCCCOQOQ0):string;
+begin
+case O0CC0C0OQ0 of
+OC0CCOQOQ0:
 Result:=STripleDES_cbc;
-OCQCOQQOQ0:
+O0OCCOQOQ0:
 Result:=SBlowfish_cbc;
-O0CCOQQOQ0:
+OOOCCOQOQ0:
 Result:=SAES128_cbc;
-OOCCOQQOQ0:
+OQOCCOQOQ0:
 Result:=SAES192_cbc;
-OQCCOQQOQ0:
+OCOCCOQOQ0:
 Result:=SAES256_cbc;
-OCCCOQQOQ0:
+O0QCCOQOQ0:
 Result:=SCast128_cbc;
-O000OQQOQ0:
+OOQCCOQOQ0:
 Result:=STripleDES_ctr;
-OO00OQQOQ0:
+OQQCCOQOQ0:
 Result:=SBlowfish_ctr;
-OQ00OQQOQ0:
+OCQCCOQOQ0:
 Result:=SAES128_ctr;
-OC00OQQOQ0:
+O0CCCOQOQ0:
 Result:=SAES192_ctr;
-O0O0OQQOQ0:
+OOCCCOQOQ0:
 Result:=SAES256_ctr;
-OOO0OQQOQ0:
+OQCCCOQOQ0:
 Result:=SCast128_ctr;
 else
 raise EScError.Create(seInvalidCipherAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0QOO0O0Q0(const OOQOO0O0Q0:string):OQO0OQQOQ0;
+class function OOOQ0C0OQ0.OOCC0C0OQ0(const OQCC0C0OQ0:string):OCCCCOQOQ0;
 begin
-if OOQOO0O0Q0=STripleDES_cbc then
-Result:=OQQCOQQOQ0
-else if OOQOO0O0Q0=STripleDES_ctr then
-Result:=O000OQQOQ0
-else if OOQOO0O0Q0=SBlowfish_cbc then
-Result:=OCQCOQQOQ0
-else if OOQOO0O0Q0=SBlowfish_ctr then
-Result:=OO00OQQOQ0
-else if OOQOO0O0Q0=SAES128_cbc then
-Result:=O0CCOQQOQ0
-else if OOQOO0O0Q0=SAES128_ctr then
-Result:=OQ00OQQOQ0
-else if OOQOO0O0Q0=SAES192_cbc then
-Result:=OOCCOQQOQ0
-else if OOQOO0O0Q0=SAES192_ctr then
-Result:=OC00OQQOQ0
-else if OOQOO0O0Q0=SAES256_cbc then
-Result:=OQCCOQQOQ0
-else if OOQOO0O0Q0=SAES256_ctr then
-Result:=O0O0OQQOQ0
-else if OOQOO0O0Q0=SCast128_cbc then
-Result:=OCCCOQQOQ0
-else if OOQOO0O0Q0=SCast128_ctr then
-Result:=OOO0OQQOQ0
+if OQCC0C0OQ0=STripleDES_cbc then
+Result:=OC0CCOQOQ0
+else if OQCC0C0OQ0=STripleDES_ctr then
+Result:=OOQCCOQOQ0
+else if OQCC0C0OQ0=SBlowfish_cbc then
+Result:=O0OCCOQOQ0
+else if OQCC0C0OQ0=SBlowfish_ctr then
+Result:=OQQCCOQOQ0
+else if OQCC0C0OQ0=SAES128_cbc then
+Result:=OOOCCOQOQ0
+else if OQCC0C0OQ0=SAES128_ctr then
+Result:=OCQCCOQOQ0
+else if OQCC0C0OQ0=SAES192_cbc then
+Result:=OQOCCOQOQ0
+else if OQCC0C0OQ0=SAES192_ctr then
+Result:=O0CCCOQOQ0
+else if OQCC0C0OQ0=SAES256_cbc then
+Result:=OCOCCOQOQ0
+else if OQCC0C0OQ0=SAES256_ctr then
+Result:=OOCCCOQOQ0
+else if OQCC0C0OQ0=SCast128_cbc then
+Result:=O0QCCOQOQ0
+else if OQCC0C0OQ0=SCast128_ctr then
+Result:=OQCCCOQOQ0
 else
 raise EScError.Create(seInvalidCipherAlgorithm);
 end;
-class function OOO0O0O0Q0.OQQOO0O0Q0(OCQOO0O0Q0:OOCOOQQOQ0):string;
+class function OOOQ0C0OQ0.OCCC0C0OQ0(O0000C0OQ0:OCOQQOQOQ0):string;
 begin
-case OCQOO0O0Q0 of
-OCQOOQQOQ0:
+case O0000C0OQ0 of
+O0OQQOQOQ0:
 Result:=DSA_TYPE_HEADER;
-O0COOQQOQ0:
+OOOQQOQOQ0:
 Result:=RSA_TYPE_HEADER;
+OQOQQOQOQ0:
+Result:=ECDSA_TYPE_HEADER;
 else
 raise EScError.Create(seInvalidPublicKeyAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0COO0O0Q0(const OOCOO0O0Q0:string):OOCOOQQOQ0;
+class function OOOQ0C0OQ0.OO000C0OQ0(OQ000C0OQ0:OCOQQOQOQ0;OC000C0OQ0:OCOOQOQOQ0):string;
+var
+O0O00C0OQ0:string;
 begin
-if OOCOO0O0Q0=DSA_TYPE_HEADER then
-Result:=OCQOOQQOQ0
-else if OOCOO0O0Q0=RSA_TYPE_HEADER then
-Result:=O0COOQQOQ0
+case OQ000C0OQ0 of
+O0OQQOQOQ0:
+Result:=DSA_TYPE_HEADER;
+OOOQQOQOQ0:
+Result:=RSA_TYPE_HEADER;
+OQOQQOQOQ0:begin
+O0O00C0OQ0:=OCQOC0Q0Q0.OCCCQ0Q0Q0(OC000C0OQ0);
+if O0O00C0OQ0='' then
+raise EScError.Create(seUnknownEllipticCurveId);
+if OC000C0OQ0=OQOOQOQOQ0 then
+Result:=O0O00C0OQ0
+else
+Result:=ECDSA_SHA2_TYPE_HEADER+O0O00C0OQ0;
+end;
 else
 raise EScError.Create(seInvalidPublicKeyAlgorithm);
 end;
-class function OOO0O0O0Q0.OQCOO0O0Q0(OCCOO0O0Q0:OOCOOQQOQ0):string;
+end;
+class function OOOQ0C0OQ0.OOO00C0OQ0(OQO00C0OQ0:OCOQQOQOQ0):string;
 begin
-case OCCOO0O0Q0 of
-OCQOOQQOQ0:
+case OQO00C0OQ0 of
+O0OQQOQOQ0:
+Result:=DSA_TYPE_HEADER;
+OOOQQOQOQ0:
+Result:=RSA_SHA256_TYPE_HEADER+','+RSA_SHA512_TYPE_HEADER+','+RSA_TYPE_HEADER;
+OQOQQOQOQ0:
+Result:=SECDSA_Sha2_Nistp521+','+SECDSA_Sha2_Nistp384+','+SECDSA_Sha2_Nistp256;
+else
+raise EScError.Create(seInvalidPublicKeyAlgorithm);
+end;
+end;
+class function OOOQ0C0OQ0.OCO00C0OQ0(O0Q00C0OQ0:OCOQQOQOQ0;OOQ00C0OQ0:OCOOQOQOQ0=OQOOQOQOQ0):OC0OCOQOQ0;
+var
+OQQ00C0OQ0:integer;
+begin
+case O0Q00C0OQ0 of
+O0OQQOQOQ0:
+Result:=OCQ0COQOQ0;
+OOOQQOQOQ0:
+Result:=OCQ0COQOQ0;
+OQOQQOQOQ0:begin
+if OOQ00C0OQ0=OQOOQOQOQ0 then
+Result:=OQQ0COQOQ0
+else begin
+OQQ00C0OQ0:=OQ00Q0Q0Q0[OOQ00C0OQ0].Size shl 3;
+if OQQ00C0OQ0>384 then
+Result:=OOC0COQOQ0
+else
+if OQQ00C0OQ0>256 then
+Result:=OCC0COQOQ0
+else
+Result:=O0C0COQOQ0;
+end;
+end;
+else
+raise EScError.Create(seInvalidPublicKeyAlgorithm);
+end;
+end;
+class function OOOQ0C0OQ0.OCQ00C0OQ0(const O0C00C0OQ0:string):OCOQQOQOQ0;
+begin
+if O0C00C0OQ0=DSA_TYPE_HEADER then
+Result:=O0OQQOQOQ0
+else
+if(O0C00C0OQ0=RSA_TYPE_HEADER)or(O0C00C0OQ0=RSA_SHA256_TYPE_HEADER)or(O0C00C0OQ0=RSA_SHA512_TYPE_HEADER)then
+Result:=OOOQQOQOQ0
+else
+if(O0C00C0OQ0=SCurve25519_Sha256)or(O0C00C0OQ0=ED25519_TYPE_HEADER)then
+Result:=OQOQQOQOQ0
+else
+if Copy(O0C00C0OQ0,1,Length(ECDSA_TYPE_HEADER))=ECDSA_TYPE_HEADER then
+Result:=OQOQQOQOQ0
+else
+raise EScError.Create(seInvalidPublicKeyAlgorithm);
+end;
+class function OOOQ0C0OQ0.OOC00C0OQ0(const OQC00C0OQ0:string):OC0OCOQOQ0;
+begin
+if(OQC00C0OQ0=RSA_SHA256_TYPE_HEADER)or(OQC00C0OQ0=SECDSA_Sha2_Nistp256)then
+Result:=O0C0COQOQ0
+else
+if OQC00C0OQ0=SECDSA_Sha2_Nistp384 then
+Result:=OCC0COQOQ0
+else
+if(OQC00C0OQ0=RSA_SHA512_TYPE_HEADER)or(OQC00C0OQ0=SECDSA_Sha2_Nistp521)then
+Result:=OOC0COQOQ0
+else
+Result:=OCQ0COQOQ0;
+end;
+class function OOOQ0C0OQ0.OCC00C0OQ0(O00O0C0OQ0:OCOQQOQOQ0):string;
+begin
+case O00O0C0OQ0 of
+O0OQQOQOQ0:
 Result:='DSA';
-O0COOQQOQ0:
+OOOQQOQOQ0:
 Result:='RSA';
+OQOQQOQOQ0:
+Result:='EC';
 else
 raise EScError.Create(seInvalidPublicKeyAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O00Q00O0Q0(const OO0Q00O0Q0:string):OOCOOQQOQ0;
+class function OOOQ0C0OQ0.OO0O0C0OQ0(const OQ0O0C0OQ0:string):OCOQQOQOQ0;
 begin
-if OO0Q00O0Q0='DSA'then
-Result:=OCQOOQQOQ0
-else if OO0Q00O0Q0='RSA'then
-Result:=O0COOQQOQ0
+if OQ0O0C0OQ0='DSA' then
+Result:=O0OQQOQOQ0
+else if OQ0O0C0OQ0='RSA' then
+Result:=OOOQQOQOQ0
+else if OQ0O0C0OQ0='EC' then
+Result:=OQOQQOQOQ0
 else
 raise EScError.Create(seInvalidPublicKeyAlgorithm);
 end;
-class function OOO0O0O0Q0.OQ0Q00O0Q0(const OC0Q00O0Q0:string):OCOOOQQOQ0;
+class function OOOQ0C0OQ0.OC0O0C0OQ0(O0OO0C0OQ0:OC0OCOQOQ0):string;
 begin
-if OC0Q00O0Q0=Shmac_sha1 then
-Result:=OO0OOQQOQ0
-else
-if OC0Q00O0Q0=Shmac_sha2_256 then
-Result:=OQ0OOQQOQ0
-else
-if OC0Q00O0Q0=Shmac_sha2_224 then
-Result:=O0OOOQQOQ0
-else
-if OC0Q00O0Q0=Shmac_sha2_512 then
-Result:=OC0OOQQOQ0
-else
-if OC0Q00O0Q0=Shmac_sha2_384 then
-Result:=OOOOOQQOQ0
-else
-if OC0Q00O0Q0=Shmac_md5 then
-Result:=OQOOOQQOQ0
+case O0OO0C0OQ0 of
+OQQ0COQOQ0:
+Result:=SHASH_None;
+OCQ0COQOQ0:
+Result:=SHASH_SHA1;
+O0C0COQOQ0:
+Result:=SHASH_SHA2_256;
+OOC0COQOQ0:
+Result:=SHASH_SHA2_512;
+OQC0COQOQ0:
+Result:=SHASH_SHA2_224;
+OCC0COQOQ0:
+Result:=SHASH_SHA2_384;
+O00OCOQOQ0:
+Result:=SHASH_MD5;
+OO0OCOQOQ0:
+Result:=SHASH_MD4;
+OQ0OCOQOQ0:
+Result:=SHASH_MD2;
 else
 raise EScError.Create(seInvalidHashAlgorithm);
 end;
-class function OOO0O0O0Q0.O0OQ00O0Q0(OOOQ00O0Q0:OCOOOQQOQ0):string;
+end;
+class function OOOQ0C0OQ0.OOOO0C0OQ0(const OQOO0C0OQ0:string):OC0OCOQOQ0;
 begin
-case OOOQ00O0Q0 of
-OO0OOQQOQ0:
+if OQOO0C0OQ0=SHASH_None then
+Result:=OQQ0COQOQ0
+else if OQOO0C0OQ0=SHASH_SHA1 then
+Result:=OCQ0COQOQ0
+else if OQOO0C0OQ0=SHASH_SHA2_256 then
+Result:=O0C0COQOQ0
+else if OQOO0C0OQ0=SHASH_SHA2_512 then
+Result:=OOC0COQOQ0
+else if OQOO0C0OQ0=SHASH_SHA2_224 then
+Result:=OQC0COQOQ0
+else if OQOO0C0OQ0=SHASH_SHA2_384 then
+Result:=OCC0COQOQ0
+else if OQOO0C0OQ0=SHASH_MD5 then
+Result:=O00OCOQOQ0
+else if OQOO0C0OQ0=SHASH_MD4 then
+Result:=OO0OCOQOQ0
+else if OQOO0C0OQ0=SHASH_MD2 then
+Result:=OQ0OCOQOQ0
+else
+raise EScError.Create(seInvalidHashAlgorithm);
+end;
+class function OOOQ0C0OQ0.OCOO0C0OQ0(const O0QO0C0OQ0:string):OQQOCOQOQ0;
+begin
+if O0QO0C0OQ0=Shmac_sha1 then
+Result:=O0OOCOQOQ0
+else
+if O0QO0C0OQ0=Shmac_sha2_256 then
+Result:=OOOOCOQOQ0
+else
+if O0QO0C0OQ0=Shmac_sha2_224 then
+Result:=OCOOCOQOQ0
+else
+if O0QO0C0OQ0=Shmac_sha2_512 then
+Result:=OQOOCOQOQ0
+else
+if O0QO0C0OQ0=Shmac_sha2_384 then
+Result:=O0QOCOQOQ0
+else
+if O0QO0C0OQ0=Shmac_md5 then
+Result:=OOQOCOQOQ0
+else
+raise EScError.Create(seInvalidHashAlgorithm);
+end;
+class function OOOQ0C0OQ0.OOQO0C0OQ0(OQQO0C0OQ0:OQQOCOQOQ0):string;
+begin
+case OQQO0C0OQ0 of
+O0OOCOQOQ0:
 Result:=Shmac_sha1;
-OQ0OOQQOQ0:
+OOOOCOQOQ0:
 Result:=Shmac_sha2_256;
-O0OOOQQOQ0:
+OCOOCOQOQ0:
 Result:=Shmac_sha2_224;
-OC0OOQQOQ0:
+OQOOCOQOQ0:
 Result:=Shmac_sha2_512;
-OOOOOQQOQ0:
+O0QOCOQOQ0:
 Result:=Shmac_sha2_384;
-OQOOOQQOQ0:
+OOQOCOQOQ0:
 Result:=Shmac_md5;
 else
 raise EScError.Create(seInvalidHashAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQOQ00O0Q0(OCOQ00O0Q0:OO0C0QQOQ0):string;
+class function OOOQ0C0OQ0.OCQO0C0OQ0(O0CO0C0OQ0:OCQOQOQOQ0):string;
 begin
-case OCOQ00O0Q0 of
-OQCQ0QQOQ0:
+case O0CO0C0OQ0 of
+O0QOQOQOQ0:
 Result:=SNone;
-OCCQ0QQOQ0:
+OOQOQOQOQ0:
 Result:=SZLib;
-O00C0QQOQ0:
+OQQOQOQOQ0:
 Result:=SZLibOpenSSH;
 else
 raise EScError.Create(seInvalidCompressionAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0QQ00O0Q0(const OOQQ00O0Q0:string):OO0C0QQOQ0;
+class function OOOQ0C0OQ0.OOCO0C0OQ0(const OQCO0C0OQ0:string):OCQOQOQOQ0;
 begin
-if OOQQ00O0Q0=SNone then
-Result:=OQCQ0QQOQ0
-else if OOQQ00O0Q0=SZLib then
-Result:=OCCQ0QQOQ0
-else if OOQQ00O0Q0=SZLibOpenSSH then
-Result:=O00C0QQOQ0
+if OQCO0C0OQ0=SNone then
+Result:=O0QOQOQOQ0
+else if OQCO0C0OQ0=SZLib then
+Result:=OOQOQOQOQ0
+else if OQCO0C0OQ0=SZLibOpenSSH then
+Result:=OQQOQOQOQ0
 else
 raise EScError.Create(seInvalidCompressionAlgorithm);
 end;
-class function OOO0O0O0Q0.OQQQ00O0Q0(OCQQ00O0Q0:OQQOOQQOQ0):string;
+class function OOOQ0C0OQ0.OCCO0C0OQ0(O00QCC0OQ0:OC0QQOQOQ0):string;
 begin
-case OCQQ00O0Q0 of
-O0QOOQQOQ0:
-Result:=Sdiffie_hellman_group1;
-OOQOOQQOQ0:
-Result:=Sdiffie_hellman_group14;
+case O00QCC0OQ0 of
+OCQOCOQOQ0:
+Result:=SDiffieHellmanGroup1;
+O0COCOQOQ0:
+Result:=SDiffieHellmanGroup14;
+OOCOCOQOQ0:
+Result:=SDiffieHellmanExchSHA1;
+OQCOCOQOQ0:
+Result:=SDiffieHellmanExchSHA256;
+OCCOCOQOQ0:
+Result:=SECDH_Sha2_Nistp256;
+O00QQOQOQ0:
+Result:=SECDH_Sha2_Nistp384;
+OO0QQOQOQ0:
+Result:=SECDH_Sha2_Nistp521;
+OQ0QQOQOQ0:
+Result:=SCurve25519_Sha256;
 else
 raise EScError.Create(seInvalidKeyExchangeAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.O0CQ00O0Q0(const OOCQ00O0Q0:string):OQQOOQQOQ0;
+class function OOOQ0C0OQ0.OO0QCC0OQ0(const OQ0QCC0OQ0:string):OC0QQOQOQ0;
 begin
-if OOCQ00O0Q0=Sdiffie_hellman_group1 then
-Result:=O0QOOQQOQ0
-else if OOCQ00O0Q0=Sdiffie_hellman_group14 then
-Result:=OOQOOQQOQ0
+if OQ0QCC0OQ0=SDiffieHellmanGroup1 then
+Result:=OCQOCOQOQ0
+else if OQ0QCC0OQ0=SDiffieHellmanGroup14 then
+Result:=O0COCOQOQ0
+else if OQ0QCC0OQ0=SDiffieHellmanExchSHA1 then
+Result:=OOCOCOQOQ0
+else if OQ0QCC0OQ0=SDiffieHellmanExchSHA256 then
+Result:=OQCOCOQOQ0
+else if OQ0QCC0OQ0=SECDH_Sha2_Nistp256 then
+Result:=OCCOCOQOQ0
+else if OQ0QCC0OQ0=SECDH_Sha2_Nistp384 then
+Result:=O00QQOQOQ0
+else if OQ0QCC0OQ0=SECDH_Sha2_Nistp521 then
+Result:=OO0QQOQOQ0
+else if OQ0QCC0OQ0=SCurve25519_Sha256 then
+Result:=OQ0QQOQOQ0
 else
 raise EScError.Create(seInvalidKeyExchangeAlgorithm);
 end;
-class function OOO0O0O0Q0.OQCQ00O0Q0(const OCCQ00O0Q0:string):O00OOQQOQ0;
+class function OOOQ0C0OQ0.OC0QCC0OQ0(const O0OQCC0OQ0:string):OC0OCOQOQ0;
 begin
-if OCCQ00O0Q0=OID_SHA1 then
-Result:=O0Q0OQQOQ0
+if O0OQCC0OQ0='' then
+Result:=OQQ0COQOQ0
 else
-if OCCQ00O0Q0=OID_SHA256 then
-Result:=OOQ0OQQOQ0
+if O0OQCC0OQ0=OID_SHA1 then
+Result:=OCQ0COQOQ0
 else
-if OCCQ00O0Q0=OID_SHA384 then
-Result:=O0C0OQQOQ0
+if O0OQCC0OQ0=OID_SHA256 then
+Result:=O0C0COQOQ0
 else
-if OCCQ00O0Q0=OID_SHA512 then
-Result:=OQQ0OQQOQ0
+if O0OQCC0OQ0=OID_SHA384 then
+Result:=OCC0COQOQ0
 else
-if OCCQ00O0Q0=OID_SHA224 then
-Result:=OCQ0OQQOQ0
+if O0OQCC0OQ0=OID_SHA512 then
+Result:=OOC0COQOQ0
 else
-if OCCQ00O0Q0=OID_MD5 then
-Result:=OOC0OQQOQ0
+if O0OQCC0OQ0=OID_SHA224 then
+Result:=OQC0COQOQ0
 else
-if OCCQ00O0Q0=OID_MD4 then
-Result:=OQC0OQQOQ0
+if O0OQCC0OQ0=OID_MD5 then
+Result:=O00OCOQOQ0
 else
-if OCCQ00O0Q0=OID_MD2 then
-Result:=OCC0OQQOQ0
+if O0OQCC0OQ0=OID_MD4 then
+Result:=OO0OCOQOQ0
+else
+if O0OQCC0OQ0=OID_MD2 then
+Result:=OQ0OCOQOQ0
 else
 raise EScError.Create(seUnknownHashAlgorithm);
 end;
-class function OOO0O0O0Q0.O00C00O0Q0(const OO0C00O0Q0:O00OOQQOQ0):string;
+class function OOOQ0C0OQ0.OOOQCC0OQ0(const OQOQCC0OQ0:OC0OCOQOQ0):string;
 begin
-case OO0C00O0Q0 of
-O0Q0OQQOQ0:
+case OQOQCC0OQ0 of
+OCQ0COQOQ0:
 Result:=OID_SHA1;
-OOQ0OQQOQ0:
+O0C0COQOQ0:
 Result:=OID_SHA256;
-OQQ0OQQOQ0:
-Result:=OID_SHA384;
-OCQ0OQQOQ0:
+OOC0COQOQ0:
 Result:=OID_SHA512;
-O0C0OQQOQ0:
+OQC0COQOQ0:
 Result:=OID_SHA224;
-OCC0OQQOQ0:
+OCC0COQOQ0:
+Result:=OID_SHA384;
+OQ0OCOQOQ0:
 Result:=OID_MD2;
-OQC0OQQOQ0:
+OO0OCOQOQ0:
 Result:=OID_MD4;
-OOC0OQQOQ0:
+O00OCOQOQ0:
 Result:=OID_MD5;
 else
 raise EScError.Create(seUnknownHashAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQ0C00O0Q0(const OC0C00O0Q0:string):OOCQ0QQOQ0;
+class function OOOQ0C0OQ0.OCOQCC0OQ0(const O0QQCC0OQ0:string):O0CCQOQOQ0;
 begin
-if OC0C00O0Q0=OID_RSA_ENCRYPTION then
-Result:=OCCOOQQOQ0
+if O0QQCC0OQ0='' then
+Result:=O0QQQOQOQ0
 else
-if OC0C00O0Q0=OID_RSA_PSS_ENCRYPTION then
-Result:=O00Q0QQOQ0
+if O0QQCC0OQ0=OID_RSA_ENCRYPTION then
+Result:=OOQQQOQOQ0
 else
-if OC0C00O0Q0=OID_SHA1_WITH_RSA_ENCRYPTION then
-Result:=OO0Q0QQOQ0
+if O0QQCC0OQ0=OID_RSA_PSS_ENCRYPTION then
+Result:=OQQQQOQOQ0
 else
-if OC0C00O0Q0=OID_SHA256_WITH_RSA_ENCRYPTION then
-Result:=OQ0Q0QQOQ0
+if O0QQCC0OQ0=OID_SHA1_WITH_RSA_ENC then
+Result:=OCQQQOQOQ0
 else
-if OC0C00O0Q0=OID_SHA224_WITH_RSA_ENCRYPTION then
-Result:=OC0Q0QQOQ0
+if O0QQCC0OQ0=OID_SHA256_WITH_RSA_ENC then
+Result:=O0CQQOQOQ0
 else
-if OC0C00O0Q0=OID_SHA512_WITH_RSA_ENCRYPTION then
-Result:=O0OQ0QQOQ0
+if O0QQCC0OQ0=OID_SHA224_WITH_RSA_ENC then
+Result:=OOCQQOQOQ0
 else
-if OC0C00O0Q0=OID_SHA384_WITH_RSA_ENCRYPTION then
-Result:=OOOQ0QQOQ0
+if O0QQCC0OQ0=OID_SHA512_WITH_RSA_ENC then
+Result:=OQCQQOQOQ0
 else
-if OC0C00O0Q0=OID_MD5_WITH_RSA_ENCRYPTION then
-Result:=OQOQ0QQOQ0
+if O0QQCC0OQ0=OID_SHA384_WITH_RSA_ENC then
+Result:=OCCQQOQOQ0
 else
-if OC0C00O0Q0=OID_MD4_WITH_RSA_ENCRYPTION then
-Result:=OCOQ0QQOQ0
+if O0QQCC0OQ0=OID_MD5_WITH_RSA_ENC then
+Result:=O00CQOQOQ0
 else
-if OC0C00O0Q0=OID_MD2_WITH_RSA_ENCRYPTION then
-Result:=O0QQ0QQOQ0
+if O0QQCC0OQ0=OID_MD4_WITH_RSA_ENC then
+Result:=OO0CQOQOQ0
 else
-if OC0C00O0Q0=OID_DSA_ENCRYPTION then
-Result:=OOQQ0QQOQ0
+if O0QQCC0OQ0=OID_MD2_WITH_RSA_ENC then
+Result:=OQ0CQOQOQ0
 else
-if OC0C00O0Q0=OID_DSA_WITH_SHA1 then
-Result:=OQQQ0QQOQ0
+if O0QQCC0OQ0=OID_DSA_ENCRYPTION then
+Result:=OC0CQOQOQ0
 else
-if OC0C00O0Q0=OID_DSA_WITH_SHA256 then
-Result:=OCQQ0QQOQ0
+if O0QQCC0OQ0=OID_DSA_WITH_SHA1 then
+Result:=O0OCQOQOQ0
 else
-if OC0C00O0Q0=OID_DSA_WITH_SHA224 then
-Result:=O0CQ0QQOQ0
+if O0QQCC0OQ0=OID_DSA_WITH_SHA256 then
+Result:=OOOCQOQOQ0
+else
+if O0QQCC0OQ0=OID_DSA_WITH_SHA224 then
+Result:=OQOCQOQOQ0
+else
+if O0QQCC0OQ0=OID_ECDSA_WITH_SHA1 then
+Result:=OCOCQOQOQ0
+else
+if O0QQCC0OQ0=OID_ECDSA_WITH_SHA224 then
+Result:=O0QCQOQOQ0
+else
+if O0QQCC0OQ0=OID_ECDSA_WITH_SHA256 then
+Result:=OOQCQOQOQ0
+else
+if O0QQCC0OQ0=OID_ECDSA_WITH_SHA384 then
+Result:=OQQCQOQOQ0
+else
+if O0QQCC0OQ0=OID_ECDSA_WITH_SHA512 then
+Result:=OCQCQOQOQ0
 else
 raise EScError.Create(seUnknownSignatureAlgorithm);
 end;
-class function OOO0O0O0Q0.O0OC00O0Q0(const OOOC00O0Q0:OOCQ0QQOQ0):string;
+class function OOOQ0C0OQ0.OOQQCC0OQ0(const OQQQCC0OQ0:O0CCQOQOQ0):string;
 begin
-case OOOC00O0Q0 of
-OCCOOQQOQ0:
+case OQQQCC0OQ0 of
+OOQQQOQOQ0:
 Result:=OID_RSA_ENCRYPTION;
-O00Q0QQOQ0:
+OQQQQOQOQ0:
 Result:=OID_RSA_PSS_ENCRYPTION;
-OO0Q0QQOQ0:
-Result:=OID_SHA1_WITH_RSA_ENCRYPTION;
-OQ0Q0QQOQ0:
-Result:=OID_SHA256_WITH_RSA_ENCRYPTION;
-OC0Q0QQOQ0:
-Result:=OID_SHA224_WITH_RSA_ENCRYPTION;
-O0OQ0QQOQ0:
-Result:=OID_SHA512_WITH_RSA_ENCRYPTION;
-OOOQ0QQOQ0:
-Result:=OID_SHA384_WITH_RSA_ENCRYPTION;
-OQOQ0QQOQ0:
-Result:=OID_MD5_WITH_RSA_ENCRYPTION;
-OCOQ0QQOQ0:
-Result:=OID_MD4_WITH_RSA_ENCRYPTION;
-O0QQ0QQOQ0:
-Result:=OID_MD2_WITH_RSA_ENCRYPTION;
-OOQQ0QQOQ0:
+OCQQQOQOQ0:
+Result:=OID_SHA1_WITH_RSA_ENC;
+O0CQQOQOQ0:
+Result:=OID_SHA256_WITH_RSA_ENC;
+OOCQQOQOQ0:
+Result:=OID_SHA224_WITH_RSA_ENC;
+OQCQQOQOQ0:
+Result:=OID_SHA512_WITH_RSA_ENC;
+OCCQQOQOQ0:
+Result:=OID_SHA384_WITH_RSA_ENC;
+O00CQOQOQ0:
+Result:=OID_MD5_WITH_RSA_ENC;
+OO0CQOQOQ0:
+Result:=OID_MD4_WITH_RSA_ENC;
+OQ0CQOQOQ0:
+Result:=OID_MD2_WITH_RSA_ENC;
+OC0CQOQOQ0:
 Result:=OID_DSA_ENCRYPTION;
-OQQQ0QQOQ0:
+O0OCQOQOQ0:
 Result:=OID_DSA_WITH_SHA1;
-OCQQ0QQOQ0:
+OOOCQOQOQ0:
 Result:=OID_DSA_WITH_SHA256;
-O0CQ0QQOQ0:
+OQOCQOQOQ0:
 Result:=OID_DSA_WITH_SHA224;
 else
 raise EScError.Create(seUnknownSignatureAlgorithm);
 end;
 end;
-class function OOO0O0O0Q0.OQOC00O0Q0(const OCOC00O0Q0:string):OQO0OQQOQ0;
+class function OOOQ0C0OQ0.OCQQCC0OQ0(const O0CQCC0OQ0:O0CCQOQOQ0):OC0OCOQOQ0;
 begin
-if OCOC00O0Q0=OID_AES256_CBC then
-Result:=OQCCOQQOQ0
+case O0CQCC0OQ0 of
+OOQQQOQOQ0:
+Result:=OQQ0COQOQ0;
+OQQQQOQOQ0:
+Result:=OQQ0COQOQ0;
+OCQQQOQOQ0:
+Result:=OCQ0COQOQ0;
+O0CQQOQOQ0:
+Result:=O0C0COQOQ0;
+OOCQQOQOQ0:
+Result:=OQC0COQOQ0;
+OQCQQOQOQ0:
+Result:=OOC0COQOQ0;
+OCCQQOQOQ0:
+Result:=OCC0COQOQ0;
+O00CQOQOQ0:
+Result:=O00OCOQOQ0;
+OO0CQOQOQ0:
+Result:=OO0OCOQOQ0;
+OQ0CQOQOQ0:
+Result:=OQ0OCOQOQ0;
+OC0CQOQOQ0:
+Result:=OQQ0COQOQ0;
+O0OCQOQOQ0:
+Result:=OCQ0COQOQ0;
+OOOCQOQOQ0:
+Result:=O0C0COQOQ0;
+OQOCQOQOQ0:
+Result:=OQC0COQOQ0;
 else
-if OCOC00O0Q0=OID_AES192_CBC then
-Result:=OOCCOQQOQ0
+Result:=OQQ0COQOQ0;
+end;
+end;
+class function OOOQ0C0OQ0.OOCQCC0OQ0(const OQCQCC0OQ0:string):OCCCCOQOQ0;
+begin
+if OQCQCC0OQ0=OID_AES256_CBC then
+Result:=OCOCCOQOQ0
 else
-if OCOC00O0Q0=OID_AES128_CBC then
-Result:=O0CCOQQOQ0
+if OQCQCC0OQ0=OID_AES192_CBC then
+Result:=OQOCCOQOQ0
 else
-if OCOC00O0Q0=OID_DES_EDE3_CBC then
-Result:=OQQCOQQOQ0
+if OQCQCC0OQ0=OID_AES128_CBC then
+Result:=OOOCCOQOQ0
+else
+if OQCQCC0OQ0=OID_DES_EDE3_CBC then
+Result:=OC0CCOQOQ0
 else
 raise EScError.Create(seCipherNotSupported);
 end;
-class function OOO0O0O0Q0.O0QC00O0Q0(const OOQC00O0Q0:OQO0OQQOQ0):string;
+class function OOOQ0C0OQ0.OCCQCC0OQ0(const O00CCC0OQ0:OCCCCOQOQ0):string;
 begin
-case OOQC00O0Q0 of
-OQQCOQQOQ0:
+case O00CCC0OQ0 of
+OC0CCOQOQ0:
 Result:=OID_DES_EDE3_CBC;
-O0CCOQQOQ0:
+OOOCCOQOQ0:
 Result:=OID_AES128_CBC;
-OOCCOQQOQ0:
+OQOCCOQOQ0:
 Result:=OID_AES192_CBC;
-OQCCOQQOQ0:
+OCOCCOQOQ0:
 Result:=OID_AES256_CBC;
 else
 raise EScError.Create(seCipherNotSupported);
 end;
-end;
-destructor OOQ000O0Q0.Destroy;
-begin
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-if OO0O00O0Q0 then
-deflateEnd(OCC000O0Q0);
-if OQ0O00O0Q0 then
-inflateEnd(O00O00O0Q0);
-{$ENDIF}
-inherited;
-end;
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-procedure OOQ000O0Q0.OC0O00O0Q0;
-begin
-FillChar(OCC000O0Q0,sizeof(OCC000O0Q0),0);
-OCC000O0Q0.zalloc:=zlibAllocMem;
-OCC000O0Q0.zfree:=zlibFreeMem;
-OOOO00O0Q0(deflateInit_(OCC000O0Q0,Z_DEFAULT_COMPRESSION,zlib_version,sizeof(OCC000O0Q0)));
-OO0O00O0Q0:=True;
-end;
-procedure OOQ000O0Q0.O0OO00O0Q0;
-begin
-FillChar(O00O00O0Q0,sizeof(O00O00O0Q0),0);
-O00O00O0Q0.zalloc:=zlibAllocMem;
-O00O00O0Q0.zfree:=zlibFreeMem;
-OCOO00O0Q0(inflateInit_(O00O00O0Q0,zlib_version,sizeof(O00O00O0Q0)));
-OQ0O00O0Q0:=True;
-end;
-function OOQ000O0Q0.OOOO00O0Q0(OQOO00O0Q0:Integer):Integer;
-begin
-Result:=OQOO00O0Q0;
-if OQOO00O0Q0<0 then
-raise {$IFDEF VER12P}EZCompressionError{$ELSE}ECompressionError{$ENDIF}.Create(sError);
-end;
-function OOQ000O0Q0.OCOO00O0Q0(O0QO00O0Q0:Integer):Integer;
-begin
-Result:=O0QO00O0Q0;
-if O0QO00O0Q0<0 then
-raise {$IFDEF VER12P}EZDecompressionError{$ELSE}EDecompressionError{$ENDIF}.Create(sError);
-end;
-{$ENDIF}
-procedure OOQ000O0Q0.OCQC00O0Q0(const O0CC00O0Q0:TBytes;OOCC00O0Q0,OQCC00O0Q0:Cardinal;
-const OCCC00O0Q0:TBytes;O00000O0Q0:Cardinal;var OO0000O0Q0:Cardinal);
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-var
-OOQO00O0Q0:Integer;
-{$ENDIF}
-begin
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-if not OO0O00O0Q0 then
-OC0O00O0Q0;
-OCC000O0Q0.next_in:=@O0CC00O0Q0[OOCC00O0Q0];
-OCC000O0Q0.avail_in:=OQCC00O0Q0;
-OCC000O0Q0.next_out:=@OCCC00O0Q0[O00000O0Q0];
-OCC000O0Q0.avail_out:=OO0000O0Q0;
-OCC000O0Q0.total_out:=0;
-try
-OOQO00O0Q0:=OOOO00O0Q0(deflate(OCC000O0Q0,Z_PARTIAL_FLUSH));
-if((OOQO00O0Q0<>Z_STREAM_END)and(OOQO00O0Q0<>Z_OK))or(OCC000O0Q0.avail_in>0)then
-raise EZlibError.CreateRes(@sTargetBufferTooSmall);
-OO0000O0Q0:=OCC000O0Q0.total_out;
-except
-OOOO00O0Q0(deflateEnd(OCC000O0Q0));
-OC0O00O0Q0;
-raise;
-end;
-{$ELSE}
-OO0000O0Q0:=0;
-{$ENDIF}
-end;
-function OOQ000O0Q0.OQ0000O0Q0(const OC0000O0Q0:TBytes;var O0O000O0Q0,OOO000O0Q0:Cardinal;
-const OQO000O0Q0:TBytes;OCO000O0Q0:Cardinal;var O0Q000O0Q0:Cardinal):boolean;
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-var
-OQQO00O0Q0:Integer;
-{$ENDIF}
-begin
-{$IFDEF HAVE_COMPRESS_INTERNAL}
-if not OQ0O00O0Q0 then
-O0OO00O0Q0;
-O00O00O0Q0.next_in:=@OC0000O0Q0[O0O000O0Q0];
-O00O00O0Q0.avail_in:=OOO000O0Q0;
-O00O00O0Q0.next_out:=@OQO000O0Q0[OCO000O0Q0];
-O00O00O0Q0.avail_out:=O0Q000O0Q0;
-O00O00O0Q0.total_out:=0;
-try
-OQQO00O0Q0:=OCOO00O0Q0(inflate(O00O00O0Q0,Z_PARTIAL_FLUSH));
-if((OQQO00O0Q0<>Z_STREAM_END)and(OQQO00O0Q0<>Z_OK))then
-raise EZlibError.CreateRes(@sTargetBufferTooSmall);
-O0O000O0Q0:=O0O000O0Q0+OOO000O0Q0-cardinal(O00O00O0Q0.avail_in);
-OOO000O0Q0:=O00O00O0Q0.avail_in;
-O0Q000O0Q0:=O00O00O0Q0.total_out;
-Result:=O00O00O0Q0.avail_in=0;
-except
-OCOO00O0Q0(inflateEnd(O00O00O0Q0));
-O0OO00O0Q0;
-raise;
-end;
-{$ELSE}
-Result:=True;
-O0Q000O0Q0:=0;
-{$ENDIF}
 end;
 end.

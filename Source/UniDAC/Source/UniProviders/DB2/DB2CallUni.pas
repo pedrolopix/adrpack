@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB2 Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -57,7 +57,7 @@ type
   TDB2Environment = class (TODBCEnvironment, IDB2Environment)
   protected
     function CreateAPI: TODBCCliAPI; override;
-    procedure InitFunctions(IsUnicode: Boolean); override;
+    procedure InitAPI(IsUnicode: Boolean); override;
   public
     destructor Destroy; override;
 
@@ -89,9 +89,9 @@ begin
   Result := TDB2CliAPI.Create(self);
 end;
 
-procedure TDB2Environment.InitFunctions(IsUnicode: Boolean);
+procedure TDB2Environment.InitAPI(IsUnicode: Boolean);
 begin
-  inherited;
+  inherited InitAPI(IsUnicode);
 
   TDB2CliAPI(FCli).SQLGetLength := GetProc('SQLGetLength');
   TDB2CliAPI(FCli).SQLGetSubString := GetProc('SQLGetSubString');

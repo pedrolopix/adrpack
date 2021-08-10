@@ -17,7 +17,6 @@ const
   DefValEmbedded = False;
   DefValDirect = True;
   DefValInteractive = False;
-  DefValProxyPort = 0;
   DefValBaseDir = '.';
   DefValDataDir = 'data';
 
@@ -30,7 +29,6 @@ resourcestring
   SBaseDirNotFound        = 'Path to the MySQL basedir %s not found';
   SErrMsgNotFound         = 'File %s not found';
   SEServInitErr           = 'A call to an mysql_server_init failed';
-  SConnectionOpen         = 'Cannot perform this operation on an open connection';
   SEmptyTableNames        = 'No TableNames provided';
   SAreYouSureRestore      = 'Are you sure to restore data?';
   SAreYouSureKill         = 'Are you sure to kill process?';

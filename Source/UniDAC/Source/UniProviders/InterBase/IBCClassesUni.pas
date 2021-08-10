@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  InterBase Data Access Components
-//  Copyright © 2006-2016 Devart. All right reserved.
+//  Copyright © 2006-2020 Devart. All right reserved.
 //  InterBase Classes
 //////////////////////////////////////////////////
 
@@ -20,7 +20,7 @@ uses
 {$IFDEF VER10}
   WideStrUtils,
 {$ENDIF}
-  CLRClasses, MemData, MemUtils, CRTypes, CRParser, CRAccess,
+  CLRClasses, MemData, MemUtils, CRTypes, CRParser, CRAccess, CRVio,
 {$IFNDEF LITE}
   CRDataTypeMap,
 {$ENDIF}
@@ -41,15 +41,20 @@ const
 
   MaxSQLLength         = 32768;
 
+  DefValIPVer = ivIPBoth;
+
 type
   TXSQLVARType = (vtGDS, vtGDS7);
-  _TIBCProtocol = (_TCP, _NetBEUI, _SPX);
+  _TIBCProtocol = (_TCP, _NetBEUI, _SPX, _Local);
   _TStringArray = array of string;
 
   TGDSCommand = class;
   TGDSTransaction = class;
   TGDSConnection = class;
   TIBCBlob = class;
+
+  TIBCBlobMode =(bmStream, bmValue, bmNull);
+  TGetBlobData = procedure(const Param: TParamDesc; out Data: Pointer; out Size: word; out WriteMode: TIBCBlobMode) of object;
 
   TGDSDatabaseInfo = class
   private
@@ -87,6 +92,8 @@ type
     function GetBooleanDatabaseInfo(DatabaseInfoCommand: integer): boolean;
     function GetIntDatabaseInfo(DatabaseInfoCommand: integer): integer;
     function GetOperationCounts(DataBaseInfoCommand: integer; var FOperation: TStringList): TStringList;
+    function GetMajorServerVersion: integer;
+    function GetMinorServerVersion: integer;
 
     property Owner: TGDSConnection read FGDSConnection write FGDSConnection;
   public
@@ -102,6 +109,8 @@ type
     property NoReserve: integer index isc_info_no_reserve read GetIntDatabaseInfo;
     property ODSMinorVersion: integer index isc_info_ods_minor_version read GetIntDatabaseInfo;
     property ODSMajorVersion: integer index isc_info_ods_version read GetIntDatabaseInfo;
+    property MajorServerVersion: integer read GetMajorServerVersion;
+    property MinorServerVersion: integer read GetMinorServerVersion;
     property PageSize: integer index isc_info_page_size read GetIntDatabaseInfo;
     property Version: string index isc_info_version read GetVersion;
     property CurrentMemory: integer index isc_info_current_memory read GetIntDatabaseInfo;
@@ -165,6 +174,7 @@ type
     { Parameters }
     FDatabase: string;
     FProtocol: _TIBCProtocol;
+    FIPVersion: TIPVersion;
     FPort: string;
     FRole: string;
     FDBSQLDialect: integer;
@@ -197,17 +207,22 @@ type
     FMinorServerVersion: integer;
     FServerVersion: string;
     FServerVersionFull: string;
+  {$IFDEF LITE}
+    FWireCompression: boolean;
+  {$ENDIF}
 
     procedure ParamsChange(Sender: TObject);
     procedure ParamsChanging(Sender: TObject);
+
     procedure CheckInactive;
     procedure CheckClientSQLDialect;
     procedure GetDatabaseParameters;
-    function GetCharLength(CharsetID: integer; const RelName: string): integer;
+    function GetCharLength(CharsetID: integer; const RelName: string): integer; overload;
     procedure FlushProps;
     procedure GDSNotification;
-
   protected
+    procedure InitCommandProp(Command: TCRCommand); override;
+
     procedure InitGDS;
     procedure CreateDPB;
 
@@ -215,11 +230,11 @@ type
     property AutoCommit;
     property EnableBCD;
     property EnableFMTBCD;
-
   public
     constructor Create; override;
     destructor Destroy; override;
 
+    function GetCharLength: integer; overload;
     function GetCommandClass: TCRCommandClass; override;
     function GetRecordSetClass: TCRRecordSetClass; override;
     function GetTransactionClass: TCRTransactionClass; override;
@@ -237,8 +252,6 @@ type
     procedure Connect(const ConnectString: string); override;
     procedure Disconnect; override;
     procedure Ping; override;
-
-    function CreateCommand: TGDSCommand;
 
   { Connect control }
     procedure AssignConnect(Source: TCRConnection); override;
@@ -259,6 +272,7 @@ type
     procedure OnlineDump(const DumpFileName: string; const Overwrite: boolean; const AdditionalDumpFiles: array of const);
 
     function IsFBServer: boolean;
+    function IsClientFB3: boolean;
     function GetMajorServerVersion: integer;
     function GetMinorServerVersion: integer;
 
@@ -331,6 +345,8 @@ type
 
     function GetInTransaction: boolean; override;
     //property OnClose: TNotifyEvent read FOnClose write FOnClose;
+
+    function GetMultiTransactionID: Int64; override;
 
     property GDS: TGDS read FGDS;
     property NativeTransaction: boolean read FNativeTransaction;
@@ -453,11 +469,17 @@ type
     FInternalSize: integer;
     FInternalValueSize: integer;
     FIndicator: IntPtr;
-    FPrecision: integer;
-    FScale: integer;
     FBufferAllocated: boolean;
+    FInternalCreatedObject: boolean;
+    FIsDescribing: boolean;
+    FDBType: integer;
 
     procedure CheckParamSize(ParamSize: integer);
+    function CreateObject: TSharedObject;
+  {$IFNDEF LITE}
+    procedure FreeObjects;
+  {$ENDIF}
+    function InternalGetValue(const Value: variant): Variant;
   protected
     function GetCommand: TGDSCommand;
 
@@ -482,10 +504,11 @@ type
     function InternalValue(Index: integer = -1): IntPtr;
     function IndicatorPtr(Index: integer = -1): IntPtr;
 
-    procedure SyncIndicator(ItemIndex: integer = -1);
+    procedure SyncIndicator(ItemIndex: integer = -1; ForceNotNull: boolean = False);
 
     function GetAsFloat(Index: integer = 0): double;
     procedure SetAsFloat(Value: double; Index: integer = 0);
+    function GetAsSingle(Index: integer = 0): Single;
     function GetAsAnsiString(Index: integer = 0): AnsiString;
     procedure SetAsAnsiString(const Value: AnsiString; Index: integer = 0);
     function GetAsWideString(Index: integer = 0): WideString;
@@ -512,6 +535,7 @@ type
     procedure SetAsVariant(const Value: variant; Index: integer = 0);
     function GetValue: variant; override;
     procedure SetValue(const Value: variant); override;
+    procedure SetValueArr(PValueArr: PVariantArray); override;
 
 
     function GetNull: boolean; override;
@@ -522,8 +546,8 @@ type
     function GetBatchOffset: integer;
     class function NeedAssignScalarValues: boolean; override;
 
-    property Precision: integer read FPrecision write FPrecision;
-    property Scale: integer read FScale write FScale;
+    property Precision: integer read GetPrecision write SetPrecision;
+    property Scale: integer read GetScale write SetScale;
   end;
 
   TGDSCommand = class (TCRCommand)
@@ -540,6 +564,7 @@ type
     FRowsUpdated: integer;
     FRowsDeleted: integer;
     FRowsAffected: integer;
+    FGetBlobData: TGetBlobData;
 
     FState: TCursorState;
 
@@ -556,8 +581,8 @@ type
     FRowsAffectedBuf,
     FRelAliasesBuf: IntPtr;
 
-    FBatchTransaction: TGDSTransaction;
     FAllowResetParams: boolean;
+    FBatchDescribe: boolean;
 
     function GetIsFBConnection: boolean;
     function GetGCHandle: IntPtr;
@@ -592,8 +617,6 @@ type
     procedure CreateBatchCommand; override;
 
     property Params;
-    property EnableBCD;
-    property EnableFMTBCD;
 
     property GCHandle: IntPtr read GetGCHandle;
 
@@ -647,6 +670,11 @@ type
     function GetProp(Prop: integer; out Value: variant): boolean; override;
 
     property GDS: TGDS read GetGDS;
+
+    property EnableBCD;
+    property EnableFMTBCD;
+
+    property GetBlobData: TGetBlobData read FGetBlobData write FGetBlobData;
   end;
 
   TIBCFieldDesc = class (TCRFieldDesc)
@@ -767,6 +795,9 @@ type
     function GetFieldDescType: TFieldDescClass; override;
     procedure SetNull(Field: TFieldDesc; RecBuf: IntPtr; Value: boolean); override;
     function GetNull(Field: TFieldDesc; RecBuf: IntPtr): boolean; override;
+    procedure DetectFieldType({$IFNDEF LITE}const FieldName: string;{$ENDIF} DBType: Word; DBLength: Integer; DBScale: SmallInt;
+      IsDbKey: Boolean; CharsetID: integer; CharLength: Integer;
+      out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
 
     procedure GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean); override;
 
@@ -978,20 +1009,26 @@ type
     FMaxSegmentSize: Word;
 
     FNativeHandle: boolean;
-    FCached: boolean;
+    FNeedFree: boolean;
 
     FBPB: TBytes;
     FBPBLength: integer;
 
     FParamsChanged: boolean;
 
+    FCached: boolean;
     FStreamed: boolean;
+    FIsPrepared: boolean;
+    FStreamIsNull: boolean;
+    FForceCachedMode: boolean;
+
     FSubTypeChanged: boolean;
     FConversionSubTypeChanged: boolean;
     FSubType: integer;
     FCharsetID: integer;
     FConversionSubType: integer;
     FConversionCharsetID: integer;
+    FForceEncodeToUtf8: boolean;
 
     function GetID: TISC_QUAD;
     function GetHandle: TISC_BLOB_HANDLE;
@@ -1009,6 +1046,7 @@ type
     procedure SetConversionCharsetID(Value: integer);
     procedure SetStreamed(Value: boolean);
     procedure SetCached(const Value: boolean);
+    procedure SetForceEncodeToUtf8(const Value: boolean);
     function GetGDS: TGDS;
 
   protected
@@ -1026,15 +1064,17 @@ type
     procedure CheckTransaction;
     function CharSize: Byte;
 
-    procedure CheckInfo;
     procedure CreateBPB;
 
     function CreateClone: TBlob; override;
 
   public
     constructor Create(DbHandle: TISC_DB_HANDLE; TrHandle: TISC_TR_HANDLE); overload;
-    constructor Create(Connection: TGDSConnection; Transaction: TGDSTransaction; IsUnicode: boolean = False); overload;
+    constructor Create(Connection: TGDSConnection; Transaction: TGDSTransaction; IsUnicode: boolean = False; NeedFree: boolean = False); overload;
     destructor Destroy; override;
+
+    procedure PrepareBlob;
+    procedure WritePieceBlob(Size: Word; Ptr: IntPtr);
 
     procedure AllocBlob(Read: boolean = True);
     procedure CloseBlob;
@@ -1046,10 +1086,12 @@ type
 
     procedure ReadBlob;
     procedure WriteBlob;
+    procedure CheckInfo;
 
     function Read(Position, Count: cardinal; Dest: IntPtr): cardinal; override;
     procedure Write(Position, Count: cardinal; Source: IntPtr); override;
-    procedure Clear; override;
+    procedure Clear; overload; override;
+    procedure Clear(ResetStreamIsNull: boolean); reintroduce; overload;
     procedure Truncate(NewSize: cardinal); override;
 
     property ID: TISC_QUAD read GetID write SetID;
@@ -1071,6 +1113,7 @@ type
 
     property Streamed: boolean read FStreamed write SetStreamed;
     property Cached: boolean read FCached write SetCached;
+    property ForceEncodeToUtf8: boolean read FForceEncodeToUtf8 write SetForceEncodeToUtf8;
   end;
 
   function Reverse2(Value: word): Word;
@@ -1090,11 +1133,14 @@ type
   { BCD converting support }
   function DBDecimalToBcd(Value: int64; Scale: integer): TBcd;
 
-  function GetFullDatabaseName(const Host: string; const Port: string; Protocol: _TIBCProtocol; const FileName: string): string;
+  function GetFullDatabaseName(const Host: string; const Port: string; Protocol: _TIBCProtocol;
+    const FileName: string; IsClientFB3: boolean; IPVersion: TIPVersion): string;
+  function GetPortPosFromHost(const Host: string; const PortSymbol: string; var Port: string): integer;
+  function GetPortFromHost(const Host: string; var Port: string): boolean;
   function GetDBNamePos(const Database: string): integer;
   procedure ParseDatabaseName(const Database: string; var Host: string; var Port: string; var Protocol: _TIBCProtocol;
-    var FileName: string; ParsePort: boolean = True);
-  function GetPortFromHost(const Host: string; var Port: string): boolean;
+    var FileName: string; ParsePort: boolean = True; NamePos: integer = -1);
+  function GetIsURLConnectionString(const Database: string): boolean;
 
 {$IFNDEF LITE}
 {$IFDEF MSWINDOWS}
@@ -1115,7 +1161,7 @@ implementation
 uses
   Math,
 {$IFNDEF UNIDACPRO}
-  IBCConsts, IBCProps, IBCParser, IBCArray, {$IFNDEF LITE}IBCDataTypeMap,{$ENDIF}
+  IBCConsts, IBCProps, IBCParser, IBCArray, IBCDataTypeMap,
 {$ELSE}
   IBCConstsUni, IBCPropsUni, IBCParserUni, IBCArrayUni, IBCDataTypeMapUni,
 {$ENDIF}
@@ -1125,7 +1171,7 @@ uses
   CRProps, CRFunctions, CRTimeStamp, DAConsts;
 
 var
-  GlobalCS: TCriticalSection;
+  GlobalCS, EventsCS: TCriticalSection;
 
 const
   BooleanIntTypes = [dtSmallint, dtInteger, dtInt64];
@@ -1139,6 +1185,7 @@ const
 var
 {$IFDEF MSWINDOWS}
   hIBDACWindow: HWND = 0;
+  IBDACWindowCnt: Integer = 0;
 {$ENDIF}
   ISCCallbackPtr: IntPtr;
 
@@ -1200,40 +1247,56 @@ var
   ClassRegistered: boolean;
   WndProcPtr: IntPtr;
 begin
-  if hIBDACWindow = 0 then begin
-    WndClass.hInstance := HInstance;
-    ClassRegistered := Windows.GetClassInfo(HInstance, WndClass.lpszClassName,
-      TempClass);
-    WndProcPtr := @WndProc;
+  GlobalCS.Enter;
+  try
+    if hIBDACWindow = 0 then begin
+      WndClass.hInstance := HInstance;
+      ClassRegistered := Windows.GetClassInfo(HInstance, WndClass.lpszClassName,
+        TempClass);
+      WndProcPtr := @WndProc;
 
-    if not ClassRegistered or ({$IFDEF FPC}@{$ENDIF}TempClass.lpfnWndProc <> WndProcPtr) then begin
-      if ClassRegistered then
-        Windows.UnregisterClass(WndClass.lpszClassName, HInstance);
+      if not ClassRegistered or ({$IFDEF FPC}@{$ENDIF}TempClass.lpfnWndProc <> WndProcPtr) then begin
+        if ClassRegistered then
+          Windows.UnregisterClass(WndClass.lpszClassName, HInstance);
 
-      hIBDACWindow := Windows.RegisterClass(WndClass);
+        hIBDACWindow := Windows.RegisterClass(WndClass);
+      end;
+
+      hIBDACWindow := Windows.CreateWindowEx(WS_EX_TOOLWINDOW, 'IBDACUtilWnd',
+        '', WS_POPUP, 0, 0, 0, 0, 0, 0, HInstance, nil);
+      Assert(hIBDACWindow <> 0);
+    {$IFDEF CPU64}
+      Windows.SetWindowLongPtr(hIBDACWindow, GWL_WNDPROC, NativeInt(WndProcPtr));
+    {$ELSE}
+      Windows.SetWindowLong(hIBDACWindow, GWL_WNDPROC, Integer(WndProcPtr));
+    {$ENDIF}
     end;
-
-    hIBDACWindow := Windows.CreateWindowEx(WS_EX_TOOLWINDOW, 'IBDACUtilWnd',
-      '', WS_POPUP, 0, 0, 0, 0, 0, 0, HInstance, nil);
-    Assert(hIBDACWindow <> 0);
-  {$IFDEF CPU64}
-    Windows.SetWindowLongPtr(hIBDACWindow, GWL_WNDPROC, NativeInt(WndProcPtr));
-  {$ELSE}
-    Windows.SetWindowLong(hIBDACWindow, GWL_WNDPROC, Integer(WndProcPtr));
-  {$ENDIF}
+    Inc(IBDACWindowCnt);
+  finally
+    GlobalCS.Leave;
   end;
 end;
 {$ENDIF}
 {$ENDIF}
 
-function DataTypeName(DataType: Word; Size, Precision, Scale: integer): string;
+function DataTypeName(DataType: Word; Size, Precision, Scale: integer; SqlType: smallint = 0; SubSqlType: smallint = 0): string;
 begin
   case DataType of
     dtUnknown, dtString, dtExtString,
     dtWideString, dtExtWideString,
-    dtFixedChar, dtFixedWideChar,
-    dtBytes, dtVarBytes, dtExtVarBytes:
+    dtFixedChar, dtFixedWideChar:
       Result := 'VARCHAR(' + IntToStr(Size) + ')';
+    dtBytes, dtVarBytes, dtExtVarBytes:
+      if ((SqlType = SQL_IB_TEXT) or (SqlType = SQL_IB_VARYING)) and (Byte(SubSqlType) <> CH_OCTETS) then
+        Result := 'VARCHAR(' + IntToStr(Size) + ')'
+      else if Size > 0 then begin
+        if DataType = dtBytes then
+          Result := 'CHAR(' + IntToStr(Size) + ') CHARACTER SET OCTETS'
+        else
+          Result := 'VARCHAR(' + IntToStr(Size) + ') CHARACTER SET OCTETS';
+      end
+      else
+        Result := 'BLOB';
     dtInt8, dtInt16:
       Result := 'SMALLINT';
     dtInt32, dtUInt16:
@@ -1623,6 +1686,18 @@ begin
   end;
 end;
 
+function TGDSDatabaseInfo.GetMajorServerVersion: integer;
+begin
+  CheckConnection;
+  Result := FGDSConnection.GetMajorServerVersion;
+end;
+
+function TGDSDatabaseInfo.GetMinorServerVersion: integer;
+begin
+  CheckConnection;
+  Result := FGDSConnection.GetMinorServerVersion;
+end;
+
 { TGDSConnection }
 
 constructor TGDSConnection.Create;
@@ -1641,11 +1716,15 @@ begin
   FDatabaseInfo.Owner := Self;
 
   FProtocol := _TCP;
+  FIPVersion := DefValIPVer;
   FPort := DefaultIBDACSPort;
   FQueryCharLength := True;
   FSQLDialect := 3;
   FTrustedAuthentication := False;
   FNoDBTriggers := False;
+{$IFDEF LITE}
+  FWireCompression := False;
+{$ENDIF}
   FlushProps;
 end;
 
@@ -1684,7 +1763,7 @@ begin
   finally
     GDS.Release;
   end;
-  GDS.GetIBError(ErrorCode, FUseUnicode, ErrorNumber, StatusVector, Msg, SqlErrMsg);
+  GDS.GetIBError(ErrorCode, False{FUseUnicode}, ErrorNumber, StatusVector, Msg, SqlErrMsg);
   FLastError := ErrorCode;
   try
     raise EIBCError.Create(FLastError, ErrorNumber, {$IFDEF LITE}SqlErrMsg + '.' + DALineSeparator + {$ENDIF}Msg, SqlErrMsg);
@@ -1720,10 +1799,16 @@ begin
   CheckInactive;
 end;
 
+
 procedure TGDSConnection.CheckInactive;
 begin
   if FConnected then
     RaiseError(SConnectionOpen);
+end;
+
+procedure TGDSConnection.InitCommandProp(Command: TCRCommand);
+begin
+  Command.SetTransaction(Self.GetInternalTransaction);
 end;
 
 procedure TGDSConnection.InitGDS;
@@ -1739,9 +1824,17 @@ begin
     FirebirdDatabaseDetected := (DatabaseExtension = '.fdb') or (DatabaseExtension = '.fb');
   end;
 
-  FGDS := GDSList.GetGDS(ClientLib);
+{$IFDEF AUTOREFCOUNT}
   if FGDS <> nil then
+    FGDS.__ObjRelease;
+{$ENDIF}
+  FGDS := GDSList.GetGDS(ClientLib);
+  if FGDS <> nil then begin
+  {$IFDEF AUTOREFCOUNT}
+    FGDS.__ObjAddRef;
+  {$ENDIF}
     FGDS.RegisterNotification(GDSNotification);
+  end;
 end;
 
 procedure TGDSConnection.CreateDPB;
@@ -1824,7 +1917,20 @@ const
     'process_name',
     'instance_name',
     'old_overwrite',
-    'utf8_filename'
+    'utf8_filename',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    'sys_encrypt_password',
+    '',
+    '',
+    '',
+    '',
+    ''
   );
 
   procedure CheckDPBSize (NeededSize: integer; var DPBSize: integer);
@@ -1856,28 +1962,36 @@ begin
     CheckDPBSize(FDPBLength + 6 + Length(vCharset) + Length(FPassword) + Length(FUsername), DPBSize);
     if FUsername <> '' then begin
       FDPB[FDPBLength] := isc_dpb_user_name;
-      FDPB[FDPBLength + 1] := Length(FUsername);
-      Encoding.Default.GetBytes(FUsername, 0, Length(FUsername), FDPB, FDPBLength + 2);
-      Inc(FDPBLength, 2 + Length(FUsername));
+      if (GDS.ClientVersion.Version >= 3.0) and (GDS.ClientVersion.Version < 6) then
+        Buf := Encoding.UTF8.GetBytes(FUsername)
+      else
+        Buf := Encoding.Default.GetBytes(FUsername);
+      FDPB[FDPBLength + 1] := Length(Buf);
+      CopyBuffer(@Buf[0], @FDPB[FDPBLength + 2], Length(Buf));
+      Inc(FDPBLength, 2 + Length(Buf));
     end;
 
     if FPassword <> '' then begin
       FDPB[FDPBLength] := isc_dpb_password;
-      FDPB[FDPBLength + 1] := Length(FPassword);
-      Encoding.Default.GetBytes(FPassword, 0, Length(FPassword), FDPB, FDPBLength + 2);
-      Inc(FDPBLength, 2 + Length(FPassword));
+      if (GDS.ClientVersion.Version >= 3.0) and (GDS.ClientVersion.Version < 6) then
+        Buf := Encoding.UTF8.GetBytes(FPassword)
+      else
+        Buf := Encoding.Default.GetBytes(FPassword);
+      FDPB[FDPBLength + 1] := Length(Buf);
+      CopyBuffer(@Buf[0], @FDPB[FDPBLength + 2], Length(Buf));
+      Inc(FDPBLength, 2 + Length(Buf));
     end;
-
     if vCharset <> '' then begin
       FDPB[FDPBLength] := isc_dpb_lc_ctype;
-      FDPB[FDPBLength + 1] := Length(vCharset);
-      Encoding.Default.GetBytes(vCharset, 0, Length(vCharset), FDPB, FDPBLength + 2);
-      Inc(FDPBLength, 2 + Length(vCharset));
+      Buf := Encoding.Default.GetBytes(vCharset);
+      FDPB[FDPBLength + 1] := Length(Buf);
+      CopyBuffer(@Buf[0], @FDPB[FDPBLength + 2], Length(Buf));
+      Inc(FDPBLength, 2 + Length(Buf));
     end;
 
     if FRole <> '' then begin
       FDPB[FDPBLength] := isc_dpb_sql_role_name;
-      if (GDS.Version >= 2.5) and (GDS.Version < 6) then
+      if (GDS.ClientVersion.Version >= 2.5) and (GDS.ClientVersion.Version < 6) then
         Buf := Encoding.UTF8.GetBytes(FRole)
       else
         Buf := Encoding.Default.GetBytes(FRole);
@@ -1902,36 +2016,55 @@ begin
       Inc(FDPBLength, 3);
     end;
 
+    //SQLDialect
+    CheckDPBSize(FDPBLength + 3, DPBSize);
+    FDPB[FDPBLength] := isc_dpb_sql_dialect;
+    FDPB[FDPBLength + 1] := 1;
+    FDPB[FDPBLength + 2] := Byte(FSQLDialect);
+    Inc(FDPBLength, 3);
+
     for i := 0 to FParams.Count - 1 do begin
-      ParamName := LowerCase(FParams.Names[i]);
+      ParamName := LowerCase(Trim(FParams.Names[i]));
       if ParamName = '' then
         ParamName := LowerCase(Trim(FParams[i]));
       if (FParams.Names[i] = '') and (ParamName <> 'utf8_filename') then
         ParamName := '';
       if ParamName = '' then
         continue;
-      ParamValue := Copy(FParams[i], Pos('=', FParams[i]) + 1, Length(FParams[i]));
+      ParamValue := Trim(Copy(FParams[i], Pos('=', FParams[i]) + 1, Length(FParams[i])));
       if (Pos(DPBPrefix, ParamName) = 1) then
         Delete(ParamName, 1, Length(DPBPrefix));
       DPBVal := 0;
       { Find the parameter }
+      if ParamName = 'wirecompression' then begin
+        DPBVal := isc_dpb_config;
+        ParamName := 'WireCompression';
+      end
+      else
       for j := 1 to isc_dpb_last_dpb_constant do
         if (ParamName = DPBConstantNames[j]) then begin
           DPBVal := j;
-          break;
+          Break;
         end;
       case DPBVal of
-        isc_dpb_user_name, isc_dpb_password, isc_dpb_password_enc,
-        isc_dpb_sys_user_name, isc_dpb_license, isc_dpb_encrypt_key,
-        isc_dpb_lc_messages, isc_dpb_lc_ctype,
-        isc_dpb_process_name,
-        isc_dpb_instance_name, isc_dpb_old_file_name: begin
+        isc_dpb_user_name, isc_dpb_password, isc_dpb_password_enc, isc_dpb_sys_user_name,
+        isc_dpb_license, isc_dpb_encrypt_key, isc_dpb_lc_messages, isc_dpb_lc_ctype,
+        isc_dpb_process_name, isc_dpb_instance_name, isc_dpb_old_file_name, isc_dpb_sys_encrypt_password: begin
           CheckDPBSize(FDPBLength + 2 + Length(ParamValue), DPBSize);
           FDPB[FDPBLength] := DPBVal;
           FDPB[FDPBLength + 1] := Length(ParamValue);
-          Encoding.Default.GetBytes(ParamValue, 0, Length(ParamValue), FDPB, FDPBLength + 2);
+          Encoding.Default.GetBytes(ParamValue, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Length(ParamValue), FDPB, FDPBLength + 2);
           Inc(FDPBLength, 2 + Length(ParamValue));
         end;
+        isc_dpb_config:
+          if (GDS.ClientVersion.Version >= 3.0) and (GDS.ClientVersion.Version < 6) then begin
+            ParamValue := ParamName + '=' + ParamValue;
+            CheckDPBSize(FDPBLength + 2 + Length(ParamValue), DPBSize);
+            FDPB[FDPBLength] := DPBVal;
+            FDPB[FDPBLength + 1] := Length(ParamValue);
+            Encoding.Default.GetBytes(ParamValue, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Length(ParamValue), FDPB, FDPBLength + 2);
+            Inc(FDPBLength, 2 + Length(ParamValue));
+          end;
         isc_dpb_num_buffers, isc_dpb_dbkey_scope, isc_dpb_force_write,
         isc_dpb_no_reserve, isc_dpb_damaged, isc_dpb_verify, isc_dpb_sql_dialect,
         isc_dpb_overwrite, isc_dpb_old_file_size:  begin
@@ -1981,7 +2114,7 @@ begin
           Inc(FDPBLength, 3);
         end;
         isc_dpb_sql_role_name: begin
-          if (GDS.Version >= 2.5) and (GDS.Version < 6) then
+          if (GDS.ClientVersion.Version >= 2.5) and (GDS.ClientVersion.Version < 6) then
             Buf := Encoding.UTF8.GetBytes(ParamValue)
           else
             Buf := Encoding.Default.GetBytes(ParamValue);
@@ -2005,6 +2138,11 @@ begin
     FDPBLength := 0;
     raise;
   end;
+end;
+
+function TGDSConnection.GetCharLength: integer;
+begin
+  Result := FCharLength;
 end;
 
 function TGDSConnection.GetCommandClass: TCRCommandClass;
@@ -2062,14 +2200,19 @@ begin
   if not FConnected then begin
     InitGDS;
 
-    FullDBName := GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase);
-    if (GDS.Version >= 2.5) and (GDS.Version < 6) then begin
+    FullDBName := GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase, IsClientFB3, FIPVersion);
+    if (GDS.ClientVersion.Version >= 2.5) and (GDS.ClientVersion.Version < 6) then begin
       FullDBNameB := Encoding.UTF8.GetBytes(FullDBName);
       if FParams.IndexOf('utf8_filename') < 0 then
         FParams.Add('utf8_filename');
+    {$IFDEF LITE}
+      if FWireCompression and (FParams.IndexOfName('WireCompression') < 0) then
+        FParams.Add('WireCompression=True');
+    {$ENDIF LITE}
     end
     else
       FullDBNameB := Encoding.Default.GetBytes(FullDBName);
+
 
     if FParamsChanged then begin
       CreateDPB;
@@ -2126,6 +2269,10 @@ var
   Res: ISC_STATUS;
 begin
   if FConnected then begin
+    if FInternalTransaction.GetInTransaction then begin
+      Assert(TGDSTransaction(FInternalTransaction).GDS <> nil);
+        FInternalTransaction.Commit;
+    end;
     FConnected := False;
 
     try
@@ -2149,7 +2296,7 @@ end;
 
 procedure TGDSConnection.Ping;
 var
-  Command: TGDSCommand;
+  Command: TCRCommand;
   ImplicitStart: boolean;
 begin
   Command := CreateCommand;
@@ -2165,21 +2312,15 @@ begin
         Command.GetTransaction.Commit;
     end;
   finally
-    Command.Free;
+    ReleaseCommand(Command);
   end;
-end;
-
-function TGDSConnection.CreateCommand: TGDSCommand;
-begin
-  Result := TGDSCommand.Create;
-  Result.SetConnection(Self);
-  Result.SetTransaction(Self.GetInternalTransaction);
 end;
 
 { Connect control }
 procedure TGDSConnection.AssignConnect(Source: TCRConnection);
 var
   Src: TGDSConnection;
+  InTransaction: boolean;
 begin
   if Source <> Self then begin
     Disconnect;
@@ -2187,13 +2328,27 @@ begin
       Src := TGDSConnection(Source);
       FPort := Src.FPort;
       FCharset := Src.FCharset;
+      FCharLength := Src.FCharLength;
+
       FCharsetId := Src.FCharsetId;
       FDBSQLDialect := Src.FDBSQLDialect;
       FUseUnicode := Src.FUseUnicode;
       FClientLibrary := Src.FClientLibrary;
 
+      FGDS := Src.FGDS;
+
       SetDatabaseHandle(Src.GetDatabaseHandle);
-      FInternalTransaction.AssignConnect(Src.FInternalTransaction);
+
+      if GDS.ClientVersion.Version < 3 then begin
+        InTransaction := Src.FInternalTransaction.GetInTransaction;
+        if InTransaction then
+          Src.FInternalTransaction.Commit;
+
+        FInternalTransaction.AssignConnect(Src.FInternalTransaction);
+
+        if InTransaction then
+          Src.FInternalTransaction.StartTransaction;
+      end;
     end
     else
       SetDatabaseHandle(nil);
@@ -2234,11 +2389,13 @@ begin
         'DB.RDB$CHARACTER_SET_NAME DB_CH, DB_CST.RDB$BYTES_PER_CHARACTER DB_CH_LEN, ' +
         'DB_CST.RDB$CHARACTER_SET_ID DB_CH_ID' + #13#10 +
         'FROM RDB$CHARACTER_SETS CST, RDB$DATABASE DB, RDB$CHARACTER_SETS DB_CST' + #13#10 +
-        'WHERE (DB_CST.RDB$CHARACTER_SET_NAME = DB.RDB$CHARACTER_SET_NAME)';
+        'WHERE ((DB_CST.RDB$CHARACTER_SET_NAME = DB.RDB$CHARACTER_SET_NAME) ' +
+        'OR ((DB_CST.RDB$CHARACTER_SET_NAME = ''NONE'') AND (DB.RDB$CHARACTER_SET_NAME IS NULL)))'; //NULL for character set NONE. https://firebirdsql.org/file/documentation/reference_manuals/fblangref25-en/html/fblangref-appx04-database.html
         if CharsetIdNeeded then
           SQL := SQL + #13#10 + 'AND (CST.RDB$CHARACTER_SET_NAME = UPPER(''' + vCharset + '''))'
         else
-          SQL := SQL + #13#10 + 'AND (CST.RDB$CHARACTER_SET_NAME = DB.RDB$CHARACTER_SET_NAME)';
+          SQL := SQL + #13#10 + 'AND ((CST.RDB$CHARACTER_SET_NAME = DB.RDB$CHARACTER_SET_NAME) ' +
+            'OR ((CST.RDB$CHARACTER_SET_NAME = ''NONE'') AND (DB.RDB$CHARACTER_SET_NAME IS NULL)))'; //NULL for character set NONE. https://firebirdsql.org/file/documentation/reference_manuals/fblangref25-en/html/fblangref-appx04-database.html
       RecordSet.SetSQL(SQL);
       RecordSet.FCommand.SetProp(prQueryRowsAffected, False);
       RecordSet.SetProp(prFlatBuffers, False);
@@ -2261,15 +2418,15 @@ begin
           RecordSet.GetNextRecord(RecBuf);
           if RecordSet.Eof then
             Break;
+          if FQueryCharLength then begin
+            RecordSet.GetFieldAsVariant(RecordSet.Fields[1], RecBuf, v); // Connection Charset Bytes
+            FCharLength := v;
+          end;
+          if CharsetIdNeeded then begin
+            RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v); // Connection Charset ID
+            FCharsetId := v
+          end;
           if not RecordSet.GetNull(RecordSet.Fields[2], RecBuf) then begin
-            if FQueryCharLength then begin
-              RecordSet.GetFieldAsVariant(RecordSet.Fields[1], RecBuf, v); // Connection Charset Bytes
-              FCharLength := v;
-            end;
-            if CharsetIdNeeded then begin
-              RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v); // Connection Charset ID
-              FCharsetId := v
-            end;
             RecordSet.GetFieldAsVariant(RecordSet.Fields[3], RecBuf, v); // Database Charset Bytes
             FDBCharLength := v;
             //RecordSet.GetFieldAsVariant(3, RecBuf, v); // Database Charset Name
@@ -2277,8 +2434,8 @@ begin
             FDBCharsetId := v;
           end
           else begin
-            FCharsetId := 0;
-            FCharLength := 1;
+            FDBCharsetId := 0;
+            FDBCharLength := 1;
           end;
         end;
       finally
@@ -2390,6 +2547,8 @@ begin
     prProtocol: begin
       FProtocol := _TIBCProtocol(Value);
     end;
+    prIPVersion:
+      FIPVersion := Value;
     prPort:
       FPort := Value;
     prTrustedAuthentication:
@@ -2406,6 +2565,21 @@ begin
       ForceUsingDefaultPort := Value;
     prForceUnloadClientLibrary:
       ForceUnloadClientLibrary := Value;
+    prConnectionParams: begin
+      if not ((Pool <> nil) and (Value = '') and (FParams.IndexOf('utf8_filename') >= 0)) then begin
+        if (Value <>  FParams.Text) and FConnected then
+          Disconnect;
+        FParams.Text := '';
+        ExtractStrings([';'], [], PChar(Trim(VarToStr(Value))), FParams);
+        FParamsChanged := True;
+      end;
+    end;
+  {$IFDEF LITE}
+    prWireCompression: begin
+      FWireCompression := Value;
+      FParamsChanged := True;
+    end;
+  {$ENDIF}
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -2434,6 +2608,8 @@ begin
       Value := FDatabase;
     prProtocol:
       Value := integer(FProtocol);
+    prIPVersion:
+      Value := FIPVersion;
     prEnableMemos:
       Value := FEnableMemos;
     prSQLDialect:
@@ -2455,6 +2631,12 @@ begin
       Value := FNoDBTriggers;
     prForceUsingDefaultPort:
       Value := ForceUsingDefaultPort;
+    prConnectionParams:
+      Value := Trim(FParams.Text);
+  {$IFDEF LITE}
+    prWireCompression:
+      Value := FWireCompression;
+  {$ENDIF}
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -2515,8 +2697,12 @@ begin
 
     if (Value <> nil) and (FGDS = nil) then begin
       FGDS := GDSList.GetGDS(FClientLibrary);
-      if FGDS <> nil then
+      if FGDS <> nil then begin
+      {$IFDEF AUTOREFCOUNT}
+        FGDS.__ObjAddRef;
+      {$ENDIF}
         FGDS.RegisterNotification(GDSNotification);
+      end;
     end;
   end;
 end;
@@ -2529,17 +2715,29 @@ var
   FullDBName: string;
   Res: ISC_STATUS;
   ASQL: AnsiString;
+  UTF8ParamDeleted: boolean;
 begin
   CheckInactive;
   if FGDS = nil then begin
     FGDS := GDSList.GetGDS(FClientLibrary);
-    if FGDS <> nil then
+    if FGDS <> nil then begin
+    {$IFDEF AUTOREFCOUNT}
+      FGDS.__ObjAddRef;
+    {$ENDIF}
       FGDS.RegisterNotification(GDSNotification);
+    end;
   end;
-  FullDBName := GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase);
+  FullDBName := GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase, IsClientFB3, FIPVersion);
+  UTF8ParamDeleted := False;
+  if FParams.IndexOf('utf8_filename') >= 0 then begin
+    FParams.Delete(FParams.IndexOf('utf8_filename'));
+    UTF8ParamDeleted := True;
+  end;
   ASQL := AnsiString('CREATE DATABASE ''' + FullDBName + ''' ' + FParams.Text);
   PParams := Marshal.StringToHGlobalAnsi(ASQL);
-  if GDS.Version >= 7 then
+  if UTF8ParamDeleted then
+    FParams.Add('utf8_filename');
+  if GDS.ClientVersion.Version >= 7 then
     InSQLDA := TSQLDA.Create(Self, vtGDS7)
   else
     InSQLDA := TSQLDA.Create(Self, vtGDS);
@@ -2588,9 +2786,9 @@ end;
 
 procedure TGDSConnection.OnlineDump(const DumpFileName: string; const Overwrite: boolean; const AdditionalDumpFiles: array of const);
 var
-  FullDBName: AnsiString;
+  FullDBName: string;
   FileName: string;
-  pName: IntPtr;
+  FullDBNameB: TBytes;
   OldParams: TStrings;
   Res: ISC_STATUS;
   FilesCnt, FileSize, i: integer;
@@ -2599,11 +2797,14 @@ begin
   CheckInactive;
   if FGDS = nil then begin
     FGDS := GDSList.GetGDS(FClientLibrary);
-    if FGDS <> nil then
+    if FGDS <> nil then begin
+    {$IFDEF AUTOREFCOUNT}
+      FGDS.__ObjAddRef;
+    {$ENDIF}
       FGDS.RegisterNotification(GDSNotification);
+    end;
   end;
-  FullDBName := AnsiString(GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase));
-  pName := Marshal.StringToHGlobalAnsi(FullDBName);
+  FullDBName := GetFullDatabaseName(FServer, FPort, FProtocol, FDatabase, IsClientFB3, FIPVersion);
   OldParams := TStringList.Create;
   try
     OldParams.Assign(GetParams);
@@ -2648,11 +2849,23 @@ begin
       end;
     end;
 
+    if (GDS.ClientVersion.Version >= 2.5) and (GDS.ClientVersion.Version < 6) then begin
+      FullDBNameB := Encoding.UTF8.GetBytes(FullDBName);
+      if FParams.IndexOf('utf8_filename') < 0 then
+        FParams.Add('utf8_filename');
+    {$IFDEF LITE}
+      if FWireCompression and (FParams.IndexOfName('WireCompression') < 0) then
+        FParams.Add('WireCompression=True');
+    {$ENDIF LITE}
+    end
+    else
+      FullDBNameB := Encoding.Default.GetBytes(FullDBName);
+
     CreateDPB;
 
     GDS.Busy;
     try
-      Res := GDS.isc_attach_database(FStatusVector, Length(FullDBName), pName, FDatabaseHandle, FDPBLength, {$IFDEF FPC}PChar{$ENDIF}(FDPB));
+      Res := GDS.isc_attach_database(FStatusVector, Length(FullDBNameB), FullDBNameB, FDatabaseHandle, FDPBLength, {$IFDEF FPC}PChar{$ENDIF}(FDPB));
     finally
       GDS.Release;
     end;
@@ -2660,7 +2873,6 @@ begin
   finally
     SetParams(OldParams);
     FParamsChanged := True;
-    Marshal.FreeCoTaskMem(pName);
     OldParams.Free;
   end;
 end;
@@ -2682,6 +2894,14 @@ begin
     FIsFBServerCached := True;
   end;
   Result := FIsFBServer;
+end;
+
+function TGDSConnection.IsClientFB3: boolean;
+begin
+  if FGDS <> nil then
+    Result := FGDS.ClientVersion.IsFirebird and (FGDS.ClientVersion.Version >= 3.0)
+  else
+    Result := False;
 end;
 
 function TGDSConnection.GetMajorServerVersion: integer;
@@ -2743,7 +2963,7 @@ end;
 function TGDSConnection.GetClientVersion: string;
 begin
   Assert(GDS <> nil);
-  Result := GDS.VersionSt;
+  Result := GDS.ClientVersion.VersionStr;
 end;
 
 {TGDSTransaction}
@@ -2828,7 +3048,7 @@ end;
 procedure TGDSTransaction.Commit;
 var
   Res: ISC_STATUS;
-  ErrorNumber: integer;
+  ErrorNumber: NativeInt;
   NeedClose: boolean;
 begin
   CheckActive;
@@ -2841,7 +3061,8 @@ begin
         GDS.Release;
       end;
       if Res > 0 then begin
-        ErrorNumber := Marshal.ReadInt32(FStatusVector, 1 * SizeOf(Long));
+        ErrorNumber := NativeInt(PtrOffset(FStatusVector, 1 * SizeOf(ISC_STATUS))^);
+
         NeedClose := EIBCError.IsFatalError(ErrorNumber);
       end
       else
@@ -3012,14 +3233,14 @@ begin
       for j := 1 to isc_tpb_last_tpb_constant do
         if (ParamName = TPBConstantNames[j]) then begin
           TPBVal := j;
-          break;
+          Break;
         end;
 
       Found := False;
       for j := 0 to FTPBLength - 1 do
         if FTPB[j] = TPBVal then begin
           Found := True;
-          break;
+          Break;
         end;
 
       if Found then
@@ -3050,7 +3271,7 @@ begin
           CheckTPBSize(FTPBLength + 2 + Length(ParamValue), TPBSize);
           FTPB[FTPBLength] := TPBVal;
           FTPB[FTPBLength + 1] := Length(ParamValue);
-          Encoding.Default.GetBytes(ParamValue, 0, Length(ParamValue), FTPB, FTPBLength + 2);
+          Encoding.Default.GetBytes(ParamValue, {$IFDEF MOBILE}0{$ELSE}1{$ENDIF}, Length(ParamValue), FTPB, FTPBLength + 2);
           Inc(FTPBLength, 2 + Length(ParamValue));
         end;
         else begin
@@ -3138,6 +3359,7 @@ begin
   inherited;
 
   FTransactionHandle := TGDSTransaction(Source).FTransactionHandle;
+  FGDS := TGDSTransaction(Source).FGDS;
 end;
 
 function TGDSTransaction.CanRestoreAfterFailover: boolean;
@@ -3244,6 +3466,39 @@ begin
   Result := FTransactionHandle <> nil;
 end;
 
+function TGDSTransaction.GetMultiTransactionID: Int64;
+var
+  Res: ISC_STATUS;
+  ItemListBuff: TBytes;
+  ResultBuff: IntPtr;
+  Len: integer;
+begin
+  CheckActive;
+  SetLength(ItemListBuff, 1);
+  ItemListBuff[0] := isc_info_tra_id;
+  ResultBuff := Marshal.AllocHGlobal(64);
+  try
+    GDS.Busy;
+    try
+      Res := GDS.isc_transaction_info(FStatusVector, @FTransactionHandle, 1, ItemListBuff, 64, ResultBuff);
+    finally
+      GDS.Release;
+    end;
+
+    Check(Res);
+    Len := Marshal.ReadByte(ResultBuff);
+    case Len of
+      4: Result := Marshal.ReadInt32(ResultBuff, 3);
+      8: Result := Marshal.ReadInt64(ResultBuff, 3);
+    else
+      Result := 0;
+      RaiseError('Unsupported length of TransactionID (isc_info_tra_id)');
+    end;
+  finally
+    Marshal.FreeHGlobal(ResultBuff);
+  end;
+end;
+
 function TGDSTransaction.GetConnection(Idx: integer): TGDSConnection;
 begin
   Result := TGDSConnection(FConnections[Idx]);
@@ -3256,7 +3511,7 @@ begin
     prTransactionParams:
       if FIsolationLevel = ilCustom then begin
         FParams.Text := '';
-        ExtractStrings([';'], [], PChar(Trim(Value)), FParams);
+        ExtractStrings([';'], [], PChar(Trim(VarToStr(Value))), FParams);
       end
       else
         FParams.Text := '';
@@ -3381,9 +3636,6 @@ begin
   Marshal.FreeHGlobal(FRowsAffectedBuf);
   Marshal.FreeHGlobal(FRelAliasesBuf);
 
-  if Assigned(FBatchTransaction) then
-    FBatchTransaction.Free;
-
   inherited;
 end;
 
@@ -3391,7 +3643,7 @@ procedure TGDSCommand.CheckSQLDA(InVarsCount: integer = 0; OutVarsCount: integer
 var
   GDSVersion: currency;
 begin
-  GDSVersion := GDS.Version;
+  GDSVersion := GDS.ClientVersion.Version;
   if (FInXSQLDA = nil) or
     ((GDSVersion < 7) and (FInXSQLDA.FXSQLVARType = vtGDS7)) or
     ((GDSVersion >= 7) and (FInXSQLDA.FXSQLVARType = vtGDS)) then begin
@@ -3464,7 +3716,8 @@ procedure TGDSCommand.GetRowsAffected;
 var
   Res: ISC_STATUS;
 begin
-  if (not FQueryRowsAffected) or (not GetPrepared or (FSQLType = SQL_DDL) or (FSQLType = SQL_SET_GENERATOR) or
+  if (not FQueryRowsAffected) or (not GetPrepared or (FSQLType = SQL_DDL) or
+    (FSQLType = SQL_SET_GENERATOR) or (FSQLType = SQL_ROLLBACK) or (FSQLType = SQL_COMMIT) or
     ((FSQLType = SQL_EXEC_PROCEDURE) and (FParsedSQLType <> qtInsertReturning) and (FParsedSQLType <> qtExecuteBlock))) then begin
     FRowsInserted := 0;
     FRowsUpdated := 0;
@@ -3493,10 +3746,15 @@ end;
 
 procedure TGDSCommand.DescribeParam(const Name: string; Param: TIBCParamDesc; SQLVAR: TSQLVARAccessor);
 var
-  DataSize: integer;
   DataType: SmallInt;
+  DataSize: integer;
+  Value: Variant;
+  DBType: SmallInt;
   Precision, Scale: integer;
 begin
+  DataType := -1;
+  DataSize := -1;
+
   if Name = '' then //Output parameters
     Param.SetName(SQLVAR.GetAliasName)
   else
@@ -3505,60 +3763,54 @@ begin
   Param.Precision := 0;
   Param.FSize := 0;
 
-  DataSize := SQLVAR.sqllen;
-  DataType := SQLVAR.sqltype;
+  DBType := SQLVAR.sqltype;
+  Param.FDBType := DBType;
 
-  case DataType of
+  case DBType of
     SQL_IB_VARYING, SQL_IB_TEXT: begin
+      DataSize := SQLVAR.sqllen;
       if Byte(SQLVAR.sqlsubtype) = CH_OCTETS then begin
-        if DataType = SQL_IB_TEXT then
+        if DBType = SQL_IB_TEXT then
           Param.FDataType := dtBytes
         else
           Param.FDataType := dtVarBytes;
-        Param.SetSize(DataSize);
       end
       else
         if FConnection.FUseUnicode then begin
           DataSize := DataSize div FConnection.GetCharLength(SQLVAR.sqlsubtype, SQLVAR.sqlname);
-          if DataType = SQL_IB_TEXT then begin
-            Param.FDataType := dtFixedWideChar;
-            Param.SetSize(DataSize);
-          end
-          else begin
+          if DBType = SQL_IB_TEXT then
+            Param.FDataType := dtFixedWideChar
+          else
             Param.FDataType := dtWideString;
-            Param.SetSize(DataSize);
-          end;
           SQLVAR.sqllen := DataSize * FConnection.GetCharLength(SQLVAR.sqlsubtype, SQLVAR.sqlname); //to set proper out param len if DB Charset is not UTF8
         end
-        else begin
-          if DataType = SQL_IB_TEXT then
+        else
+          if DBType = SQL_IB_TEXT then
             Param.FDataType := dtFixedChar
           else
             Param.FDataType := dtString;
-          Param.SetSize(DataSize); //size in bytes
-        end;
     end;
     SQL_IB_FLOAT: begin
-      Param.SetDataType(dtFloat);
+      DataType := dtFloat;
       Param.SetSubDataType(dtSingle);
     end;
     SQL_IB_DOUBLE: begin
-      Param.SetDataType(dtFloat);
+      DataType := dtFloat;
       Param.SetSubDataType(dtFloat);
     end;
     SQL_IB_SHORT, SQL_IB_LONG, SQL_IB_INT64: begin
-      case DataType of
+      case DBType of
         SQL_IB_SHORT: begin
           Precision := IntegerPrecision div 2;
-          Param.SetDataType(dtSmallint);
+          DataType := dtSmallint;
         end;
         SQL_IB_LONG: begin
           Precision := IntegerPrecision;
-          Param.SetDataType(dtInteger);
+          DataType := dtInteger;
         end;
         else begin
           Precision := IntegerPrecision * 2;
-          Param.SetDataType(dtInt64);
+          DataType := dtInt64;
         end;
       end;
       Scale := SQLVAR.sqlscale;
@@ -3566,49 +3818,77 @@ begin
       Param.Scale := ABS(Scale);
       if (Scale <> 0) or (FConnection.FSimpleNumericMap and (SQLVAR.sqlsubtype <> 0)) then begin
         if (Scale >= (-4)) and (FConnection.EnableBCD or FEnableBCD) then
-          Param.SetDataType(dtBCD)
+          DataType := dtBCD
         else if (FConnection.FSQLDialect <> 1) and (FConnection.EnableFMTBCD or FEnableFMTBCD) then
-          Param.SetDataType(dtFMTBCD)
+          DataType := dtFMTBCD
         else
-          Param.SetDataType(dtFloat);
+          DataType := dtFloat;
       end;
     end;
     SQL_IB_BOOLEAN,
     SQL_FB_BOOLEAN: begin
-      Param.SetDataType(dtBoolean);
+      DataType := dtBoolean;
       Param.SetSubDataType(dtBoolean);
     end;
     SQL_IB_TYPE_TIME: begin
-      Param.SetDataType(dtTime);
+      DataType := dtTime;
     end;
     SQL_IB_TYPE_DATE: begin
-      Param.SetDataType(dtDate);
+      DataType := dtDate;
     end;
     SQL_IB_TIMESTAMP: begin
-      Param.SetDataType(dtDateTime);
+      DataType := dtDateTime;
     end;
     SQL_IB_QUAD, SQL_IB_BLOB: begin
       if FConnection.FEnableMemos and (SQLVAR.sqlsubtype = isc_blob_text) then begin
         if FConnection.FUseUnicode and
           ((FConnection.FDBCharsetId = CH_UNICODE_FSS) or
            (FConnection.FDBCharsetId = CH_UTF8) or
-           ((FConnection.GDS.Version > 7) and (FConnection.FDBCharsetId = CH_UTF8_IBXE)) or
+           ((FConnection.GDS.ClientVersion.Version > 7) and (FConnection.FDBCharsetId = CH_UTF8_IBXE)) or
            (FConnection.FDBCharsetId = CH_NONE))
         then
-          Param.SetDataType(dtWideMemo)
+          DataType := dtWideMemo
         else
-          Param.SetDataType(dtMemo);
+          DataType := dtMemo;
       end
       else
-        Param.SetDataType(dtBlob);
+        DataType := dtBlob;
     end;
     SQL_IB_ARRAY:
-      Param.SetDataType(dtArray);
-    else
-      RaiseError(SDataTypeNotSupported);
+      DataType := dtArray;
   end;
+
+  if ((DataType = -1) or (DataType  = SmallInt(Param.FDataType))) and ((DataSize = -1) or (DataSize = Param.FSize)) then
+    Exit;
+
+  if Param.ValuePtr = nil then
+    Value := Null
+  else
+    Value := Param.GetValue;
+
+  if (DataType <> -1) and (DataType <> SmallInt(Param.FDataType)) then
+    Param.SetDataType(DataType);
+
+  if DataSize <> Param.FSize then
+    Param.SetSize(DataSize);
+
   if Param.ValuePtr = nil then //Allocate param value
     Param.AllocBuffer;
+
+  if not VarIsNull(Value) then begin
+    try
+      Param.FIsDescribing := True;
+      Param.SetValue(Value);
+    finally
+      Param.FIsDescribing := False;
+    end;
+
+    if TVarData(Value).VType = varValueArrayRef then begin
+      TVarData(Value).VType := varEmpty;
+      SetLength(PVariantArray(TVarData(Value).VPointer)^, 0);
+      Dispose(PVariantArray(TVarData(Value).VPointer));
+    end;
+  end;
 end;
 
 procedure TGDSCommand.DescribeParams(Full: boolean = True; InParamsCount: integer = 0);
@@ -3631,15 +3911,16 @@ begin
       GDS.Release;
     end;
 
-    for i := 0 to InParamsCount - 1 do begin
-      if i >= Params.Count then begin
-        Param := TIBCParamDesc(AddParam);
-        Param.SetParamType(pdInput);
-      end
-      else
-        Param := TIBCParamDesc(Params[i]);
-      DescribeParam(Param.GetName, Param, FInXSQLDA.Vars[i]);
-    end;
+    if not FBatchDescribe then
+      for i := 0 to InParamsCount - 1 do begin
+        if i >= Params.Count then begin
+          Param := TIBCParamDesc(AddParam);
+          Param.SetParamType(pdInput);
+        end
+        else
+          Param := TIBCParamDesc(Params[i]);
+        DescribeParam(Param.GetName, Param, FInXSQLDA.Vars[i]);
+      end;
   end;
 
   if FSQLType <> SQL_SELECT then begin
@@ -3655,36 +3936,35 @@ begin
       GDS.Release;
     end;
 
-    for i := 0 to OutParamsCount - 1 do begin
-      if i >= Params.Count - InParamsCount then begin
-        Param := TIBCParamDesc(AddParam);
-        Param.SetParamType(pdOutput);
-      end
-      else
-        Param := TIBCParamDesc(Params[InParamsCount + i]);
-      if Full or (Param.GetDataType = dtUnknown) then
-        DescribeParam(Param.GetName, Param, FOutXSQLDA.Vars[i]);
-    end;
+    if not FBatchDescribe then
+      for i := 0 to OutParamsCount - 1 do begin
+        if i >= Params.Count - InParamsCount then begin
+          Param := TIBCParamDesc(AddParam);
+          Param.SetParamType(pdOutput);
+        end
+        else
+          Param := TIBCParamDesc(Params[InParamsCount + i]);
+        if Full or (Param.GetDataType = dtUnknown) then
+          DescribeParam(Param.GetName, Param, FOutXSQLDA.Vars[i]);
+      end;
   end
   else
     OutParamsCount := 0;
 
-  if Full then
+  if Full and not FBatchDescribe then
     for i := Params.Count - 1 downto InParamsCount + OutParamsCount do
       Params.Delete(i);
 end;
 
 procedure TGDSCommand.CreateBatchCommand;
+var
+  BatchCommand: TGDSCommand;
 begin
   inherited;
 
-  if not Assigned(FBatchTransaction) then begin
-    FBatchTransaction := TGDSTransaction.Create;
-    FBatchTransaction.AddConnection(FConnection);
-  end;
-
-  GetBatchCommand.SetTransaction(FBatchTransaction);
-  GetBatchCommand.AfterExecute := Self.AfterExecute;
+  BatchCommand := TGDSCommand(GetBatchCommand);
+  BatchCommand.SetTransaction(FTransaction);
+  BatchCommand.AfterExecute := Self.AfterExecute;
 end;
 
 procedure TGDSCommand.InternalExecute;
@@ -3698,6 +3978,10 @@ var
   ParamsCount: integer;
   OwnerParamsCount: integer;
   Blob: TIBCBlob;
+  Arr: TCustomIBCArray;
+  WriteSize: word;
+  Ptr: IntPtr;
+  WriteMode: TIBCBlobMode;
 begin
   OldPrepared := GetPrepared;
   if not OldPrepared then
@@ -3726,30 +4010,69 @@ begin
       else
         Param := TIBCParamDesc(OwnerCommand.FParamsInfo[i mod OwnerParamsCount].ParamRef);
       if not Param.GetIsBound then
-        continue;
+        Continue;
       case Param.FDataType of
         dtBlob, dtMemo, dtWideMemo: begin
           Blob := TIBCBlob(Param.GetAsObject(ItemIndex));
-          Blob.Cached := True;
-          Blob.Streamed := FStreamedBlobs;
-          if Blob.Cached and not Param.GetNull then begin
-          {$IFDEF HAVE_COMPRESS}
-            case FCompressBlob of
-              cbServer, cbClientServer:
-                Blob.Compressed := True;
-              else
-                Blob.Compressed := False;
+          if Blob <> nil then begin
+            if not Blob.FForceCachedMode then
+              Blob.FCached := FCacheBlobs;
+            Blob.FStreamed := FStreamedBlobs;
+            if not Assigned(GetBlobData) then
+              Blob.Cached := True;
+
+            if Blob.Cached or Blob.FStreamed then begin
+            {$IFDEF HAVE_COMPRESS}
+              case FCompressBlob of
+                cbServer, cbClientServer:
+                  Blob.Compressed := True;
+                else
+                  Blob.Compressed := False;
+              end;
+            {$ENDIF}
+              if Param.GetParamType <= pdInput then begin
+                if Assigned(GetBlobData) and Blob.FStreamed then begin
+                  Ptr := nil;
+                  WriteSize := 0;
+                  GetBlobData(Param, Ptr, WriteSize, WriteMode);
+
+                  if WriteMode = bmValue then begin
+                    Blob.WriteBlob;
+                    Continue;
+                  end;
+
+                  Blob.Clear;
+                  if WriteMode = bmNull then
+                    Param.SyncIndicator(ItemIndex)
+                  else begin
+                    Blob.PrepareBlob;
+                    try
+                      Param.SyncIndicator(ItemIndex, True);
+                      while WriteSize <> 0 do begin
+                        Blob.WritePieceBlob(WriteSize, Ptr);
+                        GetBlobData(Param, Ptr, WriteSize, WriteMode);
+                      end;
+                      Blob.CheckInfo; //To achieve information about real blob state on server side
+                                 //Current blobID will be invalid after insert or update operation
+                    finally
+                      Blob.CloseBlob;
+                    end;
+                  end;
+                end
+                else
+                  if Blob.Cached then
+                    if not Param.GetItemNull(ItemIndex) then
+                      Blob.WriteBlob
+              end;
             end;
-          {$ENDIF}
-            if Param.GetParamType <= pdInput then
-              Blob.WriteBlob;
           end;
         end;
         dtArray:
-          if (Param.GetParamType <= pdInput) and (not Param.GetNull) and
-            TCustomIBCArray(Param.GetAsObject(ItemIndex)).Cached
-          then
-            TCustomIBCArray(Param.GetAsObject(ItemIndex)).WriteArray;
+          if (Param.GetParamType <= pdInput) and not Param.GetItemNull(ItemIndex) then begin
+            Arr := TCustomIBCArray(Param.GetAsObject(ItemIndex));
+            if (Arr <> nil) and Arr.Cached then
+              Arr.WriteArray;
+          end;
       end;
     end;
 
@@ -3761,19 +4084,19 @@ begin
     try
       case FSQLType of
         SQL_SELECT:
-          Res := GDS.isc_dsql_execute2(FStatusVector, {$IFNDEF CLR}@{$ENDIF}FTransaction.FTransactionHandle,
+          Res := GDS.isc_dsql_execute2(FStatusVector, @FTransaction.FTransactionHandle,
             FStmtHandle, FConnection.FSQLDialect, FInXSQLDA.FXSQLDA, nil);
         SQL_SELECT_FOR_UPD: begin
-          Res := GDS.isc_dsql_execute2(FStatusVector, {$IFNDEF CLR}@{$ENDIF}FTransaction.FTransactionHandle,
+          Res := GDS.isc_dsql_execute2(FStatusVector, @FTransaction.FTransactionHandle,
             FStmtHandle, FConnection.FSQLDialect, FInXSQLDA.FXSQLDA, nil);
           Check(GDS.isc_dsql_set_cursor_name(FStatusVector, FStmtHandle, FCursor, 0));
         end;
         SQL_EXEC_PROCEDURE: begin
-          Res := GDS.isc_dsql_execute2(FStatusVector, {$IFNDEF CLR}@{$ENDIF}FTransaction.FTransactionHandle,
+          Res := GDS.isc_dsql_execute2(FStatusVector, @FTransaction.FTransactionHandle,
             FStmtHandle, FConnection.FSQLDialect, FInXSQLDA.FXSQLDA, FOutXSQLDA.FXSQLDA);
         end
         else
-          Res := GDS.isc_dsql_execute(FStatusVector, {$IFNDEF CLR}@{$ENDIF}FTransaction.FTransactionHandle,
+          Res := GDS.isc_dsql_execute(FStatusVector, @FTransaction.FTransactionHandle,
             FStmtHandle, FConnection.FSQLDialect, FInXSQLDA.FXSQLDA);
       end;
     finally
@@ -3961,13 +4284,13 @@ begin
           Blob.Cached := FCacheBlobs;
           Blob.Streamed := FStreamedBlobs;
           Blob.CloseBlob;
-          if Blob.Cached and not Param.GetNull then
+          if Blob.Cached and not Param.GetItemNull(ItemIndex) then
             Blob.ReadBlob;
         end;
         dtArray: begin
           Arr := TCustomIBCArray(Param.GetAsObject(ItemIndex));
           Arr.Cached := FCacheArrays;
-          if Arr.Cached and not Param.GetNull then
+          if Arr.Cached and not Param.GetItemNull(ItemIndex) then
             Arr.ReadArray;
         end;
       end;
@@ -4049,6 +4372,8 @@ var
   InReturning: boolean;
   IsParam: boolean;
   IsFirstLexem: boolean;
+  IsAlias: boolean;
+
 begin
   Assert(Params <> nil);
 
@@ -4058,6 +4383,7 @@ begin
   FParsedSQLType := qtUnknown;
   InDDL := False;
   InReturning := False;
+  IsAlias := False;
   Code := 0;
   PrevCode := 0;
 
@@ -4110,7 +4436,7 @@ begin
           InDDL := InDDL or (Code = lxBEGIN) or (Code = lxCREATE) or (Code = lxDROP) or (Code = lxALTER)
             or (Code = lxDECLARE) or (Code = lxGRANT) or (Code = lxREVOKE) ;
 
-          IsParam := (Code = lxColon) and not InDDL;
+          IsParam := ((Code = lxColon)) and not InDDL;
 
           if not IsParam then
             ParsedSQL.Append(St);
@@ -4121,7 +4447,7 @@ begin
             Code := Parser.GetNext(St);
 
           if (Code = lcIdent) or (Code = lcNumber) or (Code >= lxSQLFirst) then begin
-            St2 := St;
+              St2 := St;
             l := Length(St2);
             // remove quotes
             if (St2[1] = LeftQuote) and (St2[l] = RightQuote) then
@@ -4130,7 +4456,16 @@ begin
               if ParamName = '' then
                 ParamName := 'RET_' + St2
               else
-                ParamName := ParamName + '_' + St2;
+              if Code = lxAS then
+                IsAlias := True
+              else begin
+                if IsAlias then begin
+                  ParamName := 'RET_' + St2;
+                  IsAlias := False;
+                end
+                else
+                  ParamName := ParamName + '_' + St2;
+              end;
             end
             else
               ParamName := St2;
@@ -4139,7 +4474,7 @@ begin
               if FScanParams then begin
                 Param := TIBCParamDesc(AddParam);
                 Param.SetName(ParamName);
-                AddParamPosition(Parser.CurrPos - Length(St), Parser.CurrPos, Param);
+                AddParamPosition(ParamName, Parser.CurrPos - Length(St), Parser.CurrPos, Param);
               end;
 
               ParsedSQL.Append('?');
@@ -4238,7 +4573,7 @@ begin
     else
       Param := TIBCParamDesc(OwnerCommand.FParamsInfo[i mod OwnerParamsCount].ParamRef);
     if not Param.GetIsBound then
-      continue;
+      Continue;
 
     ParamType := Param.GetParamType;
     ParamDataType := Param.FDataType;
@@ -4378,8 +4713,8 @@ begin
               end;
             {$IFNDEF ODBC_UTF8}
               sa := AnsiString(Marshal.PtrToStringUni(ParamValuePtr));
-              Move(Pointer(sa)^, InternalValue^, Length(sa));
-              SQLVAR.sqllen := Length(sa);
+              Move(Pointer(sa)^, InternalValue^, LengthA(sa));
+              SQLVAR.sqllen := LengthA(sa);
             {$ELSE}
               SQLVAR.sqllen := WsToUtf8(ParamValuePtr, InternalValue, Param.FInternalSize);
             {$ENDIF}
@@ -4473,8 +4808,8 @@ begin
       end;
       dtBoolean: begin
         SQLVAR.sqllen := SizeOf(SmallInt);
-        if GDS.Version < 7 then begin
-          if FConnection.IsFBServer and (GDS.Version >= 3) and ((Param.FSubDataType = dtBoolean) or (Param.FSubDataType = 0)) then begin
+        if GDS.ClientVersion.Version < 7 then begin
+          if FConnection.IsFBServer and (GDS.ClientVersion.Version >= 3) and ((Param.FSubDataType = dtBoolean) or (Param.FSubDataType = 0)) then begin
             SQLVAR.sqltype := SQL_FB_BOOLEAN or 1;
             SQLVAR.sqllen := SizeOf(byte);
           end
@@ -4487,25 +4822,32 @@ begin
       end;
       dtBlob, dtMemo, dtWideMemo: begin
         Blob := TIBCBlob(Param.GetAsObject(ItemIndex));
-        Blob.Connection := FConnection;
-        Blob.Transaction := FTransaction;
-        Blob.Streamed := FStreamedBlobs;           //To write blobs in streamed mode even if we read it as segmented
-        IntPtr(Param.InternalValuePtr(ItemIndex)^) := Blob.GetIDPtr;
+        if Blob <> nil then begin
+          Blob.Connection := FConnection;
+          Blob.Transaction := FTransaction;
+          Blob.Streamed := FStreamedBlobs;           //To write blobs in streamed mode even if we read it as segmented
+          IntPtr(Param.InternalValuePtr(ItemIndex)^) := Blob.GetIDPtr;
+          SQLVAR.sqlsubtype := Blob.SubType;
+        end
+        else
+          IntPtr(Param.InternalValuePtr(ItemIndex)^) := nil;
         ParamValuePtr := IntPtr(Param.InternalValuePtr(ItemIndex)^);
         SQLVAR.sqltype := SQL_IB_BLOB or 1;
-        SQLVAR.sqlsubtype := Blob.SubType;
         SQLVAR.sqlscale := 0;
         SQLVAR.sqllen := SizeOf(TISC_QUAD);
       end;
       dtArray: begin
         Arr := TCustomIBCArray(Param.GetAsObject(ItemIndex));
-        Arr.Connection := FConnection;
-        Arr.Transaction := FTransaction;
-        IntPtr(Param.InternalValuePtr(ItemIndex)^) := TIBCArrayUtils.GetArrayIDPtr(Arr);
+        if Arr <> nil then begin
+          Arr.Connection := FConnection;
+          Arr.Transaction := FTransaction;
+          IntPtr(Param.InternalValuePtr(ItemIndex)^) := TIBCArrayUtils.GetArrayIDPtr(Arr);
+          SQLVAR.sqlscale := Arr.ItemScale;
+        end
+        else
+          IntPtr(Param.InternalValuePtr(ItemIndex)^) := nil;
         ParamValuePtr := IntPtr(Param.InternalValuePtr(ItemIndex)^);
         SQLVAR.sqltype := SQL_IB_ARRAY or 1;
-//        SQLVAR.sqlsubtype := Param.GetAsArray.SubType;
-        SQLVAR.sqlscale := Arr.ItemScale;
         SQLVAR.sqllen := SizeOf(TISC_QUAD);
       end;
     end;
@@ -4514,9 +4856,15 @@ begin
 end;
 
 procedure TGDSCommand.BreakExec;
+var
+  Res: ISC_STATUS;
 begin
-  if Executing and (GetStmtHandle <> nil) then
-    Check(GDS.fb_cancel_operation(FStatusVector, FStmtHandle, CANCEL_OPTION));
+  Res := 0;
+  if Executing and (FConnection.FDatabaseHandle <> nil) then
+    Res := GDS.fb_cancel_operation(FStatusVector, FConnection.FDatabaseHandle, CANCEL_OPTION);
+
+  if Res <> gds_nothing_to_cancel then
+    Check(Res);
 end;
 
 function TGDSCommand.CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string;
@@ -4558,9 +4906,14 @@ begin
           NormName := UpperCase(Trim(Name));
 
         SQL := 'SELECT P.RDB$PARAMETER_NAME ' + #13#10 +
-          'FROM RDB$PROCEDURE_PARAMETERS P' + #13#10 +
-          'WHERE P.RDB$PROCEDURE_NAME = ' + AnsiQuotedStr(NormName, '''') + #13#10 +
-          '  AND P.RDB$PARAMETER_TYPE = 0 ' + #13#10 +
+          'FROM RDB$PROCEDURE_PARAMETERS P' + #13#10;
+        if FConnection.FIsFBServer and (FConnection.GetMajorServerVersion >= 3) then
+          SQL := SQL +
+            'WHERE CASE WHEN P.RDB$PACKAGE_NAME IS NOT NULL THEN TRIM(P.RDB$PACKAGE_NAME)||''.''||TRIM(P.RDB$PROCEDURE_NAME) ELSE TRIM(P.RDB$PROCEDURE_NAME) END = ' +
+            AnsiQuotedStr(NormName, '''') + #13#10
+        else
+          SQL := SQL + 'WHERE P.RDB$PROCEDURE_NAME = ' + AnsiQuotedStr(NormName, '''') + #13#10;
+        SQL := SQL + '  AND P.RDB$PARAMETER_TYPE = 0 ' + #13#10 +
           'ORDER BY P.RDB$PARAMETER_NUMBER';
         RecordSet.SetSQL(SQL);
         RecordSet.SetProp(prFlatBuffers, False);
@@ -4669,7 +5022,7 @@ begin
       Check(GDS.isc_dsql_alloc_statement2(FStatusVector, FConnection.FDatabaseHandle, FStmtHandle));
       pSQL := StringToPtrGDS(FSQL, FConnection.FUseUnicode);
       try
-        Check(GDS.isc_dsql_prepare(FStatusVector, {$IFNDEF CLR}@{$ENDIF}FTransaction.FTransactionHandle, FStmtHandle, 0,
+        Check(GDS.isc_dsql_prepare(FStatusVector, @FTransaction.FTransactionHandle, FStmtHandle, 0,
           pSQL, FConnection.FSQLDialect, nil));
       finally
         FreeStringGDS(pSQL, FConnection.FUseUnicode);
@@ -4708,10 +5061,20 @@ begin
 end;
 
 procedure TGDSCommand.Unprepare;
+{$IFNDEF LITE}
+var
+  i: integer;
+{$ENDIF}
 begin
   if GetCursorState = csInactive then
     Exit;
   Finish;
+
+{$IFNDEF LITE}
+  if FUseDescribeParams then
+    for i := 0 to Params.Count - 1 do
+      TIBCParamDesc(Params[i]).FreeObjects;
+{$ENDIF}
 
   inherited;
 end;
@@ -4779,7 +5142,12 @@ begin
       Unprepare;
     FUseDescribeParams := True;
     FAllowResetParams := False;
-    Prepare;
+    FBatchDescribe := True;
+    try
+      Prepare;
+    finally
+      FBatchDescribe := False;
+    end;
   end;
 
   try
@@ -4829,8 +5197,6 @@ begin
         FAfterExecute(True);
     end
     else begin
-      BatchCommand.FTransaction.StartTransaction;
-
       try
         n := 0;
         LastBatchSize := 0;
@@ -4865,10 +5231,7 @@ begin
           Inc(n, BatchSize);
           LastBatchSize := BatchSize;
         end;
-
-        BatchCommand.FTransaction.Commit;
       except
-        BatchCommand.FTransaction.Rollback;
         if Assigned(FAfterExecute) then
           FAfterExecute(False);
         FExecuting := False;
@@ -5035,7 +5398,7 @@ begin
       Check(Res);
       if Marshal.ReadByte(Buffer) = isc_info_sql_get_plan then begin
         PlanLength := Marshal.ReadInt16(Buffer, 1);
-        Result := string(Marshal.PtrToStringAnsi(PtrOffset(Buffer, 3), PlanLength));
+        Result := PtrToStringGDS(PtrOffset(Buffer, 3), PlanLength, FConnection.FUseUnicode);
         Result := Trim(Result);
       end;
     finally
@@ -5067,10 +5430,11 @@ var
   Tail: string;
   i, ParamIndex: integer;
   HasParams: boolean;
+  SQLVAR: TSQLVARAccessor;
 
   procedure AppendArguments;
   var
-    i, j, n: integer;
+    i, j, n, Len: integer;
     ParamDesc: TIBCParamDesc;
   begin
     n := 0;
@@ -5079,8 +5443,10 @@ var
         ParamDesc := TIBCParamDesc(FParamsInfo[j].ParamRef);
         if n > 0 then
           BatchSQL.Append(',');
+        SQLVAR := FInXSQLDA.FXSQLVARs[j];
+        Len := SQLVAR.sqllen div FConnection.GetCharLength(SQLVAR.sqlsubtype, SQLVAR.sqlname);
         BatchSQL.Append('p' + IntToStr(n) + ' ' +
-          DataTypeName(ParamDesc.GetDataType, FInXSQLDA.FXSQLVARs[j].sqllen div FConnection.FCharLength, ParamDesc.Precision, ParamDesc.Scale) + ' = ?');
+          DataTypeName(ParamDesc.GetDataType, Len, ParamDesc.Precision, ParamDesc.Scale, SQLVAR.sqltype, SQLVAR.sqlsubtype) + ' = ?');
         Inc(n);
       end;
     end;
@@ -5612,6 +5978,8 @@ begin
   inherited Create;
 
   FBufferAllocated := False;
+  FInternalCreatedObject := False;
+  FDBType := -1;
 end;
 
 destructor TIBCParamDesc.Destroy;
@@ -5632,6 +6000,52 @@ procedure TIBCParamDesc.CheckParamSize(ParamSize: integer);
 begin
   if ParamSize > High(Word) then
     raise Exception.Create(SInvalidParamSize);
+end;
+
+function TIBCParamDesc.CreateObject: TSharedObject;
+begin
+  if FDataType = dtArray then
+    Result := TCustomIBCArray.Create(TGDSConnection(nil), TGDSTransaction(nil), True)
+  else
+    Result := TIBCBlob.Create(TGDSConnection(nil), TGDSTransaction(nil), FDataType = dtWideMemo, True);
+  FInternalCreatedObject := True;
+end;
+
+{$IFNDEF LITE}
+procedure TIBCParamDesc.FreeObjects;
+var
+  i: integer;
+begin
+  if FDataType in [dtMemo, dtWideMemo, dtBlob, dtObject, dtArray] then begin
+    if FArraySize > 1 then begin
+      if FInternalCreatedObject then begin
+        for i := 0 to FArraySize - 1 do
+          SetAsObject(nil, i);
+        FInternalCreatedObject := False;
+      end
+    end
+    else
+      SetAsObject(nil, 0);
+  end;
+end;
+{$ENDIF}
+
+function TIBCParamDesc.InternalGetValue(const Value: variant): Variant;
+begin
+  if not FIsDescribing or (FDBType = -1) then
+    Result := Value
+  else
+    if VarIsNull(Value) then
+      Result := Null
+    else begin
+      Result := Value;
+      case FDBType of
+        SQL_IB_FLOAT, SQL_IB_DOUBLE, SQL_IB_SHORT, SQL_IB_LONG, SQL_IB_INT64, SQL_IB_BOOLEAN,
+        SQL_FB_BOOLEAN, SQL_IB_TYPE_TIME, SQL_IB_TYPE_DATE, SQL_IB_TIMESTAMP:
+          if VarIsStr(Result) and (Result = '') then
+            Result := Null;
+      end;
+   end;
 end;
 
 function TIBCParamDesc.ValuePtr(Index: integer = -1): IntPtr;
@@ -5678,6 +6092,7 @@ end;
 procedure TIBCParamDesc.AllocBuffer;
 var
   TmpArraySize: integer;
+  TmpSize: NativeInt;
 begin
   if FBufferAllocated then
     Exit;
@@ -5732,7 +6147,11 @@ begin
     TmpArraySize := 1;
 
   if FValueSize > 0 then begin
-    FValue := Marshal.AllocHGlobal(FValueSize * TmpArraySize);
+    TmpSize := FValueSize * TmpArraySize;
+    if TmpSize <= 0 then
+      raise Exception.Create('The number of values is too large');
+
+    FValue := Marshal.AllocHGlobal(TmpSize);
     FillChar(FValue, FValueSize * TmpArraySize, $00);
   end;
 
@@ -5797,6 +6216,9 @@ begin
 end;
 
 procedure TIBCParamDesc.SetItemNull(Index: integer; Value: boolean);
+var
+  Blob: TIBCBlob;
+  Arr: TCustomIBCArray;
 begin
   CheckIndex(Index);
   AllocBuffer;
@@ -5825,16 +6247,19 @@ begin
         FillChar(ValuePtr(Index), FValueSize, 0);
       dtDateTime, dtDate, dtTime, dtSQLTimeStamp:
         FillChar(ValuePtr(Index), FValueSize, 0);
-      dtBlob, dtMemo, dtWideMemo:
-        if TVarData(FData).VPointer <> nil then
-          TBlob(TVarData(FData).VPointer).Clear;
+      dtBlob, dtMemo, dtWideMemo: begin
+        Blob := TIBCBlob(GetAsObject(Index));
+        if Blob <> nil then
+          Blob.Clear;
+      end;
       dtBytes:
         Marshal.WriteByte(ValuePtr(Index), 0);
       dtVarBytes:
         Marshal.WriteInt16(ValuePtr(Index), 0);
-      dtArray:
-        if TVarData(FData).VPointer <> nil then
-          TCustomIBCArray(TVarData(FData).VPointer).ClearArray;
+      dtArray: begin
+        Arr := TCustomIBCArray(GetAsObject(Index));
+        Arr.ClearArray;
+      end;
     end;
   end
   else
@@ -5843,11 +6268,12 @@ end;
 
 function TIBCParamDesc.GetItemValue(Index: integer): Variant;
 var
-  Len, i: integer;
+  Len: integer;
 {$IFDEF LITE}
   Blob: TBlob;
 {$ENDIF}
 begin
+
   if GetItemNull(Index) then begin
     Result := Null;
     Exit;
@@ -5862,8 +6288,10 @@ begin
       Result := GetAsWideString(Index);
     dtInteger:
       Result := GetAsInteger(Index);
-    dtFloat, dtSingle:
+    dtFloat:
       Result := GetAsFloat(Index);
+    dtSingle:
+      Result := GetAsSingle(Index);
     dtDateTime, dtDate, dtTime, dtSQLTimeStamp:
       Result := GetAsDateTime(Index);
     dtUnknown:
@@ -5879,16 +6307,14 @@ begin
       VarFMTBcdCreate(Result, GetAsFmtBCD(Index));
     dtBytes: begin
       Result := VarArrayCreate([0, FSize - 1], varByte);
-      for i := 0 to FSize - 1 do begin
-        Result[i] := Marshal.ReadByte(ValuePtr(Index), i);
-      end;
+      if FSize > 0 then
+        Move(ValuePtr(Index)^, TVarData(Result).Varray.Data^, FSize);
     end;
     dtVarBytes: begin
       Len := Word(Marshal.ReadInt16(ValuePtr(Index)));
       Result := VarArrayCreate([0, Len - 1], varByte);
-      for i := 0 to Len - 1 do begin
-        Result[i] := Marshal.ReadByte(ValuePtr(Index), 2 + i);
-      end;
+      if Len > 0 then
+        Move(PtrOffset(ValuePtr(Index), SizeOf(Word))^, TVarData(Result).Varray.Data^, Len);
     end;
     dtMemo, dtWideMemo, dtBlob: begin
     {$IFNDEF LITE}
@@ -5910,11 +6336,9 @@ end;
 procedure TIBCParamDesc.SetItemValue(Index: integer; const Value: Variant);
 var
   Len, BufferOffset: integer;
-{$IFDEF CLR}
-  Buf: TBytes;
-  i: integer;
-{$ENDIF}
-  Unicode: variant;
+  TS: TSQLTimeStamp;
+  SafeArray: PVarArray;
+  Blob: TBlob;
 begin
   if VarIsNull(Value) or VarIsEmpty(Value) then
     SetItemNull(Index, True)
@@ -5929,6 +6353,8 @@ begin
           SetDataType(dtDateTime);
         varArray:
           SetDataType(dtBytes);
+        varArray + varByte:
+          SetDataType(dtBlob);
       else
         if VarIsStr(Value) then begin
           SetDataType(dtString);
@@ -5941,8 +6367,25 @@ begin
       end;
 
     case FDataType of
-      dtMemo, dtWideMemo, dtBlob, dtArray:
-        SetAsObject(TVarData(Value).VPointer, Index);
+      dtMemo, dtWideMemo, dtBlob: begin
+        if VarType(Value) = varSharedObject then
+          SetAsObject(TVarData(Value).VPointer, Index)
+        else begin
+          Blob := TIBCBlob(GetAsObject(Index));
+
+          if Blob = nil then begin
+            Blob := CreateObject as TIBCBlob;
+            SetAsObject(Blob, Index);
+          end;
+
+          if VarType(Value) = varArray + varByte then
+            Blob.AsBytes := Value
+          else if Blob.IsUnicode then
+            Blob.AsWideString := Value
+          else
+            Blob.AsString := string(Value);
+        end;
+      end;
       dtBytes, dtVarBytes: begin
         if FDataType = dtBytes then
           BufferOffset := 0
@@ -5956,23 +6399,22 @@ begin
           StrPLCopy(PtrOffset(ValuePtr(Index), BufferOffset), Value, Len);
         end
         else begin
-          Len := TVarData(Value).VArray.Bounds[0].ElementCount;
+          SafeArray := VarArrayAsPSafeArray(Value);
+          Len := SafeArray.Bounds[0].ElementCount;
           if Len > GetSize then
             Len := GetSize;
-          Move(TVarData(Value).VArray.Data^, (PAnsiChar(ValuePtr(Index)) + BufferOffset)^, Len);
+          if Len > 0 then
+            Move(SafeArray.Data^, PtrOffset(ValuePtr(Index), BufferOffset)^, Len);
         end;
         CheckParamSize(Len);
         if FDataType = dtVarBytes then
           Marshal.WriteInt16(ValuePtr(Index), Len);
-        SetNull(False);
+        SetItemNull(Index, False);
       end;
-      dtString, dtFixedChar, dtWideString, dtFixedWideChar: begin
-        FCommand.GetConnection.GetProp(prUseUnicode, Unicode);
-        if boolean(Unicode) then
-          SetAsWideString(WideString(Value), Index)
-        else
-          SetAsAnsiString(AnsiString(Value), Index);
-      end;
+      dtString, dtFixedChar:
+        SetAsAnsiString(AnsiString(Value), Index);
+      dtWideString, dtFixedWideChar:
+        SetAsWideString(Value, Index);
       dtInteger:
         case VarType(Value) of
           varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
@@ -5994,8 +6436,10 @@ begin
           if VarIsStr(Value) then
             SetAsDateTime(StrToDateTime(Value), Index)
           else
-          if VarIsSQLTimeStamp(Value) then
-            SetAsDateTime({$IFDEF FPC}CRTimeStamp.{$ELSE}SqlTimSt.{$ENDIF}SQLTimeStampToDateTime(VarToSQLTimeStamp(Value)), Index)
+          if VarIsSQLTimeStamp(Value) then begin
+            TS := VarToSQLTimeStamp(Value);
+            SetAsDateTime({$IFDEF FPC}CRTimeStamp.{$ELSE}SqlTimSt.{$ENDIF}SQLTimeStampToDateTime(TS), Index)
+          end
           else
             raise EConvertError.Create(SCannotConvertType);
         end;
@@ -6023,6 +6467,8 @@ begin
           varSmallint, varInteger, varByte, varWord, varLongWord, varShortInt, varInt64,
           varSingle, varDouble, varCurrency:
             SetAsSmallInt(Value, Index);
+          varBoolean:
+            SetAsBoolean(Value, Index);
         else
           if VarIsStr(Value) then
             SetAsSmallInt(StrToInt(Value), Index)
@@ -6076,11 +6522,9 @@ var
 begin
   case FDataType of
     dtString:
-    {$IFDEF LITE}
       if GetParamType <> pdOutput then
         ValPtr := ValuePtr(Index)
       else
-    {$ENDIF}
         ValPtr := PtrOffset(ValuePtr(Index), 2);
     dtFixedChar:
       ValPtr := ValuePtr(Index);
@@ -6088,9 +6532,9 @@ begin
       ValPtr := nil;
   end;
   if FConvertEOL then begin
-    Ptr := Marshal.AllocHGlobal(FSize * 4);
+    Ptr := Marshal.AllocHGlobal(FSize * 2);
     try
-      Len := AddCRString(ValPtr, Ptr, FSize);
+      Len := AddCRString(ValPtr, FSize, Ptr, FSize * 2);
       Result := Marshal.PtrToStringAnsi(Ptr, Len);
     finally
       Marshal.FreeHGlobal(Ptr);
@@ -6108,14 +6552,14 @@ begin
   if FDataType <> dtFixedChar then
     SetDataType(dtString);
 
-  SLen := Length(Value);
+  SLen := LengthA(Value);
   if SLen > FSize then
     SLen := FSize;
   if SLen > 0 then begin
     SPtr := Marshal.StringToHGlobalAnsi(Value);
     try
       if FConvertEOL then
-        SLen := RemoveCRString(SPtr, ValuePtr(Index), SLen, Length(Value))
+        SLen := RemoveCRString(SPtr, LengthA(Value), ValuePtr(Index), SLen)
       else begin
         CopyBuffer(SPtr, ValuePtr(Index), SLen);
       end;
@@ -6138,18 +6582,16 @@ begin
       Result := WideString(GetAsAnsiString(Index));
     dtWideString, dtFixedWideChar: begin
       if FDataType = dtWideString then
-      {$IFDEF LITE}
         if GetParamType <> pdOutput then
           ValPtr := ValuePtr(Index)
         else
-      {$ENDIF}
           ValPtr := PtrOffset(ValuePtr(Index), 2)
       else
         ValPtr := ValuePtr(Index);
       if FConvertEOL then begin
         Ptr := Marshal.AllocHGlobal(FSize * 4);
         try
-          Len := AddCRUnicode(ValPtr, Ptr, FSize);
+          Len := AddCRUnicode(ValPtr, FSize, Ptr, FSize * 2);
           Result := Marshal.PtrToStringUni(Ptr, Len);
         finally
           Marshal.FreeHGlobal(Ptr);
@@ -6178,7 +6620,7 @@ begin
     SPtr := Marshal.StringToHGlobalUni(Value);
     try
       if FConvertEOL then
-        SLen := RemoveCRUnicode(SPtr, ValuePtr(Index), SLen, Length(Value))
+        SLen := RemoveCRUnicode(SPtr, Length(Value), ValuePtr(Index), SLen)
       else begin
         CopyBuffer(SPtr, ValuePtr(Index), SLen * 2);
       end;
@@ -6275,18 +6717,33 @@ begin
 end;
 
 procedure TIBCParamDesc.SetAsObject(const Value: TSharedObject; Index: integer);
+var
+  Obj: TSharedObject;
 begin
   if FArraySize > 1 then begin
+    Obj := GetAsObject(Index);
+    if Obj = Value then
+      Exit;
+    if Obj <> nil then
+      if FDataType = dtArray then begin
+        if TCustomIBCArray(Obj).NeedFree then
+          Obj.Release;
+      end
+      else if TIBCBlob(Obj).FNeedFree then
+        Obj.Release;
     Marshal.WriteIntPtr(ValuePtr(Index), Value);
-    SetItemNull(Index, False);
   end
-  else
+  else begin
+    if FParamObject <> nil then
+      FParamObject.Free;
+    FParamObject := Value;
     SetObject(Value);
+  end;
 end;
 
 function TIBCParamDesc.GetAsFloat(Index: integer = 0): double;
 begin
-  if not GetItemNull(Index) and (FDataType = dtFloat) then
+  if (not GetItemNull(Index)) and (FDataType = dtFloat) then
     Result := BitConverter.Int64BitsToDouble(Marshal.ReadInt64(ValuePtr(Index)))
   else
     Result := 0;
@@ -6297,6 +6754,18 @@ begin
   SetDataType(dtFloat);
   Marshal.WriteInt64(ValuePtr(Index), BitConverter.DoubleToInt64Bits(Value));
   SetItemNull(Index, False);
+end;
+
+function TIBCParamDesc.GetAsSingle(Index: integer = 0): Single;
+var
+  i: integer;
+begin
+  if (not GetItemNull(Index)) and (FDataType = dtSingle) then begin
+    i := Marshal.ReadInt32(ValuePtr(Index));
+    Result := Single(Pointer(@i)^);
+  end
+  else
+    Result := 0;
 end;
 
 function TIBCParamDesc.GetAsDateTime(Index: integer = 0): TDateTime;
@@ -6346,21 +6815,24 @@ end;
 
 function TIBCParamDesc.GetValue: variant;
 var
+  PValueArr: PVariantArray;
   i: integer;
 begin
   if FArraySize > 1 then begin
-    Result := VarArrayCreate([0, FArraySize - 1], varVariant);
+    New(PValueArr);
+    SetLength(PValueArr^, FArraySize);
+    TVarData(Result).VType := varValueArrayRef;
+    TVarData(Result).VPointer := PValueArr;
     for i := 0 to FArraySize - 1 do
-      Result[i] := GetItemValue(i);
+      PValueArr^[i] := GetItemValue(i);
   end
   else
     Result := GetItemValue(0);
 end;
 
 procedure TIBCParamDesc.SetValue(const Value: variant);
-var
-  i: integer;
 {$IFNDEF LITE}
+var
   EncryptDataType: word;
 {$ENDIF}
 begin
@@ -6375,32 +6847,58 @@ begin
     end;
 {$ENDIF}
 
-  if TVarData(Value).VType = varArray or varVariant then begin
-    SetArraySize(VarArrayHighBound(Value, 1) + 1);
-
-    if (FParamType in [pdUnknown, pdInput, pdInputOutput]) or (FDataType in [dtMemo, dtWideMemo, dtBlob]) then
-      for i := VarArrayLowBound(Value, 1) to VarArrayHighBound(Value, 1) do
-      {$IFNDEF LITE}
-        if Assigned(FEncryptor) then
-          SetItemValue(i, EncryptValue(EncryptDataType, Value[i]))
-        else
-      {$ENDIF}
-          SetItemValue(i, Value[i]);
-  end
+  if TVarData(Value).VType = varValueArrayRef then
+    SetValueArr(TVarData(Value).VPointer)
 {$IFNDEF LITE}
   else if Assigned(FEncryptor) then
-    SetItemValue(0, EncryptValue(EncryptDataType, Value))
+    SetItemValue(0, EncryptValue(EncryptDataType, InternalGetValue(Value)))
 {$ENDIF}
   else
-    SetItemValue(0, Value);
+    SetItemValue(0, InternalGetValue(Value));
+end;
+
+procedure TIBCParamDesc.SetValueArr(PValueArr: PVariantArray);
+var
+  i: integer;
+{$IFNDEF LITE}
+  EncryptDataType: word;
+{$ENDIF}
+  ArraySize: Integer;
+begin
+{$IFNDEF LITE}
+  EncryptDataType := FDataType;
+  if Assigned(FEncryptor) then
+    case FDataType of
+      dtFixedChar:
+        EncryptDataType := dtString;
+      dtFixedWideChar:
+        EncryptDataType := dtWideString;
+    end;
+{$ENDIF}
+
+  ArraySize := Length(PValueArr^);
+  SetArraySize(ArraySize);
+
+  if (FParamType in [pdUnknown, pdInput, pdInputOutput]) or (FDataType in [dtMemo, dtWideMemo, dtBlob]) then
+    for i := 0 to ArraySize - 1 do
+    {$IFNDEF LITE}
+      if Assigned(FEncryptor) then
+        SetItemValue(i, EncryptValue(EncryptDataType, InternalGetValue(PValueArr^[i])))
+      else
+    {$ENDIF}
+        SetItemValue(i, InternalGetValue(PValueArr^[i]));
 end;
 
 
 procedure TIBCParamDesc.SetDataType(Value: word);
 begin
   if Value <> FDataType then begin
-    if TGDSCommand(FCommand).FAllowResetParams then
+    if TGDSCommand(FCommand).FAllowResetParams then begin
+  {$IFNDEF LITE}
+      FreeObjects;
+  {$ENDIF}
       FreeBuffer;
+    end;
     FDataType := Value;
     if TGDSCommand(FCommand).FAllowResetParams then
       AllocBuffer;
@@ -6410,8 +6908,12 @@ end;
 procedure TIBCParamDesc.SetSize(Value: integer);
 begin
   if Value <> FSize then begin
-    if TGDSCommand(FCommand).FAllowResetParams then
+    if TGDSCommand(FCommand).FAllowResetParams then begin
+    {$IFNDEF LITE}
+      FreeObjects;
+    {$ENDIF}
       FreeBuffer;
+    end;
     FSize := Value;
   {$IFDEF ODBC_UTF8}
     if FDataType in [dtString, dtFixedChar] then
@@ -6435,8 +6937,12 @@ end;
 procedure TIBCParamDesc.SetArraySize(Value: integer);
 begin
   if Value <> FArraySize then begin
-    if TGDSCommand(FCommand).FAllowResetParams then
+    if TGDSCommand(FCommand).FAllowResetParams then begin
+    {$IFNDEF LITE}
+      FreeObjects;
+    {$ENDIF}
       FreeBuffer;
+    end;
     FArraySize := Value;
     if TGDSCommand(FCommand).FAllowResetParams then
       AllocBuffer;
@@ -6458,25 +6964,31 @@ begin
   Result := True;
 end;
 
-procedure TIBCParamDesc.SyncIndicator(ItemIndex: integer = -1);
+procedure TIBCParamDesc.SyncIndicator(ItemIndex: integer = -1; ForceNotNull: boolean = False);
 var
   Ind: SHORT;
+  Blob: TIBCBlob;
+  Arr: TCustomIBCArray;
 begin
   AllocBuffer;
   case FDataType of
     dtBlob, dtMemo, dtWideMemo, dtArray: begin
       if FArraySize > 1 then begin
         case FDataType of
-          dtBlob, dtMemo, dtWideMemo:
-            if TIBCBlob(GetAsObject(ItemIndex)).IsNull then
+          dtBlob, dtMemo, dtWideMemo: begin
+            Blob := TIBCBlob(GetAsObject(ItemIndex));
+            if (Blob = nil) or (TIBCBlob(GetAsObject(ItemIndex)).IsNull and not ForceNotNull) then
               Ind := -1
             else
               Ind := 0;
-          dtArray:
-            if TCustomIBCArray(GetAsObject(ItemIndex)).IsNull then
+          end;
+          dtArray: begin
+            Arr := TCustomIBCArray(GetAsObject(ItemIndex));
+            if (Arr = nil) or TCustomIBCArray(GetAsObject(ItemIndex)).IsNull then
               Ind := -1
             else
               Ind := 0;
+          end;
         else
           Exit;
         end;
@@ -6489,12 +7001,12 @@ begin
         else
           case FDataType of
             dtBlob, dtMemo, dtWideMemo:
-              if TBlob(TVarData(FData).VPointer).IsNull then
+              if (TVarData(FData).VPointer = nil) or (TBlob(TVarData(FData).VPointer).IsNull and not ForceNotNull) then
                 Ind := -1
               else
                 Ind := 0;
             dtArray:
-              if TCustomIBCArray(TVarData(FData).VPointer).IsNull then
+              if (TVarData(FData).VPointer = nil) or TCustomIBCArray(TVarData(FData).VPointer).IsNull then
                 Ind := -1
               else
                 Ind := 0;
@@ -6635,6 +7147,8 @@ begin
         GDS.Busy;
         try
           Res := GDS.isc_dsql_free_statement(FCommand.FStatusVector, FCommand.FStmtHandle, DSQL_close);
+        {A cursor only needs to be closed in this manner if it was previously opened and associated with stmt_handle by ­isc_dsql_set_cursor_name().
+        http://docwiki.embarcadero.com/InterBase/XE7/en/Isc_dsql_free_statement()}
         finally
           GDS.Release;
         end;
@@ -6684,7 +7198,7 @@ begin
       RaiseError(SNotRows);
 
     if not DisableInitFields and
-      (not Prepared or (FFields.Count = 0) or NeedInitFieldsOnFetch)
+      (not Prepared or NeedInitFieldsOnFetch)
     then
       CheckFieldDescs;
 
@@ -6727,7 +7241,7 @@ begin
     if Active and (FCommand.GetStmtHandle <> nil) then begin
       GDS.Busy;
       try
-        Res := GDS.isc_dsql_free_statement(FCommand.FStatusVector, FCommand.FStmtHandle, DSQL_close);
+        Res := GDS.isc_dsql_free_statement(FCommand.FStatusVector, FCommand.FStmtHandle, DSQL_close)
       finally
         GDS.Release;
       end;
@@ -6824,7 +7338,7 @@ procedure TGDSRecordSet.CreateFieldDescs;
   procedure ConvertOLEDBTypeToInternalFormat(const InternalType: SmallInt;
     const CharsetID: integer; const SQLPrecision, SQLScale, SQLSubType: integer;
     const IsDbKey: Boolean;
-    var DataType, SubType: Word; var DataSize: integer; var Precision: integer);
+    var DataType, SubType: Word; var DataSize: integer; out Precision: integer);
   begin
     Precision := 0;
     SubType := dtUnknown;
@@ -6936,7 +7450,7 @@ procedure TGDSRecordSet.CreateFieldDescs;
           if FConnection.FUseUnicode and
             ((CharsetId = CH_UNICODE_FSS) or
              (CharsetId = CH_UTF8) or
-             ((FConnection.GDS.Version > 7) and (FConnection.FDBCharsetId = CH_UTF8_IBXE)) or
+             ((FConnection.GDS.ClientVersion.Version > 7) and (FConnection.FDBCharsetId = CH_UTF8_IBXE)) or
              (CharsetId = CH_NONE))
           then
             DataType := dtWideMemo
@@ -7047,7 +7561,7 @@ procedure TGDSRecordSet.CreateFieldDescs;
     BlobDesc: IntPtr;
     Res: ISC_STATUS;
   begin
-    if (GDS.Version >= 2.1) and (GDS.Version < 6) then begin
+    if (GDS.ClientVersion.Version >= 2.1) and (GDS.ClientVersion.Version < 6) then begin
       if FConnection.FCharsetId <> CH_UTF8 then
         Field.CharsetID := CH_UNICODE_FSS
       else
@@ -7080,19 +7594,32 @@ procedure TGDSRecordSet.CreateFieldDescs;
   end;
 
   procedure DescribeDefineFieldDesc(Field: TIBCFieldDesc; SQLVAR: TSQLVARAccessor; FieldNo: integer);
+
+    function GetFieldLengthInChars(const Field: TIBCFieldDesc): cardinal;
+    begin
+      if (Field.DBType = ibcChar) or (Field.DBType = ibcVarchar) then
+        Result := Field.DBLength div Field.CharLength
+      else
+        Result := Field.DBLength;
+    end;
+
+    procedure ChangeSqlType(SQLVAR: TSQLVARAccessor; SqlType: Short);
+    begin
+      if SQLVAR.IsNullable then
+        SQLVAR.sqltype := SqlType or 1
+      else
+        SQLVAR.sqltype := SqlType;
+    end;
+
   var
-    DataSize: integer;
-    Precision: integer;
     TableInfo: TCRTableInfo;
-    FldTableName, FldTableAlias,
+    FArrTableName, FldTableName, FldTableAlias,
     FieldName: string;
     ArrType: TIBCArrayType;
     DataType,
-    SubType: Word;
-
-  {$IFNDEF LITE}
-    FetchConverter: TFetchConverter;
-  {$ENDIF}
+    SubDataType: Word;
+    Len, Scale: Integer;
+    Fixed: Boolean;
   begin
     Field.Name := SQLVAR.aliasname;
     Field.ActualName := SQLVAR.sqlname;
@@ -7125,13 +7652,12 @@ procedure TGDSRecordSet.CreateFieldDescs;
     else
       Field.TableInfo := nil;
 
-    DataSize := SQLVAR.sqllen;
-  {$IFNDEF LITE}
-    Field.DBLength := DataSize;
-    Field.DBScale := Abs(SQLVAR.sqlscale);
-  {$ENDIF}
+    Field.DBType := TIBCConverterManager.GetDBType(SQLVAR.sqltype, SQLVAR.sqlsubtype);
+    Field.DBLength := SQLVAR.sqllen;
 
+    Field.DBScale := Abs(SQLVAR.sqlscale);
     Field.SQLSubType := SQLVAR.sqlsubtype;
+
     case SQLVAR.sqltype of
       SQL_IB_VARYING, SQL_IB_TEXT: begin
         if (Field.ActualName = 'DB_KEY') or (Field.ActualName = 'RDB$DB_KEY') then begin
@@ -7146,16 +7672,13 @@ procedure TGDSRecordSet.CreateFieldDescs;
         Field.CharLength := FConnection.GetCharLength(Field.CharsetID, FieldName);
       end;
       SQL_IB_SHORT, SQL_IB_LONG, SQL_IB_INT64: begin
-        Precision := SQLVAR.sqlprecision;
-        if Precision = 0 then
+      Field.DBLength := SQLVAR.sqlprecision; // (ODBC) To work with InterBase as with Firebird
+        if Field.DBLength = 0 then
           case SQLVAR.sqltype of
-            SQL_IB_SHORT: Precision := 4;
-            SQL_IB_LONG:  Precision := 9;
-            SQL_IB_INT64: Precision := 18;
+            SQL_IB_SHORT: Field.DBLength := 4;
+            SQL_IB_LONG:  Field.DBLength := 9;
+            SQL_IB_INT64: Field.DBLength := 18;
           end;
-	  {$IFNDEF LITE}
-        Field.DBLength := Precision;
-	  {$ENDIF}
       end;
       SQL_IB_QUAD, SQL_IB_BLOB: begin
         if FConnection.FUseUnicode and (FldTableName <> '') then  //We need Blob CharsetID to perform right UTF conversion
@@ -7163,55 +7686,27 @@ procedure TGDSRecordSet.CreateFieldDescs;
       end;
     end;
 
-  {$IFNDEF LITE}
-    Field.DBType := TIBCConverterManager.GetDBType(SQLVAR.sqltype, SQLVAR.sqlsubtype);
-    FetchConverter := GetMapFetchConverter(Field.Name, Field.DBType, Field.DBLength, Field.DBScale, Field.FCharsetID);
+    DetectFieldType({$IFNDEF LITE}Field.Name,{$ENDIF} Field.DBType, Field.DBLength, Field.DBScale, Field.SubDataType = dtDbKey, Field.CharsetID, Field.CharLength, DataType, SubDataType, Len, Scale, Fixed);
 
-    if FetchConverter <> nil then
-      Field.DataType := FetchConverter.InternalDataType
-    else
-  {$ENDIF}
-    begin
-      ConvertOLEDBTypeToInternalFormat(SQLVAR.sqltype, Field.CharsetID,
-        SQLVAR.sqlprecision, Abs(SQLVAR.sqlscale), SQLVAR.sqlsubtype,
-        Field.SubDataType = dtDbKey, DataType, SubType, DataSize, Precision);
-      Field.DataType := DataType;
-      if Field.SubDataType = dtUnknown then
-        Field.SubDataType := SubType;
-      Field.Length := Precision;
+    Field.DataType := DataType;
+    if Field.SubDataType = dtUnknown then
+      Field.SubDataType := SubDataType;
+    if SQLVAR.sqlprecision <> 0 then // (ODBC) To work with InterBase as with Firebird
+      Field.Length := SQLVAR.sqlprecision
+	  else
+      Field.Length := Len;
+    Field.Scale := Scale;
 
-      if FFieldsAsString and not (Field.DataType in [dtBlob, dtMemo, dtWideMemo, dtArray]) then begin
-        Field.SubDataType := Field.DataType;
-        if FConnection.FUseUnicode and not (Field.DataType in [dtBytes, dtVarBytes]) then
-          Field.DataType := dtWideString
-        else
-          Field.DataType := dtString;
-
-        SQLVAR.sqllen := DataSize;
-        SQLVAR.sqltype := SQL_IB_TEXT or 1; //SetUp SQLVAR sqltype to made server convert datatype to strings
-      end;
-
-      if not FLongStrings and (DataSize > 255) then begin
-        if Field.DataType = dtString then begin
-          Field.DataType := dtMemo;
-          Field.SubDataType := dtString;
-        end
-        else
-        if Field.DataType = dtWideString then begin
-          Field.DataType := dtWideMemo;
-          Field.SubDataType := dtWideString;
-        end;
-      end;
+    if FFieldsAsString and (DataType in [dtFixedChar, dtString, dtExtString, dtFixedWideChar, dtWideString, dtExtWideString]) then begin
+      SQLVAR.sqllen := Len;
+      ChangeSqlType(SQLVAR, SQL_IB_TEXT); //SetUp SQLVAR sqltype to made server convert datatype to strings
     end;
 
-    if (Field.DataType = dtWideString) or (Field.SubDataType = dtWideString) then begin
-      // if (Copy(Field.ActualName, 1, 4) <> 'RDB$') or (FConnection.FDBCharsetId = CH_UTF8) then
-      DataSize := DataSize div Field.CharLength;  //Size in Chars
-      SQLVAR.sqllen := DataSize * Field.CharLength; //to set proper field length
-    end;
+    if (Field.DataType = dtWideString) or (Field.SubDataType in [dtWideString, dtFixedWideChar]) then
+      SQLVAR.sqllen := Len * Field.CharLength; //to set proper field length
 
-    if (not FFlatBuffers and (DataSize >= FlatBufferLimit))
-      or ((Field.DataType = dtWideString) and ((DataSize + SizeOf(Short)) > ($FFFF div SizeOf(WideChar))))
+    if (not FFlatBuffers and (Field.Length >= FlatBufferLimit)) or
+       ((Field.DataType = dtWideString) and ((Field.Length + SizeOf(Short)) > ($FFFF div SizeOf(WideChar))))
     then begin
       if Field.DataType = dtString then
         Field.DataType := dtExtString
@@ -7223,62 +7718,37 @@ procedure TGDSRecordSet.CreateFieldDescs;
         Field.DataType := dtExtVarBytes;
     end;
 
-    Field.Size := GetBufferSize(Field.DataType, DataSize);
+    Field.Size := GetBufferSize(Field.DataType, Field.Length);
+
     case Field.DataType of
       dtBCD: begin
-      {$IFNDEF LITE}
-        Field.Scale := Field.DBScale;
-      {$ELSE}
-        Field.Scale := Abs(SQLVAR.sqlscale);
-      {$ENDIF}
-        SQLVAR.sqltype := SQL_IB_INT64 or 1; //SetUp SQLVAR sqltype to made server convert numbers to Currency
+        ChangeSqlType(SQLVAR, SQL_IB_INT64); //SetUp SQLVAR sqltype to made server convert numbers to Currency
         SQLVAR.sqlscale := -4;
         SQLVAR.sqllen := SizeOf(Currency);
       end;
-      dtFMTBCD: begin
-      {$IFNDEF LITE}
-        Field.Scale := Field.DBScale;
-      {$ELSE}
-        Field.Scale := Abs(SQLVAR.sqlscale);
-      {$ENDIF}
-      end;
-      dtFloat: begin
-      {$IFNDEF LITE}
-        Field.Scale := Field.DBScale;
-      {$ELSE}
-        Field.Scale := Abs(SQLVAR.sqlscale);
-      {$ENDIF}
+      dtFloat:
         if SQLVAR.sqltype <> SQL_IB_FLOAT then begin
-          SQLVAR.sqltype := SQL_IB_DOUBLE or 1; //SetUp SQLVAR sqltype to made server convert numbers to Float
+          ChangeSqlType(SQLVAR, SQL_IB_DOUBLE); //SetUp SQLVAR sqltype to made server convert numbers to Float
           SQLVAR.sqlscale := 0;
           SQLVAR.sqllen := SizeOf(Double);
         end;
-      end;
       dtBoolean: begin
-        if (GDS.Version < 7) and not (FConnection.IsFBServer and (GDS.Version >= 3)) then begin
-          SQLVAR.sqltype := SQL_IB_SHORT or 1;
+        if (GDS.ClientVersion.Version < 7) and not (FConnection.IsFBServer and (GDS.ClientVersion.Version >= 3)) then begin
+          ChangeSqlType(SQLVAR, SQL_IB_SHORT);
           SQLVAR.sqllen := SizeOf(Smallint);
         end;
       end;
-      dtString: begin
-        Field.Length := DataSize;
+      dtString:
         if SQLVAR.sqltype <> SQL_IB_TEXT then
           Field.Size := Field.Size + SizeOf(Short);
-      end;
-      dtWideString, dtExtString, dtExtWideString,
-      dtBytes, dtVarBytes:
-        Field.Length := DataSize;
-      dtExtVarBytes: begin
-        Field.Length := DataSize;
-        SQLVAR.sqltype := SQL_IB_VARYING or 1; //Map all long OCTETS fields as VarChar
-      end;
-      dtBlob, dtMemo, dtWideMemo: begin
-        if Field.SubDataType in [dtString, dtWideString] then
-          Field.Length := DataSize;
-      end;
+      dtExtVarBytes:
+        ChangeSqlType(SQLVAR, SQL_IB_VARYING); //Map all long OCTETS fields as VarChar
       dtArray: begin
-        ArrType := TIBCArrayType.Create(FConnection, FCommand.FTransaction,
-          FldTableName, Field.ActualName);
+        if FCommand.SQLInfo.IsQuoted(Trim(FldTableName)) then
+          FArrTableName := FCommand.SQLInfo.UnQuote(Trim(FldTableName))
+        else
+          FArrTableName := Trim(FldTableName);
+        ArrType := TIBCArrayType.Create(FConnection, FCommand.FTransaction, FArrTableName, Field.ActualName);
         try
           Field.ObjectType := ArrType;
         finally
@@ -7428,10 +7898,10 @@ begin
     FCommand.CheckActive;
 
     if (FFieldXSQLDA = nil) or
-      ((GDS.Version < 7) and (FFieldXSQLDA.FXSQLVARType = vtGDS7)) or
-      ((GDS.Version >= 7) and (FFieldXSQLDA.FXSQLVARType = vtGDS)) then begin
+      ((GDS.ClientVersion.Version < 7) and (FFieldXSQLDA.FXSQLVARType = vtGDS7)) or
+      ((GDS.ClientVersion.Version >= 7) and (FFieldXSQLDA.FXSQLVARType = vtGDS)) then begin
       FFieldXSQLDA.Free;
-      if GDS.Version >= 7 then
+      if GDS.ClientVersion.Version >= 7 then
         FFieldXSQLDA := TSQLDA.Create(FConnection, vtGDS7)
       else
         FFieldXSQLDA := TSQLDA.Create(FConnection, vtGDS);
@@ -7566,6 +8036,229 @@ begin
     Result := GetNullByBlob(Field, RecBuf);
 end;
 
+procedure TGDSRecordSet.DetectFieldType({$IFNDEF LITE}const FieldName: string;{$ENDIF} DBType: Word; DBLength: Integer; DBScale: SmallInt;
+  IsDbKey: Boolean; CharsetID: integer; CharLength: Integer;
+  out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
+
+  procedure ConvertOLEDBTypeToInternalFormat(out DataSize: integer; out Precision: integer);
+  begin
+    Precision := 0;
+    DataSize := DBLength;
+    SubDataType := dtUnknown;
+    case DBType of
+      ibcCharBin:
+        DataType := dtBytes;
+      ibcVarcharBin:
+        if IsDbKey then
+          DataType := dtBytes
+        else
+          DataType := dtVarBytes;
+      ibcChar, ibcVarchar:
+        if IsDbKey then
+          DataType := dtBytes
+        else if FConnection.FUseUnicode then
+          DataType := dtWideString
+        else
+          DataType := dtString;
+      ibcSmallint, ibcInteger, ibcBigint, ibcNumeric, ibcDecimal: begin
+        case DBType of
+          ibcSmallint: begin
+            if FConnection.FSimpleNumericMap then
+              Precision := 4
+            else
+              Precision := IntegerPrecision div 2;
+            DataType := dtSmallint;
+          end;
+          ibcInteger: begin
+            if FConnection.FSimpleNumericMap then
+              Precision := 9
+            else
+              Precision := IntegerPrecision;
+            DataType := dtInteger;
+          end;
+          ibcBigint: begin
+            if FConnection.FSimpleNumericMap then
+              Precision := 18
+            else
+              Precision := IntegerPrecision * 2;
+            DataType := dtInt64;
+          end;
+          else begin
+            if DBLength <= 4 then begin
+              if FConnection.FSimpleNumericMap then
+                Precision := 4
+              else
+                Precision := IntegerPrecision div 2;
+              DataType := dtSmallint;
+            end
+            else if DBLength <= 9 then begin
+              if FConnection.FSimpleNumericMap then
+                Precision := 9
+              else
+                Precision := IntegerPrecision;
+              DataType := dtInteger;
+            end
+            else if DBLength <= 18 then begin
+              if FConnection.FSimpleNumericMap then
+                Precision := 18
+              else
+                Precision := IntegerPrecision * 2;
+              DataType := dtInt64;
+            end;
+          end;
+        end;
+
+      {$IFDEF LITE}
+        if Precision < 18 then   // In DbxIda we can not return ftfmtbcd field type.
+          Precision := 15;       // Using Precision parameter we make dbExpress represent ftbcd as ftfmtbcd
+      {$ENDIF}
+
+      {$IFNDEF LITE}
+        if (DBScale <> 0) or (FConnection.FSimpleNumericMap and ((DBType = ibcNumeric) or (DBType = ibcDecimal))) then
+          if (DBScale <= 4) and (FConnection.EnableBCD or FCommand.EnableBCD)
+            and (not FConnection.FSimpleNumericMap or (Precision <= MaxBcdPrecision - MaxBCDScale))
+          then
+            DataType := dtBCD
+          else
+      {$ENDIF}
+          if not (FConnection.FSQLDialect = 1) and
+          {$IFNDEF LITE}
+            FConnection.EnableFMTBCD or FCommand.EnableFMTBCD
+          {$ELSE}
+            ((not FConnection.FOptimizedNumerics and ((DBType = ibcNumeric) or (DBType = ibcDecimal) or (DataType = dtInt64) and (not FConnection.FEnableLargeint or (Scale <> 0))))
+            or (FConnection.FOptimizedNumerics and (not FConnection.FEnableLargeint or (Scale <> 0)) and FConnection.FEnableFMTBCD and (DataType = dtInt64)))
+          {$ENDIF}
+          then
+            DataType := dtFMTBCD
+          else
+        {$IFDEF LITE}
+          if (Scale <> 0) or (DataType = dtInt64) and not FConnection.FEnableLargeint then
+        {$ENDIF}
+            DataType := dtFloat;
+
+        DataSize := Precision + 1; //+ Sign
+      end;
+      ibcFloat: begin
+        DataType := dtFloat;
+        SubDataType := dtSingle;
+        DataSize := FloatPrecision + 1; //+ Sign
+      end;
+      ibcDouble: begin
+        DataType := dtFloat;
+        SubDataType := dtFloat;
+        DataSize := FloatPrecision + 1; //+ Sign
+      end;
+      ibcBoolean: begin
+        DataType := dtBoolean;
+        DataSize := 1; //String boolean representation is '0' or '1'
+      end;
+      ibcTime: begin
+        DataType := dtTime;
+        DataSize := 13; //Time format HH:MM:SS.0000
+      end;
+      ibcDate: begin
+        DataType := dtDate;
+        DataSize := 11; //Time format YYYY-MM-DD (SQL Dial 3) or YYYY-MMM-DD (SQL Dial 1)
+      end;
+      ibcTimestamp: begin
+        DataType := dtDateTime;
+        DataSize := 25; //Time format YYYY-MM-DD HH:MM:SS.0000 (SQL Dial 3)
+                        //or YYYY-MMM-DD HH:MM:SS.0000 (SQL Dial 1)
+      end;
+      ibcText:
+        if FConnection.FEnableMemos then
+          if FConnection.FUseUnicode and
+            ((CharsetId = CH_UNICODE_FSS) or
+             (CharsetId = CH_UTF8) or
+             ((FConnection.GDS.ClientVersion.Version > 7) and (FConnection.FDBCharsetId = CH_UTF8_IBXE)) or
+             (CharsetId = CH_NONE))
+          then
+            DataType := dtWideMemo
+          else
+            DataType := dtMemo
+        else
+          DataType := dtBlob;
+      ibcBlob:
+        DataType := dtBlob;
+      {$IFNDEF UNIDACPRO}IBCDataTypeMap{$ELSE}IBCDataTypeMapUni{$ENDIF}.ibcArray:
+        DataType := dtArray;
+      else
+        RaiseError(SDataTypeNotSupported);
+    end;
+  end;
+
+var
+{$IFNDEF LITE}
+  FetchConverter: TFetchConverter;
+{$ENDIF}
+  DataSize: integer;
+begin
+  Length := DBLength;
+  Scale := DBScale;
+
+{$IFNDEF LITE}
+  FetchConverter := GetMapFetchConverter(FieldName, DBType, DBLength, DBScale, CharsetID);
+  if FetchConverter <> nil then begin
+    DataType := FetchConverter.InternalDataType;
+    SubDataType := FetchConverter.DBType;
+    DataSize := DBLength;
+  end
+  else
+{$ENDIF}
+  begin
+    ConvertOLEDBTypeToInternalFormat(DataSize, Length);
+
+    if FFieldsAsString and not (DataType in [dtBlob, dtMemo, dtWideMemo, dtArray]) then begin
+      SubDataType := DataType;
+      if FConnection.FUseUnicode and not (DataType in [dtBytes, dtVarBytes]) then
+        DataType := dtWideString
+      else
+        DataType := dtString;
+    end;
+
+    if not FLongStrings and (DataSize > 255) then begin
+      if DataType = dtString then begin
+        DataType := dtMemo;
+        SubDataType := dtString;
+      end
+      else
+      if DataType = dtWideString then begin
+        DataType := dtWideMemo;
+        SubDataType := dtWideString;
+      end;
+    end;
+  end;
+
+  if (DataType = dtWideString) or (SubDataType in [dtWideString, dtFixedWideChar]) then
+    // if (Copy(Field.ActualName, 1, 4) <> 'RDB$') or (FConnection.FDBCharsetId = CH_UTF8) then
+    DataSize := DataSize div CharLength;  //Size in Chars
+
+  case DataType of
+    dtBCD: begin
+      Scale := DBScale;
+    end;
+    dtFMTBCD: begin
+      Scale := DBScale;
+    end;
+    dtFloat: begin
+      Scale := DBScale;
+    end;
+    dtString:
+      Length := DataSize;
+    dtWideString, dtExtString, dtExtWideString,
+    dtBytes, dtVarBytes:
+      Length := DataSize;
+    dtExtVarBytes:
+      Length := DataSize;
+    dtBlob, dtMemo, dtWideMemo: begin
+      if SubDataType in [dtString, dtWideString] then
+        Length := DataSize;
+    end;
+  end;
+
+  Fixed := (DBType = ibcChar) or (DBType = ibcCharBin);
+end;
+
 procedure TGDSRecordSet.SetNull(Field: TFieldDesc; RecBuf: IntPtr; Value: boolean);
 var
   Ind: Short;
@@ -7608,7 +8301,7 @@ begin
   case Field.DataType of
     dtBlob, dtMemo, dtWideMemo: begin
        //This is VarChar or Char field mapped on Memo
-      if ((Field.SubDataType = dtString) or (Field.SubDataType = dtWideString)) then begin
+      if Field.SubDataType in [dtString, dtFixedChar, dtWideString, dtFixedWideChar] then begin
         inherited;
 
         Blob := TBlob(GetGCHandleTarget( Marshal.ReadIntPtr(PtrOffset(RecBuf, Field.Offset))));
@@ -7647,11 +8340,16 @@ end;
 procedure TGDSRecordSet.FreeComplexField(RecBuf: IntPtr; Field: TFieldDesc);
 var
   SharedObject: TSharedObject;
+  b: boolean;
 begin
   case Field.DataType of
     dtArray: begin
       SharedObject := TSharedObject(GetGCHandleTarget( Marshal.ReadIntPtr(PtrOffset(RecBuf, Field.Offset))));
+      b := (SharedObject <> nil) and (SharedObject.RefCount = 1);
+      // see TData.FreeComplexField for details
       SharedObject.Free;
+      if b then
+        Marshal.WriteIntPtr(RecBuf, Field.Offset, nil);
     end;
   else
     inherited;
@@ -7739,9 +8437,9 @@ function TGDSRecordSet.GetComplexFldOffset(FieldDesc: TFieldDesc): integer;
 begin
   Result := SizeOf(IntPtr);
   if (FieldDesc.DataType = dtExtString) or (FieldDesc.DataType = dtExtVarBytes) or
-    (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType = dtString) or
+    (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType in [dtString, dtFixedChar]) or
     (FieldDesc.DataType = dtExtWideString) or (FieldDesc.DataType = dtWideString) or
-    (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType = dtWideString)
+    (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType in [dtWideString, dtFixedWideChar])
   then begin
     if (FieldDesc.DataType = dtExtString) or (FieldDesc.DataType = dtExtVarBytes) or
       (FieldDesc.DataType = dtMemo)
@@ -7791,10 +8489,10 @@ begin
         (FieldDesc.FieldDescKind = fdkData)
       then begin
         FieldPtr := PtrOffset(FFetchBuffer, ComplexFieldOffset);
-        if (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType = dtString) then // String as memo
+        if (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType in [dtString, dtFixedChar]) then // String as memo
           Marshal.WriteByte(FieldPtr, 0)
         else
-        if (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType = dtWideString) then
+        if (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType in [dtWideString, dtFixedWideChar]) then
           Marshal.WriteInt16(FieldPtr, 0)
         else
         case FieldDesc.DataType of
@@ -7847,10 +8545,10 @@ procedure TGDSRecordSet.FetchBlock(Block: PBlockHeader; FetchBack: boolean; out 
             if (FieldDesc.ActualFieldNo > -1) {KeyOnly SmartFetchState} then begin
               ObjPtr := Marshal.ReadIntPtr(PtrOffset(Ptr, FieldDesc.Offset));
               Source := PtrOffset(FFetchBuffer, ComplexFieldOffset);
-              if (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType = dtString) or // String as memo
-                (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType = dtWideString)
+              if (FieldDesc.DataType = dtMemo) and (FieldDesc.SubDataType in [dtString, dtFixedChar]) or // String as memo
+                (FieldDesc.DataType = dtWideMemo) and (FieldDesc.SubDataType in [dtWideString, dtFixedWideChar])
               then begin
-                if FieldDesc.SubDataType = dtString then begin
+                if FieldDesc.SubDataType in [dtString, dtFixedChar] then begin
                   if not FieldDesc.Fixed then
                     Source := PtrOffset(Source, SizeOf(Short));
                   Len := StrLen(PAChar(Source));
@@ -7918,8 +8616,8 @@ procedure TGDSRecordSet.FetchBlock(Block: PBlockHeader; FetchBack: boolean; out 
                     if TrimFixedChar and FieldDesc.Fixed then
                       FCommand.TrimBuffer(Source, Len);
 
-                    if wsLen < Len * SizeOf(WideChar) then begin
-                      wsLen := Len * SizeOf(WideChar);
+                    if wsLen < FieldDesc.Length * SizeOf(WideChar) then begin
+                      wsLen := FieldDesc.Length * SizeOf(WideChar);
                       if wsBuff <> nil then
                         Marshal.FreeHGlobal(wsBuff);
                       wsBuff := Marshal.AllocHGlobal(wsLen);
@@ -7930,6 +8628,11 @@ procedure TGDSRecordSet.FetchBlock(Block: PBlockHeader; FetchBack: boolean; out 
 
                     if FieldDesc.Fixed then
                       Len := Min(Len, FieldDesc.Length * SizeOf(WideChar));
+
+                    if not TrimFixedChar and FieldDesc.Fixed and (wsLen > Len) then begin   //ODBC
+                      FillChar(PtrOffset(wsBuff, Len), wsLen - Len, $20);
+                      Len := wsLen;
+                    end;
 
                     HeapBuf := StringHeap.NewBuf(Len + 2);
                     CopyBuffer(wsBuff, HeapBuf, Len);
@@ -8683,6 +9386,10 @@ const
     'RDB$PROCEDURE_INPUTS, RDB$PROCEDURE_OUTPUTS ' +
     'FROM RDB$PROCEDURES ' +
     '%s ORDER BY RDB$PROCEDURE_NAME';
+  fmtGetProceduresSQL30 = 'SELECT RDB$PACKAGE_NAME, ' +
+    'RDB$PROCEDURE_NAME, RDB$PROCEDURE_INPUTS, RDB$PROCEDURE_OUTPUTS ' +
+    'FROM RDB$PROCEDURES ' +
+    '%s ORDER BY RDB$PROCEDURE_NAME';
 var
   WhereClause, ProcName: string;
 begin
@@ -8693,7 +9400,10 @@ begin
   if WhereClause <> '' then
     WhereClause := 'WHERE ' + WhereClause;
 
-  FRecordSet.SetSQL(Format(fmtGetProceduresSQL, [WhereClause]));
+  if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then
+    FRecordSet.SetSQL(Format(fmtGetProceduresSQL30, [WhereClause]))
+  else
+    FRecordSet.SetSQL(Format(fmtGetProceduresSQL, [WhereClause]));
   FRecordSet.Open;
   CopyProceduresData(Restrictions);
   FRecordSet.Close;
@@ -8706,6 +9416,8 @@ begin
   FMemData.Fields.Clear;
   AddField('PROCEDURE_CATALOG', dtString, 0);
   AddField('PROCEDURE_SCHEMA', dtString, 0);
+  if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then
+    AddField('PROCEDURE_PACKAGE', dtString, 100);
   AddField('PROCEDURE_NAME', dtString, 100);
   AddField('PROCEDURE_TYPE', dtString, 0);
   AddField('IN_PARAMETERS', dtInt32);
@@ -8720,12 +9432,21 @@ const
   snIN_PARAMETERS  = 2;
   snOUT_PARAMETERS = 3;
 
-  dnCATALOG        = 1;
-  dnSCHEMA         = 2;
   dnPROCEDURE_NAME = 3;
   dnPROCEDURE_TYPE = 4;
   dnIN_PARAMETERS  = 5;
   dnOUT_PARAMETERS = 6;
+
+  snPACKAGE_NAME30   = 1;
+  snPROCEDURE_NAME30 = 2;
+  snIN_PARAMETERS30  = 3;
+  snOUT_PARAMETERS30 = 4;
+
+  dnPACKAGE_NAME30   = 3;
+  dnPROCEDURE_NAME30 = 4;
+  dnPROCEDURE_TYPE30 = 5;
+  dnIN_PARAMETERS30  = 6;
+  dnOUT_PARAMETERS30 = 7;
 var
   Value: variant;
 begin
@@ -8735,17 +9456,32 @@ begin
   FRecordSetHelper.AllocBuffer;
   while FRecordSetHelper.NextRecord do begin
     FMemDataHelper.InitRecord;
-    CopyRecord([snPROCEDURE_NAME], [dnPROCEDURE_NAME]);
+    if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then begin
+      CopyRecord([snPACKAGE_NAME30, snPROCEDURE_NAME30], [dnPACKAGE_NAME30, dnPROCEDURE_NAME30]);
 
-    Value := FRecordSetHelper.FieldValues[snIN_PARAMETERS];
-    if VarIsNull(Value) then
-      Value := 0;
-    FMemDataHelper.FieldValues[dnIN_PARAMETERS] := Value;
+      Value := FRecordSetHelper.FieldValues[snIN_PARAMETERS30];
+      if VarIsNull(Value) then
+        Value := 0;
+      FMemDataHelper.FieldValues[dnIN_PARAMETERS30] := Value;
 
-    Value := FRecordSetHelper.FieldValues[snOUT_PARAMETERS];
-    if VarIsNull(Value) then
-      Value := 0;
-    FMemDataHelper.FieldValues[dnOUT_PARAMETERS] := Value;
+      Value := FRecordSetHelper.FieldValues[snOUT_PARAMETERS30];
+      if VarIsNull(Value) then
+        Value := 0;
+      FMemDataHelper.FieldValues[dnOUT_PARAMETERS30] := Value;
+    end
+    else begin
+      CopyRecord([snPROCEDURE_NAME], [dnPROCEDURE_NAME]);
+
+      Value := FRecordSetHelper.FieldValues[snIN_PARAMETERS];
+      if VarIsNull(Value) then
+        Value := 0;
+      FMemDataHelper.FieldValues[dnIN_PARAMETERS] := Value;
+
+      Value := FRecordSetHelper.FieldValues[snOUT_PARAMETERS];
+      if VarIsNull(Value) then
+        Value := 0;
+      FMemDataHelper.FieldValues[dnOUT_PARAMETERS] := Value;
+    end;
 
     FMemDataHelper.AppendRecord;
   end;
@@ -8755,6 +9491,12 @@ end;
 function TGDSMetaData.GetProcedureParameters(Restrictions: TStrings): TData;
 const
   fmtGetProcedureParametersSQL = 'SELECT P.RDB$PROCEDURE_NAME, P.RDB$PARAMETER_NAME, ' +
+    'P.RDB$PARAMETER_NUMBER, P.RDB$PARAMETER_TYPE, F.RDB$FIELD_TYPE, F.RDB$FIELD_SUB_TYPE, ' +
+    'F.RDB$FIELD_LENGTH, F.RDB$FIELD_PRECISION, F.RDB$FIELD_SCALE ' +
+    'FROM RDB$PROCEDURE_PARAMETERS P ' +
+    'INNER JOIN RDB$FIELDS F ON (P.RDB$FIELD_SOURCE = F.RDB$FIELD_NAME) ' +
+    '%s ORDER BY P.RDB$PROCEDURE_NAME, P.RDB$PARAMETER_TYPE, P.RDB$PARAMETER_NUMBER';
+  fmtGetProcedureParametersSQL30 = 'SELECT RDB$PACKAGE_NAME, P.RDB$PROCEDURE_NAME, P.RDB$PARAMETER_NAME, ' +
     'P.RDB$PARAMETER_NUMBER, P.RDB$PARAMETER_TYPE, F.RDB$FIELD_TYPE, F.RDB$FIELD_SUB_TYPE, ' +
     'F.RDB$FIELD_LENGTH, F.RDB$FIELD_PRECISION, F.RDB$FIELD_SCALE ' +
     'FROM RDB$PROCEDURE_PARAMETERS P ' +
@@ -8772,7 +9514,10 @@ begin
   if WhereClause <> '' then
     WhereClause := 'WHERE ' + WhereClause;
 
-  FRecordSet.SetSQL(Format(fmtGetProcedureParametersSQL, [WhereClause]));
+  if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then
+    FRecordSet.SetSQL(Format(fmtGetProcedureParametersSQL30, [WhereClause]))
+  else
+    FRecordSet.SetSQL(Format(fmtGetProcedureParametersSQL, [WhereClause]));
   FRecordSet.Open;
   CopyProcedureParametersData(Restrictions);
   FRecordSet.Close;
@@ -8785,6 +9530,8 @@ begin
   FMemData.Fields.Clear;
   AddField('PROCEDURE_CATALOG', dtString, 0);
   AddField('PROCEDURE_SCHEMA', dtString, 0);
+  if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then
+    AddField('PROCEDURE_PACKAGE', dtString, 100);
   AddField('PROCEDURE_NAME', dtString, 100);
   AddField('PARAMETER_NAME', dtString, 100);
   AddField('POSITION', dtInt32);
@@ -8802,25 +9549,45 @@ procedure TGDSMetaData.CopyProcedureParametersData(Restrictions: TStrings);
 const
   snPROCEDURE_NAME = 1;
   snPARAMETER_NAME = 2;
-  snPOSITION      = 3;
-  snDIRECTION     = 4;
-  snTYPE          = 5;
-  snSUBTYPE       = 6;
-  snLENGTH        = 7;
-  snPRECISION     = 8;
-  snSCALE         = 9;
+  snPOSITION       = 3;
+  snDIRECTION      = 4;
+  snTYPE           = 5;
+  snSUBTYPE        = 6;
+  snLENGTH         = 7;
+  snPRECISION      = 8;
+  snSCALE          = 9;
 
-  dnCATALOG       = 1;
-  dnSCHEMA        = 2;
   dnPROCEDURE_NAME = 3;
   dnPARAMETER_NAME = 4;
-  dnPOSITION      = 5;
-  dnDIRECTION     = 6;
-  dnTYPE          = 7;
-  dnSUBTYPE       = 8;
-  dnLENGTH        = 9;
-  dnPRECISION     = 10;
-  dnSCALE         = 11;
+  dnPOSITION       = 5;
+  dnDIRECTION      = 6;
+  dnTYPE           = 7;
+  dnSUBTYPE        = 8;
+  dnLENGTH         = 9;
+  dnPRECISION      = 10;
+  dnSCALE          = 11;
+
+  snPACKAGE_NAME30   = 1;
+  snPROCEDURE_NAME30 = 2;
+  snPARAMETER_NAME30 = 3;
+  snPOSITION30       = 4;
+  snDIRECTION30      = 5;
+  snTYPE30           = 6;
+  snSUBTYPE30        = 7;
+  snLENGTH30         = 8;
+  snPRECISION30      = 9;
+  snSCALE30          = 10;
+
+  dnPACKAGE_NAME30   = 3;
+  dnPROCEDURE_NAME30 = 4;
+  dnPARAMETER_NAME30 = 5;
+  dnPOSITION30       = 6;
+  dnDIRECTION30      = 7;
+  dnTYPE30           = 8;
+  dnSUBTYPE30        = 9;
+  dnLENGTH30         = 10;
+  dnPRECISION30      = 11;
+  dnSCALE30          = 12;
 var
   Value: variant;
   Direction: string;
@@ -8831,17 +9598,30 @@ begin
   FRecordSetHelper.AllocBuffer;
   while FRecordSetHelper.NextRecord do begin
     FMemDataHelper.InitRecord;
-    CopyRecord(
-      [snPROCEDURE_NAME, snPARAMETER_NAME, snPOSITION, snTYPE, snSUBTYPE, snLENGTH, snPRECISION, snSCALE],
-      [dnPROCEDURE_NAME, dnPARAMETER_NAME, dnPOSITION, dnTYPE, dnSUBTYPE, dnLENGTH, dnPRECISION, dnSCALE]);
+    if TGDSRecordSet(FRecordSet).FCommand.FConnection.FIsFBServer and (TGDSRecordSet(FRecordSet).FCommand.FConnection.GetMajorServerVersion >= 3) then begin
+      CopyRecord(
+        [snPACKAGE_NAME30, snPROCEDURE_NAME30, snPARAMETER_NAME30, snPOSITION30, snTYPE30, snSUBTYPE30, snLENGTH30, snPRECISION30, snSCALE30],
+        [dnPACKAGE_NAME30, dnPROCEDURE_NAME30, dnPARAMETER_NAME30, dnPOSITION30, dnTYPE30, dnSUBTYPE30, dnLENGTH30, dnPRECISION30, dnSCALE30]);
 
-    Value := FRecordSetHelper.FieldValues[snDIRECTION];
-    if Value = 0 then
-      Direction := 'IN'
-    else
-      Direction := 'OUT';
-    FMemDataHelper.FieldValues[dnDIRECTION] := Direction;
+      Value := FRecordSetHelper.FieldValues[snDIRECTION30];
+      if Value = 0 then
+        Direction := 'IN'
+      else
+        Direction := 'OUT';
+      FMemDataHelper.FieldValues[dnDIRECTION30] := Direction;
+    end
+    else begin
+      CopyRecord(
+        [snPROCEDURE_NAME, snPARAMETER_NAME, snPOSITION, snTYPE, snSUBTYPE, snLENGTH, snPRECISION, snSCALE],
+        [dnPROCEDURE_NAME, dnPARAMETER_NAME, dnPOSITION, dnTYPE, dnSUBTYPE, dnLENGTH, dnPRECISION, dnSCALE]);
 
+      Value := FRecordSetHelper.FieldValues[snDIRECTION];
+      if Value = 0 then
+        Direction := 'IN'
+      else
+        Direction := 'OUT';
+      FMemDataHelper.FieldValues[dnDIRECTION] := Direction;
+    end;
     FMemDataHelper.AppendRecord;
   end;
   FMemData.SetToBegin;
@@ -9265,7 +10045,7 @@ begin
   inherited;
 
   FCommand := TGDSCommand.Create;
-  FCommand.SetProp(prDisableParamScan, True);
+  FCommand.SetProp(prUseDescribeParams, True);
   FCommand.SetProp(prQueryRowsAffected, False);
   FInsertMode := _imInsert;
   FRowsPerBatch := 50;
@@ -9310,17 +10090,8 @@ begin
 end;
 
 procedure TGDSLoader.Reset;
-var
-  i: integer;
-  Param: TIBCParamDesc;
 begin
   inherited;
-
-  for i := 0 to FCommand.Params.Count - 1 do begin
-    Param := TIBCParamDesc(FCommand.Params[i]);
-    if Param.FDataType in [dtBlob, dtMemo, dtWideMemo] then
-      Param.GetObject.Free;
-  end;
 
   FCommand.Params.Clear;
 end;
@@ -9374,79 +10145,31 @@ end;
 
 procedure TGDSLoader.GenerateSQL(BatchSize: integer);
 var
-  r, i: integer;
-  Col: TGDSLoaderColumn;
-  Param: TIBCParamDesc;
-  Blob: TIBCBlob;
+  i: integer;
   ParamName: string;
-  ParamsSB: StringBuilder;
   InsertSB: StringBuilder;
 begin
   FCommand.Unprepare;
   FGeneratedRows := 0;
-  ParamsSB := StringBuilder.Create(MaxSQLLength);
   InsertSB := StringBuilder.Create(MaxSQLLength);
   try
-    for r := 0 to BatchSize - 1 do begin
-      InsertSB.Append(FInsertHeader);
-      for i := 0 to Columns.Count - 1 do begin
-        Col := TGDSLoaderColumn(Columns[i]);
-        if FCommand.Params.Count <= r * Columns.Count + i then begin
-          Param := TIBCParamDesc(FCommand.AddParam);
-          Param.SetDataType(Col.DataType);
-          Param.SetParamType(pdInput);
-          Param.SetSize(Col.Size);
-          if Col.DataType in [dtBlob, dtMemo, dtWideMemo] then begin
-            Blob := TIBCBlob.Create(TGDSConnection(nil), TGDSTransaction(nil));
-            if Col.DataType = dtWideMemo then
-              Blob.IsUnicode := True;
-            Param.SetObject(Blob);
-          end;
-        end;
-
-        if BatchSize > 1 then begin
-          if ParamsSB.Length > 0 then
-            ParamsSB.Append(',');
-          ParamName := 'P' + IntToStr(r) + '_' + IntToStr(i);
-          ParamsSB.Append(ParamName + ' ' + Col.FDataTypeName + ' =?');
-
-          if i > 0 then
-            InsertSB.Append(',');
-          InsertSB.Append(':' + ParamName);
-        end
-        else begin
-          if i > 0 then
-            InsertSB.Append(',?')
-          else
-            InsertSB.Append('?');
-        end;
-      end;
-      if BatchSize > 1 then
-        InsertSB.Append(');')
-      else
-        InsertSB.Append(')');
-      Inc(FGeneratedRows);
-      if ParamsSB.Length + InsertSB.Length >= MaxSQLLength then
-        break;
+    InsertSB.Append(FInsertHeader);
+    for i := 0 to Columns.Count - 1 do begin
+      ParamName := 'P' + IntToStr(i);
+      if i > 0 then
+        InsertSB.Append(',');
+      InsertSB.Append(':' + ParamName);
     end;
-
-    for i := FCommand.Params.Count - 1 downto FGeneratedRows * Columns.Count do begin
-      Param := TIBCParamDesc(FCommand.Params[i]);
-      if Param.FDataType in [dtBlob, dtMemo, dtWideMemo] then
-        Param.GetObject.Free;
-      FCommand.Params.Delete(i);
-    end;
-
-    if BatchSize > 1 then
-      FCommand.SetSQL('EXECUTE BLOCK (' + ParamsSB.ToString + ') AS BEGIN ' +
-        InsertSB.ToString + ' END')
-    else
-      FCommand.SetSQL(InsertSB.ToString);
+    InsertSB.Append(')');
+    Inc(FGeneratedRows, BatchSize);
+    FCommand.SetSQL(InsertSB.ToString);
+    FCommand.Prepare;
+    FCommand.Unprepare;
+    for i := 0 to FCommand.Params.Count - 1 do
+      FCommand.Params[i].SetArraySize(BatchSize);
   finally
-    ParamsSB.Free;
     InsertSB.Free;
   end;
-  FCommand.Prepare;
 end;
 
 function TGDSLoader.IsPutColumnDataAllowed: boolean;
@@ -9457,8 +10180,6 @@ end;
 procedure TGDSLoader.PutColumnData(Col, Row: integer; const Value: variant);
 var
   Param: TIBCParamDesc;
-  Blob: TIBCBlob;
-  ValueBlob: TBlob;
 begin
   if (FLastRow <> -1) and (Row = FLastRow + 2) and
     (FLastRow + 1 - FLoadedRows >= FGeneratedRows)
@@ -9467,50 +10188,50 @@ begin
 
   inherited;
 
-  Param := TIBCParamDesc(FCommand.Params[(Row - 1 - FLoadedRows) * Columns.Count + Col]);
-  if Param.FDataType in [dtBlob, dtMemo, dtWideMemo] then begin
-    if VarIsNull(Value) or VarIsEmpty(Value) then
-      Param.SetNull(True)
-    else begin
-        Blob := TIBCBlob(Param.GetObject);
-
-      {$IFDEF VER12P}
-        if VarType(Value) = varArray + varByte then
-          Blob.AsBytes := Value
-        else
-      {$ENDIF}
-        if VarType(Value) = varSharedObject then begin
-          ValueBlob := TSharedObject.FromVariant(Value) as TBlob;
-          Blob.AsBytes := ValueBlob.AsBytes;
-        end
-        else if Blob.IsUnicode then
-          Blob.AsWideString := Value
-        else
-          Blob.AsAnsiString := AnsiString(Value);
-    end;
-  end
-  else
-    Param.SetValue(Value);
+  Param := TIBCParamDesc(FCommand.Params[Col]);
+  Param.SetItemValue(Row - 1 - FLoadedRows, Value);
 end;
 
 procedure TGDSLoader.DoLoad;
 begin
-  if FLastRow >= FLoadedRows then begin
-    if FLastRow + 1 - FLoadedRows <> FGeneratedRows then
-      GenerateSQL(FLastRow + 1 - FLoadedRows);
+  if FLastRow >= FLoadedRows then
     FlushRows;
-  end;
 end;
 
 procedure TGDSLoader.FlushRows;
+var
+  i, j, n: integer;
+  Param: TIBCParamDesc;
 begin
-  FCommand.Execute;
+  if (FCommand.Params.Count > 0) and (FCommand.Params[0].GetArraySize > 1) then begin
+    if FLastRow + 1 - FLoadedRows <> FGeneratedRows then
+      n := FLastRow + 1 - FLoadedRows
+    else
+      n := FCommand.Params[0].GetArraySize;
+    FCommand.ExecuteBatch(n);
+  end
+  else begin
+    n := 1;
+    FCommand.Execute;
+  end;
+
   FLoadedRows := FLastRow + 1;
+
+  if FUseBlankValues then
+    if (FCommand.Params.Count > 0) and (FCommand.Params[0].GetArraySize > 1) then begin
+      for i := 0 to FCommand.Params.Count - 1 do begin
+        Param := TIBCParamDesc(FCommand.Params[i]);
+        for j := 0 to n - 1 do
+          Param.SetItemNull(j, True);
+      end;
+    end
+    else
+      for i := 0 to FCommand.Params.Count - 1 do
+        FCommand.Params[i].SetNull(True);
 end;
 
 procedure TGDSLoader.Finish;
 begin
-  FCommand.Unprepare;
   Reset;
 
   inherited;
@@ -9571,7 +10292,7 @@ begin
   then
     RaiseError(SSendEventNotSupported);
 
-  Command := TGDSConnection(FConnection).CreateCommand;
+  Command := TGDSCommand(TGDSConnection(FConnection).CreateCommand);
   try
     Command.SetTransaction(Transaction);
     Command.SetSQL(
@@ -9586,7 +10307,7 @@ begin
       end
       else begin
         SetDataType(dtString);
-        SetSize(Length(AnsiString(EventName)));
+        SetSize(LengthA(AnsiString(EventName)));
       end;
       SetValue(EventName);
     end;
@@ -9650,7 +10371,7 @@ begin
     AlerterThread := TGDSAlerterThread(FThreads[i]);
     AlerterThread.Terminate;
   {$IFDEF MSWINDOWS}
-    if {$IFNDEF CLR}GetCurrentThreadId <> AlerterThread.ThreadID{$ELSE}Thread.CurrentThread <> AlerterThread.Handle{$ENDIF} then begin
+    if GetCurrentThreadId <> AlerterThread.ThreadID then begin
       AlerterThread.WaitFor;
       AlerterThread.Free;
     end
@@ -9664,9 +10385,17 @@ begin
 
 {$IFNDEF LITE}
 {$IFDEF MSWINDOWS}
-  if hIBDACWindow <> 0 then begin
-    DestroyWindow(hIBDACWindow);
-    hIBDACWindow := 0;
+  GlobalCS.Enter;
+  try
+    if hIBDACWindow <> 0 then begin
+      Dec(IBDACWindowCnt);
+      if IBDACWindowCnt = 0 then begin
+        DestroyWindow(hIBDACWindow);
+        hIBDACWindow := 0;
+      end;
+    end;
+  finally
+    GlobalCS.Leave;
   end;
 {$ENDIF}
 {$ENDIF}
@@ -9783,7 +10512,7 @@ begin
   GlobalCS.Enter;
   try
     if FEventBuffer = nil then
-      RegisterEvents;
+      Exit;
 
     FConnection.GDS.Busy;
     try
@@ -9810,11 +10539,18 @@ begin
     try
       FConnection.GDS.isc_cancel_events(FStatusVector,
         FConnection.FDatabaseHandle, FEventIDPtr);
-      FConnection.GDS.isc_free(FEventBuffer);
-      FEventBuffer := nil;
-      FConnection.GDS.isc_free(FResultBuffer);
-      FResultBuffer := nil;
-      FEventBufferLen := 0;
+
+      EventsCS.Enter;
+      try
+        FConnection.GDS.isc_free(FEventBuffer);
+        FEventBuffer := nil;
+        FConnection.GDS.isc_free(FResultBuffer);
+        FResultBuffer := nil;
+        FEventBufferLen := 0;
+      finally
+        EventsCS.Leave;
+      end;
+
     finally
       FConnection.GDS.Release;
     end;
@@ -9825,7 +10561,7 @@ end;
 
 procedure TGDSAlerterThread.CheckEvents;
 var
-  FiredNum: Integer;
+  FiredNum: NativeInt;
   i: Integer;
 {$IFDEF MSWINDOWS}
   Event: TAlertEvent;
@@ -9833,6 +10569,9 @@ var
 begin
   GlobalCS.Enter;
   try
+    if FEventBuffer = nil then
+      Exit;
+
     FConnection.GDS.Busy;
     try
       FConnection.GDS.isc_event_counts(FStatusVector, FEventBufferLen, FEventBuffer, FResultBuffer);
@@ -9842,7 +10581,7 @@ begin
 
     if not FFirstActivation then begin
       for i := 0 to FEventCount - 1 do begin
-        FiredNum := Marshal.ReadInt32(FStatusVector, i * SizeOf(Long));
+        FiredNum := NativeInt(PtrOffset(FStatusVector, i * SizeOf(ISC_STATUS))^);
         if FiredNum > 0 then begin
         {$IFDEF MSWINDOWS}
           Event := TAlertEvent.Create;
@@ -9865,19 +10604,21 @@ end;
 
 procedure TGDSAlerterThread.UpdateResultBuffer(Length: SmallInt; Updated: IntPtr);
 begin
-  CopyBuffer(Updated, FResultBuffer, Length);
+  if FResultBuffer <> nil then
+    CopyBuffer(Updated, FResultBuffer, Length);
 end;
 
 procedure TGDSAlerterThread.Execute;
 begin
   try
+    RegisterEvents;
     QueueEvents;
     while not Terminated do begin
       FSignal.WaitFor($FFFFFFFF);
-      if not Terminated then begin
+      if not Terminated then
         CheckEvents;
+      if not Terminated then
         QueueEvents;
-      end;
     end;
   except
   end;
@@ -9887,16 +10628,14 @@ procedure EventCallback(P: IntPtr; Length: SmallInt; Updated: IntPtr); {$IFNDEF 
 var
   Thread: TGDSAlerterThread;
 begin
-  if (P <> nil) then begin
-    GlobalCS.Enter;
+  if (P <> nil) and (Updated <> nil) then begin
+    EventsCS.Enter;
     try
       Thread := TGDSAlerterThread(GetGCHandleTarget(P));
-      if Thread.FEventBuffer = nil then
-        Exit;
       Thread.UpdateResultBuffer(Length, Updated);
       Thread.FSignal.SetEvent;
     finally
-      GlobalCS.Leave;
+      EventsCS.Leave;
     end;
   end;
 end;
@@ -9912,14 +10651,16 @@ begin
   Init(DbHandle, TrHandle);
 end;
 
-constructor TIBCBlob.Create(Connection: TGDSConnection; Transaction: TGDSTransaction; IsUnicode: boolean = False);
+constructor TIBCBlob.Create(Connection: TGDSConnection; Transaction: TGDSTransaction; IsUnicode: boolean = False; NeedFree: boolean = False);
 begin
   inherited Create(IsUnicode);
+
+  FNeedFree := NeedFree;
 
   FConnection := Connection;
   FTransaction := Transaction;
   if (FConnection <> nil) and (FTransaction <> nil) then
-    Init(FConnection.GetDatabaseHandle, FTransaction.{$IFDEF CLR}GetTransactionHandle{$ELSE}FTransactionHandle{$ENDIF})
+    Init(FConnection.GetDatabaseHandle, FTransaction.FTransactionHandle)
   else
     Init(nil, nil);
 end;
@@ -9942,8 +10683,11 @@ begin
   FCharsetID := -1;
   FConversionCharsetID := -1;
 
+  FStreamIsNull := True;
   FCached := True;
+  FIsPrepared := False;
   FParamsChanged := True;
+  FForceEncodeToUtf8 := False;
 end;
 
 destructor TIBCBlob.Destroy;
@@ -9957,6 +10701,25 @@ begin
   Marshal.FreeHGlobal(FTrHandle);
 
   inherited Destroy;
+end;
+
+procedure TIBCBlob.PrepareBlob;
+begin
+  CheckDatabase;
+  CheckTransaction;
+  CloseBlob;
+  AllocBlob(False);
+  FIsPrepared := True;
+end;
+
+procedure TIBCBlob.WritePieceBlob(Size: Word; Ptr: IntPtr);
+begin
+  GDS.Busy;
+  try
+    Check(GDS.isc_put_segment(FStatusVector, FHandle, Size, Ptr));
+  finally
+    GDS.Release;
+  end;
 end;
 
 function TIBCBlob.CreateClone: TBlob;
@@ -10228,7 +10991,7 @@ procedure TIBCBlob.CheckTransaction;
 begin
   if not FTrHandleChecked then
     if FTransaction <> nil then begin
-      Marshal.WriteIntPtr(FTrHandle, FTransaction.{$IFDEF CLR}GetTransactionHandle{$ELSE}FTransactionHandle{$ENDIF});
+      Marshal.WriteIntPtr(FTrHandle, FTransaction.FTransactionHandle);
       FTrHandleChecked := True;
     end;
 
@@ -10238,7 +11001,6 @@ end;
 
 function TIBCBlob.IsInit: boolean;
 begin
-  //CheckAlloc;
   Result := Marshal.ReadInt64(FID) <> 0;
 end;
 
@@ -10276,28 +11038,31 @@ var
   UsedCount: Integer;
   MaxPieceSize: Integer;
   Len: integer;
-  StatusVector: Integer;
+  StatusVector: NativeInt;
 begin
   CheckDatabase;
   CheckTransaction;
   FData.Clear;
   if IsInit then begin
-    PActualPosition := Marshal.AllocHGlobal(SizeOf(ISC_LONG));
+    if GetHandle = nil then
+      AllocBlob(True)
+    else if FStreamed then begin
+      PActualPosition := Marshal.AllocHGlobal(SizeOf(ISC_LONG));
+      try
+        GDS.Busy;
+        try
+          Res := GDS.isc_seek_blob(FStatusVector, FHandle, 0, 0, PActualPosition);
+        finally
+          GDS.Release;
+        end;
+        Check(Res);
+      finally
+        Marshal.FreeHGlobal(PActualPosition);
+      end;
+    end;
+
     PActualReadLen := Marshal.AllocHGlobal(SizeOf(Word));
     try
-      if GetHandle = nil then
-        AllocBlob(True)
-      else
-        if FStreamed then begin
-          GDS.Busy;
-          try
-            Res := GDS.isc_seek_blob(FStatusVector, FHandle, 0, 0, PActualPosition);
-          finally
-            GDS.Release;
-          end;
-          Check(Res);
-        end;
-
       BlobLength := LengthBlob;
       if (BlobLength > 0) then begin
         GDS.Busy;
@@ -10318,12 +11083,17 @@ begin
                 AllocPiece(Piece, BlobLength - UsedCount);
 
             try
+              Res := 0;
+
               while Piece.Used < Piece.Size do begin
                 BuffPtr := PtrOffset(Piece, Sizeof(TPieceHeader) + Piece.Used);
                 Res := GDS.isc_get_segment(FStatusVector, FHandle, PActualReadLen, Min(Piece.Size - Piece.Used, $FFFF{MaxWord}), BuffPtr);
-                StatusVector := Marshal.ReadInt32(FStatusVector, 1 * SizeOf(Long));
-                if not ((Res = 0) or (StatusVector = isc_segment) or (StatusVector = 0)) then
-                  Check(Res);
+                StatusVector := NativeInt(PtrOffset(FStatusVector, 1 * SizeOf(ISC_STATUS))^);
+              if not ((Res = 0) or (StatusVector = isc_segment) or (StatusVector = 0)) then
+                  if Res = isc_segstr_eof then
+                    Break
+                  else
+                    Check(Res);
                 Piece.Used := Piece.Used + word(Marshal.ReadInt16(PActualReadLen));
               end;
               UsedCount := UsedCount + Piece.Used;
@@ -10333,6 +11103,8 @@ begin
             end;
 
             AppendPiece(Piece);
+            if Res = isc_segstr_eof then
+              Break;
           end;
         finally
           GDS.Release;
@@ -10359,7 +11131,6 @@ begin
       end;
     finally
       Marshal.FreeHGlobal(PActualReadLen);
-      Marshal.FreeHGlobal(PActualPosition);
       if FCached or not FStreamed then
         CloseBlob;
     end;
@@ -10374,12 +11145,14 @@ var
   WriteSize: word;
   Offset, Chars: integer;
   utfPiece: IntPtr;
+{$IFNDEF FPC}
+  CodePage: Word;
+{$ENDIF}
 begin
-  CheckDatabase;
-  CheckTransaction;
-
-  CloseBlob;
-  AllocBlob(False);
+{$IFNDEF FPC}
+  CodePage := CP_UTF8;
+{$ENDIF}
+  PrepareBlob;
   try
     utfPiece := nil;
     if FIsUnicode then
@@ -10387,49 +11160,52 @@ begin
 
     Piece := FirstPiece;
     try
-      GDS.Busy;
-      try
-        while IntPtr(Piece) <> nil do begin
-          BufLen := Piece.Used;
-          Offset := 0;
-        {$IFNDEF VER24P}
-          WriteSize := 0;
-        {$ENDIF}
-          while BufLen > 0 do begin
-            if FIsUnicode then begin
-              if BufLen = 1 then
-                break;
-              if BufLen div 2 > PieceSize div 3 then
-                Chars := PieceSize div 3
-              else
-                Chars := BufLen div 2;
+      while IntPtr(Piece) <> nil do begin
+        BufLen := Piece.Used;
+        Offset := 0;
+      {$IFNDEF VER24P}
+        WriteSize := 0;
+      {$ENDIF}
+        while BufLen > 0 do begin
+          if FIsUnicode then begin
+            if BufLen = 1 then
+              Break;
+            if BufLen div 2 > PieceSize div 3 then
+              Chars := PieceSize div 3
+            else
+              Chars := BufLen div 2;
 
+          {$IFNDEF FPC}
+            CharSetIDToCodePage(Connection.FCharsetId, CodePage, Connection.FIsFBServer);
+            if (Connection.FCharset = '') or (CodePage = CP_UTF8) or (FForceEncodeToUtf8) then begin
+          {$ENDIF}
               WriteSize := {$IFNDEF NEXTGEN}CRFunctions.{$ENDIF}UnicodeToUtf8(PAChar(utfPiece), PieceSize + 1,
                 PtrOffset(Piece, Sizeof(TPieceHeader) + Offset), Chars);
               if WriteSize > 0 then
                 Dec(WriteSize); // #0
-
-              Check(GDS.isc_put_segment(FStatusVector, FHandle, WriteSize, utfPiece));
-
-              WriteSize := Chars * 2;
+          {$IFNDEF FPC}
             end
-            else begin
-              if BufLen > PieceSize then
-                WriteSize := PieceSize
-              else
-                WriteSize := BufLen;
+            else
+              WriteSize := {$IFDEF VER15P}LocaleCharsFromUnicode{$ELSE}WideCharToMultiByte{$ENDIF}(CodePage, 0, PWideChar(PtrOffset(Piece, Sizeof(TPieceHeader) + Offset)), Chars, PAChar(utfPiece), PieceSize + 1, nil, nil);
+          {$ENDIF}
 
-              Check(GDS.isc_put_segment(FStatusVector, FHandle, WriteSize,
-                PtrOffset(Piece, Sizeof(TPieceHeader) + Offset)));
-            end;
+            WritePieceBlob(WriteSize, utfPiece);
 
-            Dec(BufLen, WriteSize);
-            Inc(Offset, WriteSize);
+            WriteSize := Chars * 2;
+          end
+          else begin
+            if BufLen > PieceSize then
+              WriteSize := PieceSize
+            else
+              WriteSize := BufLen;
+
+            WritePieceBlob(WriteSize, PtrOffset(Piece, Sizeof(TPieceHeader) + Offset));
           end;
-          Piece := Piece.Next;
+
+          Dec(BufLen, WriteSize);
+          Inc(Offset, WriteSize);
         end;
-      finally
-        GDS.Release;
+        Piece := Piece.Next;
       end;
       CheckInfo; //To achieve information about real blob state on server side
                  //Current blobID will be invalid after insert or update operation
@@ -10449,34 +11225,32 @@ var
   ReadOffset: cardinal;
   ReadSize: word;
   Res: integer;
-
 begin
   Result := 0;
-  if not Cached then begin
+  if not Cached and (Marshal.ReadIntPtr(FHandle) <> nil) then begin
     CheckAlloc;
     CheckDatabase;
     CheckTransaction;
     if IsInit then begin
-      if not FStreamed then begin
-        ReadBlob;
-        FCached := True;
-        Result := Read(Position, Count, Dest);
-        Exit;
+      if FStreamed then begin
+        PActualPosition := Marshal.AllocHGlobal(SizeOf(ISC_LONG));
+        try
+          GDS.Busy;
+          try
+            Res := GDS.isc_seek_blob(FStatusVector, FHandle, 0, Position, PActualPosition);
+          finally
+            GDS.Release;
+          end;
+          Check(Res);
+          if Cardinal(Marshal.ReadInt32(PActualPosition)) <> Position then
+            RaiseError(SCantSetReadPosition);
+        finally
+          Marshal.FreeHGlobal(PActualPosition);
+        end;
       end;
 
       PActualReadLen := Marshal.AllocHGlobal(SizeOf(Word));
-      PActualPosition := Marshal.AllocHGlobal(SizeOf(ISC_LONG));
       try
-        GDS.Busy;
-        try
-          Res := GDS.isc_seek_blob(FStatusVector, FHandle, 0, Position, PActualPosition);
-        finally
-          GDS.Release;
-        end;
-        Check(Res);
-
-        if Cardinal(Marshal.ReadInt32(PActualPosition)) <> Position then
-          RaiseError(SCantSetReadPosition);
         GDS.Busy;
         try
           ReadOffset := 0;
@@ -10487,8 +11261,17 @@ begin
               ReadSize := Cardinal(Count - ReadOffset);
             Res := GDS.isc_get_segment(FStatusVector, FHandle, PActualReadLen, ReadSize, PtrOffset(Dest, ReadOffset));
             ReadOffset := ReadOffset + Word(Marshal.ReadInt16(PActualReadLen));
-            if not ((Res = 0) or (Marshal.ReadInt32(FStatusVector, 1 * SizeOf(Long)) = isc_segment)) then
-              Check(Res);
+            if not ((Res = 0) or (NativeInt(PtrOffset(FStatusVector, 1 * SizeOf(ISC_STATUS))^) = isc_segment)) then
+              if Res = isc_segstr_eof then begin
+                Result := ReadOffset;
+                if not FStreamed then begin
+                  CloseBlob;
+                  FCached := True;
+                end;
+                Exit;
+              end
+              else
+                Check(Res);
           end;
           Result := ReadOffset;
         finally
@@ -10497,7 +11280,6 @@ begin
       {Unicode support BLOB Streamed read - no UTF16 conversion}
       finally
         Marshal.FreeHGlobal(PActualReadLen);
-        Marshal.FreeHGlobal(PActualPosition);
       end;
     end;
   end
@@ -10506,15 +11288,50 @@ begin
 end;
 
 procedure TIBCBlob.Write(Position, Count: cardinal; Source: IntPtr);
+var
+  PActualPosition: IntPtr;
+  Res: integer;
 begin
-  Cached := True;
+  FStreamIsNull := False;
+  if not Cached and not FForceCachedMode and FIsPrepared then begin
+    if FStreamed then begin
+      PActualPosition := Marshal.AllocHGlobal(SizeOf(ISC_LONG));
+      try
+        GDS.Busy;
+        try
+          Res := GDS.isc_seek_blob(FStatusVector, FHandle, 0, Position, PActualPosition);
+        finally
+          GDS.Release;
+        end;
+        Check(Res);
+        if Cardinal(Marshal.ReadInt32(PActualPosition)) <> Position then
+          RaiseError(SCantSetReadPosition);
+      finally
+        Marshal.FreeHGlobal(PActualPosition);
+      end;
+    end;
 
-  inherited Write(Position, Count, Source);
+    WritePieceBlob(Count, Source);
+  end
+  else begin
+    if FForceCachedMode or not FIsPrepared then begin
+      FCached := True;
+      FForceCachedMode := True;
+    end;
+    inherited Write(Position, Count, Source);
+  end;
 end;
 
 procedure TIBCBlob.Clear;
 begin
+  Clear(False);
+end;
+
+procedure TIBCBlob.Clear(ResetStreamIsNull: boolean);
+begin
   FNeedReadBlob := False;
+  if ResetStreamIsNull then
+    FStreamIsNull := True;
 
   inherited Clear;
 end;
@@ -10591,7 +11408,7 @@ end;
 procedure TIBCBlob.SetTransaction(Value: TGDSTransaction);
 begin
   if Value <> nil then
-    SetTrHandle(Value.{$IFDEF CLR}GetTransactionHandle{$ELSE}FTransactionHandle{$ENDIF});
+    SetTrHandle(Value.FTransactionHandle);
   FTransaction := Value;
 end;
 
@@ -10643,6 +11460,12 @@ begin
       ReadBlob;
     FCached := Value;
   end;
+end;
+
+procedure TIBCBlob.SetForceEncodeToUtf8(const Value: boolean);
+begin
+  FParamsChanged := True;
+  FForceEncodeToUtf8 := Value;
 end;
 
 function TIBCBlob.GetGDS: TGDS;
@@ -10809,7 +11632,111 @@ begin
     Result.SignSpecialPlaces := Result.SignSpecialPlaces + Scale;
 end;
 
+function GetFullDatabaseName(const Host: string; const Port: string; Protocol: _TIBCProtocol;
+  const FileName: string; IsClientFB3: boolean; IPVersion: TIPVersion): string;
+var
+  _Host, _Port: string;
+  PortPos: integer;
+begin
+  Result := '';
+
+  if not GetIsURLConnectionString(FileName) then
+    if Protocol = _Local then begin
+      if IsClientFB3 then
+      {$IFDEF MSWINDOWS}
+        Result := 'xnet://';
+      {$ENDIF}
+      {$IFDEF POSIX}
+        Result := 'inet://';
+      {$ENDIF}
+    end
+    else if IPVersion <> ivIPBoth then begin
+      case IPVersion of
+        ivIPv4:
+          Result := 'inet4://';
+        ivIPv6:
+          Result := 'inet6://';
+      end;
+
+      PortPos := GetPortPosFromHost(Host, '/', _Port);
+      if PortPos > 0 then begin
+        _Host := Copy(Host, 1, PortPos - 1);
+        Result := Result + _Host + ':' + _Port + '/' + FileName;
+        Exit;
+      end;
+
+      if Host <> '' then
+        Result := Result + Host;
+      if Port <> '' then
+        Result := Result + ':' + Port;
+      if (Host <> '')  or (Port <> '') then
+        Result := Result + '/';
+    end
+    else if Host <> '' then
+      case Protocol of
+        _TCP: begin
+          if GetPortFromHost(Host, _Port) then
+            Result := Host + ':'
+          else begin
+            _Port := Port;
+            if (_Port = '') or (((_Port = DefaultUniDACSPort) or (_Port = DefaultIBDACSPort) or (LowerCase(_Port) = DefaultIBDACServiceName)) and not ForceUsingDefaultPort) then
+              Result := Host + ':'
+            else begin
+              if Host[length(Host)] = '/' then
+                Result := Host + _Port + ':'
+              else
+                Result := Host + '/' + _Port + ':';
+            end;
+          end;
+        end;
+        _NetBEUI: begin
+          if GetPortFromHost(Host, _Port) then
+            Result := '\\' + Host + '\'
+          else begin
+            _Port := Port;
+            if (_Port = '') or (((_Port = DefaultUniDACSPort) or (_Port = DefaultIBDACSPort) or (LowerCase(_Port) = DefaultIBDACServiceName)) and not ForceUsingDefaultPort) then
+              Result := '\\' + Host + '\'
+            else begin
+              if Host[length(Host)] = '@' then
+                Result := '\\' + Host + _Port + '\'
+              else
+                Result := '\\' + Host + '@' + _Port + '\';
+            end;
+          end;
+        end;
+        _SPX:
+          Result := Host + '@';
+      end;
+
+  Result := Result + FileName;
+end;
+
+function GetPortPosFromHost(const Host: string; const PortSymbol: string; var Port: string): integer;
+begin
+  Result := Pos(PortSymbol, Host);
+  if (Result > 0) and (length(Host) > Result) then
+    Port := Copy(Host, Result + 1, MaxInt)
+  else
+    Result := 0;
+end;
+
+function GetPortFromHost(const Host: string; var Port: string): boolean;
+begin
+  Result := True;
+
+  if GetPortPosFromHost(Host, '/', Port) > 0 then
+    Exit;
+
+  if GetPortPosFromHost(Host, '@', Port) > 0 then
+    Exit;
+
+  Result := False;
+end;
+
 function GetDBNamePos(const Database: string): integer;
+var
+  i: integer;
+  InBrackets: boolean;
 begin
   Result := Pos('\\', Database);
   if Result = 1 then begin
@@ -10821,63 +11748,29 @@ begin
     Inc(Result);
     Exit;
   end;
-  Result := Pos(':', Database);
+
+  InBrackets := False;
+  for i := 1 to Length(DataBase) do begin //IPv6
+    case Database[i] of
+      '[': InBrackets := True;
+      ']': InBrackets := False;
+      ':': if not InBrackets then begin
+        Result := i;
+        Break;
+      end;
+    end;
+  end;
   if (Result > 0) and (Length(Database) > (Result + 1)) and (Database[Result + 1] <> '\') then
     Inc(Result)
   else
     Result := -1;
 end;
 
-function GetFullDatabaseName(const Host: string; const Port: string; Protocol: _TIBCProtocol; const FileName: string): string;
-var
-  _Port: string;
-begin
-  Result := '';
-  if Host <> '' then
-    case Protocol of
-      _TCP: begin
-        if GetPortFromHost(Host, _Port) then
-          Result := Host + ':'
-        else begin
-          _Port := Port;
-          if (_Port = '') or (((_Port = DefaultUniDACSPort) or (_Port = DefaultIBDACSPort) or (LowerCase(_Port) = DefaultIBDACServiceName)) and not ForceUsingDefaultPort) then
-            Result := Host + ':'
-          else begin
-            if Host[length(Host)] = '/' then
-              Result := Host + _Port + ':'
-            else
-              Result := Host + '/' + _Port + ':';
-          end;
-        end;
-      end;
-      _NetBEUI: begin
-        if GetPortFromHost(Host, _Port) then
-          Result := '\\' + Host + '\'
-        else begin
-          _Port := Port;
-          if (_Port = '') or (((_Port = DefaultUniDACSPort) or (_Port = DefaultIBDACSPort) or (LowerCase(_Port) = DefaultIBDACServiceName)) and not ForceUsingDefaultPort) then
-            Result := '\\' + Host + '\'
-          else begin
-            if Host[length(Host)] = '@' then
-              Result := '\\' + Host + _Port + '\'
-            else
-              Result := '\\' + Host + '@' + _Port + '\';
-          end;
-        end;
-      end;
-      _SPX:
-        Result := Host + '@';
-    end;
-
-  Result := Result + FileName;
-end;
-
 procedure ParseDatabaseName(const Database: string; var Host: string; var Port: string; var Protocol: _TIBCProtocol;
-  var FileName: string; ParsePort: boolean = True);
+  var FileName: string; ParsePort: boolean = True; NamePos: integer = -1);
 var
-  NamePos, PortPos: integer;
+  PortPos: integer;
 begin
-  NamePos := GetDBNamePos(Database);
   if NamePos > 0 then begin
     case Database[NamePos - 1] of
       '@': begin
@@ -10889,11 +11782,9 @@ begin
         Protocol := _TCP;
         Host := Copy(Database, 1, NamePos - 2);
         if ParsePort then begin
-          PortPos := Pos('/', Host);
-          if (PortPos > 0) and (length(Host) > PortPos) then begin
-            Port := Copy(Host, PortPos + 1, MaxInt);
-            Host:= Copy(Host, 1, PortPos - 1);
-          end
+          PortPos := GetPortPosFromHost(Host, '/', Port);
+          if PortPos > 0 then
+            Host:= Copy(Host, 1, PortPos - 1)
           else
             Port := DefaultIBDACSPort;
         end;
@@ -10902,11 +11793,9 @@ begin
         Protocol := _NetBEUI;
         Host := Copy(Database, 3, NamePos - 4);
         if ParsePort then begin
-          PortPos := Pos('@', Host);
-          if (PortPos > 0) and (length(Host) > PortPos) then begin
-            Port := Copy(Host, PortPos + 1, MaxInt);
-            Host:= Copy(Host, 1, PortPos - 1);
-          end
+          PortPos := GetPortPosFromHost(Host, '@', Port);
+          if PortPos > 0 then
+            Host:= Copy(Host, 1, PortPos - 1)
           else
             Port := DefaultIBDACServiceName;
         end;
@@ -10922,58 +11811,26 @@ begin
   end;
 end;
 
-function GetPortFromHost(const Host: string; var Port: string): boolean;
-var
-  PortPos: integer;
+function GetIsURLConnectionString(const Database: string): boolean;
 begin
-  Result := False;
-  PortPos := Pos('/', Host);
-  if (PortPos > 0) and (length(Host) > PortPos) then begin
-    Port := Copy(Host, PortPos + 1, MaxInt);
-    Result := True;
-    exit;
-  end;
-  PortPos := Pos('@', Host);
-  if (PortPos > 0) and (length(Host) > PortPos) then begin
-    Port := Copy(Host, PortPos + 1, MaxInt);
-    Result := True;
-    exit;
-  end;
+  Result :=  Pos('://', Database) > 0;
 end;
 
 initialization
 
   GlobalCS := TCriticalSection.Create;
+  EventsCS := TCriticalSection.Create;
   IBCSQLInfo := TIBCSQLInfo.Create(nil);
 
 {$IFNDEF LITE}
-{$IFDEF CLR}
-  ISCCallbackPtr := Marshal.AllocHGlobal(Length(ISCCallbackCode));
-  Marshal.Copy(TBytes(ISCCallbackCode), 0, ISCCallbackPtr, Length(ISCCallbackCode));
-  CallbackRecPtr := Marshal.AllocHGlobal(20);
-  try
-    ISCCallbackRec.Ptr := EventCallback;
-    HISCCallback := GCHandle.Alloc(@ISCCallbackRec.Ptr, GCHandleType.Normal);
-    Marshal.StructureToPtr(ISCCallbackRec, CallbackRecPtr, False);
-    Marshal.WriteIntPtr(ISCCallbackPtr, 17, Marshal.ReadIntPtr(CallbackRecPtr));
-  finally
-    Marshal.FreeHGlobal(CallbackRecPtr);
-  end;
-{$ELSE}
   ISCCallbackPtr := @EventCallback;
-{$ENDIF}
 {$ENDIF}
 
 finalization
   IBCSQLInfo.Free;
 
-{$IFNDEF LITE}
-{$IFDEF CLR}
-  HISCCallback.Free;
-  Marshal.FreeHGlobal(ISCCallbackPtr);
-{$ENDIF}
-{$ENDIF}
   GLobalCS.Free;
+  EventsCS.Free;
 
 end.
 

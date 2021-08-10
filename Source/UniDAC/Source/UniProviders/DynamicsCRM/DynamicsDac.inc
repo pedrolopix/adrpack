@@ -1,0 +1,10 @@
+
+//////////////////////////////////////////////////
+//  Dynamics CRM Data Access Components
+//  Copyright © 2008-2020 Devart. All right reserved.
+//////////////////////////////////////////////////
+
+{$I Dac.inc}
+
+{$DEFINE UNIDACPRO}
+

@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQL Server Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Sdac.inc}
@@ -27,10 +27,10 @@ uses
   DBAccess, DADump, DASQLGenerator,
 {$IFNDEF UNIDACPRO}
   {$IFDEF MSWINDOWS}OLEDBAccess,{$ENDIF}
-  MSSQLGenerator, MSClasses;
+  SqlClasses, MSSQLGenerator, MSClasses;
 {$ELSE}
   {$IFDEF MSWINDOWS}OLEDBAccessUni,{$ENDIF}
-  MSSQLGeneratorUni, MSClassesUni;
+  SqlClassesUni, MSSQLGeneratorUni, MSClassesUni;
 {$ENDIF}
 
 const
@@ -53,15 +53,16 @@ type
 
   TCustomMSDataSetUpdater = class(TDADataSetUpdater)
   protected
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FDataSetService: TCustomMSDataSetService;
 
-    function GetIRecordSet: TMSSQLRecordSet;
+    function GetIRecordSet: TSqlRecordSet;
     function UseParamType(Param: TDAParam): boolean; override;
     procedure SetDefaultParamType(Param: TDAParam); override;
 
     procedure SetRowsAffected(Value: Integer);
 
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
 
     procedure CheckUpdateQuery(const StatementType: TStatementType); override;
     procedure SetUpdateQueryOptions(const StatementType: TStatementType); override;
@@ -97,7 +98,6 @@ type
     function GetCursorUpdate: boolean;
 
     procedure InitCursor; override;
-    procedure CloseCursor; override;
 
     function GetFieldClass(FieldType: TFieldType; DataType: Word): TFieldClass; override;
     procedure SetFieldOrigin(Field: TField; FieldDesc: TCRFieldDesc); override;
@@ -118,7 +118,7 @@ type
       XMLWriter: XMLTextWriter); override;
 
   public
-    constructor Create(AOwner: TMemDataSet); override;
+    destructor Destroy; override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
 
@@ -170,7 +170,7 @@ class function TCustomMSFieldTypeMap.GetFieldType(DataType: Word): TFieldType;
 begin
   case DataType of
     dtXML:
-      Result := {$IFDEF VER10P}ftWideMemo;{$ELSE}ftMemo;{$ENDIF}
+      Result := {$IFDEF VER10P}ftWideMemo{$ELSE}{$IFDEF FPC}ftWideMemo{$ELSE}ftMemo{$ENDIF}{$ENDIF};
   else
     Result := inherited GetFieldType(DataType);
   end;
@@ -193,9 +193,9 @@ begin
   FDataSetService := TCustomMSDataSetService(AOwner);
 end;
 
-function TCustomMSDataSetUpdater.GetIRecordSet: TMSSQLRecordSet;
+function TCustomMSDataSetUpdater.GetIRecordSet: TSqlRecordSet;
 begin
-  Result := TMSSQLRecordSet(inherited GetIRecordSet);
+  Result := TSqlRecordSet(inherited GetIRecordSet);
 end;
 
 function TCustomMSDataSetUpdater.UseParamType(Param: TDAParam): boolean;
@@ -227,7 +227,7 @@ begin
   inherited SetRowsAffected(Value);
 end;
 
-function TCustomMSDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomMSDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 var
   UserSQL: boolean;
   IdentityParamIdx: integer;
@@ -280,10 +280,10 @@ end;
 
 procedure TCustomMSDataSetUpdater.SetUpdateQueryOptions(const StatementType: TStatementType);
 var
-  RecordSet: TMSSQLRecordSet;
+  RecordSet: TSqlRecordSet;
 begin
   if IsClass(FUpdateQuery, TCustomDADataSet) then begin
-    RecordSet := TMSSQLRecordSet(TDBAccessUtils.GetIRecordSet(FUpdateQuery as TCustomDADataSet));
+    RecordSet := TSqlRecordSet(TDBAccessUtils.GetIRecordSet(FUpdateQuery as TCustomDADataSet));
     RecordSet.SetProp(prFetchAll, True);
     RecordSet.SetProp(prReadOnly, True);
     RecordSet.SetProp(prUniqueRecords, False);
@@ -321,9 +321,9 @@ begin
   if (Field <> nil) and Field.IsTimestamp and (Field.TableInfo <> nil) then begin
     Val := Int64(TVarData(Value).VArray.Data^);
     Reverse8(@Val);
-    MaxTimestamp := TMSTableInfo(Field.TableInfo).MaxTimestamp;
+    MaxTimestamp := TSqlTableInfo(Field.TableInfo).MaxTimestamp;
     if {$IFDEF VER7P}UInt64{$ENDIF}(MaxTimestamp) < {$IFDEF VER7P}UInt64{$ENDIF}(Val) then
-      TMSTableInfo(Field.TableInfo).MaxTimestamp := Val;
+      TSqlTableInfo(Field.TableInfo).MaxTimestamp := Val;
   end;
 end;
 
@@ -399,8 +399,10 @@ end;
 
 { TCustomMSDataSetService }
 
-constructor TCustomMSDataSetService.Create(AOwner: TMemDataSet);
+destructor TCustomMSDataSetService.Destroy;
 begin
+  FUpdater := nil;
+
   inherited;
 end;
 
@@ -455,11 +457,6 @@ begin
   end;  
 end;
 
-procedure TCustomMSDataSetService.CloseCursor;
-begin
-  inherited;
-end;
-
 function TCustomMSDataSetService.GetFieldClass(FieldType: TFieldType; DataType: Word): TFieldClass;
 begin
 {$IFNDEF FPC}
@@ -475,12 +472,21 @@ var
   TableName: string;
   MSFieldDesc: TMSFieldDesc;
 begin
-  if Field.FieldKind = fkData then begin
+  if (Field.FieldKind = fkData) and (FDataSet.Options.FieldOrigins <> foNone) then begin
     MSFieldDesc := TMSFieldDesc(FieldDesc);
 
-    TableName := {$IFNDEF UNIDACPRO}MSClasses{$ELSE}MSClassesUni{$ENDIF}.GenerateTableName(
-      MSFieldDesc.BaseCatalogName, MSFieldDesc.BaseSchemaName, MSFieldDesc.BaseTableName, GetDatabase);
-    Field.Origin := TableName + '.' + MSSQLInfo.NormalizeName(MSFieldDesc.ActualName);
+    Field.Origin := MSSQLInfo.NormalizeName(MSFieldDesc.ActualName);
+    case FDataSet.Options.FieldOrigins of
+     foTableAndField: begin
+      TableName := TSqlRecordSet(GetIRecordSet).GenerateTableName(
+        MSFieldDesc.BaseCatalogName, MSFieldDesc.BaseSchemaName, MSFieldDesc.BaseTableName, GetDatabase);
+      if TableName <> '' then
+        Field.Origin := TableName + '.' + Field.Origin;
+     end;
+     foTableAliasAndField:
+      if (MSFieldDesc.TableInfo <> nil) and (MSFieldDesc.TableInfo.TableAlias <> '') then
+        Field.Origin := MSFieldDesc.TableInfo.TableAlias + '.' + Field.Origin;
+    end;
   end;
 end;
 
@@ -716,55 +722,36 @@ begin
 end;
 
 function TCustomMSDataSetService.OpenNext: boolean;
-var
-  MaintainConnection: boolean;
-  RecordSet: TCRRecordSet;
 begin
   // InternalClose and FIsInInitFieldDefs. Workaround for FiedDefs.Update has
-  // been removed because it was duplicated by TOLEDBRecordSet.InternalInitFields
-  // method
+  // been removed because it was duplicated by TOLEDBRecordSet.InternalInitFields method
 
-  // UnPrepare. Code concerning OpenNext has been removed because it was duplicated
-  // by internal layer
-
-  if FDataSet.Prepared then
-    DatabaseError(SOpenNextPreparedSQL);
+  // UnPrepare. Code concerning OpenNext has been removed because it was duplicated by internal layer
 
   if not FDataSet.Active then begin
     FDataSet.Open;
     Result := True;
   end
   else begin
-    MaintainConnection := UsedConnection.Connected;
-
-    if MaintainConnection then
-      BeginConnection;
-
+    BeginConnection;
     try
-      RecordSet := GetIRecordSet;
-      Assert(RecordSet <> nil);
-      RecordSet.SetProp(prLockClearMultipleResults, True);
+      GetIRecordSet.SetProp(prOpenNext, True);
+      TDBAccessUtils.SetLockDebug(FDataSet, True);
       try
         FDataSet.Close;
-        FDataSet.UnPrepare;
-      finally
-        RecordSet.SetProp(prLockClearMultipleResults, False);
-      end;
 
-      Result := TMSSQLCommand(RecordSet.GetCommand).CheckNextResult;
+        Result := TSqlRecordSet(GetIRecordSet).CheckNextResult;
 
-      if Result then begin
-        FDataSet.FieldDefs.Updated := False;
-        TDBAccessUtils.SetLockDebug(FDataSet, True);
-        try
+        if Result then begin
+          FDataSet.FieldDefs.Updated := False;
           FDataSet.Open;
-        finally
-          TDBAccessUtils.SetLockDebug(FDataSet, False);
         end;
+      finally
+        TDBAccessUtils.SetLockDebug(FDataSet, False);
+        GetIRecordSet.SetProp(prOpenNext, False);
       end;
     finally
-      if MaintainConnection then
-        EndConnection;
+      EndConnection;
     end;
   end;
 end;
@@ -1046,8 +1033,8 @@ var
         sbOffset := sb.Length;
         sb.Length := sb.Length + Integer(Blob.GetData.GetDataSize) * 2;
         while Piece <> nil do begin
-          BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)),
-            PChar(@StringBuilderHelper(sb).FString[sbOffset]), Piece.Used);
+          BinToHex(PAnsiChar(PtrOffset(Piece, SizeOf(TPieceHeader))),
+                   PChar(@StringBuilderHelper(sb).FString[sbOffset]), Piece.Used); //Changed for CBuilder
           sbOffset := sbOffset + Integer(Piece.Used) * 2;
           Piece := Piece.Next;
         end;
@@ -1125,6 +1112,7 @@ var
       SQLSelect1: string;
       sb: StringBuilder;
       IdentityInsertUsed: Boolean;
+      Percent: Integer;
 
     begin
       FieldList := '';
@@ -1195,8 +1183,6 @@ var
           sb := StringBuilder.Create;
           try
             while not FQuery.Eof do begin
-              DoBackupProgress(TableName, TableNum, TableCount, Trunc((FQuery.RecNo / RecordCount) * 100));
-
               sb.Length := 0;
               sb.Append(InsHeader);
               sb.Append(' (');
@@ -1204,6 +1190,11 @@ var
               sb.Append(');');
               Add(sb.ToString);
               FQuery.Next;
+
+              Percent := Trunc((FQuery.RecNo / RecordCount) * 100);
+              if Percent > 99 then
+                Percent := 99;
+              DoBackupProgress(TableName, TableNum, TableCount, Percent);
             end;
           finally
             sb.Free;
@@ -1212,6 +1203,8 @@ var
         if IdentityInsertUsed then
           Add(Format('SET IDENTITY_INSERT %s OFF;', [TableName]));
       end;
+
+      DoBackupProgress(TableName, TableNum, TableCount, 100);
     end;
 
     procedure BackupConstraint(const TableName, Schema: string);

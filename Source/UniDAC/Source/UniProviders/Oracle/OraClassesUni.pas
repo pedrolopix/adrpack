@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Oracle Classes
 //////////////////////////////////////////////////
 
@@ -44,7 +44,7 @@ const
   dtIntervalYM     = 112;
   dtIntervalDS     = 113;
   dtNumber         = 114;
-  dtNumberFP       = 115; // NUMBER with float point (without Prec and scale)
+  dtNumberFloating = 115; // NUMBER with floating point (without Prec and scale)
   dtBFloat         = 116;
   dtBDouble        = 117;
   dtFixedNChar     = 118;
@@ -52,15 +52,14 @@ const
   dtNString        = 120;
   dtNWideString    = 121;
   dtNClob          = 122;
+  dtAnyData        = 123;
 
 // obsolete
   dtBLOBLocator = dtOraBlob;
   dtCLOBLocator = dtOraClob;
 
   RowIdSize = 18;
-
   MaxBlobSize: Integer = 2147483647;
-
   MaxTransactionIdLength = 64; // Maximum length for TransactionId and BranchQualifier
 
 type
@@ -81,7 +80,8 @@ type
 { OraAccess level }
 
   TTransactionMode = (tmReadOnly, tmReadWrite, tmReadCommitted, tmSerializable);
-  TConnectMode = (cmNormal, cmSysOper, cmSysDBA, cmSysASM, cmSysBkp, cmSysDG, cmSysKM);
+  TConnectMode = (cmNormal, cmSysOper, cmSysDBA, cmSysASM, cmSysBackup, cmSysDG, cmSysKM);
+  TStatementMode = (smUnknown, smAllocated, smPrepared, smCached);
 
 { TOraParamDesc }
 
@@ -140,7 +140,7 @@ type
     procedure SetTable(Value: boolean);
     procedure SetHasDefault(Value: boolean);
 
-  // TEMP for describe
+    // TEMP for describe
     function GetTable: boolean;
     function GetLength: integer;
     function GetHasDefault: boolean;
@@ -149,8 +149,8 @@ type
     function GetOriginalDataType: word;
   {$ENDIF}
 
-    function GetIndicator(Index: integer): smallint;
-    procedure SetIndicator(Index: integer; Value: smallint);
+    function GetIndicator(Index: integer): smallint; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure SetIndicator(Index: integer; Value: smallint); {$IFDEF USE_INLINE}inline;{$ENDIF}
 
     procedure ExpandFixedChar;
     procedure ExpandWideFixedChar;
@@ -181,6 +181,8 @@ type
     procedure SetItemAsBcd(Index: integer; const Value: TBCD);
     procedure GetItemAsSQLTimeStamp(Index: integer; var Value: TSQLTimeStamp);
     procedure SetItemAsSQLTimeStamp(Index: integer; const Value: TSQLTimeStamp);
+    procedure GetItemAsSQLTimeStampOffset(Index: integer; var Value: TSQLTimeStampOffset);
+    procedure SetItemAsSQLTimeStampOffset(Index: integer; const Value: TSQLTimeStampOffset);
     function GetItemAsString(Index: integer): string;
     procedure SetItemAsString(Index: integer; const Value: string);
 {$IFDEF NEXTGEN}
@@ -198,9 +200,14 @@ type
     procedure SetItemObject(Index: integer; Value: TSharedObject); override;
     function GetItemValue(Index: integer): Variant; override;
     procedure SetItemValue(Index: integer; const Value: Variant); override;
+  {$IFNDEF LITE}
+    procedure SetItemEncryptValue(Index: integer; const Value: variant);
+  {$ENDIF}
 
     function GetValue: variant; override;
     procedure SetValue(const Value: variant); override;
+    procedure SetValueArr(PValueArr: PVariantArray); override;
+    procedure SetObjectArr(PValueArr: PVariantArray); override;
 
     function GetAsBlobRef: TBlob;
     function GetAsCursor: TOraCursor;
@@ -262,7 +269,6 @@ type
     FEnableNumbers: boolean;
     FEnableWideOraClob: boolean;
     FInternalName: string;
-    FCommand: TOCICommand;
     FOracleVersionSt: string;
     FOracleVersionFull: string;
     FOracleVersion: word;
@@ -303,6 +309,7 @@ type
   { Charset parameters }
     FCharset: string;
     FCharsetId: word;
+    FInternalCharsetId: word; // for Loader
     FCharLength: word;
     FQueryCharLength: boolean;
     FMaxCharLength: word;
@@ -321,8 +328,9 @@ type
     hOCIAuthInfo : pOCIAuthInfo;
     //hTrans   : pOCITrans;
 
+    FLock: TCriticalSection;
+    FTimeoutThread: TThread;
   {$IFDEF MSWINDOWS}
-    hBusy: THandle;
   {$IFNDEF LITE}
     hMTSSvcCtx: pOCISvcCtx;
   {$ENDIF}
@@ -362,11 +370,12 @@ type
   {$ENDIF}
   {$ENDIF}
 
+    procedure InitCommandProp(Command: TCRCommand); override;
+
     property AutoCommit;
     property EnableBCD;
     property EnableFMTBCD;
     property ConvertEOL: boolean read FConvertEOL;
-
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -396,9 +405,6 @@ type
     procedure Disconnect; override;
     procedure Ping; override;
 
-    function CreateCommand: TOCICommand;
-    function GetCommand: TOCICommand;
-
     function GetOracleVersion: word;
     function GetServerVersion: string; override;
     function GetServerVersionFull: string; override;
@@ -416,9 +422,10 @@ type
     procedure BreakExec;
 
   { Multi Thread }
-    procedure Busy;
-    procedure BusyWait;
-    procedure Release;
+    procedure Lock; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure Release; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure RunTimeoutThread(Timeout: Integer);
+    procedure StopTimeoutThread;
     function RunThread(RunMethod: TRunMethod; EndMethod: TEndMethod): TThread;
     function StopThread(var hThread: TThread{$IFDEF MSWINDOWS}; APeekMessage: boolean = False{$ENDIF}): boolean;
 
@@ -474,21 +481,24 @@ type
   private
     FCDA: PCDA;
     FphOCIStmt: ppOCIStmt;
+    FStatementMode : TStatementMode;
 
     FOCISvcCtx: TOCISvcCtx;
     FOCI8: TOCI8API;
     FOCICallStyle: TOCICallStyle;
     FScrollable: boolean;
-    FStatementCache: boolean;
-    FPrefetchRows: integer;
+    FFetchRows: Integer;
+    FPrefetchRows: Integer;
 
     procedure SetOCISvcCtx(Value: TOCISvcCtx);
+    procedure EnablePrefetching;
     procedure DisablePrefetching;
     function GetCDA: PCDA;
-    function GethOCIStmt: pOCIStmt;
+    function GethOCIStmt: pOCIStmt; {$IFDEF USE_INLINE}inline;{$ENDIF}
     procedure SethOCIStmt(Value: pOCIStmt);
     function GetOCIStmt: pOCIStmt;
     function GetOCIStmtPtr: ppOCIStmt;
+    procedure SetFetchRows(Value: integer);
     procedure SetPrefetchRows(Value: integer);
 
     property hOCIStmt: pOCIStmt read GethOCIStmt write SethOCIStmt;
@@ -508,7 +518,8 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    procedure AllocCursor(AStatementCache: boolean = False);
+    procedure AllocCursor(StatementMode: TStatementMode = smAllocated);
+    procedure ReleaseCursor;
     procedure FreeCursor;
     procedure Disconnect; override;
 
@@ -520,6 +531,7 @@ type
     property OCIStmt: pOCIStmt read GetOCIStmt;
     property OCIStmtPtr: ppOCIStmt read GetOCIStmtPtr;
     property State: TCursorState read FState;
+    property FetchRows: Integer read FFetchRows write SetFetchRows;
     property PrefetchRows: integer read FPrefetchRows write SetPrefetchRows;
   end;
 
@@ -644,8 +656,10 @@ type
   private
     FOCISvcCtx: TOCISvcCtx;
     FOCICallStyle: TOCICallStyle;
+    FCommandTimeout: integer;
     FCursor: TOraCursor;
     FCursorRef: TOraCursor;
+    FResultSets: TList;
     FNonBlocking: boolean;
     FSQLType: word;
     FLastSQLType: word;
@@ -668,9 +682,12 @@ type
     FBCDPrecision, FBCDScale: integer;
     FFmtBCDPrecision, FFmtBCDScale: integer;
 
+    FOpenNext: boolean;
     FForceUnprepare: boolean;
     FGCHandle: IntPtr;
     FTemporaryLobUpdate: boolean;
+    FPrefetchLobLength: Word;
+    FPrefetchLobSize: Integer;
     FStatementCache: boolean;
   {$IFDEF MSWINDOWS}
     FChangeNotification: TOCIChangeNotification;
@@ -679,10 +696,9 @@ type
     FForceSPInit: boolean;
     FNullBuf: IntPtr;
 
+    FLock: TCriticalSection;
   {$IFDEF MSWINDOWS}
-    hBusy: THandle;
     hExecThread: TThread;
-    hExecuted: TEvent;
   {$ENDIF}
 
     function GetGCHandle: IntPtr;
@@ -722,8 +738,7 @@ type
     function GetFmtBCDScale: integer;
 
     procedure DetectDataType(DBType: Word; DBLength: Integer; DBScale: SmallInt;
-      ObjectType: TObjectType; LongStrings, FlatBuffers: boolean;
-      out DataType, SubDataType: Word);
+      ObjectType: TObjectType; LongStrings: boolean; out DataType, SubDataType: Word);
 
     function DescribeStoredProc(const objnam: string; ovrld: pub2; pos: pub2; level: pub2;
       argnam: IntPtr; arnlen: pub2; dtype: pub2; defsup: pub1; mode: pub1;
@@ -754,13 +769,11 @@ type
     procedure SetArrayLength(Value: integer);
     function GetActive: boolean;
 
-    function IsValidBatchSQL: boolean; override;
     procedure CreateBatchCommand; override;
     function NeedBatchTransaction: boolean; override;
+    function NeedBatchRollback: boolean; override;
     procedure InternalExecuteBatch(Iters, Offset: integer); override;
 
-    property EnableBCD;
-    property EnableFMTBCD;
     property Params;
     property GCHandle: IntPtr read GetGCHandle;
   public
@@ -782,6 +795,7 @@ type
 
     function ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string; override;
     procedure ParseSQLType; override;
+    function IsValidBatchSQL: boolean; override;
     procedure InitProcParams(const Name: string; Overload: integer);
     function CreateProcCall(const Name: string; NeedDescribe: boolean; IsQuery: boolean): string; override;
     function ForceCreateSPParams: boolean; override;
@@ -810,6 +824,8 @@ type
     function NativeCursor: boolean;
     function RowsReturn: boolean;
     procedure CheckRowsReturn;
+    procedure InitResultSets;
+    procedure ReleaseResultSets;
 
   { Params }
     function AddParam: TParamDesc; override;
@@ -820,7 +836,7 @@ type
     procedure BreakExec; override;
     procedure HardBreak;
 
-    procedure Busy;
+    procedure Lock;
     procedure Release;
 
     procedure Prepare; override;
@@ -841,6 +857,9 @@ type
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
     function GetProp(Prop: integer; out Value: variant): boolean; override;
+
+    property EnableBCD;
+    property EnableFMTBCD;
 
     property OCICallStyle: TOCICallStyle read FOCICallStyle;
     property OCISvcCtx: TOCISvcCtx read FOCISvcCtx;
@@ -866,7 +885,7 @@ type
     // for normal C++Builder header
     function NormalizeName(const Value: string; QuoteNames: boolean = False; UnQuoteNames: boolean = False): string; overload; override;
 
-    procedure SplitObjectName(const Name: string; var Info: TSQLObjectInfo); override;
+    procedure SplitObjectName(const Name: string; out Info: TSQLObjectInfo); override;
 
     class function ParseSPName(FullName: string; var Name: string; var Overload: integer): boolean;
     class function GetFinalSPName(Name: string; Overload: integer): string;
@@ -875,13 +894,17 @@ type
   TOCIFieldDesc = class(TCRFieldDesc)
   private
     FFetchBufferOffset: integer;
+    FFetchBufferLenOffset: integer;
     FIsConverted: boolean;
     FIsBlobSubType: boolean;
   protected
     procedure SetDataType(Value: Word); override;
     procedure SetSubDataType(Value: Word); override;
   public
+    constructor Create(RecordSetClass: TRecordSetClass); override;
+
     property FetchBufferOffset: integer read FFetchBufferOffset;
+    property FetchBufferLenOffset: integer read FFetchBufferLenOffset;
     property IsBlobSubType: boolean read FIsBlobSubType;
     property IsConverted: boolean read FIsConverted;
   end;
@@ -926,6 +949,7 @@ type
     procedure ReleaseOCISvcCtx;
 
     function HasCursorParams: boolean;
+    function HasResultSets: boolean;
     procedure InitFetchCursor;
 
     function FetchArray(FetchBack: boolean = False): boolean;
@@ -990,6 +1014,9 @@ type
     procedure DoBeforeFetch(out Cancel: boolean); override;
     procedure DoAfterFetch; override;
 
+    function IsSupportedDataType(DataType: word): boolean; override;
+    function IsSpecificType(const Field: TFieldDesc; var DataType: word; var DataTypeName: string; var Len, Scale: integer): boolean; override;
+
   { Items }
     procedure FreeAllItems;
 
@@ -1034,8 +1061,7 @@ type
     procedure DetectIdentityField; override;
     function GetFieldDescType: TFieldDescClass; override;
     procedure DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
-      ObjectType: TObjectType; CharUsed: Boolean; NumberFP: Boolean;
-      out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
+      ObjectType: TObjectType; CharUsed: Boolean; out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
 
     procedure SetNull(Field: TFieldDesc; RecBuf: IntPtr; Value: boolean); override;
     function GetNull(Field: TFieldDesc; RecBuf: IntPtr): boolean; override;
@@ -1126,7 +1152,7 @@ type
     procedure CheckInit;
     procedure CheckCharSetForm;
     function CharSize: Byte; virtual;
-    procedure ReadLob(var SharedPiece: PPieceHeader); overload;
+    procedure ReadLob(var SharedPiece: PPieceHeader; PrefetchLobSize: Integer); overload;
 
     property OCI8: TOCI8API read GetOCI8;
     property hLobLocator: pOCILobLocator read GethOCILobLocator write SethOCILobLocator;
@@ -1217,13 +1243,14 @@ type
   TOraTimeStamp = class (TSharedObject)
   private
     FEnvironment: TOCIEnvironment;
-    phOCIDateTime: ppOCIDateTime;
+    FOCIDateTimePtr: ppOCIDateTime;
     FLocalDateTime: TOCIDateTime;
+    FIndicatorPtr: pOCIInd;
+    FIndicator: OCIInd;
     FDescriptorType: Cardinal;
     FPrecision: byte;
     FFormat: string;
     FHandleType: THandleType;
-    FIndicator: IntPtr;
 
     function GetAsString: string;
     procedure SetAsString(const Value: string);
@@ -1280,13 +1307,13 @@ type
     procedure GetTime(var Hour, Min, Sec: byte; var FSec: cardinal);
     procedure SetTime(Hour, Min, Sec: byte; FSec: cardinal);
 
-    procedure GetTimeZoneOffset(var Hour, Min: shortint);
+    procedure GetTimeZoneOffset(var TZHour, TZMin: shortint);
     procedure SetTimeZoneOffset(TZHour, TZMin: shortint);
 
     property DescriptorType: cardinal read FDescriptorType write SetDescriptorType;
     property OCIDateTime: pOCIDateTime read GetOCIDateTime write SetOCIDateTime;
     property OCIDateTimePtr: ppOCIDateTime read GetOCIDateTimePtr;
-    property IndicatorPtr: IntPtr read FIndicator;
+    property IndicatorPtr: pOCIInd read FIndicatorPtr;
     property Format: string read FFormat write SetFormat;
     property Precision: byte read FPrecision write FPrecision;
     property TimeZone: string read GetTimeZone;
@@ -1301,13 +1328,14 @@ type
   TOraInterval = class (TSharedObject)
   private
     FEnvironment: TOCIEnvironment;
-    phOCIInterval: ppOCIInterval;
+    FOCIIntervalPtr: ppOCIInterval;
     FLocalInterval: TOCIInterval;
+    FIndicatorPtr: pOCIInd;
+    FIndicator: OCIInd;
     FDescriptorType: cardinal;
     FHandleType: THandleType;
     FFracPrecision: byte;
     FLeadPrecision: byte;
-    FIndicator: IntPtr;
 
     procedure InitInterval;
     procedure CheckValid;
@@ -1356,7 +1384,7 @@ type
     property DescriptorType: cardinal read FDescriptorType write SetDescriptorType;
     property OCIInterval: pOCIInterval read GetOCIInterval write SetOCIInterval;
     property OCIIntervalPtr: ppOCIInterval read GetOCIIntervalPtr;
-    property IndicatorPtr: IntPtr read FIndicator;
+    property IndicatorPtr: pOCIInd read FIndicatorPtr;
     property LeadPrecision: byte read FLeadPrecision write FLeadPrecision;
     property FracPrecision: byte read FFracPrecision write FFracPrecision;
     property AsString: string read GetAsString write SetAsString;
@@ -1366,11 +1394,11 @@ type
   TOraNumber = class (TSharedObject)
   private
     FEnvironment: TOCIEnvironment;
-    phOCINumber: pOCINumber;
-    FIndicator: IntPtr;
+    FOCINumberPtr: pOCINumber;
+    FIndicatorPtr: pOCIInd;
+    FIndicator: OCIInd;
     FHandleType: THandleType;
 
-    function GetOCINumberPtr: pOCINumber;
     procedure SetOCINumberPtr(Value: pOCINumber);
     function GetOCINumber: OCINumber;
     procedure SetOCINumber(Value: OCINumber);
@@ -1403,7 +1431,7 @@ type
     function Compare(Dest: TOraNumber): integer;
 
     property OCINumber: OCINumber read GetOCINumber write SetOCINumber;
-    property OCINumberPtr: pOCINumber read GetOCINumberPtr write SetOCINumberPtr;
+    property OCINumberPtr: pOCINumber read FOCINumberPtr write SetOCINumberPtr;
     property AsString: string read GetAsString write SetAsString;
     property AsInteger: Integer read GetAsInteger write SetAsInteger;
     property AsLargeInt: Int64 read GetAsLargeInt write SetAsLargeInt;
@@ -1506,6 +1534,7 @@ type
     function GetUDTs(Restrictions: TStrings): TData; override;
     function GetPackages(Restrictions: TStrings): TData; override;
     function GetSequences(Restrictions: TStrings): TData;
+    function GetSynonyms(Restrictions: TStrings): TData;
   end;
 
 { TOCILoader }
@@ -1695,7 +1724,7 @@ var
   LargeIntPrecision: integer = 0;
   FloatPrecision: integer   = 15;
   BCDPrecision: string      = '14,4';
-  FmtBCDPrecision: string   = '38,38';
+  FmtBCDPrecision: string   = '39,39';
   EnableWideOraClob: boolean = True;
   RemoveCRInStringLiterals: boolean = False;
   UseMaxDataSize: boolean = True;
@@ -1711,6 +1740,11 @@ var
   procedure MSecsToOraDate(MSecs: double; Buf: IntPtr);
   procedure OraTimeStampToSQLTimeStamp(OraTimeStamp: TOraTimeStamp; var SQLTimeStamp: TSQLTimeStamp);
   procedure SQLTimeStampToOraTimeStamp(OraTimeStamp: TOraTimeStamp; const SQLTimeStamp: TSQLTimeStamp);
+  procedure OraTimeStampToSQLTimeStampOffset(OraTimeStamp: TOraTimeStamp; var SQLTimeStampOffset: TSQLTimeStampOffset);
+  procedure SQLTimeStampOffsetToOraTimeStamp(OraTimeStamp: TOraTimeStamp; const SQLTimeStampOffset: TSQLTimeStampOffset);
+
+  procedure ShareOraTimeStamp(OraTimeStamp: TOraTimeStamp);
+  procedure ShareOraInterval(OraInterval: TOraInterval);
 
   procedure ParseConnectString(const ConnectString: string;
     var Username, Password, Server: string; var ConnectMode: TConnectMode);
@@ -1759,20 +1793,46 @@ type
   TArrC = array [0..100] of char;  // DEBUG TEMP
   PArrC = ^TArrC;
 
-{$IFDEF MSWINDOWS}
-type
-  TExecThread =  class(TThread)
+
+{ TTimeoutThread }
+
+  TTimeoutThread = class (TThread)
+  private
+    FConnection: TOCIConnection;
+    FTimeout: Integer;
+
+    FLock: TCriticalSection;
+    FPauseEvent: TEvent;
+    FEvent: TEvent;
   protected
+    procedure Execute; override;
+  public
+    constructor Create(Connection: TOCIConnection);
+    destructor Destroy; override;
+
+    procedure Run(Timeout: Integer);
+    procedure Stop;
+    procedure Release;
+  end;
+
+{$IFDEF MSWINDOWS}
+
+{ TExecThread }
+
+  TExecThread =  class(TThread)
+  private
     FRunMethod : TRunMethod;
     FEndMethod : TEndMethod;
     FhWindow :HWND;
     FException: Exception;
     FGCHandle: IntPtr;
+  protected
+    procedure Execute; override;
   public
     constructor Create(RunMethod: TRunMethod; EndMethod: TEndMethod; hODACWindow: HWND; CreateSuspended: Boolean);
     destructor Destroy; override;
-    procedure Execute; override;
   end;
+
 {$ENDIF}
 
 { TConnectionList }
@@ -2092,7 +2152,71 @@ begin
       '');
 end;
 
-procedure GetPrecAndScale(const Value: string; var Precision, Scale: integer);
+procedure OraTimeStampToSQLTimeStampOffset(OraTimeStamp: TOraTimeStamp; var SQLTimeStampOffset: TSQLTimeStampOffset);
+var
+  Year: SmallInt;
+  Month, Day, Hour, Min, Sec: byte;
+  FSec: cardinal;
+  TZHour, TZMin: shortint;
+begin
+  if OraTimeStamp.IsNull then
+    SQLTimeStampOffset := NullSQLTimeStampOffset
+  else begin
+    OraTimeStamp.GetDate(Year, Month, Day);
+    SQLTimeStampOffset.Year := Year;
+    SQLTimeStampOffset.Month := Month;
+    SQLTimeStampOffset.Day := Day;
+
+    OraTimeStamp.GetTime(Hour, Min, Sec, FSec);
+    SQLTimeStampOffset.Hour := Hour;
+    SQLTimeStampOffset.Minute := Min;
+    SQLTimeStampOffset.Second := Sec;
+    SQLTimeStampOffset.Fractions := FSec div 1000000;
+
+    OraTimeStamp.GetTimeZoneOffset(TZHour, TZMin);
+    SQLTimeStampOffset.TimeZoneHour := TZHour;
+    SQLTimeStampOffset.TimeZoneMinute := TZMin;
+  end;
+end;
+
+procedure SQLTimeStampOffsetToOraTimeStamp(OraTimeStamp: TOraTimeStamp; const SQLTimeStampOffset: TSQLTimeStampOffset);
+var
+  tz: string;
+begin
+  if (SQLTimeStampOffset.Year = 0) and (SQLTimeStampOffset.Month = 0) and (SQLTimeStampOffset.Day = 0)
+    and (SQLTimeStampOffset.Hour = 0) and (SQLTimeStampOffset.Minute = 0) and (SQLTimeStampOffset.Second = 0)
+    and (SQLTimeStampOffset.Fractions = 0)
+  then
+    OraTimeStamp.IsNull := True
+  else begin
+    tz := IntToStr(SQLTimeStampOffset.TimeZoneMinute);
+    if Length(tz) < 2 then
+      tz := '0' + tz;
+    if SQLTimeStampOffset.TimeZoneHour < 0 then
+      tz := IntToStr(SQLTimeStampOffset.TimeZoneHour) + ':' + tz
+    else
+      tz := '+' + IntToStr(SQLTimeStampOffset.TimeZoneHour) + ':' + tz;
+    OraTimeStamp.Construct(
+      SQLTimeStampOffset.Year, SQLTimeStampOffset.Month, SQLTimeStampOffset.Day,
+      SQLTimeStampOffset.Hour, SQLTimeStampOffset.Minute, SQLTimeStampOffset.Second,
+      SQLTimeStampOffset.Fractions * 1000000,
+      tz);
+  end;
+end;
+
+procedure ShareOraTimeStamp(OraTimeStamp: TOraTimeStamp);
+begin
+  if OraTimeStamp.FHandleType = htNative then
+    OraTimeStamp.FHandleType := htShared;
+end;
+
+procedure ShareOraInterval(OraInterval: TOraInterval);
+begin
+  if OraInterval.FHandleType = htNative then
+    OraInterval.FHandleType := htShared;
+end;
+
+procedure GetPrecAndScale(const Value: string; out Precision, Scale: integer);
 var
   P: integer;
 begin
@@ -2179,9 +2303,7 @@ begin
   FNlsParams[nlsTimeStampTZFormat].Name := 'NLS_TIMESTAMP_TZ_FORMAT';
   FNlsParams[nlsNumericCharacters].Name := 'NLS_NUMERIC_CHARACTERS';
 
-{$IFDEF MSWINDOWS}
-  hBusy := CreateMutex(nil, False, '');
-{$ENDIF}
+  FLock := TCriticalSection.Create;
 
   OCIConnections.Add(Self);
 end;
@@ -2194,11 +2316,12 @@ begin
   if OCIConnections <> nil then
     OCIConnections.Remove(Self);
 
-  FCommand.Free;
+  if FTimeoutThread <> nil then begin
+    TTimeoutThread(FTimeoutThread).Release;
+    FTimeoutThread := nil;
+  end;
 
-{$IFDEF MSWINDOWS}
-  CloseHandle(hBusy);
-{$ENDIF}
+  FLock.Free;
 
   inherited;
 end;
@@ -2248,6 +2371,8 @@ begin
       Result := TOraNestTable.Create(nil);
     dtXML:
       Result := TOraXML.Create(nil);
+    dtAnyData:
+      Result := TOraAnyData.Create(nil);
     else
       raise Exception.Create('Invalid object type');
   end;
@@ -2474,6 +2599,11 @@ end;
 {$ENDIF}
 {$ENDIF}
 
+procedure TOCIConnection.InitCommandProp(Command: TCRCommand);
+begin
+  Command.SetProp(prAutoCommit, False); // stataments that are executed with this command don't need to be commited
+end;
+
 procedure TOCIConnection.SetupConnection;
 begin
   FOracleVersionFull := '';
@@ -2487,12 +2617,22 @@ begin
     CheckOCI80;
 
   FOCICallStyleCommand := FOCICallStyle;
+
+{$IFDEF NET}
+{$IFNDEF LITE}
+  FSSLOptions.Key := StringReplace(FSSLOptions.Key, '\', '/', [rfReplaceAll]);
+  FSSLOptions.Cert := StringReplace(FSSLOptions.Cert, '\', '/', [rfReplaceAll]);
+  FSSLOptions.CA := StringReplace(FSSLOptions.CA, '\', '/', [rfReplaceAll]);
+{$ENDIF}
+{$ENDIF}
 end;
 
 procedure TOCIConnection.InitSessionParameters;
 begin
   // get session parameters if necessary
+{$IFNDEF IS_UTF8}
   if (FCharset <> '') or (FCharLength = 0) then
+{$ENDIF}
     GetSessionParameters;
 end;
 
@@ -2534,7 +2674,7 @@ var
           Result := OCI_SYSDBA;
         cmSysASM:
           Result := OCI_SYSASM;
-        cmSysBkp:
+        cmSysBackup:
           Result := OCI_SYSBKP;
         cmSysDG:
           Result := OCI_SYSDGD;
@@ -2544,7 +2684,6 @@ var
         Result := OCI_DEFAULT;
       end;
   end;
-
 
   procedure ConnectDefaultOCI80;
   begin
@@ -2588,7 +2727,7 @@ var
 
       if (OCI73 in OCISvcCtx.Home.PossibleOCICallStyles) and (FProxyConnection = nil) then begin
         p := StringToHGlobalOCI(FInternalName, Size, OCISvcCtx.UnicodeEnv);
-        Res := OCI8.OCIAttrSet1(hServer, OCI_HTYPE_SERVER, p, 0, OCI_ATTR_INTERNAL_NAME, OCISvcCtx.hOCIError);
+        Res := OCI8.OCIAttrSet1(hServer, OCI_HTYPE_SERVER, p, Size, OCI_ATTR_INTERNAL_NAME, OCISvcCtx.hOCIError);
         FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
         Check(Res);
       end;
@@ -2651,18 +2790,47 @@ var
           else
             if FCharset <> '' then begin
               p := StringToHGlobalOCI(FCharset, Size, OCISvcCtx.UnicodeEnv);
-              Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, 0, OCI_ATTR_CHARSET, OCISvcCtx.hOCIError);
+              Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_CHARSET, OCISvcCtx.hOCIError);
               FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
               Check(Res);
+          {$IFDEF IS_UTF8}
+            end
+            else begin
+              CharsetId := FCharsetId;
+              Check(OCI8.OCIAttrSet2(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, CharsetId, 0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
+          {$ENDIF}
             end;
         end;
 
       {$IFDEF NET}
-        // IPVersion for Direct mode
+        // Direct mode connection attributes
         if FDirect then begin
           IPVersion := Integer(FIPVersion);
           Res := OCI8.OCIAttrSet2(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, IPVersion, 0, OCI_ATTR_IP_VERSION, OCISvcCtx.hOCIError);
           Check(Res);
+
+        {$IFNDEF LITE}
+          p := AllocGCHandle(FIOHandler);
+          Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_IOHANDLER, OCISvcCtx.hOCIError);
+          FreeGCHandle(p);
+          Check(Res);
+
+          p := AllocGCHandle(FHttpOptions);
+          Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_HTTP_OPTIONS, OCISvcCtx.hOCIError);
+          FreeGCHandle(p);
+          Check(Res);
+
+          p := AllocGCHandle(FProxyOptions);
+          Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_HTTP_PROXY_OPTIONS, OCISvcCtx.hOCIError);
+          FreeGCHandle(p);
+          Check(Res);
+
+          p := AllocGCHandle(FSSLOptions);
+          Res := OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_SSL_OPTIONS, OCISvcCtx.hOCIError);
+          FreeGCHandle(p);
+          Check(Res);
+
+        {$ENDIF}
         end;
       {$ENDIF}
 
@@ -2677,7 +2845,7 @@ var
         end;
       {$ENDIF}
 
-      // Set the user session in the service context
+        // Set the user session in the service context
         Check(OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, hSession, 0, OCI_ATTR_SESSION, OCISvcCtx.hOCIError));
 
         if OCI73 in OCISvcCtx.Home.PossibleOCICallStyles then
@@ -2761,104 +2929,105 @@ var
 var
   Environment: TOCIEnvironment;
 begin
-  if not FConnected then begin
-    Environment := AllocEnvironment;
-    FOCISvcCtx := TOCISvcCtx.Create(Environment, FUseUnicode);
-  {$IFNDEF AUTOREFCOUNT}
-    FOCISvcCtx.AddRef;
+  if FConnected then
+    Exit;
+
+  Environment := AllocEnvironment;
+  FOCISvcCtx := TOCISvcCtx.Create(Environment, FUseUnicode);
+{$IFNDEF AUTOREFCOUNT}
+  FOCISvcCtx.AddRef;
+{$ENDIF}
+
+  try
+    SetupConnection;
+
+    if FOCICallStyle = OCI73 then begin
+    // Allocate LDA, HDA
+      if LDA = nil then
+        New(LDA);
+      if HDA = nil then
+        New(HDA);
+      FillChar(HDA, HDA_SIZE, 0);
+
+      try
+        Check(OCI7.olog(LDA, HDA, PAnsiChar(AnsiString(FUsername)), -1,
+          PAnsiChar(AnsiString(FPassword)), -1,
+          PAnsiChar(AnsiString(FServer)), -1, OCI_LM_DEF));
+
+        if FThreadSafety and not OCI7.GetThreadSafety then
+          OCI7.SetThreadSafety(True);
+      except
+        Dispose(HDA);
+        Dispose(LDA);
+        LDA := nil;
+        HDA := nil;
+        raise;
+      end;
+    end
+    else
+    if FOCICallStyle = OCI80 then begin
+      case FConnectionType of
+        ctDefault:
+          ConnectDefaultOCI80;
+        ctOCIPooled:
+          ConnectOCIPooled;
+      {$IFNDEF LITE}
+      {$IFDEF MSWINDOWS}
+        ctMTSPooled:
+          ConnectMTSPooled;
+      {$ENDIF}
+      {$ENDIF}
+      end;
+    end
+    else
+      CheckOCI;
+
+    FConnected := True;
+
+    SetStatementCacheSize(FStatementCacheSize);
+
+    // FailOver callback for child ProxyConnection
+    // implemented using base ProxyConnection failover events
+    if (FProxyConnection = nil) and (OCI73 in OCISvcCtx.Home.PossibleOCICallStyles) and
+      (FOCICallStyle = OCI80) and (FConnectionType = ctDefault) and
+      (GetOracleVersion >= 8000)
+    then begin
+      Failover.fo_ctx := AllocGCHandle(Self, False);
+      Failover.callback_function := OCICallbackFailoverPtr;
+      Handle := AllocGCHandle(@Failover, True);
+      try
+        Check(OCI8.OCIAttrSet1(hServer, OCI_HTYPE_SERVER, GetAddrOfPinnedObject(Handle), 0, OCI_ATTR_FOCBK, OCISvcCtx.hOCIError));
+      finally
+        FreeGCHandle(Handle);
+      end;
+    end;
+
+    // apply user NLS settings
+    for i := Low(FNlsParams) to High(FNlsParams) do
+      if FNlsParams[i].IsUserDefined then
+        SetNlsParameter(FNlsParams[i].Name, FNlsParams[i].Value);
+
+    InitSessionParameters;
+
+  {$IFNDEF LITE}
+    SetOptimizerMode;
+    if (FClientIdentifier <> '') and (OCISvcCtx.Home.OCIVersion < 9000) then
+      SetClientIdentifier;
+    if FSchema <> '' then
+      SetCurrentSchema(FSchema);
   {$ENDIF}
 
-    try
-      SetupConnection;
-
-      if FOCICallStyle = OCI73 then begin
-      // Allocate LDA, HDA
-        if LDA = nil then
-          New(LDA);
-        if HDA = nil then
-          New(HDA);
-        FillChar(HDA, HDA_SIZE, 0);
-
-        try
-          Check(OCI7.olog(LDA, HDA, PAnsiChar(AnsiString(FUsername)), -1,
-            PAnsiChar(AnsiString(FPassword)), -1,
-            PAnsiChar(AnsiString(FServer)), -1, OCI_LM_DEF));
-
-          if FThreadSafety and not OCI7.GetThreadSafety then
-            OCI7.SetThreadSafety(True);
-        except
-          Dispose(HDA);
-          Dispose(LDA);
-          LDA := nil;
-          HDA := nil;
-          raise;
-        end;
-      end
-      else
-      if FOCICallStyle = OCI80 then begin
-        case FConnectionType of
-          ctDefault:
-            ConnectDefaultOCI80;
-          ctOCIPooled:
-            ConnectOCIPooled;
-        {$IFNDEF LITE}
-        {$IFDEF MSWINDOWS}
-          ctMTSPooled:
-            ConnectMTSPooled;
-        {$ENDIF}
-        {$ENDIF}
-        end;
-      end
-      else
-        CheckOCI;
-
-      FConnected := True;
-
-      SetStatementCacheSize(FStatementCacheSize);
-
-      // FailOver callback for child ProxyConnection
-      // implemented using base ProxyConnection failover events
-      if (FProxyConnection = nil) and (OCI73 in OCISvcCtx.Home.PossibleOCICallStyles) and
-        (FOCICallStyle = OCI80) and (FConnectionType = ctDefault) and
-        (GetOracleVersion >= 8000)
-      then begin
-        Failover.fo_ctx := AllocGCHandle(Self, False);
-        Failover.callback_function := OCICallbackFailoverPtr;
-        Handle := AllocGCHandle(@Failover, True);
-        try
-          Check(OCI8.OCIAttrSet1(hServer, OCI_HTYPE_SERVER, GetAddrOfPinnedObject(Handle), 0, OCI_ATTR_FOCBK, OCISvcCtx.hOCIError));
-        finally
-          FreeGCHandle(Handle);
-        end;
-      end;
-
-      // apply user NLS settings
-      for i := Low(FNlsParams) to High(FNlsParams) do
-        if FNlsParams[i].IsUserDefined then
-          SetNlsParameter(FNlsParams[i].Name, FNlsParams[i].Value);
-
-      InitSessionParameters;
-
-    {$IFNDEF LITE}
-      SetOptimizerMode;
-      if (FClientIdentifier <> '') and (OCISvcCtx.Home.OCIVersion < 9000) then
-        SetClientIdentifier;
-      if FSchema <> '' then
-        SetCurrentSchema(FSchema);
+    inherited;
+  except
+    if FConnected then
+      Disconnect
+    else
+    {$IFNDEF AUTOREFCOUNT}
+      FOCISvcCtx.ReleaseRef;
     {$ENDIF}
+      FOCISvcCtx := nil;
 
-      inherited;
-    except
-      if FConnected then
-        Disconnect
-      else
-      {$IFNDEF AUTOREFCOUNT}
-        FOCISvcCtx.ReleaseRef;
-      {$ENDIF}
-        FOCISvcCtx := nil;
-
-      raise;
-    end;
+    raise;
   end;
 end;
 
@@ -2866,112 +3035,116 @@ procedure TOCIConnection.Disconnect;
 var
   i: TNlsParamType;
 begin
-  if FConnected then begin
-    FConnected := False;
+  if not FConnected then
+    Exit;
 
-    if OCISvcCtx <> nil then
-    try
-      if FOCICallStyle = OCI73 then begin
-        try
-          if FNativeConnection then
-            Check(OCI7.ologof(LDA));
-        finally
-        // Free LDA, HDA
-          if HDA <> nil then
-            Dispose(HDA);
-          if (IntPtr(LDA) <> nil) and FNativeConnection then
-            Dispose(LDA);
-          HDA := nil;
+  FConnected := False;
+
+  if OCISvcCtx <> nil then
+  try
+    if FOCICallStyle = OCI73 then begin
+      try
+        if FNativeConnection then
+          Check(OCI7.ologof(LDA));
+      finally
+      // Free LDA, HDA
+        if HDA <> nil then
+          Dispose(HDA);
+        if (IntPtr(LDA) <> nil) and FNativeConnection then
+          Dispose(LDA);
+        HDA := nil;
+        LDA := nil;
+      end;
+    end
+    else
+    if FOCICallStyle = OCI80 then begin
+      StopTimeoutThread;
+
+      try
+        case FConnectionType of
+          ctDefault: begin
+            if FNativeConnection then begin
+              // We should leave ObjectTypes in DisconnectMode to access Objects
+              // Types will be destroyed only when there are no more references on them
+              if ObjectTypes <> nil then
+                ObjectTypes.ClearTypes(OCISvcCtx, FDisconnectMode);
+              if OCISvcCtx.hOCIError <> nil then
+                Check(OCI8.OCISessionEnd(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hSession, OCI_DEFAULT));
+              if hServer <> nil then
+                Check(OCI8.OCIServerDetach(hServer, OCISvcCtx.hOCIError, OCI_DEFAULT));
+              OCISvcCtx.FreeSvcCtxHandle;
+            end;
+          end;
+          ctOCIPooled: begin
+            Check(OCI8.OCISessionRelease(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, nil, 0, OCI_DEFAULT));
+            OCISvcCtx.FreeSvcCtxHandle;
+          end;
+        {$IFNDEF LITE}
+        {$IFDEF MSWINDOWS}
+          ctMTSPooled: begin
+            MTSCheck(MTS.OraMTSSvcRel(OCISvcCtx.hOCISvcCtx));
+            OCISvcCtx.FreeSvcCtxHandle;
+          end;
+        {$ENDIF}
+        {$ENDIF}
+        end;
+      finally
+      // Free handles
+        if hOCIAuthInfo <> nil then
+          OCI8.OCIHandleFree(hOCIAuthInfo, OCI_HTYPE_AUTHINFO);
+        if hSession <> nil then
+          OCI8.OCIHandleFree(hSession, OCI_HTYPE_SESSION);
+        if hServer <> nil then
+          OCI8.OCIHandleFree(hServer, OCI_HTYPE_SERVER);
+      {$IFDEF LOCAL_ERROR_HANDLE}
+        if hOCIError <> nil then
+          OCI8.OCIHandleFree(hOCIError, OCI_HTYPE_ERROR);
+      {$ENDIF}
+        hOCIAuthInfo := nil;
+        hSession := nil;
+        hServer := nil;
+
+        if (IntPtr(LDA) <> nil) and FNativeConnection then begin  // For convert to LDA
+          Dispose(LDA);
           LDA := nil;
         end;
-      end
-      else
-      if FOCICallStyle = OCI80 then begin
-        try
-          case FConnectionType of
-            ctDefault: begin
-              if FNativeConnection then begin
-                // We should leave ObjectTypes in DisconnectMode to access Objects
-                // Types will be destroyed only when there are no more references on them
-                if ObjectTypes <> nil then
-                  ObjectTypes.ClearTypes(OCISvcCtx, FDisconnectMode);
-                if OCISvcCtx.hOCIError <> nil then
-                  Check(OCI8.OCISessionEnd(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hSession, OCI_DEFAULT));
-                if hServer <> nil then
-                  Check(OCI8.OCIServerDetach(hServer, OCISvcCtx.hOCIError, OCI_DEFAULT));
-                OCISvcCtx.FreeSvcCtxHandle;
-              end;
-            end;
-            ctOCIPooled: begin
-              Check(OCI8.OCISessionRelease(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, nil, 0, OCI_DEFAULT));
-              OCISvcCtx.FreeSvcCtxHandle;
-            end;
-          {$IFNDEF LITE}
-          {$IFDEF MSWINDOWS}
-            ctMTSPooled: begin
-              MTSCheck(MTS.OraMTSSvcRel(OCISvcCtx.hOCISvcCtx));
-              OCISvcCtx.FreeSvcCtxHandle;
-            end;
-          {$ENDIF}
-          {$ENDIF}
-          end;
-        finally
-        // Free handles
-          if hOCIAuthInfo <> nil then
-            OCI8.OCIHandleFree(hOCIAuthInfo, OCI_HTYPE_AUTHINFO);
-          if hSession <> nil then
-            OCI8.OCIHandleFree(hSession, OCI_HTYPE_SESSION);
-          if hServer <> nil then
-            OCI8.OCIHandleFree(hServer, OCI_HTYPE_SERVER);
-        {$IFDEF LOCAL_ERROR_HANDLE}
-          if hOCIError <> nil then
-            OCI8.OCIHandleFree(hOCIError, OCI_HTYPE_ERROR);
-        {$ENDIF}
-          hOCIAuthInfo := nil;
-          hSession := nil;
-          hServer := nil;
-
-          if (IntPtr(LDA) <> nil) and FNativeConnection then begin  // For convert to LDA
-            Dispose(LDA);
-            LDA := nil;
-          end;
-        end;
-      end
-      else
-        CheckOCI;
-
-    finally
-      if FOCISvcCtx <> nil then begin
-      {$IFNDEF AUTOREFCOUNT}
-        FOCISvcCtx.ReleaseRef;
-      {$ENDIF}
-        FOCISvcCtx := nil;
       end;
+    end
+    else
+      CheckOCI;
 
-      FNativeConnection := True;
-      FOracleVersionFull := '';
-      FOracleVersionSt := '';
-      FOracleVersion := 0;
-    {$IFNDEF LITE}
-      FCachedSchema := '';
-      FCachedUser := '';
+  finally
+    if FOCISvcCtx <> nil then begin
+    {$IFNDEF AUTOREFCOUNT}
+      FOCISvcCtx.ReleaseRef;
     {$ENDIF}
-
-      // reset session parameters
-      FMaxStringSize := 0;
-      FCharsetId := 0;
-      if FQueryCharLength then
-        FCharLength := 0;
-      for i := Low(FNlsParams) to High(FNlsParams) do
-        if not FNlsParams[i].IsUserDefined then
-          FNlsParams[i].Value := '';
+      FOCISvcCtx := nil;
     end;
+
+    FNativeConnection := True;
+    FOracleVersionFull := '';
+    FOracleVersionSt := '';
+    FOracleVersion := 0;
+  {$IFNDEF LITE}
+    FCachedSchema := '';
+    FCachedUser := '';
+  {$ENDIF}
+
+    // reset session parameters
+    FMaxStringSize := 0;
+    FCharsetId := 0;
+    FInternalCharsetId := 0;
+    if FQueryCharLength then
+      FCharLength := 0;
+    for i := Low(FNlsParams) to High(FNlsParams) do
+      if not FNlsParams[i].IsUserDefined then
+        FNlsParams[i].Value := '';
   end;
 end;
 
 procedure TOCIConnection.Ping;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if (OCISvcCtx.Home.PossibleOCICallStyles <> [OCI80]) and
      (OCISvcCtx.Home.OCIVersion >= 10200) and (GetOracleVersion >= 10200)
@@ -2979,24 +3152,13 @@ begin
     Check(OCI8.OCIPing(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OCI_DEFAULT))
   else begin
     Command := GetCommand;
-    Command.SetSQL('Begin Null; End;');
-    Command.Execute;
+    try
+      Command.SetSQL('Begin Null; End;');
+      Command.Execute;
+    finally
+      ReleaseCommand(Command);
+    end;
   end;
-end;
-
-function TOCIConnection.CreateCommand: TOCICommand;
-begin
-  Result := TOCICommand.Create;
-  Result.SetConnection(Self);
-  Result.SetProp(prAutoCommit, False); // stataments that are executed with this command don't need to be commited
-end;
-
-function TOCIConnection.GetCommand: TOCICommand;
-begin
-  if FCommand = nil then
-    FCommand := CreateCommand;
-
-  Result := FCommand;
 end;
 
 function TOCIConnection.GetOracleVersion: word;
@@ -3040,7 +3202,7 @@ function TOCIConnection.GetServerVersionFull: string;
 var
   VersionFull: IntPtr;
   BufSize: integer;
-  Command: TOCICommand;
+  Command: TCRCommand;
   Param: TParamDesc;
 begin
   if FOracleVersionFull = '' then begin
@@ -3048,26 +3210,29 @@ begin
       try
         if FOCICallStyle = OCI73 then begin
           Command := GetCommand;
+          try
+            Command.SetSQL(
+              'begin SELECT Product, Version INTO :Product, :Version ' +
+              'FROM SYS.PRODUCT_COMPONENT_VERSION ' +
+              'WHERE Upper(Product) LIKE ''%ORACLE%''; end;');
 
-          Command.SetSQL(
-            'begin SELECT Product, Version INTO :Product, :Version ' +
-            'FROM SYS.PRODUCT_COMPONENT_VERSION ' +
-            'WHERE Upper(Product) LIKE ''%ORACLE%''; end;');
+            Param := Command.Params[0];
+            Param.SetDataType(dtString);
+            Param.SetParamType(pdOutput);
+            Param.SetSize(65);
 
-          Param := Command.Params[0];
-          Param.SetDataType(dtString);
-          Param.SetParamType(pdOutput);
-          Param.SetSize(65);
+            Param := Command.Params[1];
+            Param.SetDataType(dtString);
+            Param.SetParamType(pdOutput);
+            Param.SetSize(65);
 
-          Param := Command.Params[1];
-          Param.SetDataType(dtString);
-          Param.SetParamType(pdOutput);
-          Param.SetSize(65);
+            Command.Execute;
 
-          Command.Execute;
-
-          FOracleVersionSt := Command.Params[1].GetValue;
-          FOracleVersionFull := Command.Params[0].GetValue + FOracleVersionSt;
+            FOracleVersionSt := Command.Params[1].GetValue;
+            FOracleVersionFull := Command.Params[0].GetValue + FOracleVersionSt;
+          finally
+            ReleaseCommand(Command);
+          end;
         end
         else begin
           BufSize := 255 * SizeOfCharOCI(OCISvcCtx.UnicodeEnv);
@@ -3101,7 +3266,7 @@ end;
 {$IFNDEF LITE}
 procedure TOCIConnection.SetCurrentSchema(SchemaName: string);
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if {$IFNDEF UNIDACPRO}OraCall{$ELSE}OraCallUni{$ENDIF}.OCILite then
     raise Exception.Create(SOLiteSchemaNotSupported);
@@ -3111,23 +3276,28 @@ begin
     SchemaName := GetDefaultSchema;
 
   Command := GetCommand;
-  Command.SetSQL('ALTER SESSION SET CURRENT_SCHEMA = ' + SchemaName);
   try
-    Command.Execute;
-  except
-    on E: EOraError do
-      if E.ErrorCode = 1435 then
-        raise EOraError.Create(E.ErrorCode,'Schema does not exist'+#$A, Self)
-      else
-        raise;
+    Command.SetSQL('ALTER SESSION SET CURRENT_SCHEMA = ' + SchemaName);
+    try
+      Command.Execute;
+    except
+      on E: EOraError do
+        if E.ErrorCode = 1435 then
+          raise EOraError.Create(E.ErrorCode,'Schema does not exist'+#$A, Self)
+        else
+          raise;
+    end;
+  finally
+    ReleaseCommand(Command);
   end;
+
   FSchema := SchemaName;
   FCachedSchema := '';
 end;
 
 function TOCIConnection.GetCurrentSchema: string;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   Param: TParamDesc;
 begin
   if not FConnected then
@@ -3140,25 +3310,29 @@ begin
       Result := FSchema
   else begin
     Command := GetCommand;
-    Command.SetSQL(
-      'begin' +
-      '  :Result := SYS_CONTEXT (''USERENV'', ''CURRENT_SCHEMA'');' +
-      'end;');
+    try
+      Command.SetSQL(
+        'begin' +
+        '  :Result := SYS_CONTEXT (''USERENV'', ''CURRENT_SCHEMA'');' +
+        'end;');
 
-    Param := Command.Params[0];
-    Param.SetDataType(dtString);
-    Param.SetParamType(pdOutput);
-    Param.SetSize(50);
+      Param := Command.Params[0];
+      Param.SetDataType(dtString);
+      Param.SetParamType(pdOutput);
+      Param.SetSize(50);
 
-    Command.Execute;
+      Command.Execute;
 
-    Result := OCISQLInfo.QuoteIfNeed(Param.GetValue);
+      Result := OCISQLInfo.QuoteIfNeed(Param.GetValue);
+    finally
+      ReleaseCommand(Command);
+    end;
   end;
 end;
 
 function TOCIConnection.GetDefaultSchema: string;
 begin
-  if (FConnectMode in [cmSysOper, cmSysDBA, cmSysBkp, cmSysDG, cmSysKM]) then
+  if (FConnectMode in [cmSysOper, cmSysDBA, cmSysBackup, cmSysDG, cmSysKM]) then
     Result := 'SYS'
   else
     Result := OCISQLInfo.NormalizeName(FUserName, False, True);
@@ -3177,7 +3351,7 @@ end;
 
 function TOCIConnection.GetCurrentUser: string;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   Param: TParamDesc;
 begin
   if not FConnected then
@@ -3187,19 +3361,23 @@ begin
     Result := FUsername
   else begin
     Command := GetCommand;
-    Command.SetSQL(
-      'begin' +
-      '  :Result := SYS_CONTEXT (''USERENV'', ''SESSION_USER'');' +
-      'end;');
+    try
+      Command.SetSQL(
+        'begin' +
+        '  :Result := SYS_CONTEXT (''USERENV'', ''SESSION_USER'');' +
+        'end;');
 
-    Param := Command.Params[0];
-    Param.SetDataType(dtString);
-    Param.SetParamType(pdOutput);
-    Param.SetSize(50);
+      Param := Command.Params[0];
+      Param.SetDataType(dtString);
+      Param.SetParamType(pdOutput);
+      Param.SetSize(50);
 
-    Command.Execute;
+      Command.Execute;
 
-    Result := OCISQLInfo.QuoteIfNeed(Param.GetValue);
+      Result := OCISQLInfo.QuoteIfNeed(Param.GetValue);
+    finally
+      ReleaseCommand(Command);
+    end;
   end;
 end;
 
@@ -3229,13 +3407,8 @@ begin
   Fields.Clear;
   if FOCICallStyleCommand = OCI73 then
     Exit
-  else
-  if FOCICallStyleCommand = OCI80 then begin
-    if not (OCI73 in OCISvcCtx.Home.PossibleOCICallStyles)
-      or (GetOracleVersion = 8050)
-    then
-      Exit;
-  end
+  else if (FOCICallStyleCommand = OCI80) and (GetOracleVersion = 8050) then
+    Exit
   else
     CheckOCI;
 
@@ -3260,12 +3433,8 @@ begin
           FreeStringOCI(Handle, OCISvcCtx.UnicodeEnv);
         end;
 
-        ValuePtr := OrdinalToPtr(hParam);
-        try
-          Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hParam);
-        end;
+        ValuePtr := @hParam;
+        Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
         Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
         ObjType := Byte(ValueInt);
@@ -3281,35 +3450,26 @@ begin
               TableName := '';
 
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr,  OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr,  OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
             Len := Cardinal(Marshal.ReadInt32(Ptr));
             pName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
             TableName := pName + TableName;
 
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+
             Len := Cardinal(Marshal.ReadInt32(Ptr));
             pName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
             if pName <> '' then  // can be NULL for synonyms with db link
               TableName := pName + '.' + TableName;
 
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_LINK, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_LINK, OCISvcCtx.hOCIError));
+
             Len := Cardinal(Marshal.ReadInt32(Ptr));
             pName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
             if pName <> '' then begin
@@ -3328,24 +3488,16 @@ begin
         Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_NUM_COLS, OCISvcCtx.hOCIError));
         NumCols := ub2(ValueInt);
 
-        ValuePtr := OrdinalToPtr(hColList);
-        try
-          Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_COLUMNS, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hColList);
-        end;
+        ValuePtr := @hColList;
+        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_COLUMNS, OCISvcCtx.hOCIError));
 
         for i := 1 to NumCols do begin
           Check(OCI8.OCIParamGet(hColList, OCI_DTYPE_PARAM, OCISvcCtx.hOCIError, hCol, i));  // hProc
-
           try
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hCol, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hCol, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
             Len := Marshal.ReadInt32(Ptr);
             Fields.Add(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
           finally
@@ -3365,144 +3517,190 @@ begin
 end;
 
 procedure TOCIConnection.GetSessionParameters;
+
+  function GetDefaultCodePage: Integer;
+  begin
+  {$IFDEF NEXTGEN}
+    Result := Encoding.Default.CodePage;
+  {$ELSE}
+  {$IFNDEF MSWINDOWS}
+    Result := 0;
+  {$ELSE}
+  {$IFDEF VER12P}
+    Result:= DefaultSystemCodePage;
+  {$ELSE}
+  {$IFDEF FPC}
+    Result := 65001;
+  {$ELSE}
+    Result := sb4(GetACP());
+  {$ENDIF}
+  {$ENDIF}
+  {$ENDIF}
+  {$ENDIF}
+  end;
+
 var
-  Command: TOCICommand;
-  SQLText: string;
-  Param: TOraParamDesc;
   i: integer;
+  ClientCharset: string;
   CharsetIdNeeded: boolean;
+  SQLText: string;
+  Command: TCRCommand;
+  Param: TOraParamDesc;
   Value: variant;
 begin
+  FInternalCharsetId := 0;
+
   if FConnected and not OCILite then begin
     Command := GetCommand;
-
-    FCharsetId := 0;
-    CharsetIdNeeded := (FCharset <> '') and (GetOracleVersion >= 8000);
-
-    SQLText :=
-      'declare' +
-      '  cursor NlsParamsCursor is' +
-      '    SELECT * FROM nls_session_parameters;' +
-      'begin' +
-         // AL32UTF8 can has one char length = 4 bytes
-      '  SELECT Nvl(Lengthb(Chr(16777216)), Nvl(Lengthb(Chr(65536)), Nvl(Lengthb(Chr(256)), 1))), Nvl(Lengthb(Chr(1)), 1)' +
-      '    INTO :MaxCharLength, :MinCharLength FROM dual;' +
-      '  for NlsRecord in NlsParamsCursor loop' +
-      '    if NlsRecord.parameter = ''NLS_DATE_LANGUAGE'' then' +
-      '      :NlsDateLanguage := NlsRecord.value;' +
-      '    elsif NlsRecord.parameter = ''NLS_DATE_FORMAT'' then' +
-      '      :NlsDateFormat := NlsRecord.value;'+
-      '    elsif NlsRecord.parameter = ''NLS_NUMERIC_CHARACTERS'' then' +
-      '      :NlsNumericCharacters := NlsRecord.value;';
-    if GetOracleVersion >= 8000 then
-      SQLText := SQLText +
-        '    elsif NlsRecord.parameter = ''NLS_TIMESTAMP_FORMAT'' then' +
-        '      :NlsTimeStampFormat := NlsRecord.value;' +
-        '    elsif NlsRecord.parameter = ''NLS_TIMESTAMP_TZ_FORMAT'' then' +
-        '      :NlsTimeStampTZFormat := NlsRecord.value;';
-    SQLText := SQLText +
-      '    end if;' +
-      '  end loop;';
-    if CharsetIdNeeded then
-      SQLText := SQLText +  '  SELECT NLS_CHARSET_ID(''' + FCharset + ''') INTO :CharsetId FROM dual;';
-    SQLText := SQLText + 'end;';
-
-    Command.SetSQL(SQLText);
-
-    // setup params
-    for i := 0 to Command.Params.Count - 1 do begin
-      Param := TOraParamDesc(FCommand.Params[i]);
-      Param.SetDataType(dtString);
-      Param.SetParamType(pdOutput);
-      Param.SetSize(40);
-    end;
-    Command.GetParam(0).SetDataType(dtInteger);
-    Command.GetParam(1).SetDataType(dtInteger);
-
-    if CharsetIdNeeded then
-      Command.GetParam(7).SetDataType(dtInteger);
-
     try
-      // execute
-      Command.Execute;
-
-      Value := FCommand.GetParam(0).GetValue;
-      if VarIsNull(Value) then
-        FMaxCharLength := 1
-      else
-        FMaxCharLength := Value;
-      Value := FCommand.GetParam(1).GetValue;
-      if VarIsNull(Value) then
-        FMinCharLength := 1
-      else
-        FMinCharLength := Value;
-
-      FNlsParams[nlsDateLanguage].Value := VarToStr(Command.GetParam(2).GetValue);
-      FNlsParams[nlsDateFormat].Value := VarToStr(Command.GetParam(3).GetValue);
-      FNlsParams[nlsNumericCharacters].Value := VarToStr(Command.GetParam(4).GetValue);
-
-      if GetOracleVersion >= 8000 then begin
-        FNlsParams[nlsTimeStampFormat].Value := VarToStr(Command.GetParam(5).GetValue);
-        FNlsParams[nlsTimeStampTZFormat].Value := VarToStr(Command.GetParam(6).GetValue);
+      if FCharset <> '' then
+        ClientCharset := FCharset
+      else if Direct then
+        FInternalCharsetId := GetCodePageCharset(GetDefaultCodePage, GetOracleVersion)
+      else if (GetOracleVersion < 11000) or (OCISvcCtx.Home.OCIVersion < 11000) then begin
+        ClientCharset := FOCISvcCtx.Environment.Home.NLSLang;
+        i := Pos('.', ClientCharset);
+        if i > 0 then
+          ClientCharset := copy(ClientCharset, i + 1, Length(ClientCharset) - i)
       end;
 
-      if CharsetIdNeeded then begin
-        Value := Command.GetParam(7).GetValue;
-        if not VarIsNull(Value) then
-          FCharsetId := Value;
-      end;
+      CharsetIdNeeded :=
+        (FInternalCharsetId = 0) and
+        (GetOracleVersion >= 8000) and
+        ((ClientCharset <> '') or ((FOracleVersion >= 11000) and (OCISvcCtx.Home.OCIVersion >= 11000)));
 
-      if FQueryCharLength then
-        if FCharsetId > 0 then
-          FCharLength := GetMaxCharLength(FCharsetId)
+      SQLText :=
+        'declare' +
+        '  cursor NlsParamsCursor is' +
+        '    SELECT * FROM nls_session_parameters;' +
+        'begin' +
+           // AL32UTF8 can has one char length = 4 bytes
+        '  SELECT Nvl(Lengthb(Chr(16777216)), Nvl(Lengthb(Chr(65536)), Nvl(Lengthb(Chr(256)), 1))), Nvl(Lengthb(Chr(1)), 1)' +
+        '    INTO :MaxCharLength, :MinCharLength FROM sys.dual;' +
+        '  for NlsRecord in NlsParamsCursor loop' +
+        '    if NlsRecord.parameter = ''NLS_DATE_LANGUAGE'' then' +
+        '      :NlsDateLanguage := NlsRecord.value;' +
+        '    elsif NlsRecord.parameter = ''NLS_DATE_FORMAT'' then' +
+        '      :NlsDateFormat := NlsRecord.value;'+
+        '    elsif NlsRecord.parameter = ''NLS_NUMERIC_CHARACTERS'' then' +
+        '      :NlsNumericCharacters := NlsRecord.value;';
+      if GetOracleVersion >= 8000 then
+        SQLText := SQLText +
+          '    elsif NlsRecord.parameter = ''NLS_TIMESTAMP_FORMAT'' then' +
+          '      :NlsTimeStampFormat := NlsRecord.value;' +
+          '    elsif NlsRecord.parameter = ''NLS_TIMESTAMP_TZ_FORMAT'' then' +
+          '      :NlsTimeStampTZFormat := NlsRecord.value;';
+      SQLText := SQLText +
+        '    end if;' +
+        '  end loop;';
+      if CharsetIdNeeded then
+        if ClientCharset <> '' then
+          SQLText := SQLText +  '  SELECT NLS_CHARSET_ID(''' + ClientCharset + ''') INTO :CharsetId FROM SYS.DUAL;'
+        else if (FOracleVersion >= 11000) and (OCISvcCtx.Home.OCIVersion >= 11000) then
+          SQLText := SQLText +  '  SELECT NLS_CHARSET_ID(CLIENT_CHARSET) INTO :CharsetId FROM V$SESSION_CONNECT_INFO WHERE SID = SYS_CONTEXT(''USERENV'', ''SID'') AND ROWNUM <= 1;'
         else
-          FCharLength := FMaxCharLength;
+          SQLText := SQLText +  '  SELECT 0 INTO :CharsetId FROM SYS.DUAL;';
 
-    except
-      // hide exceptions
+      SQLText := SQLText + 'end;';
+
+      Command.SetSQL(SQLText);
+
+      // setup params
+      for i := 0 to Command.Params.Count - 1 do begin
+        Param := TOraParamDesc(Command.Params[i]);
+        Param.SetDataType(dtString);
+        Param.SetParamType(pdOutput);
+        Param.SetSize(40);
+      end;
+      Command.Params[0].SetDataType(dtInteger);
+      Command.Params[1].SetDataType(dtInteger);
+
+      if CharsetIdNeeded then
+        Command.Params[7].SetDataType(dtInteger);
+
+      try
+        // execute
+        Command.Execute;
+
+        Value := Command.Params[0].GetValue;
+        if VarIsNull(Value) then
+          FMaxCharLength := 1
+        else
+          FMaxCharLength := Value;
+        Value := Command.Params[1].GetValue;
+        if VarIsNull(Value) then
+          FMinCharLength := 1
+        else
+          FMinCharLength := Value;
+
+        FNlsParams[nlsDateLanguage].Value := VarToStr(Command.Params[2].GetValue);
+        FNlsParams[nlsDateFormat].Value := VarToStr(Command.Params[3].GetValue);
+        FNlsParams[nlsNumericCharacters].Value := VarToStr(Command.Params[4].GetValue);
+
+        if GetOracleVersion >= 8000 then begin
+          FNlsParams[nlsTimeStampFormat].Value := VarToStr(Command.Params[5].GetValue);
+          FNlsParams[nlsTimeStampTZFormat].Value := VarToStr(Command.Params[6].GetValue);
+        end;
+
+        if CharsetIdNeeded then begin
+          Value := Command.Params[7].GetValue;
+          if VarIsNull(Value) then // for UnicodeEnvironment
+            FInternalCharsetId := GetCodePageCharset(GetDefaultCodePage, GetOracleVersion)
+          else
+            FInternalCharsetId := Value;
+        end;
+
+        if FCharset <> '' then begin
+          FCharsetId := FInternalCharsetId
+      {$IFDEF IS_UTF8}
+        end
+        else begin
+          FInternalCharsetId := GetUTF8Charset(GetOracleVersion);
+          FCharsetId := FInternalCharsetId;
+      {$ENDIF}
+        end;
+
+        if FQueryCharLength then
+          if FInternalCharsetId > 0 then
+            FCharLength := GetMaxCharLength(FInternalCharsetId)
+          else
+            FCharLength := FMaxCharLength;
+
+      except
+        // hide exceptions
+        FCharsetId := 0;
+        FInternalCharsetId := 0;
+      end;
+    finally
+      ReleaseCommand(Command);
     end;
   end;
 end;
 
 procedure TOCIConnection.SetNlsParameter(const Name, Value: string);
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if FConnected then begin
     Command := GetCommand;
-
-    Command.SetSQL('ALTER SESSION SET '+ Name + '=' + '''' + Value + '''');
-    Command.Execute;
+    try
+      Command.SetSQL('ALTER SESSION SET '+ Name + '=' + '''' + Value + '''');
+      Command.Execute;
+    finally
+      ReleaseCommand(Command);
+    end;
   end;
 end;
 
 function TOCIConnection.GetMaxStringSize: word;
-var
-  Version: string;
-  OracleVersionSt: IntPtr;
 begin
-  if (FMaxStringSize = 0) and FConnected then begin
-    FMaxStringSize := 2000;
-
-    if FOCICallStyle <> OCI73 then begin
-      if OCI73 in OCISvcCtx.Home.PossibleOCICallStyles then begin
-        if GetOracleVersion div 1000 <> 7 then
-          FMaxStringSize := 4000;
-      end
-      else begin
-        OracleVersionSt := Marshal.AllocHGlobal(8);
-        try
-          OCI8.OCIServerVersion(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, OracleVersionSt, 8, OCI_HTYPE_SVCCTX);  // ORA-0 on Lite
-          Version := string(Marshal.PtrToStringAnsi(OracleVersionSt));
-        finally
-          Marshal.FreeHGlobal(OracleVersionSt);
-        end;
-        // OCIServerVersion does not query server for it's version under NET
-        if Pos('7', Version) <> 7 then
-          FMaxStringSize := 4000;
-      end;
-    end;
-  end;
+  if (FMaxStringSize = 0) and FConnected then
+    if FOCICallStyle = OCI73 then
+      FMaxStringSize := 2000
+    else if GetOracleVersion div 1000 = 7 then
+      FMaxStringSize := 2000
+    else
+      FMaxStringSize := 4000;
 
   Result := FMaxStringSize;
 end;
@@ -3590,7 +3788,7 @@ begin
           else
             if FCharset <> '' then begin
               p := StringToHGlobalOCI(FCharset, Size, OCISvcCtx.UnicodeEnv);
-              Res := OCISvcCtx.OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, 0, OCI_ATTR_CHARSET, OCISvcCtx.hOCIError);
+              Res := OCISvcCtx.OCI8.OCIAttrSet1(OCISvcCtx.hOCISvcCtx, OCI_HTYPE_SVCCTX, p, Size, OCI_ATTR_CHARSET, OCISvcCtx.hOCIError);
               FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
               OCISvcCtx.OCI8.Check(Res, OCISvcCtx);
             end;
@@ -3769,53 +3967,120 @@ end;
 
 { Multi Thread }
 
-procedure TOCIConnection.Busy;
+procedure TOCIConnection.Lock;
 begin
-{$IFDEF MSWINDOWS}
-  if FThreadSafety then begin
-    case WaitForSingleObject(hBusy, 0) of
-      WAIT_OBJECT_0:
-        Exit;
-      WAIT_TIMEOUT:
-        raise EOraError.Create(OCI_CONNECTION_BUSY,
-          'ORA-03127a');
-    else
-      Assert(False);
-    end;
-  end;
-{$ENDIF}
-end;
-
-procedure TOCIConnection.BusyWait;
-begin
-{$IFDEF MSWINDOWS}
-  if FThreadSafety then begin
-    case WaitForSingleObject(hBusy, INFINITE) of
-      WAIT_OBJECT_0:
-        Exit;
-      WAIT_TIMEOUT:
-        raise EOraError.Create(OCI_CONNECTION_BUSY,
-          'ORA-03127a');
-      WAIT_ABANDONED: begin
-        Exit;
-        Abort;
-      end;
-    else
-      Assert(False);
-    end;
-  end;
-{$ENDIF}
+  if FThreadSafety then
+    FLock.Enter;
 end;
 
 procedure TOCIConnection.Release;
 begin
-{$IFDEF MSWINDOWS}
   if FThreadSafety then
-    ReleaseMutex(hBusy);
-{$ENDIF}
+    FLock.Leave;
+end;
+
+procedure TOCIConnection.RunTimeoutThread(Timeout: Integer);
+begin
+  if FOCICallStyle <> OCI80 then
+    Exit;
+
+  if FTimeoutThread = nil then
+    FTimeoutThread := TTimeoutThread.Create(Self);
+
+  TTimeoutThread(FTimeoutThread).Run(Timeout);
+end;
+
+procedure TOCIConnection.StopTimeoutThread;
+begin
+  if FTimeoutThread <> nil then
+    TTimeoutThread(FTimeoutThread).Stop;
+end;
+
+{ TTimeoutThread }
+
+constructor TTimeoutThread.Create(Connection: TOCIConnection);
+begin
+  inherited Create(False);
+
+  FConnection := Connection;
+
+  FLock := TCriticalSection.Create;
+  FPauseEvent := TEvent.Create(nil, True, False, '');
+  FEvent := TEvent.Create(nil, True, False, '');
+
+  FreeOnTerminate := True;
+end;
+
+destructor TTimeoutThread.Destroy;
+begin
+  FEvent.Free;
+  FPauseEvent.Free;
+  FLock.Free;
+
+  inherited;
+end;
+
+procedure TTimeoutThread.Run(Timeout: Integer);
+begin
+  FLock.Enter;
+  try
+    FTimeout := Timeout;
+    FEvent.ResetEvent;
+    FPauseEvent.SetEvent;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TTimeoutThread.Stop;
+begin
+  FLock.Enter;
+  try
+    FPauseEvent.ResetEvent;
+    FEvent.SetEvent;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TTimeoutThread.Release;
+begin
+  FLock.Enter;
+  try
+    Terminate;
+    Run(0);
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TTimeoutThread.Execute;
+var
+  OCISvcCtx: TOCISvcCtx;
+begin
+  while True do
+    if FPauseEvent.WaitFor(INFINITE) = wrSignaled then begin
+      if FEvent.WaitFor(FTimeout * 1000) = wrTimeout then begin
+        FLock.Enter;
+        try
+          if Terminated then
+            Break;
+
+          if FPauseEvent.WaitFor(0) <> wrSignaled then
+            Continue;
+
+          OCISvcCtx := FConnection.OCISvcCtx;
+          OCISvcCtx.OCI8.OCIBreak(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError);
+          FPauseEvent.ResetEvent;
+        finally
+          FLock.Leave;
+        end;
+      end;
+    end;
 end;
 
 {$IFDEF MSWINDOWS}
+
 function WndProc(hWindow: HWND; Msg: UINT; wParam: WPARAM;
   lParam: LPARAM): LRESULT; stdcall;
 var
@@ -3967,18 +4232,11 @@ end;
 
 constructor TExecThread.Create(RunMethod: TRunMethod; EndMethod: TEndMethod; hODACWindow: HWND; CreateSuspended: Boolean);
 begin
-  inherited Create(True);
-
   FRunMethod := RunMethod;
   FEndMethod := EndMethod;
   FhWindow := hODACWindow;
 
-  if not CreateSuspended then
-  {$IFNDEF FPC}
-    Resume;
-  {$ELSE}
-    Start;
-  {$ENDIF}
+  inherited Create(CreateSuspended);
 end;
 
 destructor TExecThread.Destroy;
@@ -3996,14 +4254,13 @@ begin
   try
     TRunMethod(FRunMethod);
     FException := nil;
-    PostMessage(FhWindow, WM_ENDTHREAD, WPARAM(FGCHandle), 0);
   except
     on E: Exception do begin
       FException := E;
-      PostMessage(FhWindow, WM_ENDTHREAD, WPARAM(FGCHandle), 0);
       AcquireExceptionObject;
     end;
   end;
+  PostMessage(FhWindow, WM_ENDTHREAD, WPARAM(FGCHandle), 0);
 end;
 
 {$ENDIF}
@@ -4166,6 +4423,12 @@ begin
     end;
     prUseUnicode:
       FUseUnicode := Boolean(Value);
+    prUnicodeEnvironment: begin
+      if FUnicodeEnvironment <> Value then begin
+        Disconnect;
+        FUnicodeEnvironment := Value;
+      end;
+    end;
     prDateLanguage:
       SetNlsParam(nlsDateLanguage);
     prDateFormat:
@@ -4197,20 +4460,14 @@ begin
         raise Exception.Create(SDirectModeNotSupported);
     {$ENDIF}
     end;
-    prIPVersion:
-      FIPVersion := Value;
     prHomeName: begin
       if FHomeName <> Value then begin
         Disconnect;
         FHomeName := Value;
       end;
     end;
-    prUnicodeEnvironment: begin
-      if FUnicodeEnvironment <> Value then begin
-        Disconnect;
-        FUnicodeEnvironment := Value;
-      end;
-    end;
+    prIPVersion:
+      FIPVersion := Value;
   {$IFNDEF LITE}
     prClientIdentifier: begin
       if Value <> FClientIdentifier then begin
@@ -4277,6 +4534,10 @@ begin
       GetPrecAndScale(Value, FFmtBCDPrecision, FFmtBCDScale);
     prUnicodeAsNational:
       FUnicodeAsNational := Value;
+
+    prSSLServerCertDN:
+      FSSLOptions.ServerCertDN := Value;
+
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -4305,6 +4566,8 @@ begin
       Value := FCharset;
     prUseUnicode:
       Value := FUseUnicode;
+    prUnicodeEnvironment:
+      Value := FUnicodeEnvironment;
     prDateFormat:
       GetNlsParam(nlsDateFormat);
     prDateLanguage:
@@ -4323,16 +4586,20 @@ begin
     {$ELSE}
       Value := False;
     {$ENDIF}
-    prConnectMode:
-      Value := Variant(FConnectMode);
     prHomeName:
       Value := FHomeName;
+    prIPVersion:
+      Value := FIPVersion;
+    prConnectMode:
+      Value := Variant(FConnectMode);
   {$IFNDEF LITE}
     prSchema:
       Value := FSchema;
   {$ENDIF}
-    prIPVersion:
-      Value := FIPVersion;
+
+    prSSLServerCertDN:
+      Value := FSSLOptions.ServerCertDN;
+
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -4372,7 +4639,7 @@ procedure TOCIConnection.SetOptimizerMode;
 var
   s: string;
   Mode: TOptimizerMode;
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if (FOptimizerMode <> omDefault) then begin
     Mode := FOptimizerMode;
@@ -4390,8 +4657,12 @@ begin
     end;
 
     Command := GetCommand;
-    Command.SetSQL('ALTER SESSION SET OPTIMIZER_MODE = ' + s);
-    Command.Execute;
+    try
+      Command.SetSQL('ALTER SESSION SET OPTIMIZER_MODE = ' + s);
+      Command.Execute;
+    finally
+      ReleaseCommand(Command);
+    end;
   end;
 end;
 
@@ -4399,7 +4670,7 @@ end;
 procedure TOCIConnection.SetClientIdentifier;
 var
   s: string;
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   s := TrimLeft(FClientIdentifier);
   if (Length(s) > 0) and (s[1] = ':') then
@@ -4409,21 +4680,25 @@ begin
     Exit;
 
   Command := GetCommand;
-  Command.SetSQL('BEGIN DBMS_SESSION.SET_IDENTIFIER(:a); END;');
-  Command.Params[0].SetDataType(dtString);
-  Command.Params[0].SetParamType(pdInput);
-  Command.Params[0].SetSize(Length(FClientIdentifier));
-  Command.Params[0].Value := FClientIdentifier;
   try
-    Command.Execute;
-  except
-    on E: EOraError do begin
-      if EOraError(E).ErrorCode = 6550 then
-        raise EOraError.Create( EOraError(E).ErrorCode,
-          'Please execute GRANT EXECUTE ON DBMS_SESSION TO ' +
-          FUsername + ' as SYS' + DALineSeparator + DALineSeparator + EOraError(E).Message);
-      raise;
+    Command.SetSQL('BEGIN DBMS_SESSION.SET_IDENTIFIER(:a); END;');
+    Command.Params[0].SetDataType(dtString);
+    Command.Params[0].SetParamType(pdInput);
+    Command.Params[0].SetSize(Length(FClientIdentifier));
+    Command.Params[0].Value := FClientIdentifier;
+    try
+      Command.Execute;
+    except
+      on E: EOraError do begin
+        if EOraError(E).ErrorCode = 6550 then
+          raise EOraError.Create( EOraError(E).ErrorCode,
+            'Please execute GRANT EXECUTE ON DBMS_SESSION TO ' +
+            FUsername + ' as SYS' + DALineSeparator + DALineSeparator + EOraError(E).Message);
+        raise;
+      end;
     end;
+  finally
+    ReleaseCommand(Command);
   end;
 end;
 {$ENDIF}
@@ -4436,7 +4711,8 @@ begin
 
   FState := csInactive;
   FphOCIStmt := Marshal.AllocHGlobal(sizeof(IntPtr));
-  Marshal.WriteIntPtr(FphOCIStmt, nil);
+  FphOCIStmt^ := nil;
+  FStatementMode := smUnknown;
 end;
 
 destructor TOraCursor.Destroy;
@@ -4507,9 +4783,22 @@ begin
   end;
 end;
 
-procedure TOraCursor.AllocCursor(AStatementCache: boolean = False);
-var
-  OCIStmt: pOCIStmt;
+procedure TOraCursor.AllocCursor(StatementMode : TStatementMode = smAllocated);
+
+  function NeedCursorHandle: Boolean;
+  begin
+    Result := {$IFDEF NET}OCISvcCtx.Home.Direct or{$ENDIF} (OCISvcCtx.Home.OCIVersion < 12000);
+  end;
+
+  procedure AllocCursorHandle;
+  var
+    OCIStmt: pOCIStmt;
+  begin
+    Check(OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, OCIStmt, OCI_HTYPE_STMT, 0, nil));
+    hOCIStmt := OCIStmt;
+    FStatementMode := smAllocated;
+  end;
+
 begin
   if FOCICallStyle = None then
     FOCICallStyle := OCISvcCtx.Home.OCICallStyle;
@@ -4523,15 +4812,32 @@ begin
   else
   if FOCICallStyle = OCI80 then begin
     if hOCIStmt = nil then begin
-      FStatementCache := AStatementCache;
-      if not FStatementCache then begin
-        Check(OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, OCIStmt, OCI_HTYPE_STMT, 0, nil));
-        hOCIStmt := OCIStmt;
-      end;
+      if StatementMode = smAllocated then
+        AllocCursorHandle
+      else if (StatementMode <> smCached) and NeedCursorHandle then
+        AllocCursorHandle
+      else
+        FStatementMode := StatementMode;
     end;
   end
   else
     CheckOCI;
+end;
+
+procedure TOraCursor.ReleaseCursor;
+begin
+  if hOCIStmt <> nil then begin
+    if (OCISvcCtx.hOCISvcCtx <> nil) {$IFDEF NET}or OCISvcCtx.Home.Direct{$ENDIF} then
+      case FStatementMode of
+        smAllocated:
+          Check(OCI8.OCIHandleFree(hOCIStmt, OCI_HTYPE_STMT));
+        smPrepared,
+        smCached:
+          Check(OCI8.OCIStmtRelease(hOCIStmt, OCISvcCtx.hOCIError, nil, 0, OCI_DEFAULT));
+      end;
+    hOCIStmt := nil;
+    FStatementMode := smUnknown;
+  end;
 end;
 
 procedure TOraCursor.FreeCursor;
@@ -4544,11 +4850,7 @@ begin
 
   if hOCIStmt <> nil then begin
     CheckOCI80;
-    if FStatementCache then
-      Check(OCI8.OCIStmtRelease(hOCIStmt, OCISvcCtx.hOCIError, nil, 0, OCI_DEFAULT))
-    else if (OCISvcCtx.hOCISvcCtx <> nil) {$IFDEF NET}or OCISvcCtx.Home.Direct{$ENDIF} then
-      Check(OCI8.OCIHandleFree(hOCIStmt, OCI_HTYPE_STMT));
-    hOCIStmt := nil;
+    ReleaseCursor;
   end;
 
   ReleaseOCISvcCtx;
@@ -4562,6 +4864,23 @@ end;
 function TOraCursor.CanFetch: boolean;
 begin
   Result := (State >= csExecuted) and (State < csFetched);
+end;
+
+procedure TOraCursor.EnablePrefetching;
+const
+  MaxAutoPrefetch = 50;
+begin
+  if FPrefetchRows < 0 then
+    DisablePrefetching
+  else if FPrefetchRows = 0 then
+    if FFetchRows > MaxAutoPrefetch then
+      SetPrefetchRows(MaxAutoPrefetch)
+    else if FFetchRows > 0 then
+      SetPrefetchRows(FFetchRows)
+    else
+      SetPrefetchRows(1)
+  else
+    SetPrefetchRows(FPrefetchRows);
 end;
 
 procedure TOraCursor.DisablePrefetching;
@@ -4582,17 +4901,17 @@ end;
 
 function TOraCursor.GethOCIStmt: pOCIStmt;
 begin
-  Result := Marshal.ReadIntPtr(FphOCIStmt);
+  Result := pOCIStmt(FphOCIStmt^);
 end;
 
 procedure TOraCursor.SethOCIStmt(Value: pOCIStmt);
 begin
-  Marshal.WriteIntPtr(FphOCIStmt, Value);
+  pOCIStmt(FphOCIStmt^) := Value;
 
-  if (FPrefetchRows = 0) or (OCISvcCtx.Home.OCIVersion < 9000) then //disable prefetching for Oracle < 9
+  if OCISvcCtx.Home.OCIVersion < 9000 then //disable prefetching for Oracle < 9
     DisablePrefetching
   else
-    SetPrefetchRows(FPrefetchRows);
+    EnablePrefetching;
 end;
 
 function TOraCursor.GetOCIStmt: pOCIStmt;
@@ -4615,18 +4934,24 @@ begin
   Result := FphOCIStmt;
 end;
 
-procedure TOraCursor.SetPrefetchRows(Value: integer);
-var
-  Buf: Integer;
+procedure TOraCursor.SetFetchRows(Value: integer);
 begin
-  if OCICallStyle = OCI80 then
-    if hOCIStmt <> nil then
-      if OCISvcCtx.Home.OCIVersion div 10 <> 816 then begin
-        Buf := Value;
-        Check(OCI8.OCIAttrSet2(hOCIStmt, OCI_HTYPE_STMT, Buf, 0, OCI_ATTR_PREFETCH_ROWS, OCISvcCtx.hOCIError));
-        if Buf = 0 then
-          Check(OCI8.OCIAttrSet2(hOCIStmt, OCI_HTYPE_STMT, Buf, 0, OCI_ATTR_PREFETCH_MEMORY, OCISvcCtx.hOCIError)); // Disable prefetching
-      end;
+  if FFetchRows <> Value then begin
+    FFetchRows := Value;
+    EnablePrefetching;
+  end;
+end;
+
+procedure TOraCursor.SetPrefetchRows(Value: integer);
+begin
+  if (OCISvcCtx = nil) or (hOCIStmt = nil) then
+    Exit;
+
+  if OCISvcCtx.Home.OCIVersion >= 9000 then begin
+    Check(OCI8.OCIAttrSet2(hOCIStmt, OCI_HTYPE_STMT, Value, 0, OCI_ATTR_PREFETCH_ROWS, OCISvcCtx.hOCIError));
+    if Value = 0 then
+      Check(OCI8.OCIAttrSet2(hOCIStmt, OCI_HTYPE_STMT, Value, 0, OCI_ATTR_PREFETCH_MEMORY, OCISvcCtx.hOCIError)); // Disable prefetching
+  end;
 end;
 
 { TOraParam }
@@ -4691,11 +5016,13 @@ procedure TOraParamDesc.AllocBuffer;
   end;
 
 var
-  Obj: TSharedObject;
   i: integer;
+  Obj: TSharedObject;
+  PValueArr: PVariantArray;
+  ValuePtr: PVarData;
 begin
   if FBufferAllocated or (FDataType = dtUnknown) then
-    exit;
+    Exit;
 
   case FDataType of
     dtString, dtFixedChar:
@@ -4731,9 +5058,7 @@ begin
         FValueSize := SizeOf(pOCILobLocator)
       else
         FValueSize := 0;
-    dtObject, dtXML, dtArray, dtTable:
-      FValueSize := 0;
-    dtReference:
+    dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable:
       FValueSize := 0;
     dtLabel:
       FValueSize := 0;
@@ -4760,21 +5085,29 @@ begin
 
   if FValueSize > 0 then begin
     FValue := Marshal.AllocHGlobal(FValueSize * FArraySize);
-    FillChar(FValue, FValueSize * FArraySize, $00);
+    if (DataType in [dtFixedChar, dtFixedWideChar, dtFixedNChar, dtFixedNWideChar]) or
+       (SubDataType in [dtFixedChar, dtFixedWideChar, dtFixedNChar, dtFixedNWideChar])
+    then
+      FillChar(FValue, FValueSize * FArraySize, $00);
   end;
-
-  if (FArraySize > 1) and
-     (FDataType in [dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
-                    dtIntervalYM, dtIntervalDS,
-                    dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64,
-                    dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob])
-  then
-    FData := VarArrayCreate([0, FArraySize - 1], varVariant);
 
   if FArraySize > 1 then begin
     FIndicator := Marshal.AllocHGlobal(sizeof(sb2) * FArraySize);
     FillChar(FIndicator, sizeof(sb2) * FArraySize, $FF);
     FTableIndicator := True;
+
+    // do not recreate array if assigned from DA level
+    if (TVarData(FData).VType <> varValueArrayRef) and
+       (FDataType in [dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
+                      dtIntervalYM, dtIntervalDS,
+                      dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64,
+                      dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob])
+    then begin
+      New(PValueArr);
+      SetLength(PValueArr^, FArraySize);
+      TVarData(FData).VType := varObjectArrayRef;
+      TVarData(FData).VPointer := PValueArr;
+    end;
   end
   else
     Marshal.WriteInt16(FDefIndicator, -1);
@@ -4782,11 +5115,17 @@ begin
   FBufferAllocated := True;
 
   if FDataType in [dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob] then  begin
-    if FArraySize > 1 then
+    if FArraySize > 1 then begin
+      PValueArr := TVarData(FData).VPointer;
       for i := 0 to FArraySize - 1 do begin
-        Obj := CreateLob(FDataType);
-        FData[i] := Obj.ToVariant;
-      end
+        ValuePtr := @PValueArr^[i];
+        if (ValuePtr.VType <> varSharedObject) or (ValuePtr.VPointer = nil) then begin
+          Obj := CreateLob(FDataType);
+          ValuePtr.VType := varSharedObject;
+          ValuePtr.VPointer := Obj;
+        end;
+      end;
+    end
     else begin
       Obj := CreateLob(FDataType);
       try
@@ -4799,23 +5138,35 @@ begin
   else if FDataType in [dtBCD, dtFMTBCD, dtInt64, dtUInt64, dtSQLTimeStamp
                         ]
   then begin
-    if FArraySize > 1 then
+    if FArraySize > 1 then begin
+      PValueArr := TVarData(FData).VPointer;
       for i := 0 to FArraySize - 1 do begin
-        if FDataType = dtSQLTimeStamp then
-          Obj := TOraTimeStamp.Create(OCISvcCtx, FDataType)
-        else if FDataType in [dtIntervalYM, dtIntervalDS] then
+        ValuePtr := @PValueArr^[i];
+        if (ValuePtr.VType <> varSharedObject) or (ValuePtr.VPointer = nil) then begin
+          case FDataType of
+            dtSQLTimeStamp:
+              Obj := TOraTimeStamp.Create(OCISvcCtx, FDataType);
+            dtIntervalYM,
+            dtIntervalDS:
+              Obj := TOraInterval.Create(OCISvcCtx, FDataType)
+            else
+              Obj := TOraNumber.Create(OCISvcCtx);
+          end;
+          ValuePtr.VType := varSharedObject;
+          ValuePtr.VPointer := Obj;
+        end;
+      end;
+    end
+    else begin
+      case FDataType of
+        dtSQLTimeStamp:
+          Obj := TOraTimeStamp.Create(OCISvcCtx, FDataType);
+        dtIntervalYM,
+        dtIntervalDS:
           Obj := TOraInterval.Create(OCISvcCtx, FDataType)
         else
           Obj := TOraNumber.Create(OCISvcCtx);
-        FData[i] := Obj.ToVariant;
-      end
-    else begin
-      if FDataType = dtSQLTimeStamp then
-        Obj := TOraTimeStamp.Create(OCISvcCtx, FDataType)
-      else if FDataType in [dtIntervalYM, dtIntervalDS] then
-        Obj := TOraInterval.Create(OCISvcCtx, FDataType)
-      else
-        Obj := TOraNumber.Create(OCISvcCtx);
+      end;
       try
         SetObject(Obj);
       finally
@@ -4830,26 +5181,32 @@ procedure TOraParamDesc.FreeBuffer;
   procedure FreeItems;
   var
     i: integer;
+    PValueArr: PVariantArray;
+    ValuePtr: PVarData;
     Obj: TSharedObject;
   begin
-    for i := 0 to VarArrayHighBound(FData, 1) do begin
-      if VarType(FData[i]) = varSharedObject then
-        Obj := TSharedObject.FromVariant(FData[i])
-      else
-        Obj := nil;
-      Obj.Free;
+    PValueArr := TVarData(FData).VPointer;
+
+    for i := 0 to Length(PValueArr^) - 1 do begin
+      ValuePtr := @PValueArr^[i];
+      if (ValuePtr.VType = varSharedObject) and (ValuePtr.VPointer <> nil) then begin
+        Obj := TSharedObject(ValuePtr.VPointer);
+        Obj.Free;
+      end;
     end;
-    FData := Unassigned;
+
+    TVarData(FData).VType := varEmpty;
+    Dispose(PValueArr);
   end;
 
+var
+  Obj: TSharedObject;
 begin
   if FArraySize > 1 then
-    if DataType in [dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
-                    dtIntervalYM, dtIntervalDS,
-                    dtBCD, dtFMTBCD, dtInt64, dtUInt64, dtNumber,
-                    dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob]
-    then
-      FreeItems;
+    if TVarData(FData).VType = varObjectArrayRef then
+      FreeItems
+    else
+      TVarData(FData).VType := varEmpty;
 
   if (FValueSize > 0) and (FValue <> nil) then begin
     Marshal.FreeHGlobal(FValue);
@@ -4862,8 +5219,9 @@ begin
   end;
   FIndicator := FDefIndicator;
 
-  if GetObject <> nil then begin
-    GetObject.Free;
+  Obj := GetObject;
+  if Obj <> nil then begin
+    Obj.Free;
   {$IFNDEF FPC}
     FData := Unassigned;
   {$ELSE}
@@ -5105,6 +5463,7 @@ begin
     end;
 
     FSize := Value;
+    FLen := 0;
   end;
 end;
 
@@ -5125,6 +5484,7 @@ procedure TOraParamDesc.SyncIndicator(Connection: TOCIConnection);
 var
   Ind: sb2;
   Index: integer;
+  PValueArr: PVariantArray;
   ts: TOraTimeStamp;
   int: TOraInterval;
   num: TOraNumber;
@@ -5136,7 +5496,9 @@ begin
       dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
       dtIntervalYM, dtIntervalDS,
       dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64,
-      dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob:
+      dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob: begin
+        PValueArr := TVarData(FData).VPointer;
+
         for Index := 0 to FArraySize - 1 do
           case FDataType of
             dtOraBlob, dtOraClob, dtWideOraClob, dtNClob: begin
@@ -5145,57 +5507,57 @@ begin
                 lob.OCISvcCtx := Connection.OCISvcCtx;
                 CopyBuffer(lob.OCILobLocatorPtr, PtrOffset(FValue, Index * FValueSize), FValueSize);
                 if not lob.IsNull then
-                  SetIndicator(Index, 0)
+                  SetIndicator(Index, OCI_IND_NOTNULL)
                 else
-                  SetIndicator(Index, -1);
+                  SetIndicator(Index, OCI_IND_NULL);
               end
               else
-                SetIndicator(Index, -1);
+                SetIndicator(Index, OCI_IND_NULL);
             end;
             dtBlob, dtMemo, dtWideMemo: begin
               blob := TBlob(GetItemObject(Index));
               if blob <> nil then begin
                 if not blob.IsNull then
-                  SetIndicator(Index, 0)
+                  SetIndicator(Index, OCI_IND_NOTNULL)
                 else
-                  SetIndicator(Index, -1);
+                  SetIndicator(Index, OCI_IND_NULL);
               end
               else
-                SetIndicator(Index, -1);
+                SetIndicator(Index, OCI_IND_NULL);
             end;
             dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
               ts := TOraTimeStamp(GetItemObject(Index));
               if (ts = nil) and (ParamType in [pdOutput, pdInputOutput, pdResult]) then begin
                 ts := TOraTimeStamp.Create(OCISvcCtx, FDataType);
-                FData[Index] := ts.ToVariant;
+                PValueArr^[Index] := ts.ToVariant;
               end;
               if ts <> nil then begin
                 ts.SetEnvironment(Connection.OCISvcCtx.Environment);
                 Marshal.WriteIntPtr(FValue, Index * FValueSize, ts.OCIDateTime);
-                SetIndicator(Index, Marshal.ReadInt16(ts.FIndicator));
+                SetIndicator(Index, ts.FIndicatorPtr^);
               end
               else
-                SetIndicator(Index, -1);
+                SetIndicator(Index, OCI_IND_NULL);
             end;
             dtIntervalYM, dtIntervalDS: begin
               int := TOraInterval(GetItemObject(Index));
               if (int = nil) and (ParamType in [pdOutput, pdInputOutput, pdResult]) then begin
                 int := TOraInterval.Create(OCISvcCtx, FDataType);
-                FData[Index] := int.ToVariant;
+                PValueArr^[Index] := int.ToVariant;
                end;
               if int <> nil then begin
                 int.SetEnvironment(Connection.OCISvcCtx.Environment);
                 Marshal.WriteIntPtr(FValue, Index * FValueSize, int.OCIInterval);
-                SetIndicator(Index, Marshal.ReadInt16(int.FIndicator));
+                SetIndicator(Index, int.FIndicatorPtr^);
               end
               else
-                SetIndicator(Index, -1);
+                SetIndicator(Index, OCI_IND_NULL);
             end;
             dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64: begin
               num := TOraNumber(GetItemObject(Index));
               if (num = nil) and (ParamType in [pdOutput, pdInputOutput, pdResult]) then begin
                 num := TOraNumber.Create(OCISvcCtx);
-                FData[Index] := num.ToVariant;
+                PValueArr^[Index] := num.ToVariant;
               end;
               if num <> nil then begin
                 num.SetEnvironment(Connection.OCISvcCtx.Environment);
@@ -5205,12 +5567,13 @@ begin
                 // For dtNumber param OCINumber buffer must exists after FreeBuffer
                 // because OraNumber is used in TOraParam.ParamObject.
                   num.OCINumberPtr := PtrOffset(FValue, Index * FValueSize);
-                SetIndicator(Index, Marshal.ReadInt16(num.FIndicator));
+                SetIndicator(Index, num.FIndicatorPtr^);
               end
               else
-                SetIndicator(Index, -1);
+                SetIndicator(Index, OCI_IND_NULL);
             end;
           end;
+      end;
     end;
   end
   else begin
@@ -5218,45 +5581,48 @@ begin
       dtBlob, dtMemo, dtWideMemo,
       dtOraBlob, dtOraClob, dtWideOraClob,
       dtBFile, dtCFile,
-      dtObject, dtXML, dtReference, dtArray, dtTable, dtCursor,
+      dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable, dtCursor,
       dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
       dtIntervalYM, dtIntervalDS,
       dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64: begin
-        if VarIsArray(FData) then
-          Exit;
         if TVarData(FData).VPointer = nil then
           Ind := -1
         else
           case FDataType of
             dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob:
               if TBlob(TVarData(FData).VPointer).IsNull then
-                Ind := -1
+                Ind := OCI_IND_NULL
               else
-                Ind := 0;
-            dtBFile,dtCFile:
+                Ind := OCI_IND_NOTNULL;
+            dtBFile, dtCFile:
               if (TOraFile(TVarData(FData).VPointer).FileDir = '') and (TOraFile(TVarData(FData).VPointer).FileName = '') then
-                Ind := -1
+                Ind := OCI_IND_NULL
               else
-                Ind := 0;
-            dtObject,dtXML,dtReference,dtArray,dtTable:
+                Ind := OCI_IND_NOTNULL;
+            dtObject, dtReference, dtXML, dtArray, dtTable:
               if TOraObject(TVarData(FData).VPointer).Instance = nil then
-                Ind := -1
+                Ind := OCI_IND_NULL
               else
-                Ind := 0;
+                Ind := OCI_IND_NOTNULL;
+            dtAnyData:
+              if TOraAnyData(TVarData(FData).VPointer).IsNull then
+                Ind := OCI_IND_NULL
+              else
+                Ind := OCI_IND_NOTNULL;
             dtCursor:
-              Ind := 0;
+              Ind := OCI_IND_NOTNULL;
           else
             Exit;
           end;
       end
     else
       if (FValue = nil) then
-        Ind := -1
+        Ind := OCI_IND_NULL
       else
         Exit;
     end;
 
-    SetIndicator(0, Ind)
+    SetIndicator(OCI_IND_NOTNULL, Ind)
   end;
 end;
 
@@ -5529,7 +5895,7 @@ begin
         VPtr := PtrOffset(FValue, Index * FValueSize);
         Value := DateTimeToSQLTimeStamp(OraDateToDateTime(VPtr));
       end;
-      dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
+      dtSQLTimeStamp, dtSQLTimeStampOffset, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
         if GetLength > 1 then
           OraTS := TOraTimeStamp(GetItemObject(Index))
         else
@@ -5548,7 +5914,8 @@ var
   OraTS: TOraTimeStamp;
 begin
   CheckIndex(Index);
-  FDataType := dtSQLTimeStamp;
+  if not (FDataType in [dtSQLTimeStamp, dtSQLTimeStampOffset, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ]) then
+    FDataType := dtSQLTimeStamp;
   AllocBuffer;
 
   if GetLength > 1 then
@@ -5558,6 +5925,49 @@ begin
 
   Assert(OraTS <> nil);
   SQLTimeStampToOraTimeStamp(OraTS, Value);
+end;
+
+procedure TOraParamDesc.GetItemAsSQLTimeStampOffset(Index: integer; var Value: TSQLTimeStampOffset);
+var
+  VPtr: IntPtr;
+  OraTS: TOraTimeStamp;
+begin
+  if not GetItemNull(Index) then
+    case FDataType of
+      dtDateTime: begin
+        VPtr := PtrOffset(FValue, Index * FValueSize);
+        Value := DateTimeToSQLTimeStampOffset(OraDateToDateTime(VPtr));
+      end;
+      dtSQLTimeStamp, dtSQLTimeStampOffset, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
+        if GetLength > 1 then
+          OraTS := TOraTimeStamp(GetItemObject(Index))
+        else
+          OraTS := GetAsTimeStamp;
+        OraTimeStampToSQLTimeStampOffset(OraTS, Value);
+      end;
+      else
+        Value := NullSQLTimeStampOffset;
+    end
+  else
+    Value := NullSQLTimeStampOffset;
+end;
+
+procedure TOraParamDesc.SetItemAsSQLTimeStampOffset(Index: integer; const Value: TSQLTimeStampOffset);
+var
+  OraTS: TOraTimeStamp;
+begin
+  CheckIndex(Index);
+  if not (FDataType in [dtSQLTimeStamp, dtSQLTimeStampOffset, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ]) then
+    FDataType := dtSQLTimeStampOffset;
+  AllocBuffer;
+
+  if GetLength > 1 then
+    OraTS := TOraTimeStamp(GetItemObject(Index))
+  else
+    OraTS := GetAsTimeStamp;
+
+  Assert(OraTS <> nil);
+  SQLTimeStampOffsetToOraTimeStamp(OraTS, Value);
 end;
 
 function TOraParamDesc.GetItemAsString(Index: integer): string;
@@ -5598,7 +6008,7 @@ begin
         Len := StrLen(VPtr);
         Ptr := Marshal.AllocHGlobal(Len * 2);
         try
-          Len := AddCRString(VPtr, Ptr, Len);
+          Len := AddCRString(VPtr, Len, Ptr, Len * 2);
           Result := Marshal.PtrToStringAnsi(Ptr, Len);
         finally
           Marshal.FreeHGlobal(Ptr);
@@ -5632,7 +6042,7 @@ begin
     SPtr := Marshal.StringToHGlobalAnsi(Value);
     try
       if FConvertEOL then
-        SLen := RemoveCRString(SPtr, VPtr, SLen, LengthA(Value))
+        SLen := RemoveCRString(SPtr, LengthA(Value), VPtr, SLen)
       else begin
         CopyBuffer(SPtr, VPtr, SLen);
       end;
@@ -5663,7 +6073,7 @@ begin
         Len := StrLenW(VPtr);
         Ptr := Marshal.AllocHGlobal(Len * 4);
         try
-          Len := AddCRUnicode(VPtr, Ptr, Len);
+          Len := AddCRUnicode(VPtr, Len, Ptr, Len * 2);
           Result := Marshal.PtrToStringUni(Ptr, Len);
         finally
           Marshal.FreeHGlobal(Ptr);
@@ -5697,7 +6107,7 @@ begin
     SPtr := Marshal.StringToHGlobalUni(Value);
     try
       if FConvertEOL then
-        SLen := RemoveCRUnicode(SPtr, VPtr, SLen, Length(Value))
+        SLen := RemoveCRUnicode(SPtr, Length(Value), VPtr, SLen)
       else
         CopyBuffer(SPtr, VPtr, SLen * 2);
     finally
@@ -5734,11 +6144,14 @@ end;
 function TOraParamDesc.GetItemObject(Index: integer): TSharedObject;
 var
   ItemData: Variant;
+  PValueArr: PVariantArray;
 begin
   CheckIndex(Index);
 
-  if FArraySize > 1 then
-    ItemData := FData[Index]
+  if FArraySize > 1 then begin
+    PValueArr := TVarData(FData).VPointer;
+    ItemData := PValueArr^[Index];
+  end
   else begin
     Assert(Index = 0);
     ItemData := FData;
@@ -5750,6 +6163,7 @@ end;
 procedure TOraParamDesc.SetItemObject(Index: integer; Value: TSharedObject);
 var
   OldValue: TSharedObject;
+  PValueArr: PVariantArray;
 begin
   CheckIndex(Index);
   AllocBuffer;
@@ -5763,8 +6177,10 @@ begin
     OldValue.Release;
 
   if Value <> nil then begin
-    if FArraySize > 1 then
-      FData[Index] := Value.ToVariant
+    if FArraySize > 1 then begin
+      PValueArr := TVarData(FData).VPointer;
+      PValueArr^[Index] := Value.ToVariant;
+    end
     else begin
       Assert(Index = 0);
       FData := Value.ToVariant;
@@ -5773,8 +6189,10 @@ begin
     Value.AddRef;
   end
   else begin
-    if FArraySize > 1 then
-      FData[Index] := Null
+    if FArraySize > 1 then begin
+      PValueArr := TVarData(FData).VPointer;
+      PValueArr^[Index] := Null;
+    end
     else begin
       Assert(Index = 0);
       FData := Null;
@@ -5784,17 +6202,15 @@ end;
 
 function TOraParamDesc.GetItemValue(Index: integer): variant;
 var
-  i, Len: word;
+  Len: word;
   Bcd: TBcd;
   TS: TSQLTimeStamp;
+  TSO: TSQLTimeStampOffset;
 begin
   CheckIndex(Index);
 
   if GetItemNull(Index) then begin
-    if FDataType = dtString then
-      Result := ''
-    else
-      Result := Null;
+    Result := Null;
     Exit;
   end;
 
@@ -5835,6 +6251,10 @@ begin
       GetItemAsSQLTimeStamp(Index, TS);
       VarSQLTimeStampCreate(Result, TS);
     end;
+    dtSQLTimeStampOffset: begin
+      GetItemAsSQLTimeStampOffset(Index, TSO);
+      VarSQLTimeStampOffsetCreate(Result, TSO);
+    end;
     dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
       Result := GetItemAsDateTime(Index);
     dtDate, dtTime, dtDateTime:
@@ -5847,9 +6267,8 @@ begin
     dtBytes, dtVarBytes: begin
       Len := Word(Marshal.ReadInt16(FValue, Index * FValueSize));
       Result := VarArrayCreate([0, Len - 1], varByte);
-      for i := 0 to Len - 1 do begin
-        Result[i] := Marshal.ReadByte(FValue, Index * FValueSize + i + 2);
-      end;
+      if Len > 0 then
+        Move(PtrOffset(FValue, Index * FValueSize + SizeOf(Word))^, TVarData(Result).VArray.Data^, Len);
     end;
     dtUnknown:
       Result := Unassigned;
@@ -5864,13 +6283,14 @@ var
   sa: AnsiString;
   sw: WideString;
   lw: Cardinal;
-  Buf: TBytes;
-  ItemObject: TSharedObject;
   i64: int64;
+  Buf: TBytes;
+  SafeArray: PVarArray;
+  ItemObject: TSharedObject;
 begin
   CheckIndex(Index);
 
-  if VarIsNull(Value) or VarIsEmpty(Value) then
+  if TVarData(Value).VType in [varNull, varEmpty] then
     SetItemNull(Index, True)
   else begin
     if FDataType = dtUnknown then
@@ -5912,12 +6332,14 @@ begin
               SetItemObject(Index, ItemObject);
           end;
           varString:
-            TOraLob(GetItemObject(Index)).AsAnsiString := AnsiString(Value);
+            TOraLob(GetItemObject(Index)).AsString := string(Value);
         {$IFDEF VER12P}varUString,{$ENDIF}
           varOleStr:
             TOraLob(GetItemObject(Index)).AsWideString := WideString(Value);
-          varByte + varArray: begin
-            TOraLob(GetItemObject(Index)).Write(0, TVarData(Value).VArray.Bounds[0].ElementCount, TVarData(Value).VArray.Data);
+          varByte + varArray: begin begin
+            SafeArray := VarArrayAsPSafeArray(Value);
+            TOraLob(GetItemObject(Index)).Write(0, SafeArray.Bounds[0].ElementCount, SafeArray.Data);
+          end;
           end;
         else
           raise EConvertError.Create(SCannotConvertType);
@@ -5936,18 +6358,21 @@ begin
           end
           else if Len > GetSize then
             Len := GetSize;
-          Marshal.Copy(Buf, 0, PtrOffset(FValue, Index * FValueSize + SizeOf(Word)), Len);
+          if Len > 0 then
+            Move(Buf[0], PtrOffset(FValue, Index * FValueSize + SizeOf(Word))^, Len);
           Marshal.WriteByte(FValue, Index * FValueSize + SizeOf(Word) + Len, 0);
         end
         else begin
-          Len := TVarData(Value).VArray.Bounds[0].ElementCount;
+          SafeArray := VarArrayAsPSafeArray(Value);
+          Len := SafeArray.Bounds[0].ElementCount;
           if GetSize = 0 then begin
             SetSize(Len);
             AllocBuffer;
           end
           else if Len > GetSize then
             Len := GetSize;
-          Move(TVarData(Value).VArray.Data^, (PAnsiChar(FValue) + Index * FValueSize + SizeOf(Word))^, Len);
+          if Len > 0 then
+            Move(SafeArray.Data^, PtrOffset(FValue, Index * FValueSize + SizeOf(Word))^, Len);
         end;
         Marshal.WriteInt16(FValue, Index * FValueSize, Len);
         SetItemNull(Index, Len = 0);
@@ -6055,6 +6480,8 @@ begin
         else
           if VarIsStr(Value) then
             SetItemAsDateTime(Index, StrToDateTime(Value))
+          else if VarIsSQLTimeStamp(Value) then
+            SetItemAsDateTime(Index, SQLTimeStampToDateTime(VarToSQLTimeStamp(Value)))
           else
             raise EConvertError.Create(SCannotConvertType);
         end;
@@ -6068,7 +6495,9 @@ begin
         else
           raise EConvertError.Create(SCannotConvertType);
         end;
-      dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ, dtIntervalYM, dtIntervalDS, dtNumber:
+      dtSQLTimeStamp, dtSQLTimeStampOffset,
+      dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ,
+      dtIntervalYM, dtIntervalDS, dtNumber:
         case TVarData(Value).VType of
           varSharedObject : begin
             ItemObject := TSharedObject.FromVariant(Value);
@@ -6085,28 +6514,87 @@ begin
               end;
             end;
             TOraTimeStamp(ItemObject).AsDateTime := Value;
-          end
-        else
-          if VarIsSQLTimeStamp(Value) then begin
-            ItemObject := GetItemObject(Index);
-            if ItemObject = nil then begin
-              ItemObject := TOraTimeStamp.Create(OCISvcCtx, FDataType);
-              try
-                SetItemObject(Index, ItemObject);
-              finally
-                ItemObject.Release;
-              end;
-            end;
-            SQLTimeStampToOraTimeStamp(TOraTimeStamp(ItemObject), VarToSQLTimeStamp(Value));
-          end
+          end;
           else
-            raise EConvertError.Create(SCannotConvertType);
+            if VarIsSQLTimeStamp(Value) then begin
+              ItemObject := GetItemObject(Index);
+              if ItemObject = nil then begin
+                ItemObject := TOraTimeStamp.Create(OCISvcCtx, FDataType);
+                try
+                  SetItemObject(Index, ItemObject);
+                finally
+                  ItemObject.Release;
+                end;
+              end;
+              SQLTimeStampToOraTimeStamp(TOraTimeStamp(ItemObject), VarToSQLTimeStamp(Value));
+            end
+            else if VarIsSQLTimeStampOffset(Value) then begin
+              ItemObject := GetItemObject(Index);
+               if ItemObject = nil then begin
+                 ItemObject := TOraTimeStamp.Create(OCISvcCtx, FDataType);
+                 try
+                   SetItemObject(Index, ItemObject);
+                 finally
+                   ItemObject.Release;
+                 end;
+               end;
+               SQLTimeStampOffsetToOraTimeStamp(TOraTimeStamp(ItemObject), VarToSQLTimeStampOffset(Value));
+            end
+            else if VarIsStr(Value) then begin
+              ItemObject := GetItemObject(Index);
+              if ItemObject = nil then begin
+                ItemObject := TOraTimeStamp.Create(OCISvcCtx, FDataType);
+                try
+                  SetItemObject(Index, ItemObject);
+                finally
+                  ItemObject.Release;
+                end;
+              end;
+              if FDataType = dtTimeStampTZ then
+                SetItemAsSQLTimeStampOffset(Index, StrToSQLTimeStampOffset(Value))
+              else
+                SetItemAsSQLTimeStamp(Index, StrToSQLTimeStamp(Value));
+            end
+            else
+              raise EConvertError.Create(SCannotConvertType);
         end;
     else
       raise EConvertError.Create(SCannotConvertType);
     end;
   end;
 end;
+
+{$IFNDEF LITE}
+
+procedure TOraParamDesc.SetItemEncryptValue(Index: integer; const Value: variant);
+var
+  EncryptDataType: word;
+begin
+  if Assigned(FEncryptor) then begin
+    case FDataType of
+      dtFixedChar:
+        EncryptDataType := dtString;
+      dtFixedWideChar:
+        EncryptDataType := dtWideString;
+      dtFixedNChar:
+        EncryptDataType := dtString;
+      dtFixedNWideChar:
+        EncryptDataType := dtWideString;
+      dtNString:
+        EncryptDataType := dtString;
+      dtNWideString:
+        EncryptDataType := dtWideString;
+      else
+        EncryptDataType := FDataType;
+    end;
+
+    SetItemValue(Index, EncryptValue(EncryptDataType, Value))
+  end
+  else
+    SetItemValue(Index, Value);
+end;
+
+{$ENDIF}
 
 function TOraParamDesc.GetValue: variant;
 var
@@ -6122,57 +6610,65 @@ begin
 end;
 
 procedure TOraParamDesc.SetValue(const Value: variant);
-
-  procedure InternalSetValue(Index: integer; const Value: variant);
-  {$IFNDEF LITE}
-  var
-    EncryptDataType: word;
-  {$ENDIF}
-  begin
-  {$IFNDEF LITE}
-    if Assigned(FEncryptor) then begin
-      case FDataType of
-        dtFixedChar:
-          EncryptDataType := dtString;
-        dtFixedWideChar:
-          EncryptDataType := dtWideString;
-        dtFixedNChar:
-          EncryptDataType := dtString;
-        dtFixedNWideChar:
-          EncryptDataType := dtWideString;
-        dtNString:
-          EncryptDataType := dtString;
-        dtNWideString:
-          EncryptDataType := dtWideString;
-        else
-          EncryptDataType := FDataType;
-      end;
-
-      SetItemValue(Index, EncryptValue(EncryptDataType, Value))
-    end
-    else
-  {$ENDIF}
-      SetItemValue(Index, Value);
-  end;
-
 var
   i: integer;
   ArraySize: Integer;
 begin
   if (FDataType in [dtBytes, dtVarBytes]) and
-    ((VarType(Value) = varArray or varByte) or VarIsStr(Value))
+     ((VarType(Value) = varArray or varByte) or VarIsStr(Value))
   then
-    InternalSetValue(0, Value)
-  else
-  if VarIsArray(Value) then begin
+  {$IFNDEF LITE}
+    SetItemEncryptValue(0, Value)
+  {$ELSE}
+    SetItemValue(0, Value)
+  {$ENDIF}
+  else if TVarData(Value).VType = varValueArrayRef then
+    SetValueArr(TVarData(Value).VPointer)
+  else if VarIsArray(Value) then begin
     FLen := 0;
     ArraySize := VarArrayHighBound(Value, 1) + 1;
     SetArraySize(ArraySize);
     for i := 0 to ArraySize - 1 do
-      InternalSetValue(i, Value[i]);
+    {$IFNDEF LITE}
+      SetItemEncryptValue(i, Value);
+    {$ELSE}
+      SetItemValue(i, Value);
+    {$ENDIF}
   end
   else
-    InternalSetValue(0, Value)
+  {$IFNDEF LITE}
+    SetItemEncryptValue(0, Value);
+  {$ELSE}
+    SetItemValue(0, Value);
+  {$ENDIF}
+end;
+
+procedure TOraParamDesc.SetValueArr(PValueArr: PVariantArray);
+var
+  i: integer;
+  ArraySize: Integer;
+begin
+  FLen := 0;
+  ArraySize := System.Length(PValueArr^);
+  SetArraySize(ArraySize);
+  for i := 0 to ArraySize - 1 do
+  {$IFNDEF LITE}
+    SetItemEncryptValue(i, PValueArr^[i]);
+  {$ELSE}
+    SetItemValue(i, PValueArr^[i]);
+  {$ENDIF}
+end;
+
+procedure TOraParamDesc.SetObjectArr(PValueArr: PVariantArray);
+var
+  ArraySize: Integer;
+begin
+  FLen := 0;
+  ArraySize := System.Length(PValueArr^);
+  SetArraySize(ArraySize);
+  TVarData(FData).VType := varValueArrayRef;
+  TVarData(FData).VPointer := PValueArr;
+  AllocBuffer;
 end;
 
 
@@ -6218,11 +6714,11 @@ begin
     Value.AddRef;
     case FDataType of
       dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
-        FIndicator := TOraTimeStamp(Value).FIndicator;
+        FIndicator := TOraTimeStamp(Value).FIndicatorPtr;
       dtIntervalYM, dtIntervalDS:
-        FIndicator := TOraInterval(Value).FIndicator;
+        FIndicator := TOraInterval(Value).FIndicatorPtr;
       dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64:
-        FIndicator := TOraNumber(Value).FIndicator;
+        FIndicator := TOraNumber(Value).FIndicatorPtr;
     end;
   end;
 
@@ -6300,13 +6796,20 @@ begin
       else
         Result := True;
     end;
-    dtObject, dtXML, dtReference, dtArray, dtTable: begin
+    dtObject, dtReference, dtXML, dtArray, dtTable: begin
       Obj := GetItemObject(Index);
       if Obj <> nil then
         Result := TOraObject(Obj).IsNull
       else
         Result := True;
-    end
+    end;
+    dtAnyData: begin
+      Obj := GetItemObject(Index);
+      if Obj <> nil then
+        Result := TOraAnyData(Obj).IsNull
+      else
+        Result := True;
+    end;
     else
       Result := GetIndicator(Index) < 0;
   end;
@@ -6359,7 +6862,7 @@ begin
         if Obj <> nil then
           TBlob(Obj).Clear;
       end;
-      dtObject, dtXML, dtReference, dtArray, dtTable: begin
+      dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable: begin
         Obj := GetItemObject(Index);
         if Obj <> nil then
           TOraObject(Obj).IsNull := True;
@@ -6432,18 +6935,10 @@ begin
   inherited Create;
 
   StrPtr := nil;
-  ValuePtr := OrdinalToPtr(StrPtr);
-  try
-    Ptr := OrdinalToPtr(Len);
-    try
-      AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet1(AChangeDescriptor, OCI_DTYPE_ROW_CHDES, ValuePtr, Ptr,
-        OCI_ATTR_CHDES_ROW_ROWID, AOCISvcCtx.hOCIError), AOCISvcCtx);
-    finally
-      PtrToOrdinal(Ptr, Len);
-    end;
-  finally
-    PtrToOrdinal(ValuePtr, StrPtr);
-  end;
+  ValuePtr := @StrPtr;
+  Ptr := @Len;
+  AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet1(AChangeDescriptor, OCI_DTYPE_ROW_CHDES, ValuePtr, Ptr,
+    OCI_ATTR_CHDES_ROW_ROWID, AOCISvcCtx.hOCIError), AOCISvcCtx);
   FRowId := PtrToStringOCI(StrPtr, Len, AOCISvcCtx.UnicodeEnv);
 
   AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet2(AChangeDescriptor, OCI_DTYPE_ROW_CHDES, Flags, nil,
@@ -6481,18 +6976,10 @@ begin
   inherited Create;
 
   StrPtr := nil;
-  ValuePtr := OrdinalToPtr(StrPtr);
-  try
-    Ptr := OrdinalToPtr(Len);
-    try
-      AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet1(AChangeDescriptor, OCI_DTYPE_TABLE_CHDES, ValuePtr, Ptr,
-        OCI_ATTR_CHDES_TABLE_NAME, AOCISvcCtx.hOCIError), AOCISvcCtx);
-    finally
-      PtrToOrdinal(Ptr, Len);
-    end;
-  finally
-    PtrToOrdinal(ValuePtr, StrPtr);
-  end;
+  ValuePtr := @StrPtr;
+  Ptr := @Len;
+  AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet1(AChangeDescriptor, OCI_DTYPE_TABLE_CHDES, ValuePtr, Ptr,
+    OCI_ATTR_CHDES_TABLE_NAME, AOCISvcCtx.hOCIError), AOCISvcCtx);
   FTableName := PtrToStringOCI(StrPtr, Len, AOCISvcCtx.UnicodeEnv);
 
   AOCISvcCtx.OCI8.Check(AOCISvcCtx.OCI8.OCIAttrGet2(AChangeDescriptor, OCI_DTYPE_TABLE_CHDES, Flags, nil,
@@ -6843,10 +7330,7 @@ begin
   FRawAsString := True;
 {$ENDIF}
 
-{$IFDEF MSWINDOWS}
-  hBusy := CreateMutex(nil, False, '');
-  hExecuted := TEvent.Create(nil, True, True, '');
-{$ENDIF}
+  FLock := TCriticalSection.Create;
 end;
 
 destructor TOCICommand.Destroy;
@@ -6861,10 +7345,7 @@ begin
     if GetCursorState > csInactive then
       Close;
 
-{$IFDEF MSWINDOWS}
-  CloseHandle(hBusy);
-  hExecuted.Free;
-{$ENDIF}
+  FLock.Free;
 
   Assert(FCursorRef <> nil);
 
@@ -7118,10 +7599,12 @@ begin
       Result := dtCursor;
     oraObject:
       Result := dtObject;
-    oraXML:
-      Result := dtXML;
     oraReference:
       Result := dtReference;
+    oraXML:
+      Result := dtXML;
+    oraAnyData:
+      Result := dtAnyData;
     oraLabel:
       Result := dtLabel;
     oraTimeStamp:
@@ -7134,6 +7617,8 @@ begin
       Result := dtIntervalYM;
     oraIntervalDS:
       Result := dtIntervalDS;
+    oraFloat:
+      Result := dtFloat;
     oraBinaryFloat:
       Result := dtBFloat;
     oraBinaryDouble:
@@ -7173,7 +7658,7 @@ begin
         case SubDataType of
           dtBFloat, dtBDouble:
             OraType := SQLT_BDOUBLE;
-          dtNumber, dtNumberFP:
+          dtNumber, dtNumberFloating:
             if OCISvcCtx.Home.Direct then
               OraType := SQLT_FLT
             else if IsDefine then
@@ -7192,7 +7677,7 @@ begin
         case SubDataType of
           dtBFloat, dtBDouble:
             OraType := SQLT_BFLOAT;
-          dtNumber, dtNumberFP:
+          dtNumber, dtNumberFloating:
             if OCISvcCtx.Home.Direct then
               OraType := SQLT_BFLOAT
             else
@@ -7233,13 +7718,18 @@ begin
       OraType := SQLT_RSET;
     dtObject:
       OraType := SQLT_NTY;
+    dtReference:
+      OraType := SQLT_REF;
     dtXML: begin
       if OCISvcCtx.Home.OCIVersion < 9200 then
         RaiseError(SDataTypeNotSupported);
       OraType := SQLT_NTY;
     end;
-    dtReference:
-      OraType := SQLT_REF;
+    dtAnyData: begin
+      if OCISvcCtx.Home.OCIVersion < 9200 then
+        RaiseError(SDataTypeNotSupported);
+      OraType := SQLT_NTY;
+    end;
     dtArray:
       OraType := SQLT_NTY;
     dtTable:
@@ -7298,15 +7788,14 @@ begin
   CheckSession;
   AllocOCISvcCtx;
 
-  Busy;
+  Lock;
   try // For Busy
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
       Res := OCI7.oopen(FCursorRef.CDA, FConnection.GetLDA, nil, -1, -1, nil, -1);
     finally
       FConnection.Release;
     end;
-
     Check(Res);
 
     SetCursorState(csOpen);
@@ -7348,7 +7837,7 @@ var
   StringLiteral: boolean;
   AlternativeQuoting: boolean;
   QuoteDelimiter: Char;
-
+  IsQuoted: boolean;
   IsWrapped: boolean;
   WrappedIndex: integer;
 begin
@@ -7362,11 +7851,12 @@ begin
   j := 1;
   i := 1;
   starti := 1;
-  IsWrapped := False;
   WrappedIndex := 1;
+  IsWrapped := False;
   InlineComment := False;
   NestedComment := False;
   StringLiteral := False;
+  IsQuoted := False;
   AlternativeQuoting := False;
   QuoteDelimiter := #0;
 
@@ -7391,14 +7881,17 @@ begin
       #10:
         InlineComment := False;
       '-':
-        if not (NestedComment or StringLiteral) and (SQLText[i + 1] = '-') then
+        if not (NestedComment or StringLiteral or IsQuoted) and (SQLText[i + 1] = '-') then
           InlineComment := True;
       '/':
-        if not (InlineComment or StringLiteral) and (SQLText[i + 1] = '*') then
+        if not (InlineComment or StringLiteral or IsQuoted) and (SQLText[i + 1] = '*') then
           NestedComment := True;
+      '"':
+        if not (StringLiteral or InlineComment or NestedComment or IsWrapped) then
+          IsQuoted := not IsQuoted;
       '''': begin
         // to avoid bug if comment contains single apostrophe
-        if not (InlineComment or NestedComment or IsWrapped) then begin
+        if not (InlineComment or NestedComment or IsQuoted or IsWrapped) then begin
           if not StringLiteral then begin
             if (i > 1) and ((SQLText[i - 1] = 'q') or (SQLText[i - 1] = 'Q')) then begin
               AlternativeQuoting := True;
@@ -7427,17 +7920,15 @@ begin
         end;
       end;
       '*':
-        if not (InlineComment or StringLiteral) and NestedComment
-          and (SQLText[i + 1] = '/')
-        then begin
+        if not (InlineComment or StringLiteral or IsQuoted) and NestedComment and (SQLText[i + 1] = '/') then begin
           NestedComment := False;
-        /// on case of such code as "select /*all fields*/* from dept"
+          // in case of such code as "select /*all fields*/* from dept"
           j := j + 1;
           i := i + 1;
         end;
     end;
     //to avoid bug with processing wrapped packages
-    if not (IsWrapped or NestedComment or StringLiteral) then begin
+    if not (IsWrapped or NestedComment or StringLiteral or IsQuoted) then begin
       if ((SQLText[i] = WrappedConstU[WrappedIndex]) or (SQLText[i] = WrappedConstL[WrappedIndex]))
         and (i > 1) and ((WrappedIndex > 1) or (SQLText[i - 1] = #10) or (SQLText[i - 1] = ' ')
         or (SQLText[i - 1] = '/'))
@@ -7478,9 +7969,9 @@ begin
   Res := -1;
   SQLText := RemoveCRSymbols(TrimRight(FSQL), Res);
 
-  Busy;
+  Lock;
   try   // For Busy
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
       Res := OCI7.oparse(FCursorRef.CDA, PAnsiChar(AnsiString(SQLText)), Length(SQLText) + 1, //-1,
         OCI_PARSE_NODEFER, OCI_LANG_V7);  // DEFER ???
@@ -7488,18 +7979,21 @@ begin
       FConnection.Release;
     end;
 
-    // check for compilation errors
-    if (Res = OCI_SUCCESS) and (FCursorRef.CDA.wrn and 33 = 33) then
-      FConnection.FLastError := 24344;
+    try
+      // check for compilation errors
+      if (Res = OCI_SUCCESS) and (FCursorRef.CDA.wrn and 33 = 33) then
+        FConnection.FLastError := 24344;
 
-    Check(Res);
+      Check(Res);
 
-    FSQLType := FCursorRef.CDA.ft;
-    FLastSQLtype := FSQLType;
+      FSQLType := FCursorRef.CDA.ft;
+      FLastSQLtype := FSQLType;
 
-    SetCursorState(csParsed);
+      SetCursorState(csParsed);
+    finally
+      FErrorOffset := FCursorRef.CDA.peo;
+    end;
   finally
-    FErrorOffset := FCursorRef.CDA.peo;
     Release;
   end;
 end;
@@ -7525,29 +8019,37 @@ procedure TOCICommand.InternalPrepare;
     then
       SQLText := SQLText + ' ';
 
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
-      if FCursorRef.FStatementCache then begin
-        if OCISvcCtx.Home.PossibleOCICallStyles = [OCI80] then
-          RaiseError(SStmtCacheNotSupportedWithDirect);
-        p := StringToHGlobalOCI(SQLText, Size, OCISvcCtx.UnicodeEnv);
-        Res := OCI8.OCIStmtPrepare2(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, p, Size,
-          nil, 0, OCI_NTV_SYNTAX, OCI_DEFAULT);
-        FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
-        FCursorRef.hOCIStmt := OCIStmt;
-      end
-      else begin
-        p := StringToHGlobalOCI(SQLText, Size, OCISvcCtx.UnicodeEnv);
-        if FConnection.FDirect then
-          Res := OCI8.OCIStmtPrepare3(OCISvcCtx.hOCISvcCtx, FCursorRef.OCIStmt, OCISvcCtx.hOCIError, p, Size, OCI_NTV_SYNTAX, OCI_DEFAULT)
-        else
-          Res := OCI8.OCIStmtPrepare(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, p, Size, OCI_NTV_SYNTAX, OCI_DEFAULT);
+      p := StringToHGlobalOCI(SQLText, Size, OCISvcCtx.UnicodeEnv);
+      try
+        if FCursorRef.FStatementMode = smCached then begin
+          if OCISvcCtx.Home.PossibleOCICallStyles = [OCI80] then
+            RaiseError(SStmtCacheNotSupportedWithDirect);
+
+          FCursorRef.ReleaseCursor;
+          Res := OCI8.OCIStmtPrepare2(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, p, Size, nil, 0, OCI_NTV_SYNTAX, OCI_DEFAULT);
+          FCursorRef.hOCIStmt := OCIStmt;
+          FCursorRef.FStatementMode := smCached;
+        end
+        else begin
+          if FConnection.FDirect then
+            Res := OCI8.OCIStmtPrepare3(OCISvcCtx.hOCISvcCtx, FCursorRef.OCIStmt, OCISvcCtx.hOCIError, p, Size, OCI_NTV_SYNTAX, OCI_DEFAULT)
+          else if OCISvcCtx.Home.OCIVersion >= 12000 then begin
+            FCursorRef.ReleaseCursor;
+            Res := OCI8.OCIStmtPrepare2(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, p, Size, nil, 0, OCI_NTV_SYNTAX, OCI_DEFAULT);
+            FCursorRef.hOCIStmt := OCIStmt;
+            FCursorRef.FStatementMode := smPrepared;
+          end
+          else
+            Res := OCI8.OCIStmtPrepare(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, p, Size, OCI_NTV_SYNTAX, OCI_DEFAULT);
+        end;
+      finally
         FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
       end;
     finally
       FConnection.Release;
     end;
-
     Check(Res);
   end;
 
@@ -7567,7 +8069,7 @@ begin
   for i := 0 to Params.Count - 1 do
     TOraParamDesc(Params[i]).ClearBindData;
 
-  Busy;
+  Lock;
   try   // For Busy
     SQLText := TrimRight(FSQL);
 
@@ -7599,9 +8101,10 @@ begin
        (FSQLType in [SQL_SELECT, SQL_INSERT, SQL_UPDATE, SQL_DELETE]) and
        (Length(SQLText) > 0) and (SQLText[Length(SQLText)] = ';')
     then begin
-      if FCursorRef.FStatementCache then
+      if FCursorRef.FStatementMode = smCached then begin
         Check(OCI8.OCIStmtRelease(FCursorRef.hOCIStmt, OCISvcCtx.hOCIError, nil, 0, OCI_DEFAULT));
-      FCursorRef.hOCIStmt := nil;
+        FCursorRef.hOCIStmt := nil;
+      end;
       SQLText[Length(SQLText)] := ' ';
       PrepareSQL(SQLText);
     end;
@@ -7622,6 +8125,8 @@ begin
 end;
 
 procedure TOCICommand.Prepare;
+var
+  StatementMode : TStatementMode;
 begin
   CheckSession;
   if GetCursorState <> csInactive then
@@ -7629,31 +8134,40 @@ begin
 
   AllocOCISvcCtx;
 
-  FOCICallStyle := FConnection.OCICallStyleCommand; // see InitProcParams and SetCursor too
-  FCursorRef.Init(OCISvcCtx, OCICallStyle);
-
-  FRowsProcessed := 0;
-  FErrorOffset := 0;
-
-  FCursorRef.AllocCursor(FConnection.FStatementCache and FStatementCache);
   try
-    if FOCICallStyle = OCI73 then begin
-      InternalOpen;
-      try
-        InternalParse;
-      except
-        InternalClose;
-        raise;
-      end;
-    end
+    FOCICallStyle := FConnection.OCICallStyleCommand; // see InitProcParams and SetCursor too
+    FCursorRef.Init(OCISvcCtx, OCICallStyle);
+
+    FRowsProcessed := 0;
+    FErrorOffset := 0;
+
+    if FConnection.FStatementCache and FStatementCache then
+      StatementMode := smCached
     else
-    if FOCICallStyle = OCI80 then begin
-      InternalPrepare;
-    end
-    else
-      CheckOCI;
+      StatementMode := smUnknown;
+
+    FCursorRef.AllocCursor(StatementMode);
+    try
+      if FOCICallStyle = OCI73 then begin
+        InternalOpen;
+        try
+          InternalParse;
+        except
+          InternalClose;
+          raise;
+        end;
+      end
+      else
+      if FOCICallStyle = OCI80 then
+        InternalPrepare
+      else
+        CheckOCI;
+    except
+      FCursorRef.FreeCursor;
+      raise;
+    end;
   except
-    FCursorRef.FreeCursor;
+    ReleaseOCISvcCtx;
     raise;
   end;
 
@@ -7671,7 +8185,7 @@ class function TOCICommand.IsAllowedArrayType(DataType: Word): boolean;
 begin
   Result := (DataType in [dtOraBlob, dtOraClob, dtWideOraClob, dtNClob,
     dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ, dtIntervalYM, dtIntervalDS,
-    dtNumber, dtNumberFP, dtBFloat, dtBDouble,
+    dtNumber, dtNumberFloating, dtBFloat, dtBDouble,
     dtFixedNChar, dtFixedNWideChar, dtNString, dtNWideString]) or
     inherited IsAllowedArrayType(DataType);
 end;
@@ -7699,6 +8213,8 @@ var
   BufferSkip: integer;
   ParamName: string;
   Obj: TOraObject;
+  Blob: TBlob;
+  OraLob: TOraLob;
   IsFixed: Boolean;
   CharsetId: Integer; //sb2
   CharsetForm : Integer;
@@ -7706,7 +8222,7 @@ var
   Res, StrSize: integer;
 begin
   if not NeedBindParam(Param) then
-    exit;
+    Exit;
 
   Param.ValidateParamValue;
 
@@ -7728,7 +8244,7 @@ begin
   ValuePtr := Param.ValuePtr;
   LenPtr := nil;
 
-  if not Param.FTable then begin
+  if not Param.FTable then
     case Param.DataType of
       dtBytes, dtVarBytes: begin
         LenPtr := ValuePtr;
@@ -7739,16 +8255,32 @@ begin
         IsFixed := (Param.DataType = dtFixedChar) or
                    (Param.SubDataType in [dtFixedChar, dtFixedNChar]);
 
-        if Param.ParamType = pdInputOutput then begin
-          if IsFixed and (Param.FLen <> 0) then
-            Param.ExpandFixedChar;
-        end
-        else if (Param.ParamType in [pdUnknown, pdInput]) or
-                (FSQLType = SQL_SELECT) and (Param.ParamType = pdInputOutput)
-        then begin
-          BufferSize := Param.FLen;
-          Marshal.WriteByte(ValuePtr, BufferSize, 0); // anti ORA-01480
-          Inc(BufferSize);
+//        if Param.ParamType = pdInputOutput then begin
+//          if IsFixed and (Param.FLen <> 0) then
+//            Param.ExpandFixedChar;
+//        end
+//        else if (Param.ParamType in [pdUnknown, pdInput]) or
+//                (FSQLType = SQL_SELECT) and (Param.ParamType = pdInputOutput)
+//        then begin
+//          BufferSize := Param.FLen;
+//          Marshal.WriteByte(ValuePtr, BufferSize, 0); // anti ORA-01480
+//          Inc(BufferSize);
+//        end;
+
+        case Param.ParamType of
+          pdUnknown, pdInput: begin
+            BufferSize := Param.FLen;
+            Marshal.WriteByte(ValuePtr, BufferSize, 0); // anti ORA-01480
+            Inc(BufferSize);
+          end;
+          pdInputOutput: begin
+            if IsFixed and (Param.FLen <> 0) then
+              Param.ExpandFixedChar;
+          end;
+          pdOutput, pdResult: begin
+            if IsFixed and Param.GetNational and not OCISvcCtx.Home.Direct and (OCISvcCtx.Home.OCIVersion < 12000) then
+              Marshal.WriteInt16(Param.IndicatorPtr, OCI_IND_NULL); // anti ORA-01480
+          end;
         end;
 
         if (BufferSize > 0) and IsFixed then
@@ -7758,16 +8290,32 @@ begin
         IsFixed := (Param.DataType = dtFixedWideChar) or
                    (Param.SubDataType in [dtFixedWideChar, dtFixedNWideChar]);
 
-        if Param.ParamType = pdInputOutput then begin
-          if IsFixed and (Param.FLen <> 0) then
-            Param.ExpandWideFixedChar;
-        end
-        else if (Param.ParamType in [pdUnknown, pdInput]) or
-                (FSQLType = SQL_SELECT) and (Param.ParamType = pdInputOutput)
-        then begin
-          BufferSize := Param.FLen * 2;
-          Marshal.WriteInt16(ValuePtr, BufferSize, 0);
-          BufferSize := BufferSize + 2;
+//        if Param.ParamType = pdInputOutput then begin
+//          if IsFixed and (Param.FLen <> 0) then
+//            Param.ExpandWideFixedChar;
+//        end
+//        else if (Param.ParamType in [pdUnknown, pdInput]) or
+//                (FSQLType = SQL_SELECT) and (Param.ParamType = pdInputOutput)
+//        then begin
+//          BufferSize := Param.FLen * 2;
+//          Marshal.WriteInt16(ValuePtr, BufferSize, 0);
+//          BufferSize := BufferSize + 2;
+//        end;
+
+        case Param.ParamType of
+          pdUnknown, pdInput: begin
+            BufferSize := Param.FLen * 2;
+            Marshal.WriteInt16(ValuePtr, BufferSize, 0);
+            BufferSize := BufferSize + 2;
+          end;
+          pdInputOutput: begin
+            if IsFixed and (Param.FLen <> 0) then
+              Param.ExpandWideFixedChar;
+          end;
+          pdOutput, pdResult: begin
+            if IsFixed and Param.GetNational and not OCISvcCtx.Home.Direct and (OCISvcCtx.Home.OCIVersion < 12000) then
+              Marshal.WriteInt16(Param.IndicatorPtr, OCI_IND_NULL); // anti ORA-01480
+          end;
         end;
 
         if (BufferSize > 0) and IsFixed then
@@ -7789,24 +8337,6 @@ begin
             if Param.ParamType in [pdOutput, pdResult] then
               Param.GetAsBlobRef.Clear;  // prevent write OUT data
         end;
-    end;
-  end
-  else
-    case Param.DataType of
-      dtString, dtFixedChar: begin
-        if (OCISvcCtx.Home.PossibleOCICallStyles = [OCI80]) then begin
-          if BufferSize > FConnection.GetMaxStringSize + 1 then begin
-            BufferSize := FConnection.GetMaxStringSize + 1;
-            Marshal.WriteByte(ValuePtr, BufferSize - 1, 0);// anti ORA-01480
-          end
-        end
-        else begin
-          if BufferSize > FConnection.GetMaxStringSize then begin
-            BufferSize := FConnection.GetMaxStringSize;
-            Marshal.WriteByte(ValuePtr, BufferSize - 1, 0);// anti ORA-01480
-          end
-        end
-      end;
     end;
 
   if FOCICallStyle = OCI73 then begin
@@ -7860,11 +8390,10 @@ begin
       end;
       dtOraBlob, dtOraClob, dtWideOraClob, dtNClob: begin
         if Param.GetLength <= 1 then begin
-          Param.GetAsOraBlob.OCISvcCtx := FConnection.OCISvcCtx;
-          Param.GetAsOraBlob.FCharsetId := FConnection.FCharsetId;
-          Param.GetAsOraBlob.FCharLength := FConnection.FCharLength;
-          Param.GetAsOraBlob.AllocLob;
-          ValuePtr := Param.GetAsOraBlob.OCILobLocatorPtr;
+          OraLob := Param.GetAsOraBlob;
+          OraLob.OCISvcCtx := FConnection.OCISvcCtx;
+          OraLob.AllocLob;
+          ValuePtr := OraLob.OCILobLocatorPtr;
         end;
       end;
       dtBFile, dtCFile: begin
@@ -7872,7 +8401,7 @@ begin
         Param.GetAsBFile.AllocLob;
         ValuePtr := Param.GetAsBFile.OCILobLocatorPtr;
       end;
-      dtObject, dtXML, dtArray, dtTable: begin
+      dtObject, dtXML, dtAnyData, dtArray, dtTable: begin
         Obj := TOraObject(Param.GetObject);
         if Obj <> nil then begin
           Obj.AllocObject(OCISvcCtx);
@@ -7955,7 +8484,7 @@ begin
               if Obj <> nil then
                 Check(OCI8.OCIBindObject(hBind, OCISvcCtx.hOCIError, Obj.ObjectType.TDO, Obj.InstancePtr, nil, Obj.IndicatorPtr, nil));
             end;
-            dtXML: begin
+            dtXML, dtAnyData: begin
               Obj := TOraObject(Param.GetObject);
               if Obj <> nil then begin
                 if not OCISvcCtx.Home.Direct then
@@ -8028,8 +8557,7 @@ begin
       FreeStringOCI(StrPtr, OCISvcCtx.UnicodeEnv);
       Check(Res);
 
-      Check(OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, BufferSkip, sizeof(sb2),
-        0, 0));
+      Check(OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, BufferSkip, sizeof(sb2), 0, 0));
 
       Param.FHandle := hBind;
       Param.FBindBufferSize := BufferSize;
@@ -8041,10 +8569,21 @@ begin
       dtWideString, dtFixedWideChar:
         CharsetId := Integer(OCI_UTF16ID);
       dtBlob, dtMemo, dtWideMemo:
-        if Param.GetAsBlobRef.IsUnicode then
+        if Param.FArraySize > 1 then begin
+          Blob := TBlob(Param.GetItemObject(0));
+          if (Blob <> nil) and (Blob.IsUnicode) then
+            CharsetId := Integer(OCI_UTF16ID)
+          else
+            CharsetId := Integer(FConnection.FCharsetId)
+        end
+        else if Param.GetAsBlobRef.IsUnicode then
           CharsetId := Integer(OCI_UTF16ID)
         else
+        {$IFDEF IS_UTF8_EXCLUDE_MEMO}
+          CharsetId := 0;
+        {$ELSE}
           CharsetId := Integer(FConnection.FCharsetId);
+        {$ENDIF}
     else
       CharsetId := 0;
     end;
@@ -8107,109 +8646,120 @@ var
 begin
   CheckActive;
 
-  Busy;
-  OldCursorState := GetCursorState;
-  SetCursorState(csExecuting);
   Res := OCI_SUCCESS;
 
-  OCIStmt := nil;
-  try // For Busy
+  Lock;
+  try  // For Busy
+    OldCursorState := GetCursorState;
+    SetCursorState(csExecuting);
+
+    OCIStmt := nil;
     try
-      if FOCICallStyle = OCI73 then begin
-        if Mode = OCI_DEFAULT then begin
-          FConnection.BusyWait;
+      try
+        if FOCICallStyle = OCI73 then begin
+          if Mode = OCI_DEFAULT then begin
+            FConnection.Lock;
+            try
+              Res := OCI7.oexn(FCursorRef.CDA, FBatchIters + FBatchOffset, FBatchOffset);
+            finally
+              FConnection.Release;
+            end;
+
+            if (Res <> OCI_SUCCESS) and
+               (Res <> OCI_STILL_IS_PIECE) and
+               (Res <> OCI_STILL_IS_PIECE1) and
+               (Res <> OCI_BLOCKED)
+            then begin
+              FErrorOffset := FCursorRef.CDA.peo;
+              Check(Res);
+            end;
+
+            if Res = OCI_SUCCESS then begin
+              FRowsProcessed := FCursorRef.CDA.rpc;
+              if (FBatchIters > 1) or (FBatchOffset > 0) then
+                FParamsProcessed := FBatchIters;
+            end;
+          end;
+        end
+        else
+        if FOCICallStyle = OCI80 then begin
+          if FSQLType = SQL_SELECT then begin
+            Iters := Rows;
+            IterOffset := 0;
+          end
+          else begin
+            Iters := FBatchIters + FBatchOffset;
+            IterOffset := FBatchOffset;
+          end;
+
+          OCIStmt := FCursorRef.OCIStmt;
+          FConnection.Lock;
           try
-            Res := OCI7.oexn(FCursorRef.CDA, FBatchIters + FBatchOffset, FBatchOffset);
+            if FCommandTimeout > 0 then
+              FConnection.RunTimeoutThread(FCommandTimeout);
+            try
+              Res := OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, Iters, IterOffset, nil, nil, Mode);
+            finally
+              if FCommandTimeout > 0 then
+                FConnection.StopTimeoutThread;
+            end;
           finally
             FConnection.Release;
           end;
 
-          if (Res <> OCI_SUCCESS) and
-             (Res <> OCI_STILL_IS_PIECE) and
-             (Res <> OCI_STILL_IS_PIECE1) and
-             (Res <> OCI_BLOCKED)
-          then begin
-            FErrorOffset := FCursorRef.CDA.peo;
-            Check(Res);
-          end;
-
-          if Res = OCI_SUCCESS then begin
-            FRowsProcessed := FCursorRef.CDA.rpc;
+          if Mode <> OCI_DESCRIBE_ONLY then begin
+            Check(OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, FRowsProcessed, nil, OCI_ATTR_ROW_COUNT, OCISvcCtx.hOCIError));
             if (FBatchIters > 1) or (FBatchOffset > 0) then
               FParamsProcessed := FBatchIters;
           end;
-        end;
-      end
-      else
-      if FOCICallStyle = OCI80 then begin
-        if FSQLType = SQL_SELECT then begin
-          Iters := Rows;
-          IterOffset := 0;
+
+          if FSQLType = SQL_UNKNOWN then begin
+            Check(OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, OCI_ATTR_SQLFNCODE, OCISvcCtx.hOCIError));
+            FSQLType := Word(ValueInt);
+            FLastSQLType := FSQLType;
+          end;
+
+          if (Res <> OCI_SUCCESS) and
+             (Res <> OCI_NEED_DATA) and
+             ((FSQLType <> SQL_SELECT) or (Res <> OCI_NO_DATA))
+          then begin
+            Res1 := OCI8.GetOraError(Res, OCISvcCtx);
+            if Res1 <> Abs(OCI_BLOCKED) then
+              Check(Res)
+            else
+              Res := Res1;
+          end;
         end
-        else begin
-          Iters := FBatchIters + FBatchOffset;
-          IterOffset := FBatchOffset;
-        end;
+        else
+          CheckOCI;
+      except
+        if GetCursorState <> csInactive then  // on lost connection
+          SetCursorState(OldCursorState);
+        raise;
+      end;
 
-        OCIStmt := FCursorRef.OCIStmt;
-        FConnection.BusyWait;
-        try
-          Res := OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, OCIStmt, OCISvcCtx.hOCIError, Iters, IterOffset, nil, nil, Mode);
-        finally
-          FConnection.Release;
-        end;
+      if Mode <> OCI_DESCRIBE_ONLY then begin
+        SetCursorState(csExecuted);
 
-        if Mode <> OCI_DESCRIBE_ONLY then begin
-          Check(OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, FRowsProcessed, nil, OCI_ATTR_ROW_COUNT, OCISvcCtx.hOCIError));
-          if (FBatchIters > 1) or (FBatchOffset > 0) then
-            FParamsProcessed := FBatchIters;
-        end;
-
-        if FSQLType = SQL_UNKNOWN then begin
-          Check(OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, OCI_ATTR_SQLFNCODE, OCISvcCtx.hOCIError));
-          FSQLType := Word(ValueInt);
-          FLastSQLType := FSQLType;
-        end;
-
-        if (Res <> OCI_SUCCESS) and
-           (Res <> OCI_NEED_DATA) and
-           ((FSQLType <> SQL_SELECT) or (Res <> OCI_NO_DATA))
-        then begin
-          Res1 := OCI8.GetOraError(Res, OCISvcCtx);
-          if Res1 <> Abs(OCI_BLOCKED) then
-            Check(Res)
-          else
-            Res := Res1;
-        end;
+        for i := 0 to FParams.Count - 1 do
+          if TOraParamDesc(FParams[i]).DataType = dtCursor then
+            TOraParamDesc(FParams[i]).GetAsCursor.FState := csExecuted;
       end
       else
-        CheckOCI;
-    except
-      if GetCursorState <> csInactive then  // on lost connection
         SetCursorState(OldCursorState);
-      raise;
+
+    finally
+      if (GetCursorState <> csInactive) and // on lost connection
+         (FOCICallStyle = OCI80) and (OCISvcCtx.Home.OCIVersion >= 8050)
+      then begin
+        if OCISvcCtx.Home.OCIVersion >= 8100 then
+          Check(OCISvcCtx.OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, OCI_ATTR_PARSE_ERROR_OFFSET, OCISvcCtx.hOCIError))
+        else
+          Check(OCISvcCtx.OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, $80, OCISvcCtx.hOCIError));
+        FErrorOffset := Word(ValueInt);
+      end;
     end;
-
-    if Mode <> OCI_DESCRIBE_ONLY then begin
-      SetCursorState(csExecuted);
-
-      for i := 0 to FParams.Count - 1 do
-        if TOraParamDesc(FParams[i]).DataType = dtCursor then
-          TOraParamDesc(FParams[i]).GetAsCursor.FState := csExecuted;
-    end
-    else
-      SetCursorState(OldCursorState);
-
   finally
-    if (GetCursorState <> csInactive) and // on lost connection
-       (FOCICallStyle = OCI80) and (OCISvcCtx.Home.OCIVersion >= 8050)
-    then begin
-      if OCISvcCtx.Home.OCIVersion >= 8100 then
-        Check(OCISvcCtx.OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, OCI_ATTR_PARSE_ERROR_OFFSET, OCISvcCtx.hOCIError))
-      else
-        Check(OCISvcCtx.OCI8.OCIAttrGet2(OCIStmt, OCI_HTYPE_STMT, ValueInt, nil, $80, OCISvcCtx.hOCIError));
-      FErrorOffset := Word(ValueInt);
-    end;
     Release;
   end;
 
@@ -8258,17 +8808,20 @@ procedure TOCICommand.Exec;
         dtSQLTimeStamp, dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
           Obj := Param.GetItemObject(i);
           if Obj <> nil then
-            Marshal.WriteInt16(TOraTimeStamp(Obj).FIndicator, Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2)));
+            TOraTimeStamp(Obj).FIndicatorPtr^ := Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2));
         end;
         dtIntervalYM, dtIntervalDS: begin
           Obj := Param.GetItemObject(i);
           if Obj <> nil then
-            Marshal.WriteInt16(TOraInterval(Obj).FIndicator, Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2)));
+            TOraInterval(Obj).FIndicatorPtr^ := Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2));
         end;
         dtNumber, dtBCD, dtFMTBCD, dtInt64, dtUInt64: begin
           Obj := Param.GetItemObject(i);
-          if Obj <> nil then
-            Marshal.WriteInt16(TOraNumber(Obj).FIndicator, Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2)));
+          if Obj <> nil then begin
+            TOraNumber(Obj).FIndicatorPtr^ := Marshal.ReadInt16(Param.FIndicator, i * sizeof(sb2));
+            if Param.DataType = dtNumber then
+              CopyBuffer(PtrOffset(Param.FValue, i * Param.FValueSize), TOraNumber(Obj).OCINumberPtr, Param.FValueSize);
+          end;
         end;
       end;
     end;
@@ -8388,12 +8941,26 @@ begin
       if not FTemporaryLobUpdate then
         CommitOnSuccess := False;
 
-      if Param.ParamType in [pdUnknown, pdInput, pdInputOutput] then begin
-        if Param.FArraySize > 1 then
-          ArraySize := Param.FArraySize
-        else
-          ArraySize := 1;
+      if Param.FArraySize > 1 then
+        ArraySize := Param.FArraySize
+      else
+        ArraySize := 1;
 
+      if FConnection.OCISvcCtx.Home.Direct then
+        for Index := 0 to ArraySize - 1 do begin
+          OraLob := TOraLob(Param.GetItemObject(Index));
+          OraLob.FCharLength := FConnection.FCharLength;
+          if not OraLob.IsUnicode and FConnection.FUseUnicode and (FConnection.FCharsetId = 0) then
+             OraLob.FCharsetId := FConnection.FInternalCharsetId
+           else
+          {$IFDEF IS_UTF8_EXCLUDE_MEMO}
+            OraLob.FCharsetId := 0;
+          {$ELSE}
+            OraLob.FCharsetId := FConnection.FCharsetId;
+          {$ENDIF}
+        end;
+
+      if Param.ParamType in [pdUnknown, pdInput, pdInputOutput] then
         if FTemporaryLobUpdate then begin
           // standard parameter
           if ArraySize <= 1 then begin
@@ -8417,7 +8984,6 @@ begin
           SyncInOraLobs(Param, ArraySize, True);
       end;
     end;
-  end;
 
   if (FSQLType = SQL_SELECT) and (FCursorRef <> nil) and (FCursorRef.FScrollable) then
     Res := InternalExecute(OCI_SCROLLABLE_CURSOR)
@@ -8431,6 +8997,9 @@ begin
     FRowId := GetRowId
   else
     FRowId := '';
+
+  // Init Implisit ResultSets
+  InitResultSets;
 
   // Reading/Writing Piecewise data
   if Res <> OCI_SUCCESS then begin
@@ -8626,7 +9195,7 @@ begin
         if Param.ParamType in [pdUnknown, pdInputOutput, pdOutput, pdResult] then
           SyncOutOraLobs(Param, ArraySize);
       end
-      else if Param.DataType in [dtObject, dtArray, dtTable] then begin
+      else if Param.DataType in [dtObject, dtAnyData, dtArray, dtTable] then begin
         if Param.ParamType in [pdInputOutput, pdOutput, pdResult] then
           SyncOraObjects(Param, ArraySize);
       end
@@ -8724,7 +9293,7 @@ begin
   Piece.Used := Len;
   BufLen := PieceUsedPtr(Piece);
 
-  Ind := TOraParamDesc(FParams[Index]).IndicatorPtr;
+  Ind := TOraParamDesc(FParams[i]).IndicatorPtr;
 
   PieceStatus := OCI_NEXT_PIECE;
 
@@ -8804,7 +9373,7 @@ begin
   if FOCICallStyle = OCI80 then begin
     hDefine := nil;
     case Field.DataType of
-      dtObject, dtXML, dtReference, dtArray, dtTable:
+      dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable:
         ValuePtr := nil;
       dtVarBytes, dtExtVarBytes: begin
           LenPtr := DataPtr;
@@ -8815,7 +9384,7 @@ begin
       ValuePtr := DataPtr;
     end;
 
-    if Field.DataType = dtXML then
+    if Field.DataType in [dtXML, dtAnyData] then
       IndPtr := nil;
 
     Check(OCI8.OCIDefineByPos(FCursorRef.OCIStmt, hDefine, OCISvcCtx.hOCIError, Field.ActualFieldNo,
@@ -8831,8 +9400,11 @@ begin
     if (Field.DataType in [dtString, dtExtString]) or
        (Field.DataType in [dtBlob, dtMemo]) and
        (Field.SubDataType in [dtString, dtNString, dtFixedChar, dtFixedNChar])
-    then
+    then begin
       CharsetId := Integer(FConnection.FCharsetId);
+      if (CharsetId = 0) and FConnection.UnicodeEnvironment then
+        CharsetId := FConnection.FInternalCharsetId;
+    end;
 
     if Field.SubDataType in [dtNString, dtNWideString, dtFixedNChar, dtFixedNWideChar, dtNClob] then begin
       CharsetForm := SQLCS_NCHAR;
@@ -8843,9 +9415,16 @@ begin
       Check(OCI8.OCIAttrSet2(hDefine, OCI_HTYPE_DEFINE, CharsetId, 0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
 
     case Field.DataType of
-      dtObject,dtXML,dtArray,dtTable:
-        Check(OCI8.OCIDefineObject(hDefine, OCISvcCtx.hOCIError, TOraType(Field.ObjectType).TDO,
-          DataPtr, nil, nil {IntPtr(Ind)}, nil));
+      dtOraBlob, dtOraClob, dtWideOraClob:
+        // Prefetch LOB is supported in Oracle 11 or higher
+        if FConnection.OCISvcCtx.Home.Direct or (FConnection.OCISvcCtx.Home.OCIVersion >= 11000) then
+          if (FPrefetchLobLength <> 0) or (FPrefetchLobSize > 0)  then begin
+            Check(OCI8.OCIAttrSet1(hDefine, OCI_HTYPE_DEFINE, @FPrefetchLobLength, 0, OCI_ATTR_LOBPREFETCH_LENGTH, OCISvcCtx.hOCIError));
+            if FPrefetchLobSize > 0 then
+              Check(OCI8.OCIAttrSet2(hDefine, OCI_HTYPE_DEFINE, FPrefetchLobSize, 0, OCI_ATTR_LOBPREFETCH_SIZE, OCISvcCtx.hOCIError));
+          end;
+      dtObject, dtXML, dtAnyData, dtArray, dtTable:
+        Check(OCI8.OCIDefineObject(hDefine, OCISvcCtx.hOCIError, TOraType(Field.ObjectType).TDO, DataPtr, nil, nil {IntPtr(Ind)}, nil));
       dtReference:
         Check(OCI8.OCIDefineObject(hDefine, OCISvcCtx.hOCIError, TOraType(Field.ObjectType).TDO, DataPtr, nil, nil , nil));
     end;
@@ -8898,7 +9477,7 @@ var
   Res: sword;
 begin
 //  In PtrCDA^.rpc  problem with cursor ???
-  FConnection.BusyWait;
+  FConnection.Lock;
   try
     Res := OCI7.ofen(FCursorRef.CDA, Rows);
   finally
@@ -8927,12 +9506,19 @@ var
   Res: sword;
   RowsProc: integer;
 begin
-  FConnection.BusyWait;
+  FConnection.Lock;
   try
-    if Orientation = OCI_FETCH_NEXT then
-      Res := OCI8.OCIStmtFetch(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, Rows, OCI_FETCH_NEXT, OCI_DEFAULT)
-    else
-      Res := OCI8.OCIStmtFetch2(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, Rows, Orientation, Offset, OCI_DEFAULT);
+    if FCommandTimeout > 0 then
+      FConnection.RunTimeoutThread(FCommandTimeout);
+    try
+      if Orientation = OCI_FETCH_NEXT then
+        Res := OCI8.OCIStmtFetch(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, Rows, OCI_FETCH_NEXT, OCI_DEFAULT)
+      else
+        Res := OCI8.OCIStmtFetch2(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, Rows, Orientation, Offset, OCI_DEFAULT);
+    finally
+      if FCommandTimeout > 0 then
+        FConnection.StopTimeoutThread;
+    end;
   finally
     FConnection.Release;
   end;
@@ -9013,7 +9599,7 @@ function TOCICommand.InternalFetchPiece7: integer;
 var
   Res: sword;
 begin
-  FConnection.BusyWait;
+  FConnection.Lock;
   try
     Res := OCI7.ofen(FCursorRef.CDA, 1);
   finally
@@ -9036,12 +9622,19 @@ function TOCICommand.InternalFetchPiece8(Orientation: integer; Offset: integer):
 var
   Res: sword;
 begin
-  FConnection.BusyWait;
+  FConnection.Lock;
   try
-    if Orientation = OCI_FETCH_NEXT then
-      Res := OCI8.OCIStmtFetch(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, 1, OCI_FETCH_NEXT, OCI_DEFAULT)
-    else
-      Res := OCI8.OCIStmtFetch2(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, 1, Orientation, Offset, OCI_DEFAULT);
+    if FCommandTimeout > 0 then
+      FConnection.RunTimeoutThread(FCommandTimeout);
+    try
+      if Orientation = OCI_FETCH_NEXT then
+        Res := OCI8.OCIStmtFetch(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, 1, OCI_FETCH_NEXT, OCI_DEFAULT)
+      else
+        Res := OCI8.OCIStmtFetch2(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, 1, Orientation, Offset, OCI_DEFAULT);
+    finally
+      if FCommandTimeout > 0 then
+        FConnection.StopTimeoutThread;
+    end;
   finally
     FConnection.Release;
   end;
@@ -9080,40 +9673,55 @@ begin
 end;
 
 procedure TOCICommand.InternalCancel;
+var
+  Res: sword;
 begin
   CheckActive;
-  FConnection.BusyWait;
   try
     if FOCICallStyle = OCI73 then begin
-      Check(OCI7.ocan(FCursorRef.CDA));
+      FConnection.Lock;
+      try
+        Res := OCI7.ocan(FCursorRef.CDA);
+      finally
+        FConnection.Release;
+      end;
+      Check(Res);
     end
-    else
-    if FOCICallStyle = OCI80 then begin
-      //Check(OCIStmtFetch(Cursor.OCIStmt, hOCIError, 0, OCI_FETCH_NEXT, OCI_DEFAULT));
+    else if FOCICallStyle = OCI80 then begin
+//      FConnection.Lock;
+//      try
+//        Res := OCI8.OCIStmtFetch(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, 0, OCI_FETCH_NEXT, OCI_DEFAULT);
+//      finally
+//        FConnection.Release;
+//      end;
+//      Check(Res);
     end
     else
       CheckOCI;
   finally
-    FConnection.Release;
     SetCursorState(csFetched);
   end;
 end;
 
 procedure TOCICommand.InternalClose;
+var
+  Res: sword;
 begin
   CheckOCI73;
   CheckActive;
-  Busy;
+
+  Lock;
   try // For Busy
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
-      Check(OCI7.oclose(FCursorRef.CDA));
+      Res := OCI7.oclose(FCursorRef.CDA);
     finally
       FConnection.Release;
-      SetCursorState(csInactive);
     end;
+    Check(Res);
   finally
     Release;
+    SetCursorState(csInactive);
   end;
 end;
 
@@ -9131,11 +9739,11 @@ begin
     end
     else
     if FOCICallStyle = OCI80 then begin
-      Busy;
+      Lock;
       try
-        FConnection.BusyWait;
+        FConnection.Lock;
         try
-        // Free statement handle
+          // Free statement handle
           FCursorRef.FreeCursor;
         finally
           FConnection.Release;
@@ -9154,6 +9762,9 @@ end;
 
 procedure TOCICommand.Close;
 begin
+  // Free implicit result sets
+  ReleaseResultSets;
+
   Finish;
 
   ReleaseOCISvcCtx;
@@ -9179,6 +9790,57 @@ begin
     RaiseError(SNotRows);
 end;
 
+procedure TOCICommand.InitResultSets;
+var
+  i: integer;
+  Count: Integer;
+  StatementType: ub4;
+  ResultSet: TOraCursor;
+begin
+  if not OCISvcCtx.Home.Direct and (OCISvcCtx.Home.OCIVersion < 12000) then
+    Exit;
+
+  ReleaseResultSets;
+
+  Check(OCI8.OCIAttrGet2(FCursorRef.OCIStmt, OCI_HTYPE_STMT, Count, nil, OCI_ATTR_IMPLICIT_RESULT_COUNT, OCISvcCtx.hOCIError));
+  if Count = 0 then
+    Exit;
+
+  FResultSets := TList.Create;
+  for i := 0 to Count - 1 do begin
+    ResultSet := TOraCursor.Create;
+    try
+      ResultSet.Init(OCISvcCtx, FCursorRef.OCICallStyle);
+//      ResultSet.AllocCursor(True);
+      if OCISvcCtx.Home.Direct then
+        Check(OCI8.OCIStmtGetNextResult(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, ResultSet.FphOCIStmt, StatementType, i))
+      else
+        Check(OCI8.OCIStmtGetNextResult(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, ResultSet.FphOCIStmt, StatementType, OCI_DEFAULT));
+      if StatementType = OCI_RESULT_TYPE_SELECT then begin
+        ResultSet.FState := csExecuted;
+        FResultSets.Add(ResultSet);
+      end
+      else
+        raise Exception.Create('Unknown result set rtype.');
+    except
+      ResultSet.Free;
+      raise;
+    end
+  end;
+end;
+
+procedure TOCICommand.ReleaseResultSets;
+var
+  i: integer;
+begin
+  if FResultSets = nil then
+    Exit;
+
+  for i := 0 to FResultSets.Count - 1 do
+    TOraCursor(FResultSets[i]).Free;
+  FreeAndNil(FResultSets);
+end;
+
 procedure TOCICommand.GetPI(var Handle: pOCIHandle; var Piece: byte;
   var Buf: IntPtr; var Iteration: cardinal; var Index: cardinal; var Mode: TParamDirection);
 var
@@ -9190,39 +9852,34 @@ var
   hIOMode: IntPtr;
 begin
   if FOCICallStyle = OCI73 then begin
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
       Res := OCI7.ogetpi(FCursorRef.CDA, Piece, Buf, Iteration, Index);
     finally
       FConnection.Release;
     end;
-
     Check(Res);
+
     Handle := nil;
     HType := 0;
     Mode := pdUnknown;
   end
   else
   if FOCICallStyle = OCI80 then begin
-    hIteration := OrdinalToPtr(Iteration);
-    hIndex := OrdinalToPtr(Index);
-    hPiece := OrdinalToPtr(Piece);
-    hHType := AllocOrdinal(HType);
-    hIOMode := AllocOrdinal(IOMode);
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
+      hIteration := @Iteration;
+      hIndex := @Index;
+      hPiece := @Piece;
+      hHType := @HType;
+      hIOMode := @IOMode;
       Res := OCI8.OCIStmtGetPieceInfo(FCursorRef.OCIStmt, OCISvcCtx.hOCIError, Handle, hHType,
         hIOMode, hIteration, hIndex, hPiece);
     finally
       FConnection.Release;
-      PtrToOrdinal(hIteration, Iteration);
-      PtrToOrdinal(hIndex, Index);
-      PtrToOrdinal(hPiece, Piece);
-      PtrToOrdinal(hHType, HType);
-      PtrToOrdinal(hIOMode, IOMode);
     end;
-
     Check(Res);
+
     case IOMode of
       OCI_PARAM_IN:
         Mode := pdInput;
@@ -9243,24 +9900,22 @@ var
   HGlobal: IntPtr;
 begin
   if FOCICallStyle = OCI73 then begin
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
       Res := OCI7.osetpi(FCursorRef.CDA, Piece, Buf, BufLen);
     finally
       FConnection.Release;
     end;
-
     Check(Res);
   end
   else
   if FOCICallStyle = OCI80 then begin
-    HGlobal := OrdinalToPtr(BufLen);
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
+      HGlobal := @BufLen;
       Res := OCI8.OCIStmtSetPieceInfo(Handle, HType, OCISvcCtx.hOCIError, Buf, HGlobal, Piece, Ind, nil);
     finally
       FConnection.Release;
-      PtrToOrdinal(HGlobal, BufLen);
     end;
 
     Check(Res);
@@ -9270,8 +9925,7 @@ begin
 end;
 
 procedure TOCICommand.DetectDataType(DBType: Word; DBLength: Integer; DBScale: SmallInt;
-  ObjectType: TObjectType; LongStrings, FlatBuffers: boolean;
-  out DataType, SubDataType: Word);
+  ObjectType: TObjectType; LongStrings: boolean; out DataType, SubDataType: Word);
 begin
   case DBType of
     oraChar,
@@ -9376,7 +10030,9 @@ begin
     oraCursor:
       DataType := dtCursor;
     oraObject: begin
-      if (OCISvcCtx.Home.OCIVersion < 9200) and (TOraType(ObjectType).DataType = dtXML) then
+      if (OCISvcCtx.Home.OCIVersion < 9200) and
+         (TOraType(ObjectType).DataType in [dtXML, dtAnyData])
+      then
         RaiseError(SDataTypeNotSupported);
       DataType := TOraType(ObjectType).DataType;
     end;
@@ -9385,8 +10041,15 @@ begin
         RaiseError(SDataTypeNotSupported);
       DataType := dtXML;
     end;
+    oraAnyData: begin
+      if OCISvcCtx.Home.OCIVersion < 9200 then
+        RaiseError(SDataTypeNotSupported);
+      DataType := dtAnyData;
+    end;
     oraReference: begin
-      if (OCISvcCtx.Home.OCIVersion < 9200) and (TOraType(ObjectType).DataType = dtXML) then
+      if (OCISvcCtx.Home.OCIVersion < 9200) and
+         (TOraType(ObjectType).DataType in [dtXML, dtAnyData])
+      then
         RaiseError(SDataTypeNotSupported);
       DataType := dtReference;
     end;
@@ -9472,13 +10135,13 @@ begin
   if Result <> OCI_SUCCESS then
     Exit;}
 
-/// alloc statement handle
+  /// alloc statement handle
   Result := OCI8.OCIHandleAlloc(OCISvcCtx.hOCIEnv, hOCIStmt, OCI_HTYPE_STMT, 0, nil);
   if Result <> OCI_SUCCESS then
     Exit;
 
   try
-  /// prepare
+    /// prepare
     SQLText :=
       'begin' +
       ' sys.dbms_describe.describe_procedure(:object_name, null, null, :overload,' +
@@ -9491,10 +10154,11 @@ begin
     finally
       FreeStringOCI(p, OCISvcCtx.UnicodeEnv);
     end;
+
     if Result <> OCI_SUCCESS then
       Exit;
 
-  /// bind object_name param
+    /// bind object_name param
     PObjName := StringToHGlobalOCI(objnam, Size, False);
     try
       Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 1, PObjName, Size + 1,
@@ -9502,132 +10166,128 @@ begin
       if Result <> OCI_SUCCESS then
         Exit;
 
-    /// bind overload param
-      PArrSize := OrdinalToPtr(arrsiz);
-      try
-        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 2, ovrld,
-          sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+      /// bind overload param
+      PArrSize := @arrsiz;
+      Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 2, ovrld,
+        sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
 
-        if Result <> OCI_SUCCESS then
-          Exit;
-        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
-        if Result <> OCI_SUCCESS then
-          Exit;
+      if Result <> OCI_SUCCESS then
+        Exit;
+      Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
+      if Result <> OCI_SUCCESS then
+        Exit;
 
       /// bind position param
-        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 3, pos,
-          sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-        if Result <> OCI_SUCCESS then
-          Exit;
-        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
-        if Result <> OCI_SUCCESS then
-          Exit;
+      Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 3, pos,
+        sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+      if Result <> OCI_SUCCESS then
+        Exit;
+      Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
+      if Result <> OCI_SUCCESS then
+        Exit;
 
-      /// bind level param
-        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 4, level,
-          sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-        if Result <> OCI_SUCCESS then
-          Exit;
-        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
-        if Result <> OCI_SUCCESS then
-          Exit;
+    /// bind level param
+      Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 4, level,
+        sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+      if Result <> OCI_SUCCESS then
+        Exit;
+      Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
+      if Result <> OCI_SUCCESS then
+        Exit;
 
       /// bind argument param
-        for i := 0 to Marshal.ReadInt32(PArrSize) - 1 do
-          Marshal.WriteInt16(arnlen, sizeof(ub2) * i + 30);
+      for i := 0 to Marshal.ReadInt32(PArrSize) - 1 do
+        Marshal.WriteInt16(arnlen, sizeof(ub2) * i + 30);
+
       /// indicator is needed to allow NULL arument name values (i.e Result)
-        Indicator := Marshal.AllocHGlobal(2 * Marshal.ReadInt32(PArrSize));
-        try
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 5, argnam,
-            31, SQLT_CHR, Indicator, arnlen, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, 30, sizeof(sb2), sizeof(ub2), 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+      Indicator := Marshal.AllocHGlobal(2 * Marshal.ReadInt32(PArrSize));
+      try
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 5, argnam,
+          31, SQLT_CHR, Indicator, arnlen, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, 30, sizeof(sb2), sizeof(ub2), 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind datatype param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 6, dtype,
-            sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 6, dtype,
+          sizeof(ub2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub2), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind default param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 7, defsup,
-            sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 7, defsup,
+          sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind in_out param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 8, mode,
-            sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 8, mode,
+          sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind length param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 9, dtsiz,
-            sizeof(ub4), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub4), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 9, dtsiz,
+          sizeof(ub4), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub4), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind precision param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 10, prec,
-            sizeof(sb2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(sb2), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 10, prec,
+          sizeof(sb2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(sb2), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
-        /// bind scale param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 11, scale,
-            sizeof(sb2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(sb2), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+      /// bind scale param
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 11, scale,
+          sizeof(sb2), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(sb2), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind radix param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 12, radix,
-            sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 12, radix,
+          sizeof(ub1), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub1), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// bind spare param
-          Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 13, spare,
-            sizeof(ub4), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-          Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub4), 0, 0, 0);
-          if Result <> OCI_SUCCESS then
-            Exit;
+        Result := OCI8.OCIBindByPos(hOCIStmt, hBind, OCISvcCtx.hOCIError, 13, spare,
+          sizeof(ub4), SQLT_INT, nil, nil, nil, arrsiz, PArrSize, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
+        Result := OCI8.OCIBindArrayOfStruct(hBind, OCISvcCtx.hOCIError, sizeof(ub4), 0, 0, 0);
+        if Result <> OCI_SUCCESS then
+          Exit;
 
         /// execute statement
-          Result := OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, hOCIStmt, OCISvcCtx.hOCIError, 1, 0, nil, nil, OCI_DEFAULT);
-          if Result <> OCI_SUCCESS then
-            Exit;
-
-        finally
-          Marshal.FreeHGlobal(Indicator);
-        end;
+        Result := OCI8.OCIStmtExecute(OCISvcCtx.hOCISvcCtx, hOCIStmt, OCISvcCtx.hOCIError, 1, 0, nil, nil, OCI_DEFAULT);
+        if Result <> OCI_SUCCESS then
+          Exit;
       finally
-        PtrToOrdinal(PArrSize, arrsiz);
+        Marshal.FreeHGlobal(Indicator);
       end;
     finally
       FreeStringOCI(PObjName, False);
@@ -9753,22 +10413,33 @@ begin
     ObjectType.AddRef;
 
   try
-    if ObjectType.DataType = dtXml then begin
-      Param.DataType := dtXml;
-      OraObject := TOraXML.Create(OCISvcCtx, ObjectType);
-      try
-        Param.SetObject(OraObject); // increments ref count to 2
-      finally
-        OraObject.Free;             // decrements ref count to 1
+    case ObjectType.DataType of
+      dtXml: begin
+        Param.DataType := dtXml;
+        OraObject := TOraXML.Create(OCISvcCtx, ObjectType);
+        try
+          Param.SetObject(OraObject); // increments ref count to 2
+        finally
+          OraObject.Free;             // decrements ref count to 1
+        end;
       end;
-    end
-    else begin
-      Param.DataType := dtObject;//TOraType(Field.ObjectType).DataType;
-      OraObject := TOraObject.Create(ObjectType);
-      try
-        Param.SetObject(OraObject); // increments ref count to 2
-      finally
-        OraObject.Free;             // decrements ref count to 1
+      dtAnyData: begin
+        Param.DataType := dtAnyData;
+        OraObject := TOraAnyData.Create(OCISvcCtx, ObjectType);
+        try
+          Param.SetObject(OraObject); // increments ref count to 2
+        finally
+          OraObject.Free;             // decrements ref count to 1
+        end;
+      end;
+      else begin
+        Param.DataType := dtObject;//TOraType(Field.ObjectType).DataType;
+        OraObject := TOraObject.Create(ObjectType);
+        try
+          Param.SetObject(OraObject); // increments ref count to 2
+        finally
+          OraObject.Free;             // decrements ref count to 1
+        end;
       end;
     end;
   finally
@@ -9931,10 +10602,10 @@ begin
               OraScale := Marshal.ReadInt16(scale, i * 2);
 
               if OraPrec = 0 then begin // NUMBER without Prec and Scale
-                OraPrec := 38;
+                OraPrec := 39;
                 if OraScale <= 0 then
-                  OraScale := 38;
-                Param.SubDataType := dtNumberFP;
+                  OraScale := 39;
+                Param.SubDataType := dtNumberFloating;
               end
               else
                 Param.SubDataType := dtNumber;
@@ -10111,16 +10782,10 @@ procedure TOCICommand.InitProcParams8(Name: string; Overload: integer);
           FreeStringOCI(Handle, OCISvcCtx.UnicodeEnv);
           Check(Res);
 
-          ValuePtr := OrdinalToPtr(hParam);
-          try
-            Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil,
-              OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-          finally
-            PtrToOrdinal(ValuePtr, hParam);
-          end;
+          ValuePtr := @hParam;
+          Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
-          Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil,
-            OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
+          Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
           ObjType := Byte(ValueInt);
 
           case ObjType of
@@ -10128,22 +10793,16 @@ procedure TOCICommand.InitProcParams8(Name: string; Overload: integer);
               Break;
             OCI_PTYPE_SYN: begin
               StrPtr := nil;
-              ValuePtr := OrdinalToPtr(StrPtr);
-              try
-                Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-              finally
-                PtrToOrdinal(ValuePtr, StrPtr);
-              end;
+              ValuePtr := @StrPtr;
+              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
               Len := Cardinal(Marshal.ReadInt32(Ptr));
               Result := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
               StrPtr := nil;
-              ValuePtr := OrdinalToPtr(StrPtr);
-              try
-                Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-              finally
-                PtrToOrdinal(ValuePtr, StrPtr);
-              end;
+              ValuePtr := @StrPtr;
+              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+
               Len := Cardinal(Marshal.ReadInt32(Ptr));
               if Len > 0 then
                 Result := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv)) + '.' + Result;
@@ -10160,6 +10819,22 @@ procedure TOCICommand.InitProcParams8(Name: string; Overload: integer);
     end;
   end;
 
+  function GetDotPosition(const Value: string; StartPos: Integer): Integer;
+  var
+    i: Integer;
+    InQuote: boolean;
+  begin
+    InQuote := False;
+    for i := StartPos to Length(Value) do
+      if Name[i] = '"' then
+        InQuote := not InQuote
+      else if not InQuote and (Name[i] = '.') then begin
+        Result := i;
+        Exit;
+      end;
+    Result := 0;
+  end;
+
 var
   Res: sword;
   i, BufSize: integer;
@@ -10174,7 +10849,7 @@ var
   pName: string;
   Len: cardinal;
   OraType: word;
-  Size: word;
+  Size: Integer;
   Scale: shortint;
   Prec: word; // ??? byte
   Mode: byte;
@@ -10205,14 +10880,11 @@ begin
     PLen  := Marshal.AllocHGlobal(sizeof(Integer));
     try
       while True do begin
-        d1 := Pos('.', Name);
-        if d1 > 0 then begin
-          d2 := Pos('.', Copy(Name, d1 + 1, Length(Name)));
-          if d2 > 0 then
-            inc(d2, d1);
-        end
+        d1 := GetDotPosition(Name, 1);
+        if d1 > 0 then
+          d2 := GetDotPosition(Name, d1 + 1)
         else
-          d2 :=0;
+          d2 := 0;
 
       { Get the describe handle }
         if d2 > 0 then
@@ -10240,15 +10912,10 @@ begin
         if d2 = 0 then
           d2 := d1;
 
-        ValuePtr := OrdinalToPtr(hParam);
-        try
-          Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hParam);
-        end;
+        ValuePtr := @hParam;
+        Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil, OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
-        Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil,
-          OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
+        Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
         ObjType := Byte(ValueInt);
 
         case ObjType of
@@ -10260,36 +10927,19 @@ begin
           // Describe object methods
 
           { Get the parameter handle }
-            ValuePtr := OrdinalToPtr(hParam);
-            try
-              Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil,
-                OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, hParam);
-            end;
+            ValuePtr := @hParam;
+            Check(OCI8.OCIAttrGet1(hDescribe, OCI_HTYPE_DESCRIBE, ValuePtr, nil,  OCI_ATTR_PARAM, OCISvcCtx.hOCIError));
 
             if ObjType = OCI_PTYPE_PKG then begin
             { Get the subprogram list }
-              ValuePtr := OrdinalToPtr(hProcList);
-              try
-                Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil,
-                  OCI_ATTR_LIST_SUBPROGRAMS, OCISvcCtx.hOCIError));
-              finally
-                PtrToOrdinal(ValuePtr, hProcList);
-              end;
-
+              ValuePtr := @hProcList;
+              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil,  OCI_ATTR_LIST_SUBPROGRAMS, OCISvcCtx.hOCIError));
               iOffset := 0;
             end
             else begin
             { Get the method list }
-              ValuePtr := OrdinalToPtr(hProcList);
-              try
-                Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil,
-                  OCI_ATTR_LIST_TYPE_METHODS, OCISvcCtx.hOCIError));
-              finally
-                PtrToOrdinal(ValuePtr, hProcList);
-              end;
-
+              ValuePtr := @hProcList;
+              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil,  OCI_ATTR_LIST_TYPE_METHODS, OCISvcCtx.hOCIError));
               iOffset := 1;
             end;
 
@@ -10307,12 +10957,9 @@ begin
 
               try
                 StrPtr := nil;
-                ValuePtr := OrdinalToPtr(StrPtr);
-                try
-                  Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-                finally
-                  PtrToOrdinal(ValuePtr, StrPtr);
-                end;
+                ValuePtr := @StrPtr;
+                Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
                 Len := Cardinal(Marshal.ReadInt32(PLen));
                 St1 := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
 
@@ -10347,25 +10994,17 @@ begin
               Name := '';
 
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen,
-                OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen,  OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
             Len := Cardinal(Marshal.ReadInt32(PLen));
             pName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
             Name := pName + Name;
 
             StrPtr := nil;
-            ValuePtr := OrdinalToPtr(StrPtr);
-            try
-              Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen,
-                OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-            finally
-              PtrToOrdinal(ValuePtr, StrPtr);
-            end;
+            ValuePtr := @StrPtr;
+            Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, PLen,  OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+
             Len := Cardinal(Marshal.ReadInt32(PLen));
             pName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
             Name := pName + '.' + Name;
@@ -10377,18 +11016,12 @@ begin
           RaiseOraError(4043, Format(SObjectNotExist, [St]));
         end;
 
-      { Get the arg list }
-        ValuePtr := OrdinalToPtr(hArgList);
-        try
-          Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil,
-            OCI_ATTR_LIST_ARGUMENTS, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, hArgList);
-        end;
+        { Get the arg list }
+        ValuePtr := @hArgList;
+        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_ARGUMENTS, OCISvcCtx.hOCIError));
 
-      { Get the number of arguments }
-        Check(OCI8.OCIAttrGet2(hArgList, OCI_DTYPE_PARAM, ValueInt, nil,
-          OCI_ATTR_NUM_PARAMS, OCISvcCtx.hOCIError));
+        { Get the number of arguments }
+        Check(OCI8.OCIAttrGet2(hArgList, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_NUM_PARAMS, OCISvcCtx.hOCIError));
         ArgCount := Word(ValueInt);
 
         ListType := 0;
@@ -10404,8 +11037,7 @@ begin
         else begin
         /// Get the type of subproram for 8.1.5 and above. In 8.0.x client attribute
         /// OCI_ATTR_LTYPE is not supported.
-          Check(OCI8.OCIAttrGet2(hArgList, OCI_DTYPE_PARAM, ValueInt, nil,
-            OCI_ATTR_LTYPE, OCISvcCtx.hOCIError));
+          Check(OCI8.OCIAttrGet2(hArgList, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_LTYPE, OCISvcCtx.hOCIError));
           ListType := Byte(ValueInt);
         end;
 
@@ -10430,8 +11062,7 @@ begin
             Check(OCI8.OCIParamGet(hArgList1, OCI_DTYPE_PARAM, OCISvcCtx.hOCIError, hArg, 1));
 
           try
-            Check(OCI8.OCIAttrGet2(hArg, OCI_DTYPE_PARAM, ValueInt, nil,
-              OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
+            Check(OCI8.OCIAttrGet2(hArg, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
             ObjType := Byte(ValueInt);
 
             //Check(OCIAttrGet(hArg, OCI_DTYPE_PARAM, @Level, nil, OCI_ATTR_LEVEL, OCISvcCtx.hOCIError));
@@ -10442,12 +11073,9 @@ begin
               if hArgList1 = nil then begin
                 if i > 0 then begin
                   StrPtr := nil;
-                  ValuePtr := OrdinalToPtr(StrPtr);
-                  try
-                    Check(OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-                  finally
-                    PtrToOrdinal(ValuePtr, StrPtr);
-                  end;
+                  ValuePtr := @StrPtr;
+                  Check(OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
                   Len := Cardinal(Marshal.ReadInt32(PLen));
                   ParamName := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
                   ParamName := StringReplace(ParamName, ' ' , '_', [rfReplaceAll]);
@@ -10488,7 +11116,7 @@ begin
               if //(OraType <> SQLT_NTY) and
                  (ObjType = OCI_PTYPE_ARG) then begin  // for Self param of methods
                 Check(OCI8.OCIAttrGet2(hArg, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_DATA_SIZE, OCISvcCtx.hOCIError));
-                Size := Word(ValueInt);
+                Size := ValueInt;
                 Check(OCI8.OCIAttrGet2(hArg, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_SCALE, OCISvcCtx.hOCIError));
                 Scale := sb1(ValueInt);
                 Check(OCI8.OCIAttrGet2(hArg, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_PRECISION, OCISvcCtx.hOCIError));
@@ -10527,10 +11155,10 @@ begin
                     Param.SubDataType := dtFloat;
                   end
                   else if Prec = 0 then begin // NUMBER without Prec and Scale
-                    Prec := 38;
+                    Prec := 39;
                     if Scale <= 0 then
-                      Scale := 38;
-                    Param.SubDataType := dtNumberFP;
+                      Scale := 39;
+                    Param.SubDataType := dtNumberFloating;
                   end
                   else
                     Param.SubDataType := dtNumber;
@@ -10594,15 +11222,13 @@ begin
                   //Param.ParamType := pdOutput;
                 end;
                 SQLT_TAB: begin
-                  ValuePtr := OrdinalToPtr(hArgList1);
-                  try
-                    Check(OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_ARGUMENTS, OCISvcCtx.hOCIError));
-                  finally
-                    PtrToOrdinal(ValuePtr, hArgList1);
-                  end;
+                  ValuePtr := @hArgList1;
+                  Check(OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, nil, OCI_ATTR_LIST_ARGUMENTS, OCISvcCtx.hOCIError));
+
                   Param.FTable := True;
                   Param.FArraySize := 1;
-                  Continue;
+                  if hArgList1 <> nil then
+                    Continue;
                 end;
                 SQLT_BOL:
                   Param.DataType := dtBoolean;
@@ -10620,22 +11246,16 @@ begin
                   Param.DataType := dtCFILE;
                 SQLT_NTY: begin
                   StrPtr := nil;
-                  ValuePtr := OrdinalToPtr(StrPtr);
-                  try
-                    Check(OCISvcCtx.OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
-                  finally
-                    PtrToOrdinal(ValuePtr, StrPtr);
-                  end;
+                  ValuePtr := @StrPtr;
+                  Check(OCISvcCtx.OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
+
                   Len := Marshal.ReadInt32(PLen);
                   TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
                   StrPtr := nil;
-                  ValuePtr := OrdinalToPtr(StrPtr);
-                  try
-                    Check(OCISvcCtx.OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-                  finally
-                    PtrToOrdinal(ValuePtr, StrPtr);
-                  end;
+                  ValuePtr := @StrPtr;
+                  Check(OCISvcCtx.OCI8.OCIAttrGet1(hArg, OCI_DTYPE_PARAM, ValuePtr, PLen, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+
                   Len := Marshal.ReadInt32(PLen);
                   SchemaName := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
 
@@ -10710,22 +11330,14 @@ begin
   try
     FOCICallStyle := FConnection.FOCICallStyleCommand;
 
-    if FOCICallStyle = OCI73 then begin
-      InitProcParams7(Name, Overload);
-    end
-    else
-    if FOCICallStyle = OCI80 then begin
-      if UseOCI7ProcDesc or
-        not (OCI73 in OCISvcCtx.Home.PossibleOCICallStyles)
+    if FOCICallStyle = OCI73 then
+      InitProcParams7(Name, Overload)
+    else if FOCICallStyle = OCI80 then begin
       /// Oracle Server 8.0.5 has a bug with OCI80 call style after recompiling.
-        or (FConnection.GetOracleVersion = 8050)
-      {/// Oracle 8.0.5 has a bug with OCI80 call style??? - Not detected.
+      /// Oracle 8.0.5 has a bug with OCI80 call style??? - Not detected.
       /// Oracle 8.0.4 has bug with OCI73 call style (cannot describe more than 10
       /// parameters).
-
-        or (FConnection.Home.OCIVersionSt < '8.1')
-        and (StrLComp(PChar(FConnection.Home.OCIVersionSt), '8.0.4', 5) <> 0)}
-      then
+      if UseOCI7ProcDesc or (FConnection.GetOracleVersion = 8050) then
         InitProcParams7(Name, Overload)
       else
         InitProcParams8(Name, Overload);
@@ -10883,11 +11495,14 @@ begin
 end;
 
 {$IFNDEF LITE}
+
 class function TOCICommand.GetMapRulesClass: TCRMapRulesClass;
 begin
   Result := TOraMapRules;
 end;
+
 {$ENDIF}
+
 
 function TOCICommand.ParseSQL(const SQL: string; Params: TParamDescs; const RenamePrefix: string = ''): string;
 var
@@ -11034,11 +11649,16 @@ begin
   end;
 end;
 
+function TOCICommand.IsValidBatchSQL: boolean;
+begin
+    Result := True;
+end;
+
 procedure TOCICommand.BindParams;
 var
   i: integer;
 begin
-  FConnection.BusyWait;
+  FConnection.Lock;
   try
     for i := 0 to FParams.Count - 1 do
       BindParam(TOraParamDesc(FParams[i]));
@@ -11188,20 +11808,16 @@ begin
   Result := not (FProcNamedParams or ForceProcNamedParams);
 end;
 
-procedure TOCICommand.Busy;
+procedure TOCICommand.Lock;
 begin
-{$IFDEF MSWINDOWS}
   if FNonBlocking then
-    WaitForSingleObject(hBusy, INFINITE);
-{$ENDIF}
+    FLock.Enter;
 end;
 
 procedure TOCICommand.Release;
 begin
-{$IFDEF MSWINDOWS}
   if FNonBlocking then
-    ReleaseMutex(hBusy);
-{$ENDIF}
+    FLock.Leave;
 end;
 
 procedure TOCICommand.SetConnection(Value: TCRConnection);
@@ -11229,7 +11845,7 @@ end;
 procedure TOCICommand.SetCursorState(Value: TCursorState);
 begin
   if FNonBlocking then begin
-    Busy;
+    Lock;
     FCursorRef.FState := Value;
     Release;
   end
@@ -11275,6 +11891,20 @@ var
   Found: boolean;
 begin
   Found := False;
+
+  if FResultSets <> nil then
+    for i := 0 to FResultSets.Count - 1 do begin
+      Cursor := FResultSets[i];
+      if not Found then begin
+        if Cursor = FCursorRef then
+          Found := True;
+      end
+      else if Cursor.CanFetch then begin
+        Result := Cursor;
+        Exit;
+      end;
+    end;
+
   for i := 0 to FParams.Count - 1 do begin
     Param := TOraParamDesc(FParams[i]);
     if Param.GetDataType = dtCursor then begin
@@ -11283,13 +11913,13 @@ begin
         if Cursor = FCursorRef then
           Found := True;
       end
-      else
-      if Cursor.CanFetch then begin
+      else if Cursor.CanFetch then begin
         Result := Cursor;
-        exit;
+        Exit;
       end;
     end;
   end;
+
   Result := nil;
 end;
 
@@ -11373,11 +12003,6 @@ begin
   Result := GetCursorState <> csInactive;
 end;
 
-function TOCICommand.IsValidBatchSQL: boolean;
-begin
-  Result := True;
-end;
-
 procedure TOCICommand.CreateBatchCommand;
 begin
   // Empty
@@ -11386,6 +12011,11 @@ end;
 function TOCICommand.NeedBatchTransaction: boolean;
 begin
   Result := False;
+end;
+
+function TOCICommand.NeedBatchRollback: boolean;
+begin
+  Result := FAutoCommit;
 end;
 
 procedure TOCICommand.InternalExecuteBatch(Iters, Offset: integer);
@@ -11424,6 +12054,8 @@ function TOCICommand.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
   case Prop of
+    prCommandTimeout:
+      FCommandTimeout := Value;
     prNonBlocking:
   {$IFDEF MSWINDOWS}
       FNonBlocking := Boolean(Value);
@@ -11456,6 +12088,8 @@ begin
       GetPrecAndScale(Value, FFmtBCDPrecision, FFmtBCDScale);
     prTemporaryLobUpdate:
       FTemporaryLobUpdate := Boolean(Value);
+    prPrefetchLobSize:
+      FPrefetchLobSize := Value;
     prStatementCache:
       FStatementCache := Boolean(Value);
     prPrefetchRows:
@@ -11477,6 +12111,8 @@ var
 begin
   Result := True;
   case Prop of
+    prCommandTimeout:
+      Value := FCommandTimeout;
     prNonBlocking:
   {$IFDEF MSWINDOWS}
       Value := FNonBlocking;
@@ -11499,6 +12135,8 @@ begin
       Value := FStoreRowId;
     prTemporaryLobUpdate:
       Value := FTemporaryLobUpdate;
+    prPrefetchLobSize:
+      Value := FPrefetchLobSize;
     prFieldsAsString:
       Value := FFieldsAsString;
     prCacheLobs:
@@ -11627,7 +12265,7 @@ begin
   Result := NormalizeName(Value, LeftQuote, RightQuote, QuoteNames, UnQuoteNames);
 end;
 
-procedure TOCISQLInfo.SplitObjectName(const Name: string; var Info: TSQLObjectInfo);
+procedure TOCISQLInfo.SplitObjectName(const Name: string; out Info: TSQLObjectInfo);
 var
   i, p, Len: integer;
   InQuote: boolean;
@@ -11667,7 +12305,7 @@ var
   i: integer;
   str_index: integer;
 begin
-  Result := False;
+  Result := True;
 
   str_index := 0;
   for i := Length(FullName) downto 1 do begin
@@ -11675,10 +12313,8 @@ begin
       break;
     end;
     if FullName[i] = ':' then begin
-      if str_index = 0 then begin
-        Result := True;
-        str_index := i;
-      end
+      if str_index = 0 then
+        str_index := i
       // if more then one ":"
       else begin
         Result := False;
@@ -11687,15 +12323,14 @@ begin
     end;
   end;
 
-  if Result then begin
+  if Result and (str_index > 0) then
     if TryStrToInt(Trim(copy(FullName, str_index + 1, MaxInt)), Overload) then
       Name := Trim(copy(FullName, 1, str_index - 1))
     else begin
       Result := False;
       Name := FullName;
       Overload := 0;
-    end;
-  end
+    end
   else begin
     Name := FullName;
     Overload := 0;
@@ -11717,6 +12352,14 @@ begin
 end;
 
 { TOCIFieldDesc }
+
+constructor TOCIFieldDesc.Create(RecordSetClass: TRecordSetClass);
+begin
+  inherited;
+
+  FFetchBufferOffset := -1;
+  FFetchBufferLenOffset := -1;
+end;
 
 procedure TOCIFieldDesc.SetDataType(Value: Word);
 begin
@@ -11814,8 +12457,7 @@ begin
 end;
 
 procedure TOCIRecordSet.DetectFieldType(const FieldName: string; DBType: Word; DBLength: Integer; DBScale: SmallInt;
-  ObjectType: TObjectType; CharUsed: Boolean; NumberFP: Boolean;
-  out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
+  ObjectType: TObjectType; CharUsed: Boolean; out DataType, SubDataType: Word; out Length, Scale: Integer; out Fixed: boolean);
 
   function GetNlsFieldDesc(NlsType: TNlsParamType): Integer;
   var
@@ -11855,8 +12497,10 @@ begin
   Length := 0;
   Scale := 0;
 
-  if NumberFP then
-    SubDataType := dtNumberFP;
+  if (DBType = {$IFNDEF UNIDACPRO}OraDataTypeMap.{$ELSE}OraDataTypeMapUni.{$ENDIF}oraNumber) and
+     (DBLength = 39) and (DBScale = 39)
+  then
+    SubDataType := dtNumberFloating;
 
 {$IFNDEF LITE}
   FetchConverter := GetMapFetchConverter(FieldName, DBType, DBLength, DBScale);
@@ -11864,8 +12508,7 @@ begin
     DataType := FetchConverter.InternalDataType
   else
 {$ENDIF}
-    FCommand.DetectDataType(DBType, DBLength, DBScale, ObjectType, FLongStrings, FFlatBuffers,
-      DataType, SubDataType);
+    FCommand.DetectDataType(DBType, DBLength, DBScale, ObjectType, FLongStrings, DataType, SubDataType);
 
   if DataType in [dtWideString, dtWideMemo] then
     case SubDataType of
@@ -11919,7 +12562,7 @@ begin
       if FConnection.ConvertEOL then
         Length := Length * 3 div 2; // data can grow on ConvertEOL
     end;
-    dtNumber, dtNumberFP, dtFloat, dtBFloat, dtBDouble: begin
+    dtNumber, dtNumberFloating, dtFloat, dtBFloat, dtBDouble: begin
       if SubDataType in [dtBFloat, dtBDouble] then begin
         Length := 38;
         Scale := 127;
@@ -11933,7 +12576,7 @@ begin
         if DBLength = 0 then
           // max scale = 130
           Length := 132
-        else if DBScale > 38 then // FLOAT
+        else if DBScale > 39 then // FLOAT
           Length := DBScale + 2
         else // NUMBER
           Length := DBlength + 2;
@@ -11997,6 +12640,7 @@ begin
       DataType := dtExtWideString
     else if DataType = dtVarBytes then
       DataType := dtExtVarBytes;
+
 end;
 
 { Open /Close }
@@ -12018,6 +12662,9 @@ end;
 
 procedure TOCIRecordSet.InternalUnPrepare;
 begin
+  if FCommand.FOpenNext then
+    Exit;
+
   if not FCommand.NativeCursor then begin
     try
       if FCommand.GetCursorState <> csInactive then
@@ -12037,7 +12684,7 @@ begin
   FCommand.FSQLType := SQL_UNKNOWN;
 end;
 
-procedure TOCIRecordSet.InternalOpen;
+procedure TOCIRecordSet.InternalOpen(DisableInitFields: boolean = False);
 begin
   AllocOCISvcCtx;
   try
@@ -12073,7 +12720,8 @@ begin
 
   if GetNonBlocking and (hFetchAllThread <> nil) then begin
     FWaitForFetchBreak := True;
-    while FFetching do sleep(0);
+    while FFetching do
+      Sleep(0);
   {$IFDEF MSWINDOWS}
     if PeekMessage(AMsg, hODACWindow, WM_ENDTHREAD, WM_ENDTHREAD, PM_REMOVE) then
       DispatchMessage(AMsg);
@@ -12126,13 +12774,14 @@ end;
 
 procedure TOCIRecordSet.DoExecFetch;
 var
+  i: integer;
   OldExecuted: boolean;
   CanExecuteFetch: boolean;
-  i: integer;
   Field: TFieldDesc;
 begin
 {$IFDEF MSWINDOWS}
-  PulseEvent(THandle(hEvent.Handle));
+  if (hExecFetchThread <> nil) or (hFetchAllThread <> nil) then
+    PulseEvent(THandle(hEvent.Handle));
 {$ENDIF}
   try
     CanExecuteFetch := (FCommand.GetCursorState = csPrepared) and (FCommand.FSQLType = SQL_SELECT) and
@@ -12148,7 +12797,7 @@ begin
     end;
 
     if not FDisableInitFields and
-      (not Prepared or (FFields.Count = 0) or NeedInitFieldsOnFetch)
+      (not Prepared or NeedInitFieldsOnFetch)
     then
       CheckFieldDescs // FetchCursor will be init inside InitFields
     else
@@ -12184,7 +12833,8 @@ begin
     end;
   finally
 {$IFDEF MSWINDOWS}
-    hEvent.SetEvent;
+    if (hExecFetchThread <> nil) or (hFetchAllThread <> nil) then
+      hEvent.SetEvent;
 {$ENDIF}
   end;
 end;
@@ -12384,35 +13034,56 @@ begin
     end;
 end;
 
+function TOCIRecordSet.HasResultSets: boolean;
+begin
+  Result := (FCommand.FResultSets <> nil) and (FCommand.FResultSets.Count > 0);
+end;
+
 procedure TOCIRecordSet.InitFetchCursor;
+
+  function IsValidCursor(Cursor: TOraCursor): Boolean;
+  var
+    State: integer;
+  begin
+    if (Cursor = nil) or (Cursor.hOCIStmt = nil) then
+      Result := False
+    else begin
+      AllocOCISvcCtx;
+      if OCISvcCtx.Home.OCIVersion >= 9100 then // supported starting with 9.1
+        Check(OCI8.OCIAttrGet2(Cursor.OCIStmt, OCI_HTYPE_STMT, State, nil, OCI_ATTR_STMT_STATE, OCISvcCtx.hOCIError))
+      else
+        State := OCI_STMT_STATE_EXECUTED;
+      Result := (State = OCI_STMT_STATE_EXECUTED);
+    end;
+  end;
+
 var
   i: integer;
-  Cur: TOraCursor;
-  State: integer;
+  Cursor: TOraCursor;
 begin
   FFetchCursor := FCommand.FCursorRef;
 
   if FCommand.NativeCursor and (FCommand.FSQLType = SQL_PLSQL) then begin
     FFetchCursor := nil;
 
-    for i := 0 to FCommand.Params.Count - 1 do
-      if FCommand.GetParam(i).DataType = dtCursor then begin
-        Cur := FCommand.GetParam(i).GetAsCursor;
-
-        // first cursor that executed (will return rows)
-        if (Cur <> nil) and (Cur.hOCIStmt <> nil) then begin
-          AllocOCISvcCtx;
-
-          if OCISvcCtx.Home.OCIVersion >= 9100 then // supported starting with 9.1
-            Check(OCI8.OCIAttrGet2(Cur.OCIStmt, OCI_HTYPE_STMT, State, nil, OCI_ATTR_STMT_STATE, OCISvcCtx.hOCIError))
-          else
-            State := OCI_STMT_STATE_EXECUTED;
-          if State = OCI_STMT_STATE_EXECUTED then begin
-            FFetchCursor := Cur;
-            break;
-          end;
+    if FCommand.FResultSets <> nil then
+      for i := 0 to FCommand.FResultSets.Count - 1 do begin
+        Cursor := FCommand.FResultSets[i];
+        if IsValidCursor(Cursor) then begin
+          FFetchCursor := Cursor;
+          Break;
         end;
       end;
+
+    if FFetchCursor = nil then
+      for i := 0 to FCommand.Params.Count - 1 do
+        if FCommand.GetParam(i).DataType = dtCursor then begin
+          Cursor := FCommand.GetParam(i).GetAsCursor;
+          if IsValidCursor(Cursor) then begin
+            FFetchCursor := Cursor;
+            Break;
+          end;
+        end;
 
     // redefine command type - depend on cursor: canbe executed or not
     if FFetchCursor = nil then
@@ -12420,6 +13091,9 @@ begin
     else
       FCommand.CommandType := ctCursor;
   end;
+
+  if FFetchCursor <> nil then
+    FFetchCursor.FetchRows := FFetchRows;
 end;
 
 class function TOCIRecordSet.GetBufferSize(DataType: Word; LengthInChars: integer): integer;
@@ -12513,7 +13187,7 @@ begin
 
     FHasConvertedFields := False;
 
-    FConnection.BusyWait;
+    FConnection.Lock;
     try
       i := 1;
       while True do begin
@@ -12528,7 +13202,7 @@ begin
             FHasConvertedFields := FHasConvertedFields or TOCIFieldDesc(Field).IsConverted;
 
             if FConnection.FDisconnectMode then
-              if Field.DataType in [dtObject, dtXML, dtReference, dtArray, dtTable] then
+              if Field.DataType in [dtObject, dtXML, dtAnyData, dtReference, dtArray, dtTable] then
                 Field.ReadOnly := True;
             if Field.DataType in [dtObject, dtArray] then
               InitObjectFields(Field.ObjectType, Field);
@@ -12549,7 +13223,7 @@ begin
     FCommand.SQLInfo.ParseTablesInfo(FCommand.SQL, FTablesInfo);
     FTablesInfo.CaseSensitive := True;
   {$ENDIF}
-    FHasObjectFields := HasFields([dtObject, dtXML, dtReference, dtArray, dtTable]);
+    FHasObjectFields := HasFields([dtObject, dtXML, dtAnyData, dtReference, dtArray, dtTable]);
   finally
     FOCISvcCtx := OldOCISvcCtx;
 
@@ -12661,10 +13335,10 @@ begin
       end;
       NUMBER_TYPE: begin
         if prec = 0 then begin// NUMBER without Prec and Scale
-          prec := 38;
+          prec := 39;
           if scale <= 0 then
-            scale := 38;
-          Field.SubDataType := dtNumberFP;
+            scale := 39;
+          Field.SubDataType := dtNumberFloating;
         end
         else
           Field.SubDataType := dtNumber;
@@ -12786,7 +13460,6 @@ var
   Ptr, ValuePtr, StrPtr: IntPtr;
   NationalCharset : boolean;
   CharUsed: boolean;
-  NumberFP: Boolean;
   DataType: Word;
   SubDataType: Word;
   Length: Integer;
@@ -12814,12 +13487,9 @@ begin
       Check(Res);
 
       StrPtr := nil;
-      ValuePtr := OrdinalToPtr(StrPtr);
-      try
-        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
-      finally
-        PtrToOrdinal(ValuePtr, StrPtr);
-      end;
+      ValuePtr := @StrPtr;
+      Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_NAME, OCISvcCtx.hOCIError));
+
       Len := Marshal.ReadInt32(Ptr);
       Name := PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv);
 
@@ -12842,9 +13512,6 @@ begin
       // CharUsed
       CharUsed := False;
 
-      // NumberFP
-      NumberFP:= False;
-
       // Length, Precision and Scale
       case OraType of
         SQLT_CHR, SQLT_AFC:  begin
@@ -12857,7 +13524,7 @@ begin
 
           if not CharUsed then begin
             Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_DATA_SIZE, OCISvcCtx.hOCIError));
-            Field.DBLength := sb2(ValueInt);
+            Field.DBLength := ValueInt;
           end;
         end;
         SQLT_NUM: begin
@@ -12869,13 +13536,12 @@ begin
 
           if (Field.DBScale = -127) and (Field.DBLength > 0) then begin // FLOAT
             Field.DBLength := Ceil(Field.DBLength * 0.30103);
-            Field.SubDataType := dtFloat;
+            OraType := SQLT_FLT;
           end
           else if Field.DBLength = 0 then begin // NUMBER without Prec and Scale
-            Field.DBLength := 38;
+            Field.DBLength := 39;
             if Field.DBScale <= 0 then
-              Field.DBScale := 38;
-            NumberFP := True;
+              Field.DBScale := 39;
           end;
 
           Field.DBScale := Abs(Field.DBScale);
@@ -12897,29 +13563,23 @@ begin
         end;
         else begin
           Check(OCI8.OCIAttrGet2(hParam, OCI_DTYPE_PARAM, ValueInt, nil, OCI_ATTR_DATA_SIZE, OCISvcCtx.hOCIError));
-          Field.DBLength := sb2(ValueInt);
+          Field.DBLength := ValueInt;
         end;
       end;
 
       // Type Name for Oracle objects and references
-      if OraType in [SQLT_NTY,SQLT_REF] then begin
+      if OraType in [SQLT_NTY, SQLT_REF] then begin
         StrPtr := nil;
-        ValuePtr := OrdinalToPtr(StrPtr);
-        try
-          Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, StrPtr);
-        end;
+        ValuePtr := @StrPtr;
+        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_TYPE_NAME, OCISvcCtx.hOCIError));
+
         Len := Marshal.ReadInt32(Ptr);
         TypeName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
         StrPtr := nil;
-        ValuePtr := OrdinalToPtr(StrPtr);
-        try
-          Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
-        finally
-          PtrToOrdinal(ValuePtr, StrPtr);
-        end;
+        ValuePtr := @StrPtr;
+        Check(OCI8.OCIAttrGet1(hParam, OCI_DTYPE_PARAM, ValuePtr, Ptr, OCI_ATTR_SCHEMA_NAME, OCISvcCtx.hOCIError));
+
         Len := Marshal.ReadInt32(Ptr);
         SchemaName := OCISQLInfo.QuoteIfNeed(PtrToStringOCI(StrPtr, Len, OCISvcCtx.UnicodeEnv));
 
@@ -12939,7 +13599,7 @@ begin
       else
         Field.DBType := TOraConverterManager.GetDBType(OraType, 0, NationalCharset);
 
-      DetectFieldType(Field.Name, Field.DBType, Field.DBLength, Field.DBScale, Field.ObjectType, CharUsed, NumberFP,
+      DetectFieldType(Field.Name, Field.DBType, Field.DBLength, Field.DBScale, Field.ObjectType, CharUsed,
         DataType, SubDataType, Length, Scale, Fixed);
 
       Field.DataType := DataType;
@@ -13051,7 +13711,7 @@ begin
 
   if not Field.HasParent then
     case Field.DataType of
-      dtObject, dtXML, dtReference, dtArray, dtTable:
+      dtObject, dtXML, dtAnyData, dtReference, dtArray, dtTable:
         // indicator in record buffer is not synchronized with object state
         Result := TOraObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset))).IsNull;
       dtNumber:
@@ -13104,18 +13764,18 @@ begin
       dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
         OraTimeStamp := TOraTimeStamp(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
         if OraTimeStamp <> nil then
-          Marshal.WriteInt16(OraTimeStamp.FIndicator, Ind);
+          OraTimeStamp.FIndicatorPtr^ := Ind;
       end;
       dtIntervalYM, dtIntervalDS: begin
         OraInterval := TOraInterval(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
         if OraInterval <> nil then
-          Marshal.WriteInt16(OraInterval.FIndicator, Ind);
+          OraInterval.FIndicatorPtr^ := Ind;
       end;
       dtNumber: begin
         ObjPtr := Marshal.ReadIntPtr(RecBuf, Field.Offset);
         OraNumber := TOraNumber(GetGCHandleTarget(ObjPtr));
         if OraNumber <> nil then
-          Marshal.WriteInt16(OraNumber.FIndicator, Ind);
+          OraNumber.FIndicatorPtr^ := Ind;
       end;
       dtObject, dtArray, dtTable: begin
         OraObject := TOraObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
@@ -13141,7 +13801,7 @@ end;
 
 class function TOCIRecordSet.IsObjectDataType(DataType: word): boolean;
 begin
-  Result := DataType in [dtObject, dtXML, dtReference, dtArray, dtTable];
+  Result := DataType in [dtObject, dtXML, dtAnyData, dtReference, dtArray, dtTable];
 end;
 
 class function TOCIRecordSet.IsSharedObjectDataType(DataType: word): boolean;
@@ -13178,11 +13838,15 @@ procedure TOCIRecordSet.CreateComplexField(RecBuf: IntPtr; Field: TFieldDesc);
 var
   Ptr: IntPtr;
   Lob: TOraLob;
+{$IFNDEF ONLY_UTF8_MEMO}
   Blob: TBlob;
+{$ENDIF}
   BFile: TOraFile;
   Cursor: TOraCursor;
   OraObject: TOraObject;
   OraRef: TOraRef;
+  OraXml: TOraXml;
+  OraAnyData: TOraAnyData;
   OraArray: TOraArray;
   OraNestTable: TOraNestTable;
   OraTimeStamp: TOraTimeStamp;
@@ -13193,6 +13857,7 @@ begin
     dtBlob, dtMemo, dtWideMemo: begin
       inherited;
 
+    {$IFNDEF ONLY_UTF8_MEMO}
       if (FCommand.FOCICallStyle = OCI80) and
          (Field.SubDataType in [dtString, dtNString, dtWideString, dtNWideString,
                                 dtFixedChar, dtFixedNChar, dtFixedWideChar, dtFixedNWideChar])
@@ -13200,6 +13865,7 @@ begin
         Blob := TBlob(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, Field.Offset)));
         Blob.IsUnicode := UseUnicode;
       end;
+    {$ENDIF}
     end;
     dtOraBlob, dtOraClob, dtWideOraClob: begin
       Lob := TOraLob.Create(OCISvcCtx);
@@ -13208,8 +13874,14 @@ begin
           Lob.LobType := ltNClob
         else
           Lob.LobType := ltClob;
+      {$IFNDEF ONLY_UTF8_MEMO}
         Lob.IsUnicode := (Field.DataType in [dtWideMemo, dtWideOraClob]) or UseUnicode;
+      {$ENDIF}
+      {$IFDEF IS_UTF8_EXCLUDE_MEMO}
+        Lob.FCharsetId := 0;
+      {$ELSE}
         Lob.FCharsetId := FConnection.FCharsetId;
+      {$ENDIF}
         Lob.FCharLength := CharLength;
       end
       else
@@ -13234,19 +13906,10 @@ begin
       Cursor.Init(OCISvcCtx, FCommand.OCICallStyle);
       Marshal.WriteIntPtr(Ptr, Cursor.GCHandle);
     end;
-    dtXML: begin
-      if (FConnection = nil) or not FConnection.GetConnected then
-        RaiseError('Unsupported Disconnected mode type');
-      OraObject := TOraXML.Create(OCISvcCtx, TOraType(Field.ObjectType));
-      if ((OCISvcCtx.Home.OCIVersion > 9203) and (OCISvcCtx.Home.OCIVersion < 9206)) then    //Bug with memory
-        OraObject.AllocObject;            //leak with 9204 client
-      Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
-    end;
     dtObject: begin
       if (FConnection = nil) or not FConnection.GetConnected then
         RaiseError('Unsupported Disconnected mode type');
       OraObject := TOraObject.Create(TOraType(Field.ObjectType));
-      //OraObject.AllocObject(FConnection.GetSvcCtx); // ??? Optim?
       OraObject.NativeInstance := True;
       Marshal.WriteIntPtr(Ptr, OraObject.GCHandle);
     end;
@@ -13255,6 +13918,22 @@ begin
         RaiseError('Unsupported Disconnected mode type');
       OraRef := TOraRef.Create(TOraType(Field.ObjectType));
       Marshal.WriteIntPtr(Ptr, OraRef.GCHandle);
+    end;
+    dtXML: begin
+      if (FConnection = nil) or not FConnection.GetConnected then
+        RaiseError('Unsupported Disconnected mode type');
+      OraXml := TOraXML.Create(OCISvcCtx, TOraType(Field.ObjectType));
+      if ((OCISvcCtx.Home.OCIVersion > 9203) and (OCISvcCtx.Home.OCIVersion < 9206)) then    //Bug with memory
+        OraXml.AllocObject;            //leak with 9204 client
+      OraXml.NativeInstance := True;
+      Marshal.WriteIntPtr(Ptr, OraXml.GCHandle);
+    end;
+    dtAnyData: begin
+      if (FConnection = nil) or not FConnection.GetConnected then
+        RaiseError('Unsupported Disconnected mode type');
+      OraAnyData := TOraAnyData.Create(OCISvcCtx, TOraType(Field.ObjectType));
+      OraAnyData.NativeInstance := True;
+      Marshal.WriteIntPtr(Ptr, OraAnyData.GCHandle);
     end;
     dtArray: begin
       if (FConnection = nil) or not FConnection.GetConnected then
@@ -13297,7 +13976,7 @@ begin
     dtOraBlob, dtOraClob, dtWideOraClob,
     dtBFile, dtCFile,
     dtCursor,
-    dtObject, dtXML, dtReference, dtArray, dtTable,
+    dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable,
     dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ, dtIntervalYM, dtIntervalDS,
     dtNumber: begin
       ObjPtr := Marshal.ReadIntPtr(RecBuf, Field.Offset);
@@ -13326,7 +14005,7 @@ begin
   SrcPtr := Marshal.ReadIntPtr(Source, Field.Offset);
   DestPtr := Marshal.ReadIntPtr(Dest, Field.Offset);
   case Field.DataType of
-    dtObject,dtXML,dtReference,dtArray,dtTable: begin
+    dtObject, dtReference, dtXML, dtAnyData, dtArray, dtTable: begin
       OraObjectSrc := TOraObject(GetGCHandleTarget(SrcPtr));
       OraObjectDest := TOraObject(GetGCHandleTarget(DestPtr));
       OraObjectDest.Assign(OraObjectSrc);
@@ -13478,7 +14157,7 @@ procedure TOCIRecordSet.RequestFieldsInfo(Tables: TSQLObjectsInfo; Columns: TCRC
           ColumnInfo := Columns[p];
           if (ColumnInfo.TableIndex = -1) and (ColumnInfo.Table <> '') and
             not FUpdTableIsArtificial or
-            not FFieldsOrigin and (ColumnInfo.TableIndex <> -1)
+            (FFieldOrigins = foNone) and (ColumnInfo.TableIndex <> -1)
             and (ColumnInfo.TableIndex <> FUpdatingTableInfoIdx)
           then
             ColumnInfo.Described := True;
@@ -13751,7 +14430,7 @@ begin
     Query.SetConnection(FConnection);
 
     for i := 0 to High(Tables) do begin
-      if FFieldsOrigin or (i = FUpdatingTableInfoIdx) then
+      if (FFieldOrigins <> foNone) or (i = FUpdatingTableInfoIdx) then
         Tables[i].Flag := 1
       else
         Tables[i].Flag := 0; // don't query fields for this table
@@ -13859,16 +14538,17 @@ end;
 
 function TOCIRecordSet.GetEOF: boolean;
 begin
-  if (IntPtr(CurrentItem )= nil) or (IntPtr(CurrentItem.Next) = nil) then begin
-    if hExecFetchThread = nil then
+  if (IntPtr(CurrentItem )= nil) or (IntPtr(CurrentItem.Next) = nil) then
+    if (hExecFetchThread <> nil) or (hFetchAllThread <> nil) then begin
     {$IFDEF MSWINDOWS}
-      WaitForSingleObject(THandle(hEvent.Handle), INFINITE)
+      WaitForSingleObject(THandle(hEvent.Handle), INFINITE);
+      if FirstItem = nil then
     {$ENDIF}
-    else begin
-      Result := True;
-      Exit;
+      begin
+        Result := True;
+        Exit;
+      end;
     end;
-  end;
 
   Result := inherited GetEOF;
 end;
@@ -13949,7 +14629,8 @@ end;
 
 function TOCIRecordSet.NeedInitFieldsOnFetch: boolean;
 begin
-  Result := not FCommand.NativeCursor;
+  Result := not FCommand.NativeCursor or
+            inherited NeedInitFieldsOnFetch;
 end;
 
 function TOCIRecordSet.NeedUnPrepareAfterFetch: boolean;
@@ -14003,6 +14684,73 @@ begin
   end;
 end;
 
+function TOCIRecordSet.IsSupportedDataType(DataType: word): boolean;
+begin
+  Result := DataType in [dtString .. dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob,
+    {$IFNDEF FPC}dtSQLTimeStamp,{$ENDIF} dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ, dtIntervalYM, dtIntervalDS,
+    dtNumber, dtXML];
+end;
+
+function TOCIRecordSet.IsSpecificType(const Field: TFieldDesc; var DataType: word; var DataTypeName: string; var Len, Scale: integer): boolean;
+begin
+  Result := True;
+
+  case Field.DataType of
+    dtOraBlob: begin
+      DataType := dtBlob;
+      DataTypeName := 'BLOB';
+      Len := -1;
+      Scale := -1;
+    end;
+    dtOraClob,
+    dtXML: begin
+      DataType := dtMemo;
+      DataTypeName := 'MEMO';
+      Len := -1;
+      Scale := -1;
+    end;
+    dtWideOraClob: begin
+      DataType := dtWideMemo;
+      DataTypeName := 'WIDEMEMO';
+      Len := -1;
+      Scale := -1;
+    end;
+  {$IFNDEF FPC}
+    dtSQLTimeStamp: begin
+      DataType := dtSQLTimeStamp;
+      DataTypeName := 'TIMESTAMP';
+      Len := -1;
+      Scale := -1;
+    end;
+  {$ENDIF}
+    dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
+    {$IFNDEF FPC}
+      DataType := dtSQLTimeStamp;
+      DataTypeName := 'TIMESTAMP';
+    {$ELSE}
+      DataType := dtDateTime;
+      DataTypeName := 'DATETIME';
+    {$ENDIF}
+      Len := -1;
+      Scale := -1;
+    end;
+    dtIntervalYM, dtIntervalDS: begin
+      DataType := dtString;
+      DataTypeName := 'VARCHAR';
+      Len := 255;
+      Scale := -1;
+    end;
+    dtNumber: begin
+      DataType := dtFloat;
+      DataTypeName := 'DOUBLE';
+      Len := -1;
+      Scale := -1;
+    end;
+  else
+    Result := inherited IsSpecificType(Field, DataType, DataTypeName, Len, Scale);
+  end
+end;
+
 procedure TOCIRecordSet.FreeAllItems;
 var
   Item: PItemHeader;
@@ -14023,7 +14771,6 @@ end;
 procedure TOCIRecordSet.AllocFetchBuffer;
 var
   i, j: integer;
-  RefFieldCount: integer;
   FieldDesc: TOCIFieldDesc;
   FieldPtr: IntPtr;
   OraTimeStamp: TOraTimeStamp;
@@ -14031,7 +14778,6 @@ begin
   if FFetchBuffer <> nil then
     FreeFetchBuffer;
 
-  RefFieldCount := 0;
   FFetchBufferSize := 0;
   for i := 0 to FFields.Count - 1 do begin
     FieldDesc := TOCIFieldDesc(FFields[i]);
@@ -14043,26 +14789,33 @@ begin
       FieldDesc.FFetchBufferOffset := FFetchBufferSize;
 
       case FieldDesc.DataType of
-        dtExtString, dtMemo:
+        dtExtString, dtMemo: begin
           if FieldDesc.IsBlobSubType then
             Inc(FFetchBufferSize, sizeof(IntPtr))
           else
             Inc(FFetchBufferSize, FieldDesc.Length + 1); // for terminator
-        dtExtWideString, dtWideMemo:
+          FFetchBufferSize := (FFetchBufferSize + 1) and $FFFFFFFE; // align to 2
+          FieldDesc.FFetchBufferLenOffset := FFetchBufferSize;
+          Inc(FFetchBufferSize, sizeof(sb2));
+        end;
+        dtExtWideString, dtWideMemo: begin
           if FieldDesc.IsBlobSubType then
             Inc(FFetchBufferSize, sizeof(IntPtr))
           else
             Inc(FFetchBufferSize, FieldDesc.Length * 2 + 2); // for terminator
-        dtExtVarBytes:
+          FieldDesc.FFetchBufferLenOffset := FFetchBufferSize;
+          Inc(FFetchBufferSize, sizeof(sb2));
+        end;
+        dtExtVarBytes: begin
           Inc(FFetchBufferSize, FieldDesc.Length + SizeOf(Word));
+          FFetchBufferSize := (FFetchBufferSize + 1) and $FFFFFFFE; // align to 2
+        end;
         dtNumber, dtInt64, dtUInt64, dtBCD, dtFMTBCD:
           Inc(FFetchBufferSize, OCI_NUMBER_SIZE);
         dtXML:
           Inc(FFetchBufferSize, 2 * sizeof(IntPtr));
-        dtReference: begin
+        dtReference:
           Inc(FFetchBufferSize, sizeof(IntPtr));
-          Inc(RefFieldCount);
-        end;
         dtSQLTimeStamp:
           // Calculated Fields has SubDataType = dtUnknown
           if FieldDesc.SubDataType <> dtUnknown then
@@ -14072,27 +14825,24 @@ begin
         else
           Inc(FFetchBufferSize, sizeof(IntPtr));
       end;
-
-      FFetchBufferSize := (FFetchBufferSize + 1) and $FFFFFFFE; // align to 2
-    end
-    else
-      FieldDesc.FFetchBufferOffset := -1;
+    end;
   end;
 
-  if FFetchBufferSize > 0 then
-    FFetchBuffer := Marshal.AllocHGlobal(FFetchBufferSize * FFetchRows + RefFieldCount * FFetchRows * sizeof(sb2));
+  if FFetchBufferSize > 0 then begin
+    FFetchBuffer := Marshal.AllocHGlobal(FFetchBufferSize * FFetchRows);
 
-  for i := 0 to FFields.Count - 1 do begin
-    FieldDesc := TOCIFieldDesc(FFields[i]);
-    if (FieldDesc.DataType = dtSQLTimeStamp) and (FieldDesc.FFetchBufferOffset <> -1) then begin
-      FieldPtr := PtrOffset(FFetchBuffer, FieldDesc.FFetchBufferOffset);
-      for j := 0 to FFetchRows - 1 do begin
-        OraTimeStamp := TOraTimeStamp.Create(OCISvcCtx, FieldDesc.DataType);
-        OraTimeStamp.Precision := FieldDesc.Scale;
-        Marshal.WriteIntPtr(FieldPtr, SizeOf(IntPtr), OraTimeStamp.GCHandle);
-        Marshal.WriteIntPtr(FieldPtr, OraTimeStamp.OCIDateTime);
+    for i := 0 to FFields.Count - 1 do begin
+      FieldDesc := TOCIFieldDesc(FFields[i]);
+      if (FieldDesc.DataType = dtSQLTimeStamp) and (FieldDesc.FFetchBufferOffset >= 0) then begin
+        FieldPtr := PtrOffset(FFetchBuffer, FieldDesc.FFetchBufferOffset);
+        for j := 0 to FFetchRows - 1 do begin
+          OraTimeStamp := TOraTimeStamp.Create(OCISvcCtx, FieldDesc.DataType);
+          OraTimeStamp.Precision := FieldDesc.Scale;
+          Marshal.WriteIntPtr(FieldPtr, SizeOf(IntPtr), OraTimeStamp.GCHandle);
+          Marshal.WriteIntPtr(FieldPtr, OraTimeStamp.OCIDateTime);
 
-        FieldPtr := PtrOffset(FieldPtr, FFetchBufferSize);
+          FieldPtr := PtrOffset(FieldPtr, FFetchBufferSize);
+        end;
       end;
     end;
   end;
@@ -14136,7 +14886,7 @@ var
   BufferItem: IntPtr;
   FieldPtr: IntPtr;
   BufferPtr: IntPtr;
-  IndPtr: IntPtr;
+  IndPtr: pOCIInd;
   ObjPtr: IntPtr;
   Piece: PPieceHeader;
   Len: integer;
@@ -14153,6 +14903,7 @@ var
   OraInterval: TOraInterval;
   OraObject: TOraObject;
   OraXML: TOraXML;
+  OraAnyData: TOraAnyData;
   SharedNumber: TOraNumber;
   SharedPiece: PPieceHeader;
   Curr: currency;
@@ -14244,7 +14995,7 @@ begin
                 if not FDeferredLobRead and FCommand.FCacheLobs then begin
                   if IntPtr(SharedPiece) = nil then
                     TBlob.AllocPiece(SharedPiece, DefaultPieceSize);
-                  OraLob.ReadLob(SharedPiece);
+                  OraLob.ReadLob(SharedPiece, FCommand.FPrefetchLobSize);
                 {$IFDEF HAVE_COMPRESS}
                   if (FieldDesc.DataType = dtOraBlob) and
                      (FCommand.FCompressBlob in [cbClient, cbClientServer])
@@ -14253,7 +15004,9 @@ begin
                   else
                     OraLob.Compressed := False;
                 {$ENDIF}
-                end;
+                end
+                else
+                  OraLob.FData.Write(0, 0, nil); // set is not null
               end;
             end;
             dtBFile, dtCFile: begin
@@ -14271,13 +15024,17 @@ begin
                       OraFile.Close;
                     end;
                   end;
-                end;
+                end
+                else
+                  OraFile.FData.Write(0, 0, nil); // set is not null
               end;
             end;
             dtExtString: begin
               // Oracle doesn't return Null terminator for CHAR
               if FieldDesc.SubDataType in [dtFixedChar, dtFixedNChar] then
                 Len := FieldDesc.Length
+              else if FieldDesc.FFetchBufferLenOffset >= 0 then
+                Len := Marshal.ReadInt16(BufferItem, FieldDesc.FFetchBufferLenOffset)
               else
                 Len := -1;
               Marshal.WriteIntPtr(FieldPtr, StringHeap.AllocStr(BufferPtr, FieldDesc.Fixed and TrimFixedChar, Len));
@@ -14286,6 +15043,8 @@ begin
               // Oracle doesn't return Null terminator for CHAR
               if FieldDesc.SubDataType in [dtFixedWideChar, dtFixedNWideChar] then
                 Len := FieldDesc.Length
+              else if FieldDesc.FFetchBufferLenOffset >= 0 then
+                Len := Marshal.ReadInt16(BufferItem, FieldDesc.FFetchBufferLenOffset)
               else
                 Len := -1;
               Marshal.WriteIntPtr(FieldPtr, StringHeap.AllocWideStr(BufferPtr, FieldDesc.Fixed and TrimFixedChar, Len));
@@ -14298,7 +15057,7 @@ begin
             dtNumber: begin
               OraNumber := TOraNumber(GetGCHandleTarget(ObjPtr));
               CopyBuffer(BufferPtr, OraNumber.OCINumberPtr, OCI_NUMBER_SIZE);
-              Marshal.WriteInt16(OraNumber.FIndicator, Marshal.ReadInt16(IndPtr));
+              OraNumber.FIndicatorPtr^ := IndPtr^;
             end;
             dtLargeint: begin
               // Calculated Fields has SubDataType = dtUnknown
@@ -14307,7 +15066,7 @@ begin
                   SharedNumber := TOraNumber.Create(OCISvcCtx);
 
                 SharedNumber.OCINumberPtr := BufferPtr;
-                Marshal.WriteInt16(SharedNumber.FIndicator, Marshal.ReadInt16(IndPtr));
+                SharedNumber.FIndicatorPtr^ := IndPtr^;
                 Marshal.WriteInt64(FieldPtr, SharedNumber.AsLargeInt);
               end;
             end;
@@ -14318,7 +15077,7 @@ begin
                   SharedNumber := TOraNumber.Create(OCISvcCtx);
 
                 SharedNumber.OCINumberPtr := BufferPtr;
-                Marshal.WriteInt16(SharedNumber.FIndicator, Marshal.ReadInt16(IndPtr));
+                SharedNumber.FIndicatorPtr^ := IndPtr^;
                 if SharedNumber.IsNull then
                   Curr := 0
                 else
@@ -14334,7 +15093,7 @@ begin
                   SharedNumber := TOraNumber.Create(OCISvcCtx);
 
                 SharedNumber.OCINumberPtr := BufferPtr;
-                Marshal.WriteInt16(SharedNumber.FIndicator, Marshal.ReadInt16(IndPtr));
+                SharedNumber.FIndicatorPtr^ := IndPtr^;
                 BcdValue := SharedNumber.AsBCD;
                 PBcd(FieldPtr)^ := BcdValue;
               end;
@@ -14344,30 +15103,24 @@ begin
               if FieldDesc.SubDataType <> dtUnknown then begin
                 ObjPtr := Marshal.ReadIntPtr(BufferPtr, sizeof(IntPtr));
                 OraTimeStamp := TOraTimeStamp(GetGCHandleTarget(ObjPtr));
-                Marshal.WriteInt16(OraTimeStamp.FIndicator, Marshal.ReadInt16(IndPtr));
+                OraTimeStamp.FIndicatorPtr^ := IndPtr^;
                 OraTimeStampToSQLTimeStamp(OraTimeStamp, SQLTS);
                 PSQLTimeStamp(FieldPtr)^ := SQLTS;
               end;
             end;
             dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ: begin
               OraTimeStamp := TOraTimeStamp(GetGCHandleTarget(ObjPtr));
-              Marshal.WriteInt16(OraTimeStamp.FIndicator, Marshal.ReadInt16(IndPtr));
+              OraTimeStamp.FIndicatorPtr^ := IndPtr^;
             end;
             dtIntervalYM, dtIntervalDS: begin
               OraInterval := TOraInterval(GetGCHandleTarget(ObjPtr));
-              Marshal.WriteInt16(OraInterval.FIndicator, Marshal.ReadInt16(IndPtr));
+              OraInterval.FIndicatorPtr^ := IndPtr^;
             end;
             dtObject: begin
               OraObject := TOraObject(GetGCHandleTarget(ObjPtr));
               OraObject.Instance := Marshal.ReadIntPtr(BufferPtr);
               if FConnection.FDisconnectMode then
                 OraObject.CacheObject;
-            end;
-            dtArray, dtTable: begin
-              if FConnection.FDisconnectMode then begin
-                OraObject := TOraObject(GetGCHandleTarget(ObjPtr));
-                OraObject.CacheObject;
-              end;
             end;
             dtXML: begin
               OraXML := TOraXML(GetGCHandleTarget(ObjPtr));
@@ -14376,6 +15129,18 @@ begin
               OraXML.ReadXML;
               if FConnection.FDisconnectMode then
                 OraXML.CacheObject;
+            end;
+            dtAnyData: begin
+              OraAnyData := TOraAnyData(GetGCHandleTarget(ObjPtr));
+              OraAnyData.Instance := Marshal.ReadIntPtr(BufferPtr);
+              if FConnection.FDisconnectMode then
+                OraAnyData.CacheObject;
+            end;
+            dtArray, dtTable: begin
+              if FConnection.FDisconnectMode then begin
+                OraObject := TOraObject(GetGCHandleTarget(ObjPtr));
+                OraObject.CacheObject;
+              end;
             end;
           end;
         end
@@ -14410,54 +15175,62 @@ var
   FieldDesc: TOCIFieldDesc;
   ItemSize: Integer;
 begin
-// Create complex filds
+  // Create complex filds
   if not (HasComplexFields or FHasConvertedFields) then
     Exit;
 
   ItemSize := RecordSize + sizeof(TItemHeader);
   for i := 0 to Block.ItemCount - 1 do begin
-    Ptr := PtrOffset(Block, sizeof(TBlockHeader) + i * ItemSize + sizeof(TItemHeader));
-    CreateComplexFields(Ptr, True);
+    Ptr := PtrOffset(Block, SizeOf(TBlockHeader) + i * ItemSize + SizeOf(TItemHeader));
     for j := 0 to FFields.Count - 1 do begin
       FieldDesc := TOCIFieldDesc(FFields[j]);
       if not FieldDesc.HasParent and
-         (FieldDesc.IsComplex or FieldDesc.IsConverted) and
-         (FieldDesc.FieldDescKind = fdkData) and (FieldDesc.ActualFieldNo > -1) {KeyOnly SmartFetchState}
+         FieldDesc.IsComplex and
+         (FieldDesc.FieldDescKind = fdkData)
       then begin
-        ObjPtr := Marshal.ReadIntPtr(Ptr, FieldDesc.Offset);
-        FieldPtr := PtrOffset(FFetchBuffer, i * FFetchBufferSize + FieldDesc.FetchBufferOffset);
-        case FieldDesc.DataType of
-          dtCursor: begin
-            TOraCursor(GetGCHandleTarget(ObjPtr)).FState := csExecuted;
-            Marshal.WriteIntPtr(FieldPtr, TOraCursor(GetGCHandleTarget(ObjPtr)).OCIStmt);
+        if 
+           (FieldDesc.ActualFieldNo > -1) {KeyOnly SmartFetchState}
+        then begin
+          CreateComplexField(Ptr, FieldDesc);
+          ObjPtr := Marshal.ReadIntPtr(Ptr, FieldDesc.Offset);
+          FieldPtr := PtrOffset(FFetchBuffer, i * FFetchBufferSize + FieldDesc.FetchBufferOffset);
+          case FieldDesc.DataType of
+            dtCursor: begin
+              TOraCursor(GetGCHandleTarget(ObjPtr)).FState := csExecuted;
+              Marshal.WriteIntPtr(FieldPtr, TOraCursor(GetGCHandleTarget(ObjPtr)).OCIStmt);
+            end;
+            dtOraBlob, dtOraClob, dtWideOraClob, dtBFile, dtCFile:
+              Marshal.WriteIntPtr(FieldPtr, TOraLob(GetGCHandleTarget(ObjPtr)).OCILobLocator);
+            dtObject, dtArray, dtTable:
+              Marshal.WriteIntPtr(FieldPtr, TOraObject(GetGCHandleTarget(ObjPtr)).Instance);
+            dtXML: begin
+              Marshal.WriteIntPtr(FieldPtr, TOraXML(GetGCHandleTarget(ObjPtr)).Instance);
+              Marshal.WriteIntPtr(FieldPtr, sizeof(IntPtr), nil);
+            end;
+            dtAnyData:
+              Marshal.WriteIntPtr(FieldPtr, TOraAnyData(GetGCHandleTarget(ObjPtr)).Instance);
+            dtReference:
+              Marshal.WriteIntPtr(FieldPtr, TOraRef(GetGCHandleTarget(ObjPtr)).OCIRef);
+            dtMemo:
+              if FieldDesc.SubDataType in [dtString, dtNString, dtFixedChar, dtFixedNChar] then // String as memo
+                Marshal.WriteByte(FieldPtr, 0);
+            dtWideMemo:
+              if FieldDesc.SubDataType in [dtWideString, dtNWideString, dtFixedWideChar, dtFixedNWideChar] then // WideString as memo
+                Marshal.WriteInt16(FieldPtr, 0);
+            dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
+              Marshal.WriteIntPtr(FieldPtr, TOraTimeStamp(GetGCHandleTarget(ObjPtr)).OCIDateTime);
+            dtIntervalYM, dtIntervalDS:
+              Marshal.WriteIntPtr(FieldPtr, TOraInterval(GetGCHandleTarget(ObjPtr)).OCIInterval);
+//            dtExtString:
+//              Marshal.WriteIntPtr(FieldPtr, nil);
+//            dtExtWideString:
+//              Marshal.WriteIntPtr(FieldPtr, nil);
+//            dtExtVarBytes:
+//              Marshal.WriteIntPtr(FieldPtr, nil);
           end;
-          dtOraBlob, dtOraClob, dtWideOraClob, dtBFile, dtCFile:
-            Marshal.WriteIntPtr(FieldPtr, TOraLob(GetGCHandleTarget(ObjPtr)).OCILobLocator);
-          dtObject, dtArray, dtTable:
-            Marshal.WriteIntPtr(FieldPtr, TOraObject(GetGCHandleTarget(ObjPtr)).Instance);
-          dtXML:begin
-            Marshal.WriteIntPtr(FieldPtr, TOraXML(GetGCHandleTarget(ObjPtr)).Instance);
-            Marshal.WriteIntPtr(FieldPtr, sizeof(IntPtr), nil);
-          end;
-          dtReference:
-            Marshal.WriteIntPtr(FieldPtr, TOraRef(GetGCHandleTarget(ObjPtr)).OCIRef);
-          dtMemo:
-            if FieldDesc.SubDataType in [dtString, dtNString, dtFixedChar, dtFixedNChar] then // String as memo
-              Marshal.WriteByte(FieldPtr, 0);
-          dtWideMemo:
-            if FieldDesc.SubDataType in [dtWideString, dtNWideString, dtFixedWideChar, dtFixedNWideChar] then // WideString as memo
-              Marshal.WriteInt16(FieldPtr, 0);
-          dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
-            Marshal.WriteIntPtr(FieldPtr, TOraTimeStamp(GetGCHandleTarget(ObjPtr)).OCIDateTime);
-          dtIntervalYM, dtIntervalDS:
-            Marshal.WriteIntPtr(FieldPtr, TOraInterval(GetGCHandleTarget(ObjPtr)).OCIInterval);
-          dtExtString:
-            Marshal.WriteIntPtr(FieldPtr, nil);
-          dtExtWideString:
-            Marshal.WriteIntPtr(FieldPtr, nil);
-          dtExtVarBytes:
-            Marshal.WriteIntPtr(FieldPtr, nil);
-        end;
+        end
+        else
+          Marshal.WriteIntPtr(Ptr, FieldDesc.Offset, nil);
       end;
     end;
   end;
@@ -14484,8 +15257,8 @@ begin
       Inc(FRecordCount, RowsObtained);
 
 {$IFDEF MSWINDOWS}
-  // in the thread only
-  if (hExecFetchThread <> nil) or (hFetchAllThread <> nil) then
+  // in the thread for FetchAll only
+  if hFetchAllThread <> nil then
     PulseEvent(THandle(hEvent.Handle));
 {$ENDIF}
 end;
@@ -14524,14 +15297,12 @@ begin
   then
     Exit;
 
-  FCommand.Busy; // Ok !!!
-  // for close in time fetch all
-  if FCommand.GetCursorState < csBound then begin // For Non Blocking
-    FCommand.Release;
-    Exit;
-  end;
-
+  FCommand.Lock;
   try // For Busy
+    // for close in time fetch all
+    if FCommand.GetCursorState < csBound then // For Non Blocking
+      Exit;
+
     ItemSize := RecordSize + sizeof(TItemHeader);
 
   {$IFNDEF LITE}
@@ -14636,7 +15407,7 @@ begin
         pRec := PtrOffset(Block, sizeof(TBlockHeader) + sizeof(TItemHeader));
         pInd := PtrOffset(pRec, DataSize);
 
-        FConnection.BusyWait;
+        FConnection.Lock;
         try  // For FConnection.Busy
         { DefineData }
           RefFieldCount := 0;
@@ -14655,14 +15426,22 @@ begin
 
                 if TBlob(GetGCHandleTarget(ObjPtr)).IsUnicode then
                   CharsetId := OCI_UTF16ID
-                else
+                else begin
+                {$IFDEF IS_UTF8_EXCLUDE_MEMO}
+                  CharsetId := 0;
+                {$ELSE}
                   CharsetId := FConnection.FCharsetId;
+                  if (CharsetId = 0) and FConnection.UnicodeEnvironment then
+                    CharsetId := FConnection.FInternalCharsetId;
+                {$ENDIF}
+                end;
 
                 FCommand.DefineDynamic8(FieldDesc, GCHandle, OCICallbackDefinePtr, CharsetId);
               end
               else 
               begin
                 if FieldDesc.IsComplex or FieldDesc.IsConverted then begin
+//                if FieldDesc.FFetchBufferOffset >= 0 then begin
                   BufferPtr := PtrOffset(FFetchBuffer, FieldDesc.FFetchBufferOffset);
                   BufSkip := FFetchBufferSize;
                 end
@@ -14674,25 +15453,33 @@ begin
                 IndPtr := PtrOffset(pInd, i * sizeof(sb2));
                 IndSkip := ItemSize;
 
-                begin
+                if FieldDesc.FFetchBufferLenOffset >= 0 then begin
+                  LenPtr := PtrOffset(FFetchBuffer, FieldDesc.FFetchBufferLenOffset);
+                  LenSkip := FFetchBufferSize;
+                end
+                else begin
                   LenPtr := nil;
                   LenSkip := 0;
                 end;
 
                 // special IndPtr definition
                 case FieldDesc.DataType of
-                  dtObject, dtArray, dtTable: begin
+                  dtObject, dtAnyData, dtArray, dtTable: begin
                     Marshal.WriteInt16(pInd, i * sizeof(sb2), 0);
                     IndPtr := nil; // WAR Oracle bug - indicator skip is ignored for Objects
-                  end;
-                  dtReference: begin
-                    IndPtr := PtrOffset(FFetchBuffer, FFetchRows * FFetchBufferSize + RefFieldCount * FFetchRows * SizeOf(SB2));
-                    IndSkip := SizeOf(SB2); // WAR Oracle bug - indicator skip is ignored for REFs
-                    inc(RefFieldCount);
                   end;
                   dtXML: begin
                     IndPtr := PtrOffset(BufferPtr, sizeof(IntPtr));
                     IndSkip := FFetchBufferSize;
+                  end;
+//                  dtAnyData: begin
+//                    IndPtr := PtrOffset(BufferPtr, sizeof(IntPtr));
+//                    IndSkip := FFetchBufferSize;
+//                  end;
+                  dtReference: begin
+                    IndPtr := PtrOffset(FFetchBuffer, FFetchRows * FFetchBufferSize + RefFieldCount * FFetchRows * SizeOf(SB2));
+                    IndSkip := SizeOf(SB2); // WAR Oracle bug - indicator skip is ignored for REFs
+                    inc(RefFieldCount);
                   end;
                 end;
 
@@ -14825,13 +15612,11 @@ var
 begin
   Result := False;
 
-  FCommand.Busy;
-  if FCommand.GetCursorState < csBound then begin   // For Non Blocking
-    FCommand.Release;
-    Exit;
-  end;
-
+  FCommand.Lock;
   try  // For Busy
+    if FCommand.GetCursorState < csBound then // For Non Blocking
+      Exit;
+
     if FUniDirectional and (IntPtr(FirstItem) <> nil) then begin
       Item := FirstItem;
       FreeComplexFields(PtrOffset(Item, sizeof(TItemHeader)), True);
@@ -14884,7 +15669,7 @@ begin
     try     // For free memory
       pInd := PtrOffset(pRec, DataSize);
       BufLen := MaxBlobSize;
-      FConnection.BusyWait;
+      FConnection.Lock;
       try  // For FConnection.Busy
            // Picewise fetch as one operation
 
@@ -14910,7 +15695,7 @@ begin
               end;
               dtOraBlob, dtOraClob, dtWideOraClob, dtBFile, dtCFile:
                 BufferPtr := TOraLob(GetGCHandleTarget(Marshal.ReadIntPtr(BufferPtr))).OCILobLocatorPtr;
-              dtObject, dtXML, dtArray, dtTable:
+              dtObject, dtXML, dtAnyData, dtArray, dtTable:
                 BufferPtr := TOraObject(GetGCHandleTarget(Marshal.ReadIntPtr(BufferPtr))).InstancePtr;
               dtReference:
                 BufferPtr := TOraRef(GetGCHandleTarget(Marshal.ReadIntPtr(BufferPtr))).OCIRefPtr;
@@ -15134,20 +15919,11 @@ begin
                     OraRef.Pin;
                 end;
                 dtTimeStamp, dtTimeStampTZ, dtTimeStampLTZ:
-                  Marshal.WriteInt16(
-                    TOraTimeStamp(GetGCHandleTarget(ObjPtr)).FIndicator,
-                    Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2))
-                  );
+                  TOraTimeStamp(GetGCHandleTarget(ObjPtr)).FIndicatorPtr^ := Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2));
                 dtIntervalYM, dtIntervalDS:
-                  Marshal.WriteInt16(
-                    TOraInterval(GetGCHandleTarget(ObjPtr)).FIndicator,
-                    Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2))
-                  );
+                  TOraInterval(GetGCHandleTarget(ObjPtr)).FIndicatorPtr^ := Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2));
                 dtNumber:
-                  Marshal.WriteInt16(
-                    TOraNumber(GetGCHandleTarget(ObjPtr)).FIndicator,
-                    Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2))
-                  );
+                  TOraNumber(GetGCHandleTarget(ObjPtr)).FIndicatorPtr^ := Marshal.ReadInt16(pRec, DataSize + i * sizeof(sb2));
                 dtXML:
                   TOraXML(GetGCHandleTarget(ObjPtr)).ReadXML;
               end;
@@ -15260,11 +16036,13 @@ begin
           end;
 
           // FetchAll performance optimization
-          if {$IFNDEF LITE}(FSmartFetchState = sfNone) and {$ENDIF}
+          if not FUniDirectional and
+             {$IFNDEF LITE}(FSmartFetchState = sfNone) and {$ENDIF}
              (FFetchRows < MaxAutoFetchRows) and
              (FLastRowsObtained = FFetchRows)
           then begin
             FreeFetchBuffer;
+            FFetchCursor.FetchRows := 0;
             FFetchRows := FFetchRows * 2;
             if FFetchRows > MaxAutoFetchRows then
               FFetchRows := MaxAutoFetchRows;
@@ -15278,6 +16056,7 @@ begin
       if OldFetchRows <> FFetchRows then begin
         FreeFetchBuffer;
         FFetchRows := OldFetchRows;
+        FFetchCursor.FetchRows := OldFetchRows;
       end;
     end;
   except
@@ -15502,14 +16281,25 @@ function TOCIRecordSet.SetProp(Prop: integer; const Value: variant): boolean;
 begin
   Result := True;
   case Prop of
+    prCommandTimeout: begin
+      Assert(FCommand <> nil);
+      FCommand.FCommandTimeout := Value;
+    end;
     prAutoClose:
       FAutoClose := Boolean(Value);
-    prDeferredLobRead:
+    prDeferredLobRead: begin
       FDeferredLobRead := Boolean(Value);
+      if FDeferredLobRead then
+        FCommand.FPrefetchLobLength := 1
+      else
+        FCommand.FPrefetchLobLength := 0;
+    end;
     prFieldsAsString:
       FCommand.FFieldsAsString := Boolean(Value);
     prHideRowId:
       FHideRowId := Boolean(Value);
+    prOpenNext:
+      FCommand.FOpenNext := Value;
   else
     Result := inherited SetProp(Prop, Value);
   end;
@@ -15519,14 +16309,20 @@ function TOCIRecordSet.GetProp(Prop: integer; out Value: variant): boolean;
 begin
   Result := True;
   case Prop of
-    prHasObjectFields:
-      Value := FHasObjectFields;
+    prCommandTimeout: begin
+      Assert(FCommand <> nil);
+      Value := FCommand.FCommandTimeout;
+    end;
     prAutoClose:
       Value := FAutoClose;
     prDeferredLobRead:
       Value := FDeferredLobRead;
+    prHasObjectFields:
+      Value := FHasObjectFields;
     prHideRowId:
       Value := FHideRowId;
+    prOpenNext:
+      Value := FCommand.FOpenNext;
   else
     Result := inherited GetProp(Prop, Value);
   end;
@@ -15537,12 +16333,12 @@ begin
   case Field.DataType of
     dtFixedChar:
       if NeedConvertEOL then
-        AddCRString(FieldBuf, Dest, Field.Size)
+        AddCRString(FieldBuf, Field.Size, Dest, Field.Size)
       else
         CopyBuffer(FieldBuf, Dest, Field.Size);
     dtFixedWideChar:
       if NeedConvertEOL then
-        AddCRUnicode(FieldBuf, Dest, Field.Size div 2)
+        AddCRUnicode(FieldBuf, Field.Size div 2, Dest, Field.Size div 2)
       else
         CopyBuffer(FieldBuf, Dest, Field.Size);
   else
@@ -15553,36 +16349,15 @@ end;
 procedure TOCIRecordSet.GetDataAsVariant(DataBuf: IntPtr; DataType: Word; SubDataType: Word; FieldLength: Integer; HasParent: boolean; IsFixed: boolean; var Value: variant; UseRollback: boolean);
 var
   ObjPtr: IntPtr;
-  Blob: TBlob;
 begin
   ObjPtr := Marshal.ReadIntPtr(DataBuf);
   case DataType of
-    dtOraClob: begin
-      Blob := TBlob(GetGCHandleTarget(ObjPtr));
-      if UseRollback and not Blob.UseRollback and Blob.CanRollback then begin
-        Blob.UseRollback := True;
-        try
-          Value := Blob.AsString;
-        finally
-          Blob.UseRollback := False;
-        end;
-      end
-      else
-        Value := Blob.AsString;
-    end;
-    dtWideOraClob: begin
-      Blob := TBlob(GetGCHandleTarget(ObjPtr));
-      if UseRollback and not Blob.UseRollback and Blob.CanRollback then begin
-        Blob.UseRollback := True;
-        try
-          Value := Blob.AsWideString;
-        finally
-          Blob.UseRollback := False;
-        end;
-      end
-      else
-        Value := Blob.AsWideString;
-    end;
+    dtOraBlob:
+      inherited GetDataAsVariant(DataBuf, dtBlob, SubDataType, FieldLength, HasParent, IsFixed, Value, UseRollback);
+    dtOraClob:
+      inherited GetDataAsVariant(DataBuf, dtMemo, SubDataType, FieldLength, HasParent, IsFixed, Value, UseRollback);
+    dtWideOraClob:
+      inherited GetDataAsVariant(DataBuf, dtWideMemo, SubDataType, FieldLength, HasParent, IsFixed, Value, UseRollback);
   {$IFNDEF FPC}
     dtSQLTimeStamp:
       Value := VarSQLTimeStampCreate(PSQLTimeStamp(DataBuf)^);
@@ -15595,6 +16370,8 @@ begin
       Value := TOraNumber(GetGCHandleTarget(ObjPtr)).AsFloat;
     dtXML:
       Value := TOraXML(GetGCHandleTarget(ObjPtr)).AsString;
+    dtAnyData:
+      Value := TOraAnyData(GetGCHandleTarget(ObjPtr)).AsVariant;
   else
     inherited;
   end
@@ -15626,7 +16403,9 @@ end;
 
 function TOCIRecordSet.FieldListDependsOnParams: boolean;
 begin
-  Result := (FCommand <> nil) and (FCommand.FSQLType = SQL_PLSQL) and HasCursorParams;
+  Result := (FCommand <> nil) and
+            (FCommand.FSQLType = SQL_PLSQL) and
+            (HasCursorParams or HasResultSets);
 end;
 
 procedure TOCIRecordSet.GetBookmark(Bookmark: PRecBookmark);
@@ -15860,8 +16639,12 @@ begin
   if FNeedReadLob and (FCharLength > 1) and not FIsUnicode then
     ReadLob; // for multibyte charset LengthLob * CharSize is incorrect
 
-  if FNeedReadLob then
-    Result := LengthLob * CharSize
+  if FNeedReadLob then begin
+    Result := LengthLob * CharSize;
+    // reset FNeedReadLob to avoid multiple LengthLob calls on empty LOB
+    if Result = 0 then
+      FNeedReadLob := False;
+  end
   else
     Result := inherited GetSize;
 end;
@@ -15872,6 +16655,9 @@ begin
   if FNeedReadLob then begin
     if not SysLocale.FarEast then begin
       Result := LengthLob;
+      // reset FNeedReadLob to avoid multiple LengthLob calls on empty LOB
+      if Result = 0 then
+        FNeedReadLob := False;
       Exit;
     end;
     ReadLob;
@@ -15886,6 +16672,9 @@ begin
   if FNeedReadLob then begin
     if not SysLocale.FarEast then begin
       Result := LengthLob;
+      // reset FNeedReadLob to avoid multiple LengthLob calls on empty LOB
+      if Result = 0 then
+        FNeedReadLob := False;
       Exit;
     end;
     ReadLob;
@@ -15974,14 +16763,18 @@ begin
     ltClob: begin
       OCIlobType := OCI_TEMP_CLOB;
       FCharsetForm := SQLCS_IMPLICIT;
+    {$IFNDEF ONLY_UTF8_MEMO}
       if OCISvcCtx.UnicodeEnv then
         IsUnicode := True;
+    {$ENDIF}
     end;
     ltNClob: begin
       OCIlobType := OCI_TEMP_CLOB;
       FCharsetForm := SQLCS_NCHAR;
+    {$IFNDEF ONLY_UTF8_MEMO}
       if OCISvcCtx.UnicodeEnv then
         IsUnicode := True;
+    {$ENDIF}
     end;
   else
     raise Exception.Create('Invalid LOB type.');
@@ -16020,7 +16813,7 @@ var
   Res: tbool;
 begin
   CheckAlloc;
-  Check(OCI8.OCILobLocatorIsInit(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, hLOBLOcator, Res));
+  Check(OCI8.OCILobLocatorIsInit(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, hLOBLocator, Res));
   Result := Res <> 0;
 end;
 
@@ -16033,14 +16826,9 @@ begin
   if IsInit then begin
     Check(OCI8.OCILobGetLength(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, Res));
     Result := Res;
-    // reset FNeedReadLob to avoid multiple LengthLob calls on empty LOB
-    if Result = 0 then
-      FNeedReadLob := False;
   end
-  else begin
+  else
     Result := 0;
-    FNeedReadLob := False;
-  end;
 end;
 
 procedure TOraLob.CheckCharSetForm;
@@ -16068,10 +16856,10 @@ var
   Piece: PPieceHeader;
 begin
   Piece := nil;
-  ReadLob(Piece);
+  ReadLob(Piece, 0);
 end;
 
-procedure TOraLob.ReadLob(var SharedPiece: PPieceHeader);
+procedure TOraLob.ReadLob(var SharedPiece: PPieceHeader; PrefetchLobSize: Integer);
 var
   Piece, Piece2: PPieceHeader;
   BufLen: cardinal;
@@ -16079,7 +16867,7 @@ var
   Buflen_Chars: Int64;
   Res: integer;
   CharsetId: word;
-  StartBufLen: Integer;
+  LobLength: Cardinal;
   PieceState: Byte;
 begin
   FNeedReadLob := False;
@@ -16090,31 +16878,49 @@ begin
   FData.Truncate(0);
   PieceState := OCI_FIRST_PIECE;
   if IsInit then begin
-    StartBufLen := 0;
     CheckCharSetForm;
+    if FIsUnicode then
+      CharsetId := OCI_UTF16ID
+    else
+      CharsetId := FCharsetId;
+
     if IntPtr(SharedPiece) = nil then
       AllocPiece(Piece, PieceSize)
     else
       Piece := SharedPiece;
+
     repeat
       try
-        BufLen := StartBufLen;
-
-        if FIsUnicode then
-          CharsetId := OCI_UTF16ID
-        else
-          CharsetId := FCharsetId;
-
         if (OCISvcCtx.Home.OCIVersion >= 10000) then begin
-          Buflen_Bytes := BufLen;
-          Buflen_Chars := BufLen;
+          // Lob prefetch workaround for Oracle 11g and higher
+          if (OCISvcCtx.Home.OCIVersion >= 11000) and
+             (PrefetchLobSize > 0) and
+             (PieceState = OCI_FIRST_PIECE)
+          then begin
+            Check(OCI8.OCILobGetLength(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, LobLength));
+            if LobLength <= Cardinal(PrefetchLobSize) then begin
+              Buflen_Bytes := LobLength;
+              Buflen_Chars := LobLength;
+            end
+            else begin
+              Buflen_Bytes := $FFFFFFFF;
+              Buflen_Chars := 0;
+            end;
+          end
+          else begin
+            Buflen_Bytes := $FFFFFFFF;
+            Buflen_Chars := 0;
+          end;
+
           Res := OCI8.OCILobRead2(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, Buflen_Bytes, Buflen_Chars, 1,
             PtrOffset(Piece, Sizeof(TPieceHeader)), PieceSize, PieceState, nil, nil, CharsetId, FCharsetForm);
           PieceState := OCI_NEXT_PIECE;
           Piece.Used :=  Buflen_Bytes;
+
           BufLen := Buflen_Bytes;
         end
         else begin
+          BufLen := 0;
           Res := OCI8.OCILobRead(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, BufLen, 1,
             PtrOffset(Piece, Sizeof(TPieceHeader)), PieceSize, nil, nil, CharsetId, FCharsetForm);
           if FLobType = ltBlob then
@@ -16300,7 +17106,8 @@ begin
           Dest, Count, OCI_FIRST_PIECE, nil, nil, CharsetId, FCharsetForm);
         BytesRead := CharsRead;
         Result := BytesRead64;
-      end else begin
+      end
+      else begin
         Res := OCI8.OCILobRead(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, BytesRead, Position + 1,
           Dest, Count, nil, nil, CharsetId, FCharsetForm);
         Result := BytesRead * CharSize;
@@ -16343,7 +17150,7 @@ begin
   CheckAlloc;
 
   EnableBuffering;
-  Check(OCI8.OCILobTrim(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLOcator, Size));
+  Check(OCI8.OCILobTrim(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator, Size));
   DisableBuffering;
 end;}
 
@@ -16352,7 +17159,7 @@ begin
   CheckAlloc;
   CheckSession;
 
-  Check(OCI8.OCILobEnableBuffering(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLOcator));
+  Check(OCI8.OCILobEnableBuffering(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator));
 end;
 
 procedure TOraLob.DisableBuffering;
@@ -16360,7 +17167,7 @@ begin
   CheckAlloc;
   CheckSession;
 
-  Check(OCI8.OCILobDisableBuffering(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLOcator));
+  Check(OCI8.OCILobDisableBuffering(OCISvcCtx.hOCISvcCtx, OCISvcCtx.hOCIError, hLOBLocator));
 end;
 
 function TOraLob.GethOCILobLocator: pOCIStmt;
@@ -16555,12 +17362,11 @@ begin
   if (hLobLocator <> nil) and IsInit then begin
     Len := 255 * SizeOfCharOCI(OCISvcCtx.UnicodeEnv);
     Handle := Marshal.AllocHGlobal(Len);
-    hLen := OrdinalToPtr(Len);
     try
+      hLen := @Len;
       Check(OCI8.OCILobFileGetName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, hLobLocator, Handle, hLen, nil, nil));
-    finally
-      PtrToOrdinal(hLen, Len);
       Result := PtrToStringOCI(Handle, Len, OCISvcCtx.UnicodeEnv);
+    finally
       Marshal.FreeHGlobal(Handle);
     end;
     if Result = #0 then
@@ -16584,12 +17390,11 @@ begin
   if (IntPtr(hLobLocator) <> nil) and IsInit then begin
     Len := 255 * SizeOfCharOCI(OCISvcCtx.UnicodeEnv);
     Handle := Marshal.AllocHGlobal(Len);
-    hLen := OrdinalToPtr(Len);
     try
+      hLen := @Len;
       Check(OCI8.OCILobFileGetName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, hLobLocator, nil, nil, Handle, hLen));
-    finally
-      PtrToOrdinal(hLen, Len);
       Result := PtrToStringOCI(Handle, Len, OCISvcCtx.UnicodeEnv);
+    finally
       Marshal.FreeHGlobal(Handle);
     end;
     if Result = #0 then
@@ -16617,14 +17422,18 @@ begin
   p1 := StringToHGlobalOCI(FileDir, DSize, OCISvcCtx.UnicodeEnv);
   if DSize = 0 then
     DSize := SizeOfCharOCI(OCISvcCtx.UnicodeEnv);
+
   p2 := StringToHGlobalOCI(FileName, NSize, OCISvcCtx.UnicodeEnv);
   if NSize = 0 then
     NSize := SizeOfCharOCI(OCISvcCtx.UnicodeEnv);
 
-  Res := OCI8.OCILobFileSetName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, phLobLocator, p1, DSize, p2, NSize);
-  FreeStringOCI(p1, OCISvcCtx.UnicodeEnv);
-  FreeStringOCI(p2, OCISvcCtx.UnicodeEnv);
-  Check(Res);
+  try
+    Res := OCI8.OCILobFileSetName(OCISvcCtx.hOCIEnv, OCISvcCtx.hOCIError, phLobLocator, p1, DSize, p2, NSize);
+    Check(Res);
+  finally
+    FreeStringOCI(p1, OCISvcCtx.UnicodeEnv);
+    FreeStringOCI(p2, OCISvcCtx.UnicodeEnv);
+  end;
 end;
 
 procedure TOraFile.CheckValue;
@@ -16699,8 +17508,7 @@ end;
 destructor TOraTimeStamp.Destroy;
 begin
   FreeDateTime;
-  Marshal.FreeHGlobal(phOCIDateTime);
-  Marshal.FreeHGlobal(FIndicator);
+  Marshal.FreeHGlobal(FOCIDateTimePtr);
 
   if FEnvironment <> nil then begin
   {$IFNDEF AUTOREFCOUNT}
@@ -16714,10 +17522,10 @@ end;
 
 procedure TOraTimeStamp.Init(ADataType: word);
 begin
-  phOCIDateTime := Marshal.AllocHGlobal(sizeof(IntPtr));
-  Marshal.WriteIntPtr(phOCIDateTime, nil);
-  FIndicator := Marshal.AllocHGlobal(sizeof(OCIInd));
-  Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+  FOCIDateTimePtr := Marshal.AllocHGlobal(sizeof(IntPtr));
+  FOCIDateTimePtr^ := nil;
+  FIndicatorPtr := @FIndicator;
+  FIndicatorPtr^ := OCI_IND_NULL;
   FPrecision := 6;
   hOCIDateTime := nil;
 
@@ -16795,7 +17603,7 @@ begin
     if FHandleType = htNative then
       Check(FEnvironment.Home.OCI8.OCIDescriptorFree(hOCIDateTime, FDescriptorType));
     hOCIDateTime := nil;
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+    FIndicatorPtr^ := OCI_IND_NULL;
     FHandleType := htNative;
   end;
 end;
@@ -16831,7 +17639,7 @@ begin
   Value.GetDate(Year, Month, Day);
   Value.GetTime(Hour, Min, Sec, FSec);
   if Value.DescriptorType = OCI_DTYPE_TIMESTAMP_TZ then
-    TZ := GetTimeZone
+    TZ := Value.GetTimeZoneName
   else
     TZ := '';
 
@@ -16844,19 +17652,16 @@ begin
 end;
 
 function TOraTimeStamp.GetIsNull: boolean;
-var
-  Indicator: OCIInd;
 begin
-  Indicator := Marshal.ReadInt16(FIndicator);
-  Result := Indicator = OCI_IND_NULL;
+  Result := (FIndicatorPtr^ = OCI_IND_NULL);
 end;
 
 procedure TOraTimeStamp.SetIsNull(Value: boolean);
 begin
   if Value then
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL)
+    FIndicatorPtr^ := OCI_IND_NULL
   else
-    Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+    FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 procedure TOraTimeStamp.Assign(Source: TOraTimeStamp);
@@ -16879,11 +17684,13 @@ procedure TOraTimeStamp.AssignTo(Dest: TOraTimeStamp);
   end;
 
 begin
-  Dest.DescriptorType := DescriptorType;
+  if (Dest.DescriptorType <> OCI_DTYPE_TIMESTAMP_LTZ) and (DescriptorType <> OCI_DTYPE_TIMESTAMP) then
+    Dest.DescriptorType := DescriptorType;
+
   Dest.AllocDateTime;
   Dest.Format := Format;
   Dest.Precision := Precision;
-  Marshal.WriteInt16(Dest.FIndicator, Marshal.ReadInt16(FIndicator));
+  Dest.FIndicatorPtr^ := FIndicatorPtr^;
 
   if not IsNull then
     if (Dest.FEnvironment = nil) and (FEnvironment = nil) then
@@ -16938,12 +17745,12 @@ end;
 
 function TOraTimeStamp.GethOCIDateTime: pOCIDateTime;
 begin
-  Result := Marshal.ReadIntPtr(phOCIDateTime);
+  Result := FOCIDateTimePtr^;
 end;
 
 procedure TOraTimeStamp.SethOCIDateTime(Value: pOCIDateTime);
 begin
-  Marshal.WriteIntPtr(phOCIDateTime, Value);
+  FOCIDateTimePtr^ := Value;
 end;
 
 function TOraTimeStamp.GetOCIDateTime: pOCIDateTime;
@@ -16965,7 +17772,7 @@ end;
 function TOraTimeStamp.GetOCIDateTimePtr: ppOCIDateTime;
 begin
   AllocDateTime;
-  Result := phOCIDateTime;
+  Result := FOCIDateTimePtr;
 end;
 
 function TOraTimeStamp.GetLocalDateTime: TOCIDateTime;
@@ -16980,23 +17787,22 @@ var
   Res, BufSize: integer;
   p: IntPtr;
 begin
-  if TimeZone <> '' then
-    p := StringToHGlobalOCI(TimeZone, BufSize, FEnvironment.UnicodeEnv)
-  else begin
-    p := nil; // PChar('') means UTC
-    BufSize := 0;
-  end;
-
   if FHandleType = htLocal then
     LocalDateTime.Construct(Year, Month, Day, Hour, Min, Sec, FSec, TimeZone)
   else begin
+    if TimeZone <> '' then
+      p := StringToHGlobalOCI(TimeZone, BufSize, FEnvironment.UnicodeEnv)
+    else begin
+      p := nil; // PChar('') means UTC
+      BufSize := 0;
+    end;
     Res := FEnvironment.Home.OCI8.OCIDateTimeConstruct(FEnvironment.hOCIEnv, FEnvironment.hOCIError, OCIDateTime, Year, Month,
       Day, Hour, Min, Sec, FSec, p, BufSize);
     FreeStringOCI(p, FEnvironment.UnicodeEnv);
     Check(Res);
   end;
 
-  Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 function TOraTimeStamp.GetAsString: string;
@@ -17051,7 +17857,7 @@ begin
   // We need to backup timestamp value because OCIDateTimeFromText may corrupt
   // it if input string is wrong format.
   if Value = '' then begin
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+    FIndicatorPtr^ := OCI_IND_NULL;
     Exit;
   end;
 
@@ -17084,7 +17890,7 @@ begin
     end;
   end;
 
-  Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 procedure TOraTimeStamp.GetDate(var Year: smallint; var Month, Day: byte);
@@ -17134,12 +17940,12 @@ begin
   Construct(Year, Month, Day, Hour, Min, Sec, FSec, TZ);
 end;
 
-procedure TOraTimeStamp.GetTimeZoneOffset(var Hour, Min: shortint);
+procedure TOraTimeStamp.GetTimeZoneOffset(var TZHour, TZMin: shortint);
 begin
   if FHandleType = htLocal then
-    LocalDateTime.GetTimeZoneOffset(Hour, Min)
+    LocalDateTime.GetTimeZoneOffset(TZHour, TZMin)
   else
-    Check(FEnvironment.Home.OCI8.OCIDateTimeGetTimeZoneOffset(FEnvironment.hOCIEnv, FEnvironment.hOCIError, OCIDateTime, Hour, Min));
+    Check(FEnvironment.Home.OCI8.OCIDateTimeGetTimeZoneOffset(FEnvironment.hOCIEnv, FEnvironment.hOCIError, OCIDateTime, TZHour, TZMin));
 end;
 
 procedure TOraTimeStamp.SetTimeZoneOffset(TZHour, TZMin: shortint);
@@ -17240,7 +18046,7 @@ begin
   GetTime(Hour, Min, Sec, FSec);
   Date := EncodeDate(Year, Month, Day);
 
-  Time := EncodeTime(Hour, Min, Sec, 0);
+  Time := EncodeTime(Hour, Min, Sec, FSec div 1000000);
   if Date < 0 then
     Result := Date - Time
   else
@@ -17253,7 +18059,7 @@ var
 begin
   DecodeDate(Value, Year, Month, Day);
   DecodeTime(Value, Hour, Min, Sec, FSec);
-  Construct(Year, Month, Day, Hour, Min, Sec, 0, '');
+  Construct(Year, Month, Day, Hour, Min, Sec, FSec * 1000000, '');
 end;
 
 {$IFNDEF FPC}
@@ -17338,8 +18144,7 @@ end;
 destructor TOraInterval.Destroy;
 begin
   FreeInterval;
-  Marshal.FreeHGlobal(FIndicator);
-  Marshal.FreeHGlobal(phOCIInterval);
+  Marshal.FreeHGlobal(FOCIIntervalPtr);
 
   if FEnvironment <> nil then begin
   {$IFNDEF AUTOREFCOUNT}
@@ -17353,10 +18158,10 @@ end;
 
 procedure TOraInterval.Init(ADataType: word);
 begin
-  phOCIInterval := Marshal.AllocHGlobal(sizeof(IntPtr));
-  Marshal.WriteIntPtr(phOCIInterval, nil);
-  FIndicator := Marshal.AllocHGlobal(sizeof(OCIInd));
-  Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+  FOCIIntervalPtr := Marshal.AllocHGlobal(sizeof(IntPtr));
+  FOCIIntervalPtr^ := nil;
+  FIndicatorPtr := @FIndicator;
+  FIndicatorPtr^ := OCI_IND_NULL;
   hOCIInterval := nil;
   FLeadPrecision := 2;
   FFracPrecision := 6;
@@ -17402,7 +18207,7 @@ begin
     if FHandleType = htNative then
       Check(FEnvironment.Home.OCI8.OCIDescriptorFree(hOCIInterval, FDescriptorType));
     hOCIInterval := nil;
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+    FIndicatorPtr^ := OCI_IND_NULL;
     FHandleType := htNative;
   end;
 end;
@@ -17533,7 +18338,7 @@ begin
   Dest.AllocInterval;
   Dest.LeadPrecision := LeadPrecision;
   Dest.FracPrecision := FracPrecision;
-  Marshal.WriteInt16(Dest.FIndicator, Marshal.ReadInt16(FIndicator));
+  Dest.FIndicatorPtr^ := FIndicatorPtr^;
 
   if not IsNull then
     if (Dest.FEnvironment = nil) and (FEnvironment = nil) then
@@ -17579,19 +18384,16 @@ begin
 end;
 
 function TOraInterval.GetIsNull: boolean;
-var
-  Indicator: OCIInd;
 begin
-  Indicator := Marshal.ReadInt16(FIndicator);
-  Result := Indicator = OCI_IND_NULL;
+  Result := (FIndicatorPtr^ = OCI_IND_NULL);
 end;
 
 procedure TOraInterval.SetIsNull(Value: boolean);
 begin
   if Value then
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL)
+    FIndicatorPtr^ := OCI_IND_NULL
   else
-    Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+    FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 
@@ -17605,12 +18407,12 @@ end;
 
 function TOraInterval.GethOCIInterval: pOCIInterval;
 begin
-  Result := Marshal.ReadIntPtr(phOCIInterval);
+  Result := FOCIIntervalPtr^;
 end;
 
 procedure TOraInterval.SethOCIInterval(Value: pOCIInterval);
 begin
-  Marshal.WriteIntPtr(phOCIInterval, Value);
+  FOCIIntervalPtr^ := Value;
 end;
 
 function TOraInterval.GetOCIInterval: pOCIInterval;
@@ -17638,7 +18440,7 @@ end;
 function TOraInterval.GetOCIIntervalPtr: ppOCIInterval;
 begin
   AllocInterval;
-  Result := phOCIInterval;
+  Result := FOCIIntervalPtr;
 end;
 
 procedure TOraInterval.CheckValid;
@@ -17688,7 +18490,7 @@ var
   Res, Size: integer;
 begin
   if Value = '' then begin
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+    FIndicatorPtr^ := OCI_IND_NULL;
     Exit;
   end;
 
@@ -17703,7 +18505,7 @@ begin
   end;
 
   CheckValid;
-  Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 procedure TOraInterval.GetDaySecond(var Day, Hour, Min, Sec, FSec: integer);
@@ -17744,7 +18546,7 @@ begin
     Check(FEnvironment.Home.OCI8.OCIIntervalSetDaySecond(FEnvironment.hOCIEnv, FEnvironment.hOCIError, Day, Hour, Min, Sec, FSec, OCIInterval));
   end;
 
-  Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 procedure TOraInterval.GetYearMonth(var Year, Month: integer);
@@ -17764,7 +18566,7 @@ begin
     Check(FEnvironment.Home.OCI8.OCIIntervalSetYearMonth(FEnvironment.hOCIEnv, FEnvironment.hOCIError, Year, Month, OCIInterval));
   end;
 
-  Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+  FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 { TOraNumber }
@@ -17820,9 +18622,8 @@ end;
 
 destructor TOraNumber.Destroy;
 begin
-  Marshal.FreeHGlobal(FIndicator);
   if FHandleType <> htShared then //To support SetOCINumberPtr assignation
-    Marshal.FreeHGlobal(phOCINumber);
+    Marshal.FreeHGlobal(FOCINumberPtr);
 
   if FHandleType <> htLocal then begin
   {$IFNDEF AUTOREFCOUNT}
@@ -17836,10 +18637,10 @@ end;
 
 procedure TOraNumber.Init;
 begin
-  phOCINumber := Marshal.AllocHGlobal(OCI_NUMBER_SIZE);
-  FillChar(phOCINumber, OCI_NUMBER_SIZE, 0);
-  FIndicator := Marshal.AllocHGlobal(sizeof(OCIInd));
-  IsNull := True;
+  FOCINumberPtr := Marshal.AllocHGlobal(OCI_NUMBER_SIZE);
+  FillChar(FOCINumberPtr, OCI_NUMBER_SIZE, 0);
+  FIndicatorPtr := @FIndicator;
+  FIndicatorPtr^ := OCI_IND_NULL;
 end;
 
 procedure TOraNumber.SetEnvironment(AEnvironment: TOCIEnvironment);
@@ -17877,11 +18678,11 @@ begin
 
   if not IsNull then
     if (Dest.FEnvironment = nil) and (FEnvironment = nil) then
-      CopyBuffer(phOCINumber, Dest.phOCINumber, OCI_NUMBER_SIZE)
+      CopyBuffer(FOCINumberPtr, Dest.FOCINumberPtr, OCI_NUMBER_SIZE)
     else if Dest.FEnvironment = FEnvironment then
       Check(FEnvironment.Home.OCI8.OCINumberAssign(FEnvironment.hOCIError, OCINumberPtr, Dest.OCINumberPtr))
     else
-      CopyBuffer(phOCINumber, Dest.phOCINumber, OCI_NUMBER_SIZE);
+      CopyBuffer(FOCINumberPtr, Dest.FOCINumberPtr, OCI_NUMBER_SIZE);
 end;
 
 function TOraNumber.Compare(Dest: TOraNumber): integer;
@@ -17890,10 +18691,10 @@ function TOraNumber.Compare(Dest: TOraNumber): integer;
   var
     Number1, Number2: TBytes;
   begin
-    SetLength(Number1, Marshal.ReadByte(phOCINumber));
-    Marshal.Copy(PtrOffset(phOCINumber, 1), Number1, 0, Length(Number1));
-    SetLength(Number2, Marshal.ReadByte(Dest.phOCINumber));
-    Marshal.Copy(PtrOffset(Dest.phOCINumber, 1), Number2, 0, Length(Number2));
+    SetLength(Number1, PByte(FOCINumberPtr)^);
+    Marshal.Copy(PtrOffset(FOCINumberPtr, 1), Number1, 0, Length(Number1));
+    SetLength(Number2, PByte(Dest.FOCINumberPtr)^);
+    Marshal.Copy(PtrOffset(Dest.FOCINumberPtr, 1), Number2, 0, Length(Number2));
     Result := TOCINumber.Compare(Number1, Number2);
   end;
 
@@ -17906,18 +18707,13 @@ begin
     Result := LocalCompare;
 end;
 
-function TOraNumber.GetOCINumberPtr: pOCINumber;
-begin
-  Result := phOCINumber;
-end;
-
 procedure TOraNumber.SetOCINumberPtr(Value: pOCINumber);
 begin
-  if Value <> phOCINumber then begin
+  if Value <> FOCINumberPtr then begin
     if FHandleType <> htShared then
-      Marshal.FreeHGlobal(phOCINumber);
+      Marshal.FreeHGlobal(FOCINumberPtr);
     FHandleType := htShared;
-    phOCINumber := Value;
+    FOCINumberPtr := Value;
   end;
 end;
 
@@ -17927,12 +18723,12 @@ const
 
 function TOraNumber.GetOCINumber: OCINumber;
 begin
-  Move(phOCINumber^, Result.OCINumberPart[0], OCI_NUMBER_SIZE);
+  Move(FOCINumberPtr^, Result.OCINumberPart[0], OCI_NUMBER_SIZE);
 end;
 
 procedure TOraNumber.SetOCINumber(Value: OCINumber);
 begin
-  Move(Value.OCINumberPart[0], phOCINumber^, OCI_NUMBER_SIZE);
+  Move(Value.OCINumberPart[0], FOCINumberPtr^, OCI_NUMBER_SIZE);
   IsNull := False;
 end;
 
@@ -17975,8 +18771,8 @@ begin
   end;
 
   if FHandleType = htLocal then begin
-    SetLength(Num, Marshal.ReadByte(phOCINumber));
-    Marshal.Copy(PtrOffset(phOCINumber, 1), Num, 0, Length(Num));
+    SetLength(Num, PByte(FOCINumberPtr)^);
+    Marshal.Copy(PtrOffset(FOCINumberPtr, 1), Num, 0, Length(Num));
     Result := TOCINumber.ToString(Num, 'TM9')
   end
   else begin
@@ -18071,7 +18867,7 @@ var
   Num: TBytes;
 begin
   if Value = '' then begin
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL);
+    FIndicatorPtr^ := OCI_IND_NULL;
     Exit;
   end;
 
@@ -18093,8 +18889,8 @@ begin
   FormatStr := GetFormatString;
   if FHandleType = htLocal then begin
     TOCINumber.Parse(Value, FormatStr, Num);
-    Marshal.WriteByte(phOCINumber, Length(Num));
-    Marshal.Copy(Num, 0, PtrOffset(phOCINumber, 1), Length(Num));
+    PByte(FOCINumberPtr)^ := Length(Num);
+    Marshal.Copy(Num, 0, PtrOffset(FOCINumberPtr, 1), Length(Num));
   end
   else begin
     NlsParams := Format(SNlsParams, [{$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator, {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}ThousandSeparator]);
@@ -18129,8 +18925,8 @@ begin
   if IsNull then
     Result := 0
   else if FHandleType = htLocal then begin
-    SetLength(Num, Marshal.ReadByte(phOCINumber));
-    Marshal.Copy(PtrOffset(phOCINumber, 1), Num, 0, Length(Num));
+    SetLength(Num, PByte(FOCINumberPtr)^);
+    Marshal.Copy(PtrOffset(FOCINumberPtr, 1), Num, 0, Length(Num));
     Result := TOCINumber.ToInt(Num, sizeof(int64), OCI_NUMBER_SIGNED);
   end
   else
@@ -18146,8 +18942,8 @@ begin
 
   if FHandleType = htLocal then begin
     Num := TOCINumber.FromInt(Value, sizeof(int64), OCI_NUMBER_SIGNED);
-    Marshal.WriteByte(phOCINumber, Length(Num));
-    Marshal.Copy(Num, 0, PtrOffset(phOCINumber, 1), Length(Num));
+    PByte(FOCINumberPtr)^ := Length(Num);
+    Marshal.Copy(Num, 0, PtrOffset(FOCINumberPtr, 1), Length(Num));
   end
   else begin
     Val := Value;
@@ -18164,8 +18960,8 @@ begin
   if IsNull then
     Result := 0
   else if FHandleType = htLocal then begin
-    SetLength(Num, Marshal.ReadByte(phOCINumber));
-    Marshal.Copy(PtrOffset(phOCINumber, 1), Num, 0, Length(Num));
+    SetLength(Num, PByte(FOCINumberPtr)^);
+    Marshal.Copy(PtrOffset(FOCINumberPtr, 1), Num, 0, Length(Num));
     Result := TOCINumber.ToReal(Num, sizeof(double));
   end
   else
@@ -18181,8 +18977,8 @@ begin
 
   if FHandleType = htLocal then begin
     Num := TOCINumber.FromReal(Value, sizeof(double));
-    Marshal.WriteByte(phOCINumber, Length(Num));
-    Marshal.Copy(Num, 0, PtrOffset(phOCINumber, 1), Length(Num));
+    PByte(FOCINumberPtr)^ := Length(Num);
+    Marshal.Copy(Num, 0, PtrOffset(FOCINumberPtr, 1), Length(Num));
   end
   else begin
     Val := Value;
@@ -18219,15 +19015,15 @@ end;
 
 function TOraNumber.GetIsNull: boolean;
 begin
-  Result := Marshal.ReadInt16(FIndicator) = OCI_IND_NULL;
+  Result := (FIndicatorPtr^ = OCI_IND_NULL);
 end;
 
 procedure TOraNumber.SetIsNull(Value: boolean);
 begin
   if Value then
-    Marshal.WriteInt16(FIndicator, OCI_IND_NULL)
+    FIndicatorPtr^ := OCI_IND_NULL
   else
-    Marshal.WriteInt16(FIndicator, OCI_IND_NOTNULL);
+    FIndicatorPtr^ := OCI_IND_NOTNULL;
 end;
 
 procedure TOraNumber.Check(Res: sword);
@@ -18387,7 +19183,7 @@ procedure TOCITransaction.StartTransactionLocal;
 var
   S: string;
   Connection: TOCIConnection;
-  Command: TOCICommand;
+  Command: TCRCommand;
 {$ENDIF}
 begin
   CommitLocal;
@@ -18395,39 +19191,42 @@ begin
 {$IFNDEF LITE}
   Connection := TOCIConnection(FConnections[0]);
   Command := Connection.GetCommand;
+  try
+    if FRollbackSegment <> '' then begin
+      S := 'SET TRANSACTION USE ROLLBACK SEGMENT '+ FRollbackSegment;
+      if FTransactionName <> '' then
+        S := S + ' NAME ''' + FTransactionName + '''';
+      Command.SetSQL('begin ' + S + '; end;');
+      Command.Execute;
+    end;
 
-  if FRollbackSegment <> '' then begin
-    S := 'SET TRANSACTION USE ROLLBACK SEGMENT '+ FRollbackSegment;
-    if FTransactionName <> '' then
-      S := S + ' NAME ''' + FTransactionName + '''';
-    Command.SetSQL('begin ' + S + '; end;');
-    Command.Execute;
-  end;
+    if FReadOnly then begin
+      S := 'SET TRANSACTION READ ONLY';
+      if FTransactionName <> '' then
+        S := S + ' NAME ''' + FTransactionName + '''';
+      Command.SetSQL('begin ' + S + '; end;');
+      Command.Execute;
+    end
+    else
+    if FIsolationLevel = ilSnapshot then begin
+      S := 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE';
+      if FTransactionName <> '' then
+        S := S + ' NAME ''' + FTransactionName + '''';
+      Command.SetSQL('begin ' + S + '; end;');
+      Command.Execute;
+    end
+    else
+    if FIsolationLevel <> ilReadCommitted then
+      RaiseError(SUnsupportedIsolationLevel);
 
-  if FReadOnly then begin
-    S := 'SET TRANSACTION READ ONLY';
-    if FTransactionName <> '' then
-      S := S + ' NAME ''' + FTransactionName + '''';
-    Command.SetSQL('begin ' + S + '; end;');
-    Command.Execute;
-  end
-  else
-  if FIsolationLevel = ilSnapshot then begin
-    S := 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE';
-    if FTransactionName <> '' then
-      S := S + ' NAME ''' + FTransactionName + '''';
-    Command.SetSQL('begin ' + S + '; end;');
-    Command.Execute;
-  end
-  else
-  if not (FIsolationLevel = ilReadCommitted) then
-    RaiseError(SUnsupportedIsolationLevel);
-
-  if (FIsolationLevel = ilReadCommitted) and (FRollbackSegment = '') and
-    (FTransactionName <> '')
-  then begin
-    Command.SetSQL('begin SET TRANSACTION NAME ''' + FTransactionName + '''; end;');
-    Command.Execute;
+    if (FIsolationLevel = ilReadCommitted) and (FRollbackSegment = '') and
+      (FTransactionName <> '')
+    then begin
+      Command.SetSQL('begin SET TRANSACTION NAME ''' + FTransactionName + '''; end;');
+      Command.Execute;
+    end;
+  finally
+    Connection.ReleaseCommand(Command);
   end;
 {$ENDIF}
 
@@ -18438,28 +19237,35 @@ end;
 
 procedure TOCITransaction.CommitLocal;
 var
+  Res: sword;
   Connection: TOCIConnection;
 begin
-  Connection := TOCIConnection(FConnections[0]);
-  Connection.BusyWait;
-  try
-    FLocalTransactionId := '';
-    FActive := False;
-    if FNativeTransaction then begin
-      if Connection.OCICallStyle = OCI73 then begin
-        Check(Connection.OCI7.ocom(Connection.LDA), Connection);
-      end
-      else
-      if Connection.OCICallStyle = OCI80 then begin
-        Check(Connection.OCI8.OCITransCommit(Connection.OCISvcCtx.hOCISvcCtx, Connection.OCISvcCtx.hOCIError, OCI_DEFAULT), Connection);
-      end
-      else
-        Connection.OCISvcCtx.Home.CheckOCI;
-    end;
-    FNativeTransaction := True;
-  finally
-    Connection.Release;
+  FLocalTransactionId := '';
+  FActive := False;
+  if FNativeTransaction then begin
+    Connection := TOCIConnection(FConnections[0]);
+    if Connection.OCICallStyle = OCI73 then begin
+      Connection.Lock;
+      try
+        Res := Connection.OCI7.ocom(Connection.LDA);
+      finally
+        Connection.Release;
+      end;
+      Check(Res, Connection);
+    end
+    else if Connection.OCICallStyle = OCI80 then begin
+      Connection.Lock;
+      try
+        Res := Connection.OCI8.OCITransCommit(Connection.OCISvcCtx.hOCISvcCtx, Connection.OCISvcCtx.hOCIError, OCI_DEFAULT);
+      finally
+        Connection.Release;
+      end;
+      Check(Res, Connection);
+    end
+    else
+      Connection.OCISvcCtx.Home.CheckOCI;
   end;
+  FNativeTransaction := True;
 end;
 
 procedure TOCITransaction.RollbackLocal;
@@ -18485,29 +19291,37 @@ end;
 
 procedure TOCITransaction.Savepoint(const Name: string);
 var
-  Connection: TOCIConnection;
-  Command: TOCICommand;
   i: integer;
+  Connection: TCRConnection;
+  Command: TCRCommand;
 begin
   for i := 0 to FConnections.Count - 1 do begin
-    Connection := TOCIConnection(FConnections[i]);
+    Connection := FConnections[i];
     Command := Connection.GetCommand;
-    Command.SetSQL('SAVEPOINT ' + Name);
-    Command.Execute;
+    try
+      Command.SetSQL('SAVEPOINT ' + Name);
+      Command.Execute;
+    finally
+      Connection.ReleaseCommand(Command);
+    end;
   end;
 end;
 
 procedure TOCITransaction.RollbackToSavepoint(const Name: string);
 var
-  Connection: TOCIConnection;
-  Command: TOCICommand;
   i: integer;
+  Connection: TCRConnection;
+  Command: TCRCommand;
 begin
   for i := 0 to FConnections.Count - 1 do begin
-    Connection := TOCIConnection(FConnections[i]);
+    Connection := FConnections[i];
     Command := Connection.GetCommand;
-    Command.SetSQL('ROLLBACK TO SAVEPOINT ' + Name);
-    Command.Execute;
+    try
+      Command.SetSQL('ROLLBACK TO SAVEPOINT ' + Name);
+      Command.Execute;
+    finally
+      Connection.ReleaseCommand(Command);
+    end;
   end;
 end;
 
@@ -18543,30 +19357,30 @@ end;
 function TOCITransaction.LocalTransactionId(CreateTransaction: boolean = False): string;
 var
   SqlLine: string;
-  Connection: TOCIConnection;
-  Command: TOCICommand;
+  Connection: TCRConnection;
+  Command: TCRCommand;
+  Param: TParamDesc;
 begin
   //we couldn't use here SQL couse of recursive calls in AfterExecute in DisconnectedMode
-  Connection := TOCIConnection(FConnections[0]);
-  // Connection.BusyWait - fix bug with multi thread applications
-  Connection.BusyWait;
+  Connection := FConnections[0];
+
+  Command := Connection.GetCommand;
   try
-    Command := Connection.GetCommand;
     SqlLine := '  :result := sys.dbms_transaction.local_transaction_id';
     if CreateTransaction then
       SqlLine := SqlLine + '(true)'; //call local_transaction_id(true) - to create transaction if there is no any
     SqlLine := SqlLine + '; ';
+
     Command.SetSQL('begin' + SqlLine + 'end;');
-    with Command.GetParam(0) do begin
-      SetDataType(dtString);
-      SetParamType(pdOutput);
-      SetSize(4000);
-    end;
+    Param := Command.Params[0];
+    Param.SetDataType(dtString);
+    Param. SetParamType(pdOutput);
+    Param.SetSize(4000);
     Command.Execute;
 
-    Result := Command.GetParam(0).GetItemAsString(0);
+    Result := TOraParamDesc(Param).GetItemAsString(0);
   finally
-    Connection.Release;
+    Connection.ReleaseCommand(Command);
   end;
 end;
 
@@ -18812,7 +19626,7 @@ end;
 function TOCIMetaData.CreateRecordSet: TCRRecordSet;
 begin
   Result := TOCIRecordSet.Create;
-  Result.GetCommand.SetProp(prIntegerPrecision, 38);
+  Result.GetCommand.SetProp(prIntegerPrecision, 39);
   Result.GetCommand.SetProp(prUseDefaultDataTypes, True);
 end;
 
@@ -18820,6 +19634,8 @@ function TOCIMetaData.InternalGetMetaData(const MetaDataKind: string; Restrictio
 begin
   if MetaDataKind = 'sequences' then
     Result := GetSequences(Restrictions)
+  else if MetaDataKind = 'synonyms' then
+    Result := GetSynonyms(Restrictions)
   else
     Result := inherited InternalGetMetaData(MetaDataKind, Restrictions);
 end;
@@ -18833,6 +19649,7 @@ begin
   List.Add('UserDefinedTypes');
   List.Add('Packages');
   List.Add('Sequences');
+  List.Add('Synonyms');
 
   List.Sort;
 end;
@@ -18878,6 +19695,11 @@ begin
     List.Add('SEQUENCE_CATALOG');
     List.Add('SEQUENCE_SCHEMA');
     List.Add('SEQUENCE_NAME');
+  end
+  else if MetaDataKind = 'synonyms' then begin
+    List.Add('SYNONYM_CATALOG');
+    List.Add('SYNONYM_SCHEMA');
+    List.Add('SYNONYM_NAME');
   end
   else
     inherited;
@@ -19508,6 +20330,41 @@ begin
   Result := FRecordSet;
 end;
 
+function TOCIMetaData.GetSynonyms(Restrictions: TStrings): TData;
+const
+  fmtGetSynonymsSQL = 'SELECT ' +
+    ''''' SYNONYM_CATALOG, OWNER SYNONYM_SCHEMA, OBJECT_NAME SYNONYM_NAME, ' +
+    'CREATED, LAST_DDL_TIME ' +
+    'FROM SYS.ALL_OBJECTS ' +
+    'WHERE %s OBJECT_TYPE IN (''SYNONYM'') ORDER BY %s ';
+  fmtOrderBy = 'OWNER, OBJECT_NAME ';
+var
+  WhereClause, OrderByClause, Schema, ObjectName, Scope, CachedSchema: string;
+begin
+  Schema := Trim(Restrictions.Values['SYNONYM_SCHEMA']);
+  ObjectName := Trim(Restrictions.Values['SYNONYM_NAME']);
+  Scope := UpperCase(Trim(Restrictions.Values['SCOPE']));
+  CachedSchema := TOCIRecordSet(FRecordSet).FConnection.GetCachedSchema;
+
+  WhereClause := '';
+  if Scope <> 'LOCAL' then
+    AddWhere(WhereClause, 'OWNER', Schema)
+  else
+    AddWhere(WhereClause, 'OWNER', CachedSchema);
+  AddWhere(WhereClause, 'OBJECT_NAME', ObjectName);
+  if WhereClause <> '' then
+    WhereClause := WhereClause + ' AND ';
+
+  OrderByClause := '';
+  if (Scope <> 'LOCAL') and (Schema = '') then
+    AddOrderBy(OrderByClause, Format(fmtOrderByOwner, ['OWNER', AnsiQuotedStr(CachedSchema, '''')]));
+  AddOrderBy(OrderByClause, fmtOrderBy);
+
+  FRecordSet.SetSQL(Format(fmtGetSynonymsSQL, [WhereClause, OrderByClause]));
+  FRecordSet.Open;
+  Result := FRecordSet;
+end;
+
 { TOCILoader }
 
 const
@@ -19699,13 +20556,9 @@ begin
     Check(OCI8.OCIAttrSet2(hDirPathCtx, OCI_HTYPE_DIRPATH_CTX, ColumnCount,
       0, OCI_ATTR_NUM_COLS, OCISvcCtx.hOCIError));
 
-    ValuePtr := OrdinalToPtr(hColumnList);
-    try
-      Check(OCI8.OCIAttrGet1(hDirPathCtx, OCI_HTYPE_DIRPATH_CTX, ValuePtr, nil,
-        OCI_ATTR_LIST_COLUMNS, OCISvcCtx.hOCIError));
-    finally
-      PtrToOrdinal(ValuePtr, hColumnList);
-    end;
+    ValuePtr := @hColumnList;
+    Check(OCI8.OCIAttrGet1(hDirPathCtx, OCI_HTYPE_DIRPATH_CTX, ValuePtr, nil,
+      OCI_ATTR_LIST_COLUMNS, OCISvcCtx.hOCIError));
 
     Check(OCI8.OCIAttrGet2(hColumnList, OCI_DTYPE_PARAM, ValueInt, nil,
       OCI_ATTR_PTYPE, OCISvcCtx.hOCIError));
@@ -19796,6 +20649,11 @@ begin
 
         if ConverToUnicode(TOCILoaderColumn(Columns[i])) then begin
           CharsetID := OCI_UTF16ID;
+          Check(OCI8.OCIAttrSet2(hColumn, OCI_DTYPE_PARAM, CharsetID,
+            0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
+        end
+        else if FConnection.FUnicodeEnvironment and (FConnection.FInternalCharsetId <> 0) then begin
+          CharsetID := FConnection.FInternalCharsetId;
           Check(OCI8.OCIAttrSet2(hColumn, OCI_DTYPE_PARAM, CharsetID,
             0, OCI_ATTR_CHARSET_ID, OCISvcCtx.hOCIError));
         end;
@@ -19889,15 +20747,16 @@ begin
 
     FDML.SetSQL(St);
 
-  // Set params type
-    FBufNumRows := 100;
+    // Set params type
+    FBufNumRows := 200;
     for i := 0 to Columns.Count - 1 do begin
-      FDML.Params[i].SetDataType(Columns[i].DataType);
+      Column := TOCILoaderColumn(Columns[i]);
+      FDML.Params[i].SetDataType(Column.DataType);
       FDML.Params[i].SetParamType(pdInput);
-      if Columns[i].DataType in [dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob] then
+      if Column.DataType in [dtBlob, dtMemo, dtWideMemo, dtOraBlob, dtOraClob, dtWideOraClob, dtNClob] then
         FDML.Params[i].SetSize(0)
       else
-        FDML.Params[i].SetSize(TOCILoaderColumn(Columns[i]).Size);
+        FDML.Params[i].SetSize(Column.Size);
       TOraParamDesc(FDML.Params[i]).SetArraySize(FBufNumRows);
     end;
 
@@ -19955,18 +20814,8 @@ begin
 end;
 
 procedure TOCILoader.PutColumnData(Col: integer; Row: integer; const Value: variant);
-var
-  i: integer;
-  Ptr: IntPtr;
-  Size: integer;
-  Column: TOCILoaderColumn;
-  ParamDesc: TOraParamDesc;
-  Flag: byte;
-  OldDecimalSeparator: Char;
-  NumericCharacters: variant;
-  ObjRef: TSharedObject;
 
-  procedure Error;
+  procedure Error(Column: TOCILoaderColumn);
   begin
     raise EConvertError.Create('Cannot convert data for ' + Column.Name + ' column');
   end;
@@ -20002,6 +20851,17 @@ var
     end;
   end;
 
+var
+  i: integer;
+  Ptr: IntPtr;
+  Size: integer;
+  SafeArray: PVarArray;
+  Column: TOCILoaderColumn;
+  ParamDesc: TOraParamDesc;
+  Flag: byte;
+  OldDecimalSeparator: Char;
+  NumericCharacters: variant;
+  ObjRef: TSharedObject;
 begin
   if Row > FLoadedRows + FBufNumRows then
     DoLoad;
@@ -20024,14 +20884,21 @@ begin
       if VarIsStr(Value) then
         PutColumnStr(Value, ConverToUnicode(Column), -1, Size,  Ptr)
       else if VarType(Value) = varByte + varArray then begin
-        Size := TVarData(Value).VArray.Bounds[0].ElementCount;
-        Ptr := Marshal.AllocHGlobal(Size);
-        CopyBuffer(TVarData(Value).VArray.Data, Ptr, Size);
+        SafeArray := VarArrayAsPSafeArray(Value);
+        Size := SafeArray.Bounds[0].ElementCount;
+        if Size = 0 then
+          Ptr := nil
+        else begin
+          Ptr := Marshal.AllocHGlobal(Size);
+          Move(SafeArray.Data^, Ptr^, Size);
+        end;
       end
       else if VarType(Value) = varSharedObject then begin
         ObjRef := TSharedObject.FromVariant(Value);
         Size := TOraLob(ObjRef).Size;
-        if TOraLob(ObjRef).LobType = ltBlob then begin
+        if Size = 0 then
+          Ptr := nil
+        else if TOraLob(ObjRef).LobType = ltBlob then begin
           Ptr := Marshal.AllocHGlobal(Size);
           TOraLob(ObjRef).Read(0, Size, Ptr);
         end
@@ -20039,7 +20906,7 @@ begin
           PutColumnStr(TOraLob(ObjRef).AsString, ConverToUnicode(Column), -1, Size,  Ptr);
       end
       else
-        Error;
+        Error(Column);
 
       FLobBuffer.Add(Ptr);
     end
@@ -20073,7 +20940,7 @@ begin
             if VarIsStr(Value) then
               PutColumnStr(Value, ConverToUnicode(Column), Column.Size, Size, Ptr)
             else
-              Error;
+              Error(Column);
           end;
         end;
         SQLT_INT, SQLT_UIN:
@@ -20084,7 +20951,7 @@ begin
             if VarIsStr(Value) then
               Marshal.WriteInt32(Ptr, StrToInt(Value))
             else
-              Error;
+              Error(Column);
           end;
         SQLT_FLT:
           case VarType(Value) of
@@ -20095,7 +20962,7 @@ begin
             if VarIsStr(Value) then
               Marshal.WriteInt64(Ptr, BitConverter.DoubleToInt64Bits(StrToFloat(Value)))
             else
-              Error;
+              Error(Column);
           end;
         SQLT_DAT:
           case VarType(Value) of
@@ -20104,7 +20971,7 @@ begin
               Size := 7;
             end
           else
-            Error;
+            Error(Column);
           end;
         SQLT_TIMESTAMP,
         SQLT_TIMESTAMP_TZ,
@@ -20118,10 +20985,10 @@ begin
               PutColumnStr(SQLTimeStampToStr('dd.mm.yyyy hh:nn:ss', VarToSQLTimeStamp(Value)), ConverToUnicode(Column), 20, Size, Ptr)
             else
           {$ENDIF}
-              Error;
+              Error(Column);
           end;
       else
-        Error;
+        Error(Column);
       end;
 
     Check(OCI8.OCIDirPathColArrayEntrySet(hColumnArray, OCISvcCtx.hOCIError, Row - FLoadedRows - 1,
@@ -20132,8 +20999,10 @@ begin
     i := (Row - 1) mod FBufNumRows;
     ParamDesc := TOraParamDesc(FDML.Params[Col]);
     ParamDesc.AllocBuffer;
+  {$IFNDEF ONLY_UTF8_MEMO}
     if ParamDesc.GetDataType in [dtOraClob, dtWideOraClob, dtNClob] then
       TOraLob(ParamDesc.GetItemObject(i)).IsUnicode := FConnection.FUseUnicode;
+  {$ENDIF}
     ParamDesc.SetNational(TOCILoaderColumn(Columns[Col]).IsNational);
     ParamDesc.SetItemValue(i, Value);
   end;
@@ -20303,8 +21172,7 @@ begin
             (Column.DataType in [dtString, dtWideString,
                                  dtFixedChar, dtFixedWideChar,
                                  dtOraClob, dtWideOraClob, dtNClob]) and
-            ((FConnection.FOCISvcCtx.Home.OCIVersion >= 11000) or
-             (FConnection.FOCISvcCtx.Home.OCIVersion >= 10000) and FConnection.FUnicodeEnvironment);
+            (FConnection.FOCISvcCtx.Home.OCIVersion >= 11000);
 end;
 
 procedure TOCILoader.CheckLobBuffer;
@@ -20340,7 +21208,7 @@ begin
   inherited;
 
   FListenConnection := TOCIConnection.Create;
-  FWaitCommand := FListenConnection.CreateCommand;
+  FWaitCommand := TOCICommand(FListenConnection.CreateCommand);
 {$IFDEF MSWINDOWS}
   FResponseEvent := TEvent.Create(nil, True, False, '');
   FIntervalEvent := TEvent.Create(nil, True, False, '');
@@ -20556,26 +21424,29 @@ end;
 
 procedure TOCIAlerter.PackMessage(const Item: variant);
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if (FEventType = _etPipe) and (Item <> Null) then begin
     Command := TOCIConnection(FConnection).GetCommand;
+    try
+      Command.SetSQL('begin DBMS_PIPE.Pack_Message(:Item); end;');
 
-    Command.SetSQL('begin DBMS_PIPE.Pack_Message(:Item); end;');
+      with Command.Params[0] do begin
+        SetParamType(pdInput);
+        SetDataType(dtUnknown);
+        Value := Item;
+      end;
 
-    with Command.Params[0] do begin
-      SetParamType(pdInput);
-      SetDataType(dtUnknown);
-      Value := Item;
+      Command.Execute;
+    finally
+      TOCIConnection(FConnection).ReleaseCommand(Command);
     end;
-
-    Command.Execute;
   end;
 end;
 
 function TOCIAlerter.UnpackMessage(var Item: variant): boolean;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   DataType: word;
   Size: integer;
 begin
@@ -20603,50 +21474,56 @@ begin
   end;
 
   Command := TOCIConnection(FListenConnection).GetCommand;
+  try
+    Command.SetSQL('begin DBMS_PIPE.Unpack_Message(:Item); end;');
 
-  Command.SetSQL('begin DBMS_PIPE.Unpack_Message(:Item); end;');
+    with Command.Params[0] do begin
+      SetParamType(pdOutput);
+      SetDataType(DataType);
+      SetSize(Size);
+    end;
 
-  with Command.Params[0] do begin
-    SetParamType(pdOutput);
-    SetDataType(DataType);
-    SetSize(Size);
+    Command.Execute;
+
+    Item := Command.Params[0].GetValue;
+  finally
+    TOCIConnection(FListenConnection).ReleaseCommand(Command);
   end;
-
-  Command.Execute;
-
-  Item := Command.Params[0].GetValue;
 end;
 
 function TOCIAlerter.NextItemType: TMessageType;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   Res: integer;
 begin
   Command := TOCIConnection(FListenConnection).GetCommand;
+  try
+    Command.SetSQL('begin :Result := DBMS_PIPE.Next_Item_Type; end;');
 
-  Command.SetSQL('begin :Result := DBMS_PIPE.Next_Item_Type; end;');
+    with Command.Params[0] do begin
+      SetParamType(pdOutput);
+      SetDataType(dtInteger);
+    end;
 
-  with Command.Params[0] do begin
-    SetParamType(pdOutput);
-    SetDataType(dtInteger);
-  end;
+    Command.Execute;
 
-  Command.Execute;
-
-  Res := Command.Params[0].GetValue;
-  case Res of
-    0: Result := mtNone;
-    6: Result := mtNumber;
-    9: Result := mtString;
-    12: Result := mtDate;
-  else
-    Result := mtNone;
+    Res := Command.Params[0].GetValue;
+    case Res of
+      0: Result := mtNone;
+      6: Result := mtNumber;
+      9: Result := mtString;
+      12: Result := mtDate;
+    else
+      Result := mtNone;
+    end;
+  finally
+    TOCIConnection(FListenConnection).ReleaseCommand(Command);
   end;
 end;
 
 procedure TOCIAlerter.SendPipeMessage(const Name: string);
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   Res: integer;
   AName: string;
 begin
@@ -20657,36 +21534,39 @@ begin
     AName := FEventNames[0];
 
   Command := TOCIConnection(FConnection).GetCommand;
+  try
+    Command.SetSQL('begin :Result := DBMS_PIPE.Send_Message(:Name); end;');
 
-  Command.SetSQL('begin :Result := DBMS_PIPE.Send_Message(:Name); end;');
-
-  with Command.Params[0] do begin
-    SetParamType(pdOutput);
-    SetDataType(dtInteger);
-  end;
-  with Command.Params[1] do begin
-    SetParamType(pdInput);
-    if TOCIConnection(FConnection).FUseUnicode then begin
-      SetDataType(dtWideString);
-      SetSize(Length(WideString(AName)));
-    end
-    else begin
-      SetDataType(dtString);
-      SetSize(Length(AnsiString(AName)));
+    with Command.Params[0] do begin
+      SetParamType(pdOutput);
+      SetDataType(dtInteger);
     end;
-    Value := AName;
+    with Command.Params[1] do begin
+      SetParamType(pdInput);
+      if TOCIConnection(FConnection).FUseUnicode then begin
+        SetDataType(dtWideString);
+        SetSize(Length(WideString(AName)));
+      end
+      else begin
+        SetDataType(dtString);
+        SetSize(Length(AnsiString(AName)));
+      end;
+      Value := AName;
+    end;
+
+    Command.Execute;
+
+    Res := Command.Params[0].GetValue;
+    if Res <> 0 then
+      raise Exception.Create(SAlerterSendFailed);
+  finally
+    TOCIConnection(FConnection).ReleaseCommand(Command);
   end;
-
-  Command.Execute;
-
-  Res := Command.Params[0].GetValue;
-  if Res <> 0 then
-    raise Exception.Create(SAlerterSendFailed);
 end;
 
 procedure TOCIAlerter.PurgePipe;
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
   AName: string;
 begin
   Assert(FEventNames.Count > 0);
@@ -20694,27 +21574,30 @@ begin
   AName := FEventNames[0];
 
   Command := TOCIConnection(FConnection).GetCommand;
+  try
+    Command.SetSQL('begin :Result := DBMS_PIPE.Purge(:Name); end;');
 
-  Command.SetSQL('begin :Result := DBMS_PIPE.Purge(:Name); end;');
-
-  with Command.Params[0] do begin
-    SetParamType(pdOutput);
-    SetDataType(dtInteger);
-  end;
-  with Command.Params[1] do begin
-    SetParamType(pdInput);
-    if TOCIConnection(FConnection).FUseUnicode then begin
-      SetDataType(dtWideString);
-      SetSize(Length(WideString(AName)));
-    end
-    else begin
-      SetDataType(dtString);
-      SetSize(Length(AnsiString(AName)));
+    with Command.Params[0] do begin
+      SetParamType(pdOutput);
+      SetDataType(dtInteger);
     end;
-    Value := AName;
-  end;
+    with Command.Params[1] do begin
+      SetParamType(pdInput);
+      if TOCIConnection(FConnection).FUseUnicode then begin
+        SetDataType(dtWideString);
+        SetSize(Length(WideString(AName)));
+      end
+      else begin
+        SetDataType(dtString);
+        SetSize(Length(AnsiString(AName)));
+      end;
+      Value := AName;
+    end;
 
-  Command.Execute;
+    Command.Execute;
+  finally
+    TOCIConnection(FConnection).ReleaseCommand(Command);
+  end;
 end;
 
 function TOCIAlerter.GetGCHandle: IntPtr;
@@ -20734,7 +21617,7 @@ var
   Name: string;
   i: integer;
   SQL: string;
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   Assert(FEventNames.Count > 0);
 
@@ -20746,19 +21629,24 @@ begin
     end;
 
     Command := TOCIConnection(FListenConnection).GetCommand;
-    Command.SetSQL('begin' + DALineSeparator + SQL + 'end;');
     try
-      Command.Execute;
-    except
-      on E: EOraError do begin
-        if E.ErrorCode = 6550 then
-          raise EOraError.Create(E.ErrorCode,
-            'Please execute GRANT EXECUTE ON DBMS_ALERT TO ' +
-            FConnection.GetUsername + ' as SYS' + DALineSeparator + DALineSeparator + E.Message);
-        raise;
+      Command.SetSQL('begin' + DALineSeparator + SQL + 'end;');
+      try
+        Command.Execute;
+      except
+        on E: EOraError do begin
+          if E.ErrorCode = 6550 then
+            raise EOraError.Create(E.ErrorCode,
+              'Please execute GRANT EXECUTE ON DBMS_ALERT TO ' +
+              FConnection.GetUsername + ' as SYS' + DALineSeparator + DALineSeparator + E.Message);
+          raise;
+        end;
       end;
+    finally
+      TOCIConnection(FListenConnection).ReleaseCommand(Command);
     end;
   end;
+
   FRegistered := True;
 end;
 
@@ -20767,7 +21655,7 @@ var
   Name: string;
   i: integer;
   SQL: string;
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   Assert(FEventNames.Count > 0);
 
@@ -20780,47 +21668,55 @@ begin
     end;
 
     Command := TOCIConnection(FListenConnection).GetCommand;
-    Command.SetSQL('begin' + DALineSeparator + SQL + 'end;');
-    Command.Execute;
+    try
+      Command.SetSQL('begin' + DALineSeparator + SQL + 'end;');
+      Command.Execute;
+    finally
+      TOCIConnection(FListenConnection).ReleaseCommand(Command);
+    end;
   end;
 end;
 
 procedure TOCIAlerter.SendAlertMessage(const EventName, Message: string);
 var
-  Command: TOCICommand;
+  Command: TCRCommand;
 begin
   if not FSelfEvents then
     FSelfMessage := Message;
   Command := TOCIConnection(FConnection).GetCommand;
-  Command.SetSQL('begin DBMS_ALERT.Signal(:Name, :Message); end;');
+  try
+    Command.SetSQL('begin DBMS_ALERT.Signal(:Name, :Message); end;');
 
-  with Command.Params[0] do begin
-    SetParamType(pdInput);
-    if TOCIConnection(FConnection).FUseUnicode then begin
-      SetDataType(dtWideString);
-      SetSize(Length(WideString(EventName)));
-    end
-    else begin
-      SetDataType(dtString);
-      SetSize(Length(AnsiString(EventName)));
+    with Command.Params[0] do begin
+      SetParamType(pdInput);
+      if TOCIConnection(FConnection).FUseUnicode then begin
+        SetDataType(dtWideString);
+        SetSize(Length(WideString(EventName)));
+      end
+      else begin
+        SetDataType(dtString);
+        SetSize(Length(AnsiString(EventName)));
+      end;
+      Value := EventName;
     end;
-    Value := EventName;
-  end;
 
-  with Command.Params[1] do begin
-    SetParamType(pdInput);
-    if TOCIConnection(FConnection).FUseUnicode then begin
-      SetDataType(dtWideString);
-      SetSize(Length(WideString(Message)));
-    end
-    else begin
-      SetDataType(dtString);
-      SetSize(Length(AnsiString(Message)));
+    with Command.Params[1] do begin
+      SetParamType(pdInput);
+      if TOCIConnection(FConnection).FUseUnicode then begin
+        SetDataType(dtWideString);
+        SetSize(Length(WideString(Message)));
+      end
+      else begin
+        SetDataType(dtString);
+        SetSize(Length(AnsiString(Message)));
+      end;
+      Value := Message;
     end;
-    Value := Message;
-  end;
 
-  Command.Execute;
+    Command.Execute;
+  finally
+    TOCIConnection(FConnection).ReleaseCommand(Command);
+  end;
 
   if FAutoCommit and TOCIConnection(FConnection).AutoCommit then
     FConnection.GetInternalTransaction.Commit;
@@ -21140,7 +22036,7 @@ begin
           ConnectMode := cmSysASM
         else
         if s = 'SYSBACKUP' then
-          ConnectMode := cmSysBkp
+          ConnectMode := cmSysBackup
         else
         if s = 'SYSDG' then
           ConnectMode := cmSysDG
@@ -21211,4 +22107,3 @@ finalization
 {$ENDIF}
 
 end.
-

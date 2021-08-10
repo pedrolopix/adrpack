@@ -29,17 +29,19 @@ package nexusprovider70;
 
 requires
   rtl,
-  NexusDB410db70,
-  NexusDB410sd70,
-  NexusDB410ll70,
-  NexusDB410sr70,
-  NexusDB410sq70,
-  NexusDB410se70,
+  NexusDB450db70,
+  NexusDB450sd70,
+  NexusDB450ll70,
+  NexusDB450sr70,
+  NexusDB450sq70,
+  NexusDB450se70,
 {$IFNDEF NEXUS_EMBEDDED}
-  NexusDB410pt70,
-  NexusDB410tw70,
-  NexusDB410st70,
-  NexusDB410re70,
+  NexusDB450pt70,
+  NexusDB450tn70,
+  NexusDB450ts70,
+  NexusDB450tw70,
+  NexusDB450st70,
+  NexusDB450re70,
 {$ENDIF}  
   dac70,
   unidac70;
@@ -54,6 +56,7 @@ contains
   NexusParserUni in '..\UniProviders\NexusDB\NexusParserUni.pas',
   NexusDataTypeMapUni in '..\UniProviders\NexusDB\NexusDataTypeMapUni.pas',
   NexusServicesUni in '..\UniProviders\NexusDB\NexusServicesUni.pas',
+  NexusSQLGeneratorUni in '..\UniProviders\NexusDB\NexusSQLGeneratorUni.pas',
   NexusConnectionStringUni in '..\UniProviders\NexusDB\NexusConnectionStringUni.pas';
 
 end.

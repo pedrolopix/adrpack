@@ -1,7 +1,7 @@
 
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  MySQL ConnectionString
 //////////////////////////////////////////////////
 
@@ -99,10 +99,14 @@ begin
   AddParam(ppNormal, 'Http Url', [], prHttpUrl, varString, '');
   AddParam(ppNormal, 'Http User Name', ['Http Username'], prHttpUsername, varString, '');
   AddParam(ppNormal, 'Http Password', [], prHttpPassword, varString, '');
+  AddParam(ppNormal, 'Http Trust Server Certificate', ['HttpTrustServerCertificate'], prHttpTrustServerCertificate, varBoolean, False);
+
   AddParam(ppNormal, 'Proxy Host Name', ['Proxy Hostname'], prProxyHostname, varString, '');
   AddParam(ppNormal, 'Proxy Port', [], prProxyPort, varInteger, DefValProxyPort);
   AddParam(ppNormal, 'Proxy User Name', ['Proxy Username'], prProxyUsername, varString, '');
   AddParam(ppNormal, 'Proxy Password', [], prProxyPassword, varString, '');
+
+
 
 end;
 

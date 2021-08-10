@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -44,7 +44,19 @@ type
     FAlerterOptions: TOptionsList;
     FTransactionOptions: TOptionsList;
 
+    procedure CreateConnectionOptions; virtual; abstract;
+    procedure CreateSQLOptions; virtual; abstract;
+    procedure CreateDataSetOptions; virtual; abstract;
+    procedure CreateScriptOptions; virtual;
+  {$IFNDEF STD}
+    procedure CreateLoaderOptions; virtual;
+    procedure CreateDumpOptions; virtual;
+    procedure CreateAlerterOptions; virtual;
+  {$ENDIF}
+    procedure CreateTransactionOptions; virtual;
+
   public
+    constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
 
     class function GetProviderName: string; virtual; // CLR does not support abstract class methods
@@ -54,11 +66,16 @@ type
     function IsDatabaseSupported: boolean; virtual;
     function IsPortSupported: boolean; virtual;
     function IsDataSetNeedTransaction: boolean; virtual;
+    function IsParamsSupported: boolean; virtual;
     function IsInOutParamSupported: boolean; virtual;
     function IsPoolingSupported: boolean; virtual;
+    function IsStoredProcSupported: boolean; virtual;
+    function IsUpdateSQLSupported: boolean; virtual;
+    function IsMacrosSupported: boolean; virtual;
     function NeedRecreateProcCall: boolean; virtual;
     function NeedComplexUpdateFieldDefList: boolean; virtual;
     function NeedNativeParseSQL: boolean; virtual;
+    function NeedBlobUnicode(Param: TDAParam): boolean; virtual;
 
     function GetConnectionParametersClass: TCRConnectionParametersClass; virtual; abstract;
     function GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass; virtual; abstract;
@@ -82,16 +99,17 @@ type
     function GetComponentOptionsList(Component: TComponent): TOptionsList;
     procedure SetObjectProps(Obj: TObject; Options: TStrings); virtual;
 
-    function GetConnectionOptions: TOptionsList; virtual; abstract;
-    function GetSQLOptions: TOptionsList; virtual; abstract;
-    function GetDataSetOptions: TOptionsList; virtual; abstract;
-    function GetScriptOptions: TOptionsList; virtual;
+    function GetConnectionOptions: TOptionsList;
+    function GetSQLOptions: TOptionsList;
+    function GetDataSetOptions: TOptionsList;
+    function GetScriptOptions: TOptionsList;
   {$IFNDEF STD}
-    function GetLoaderOptions: TOptionsList; virtual;
-    function GetDumpOptions: TOptionsList; virtual;
-    function GetAlerterOptions: TOptionsList; virtual;
+    function GetLoaderOptions: TOptionsList;
+    function GetDumpOptions: TOptionsList;
+    function GetAlerterOptions: TOptionsList;
   {$ENDIF}
     function GetTransactionOptions: TOptionsList; virtual;
+
     function DefaultTableSchema: string; virtual;
     function ValidateOption(Owner: TComponent; const Prefix, Name, Value: string): string; overload;
     function ValidateOption(Owner: TComponent; const Prefix, Name: string): string; overload;
@@ -306,7 +324,7 @@ type
 
     procedure SetUserMacros(Names, Values: TStringList);
     function CheckIfCondition(const Body: string): boolean;
-    procedure Expand(var SQL: string);
+    procedure Expand(var SQL: string); virtual;
     procedure SetParserClass(Value: TSQLParserClass);
   end;
 
@@ -327,6 +345,22 @@ uses
 
 { TUniProvider }
 
+constructor TUniProvider.Create(AOwner: TComponent);
+begin
+  inherited;
+
+  CreateConnectionOptions;
+  CreateSQLOptions;
+  CreateDataSetOptions;
+  CreateScriptOptions;
+{$IFNDEF STD}
+  CreateLoaderOptions;
+  CreateDumpOptions;
+  CreateAlerterOptions;
+{$ENDIF}
+  CreateTransactionOptions;
+end;
+
 destructor TUniProvider.Destroy;
 begin
   FConnectionOptions.Free;
@@ -337,6 +371,7 @@ begin
   FDumpOptions.Free;
   FAlerterOptions.Free;
   FTransactionOptions.Free;
+
   inherited;
 end;
 
@@ -372,12 +407,32 @@ begin
   Result := False;
 end;
 
+function TUniProvider.IsParamsSupported: boolean;
+begin
+  Result := True;
+end;
+
 function TUniProvider.IsInOutParamSupported: boolean;
 begin
   Result := True;
 end;
 
 function TUniProvider.IsPoolingSupported: boolean;
+begin
+  Result := True;
+end;
+
+function TUniProvider.IsStoredProcSupported: boolean;
+begin
+  Result := True;
+end;
+
+function TUniProvider.IsUpdateSQLSupported: boolean;
+begin
+  Result := True;
+end;
+
+function TUniProvider.IsMacrosSupported: boolean;
 begin
   Result := True;
 end;
@@ -395,6 +450,21 @@ end;
 function TUniProvider.NeedNativeParseSQL: boolean;
 begin
   Result := False;
+end;
+
+function TUniProvider.NeedBlobUnicode(Param: TDAParam): boolean;
+begin
+{$IFDEF VER10P}
+  if Param.DataType = ftWideMemo then
+    Result := True
+  else
+{$ENDIF}
+{$IFDEF FPC}
+  if Param.DataType = ftWideMemo then
+    Result := True
+  else
+{$ENDIF}
+    Result := False;
 end;
 
 {$IFNDEF STD}
@@ -495,48 +565,83 @@ begin
 {$ENDIF}
   else
   if Obj is TDADataSetService then
-    GetDataSetOptions.ImportOptions(Options, Obj, TDADataSetService(Obj).SetProp);
+    GetDataSetOptions.ImportOptions(Options, Obj, TDADataSetService(Obj).SetProp)
+  else
+  if Obj is TCRTransaction then
+    GetTransactionOptions.ImportOptions(Options, Obj, TCRTransaction(Obj).SetProp);
+end;
+
+procedure TUniProvider.CreateScriptOptions;
+begin
+  if FScriptOptions = nil then
+    FScriptOptions := TOptionsList.Create(GetProviderName);
+end;
+
+{$IFNDEF STD}
+procedure TUniProvider.CreateLoaderOptions;
+begin
+  if FLoaderOptions = nil then
+    FLoaderOptions := TOptionsList.Create(GetProviderName);
+end;
+
+procedure TUniProvider.CreateDumpOptions;
+begin
+  if FDumpOptions = nil then
+    FDumpOptions := TOptionsList.Create(GetProviderName);
+end;
+
+procedure TUniProvider.CreateAlerterOptions;
+begin
+  if FAlerterOptions = nil then
+    FAlerterOptions := TOptionsList.Create(GetProviderName);
+end;
+{$ENDIF}
+
+procedure TUniProvider.CreateTransactionOptions;
+begin
+  if FTransactionOptions = nil then
+    FTransactionOptions := TOptionsList.Create(GetProviderName);
+end;
+
+function TUniProvider.GetConnectionOptions: TOptionsList;
+begin
+  Result := FConnectionOptions;
+end;
+
+function TUniProvider.GetSQLOptions: TOptionsList;
+begin
+  Result := FSQLOptions;
+end;
+
+function TUniProvider.GetDataSetOptions: TOptionsList;
+begin
+  Result := FDataSetOptions;
 end;
 
 function TUniProvider.GetScriptOptions: TOptionsList;
 begin
-  if FScriptOptions = nil then begin
-    FScriptOptions := TOptionsList.Create(GetProviderName);
-  end;
   Result := FScriptOptions;
 end;
 
 {$IFNDEF STD}
 function TUniProvider.GetLoaderOptions: TOptionsList;
 begin
-  if FLoaderOptions = nil then begin
-    FLoaderOptions := TOptionsList.Create(GetProviderName);
-  end;
   Result := FLoaderOptions;
 end;
 
 function TUniProvider.GetDumpOptions: TOptionsList;
 begin
-  if FDumpOptions = nil then begin
-    FDumpOptions := TOptionsList.Create(GetProviderName);
-  end;
   Result := FDumpOptions;
 end;
 
 function TUniProvider.GetAlerterOptions: TOptionsList;
 begin
-  if FAlerterOptions = nil then begin
-    FAlerterOptions := TOptionsList.Create(GetProviderName);
-  end;
   Result := FAlerterOptions;
 end;
 {$ENDIF}
 
 function TUniProvider.GetTransactionOptions: TOptionsList;
 begin
-  if FTransactionOptions = nil then begin
-    FTransactionOptions := TOptionsList.Create(GetProviderName);
-  end;
   Result := FTransactionOptions;
 end;
 
@@ -663,6 +768,10 @@ begin
   LockList;
   try
     UniProviderDesc := GetProviderDesc(UniProviderClass.GetProviderName);
+    if UniProviderDesc.FProvider <> nil then begin
+      UniProviderDesc.FProvider.Free;
+      UniProviderDesc.FProvider := nil;
+    end;
     UniProviderDesc.FProvider := UniProviderClass.Create(nil);
   finally
     UnLockList;
@@ -939,7 +1048,7 @@ begin
   end;
 
 {$IFDEF NEXTGEN}
-  TypeName := TEncoding.ASCII.GetString(@FTypeInfo.Name, 1, FTypeInfo.Name);
+  TypeName := GetTypeName(FTypeInfo);
 {$ELSE}
   TypeName := string(FTypeInfo.Name);
 {$ENDIF}
@@ -1526,7 +1635,7 @@ begin
           (Length(St) > 1) and (St[1] = '-') and (St[2] = '-')
           and (Pos('*/', St) = 0)
         then
-          St := '/*' + Copy(St, 3, MaxInt) + '*/' ;
+          St := '/*' + Copy(St, 3, MaxInt) + ' */'; //do not delete space (rm-#90913)
         Result := Result + St;
       end;
   end;
@@ -1610,22 +1719,34 @@ end;
 initialization
   UniProviders := TUniProviders.Create;
   UniProviders.RegisterProviderDesc('Access', 'Access', 'accessprovider', 'Devart.UniDac.Access', '');
-  UniProviders.RegisterProviderDesc('AdoNet', 'AdoNet', 'adonetprovider', '', '');
   UniProviders.RegisterProviderDesc('Advantage', 'Advantage', 'adsprovider', 'Devart.UniDac.Advantage', '');
   UniProviders.RegisterProviderDesc('ASE', 'ASE', 'aseprovider', 'Devart.UniDac.ASE', '');
   UniProviders.RegisterProviderDesc('DB2', 'DB2', 'db2provider', 'Devart.UniDac.DB2', '');
   UniProviders.RegisterProviderDesc('DBF', 'DBF', 'dbfprovider', 'Devart.UniDac.DBF', '');
-  UniProviders.RegisterProviderDesc('Dynamics CRM', 'DynamicsCRM', 'dynamicscrm', '', '');
   UniProviders.RegisterProviderDesc('InterBase', 'InterBase', 'ibprovider', 'Devart.UniDac.InterBase', 'IBDAC');
-  UniProviders.RegisterProviderDesc('MailChimp', 'MailChimp', 'mailchimp', '', '');
   UniProviders.RegisterProviderDesc('MySQL', 'MySQL', 'myprovider', 'Devart.UniDac.MySQL', 'MyDAC');
+  UniProviders.RegisterProviderDesc('MongoDB', 'MongoDB', 'mongoprovider', '', '');
   UniProviders.RegisterProviderDesc('NexusDB', 'NexusDB', 'nexusprovider', 'Devart.UniDac.NexusDB', '');
   UniProviders.RegisterProviderDesc('ODBC', 'ODBC', 'odbcprovider', 'Devart.UniDac.ODBC', '');
   UniProviders.RegisterProviderDesc('Oracle', 'Oracle', 'oraprovider', 'Devart.UniDac.Oracle', 'ODAC');
   UniProviders.RegisterProviderDesc('PostgreSQL', 'PostgreSQL', 'pgprovider', 'Devart.UniDac.PostgreSQL', 'PgDAC');
-  UniProviders.RegisterProviderDesc('Salesforce', 'Salesforce', 'salesforce', '', '');
+  UniProviders.RegisterProviderDesc('Redshift', 'Redshift', 'rsprovider', '', '');
   UniProviders.RegisterProviderDesc('SQL Server', 'SQLServer', 'msprovider', 'Devart.UniDac.SQLServer', 'SDAC');
   UniProviders.RegisterProviderDesc('SQLite', 'SQLite', 'liteprovider', 'Devart.UniDac.SQLite', 'LiteDAC');
+
+//  UniProviders.RegisterProviderDesc('AdoNet', 'AdoNet', 'adonetprovider', '', '');
+  UniProviders.RegisterProviderDesc('BigCommerce', 'BigCommerce', 'bigcommerceprovider', '', '');
+  UniProviders.RegisterProviderDesc('Dynamics CRM', 'DynamicsCRM', 'dynamicsprovider', '', '');
+  UniProviders.RegisterProviderDesc('FreshBooks', 'FreshBooks', 'freshbooksprovider', '', '');
+  UniProviders.RegisterProviderDesc('Magento', 'Magento', 'magentoprovider', '', '');
+  UniProviders.RegisterProviderDesc('MailChimp', 'MailChimp', 'mailchimpprovider', '', '');
+  UniProviders.RegisterProviderDesc('NetSuite', 'NetSuite', 'netsuiteprovider', '', '');
+  UniProviders.RegisterProviderDesc('OData', 'OData', 'odataprovider', '', '');
+  UniProviders.RegisterProviderDesc('QuickBooks', 'QuickBooks', 'quickbooksprovider', '', '');
+  UniProviders.RegisterProviderDesc('Salesforce', 'Salesforce', 'salesforceprovider', '', '');
+  UniProviders.RegisterProviderDesc('Salesforce MC', 'SalesforceMC', 'exacttargetprovider', '', '');
+  UniProviders.RegisterProviderDesc('SugarCRM', 'SugarCRM', 'sugarprovider', '', '');
+  UniProviders.RegisterProviderDesc('Zoho CRM', 'ZohoCRM', 'zohoprovider', '', '');
 
 finalization
   UniProviders.Free;

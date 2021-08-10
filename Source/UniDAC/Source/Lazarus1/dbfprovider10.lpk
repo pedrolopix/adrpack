@@ -35,8 +35,8 @@
       </Other>
     </CompilerOptions>
     <Description Value="DBF UniDAC Provider"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
-    <Files Count="13">
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
+    <Files Count="18">
       <Item1>
         <Filename Value="../UniProviders/DBF/DBFUniProvider.pas"/>
         <HasRegisterProc Value="True"/>
@@ -87,12 +87,32 @@
         <UnitName Value="DBFUtilsUni"/>
       </Item12>
       <Item13>
+        <Filename Value="../UniProviders/DBF/DBFMemosUni.pas"/>
+        <UnitName Value="DBFMemosUni"/>
+      </Item13>
+      <Item14>
+        <Filename Value="../UniProviders/DBF/DBFDBaseUni.pas"/>
+        <UnitName Value="DBFDBaseUni"/>
+      </Item14>
+      <Item15>
+        <Filename Value="../UniProviders/DBF/DBFFoxProUni.pas"/>
+        <UnitName Value="DBFFoxProUni"/>
+      </Item15>
+      <Item16>
+        <Filename Value="../UniProviders/DBF/DBFHiPerSixUni.pas"/>
+        <UnitName Value="DBFHiPerSixUni"/>
+      </Item16>
+      <Item17>
         <Filename Value="../UniProviders/DBF/DBFConnectionStringUni.pas"/>
         <UnitName Value="DBFConnectionStringUni"/>
-      </Item13>
+      </Item17>
+      <Item18>
+        <Filename Value="../UniProviders/DBF/DBFFunctionUni.pas"/>
+        <UnitName Value="DBFFunctionUni"/>
+      </Item18>
     </Files>
     <Type Value="RunAndDesignTime"/>
-    <RequiredPkgs Count="4">
+    <RequiredPkgs Count="6">
       <Item1>
         <PackageName Value="FCL"/>
         <MinVersion Major="1" Valid="True"/>
@@ -107,11 +127,15 @@
         <PackageName Value="odbcprovider10"/>
       </Item4>
       <Item5>
-        <PackageName Value="LCL"/>
+        <PackageName Value="vquery10"/>
       </Item5>
+      <Item6>
+        <PackageName Value="LCL"/>
+      </Item6>
     </RequiredPkgs>
     <UsageOptions>
       <UnitPath Value="$(PkgOutDir)"/>
+      <ObjectPath Value="../sqlite3"/>
     </UsageOptions>
     <PublishOptions>
       <Version Value="2"/>

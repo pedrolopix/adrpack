@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  SQLite Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -42,7 +42,7 @@ type
 
     function BatchUpdate: boolean; override;
     procedure SetUpdateQueryOptions(const StatementType: TStatementType); override;
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
   end;
 
 { TCustomLiteDataSetService }
@@ -69,7 +69,16 @@ type
   end;
 
   TCustomLiteDumpProcessor = class(TDADumpProcessor)
+  private
+  {$IFDEF VER12P}
+    FUseUnicode: boolean;
+    FIConnection: TSQLiteConnection;
+    FEncoding: Encoding;
+  {$ENDIF}
   protected
+    procedure Add(const Line: string); overload; override;
+
+    procedure Backup(Query: string); override;
     function CreateQuery: TCustomDADataSet; override;
     function CreateDataQuery: TCustomDADataSet; override;
     function GetFieldValueForDump(Field: TField): string; override;
@@ -117,12 +126,12 @@ begin
   SourceRecordSet := GetIRecordSet;
   DestRecordSet := TDBAccessUtils.GetIRecordSet(FUpdateQuery as TCustomDADataSet);
 
-  //CopyPropR(prEnableLargeint);
+//  CopyPropR(prCommandTimeout);
 
   DestRecordSet.SetProp(prExtendedFieldsInfo, False);
 end;
 
-function TCustomLiteDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomLiteDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Value := TDBAccessUtils.GetLastInsertId(FUpdateQuery as TCustomDADataSet);
   Result := True;
@@ -336,6 +345,49 @@ begin
 end;
 
 { TCustomLiteDumpProcessor }
+
+procedure TCustomLiteDumpProcessor.Add(const Line: string);
+{$IFDEF VER12P}
+var
+  buf: TBytes;
+{$ENDIF}
+begin
+{$IFDEF VER12P}
+  if GetStream = nil then
+    inherited
+  else begin
+    buf := FEncoding.GetBytes(Line + #$D#$A);
+    GetStream.WriteBuffer(buf[0], Length(buf));
+  end;
+{$ELSE}
+  inherited;
+{$ENDIF}
+end;
+
+procedure TCustomLiteDumpProcessor.Backup(Query: string);
+{$IFDEF VER12P}
+const
+  Utf8BOM: array[1..3] of byte = ($EF, $BB, $BF);
+var
+  v: variant;
+{$ENDIF}
+begin
+{$IFDEF VER12P}
+  FIConnection := TSQLiteConnection(TDBAccessUtils.GetIConnection(GetConnection));
+  FIConnection.GetProp(prUseUnicode, v);
+  FUseUnicode := v;
+
+  if GetStream <> nil then begin
+    if FUseUnicode then begin
+      FEncoding := Encoding.UTF8;
+      GetStream.WriteBuffer(Utf8BOM, Length(Utf8BOM));
+    end
+    else
+      FEncoding := Encoding.Default;
+  end;
+{$ENDIF}
+  inherited;
+end;
 
 function TCustomLiteDumpProcessor.CreateQuery: TCustomDADataSet;
 begin

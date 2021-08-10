@@ -1,6 +1,6 @@
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  DB Access
 //  Created:            01.07.00
 //////////////////////////////////////////////////
@@ -38,7 +38,8 @@ uses
   Generics.Collections,
 {$ENDIF}
   MemData, MemUtils, {$IFDEF FPC}MemDataSet,{$ELSE}MemDS,{$ENDIF}
-  CRTypes, CRAccess, CRParser, CRVio, CRDataTypeMap, CREncryption, CRConnectionString, CRServerEnumerator,
+  CRTypes, CRAccess, CRParser, CRVio, CRDataTypeMap, CREncryption,
+  CRConnectionString, CRServerEnumerator, CRConnectionPool,
   DASQLGenerator, DAConsts;
 
 const
@@ -81,7 +82,7 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FComponent: TObject;
   public
-    constructor Create(ErrorCode: integer; Msg: string);
+    constructor Create(ErrorCode: integer; const Msg: string);
 
     function IsFatalError: boolean; virtual;
     function IsKeyViolation: boolean; virtual;
@@ -164,11 +165,13 @@ type
     FEnableBCD: boolean;
     FEnableFMTBCD: boolean;
     FAllowImplicitConnect: boolean;
+    FUuidWithBraces: boolean;
 
     procedure SetDisconnectedMode(Value: boolean);
     procedure SetDefaultSortType(Value: TSortType);
     procedure SetEnableBCD(Value: boolean);
     procedure SetEnableFMTBCD(Value: boolean);
+    procedure SetUuidWithBraces(const Value: boolean);
 
   protected
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
@@ -178,6 +181,7 @@ type
 
     property EnableBCD: boolean read FEnableBCD write SetEnableBCD default False;
     property EnableFMTBCD: boolean read FEnableFMTBCD write SetEnableFMTBCD default False;
+    property UuidWithBraces: boolean read FUuidWithBraces write SetUuidWithBraces default True;
 
   public
     constructor Create(Owner: TCustomDAConnection);
@@ -211,6 +215,36 @@ type
     property ConnectionLifetime: integer read FConnectionLifetime write FConnectionLifetime default DefValConnectionLifetime;
     property Validate: boolean read FValidate write FValidate default DefValValidate;
   end;
+
+  TDAConnectionSSLOptions = class (TPersistent)
+  private
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
+    FOwner: TCustomDAConnection;
+    FCipherList: string;
+    FCACert: string;
+    FKey: string;
+    FCert: string;
+
+    procedure SetCipherList(const Value: string);
+    procedure SetCACert(const Value: string);
+    procedure SetKey(const Value: string);
+    procedure SetCert(const Value: string);
+  protected
+    procedure AssignTo(Dest: TPersistent); override;
+
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadCipherList(Reader: TReader);
+
+    property Owner: TCustomDAConnection read FOwner;
+  public
+    constructor Create(Owner: TCustomDAConnection); virtual;
+  published
+    property CipherList: string read FCipherList write SetCipherList;
+    property CACert: string read FCACert write SetCACert;
+    property Key: string read FKey write SetKey;
+    property Cert: string read FCert write SetCert;
+  end;
+  TDAConnectionSSLOptionsClass = class of TDAConnectionSSLOptions;
 
   TDAMapRule = class(TMapRule)
   private
@@ -420,20 +454,36 @@ type
     FOperationsStackLen: integer;
     FCommand: TCustomDASQL;
     FLockLoginPrompt: boolean;
-    FIOHandler: TCRIOHandler;
     FConnectionStringBuilder: TCRConnectionStringBuilder;
+
+    FIOHandler: TCRIOHandler;
+    FSSLOptions: TDAConnectionSSLOptions;
+    FHttpOptions: THttpOptions;
+    FProxyOptions: TProxyOptions;
 
     procedure ClearRefs; virtual;
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   {$IFNDEF LITE}
     procedure SetIOHandler(Value: TCRIOHandler);
   {$ENDIF}
+    function GetSSLOptionsClass: TDAConnectionSSLOptionsClass; virtual;
+    procedure SetSSLOptions(Value: TDAConnectionSSLOptions);
+    procedure SetHttpOptions(Value: THttpOptions);
+    procedure SetProxyOptions(Value: TProxyOptions);
 
   {$IFDEF OWN_CLIENTS_REGISTRATION}
     procedure SendConnectEvent(Connecting: Boolean);
     function GetDataSet(Index: Integer): TDataSet; override;
     function GetDataSetCount: Integer; override;
   {$ENDIF}
+
+    procedure SetConnectionParameters(ConnectionParameters: TCRConnectionParameters); virtual;
+    procedure SetBaseConnectionProps(Connection: TCRConnection); virtual;
+    procedure SetHttpConnectionProps(Connection: TCRConnection);
+    procedure SetConnectionProps(Connection: TCRConnection); virtual;
+    function GetConnectionParametersClass: TCRConnectionParametersClass; virtual;
+    function GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass; virtual;
+    function GetIConnection: TCRConnection;
 
     function GetIConnectionClass: TCRConnectionClass; virtual;
     function GetICommandClass: TCRCommandClass; virtual;
@@ -468,6 +518,7 @@ type
     procedure DisconnectTransaction; virtual;
     procedure InternalConnect; virtual;
     procedure InternalDisconnect; virtual;
+    procedure CheckInactive;
 
     function InternalGetServer: string; virtual; // for IBDAC
     function IsConnectedStored: boolean; virtual;
@@ -548,6 +599,8 @@ type
   {$IFNDEF LITE}
     property IOHandler: TCRIOHandler read FIOHandler write SetIOHandler;
   {$ENDIF}
+    property HttpOptions: THttpOptions read FHttpOptions write SetHttpOptions;
+    property ProxyOptions: TProxyOptions read FProxyOptions write SetProxyOptions;
   public
     constructor Create(Owner: TComponent); overload; override;
     constructor Create(Owner: TComponent; const ConnectString: string); reintroduce; overload;
@@ -755,24 +808,21 @@ type
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FParam: TDAParam;
     FIndex: integer;
-
   protected
-    function GetDataType: TFieldType; virtual;
-    procedure SetDataType(Value: TFieldType); virtual;
     procedure CheckDataType(Value: TFieldType; const CompatibleTypes: array of TFieldType); virtual;
     procedure CheckBlobDataType(Value: TFieldType);
 
-    procedure SetAsSmallInt(Value: LongInt); virtual;
-    function GetAsInteger: LongInt; virtual;
-    procedure SetAsInteger(Value: LongInt); virtual;
-    procedure SetAsWord(Value: LongInt); virtual;
+    procedure SetAsSmallInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    function GetAsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}; virtual;
+    procedure SetAsInteger(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    procedure SetAsWord(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
     function GetAsLargeInt: LargeInt; virtual;
     procedure SetAsLargeInt(Value: LargeInt); virtual;
   {$IFDEF VER12P}
-    function GetAsLongWord: LongWord; virtual;
-    procedure SetAsLongWord(Value: LongWord); virtual;
-    procedure SetAsShortInt(Value: LongInt); virtual;
-    procedure SetAsByte(Value: LongInt); virtual;
+    function GetAsLongWord: {$IFDEF VER26P}Cardinal{$ELSE}LongWord{$ENDIF}; virtual;
+    procedure SetAsLongWord(Value: {$IFDEF VER26P}Cardinal{$ELSE}LongWord{$ENDIF}); virtual;
+    procedure SetAsShortInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    procedure SetAsByte(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
   {$ENDIF}
     function GetAsString: string; virtual;
     procedure SetAsString(const Value: string); virtual;
@@ -820,13 +870,12 @@ type
     function GetIsNull: boolean; virtual;
     procedure SetIsNull(Value: boolean); virtual;
 
-    function GetValuePtr: PVarData;
-    procedure CreateValueObject; virtual;
+    function CreateValueObject: TSharedObject; virtual;
     procedure FreeValueObject; virtual;
+    function AllocValueObject: TSharedObject;
     function GetValueObject: TSharedObject; virtual;
     procedure SetValueObject(Value: TSharedObject); virtual;
 
-    property ValueObject: TSharedObject read GetValueObject write SetValueObject;
     property Param: TDAParam read FParam;
   public
     constructor Create(Param: TDAParam);
@@ -834,16 +883,16 @@ type
 
     property Index: integer read FIndex;
 
-    property AsSmallInt: LongInt read GetAsInteger write SetAsSmallInt;
-    property AsInteger: LongInt read GetAsInteger write SetAsInteger;
-    property AsWord: LongInt read GetAsInteger write SetAsWord;
+    property AsSmallInt: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsSmallInt;
+    property AsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsInteger;
+    property AsWord: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsWord;
   {$IFDEF VER6P}
     property AsLargeInt: Int64 read GetAsLargeInt write SetAsLargeInt;
   {$ENDIF}
   {$IFDEF VER12P}
-    property AsByte: LongInt read GetAsInteger write SetAsByte;
-    property AsShortInt: LongInt read GetAsInteger write SetAsShortInt;
-    property AsLongWord: LongWord read GetAsLongWord write SetAsLongWord;
+    property AsByte: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsByte;
+    property AsShortInt: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsShortInt;
+    property AsLongWord: {$IFDEF VER26P}Cardinal{$ELSE}LongWord{$ENDIF} read GetAsLongWord write SetAsLongWord;
   {$ENDIF}
     property AsString: string read GetAsString write SetAsString;
   {$IFNDEF NEXTGEN}
@@ -868,7 +917,13 @@ type
     property AsFloat: Double read GetAsFloat write SetAsFloat;
     property AsMemo: string read GetAsString write SetAsMemo;
     property AsBytes: TBytes read GetAsBytes write SetAsBytes;
-    property AsBlob: TBlobData read {$IFDEF VER12P}GetAsBytes{$ELSE}GetAsString{$ENDIF} write SetAsBlob;
+  {$IFDEF VER12P}
+    property AsBlob: TBlobData read GetAsBytes write SetAsBlob;
+  {$ELSE}{$IFDEF FPC}
+    property AsBlob: TBlobData read GetAsBytes write SetAsBlob;
+  {$ELSE}
+    property AsBlob: TBlobData read GetAsString write SetAsBlob;
+  {$ENDIF}{$ENDIF}
     property AsBlobRef: TBlob read GetAsBlobRef write SetAsBlobRef;
 
     property IsNull: boolean read GetIsNull write SetIsNull;
@@ -888,18 +943,20 @@ type
     function IsDataTypeStored: boolean;
     function IsValueStored: boolean;
 
-    procedure CheckIndex(Index: integer);
-    procedure CheckGetValue;
-    procedure CheckSetValue;
+    procedure CheckIndex(Index: integer); {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure CheckGetValue; {$IFDEF USE_INLINE}inline;{$ENDIF}
+    procedure CheckSetValue; {$IFDEF USE_INLINE}inline;{$ENDIF}
 
   protected
     FParamObject: TSharedObject;
-    FDataPtr: Variant;
+    FDataArr: TVariantArray;
     FValueCount: integer;
     FNational: boolean;
     FEncryptor: TEncryptionMethod;
 
-    function GetNativeParamObject(SourceObject: TSharedObject): TSharedObject; virtual;
+    function NeedBlobUnicode: boolean; virtual;
+    function GetNativeParamObject: TSharedObject; overload; virtual;
+    function GetNativeParamObject(SourceObject: TSharedObject): TSharedObject; overload; virtual;
     function GetParamObject: TSharedObject;
     procedure SetParamObject(Value: TSharedObject);
 
@@ -923,17 +980,17 @@ type
     function GetAsBytes: TBytes; virtual;
     procedure SetAsBytes(const Value: TBytes); virtual;
 
-    function GetAsInteger: LongInt; virtual;
-    procedure SetAsInteger(Value: LongInt); virtual;
-    procedure SetAsSmallInt(Value: LongInt); virtual;
-    procedure SetAsWord(Value: LongInt); virtual;
-    function GetAsFloat: double; virtual;
-    procedure SetAsFloat(Value: double); virtual;
+    function GetAsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}; virtual;
+    procedure SetAsInteger(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    procedure SetAsSmallInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    procedure SetAsWord(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    function GetAsFloat: Double; virtual;
+    procedure SetAsFloat(Value: Double); virtual;
     function GetAsLargeInt: Int64; virtual;
     procedure SetAsLargeInt(const Value: Int64); virtual;
   {$IFDEF VER12P}
-    procedure SetAsShortInt(Value: LongInt); virtual;
-    procedure SetAsByte(Value: LongInt); virtual;
+    procedure SetAsShortInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
+    procedure SetAsByte(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF}); virtual;
   {$ENDIF}
 
     procedure SetAsBlob(const Value: TBlobData); virtual;
@@ -945,8 +1002,8 @@ type
     function GetAsMemoRef: TBlob; virtual;
     procedure SetAsMemoRef(const Value: TBlob); virtual;
 
-    function GetAsVariant: variant; virtual;
-    procedure SetAsVariant(const Value: variant); virtual;
+    function GetAsVariant: Variant; virtual;
+    procedure SetAsVariant(const Value: Variant); virtual;
 
   {$IFNDEF FPC}
     function GetAsSQLTimeStamp: TSQLTimeStamp; virtual;
@@ -960,8 +1017,6 @@ type
 
     function GetIsNull: boolean; virtual;
     procedure SetIsNull(Value: boolean);
-
-    function GetNational: boolean;
     procedure SetNational(Value: boolean); virtual;
 
     procedure DefineProperties(Filer: TFiler); override;
@@ -982,12 +1037,11 @@ type
     procedure SetValueCount(Value: integer); virtual;
     function GetParamValueClass: TDAParamValueClass; virtual;
     function GetParamValue(Index: integer): TDAParamValue;
-    function GetParamValuePtr(Index: integer): PVarData;
     class function GetVarType(VarType: TVarType): TFieldType;
 
     property ParamObject: TSharedObject read GetParamObject write SetParamObject;
     property SubDataType: word read FSubDataType write FSubDataType;
-    property National: Boolean read GetNational write SetNational;
+    property National: Boolean read FNational write SetNational;
 
     property AsCursor: TCRCursor read GetAsCursor write SetAsCursor;
   public
@@ -1011,16 +1065,22 @@ type
   {$ENDIF}
     property AsWideString: WideString read GetAsWideString write SetAsWideString;
     property AsBytes: TBytes read GetAsBytes write SetAsBytes;
-    property AsInteger: LongInt read GetAsInteger write SetAsInteger;
-    property AsSmallInt: LongInt read GetAsInteger write SetAsSmallInt;
-    property AsWord: LongInt read GetAsInteger write SetAsWord;
+    property AsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsInteger;
+    property AsSmallInt: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsSmallInt;
+    property AsWord: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsWord;
     property AsFloat: double read GetAsFloat write SetAsFloat;
     property AsLargeInt: Int64 read GetAsLargeInt write SetAsLargeInt;
   {$IFDEF VER12P}
-    property AsShortInt: LongInt read GetAsInteger write SetAsShortInt;
-    property AsByte: LongInt read GetAsInteger write SetAsByte;
+    property AsShortInt: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsShortInt;
+    property AsByte: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF} read GetAsInteger write SetAsByte;
   {$ENDIF}
-    property AsBlob: TBlobData read {$IFDEF VER12P}GetAsBytes{$ELSE}GetAsString{$ENDIF} write SetAsBlob;
+  {$IFDEF VER12P}
+    property AsBlob: TBlobData read GetAsBytes write SetAsBlob;
+  {$ELSE}{$IFDEF FPC}
+    property AsBlob: TBlobData read GetAsBytes write SetAsBlob;
+  {$ELSE}
+    property AsBlob: TBlobData read GetAsString write SetAsBlob;
+  {$ENDIF}{$ENDIF}
     property AsMemo: string read GetAsString write SetAsMemo;
     property AsBlobRef: TBlob read GetAsBlobRef write SetAsBlobRef;
     property AsMemoRef: TBlob read GetAsMemoRef write SetAsMemoRef;
@@ -1058,6 +1118,7 @@ type
     FParamsChangeType: TParamsChangeType;
 
     function GetOwner: TPersistent; override;
+    function GetConnection: TCustomDAConnection; virtual;
     procedure Update(Item: TCollectionItem); override;
     procedure Disconnect;
 
@@ -1098,6 +1159,17 @@ type
   TStatementTypes = set of TStatementType;
 
   TDADataSetUpdater = class(TDataSetUpdater)
+  private
+    FIsUsedIndexNameForFields: boolean;
+
+    procedure CopyRecBufToActiveRecord(SrcRecordSet: TData; SrcRecBuf: TRecordBuffer;
+      const StatementTypes: TStatementTypes; out RecordWasChanged: boolean);
+    procedure UpdateActiveRecordFromParams;
+    procedure UpdateActiveRecord(const StatementTypes: TStatementTypes);
+    procedure GetUQFields(const KeyFieldDescs: TFieldDescArray; const KeyFields: TFieldArray; out KeyFieldsUQ: TFieldArray);
+    procedure CheckDeletedRecords;
+    procedure RefreshQuickDataSet;
+
   protected
     {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FDataSet: TCustomDADataSet;
@@ -1148,7 +1220,7 @@ type
     procedure EndConnection;
 
     procedure SetIdentityFieldValue;
-    function GetIdentityFieldValue(out Value: variant): boolean; virtual;
+    function GetIdentityFieldValue(var Value: variant): boolean; virtual;
     function GetSavepointName(CachedUpdates: boolean): string;
     function GetLockSavepointName: string;
     function GetLockCachedUpdatesSavepointName: string;
@@ -1191,7 +1263,9 @@ type
     function PerformRefreshRecord: boolean; virtual;
     function PerformRefreshRecordInUpdate: boolean; virtual;
     function PerformRefreshQuick(CheckDeleted: boolean): boolean;
+  {$IFDEF WITH_IPROVIDER}
     function PerformPSUpdateRecord(UpdateKind: TUpdateKind; Delta: TDataSet): boolean;
+  {$ENDIF}
     function CacheChanged: boolean; override;
     function CacheApplied: boolean; override;
     function CacheCanceled: boolean; override;
@@ -1204,6 +1278,8 @@ type
     function PrepareBatch(const SQL: string): string; virtual;
 
     procedure UnprepareUpdateObjects;
+    procedure ReleaseDAParams(UpdateQuery: TComponent);
+    procedure ReleaseCRParams(UpdateQuery: TComponent);
     function LockCompare(const Value1, Value2: variant): boolean; virtual;
   public
     constructor Create(AOwner: TDataSetService); override;
@@ -1285,6 +1361,7 @@ type
     function SetProp(Prop: integer; const Value: variant): boolean; override;
 
     procedure ClearFieldDescRefs;
+    procedure ResetTableKeyFields; virtual;
 
     function GetDBKeyList(const TableName, IndexName: string): string; virtual;
     function OpenNext: boolean; virtual;
@@ -1376,6 +1453,7 @@ type
     procedure SetItem(Index: Integer; Value: TDACondition);
     function GetWhereSQL: string;
     procedure RestoreBaseSQL;
+    procedure AssignParams(ParamsSrc: TDAParams; ParamsDst: TDAParams);
     procedure SetText(const Value: string);
     function GetText: string;
 
@@ -1448,7 +1526,7 @@ type
   {$ENDIF}
     FFullRefresh: boolean;
     FLocalMasterDetail: boolean;
-    FFieldsOrigin: boolean;
+    FFieldOrigins: TFieldOrigins;
     FDefaultValues: boolean;
     FExtendedFieldsInfo: boolean;
     FUpdateBatchSize: integer;
@@ -1478,7 +1556,9 @@ type
     function GetCacheCalcFields: boolean;
     procedure SetCacheCalcFields(Value: boolean);
     procedure SetQuoteNames(Value: boolean);
-    procedure SetFieldsOrigin(Value: boolean);
+    procedure SetFieldOrigins(Value: TFieldOrigins);
+    function GetFieldsOrigin: boolean; deprecated;
+    procedure SetFieldsOrigin(Value: boolean); deprecated;
     procedure SetDefaultValues(Value: boolean);
     procedure SetExtendedFieldsInfo(Value: boolean);
     procedure SetEnableBCD(Value: boolean);
@@ -1491,6 +1571,9 @@ type
     FOwner: TCustomDADataSet;
 
     procedure AssignTo(Dest: TPersistent); override;
+
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadFieldsOriginal(Reader: TReader);
 
     property FullRefresh: boolean read FFullRefresh write SetFullRefresh default False;
     property TrimVarChar: boolean read FTrimVarChar write SetTrimVarChar default False;
@@ -1521,7 +1604,8 @@ type
   {$ENDIF}
     property LocalMasterDetail: boolean read FLocalMasterDetail write SetLocalMasterDetail default False;
     property CacheCalcFields: boolean read GetCacheCalcFields write SetCacheCalcFields default False;
-    property FieldsOrigin: boolean read FFieldsOrigin write SetFieldsOrigin default False;
+    property FieldsOrigin: boolean read GetFieldsOrigin write SetFieldsOrigin; // Deprecated. Use FieldOrigins instead
+    property FieldOrigins: TFieldOrigins read FFieldOrigins write SetFieldOrigins default foNone;
     property DefaultValues: boolean read FDefaultValues write SetDefaultValues default False;
     property UpdateBatchSize: Integer read FUpdateBatchSize write FUpdateBatchSize default 1;
     property UpdateAllFields: boolean read FUpdateAllFields write FUpdateAllFields default False;
@@ -1646,6 +1730,7 @@ type
     function PSUpdateRecord(UpdateKind: TUpdateKind; Delta: TDataSet): Boolean; override;
     function PSGetDefaultOrder: TIndexDef; override;
     function PSGetKeyFields: string; override;
+    procedure PSDetectKeyFields(DataSet: TDataSet);
   {$ENDIF}
 
     procedure ReadConditions(Reader: TReader);
@@ -1799,9 +1884,9 @@ type
   { Master/Detail }
     function UseLocalMasterDetailFilter: boolean; override;
     function NeedDetailRefresh(Param: TDAParam; FieldValue: TSharedObject): boolean; virtual;
-    function MDLinksRefreshed: boolean; override;
+    function MDLinksRefreshed(Field: TField): boolean; override;
     procedure RefreshDetail(Sender: TObject); override;
-    function SetMasterParams(AParams: TDAParams): boolean;
+    function SetMasterParams(AParams: TDAParams; MasterField: TField): boolean;
     procedure MDPropertiesChanged; override;
     function SplitFieldName(const Fields: string; var Pos: Integer): string; override;
     procedure InitMasterParams;
@@ -1905,6 +1990,8 @@ type
     function FetchingAll: boolean;
     function Fetched: boolean; virtual;
     procedure BreakExec; virtual;
+
+    function GetFieldDesc(const FieldName, TableName: string): TFieldDesc; overload;
 
   {$IFDEF VER17P}
     procedure GetDetailLinkFields(MasterFields, DetailFields: TList<TField>); override;
@@ -2426,7 +2513,7 @@ type
     procedure FreeServerEnumerator;
     procedure CheckServerEnumerator;
 
-  {$IFDEF WIN32_64}
+  {$IFDEF MSWINDOWS}
     function GetString(Id: integer): string;
   {$ENDIF}
     procedure SetLabelSet(Value: TLabelSet); virtual;
@@ -2589,6 +2676,7 @@ type
     class procedure GainTransaction(Obj: TDATransaction);
     class procedure ReleaseTransaction(Obj: TDATransaction);
     class procedure AutoCommitTransaction(Obj: TDATransaction; NeedCommit: boolean);
+    class function GetMultiTransactionID(Obj: TDATransaction): Int64;
 
     class procedure Disconnect(Obj: TCustomDASQL);
 
@@ -2627,7 +2715,6 @@ type
     class function GetUpdateSQLIndex(Obj: TCustomDADataSet; StatementType: TStatementType): TStrings;
     class function ParseSQL(Obj: TCustomDASQL; const SQL: string; Params: TDAParams): string;
     class function CreateParamsObject(Obj: TCustomDASQL): TDAParams;
-    class procedure CheckArrayType(const Params: TDAParams; DataType: TFieldType);
 
     class procedure SetDesigning(Obj: TComponent; Value: Boolean; SetChildren: Boolean = True);
     class function GetIRecordSet(Obj: TCustomDADataSet): TCRRecordSet;
@@ -2690,7 +2777,7 @@ const
     'Select', 'Insert', 'Update', 'Delete', 'Lock', 'Refresh', '', '', '', '', 'Record count');
 
   BlobTypes = [ftBlob, ftOraBlob, ftGraphic];
-  MemoTypes = [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}, ftOraClob, ftFmtMemo];
+  MemoTypes = [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}, ftOraClob, ftFmtMemo];
 
 var
   BaseSQLOldBehavior: boolean = False;
@@ -2712,9 +2799,9 @@ uses
 {$IFDEF MSWINDOWS}
   Messages,
 {$ENDIF}
-  CRProps, CRFunctions, DASQLMonitor, CRConnectionPool;
+  CRProps, CRFunctions, DASQLMonitor;
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 {$R *.res}
 {$ENDIF}
 
@@ -2750,8 +2837,7 @@ begin
       Result := stInsert;
     DB.ukDelete:
       Result := stDelete;
-    else
-    begin
+    else begin
       Result := stCustom; // To prevent compiler warning
       Assert(False);
     end;
@@ -2777,7 +2863,7 @@ end;
 
 { EDAError }
 
-constructor EDAError.Create(ErrorCode: integer; Msg: string);
+constructor EDAError.Create(ErrorCode: integer; const Msg: string);
 begin
   inherited Create(Msg);
 
@@ -2846,6 +2932,9 @@ begin
   Add(ftWideString, 'WideString', True,  False);
   Add(ftMemo,       'Memo',       False, False);
 {$IFDEF VER10P}
+  Add(ftWideMemo,   'WideMemo',   False, False);
+{$ENDIF}
+{$IFDEF FPC}
   Add(ftWideMemo,   'WideMemo',   False, False);
 {$ENDIF}
   Add(ftBytes,      'Bytes',      True,  False);
@@ -2952,6 +3041,7 @@ begin
   FOwner := Owner;
   FKeepDesignConnected := True;
   FAllowImplicitConnect := True;
+  FUuidWithBraces := True;
 end;
 
 procedure TDAConnectionOptions.AssignTo(Dest: TPersistent);
@@ -2963,6 +3053,7 @@ begin
     TDAConnectionOptions(Dest).EnableBCD := EnableBCD;
     TDAConnectionOptions(Dest).EnableFMTBCD := EnableFMTBCD;
     TDAConnectionOptions(Dest).AllowImplicitConnect := AllowImplicitConnect;
+    TDAConnectionOptions(Dest).UuidWithBraces := UuidWithBraces;
   end
   else
     inherited;
@@ -3001,6 +3092,13 @@ begin
     FOwner.FIConnection.SetProp(prEnableFmtBCD, Value);
 end;
 
+procedure TDAConnectionOptions.SetUuidWithBraces(const Value: boolean);
+begin
+  FUuidWithBraces := Value;
+  if FOwner.FIConnection <> nil then
+    FOwner.FIConnection.SetProp(prUuidWithBraces, Value);
+end;
+
 { TPoolingOptions }
 
 constructor TPoolingOptions.Create(Owner: TCustomDAConnection);
@@ -3021,6 +3119,79 @@ begin
   end
   else
     inherited;
+end;
+
+{ TDAConnectionSSLOptions }
+
+constructor TDAConnectionSSLOptions.Create(Owner: TCustomDAConnection);
+begin
+  inherited Create;
+
+  FOwner := Owner;
+end;
+
+procedure TDAConnectionSSLOptions.AssignTo(Dest: TPersistent);
+begin
+  if Dest is TDAConnectionSSLOptions then begin
+    TDAConnectionSSLOptions(Dest).CipherList := CipherList;
+    TDAConnectionSSLOptions(Dest).CACert := CACert;
+    TDAConnectionSSLOptions(Dest).Key := Key;
+    TDAConnectionSSLOptions(Dest).Cert := Cert;
+  end
+  else
+    inherited;
+end;
+
+procedure TDAConnectionSSLOptions.DefineProperties(Filer: TFiler);
+begin
+  inherited DefineProperties(Filer);
+
+  Filer.DefineProperty('ChipherList', ReadCipherList, nil, False);
+end;
+
+procedure TDAConnectionSSLOptions.ReadCipherList(Reader: TReader);
+begin
+  CipherList := Reader.ReadString;
+end;
+
+procedure TDAConnectionSSLOptions.SetCACert(const Value: string);
+begin
+  if FCACert <> Value then begin
+    TCustomDAConnection(FOwner).CheckInactive;
+    FCACert := Value;
+    if TCustomDAConnection(FOwner).FIConnection <> nil then
+      TCustomDAConnection(FOwner).FIConnection.SetProp(prSSLCA, Value);
+  end;
+end;
+
+procedure TDAConnectionSSLOptions.SetCert(const Value: string);
+begin
+  if FCert <> Value then begin
+    TCustomDAConnection(FOwner).CheckInactive;
+    FCert := Value;
+    if TCustomDAConnection(FOwner).FIConnection <> nil then
+      TCustomDAConnection(FOwner).FIConnection.SetProp(prSSLCert, Value);
+  end;
+end;
+
+procedure TDAConnectionSSLOptions.SetCipherList(const Value: string);
+begin
+  if FCipherList <> Value then begin
+    TCustomDAConnection(FOwner).CheckInactive;
+    FCipherList := Value;
+    if TCustomDAConnection(FOwner).FIConnection <> nil then
+      TCustomDAConnection(FOwner).FIConnection.SetProp(prSSLCipher, Value);
+  end;
+end;
+
+procedure TDAConnectionSSLOptions.SetKey(const Value: string);
+begin
+  if FKey <> Value then begin
+    TCustomDAConnection(FOwner).CheckInactive;
+    FKey := Value;
+    if TCustomDAConnection(FOwner).FIConnection <> nil then
+      TCustomDAConnection(FOwner).FIConnection.SetProp(prSSLKey, Value);
+  end;
 end;
 
 { TDAMapRule }
@@ -3588,6 +3759,8 @@ end;
 { TCustomDAConnection }
 
 constructor TCustomDAConnection.Create(Owner: TComponent);
+var
+  SSLOptionsClass: TDAConnectionSSLOptionsClass;
 begin
   inherited Create(Owner);
 
@@ -3613,6 +3786,15 @@ begin
 
   FOptions := CreateOptions;
   FPoolingOptions := CreatePoolingOptions;
+
+  SSLOptionsClass := GetSSLOptionsClass;
+  if SSLOptionsClass <> nil then begin
+    FSSLOptions := SSLOptionsClass.Create(Self);
+    FHttpOptions := THttpOptions.Create;
+    FProxyOptions := TProxyOptions.Create;
+    FHttpOptions.ProxyOptions := FProxyOptions;
+  end;
+
   FShouldShowPrompt := True;
   FDataTypeMap := CreateDataTypeMap;
   FConnectionStringBuilder := CreateConnectionStringBuilder;
@@ -3634,10 +3816,14 @@ begin
     Disconnect;
   finally
     if Assigned(FIOHandler) then
-      TCRIOHandlerUtils.UnregisterClient(FIOHandler, Self);
+      TCRIOHandlerUtils.UnRegisterClient(FIOHandler, Self);
+
+    FSSLOptions.Free;
+    FHttpOptions.Free;
+    FProxyOptions.Free;
 
     ClearRefs;
-    FCommand.Free;
+    FreeAndNil(FCommand);
 
     FTransactions.Remove(FInternalDefTransaction);
     FInternalDefTransaction.Free;
@@ -3650,7 +3836,7 @@ begin
 
     inherited;
 
-    FSQLs.Free; // placed after inherited for successful UnregisterClient on destroy
+    FSQLs.Free; // placed after inherited for successful UnRegisterClient on destroy
     FreeIConnection;
     FTransactions.Free;
     FPoolingOptions.Free;
@@ -3695,11 +3881,12 @@ begin
 end;
 
 {$IFNDEF LITE}
+
 procedure TCustomDAConnection.SetIOHandler(Value: TCRIOHandler);
 begin
   if FIOHandler <> Value then begin
     if FIOHandler <> nil then begin
-      TCRIOHandlerUtils.UnregisterClient(FIOHandler, Self);
+      TCRIOHandlerUtils.UnRegisterClient(FIOHandler, Self);
       FIOHandler.RemoveFreeNotification(Self);
     end;
 
@@ -3715,7 +3902,37 @@ begin
       FIConnection.IOHandler := FIOHandler;
   end;
 end;
+
 {$ENDIF}
+
+function TCustomDAConnection.GetSSLOptionsClass: TDAConnectionSSLOptionsClass;
+begin
+  Result := nil;
+end;
+
+procedure TCustomDAConnection.SetSSLOptions(Value: TDAConnectionSSLOptions);
+begin
+  if (FSslOptions <> nil) and (Value <> nil) then
+    FSslOptions.Assign(Value)
+  else if (FSslOptions <> nil) or (Value <> nil) then
+    raise Exception.Create('Internal error: SslOptions is invalid');
+end;
+
+procedure TCustomDAConnection.SetHttpOptions(Value: THttpOptions);
+begin
+  if (FHttpOptions <> nil) and (Value <> nil) then
+    FHttpOptions.Assign(Value)
+  else if (FHttpOptions <> nil) or (Value <> nil) then
+    raise Exception.Create('Internal error: HttpOptions is invalid');
+end;
+
+procedure TCustomDAConnection.SetProxyOptions(Value: TProxyOptions);
+begin
+  if (FProxyOptions <> nil) and (Value <> nil) then
+    FProxyOptions.Assign(Value)
+  else if (FProxyOptions <> nil) or (Value <> nil) then
+    raise Exception.Create('Internal error: ProxyOptions is invalid');
+end;
 
 function TCustomDAConnection.GetIConnectionClass: TCRConnectionClass;
 begin
@@ -3757,11 +3974,6 @@ begin
   Result := IsMultipleTransactionsSupported;
 end;
 
-procedure TCustomDAConnection.CreateIConnection;
-begin
-  SetIConnection(nil);
-end;
-
 function TCustomDAConnection.CreateICommand: TCRCommand;
 begin
   Result := GetICommandClass.Create;
@@ -3774,17 +3986,159 @@ begin
   Result.SetConnection(FIConnection);
 end;
 
-procedure TCustomDAConnection.FreeIConnection;
+procedure TCustomDAConnection.CreateIConnection;
 begin
   if FIConnection = nil then
-    exit;
+    SetIConnection(GetIConnection);
+end;
+
+procedure TCustomDAConnection.SetConnectionParameters(ConnectionParameters: TCRConnectionParameters);
+begin
+  ConnectionParameters.MinPoolSize := PoolingOptions.MinPoolSize;
+  ConnectionParameters.MaxPoolSize := PoolingOptions.MaxPoolSize;
+  ConnectionParameters.ConnectionLifeTime := PoolingOptions.ConnectionLifetime;
+  ConnectionParameters.Validate := PoolingOptions.Validate;
+
+  ConnectionParameters.Username := Username;
+  ConnectionParameters.Password := Password;
+  ConnectionParameters.Server := Server;
+
+  ConnectionParameters.OnError := DoError;
+
+  ConnectionParameters.IOHandler := FIOHandler;
+
+  if FSSLOptions <> nil then begin
+    ConnectionParameters.SetProp(prSSLCipher, FSSLOptions.CipherList);
+    ConnectionParameters.SetProp(prSSLCA, FSSLOptions.CACert);
+    ConnectionParameters.SetProp(prSSLKey, FSSLOptions.Key);
+    ConnectionParameters.SetProp(prSSLCert, FSSLOptions.Cert);
+  end;
+
+  if FHttpOptions <> nil then begin
+    ConnectionParameters.SetProp(prUseHttp, FHttpOptions.Enabled);
+    ConnectionParameters.SetProp(prHttpUrl, FHttpOptions.Url);
+    ConnectionParameters.SetProp(prHttpUsername, FHttpOptions.Username);
+    ConnectionParameters.SetProp(prHttpPassword, FHttpOptions.Password);
+    ConnectionParameters.SetProp(prHttpTrustServerCertificate, FHttpOptions.TrustServerCertificate);
+  end;
+
+  if FProxyOptions <> nil then begin
+    ConnectionParameters.SetProp(prProxyHostname, FProxyOptions.Hostname);
+    ConnectionParameters.SetProp(prProxyPort, FProxyOptions.Port);
+    ConnectionParameters.SetProp(prProxyUsername, FProxyOptions.Username);
+    ConnectionParameters.SetProp(prProxyPassword, FProxyOptions.Password);
+    ConnectionParameters.SetProp(prProxySocksVersion, FProxyOptions.SocksVersion);
+    ConnectionParameters.SetProp(prProxyResolveDNS, FProxyOptions.ResolveDNS);
+  end;
+end;
+
+procedure TCustomDAConnection.SetBaseConnectionProps(Connection: TCRConnection);
+begin
+  Connection.SetUsername(Username);
+  Connection.SetPassword(Password);
+  Connection.SetServer(Server);
+
+  Connection.OnError := DoError;
+
+  Connection.IOHandler := FIOHandler;
+
+  if FSSLOptions <> nil then begin
+    Connection.SetProp(prSSLCipher, FSSLOptions.CipherList);
+    Connection.SetProp(prSSLCA, FSSLOptions.CACert);
+    Connection.SetProp(prSSLKey, FSSLOptions.Key);
+    Connection.SetProp(prSSLCert, FSSLOptions.Cert);
+  end;
+
+  SetHttpConnectionProps(Connection);
+end;
+
+procedure TCustomDAConnection.SetHttpConnectionProps(Connection: TCRConnection);
+begin
+  if FHttpOptions <> nil then begin
+    Connection.SetProp(prUseHttp, FHttpOptions.Enabled);
+    Connection.SetProp(prHttpUrl, FHttpOptions.Url);
+    Connection.SetProp(prHttpUsername, FHttpOptions.Username);
+    Connection.SetProp(prHttpPassword, FHttpOptions.Password);
+    Connection.SetProp(prHttpTrustServerCertificate, FHttpOptions.TrustServerCertificate);
+  end;
+
+  if FProxyOptions <> nil then begin
+    Connection.SetProp(prProxyHostname, FProxyOptions.Hostname);
+    Connection.SetProp(prProxyPort, FProxyOptions.Port);
+    Connection.SetProp(prProxyUsername, FProxyOptions.Username);
+    Connection.SetProp(prProxyPassword, FProxyOptions.Password);
+    Connection.SetProp(prProxySocksVersion, FProxyOptions.SocksVersion);
+    Connection.SetProp(prProxyResolveDNS, FProxyOptions.ResolveDNS);
+  end;
+end;
+
+procedure TCustomDAConnection.SetConnectionProps(Connection: TCRConnection);
+begin
+  Connection.SetProp(prDisconnectedMode, Options.DisconnectedMode);
+  Connection.SetProp(prEnableBCD, Options.EnableBCD);
+  Connection.SetProp(prEnableFMTBCD, Options.EnableFMTBCD);
+  Connection.SetProp(prUuidWithBraces, Options.UuidWithBraces);
+
+  Connection.GetPooledConnection := GetIConnection;
+end;
+
+function TCustomDAConnection.GetConnectionParametersClass: TCRConnectionParametersClass;
+begin
+  Result := TCRConnectionParameters;
+end;
+
+function TCustomDAConnection.GetConnectionPoolingManagerClass: TCRConnectionPoolManagerClass;
+begin
+  Result := TCRConnectionPoolManager;
+end;
+
+function TCustomDAConnection.GetIConnection: TCRConnection;
+var
+  ConnectionParameters: TCRConnectionParameters;
+begin
+  if Pooling and (GetConnectionPoolingManagerClass <> nil) then begin
+    ConnectionParameters := GetConnectionParametersClass.Create;
+    try
+      SetConnectionParameters(ConnectionParameters);
+      Result := GetConnectionPoolingManagerClass.GetConnection(ConnectionParameters, TDASQLMonitorClass(SQLMonitorClass));
+
+      if FIOHandler <> nil then
+        TCRIOHandlerUtils.UnRegisterClient(FIOHandler, Result);
+    finally
+      ConnectionParameters.Free;
+    end;
+  end
+  else begin
+    Result := GetIConnectionClass.Create;
+    try
+      SetBaseConnectionProps(Result);
+    except
+      Result.Free;
+      raise;
+    end;
+  end;
+
+  SetConnectionProps(Result);
+end;
+
+procedure TCustomDAConnection.FreeIConnection;
+var
+  OldConnection: TCRConnection;
+begin
+  if FIConnection = nil then
+    Exit;
 
   ClearTransactionRefs;
-  if FIConnection.Pool <> nil then
-    FIConnection.ReturnToPool
-  else
-    FIConnection.Free;
-  SetIConnection(nil);
+
+  OldConnection := FIConnection;
+  try
+    SetIConnection(nil);
+  finally
+    if OldConnection.Pool <> nil then
+      OldConnection.ReturnToPool
+    else
+      OldConnection.Free;
+  end;
 end;
 
 procedure TCustomDAConnection.SetIConnection(Value: TCRConnection);
@@ -4060,6 +4414,9 @@ var
 begin
   TDASQLMonitorClass(SQLMonitorClass).DBConnect(Self, MessageID, True);
 
+  if FIConnection <> nil then
+    SetHttpConnectionProps(FIConnection);
+
   CreateIConnection;
   PushOperation(clConnect);
   StartWait;
@@ -4085,6 +4442,7 @@ end;
 procedure TCustomDAConnection.DoDisconnect;
 var
   MessageID: cardinal;
+  OldConnection: TCRConnection;
 begin
   try
     try
@@ -4093,13 +4451,17 @@ begin
       if Connected then begin // Disconnect can be done in Commit or Rollback
         TDASQLMonitorClass(SQLMonitorClass).DBDisconnect(Self, MessageID, True);
 
-        {$IFNDEF LITE}
+      {$IFNDEF LITE}
         if (FIConnection.Pool <> nil) and FIConnection.IsValid then begin
-          FIConnection.ReturnToPool;
-          SetIConnection(nil);
+          OldConnection := FIConnection;
+          try
+            SetIConnection(nil);
+          finally
+            OldConnection.ReturnToPool;
+          end;
         end
         else
-        {$ENDIF}
+      {$ENDIF}
           FIConnection.Disconnect;
 
         TDASQLMonitorClass(SQLMonitorClass).DBDisconnect(Self, MessageID, False);
@@ -4162,6 +4524,15 @@ begin
                               //execute with AutoCommit = True
       Disconnect;
   FShouldShowPrompt := False;
+end;
+
+procedure TCustomDAConnection.CheckInactive;
+begin
+  if Connected then
+    if ([csUpdating, csDesigning] * ComponentState) <> [] then
+      Close
+    else
+      DatabaseError(SConnectionOpen, Self);
 end;
 
 procedure TCustomDAConnection.Connect;
@@ -4257,16 +4628,19 @@ begin
 
   for i := 0 to FCommand.ParamCount - 1 do
     if i <= High(Params) then begin
+      Param := FCommand.Params[i];
+
       if FCommand.IsInOutParamSupported then
-        FCommand.Params[i].ParamType := ptInputOutput
+        Param.ParamType := ptInputOutput
       else
-        FCommand.Params[i].ParamType := ptUnknown;
+        Param.ParamType := ptUnknown;
+
+      // output value can be more then input value
       case VarType(Params[i]) of
-        // output value can be more then input value
         varByte, varWord, varLongWord, varShortInt, varSmallint, varInteger:
-          FCommand.Params[i].AsInteger := Params[i];
+          Param.AsInteger := Params[i];
         else
-          FCommand.Params[i].Value := Params[i];
+          Param.Value := Params[i];
       end;
     end;
 
@@ -4303,16 +4677,19 @@ begin
     else
       ParamsError;
 
+    Param := FCommand.ParamByName(PName);
+
     if FCommand.IsInOutParamSupported then
-      FCommand.ParamByName(PName).ParamType := ptInputOutput
+      Param.ParamType := ptInputOutput
     else
-      FCommand.ParamByName(PName).ParamType := ptUnknown;
-    case VarType(Params[i * 2 + 1]) of
+      Param.ParamType := ptUnknown;
+
     // output value can be more then input value
+    case VarType(Params[i * 2 + 1]) of
       varByte, varWord, varLongWord, varShortInt, varSmallint, varInteger:
-        FCommand.Params[i].AsInteger := Params[i * 2 + 1];
+        Param.AsInteger := Params[i * 2 + 1];
       else
-        FCommand.Params[i].Value := Params[i * 2 + 1];
+        Param.Value := Params[i * 2 + 1];
     end;
   end;
 
@@ -5005,8 +5382,11 @@ begin
           if TCustomDADataSet(DataSets[i]).Prepared or
             ((DataSets[i].Active and not TCustomDADataSet(DataSets[i]).FetchAll
               and not TCustomDADataSet(DataSets[i]).Fetched) and
+              not (ConnLostCause = clTransStart) and //In case of using data modification UpdateTransaction (IBDAC - StartTransaction method)(rm - Bug #14947)
+              not ((ConnLostCause = clOpen) and (DataSets[i] <> Component)) and //In case of composing a query to update data (rm - Bug #14947)
               not ((ConnLostCause = clRefresh) and (DataSets[i] = Component)))  //In case of Refresh and Active dataset with unfetched data.
           then begin
+
             Reconnect := False;
             Break;
           end;
@@ -5084,6 +5464,15 @@ begin
     TCustomDAConnection(Dest).AfterDisconnect := AfterDisconnect;
     TCustomDAConnection(Dest).BeforeDisconnect := BeforeDisconnect;
     TCustomDAConnection(Dest).OnLogin := OnLogin;
+
+    TCustomDAConnection(Dest).IOHandler := IOHandler;
+
+    if TCustomDAConnection(Dest).FSSLOptions <> nil then
+      TCustomDAConnection(Dest).FSSLOptions.Assign(FSSLOptions);
+    if TCustomDAConnection(Dest).FHttpOptions <> nil then
+      TCustomDAConnection(Dest).FHttpOptions.Assign(FHttpOptions);
+    if TCustomDAConnection(Dest).FProxyOptions <> nil then
+      TCustomDAConnection(Dest).FProxyOptions.Assign(FProxyOptions);
   end
   else
     inherited;
@@ -5439,6 +5828,9 @@ begin
   if FCommand = nil then begin
     FCommand := CreateSQL;
     FCommand.Debug := Debug;
+  {$IFDEF NEXTGEN}
+    FCommand.FConnection.__ObjRelease;
+  {$ENDIF}
   end;
 end;
 
@@ -5524,6 +5916,40 @@ begin
       Result := Self.PoolingOptions.MinPoolSize;
     cpValidateConnection:
       Result := Self.PoolingOptions.Validate;
+
+    prSSLCA:
+      Result := FSSLOptions.CACert;
+    prSSLCert:
+      Result := FSSLOptions.Cert;
+    prSSLCipher:
+      Result := FSSLOptions.CipherList;
+    prSSLKey:
+      Result := FSSLOptions.Key;
+
+    prUseHttp:
+      Result := FHttpOptions.Enabled;
+    prHttpUrl:
+      Result := FHttpOptions.Url;
+    prHttpUsername:
+      Result := FHttpOptions.Username;
+    prHttpPassword:
+      Result := FHttpOptions.Password;
+    prHttpTrustServerCertificate:
+      Result := FHttpOptions.TrustServerCertificate;
+
+    prProxyHostname:
+      Result := FProxyOptions.Hostname;
+    prProxyUsername:
+      Result := FProxyOptions.Username;
+    prProxyPassword:
+      Result := FProxyOptions.Password;
+    prProxyPort:
+      Result := FProxyOptions.Port;
+    prProxySocksVersion:
+      Result := integer(FProxyOptions.SocksVersion);
+    prProxyResolveDNS:
+      Result := FProxyOptions.ResolveDNS;
+
   else
     raise Exception.Create('Connection parameter is unknown');
   end;
@@ -5544,6 +5970,40 @@ begin
       Self.PoolingOptions.MinPoolSize := Value;
     cpValidateConnection:
       Self.PoolingOptions.Validate := Value;
+
+    prSSLCA:
+      FSSLOptions.CACert := Value;
+    prSSLCert:
+      FSSLOptions.Cert := Value;
+    prSSLCipher:
+      FSSLOptions.CipherList := Value;
+    prSSLKey:
+      FSSLOptions.Key := Value;
+
+    prUseHttp:
+      FHttpOptions.Enabled := Value;
+    prHttpUrl:
+      FHttpOptions.Url := Value;
+    prHttpUsername:
+      FHttpOptions.Username := Value;
+    prHttpPassword:
+      FHttpOptions.Password := Value;
+    prHttpTrustServerCertificate:
+      FHttpOptions.TrustServerCertificate := Value;
+
+    prProxyHostname:
+      FProxyOptions.Hostname := Value;
+    prProxyUsername:
+      FProxyOptions.Username := Value;
+    prProxyPassword:
+      FProxyOptions.Password := Value;
+    prProxyPort:
+      FProxyOptions.Port := Value;
+    prProxySocksVersion:
+      FProxyOptions.SocksVersion := TCRSocksVersion(integer(Value));
+    prProxyResolveDNS:
+      FProxyOptions.ResolveDNS := boolean(Value);
+
   else
     raise Exception.Create('Connection parameter is unknown');
   end;
@@ -5564,90 +6024,79 @@ begin
   FParam := Param;
 end;
 
-procedure TDAParamValue.Clear;
-begin
-  SetAsVariant(Unassigned);
-end;
-
-function TDAParamValue.GetDataType: TFieldType;
-begin
-  Result := FParam.GetDataType;
-end;
-
-procedure TDAParamValue.SetDataType(Value: TFieldType);
-begin
-  FParam.SetDataType(Value);
-end;
-
 procedure TDAParamValue.CheckDataType(Value: TFieldType; const CompatibleTypes: array of TFieldType);
 var
   i: Integer;
-  CurrentDataType: TFieldType;
-  Compatible: boolean;
+  ParamDataType: TFieldType;
 begin
-  CurrentDataType := GetDataType;
+  ParamDataType := Param.GetDataType;
 
-  Compatible := True;
-  if CurrentDataType <> ftUnknown then begin
-    Compatible := CurrentDataType = Value;
-    for i := 0 to Length(CompatibleTypes) - 1 do
-      Compatible := Compatible or (CurrentDataType = CompatibleTypes[i]);
+  if ParamDataType = Value then
+    Exit;
+
+  for i := 0 to Length(CompatibleTypes) - 1 do
+    if ParamDataType = CompatibleTypes[i] then
+      Exit;
+
+  if ParamDataType = ftUnknown then begin
+    Param.SetDataType(Value);
+    Exit;
   end;
 
-  if not Compatible then
-    raise Exception.Create(SParameterTypeDiffers)
-  else if CurrentDataType = ftUnknown then
-    SetDataType(Value);
+  raise Exception.Create(SParameterTypeDiffers)
 end;
 
 procedure TDAParamValue.CheckBlobDataType(Value: TFieldType);
 var
-  CurrentDataType: TFieldType;
-  Compatible: boolean;
+  ParamDataType: TFieldType;
 begin
-  CurrentDataType := GetDataType;
+  ParamDataType := Param.GetDataType;
 
-  Compatible := (CurrentDataType = ftUnknown) or
-                (CurrentDataType = Value) or
-                FParam.IsBlobDataType(Value);
+  if ParamDataType = Value then
+    Exit;
 
-  if not Compatible then
-    raise Exception.Create(SParameterTypeDiffers)
-  else if CurrentDataType = ftUnknown then
-    SetDataType(Value);
+  if FParam.IsBlobDataType(Value) then
+    Exit;
+
+  if ParamDataType = ftUnknown then begin
+    Param.SetDataType(Value);
+    Exit;
+  end;
+
+  raise Exception.Create(SParameterTypeDiffers)
 end;
 
-procedure TDAParamValue.SetAsSmallInt(Value: LongInt);
+procedure TDAParamValue.SetAsSmallInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckDataType(ftSmallInt, [ftWord, ftInteger, ftLargeint{$IFDEF VER12P}, ftLongWord{$ENDIF}]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsSmallInt := Value;
 end;
 
-function TDAParamValue.GetAsInteger: LongInt;
+function TDAParamValue.GetAsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF};
 begin
   if FParam.FValueCount > 1 then
-    Result := Integer(FParam.FDataPtr[Index])
+    Result := Integer(FParam.FDataArr[Index])
   else
     Result := FParam.AsInteger;
 end;
 
-procedure TDAParamValue.SetAsInteger(Value: LongInt);
+procedure TDAParamValue.SetAsInteger(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckDataType(ftInteger, [ftInteger, ftLargeint{$IFDEF VER12P}, ftLongWord{$ENDIF}]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsInteger := Value;
 end;
 
-procedure TDAParamValue.SetAsWord(Value: LongInt);
+procedure TDAParamValue.SetAsWord(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckDataType(ftWord, [ftSmallint, ftInteger, ftLargeint{$IFDEF VER12P}, ftLongWord{$ENDIF}]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsWord := Value;
 end;
@@ -5655,7 +6104,7 @@ end;
 function TDAParamValue.GetAsLargeInt: LargeInt;
 begin
   if FParam.FValueCount > 1 then
-    Result := {$IFDEF VER16P}LargeInt{$ENDIF}(FParam.FDataPtr[Index])
+    Result := {$IFDEF VER16P}LargeInt{$ENDIF}(FParam.FDataArr[Index])
   else
     Result := FParam.AsLargeInt;
 end;
@@ -5664,43 +6113,43 @@ procedure TDAParamValue.SetAsLargeInt(Value: LargeInt);
 begin
   CheckDataType(ftLargeInt, [{$IFDEF VER12P}ftLongWord{$ENDIF}]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsLargeInt := Value;
 end;
 
 {$IFDEF VER12P}
-function TDAParamValue.GetAsLongWord: LongWord;
+function TDAParamValue.GetAsLongWord: {$IFDEF VER26P}Cardinal{$ELSE}LongWord{$ENDIF};
 begin
   if FParam.FValueCount > 1 then
-    Result := LongWord(FParam.FDataPtr[Index])
+    Result := LongWord(FParam.FDataArr[Index])
   else
     Result := FParam.AsLongWord;
 end;
 
-procedure TDAParamValue.SetAsLongWord(Value: LongWord);
+procedure TDAParamValue.SetAsLongWord(Value: {$IFDEF VER26P}Cardinal{$ELSE}LongWord{$ENDIF});
 begin
   CheckDataType(ftLongWord, [ftLargeint]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsLongWord := Value;
 end;
 
-procedure TDAParamValue.SetAsShortInt(Value: LongInt);
+procedure TDAParamValue.SetAsShortInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckDataType(ftShortInt, [ftByte, ftWord, ftInteger, ftLargeint, ftLongWord]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsShortInt := Value;
 end;
 
-procedure TDAParamValue.SetAsByte(Value: LongInt);
+procedure TDAParamValue.SetAsByte(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckDataType(ftByte, [ftShortint, ftWord, ftInteger, ftLargeint, ftLongWord]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsByte := Value;
 end;
@@ -5716,132 +6165,153 @@ begin
 end;
 
 procedure TDAParamValue.SetAsString(const Value: string);
+var
+  ParamDataType: TFieldType;
 begin
-  if not FParam.IsBlob then
-    CheckDataType(ftString, [ftWideString]);
+  ParamDataType := FParam.DataType; // cache DataType value
+
+  if not FParam.IsBlobDataType(ParamDataType) then
+    CheckDataType(ftString, [ftFixedChar, ftWideString, TFieldType(ftFixedWideChar)]);
 {$IFDEF VER12P}
   {$IFNDEF NEXTGEN}
   if ParamStringAsAnsiString then begin
-    if not FParam.IsBlob then
-      FParam.SetDataType(ftString);
+    if not FParam.IsBlobDataType(ParamDataType) then
+      if not (ParamDataType in [ftString, ftFixedChar]) then
+        FParam.SetDataType(ftString);
     AsAnsiString := AnsiString(Value);
   end
   else
   {$ENDIF}
   begin
-    if not FParam.IsBlob then
-      FParam.SetDataType(ftWideString);
+    if not FParam.IsBlobDataType(ParamDataType) then
+      if not (ParamDataType in [ftWideString, TFieldType(ftFixedWideChar)]) then
+        FParam.SetDataType(ftWideString);
     AsWideString := Value;
   end;
 {$ELSE}
-  FParam.SetDataType(ftString);
+  if not (ParamDataType in [ftString, ftFixedChar]) then
+    FParam.SetDataType(ftString);
   AsAnsiString := Value;
 {$ENDIF}
 end;
 
 {$IFNDEF NEXTGEN}
+
 function TDAParamValue.GetAsAnsiString: AnsiString;
 var
-  TmpValue: Variant;
+  Obj: TSharedObject;
+  ValuePtr: PVarData;
+  ParamDataType: TFieldType;
 begin
   if FParam.FValueCount > 1 then begin
-    if FParam.IsBlob then begin
-      Assert(ValueObject is TBlob);
-      Result := TBlob(ValueObject).AsAnsiString;
-      Exit;
-    end;
-    TmpValue := FParam.FDataPtr[Index];
-  end
-  else begin
-    if FParam.IsNull then begin
-      Result := '';
-      Exit;
-    end
-    else if FParam.IsBlob then begin
-      Result := FParam.AsAnsiString;
-      Exit;
-    end;
-    TmpValue := FParam.Value;
-  end;
+    ParamDataType := Param.GetDataType;
 
-  if VarIsEmpty(TmpValue) or VarIsNull(TmpValue) then
-    Result := ''
-  else if GetDataType = ftDate then
-    Result := AnsiString(DateToStr(TVarData(TmpValue).VDate))
-  else if GetDataType = ftTime then
-    Result := AnsiString(TimeToStr(TVarData(TmpValue).VDate))
-  else if GetDataType = ftDateTime then
-    Result := AnsiString(DateTimeToStr(TVarData(TmpValue).VDate))
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := GetValueObject;
+      if Obj <> nil then
+        Result := TBlob(Obj).AsAnsiString
+      else
+        Result := '';
+    end
+    else begin
+      ValuePtr := @FParam.FDataArr[Index];
+      if ValuePtr.VType in [varEmpty, varNull] then
+        Result := ''
+      else
+        case ParamDataType of
+          ftDate:
+            Result := AnsiString(DateToStr(ValuePtr.VDate));
+          ftTime:
+            Result := AnsiString(TimeToStr(ValuePtr.VDate));
+          ftDateTime:
+            Result := AnsiString(DateTimeToStr(ValuePtr.VDate));
+          else
+            Result := AnsiString(PVariant(ValuePtr)^);
+        end;
+    end;
+  end
   else
-    Result := AnsiString(TmpValue);
+    Result := FParam.AsAnsiString;
 end;
 
 procedure TDAParamValue.SetAsAnsiString(const Value: AnsiString);
+var
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
-  if not FParam.IsBlob then
-    CheckDataType(ftString, []);
+  ParamDataType := Param.GetDataType;
+
+  if not FParam.IsBlobDataType(ParamDataType) then
+    CheckDataType(ftString, [ftFixedChar]);
 
   if FParam.FValueCount > 1 then begin
-    if FParam.IsBlob then begin
-      Assert(ValueObject is TBlob);
-      TBlob(ValueObject).AsAnsiString := Value;
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := AllocValueObject;
+      TBlob(Obj).AsAnsiString := Value;
     end
     else
-      FParam.FDataPtr[Index] := Value;
+      FParam.FDataArr[Index] := Value;
   end
   else
     FParam.AsAnsiString := Value;
 end;
+
 {$ENDIF}
 
 function TDAParamValue.GetAsWideString: WideString;
 var
-  TmpValue: Variant;
+  Obj: TSharedObject;
+  ValuePtr: PVarData;
+  ParamDataType: TFieldType;
 begin
   if FParam.FValueCount > 1 then begin
-    if FParam.IsBlob then begin
-      Assert(ValueObject is TBlob);
-      Result := TBlob(ValueObject).AsWideString;
-      Exit;
-    end;
-    TmpValue := FParam.FDataPtr[Index];
-  end
-  else begin
-    if FParam.IsNull then begin
-      Result := '';
-      Exit;
-    end
-    else if FParam.IsBlob then begin
-      Result := FParam.AsWideString;
-      Exit;
-    end;
-    TmpValue := FParam.Value;
-  end;
+    ParamDataType := Param.GetDataType;
 
-  if VarIsEmpty(TmpValue) or VarIsNull(TmpValue) then
-    Result := ''
-  else if GetDataType = ftDate then
-    Result := WideString(DateToStr(TVarData(TmpValue).VDate))
-  else if GetDataType = ftTime then
-    Result := WideString(TimeToStr(TVarData(TmpValue).VDate))
-  else if GetDataType = ftDateTime then
-    Result := WideString(DateTimeToStr(TVarData(TmpValue).VDate))
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := GetValueObject;
+      if Obj <> nil then
+        Result := TBlob(Obj).AsWideString
+      else
+        Result := '';
+    end
+    else begin
+      ValuePtr := @FParam.FDataArr[Index];
+      if ValuePtr.VType in [varEmpty, varNull] then
+        Result := ''
+      else
+        case ParamDataType of
+          ftDate:
+            Result := WideString(DateToStr(ValuePtr.VDate));
+          ftTime:
+            Result := WideString(TimeToStr(ValuePtr.VDate));
+          ftDateTime:
+            Result := WideString(DateTimeToStr(ValuePtr.VDate))
+          else
+            Result := WideString(PVariant(ValuePtr)^);
+        end;
+    end;
+  end
   else
-    Result := WideString(TmpValue);
+    Result := Param.GetAsWideString;
 end;
 
 procedure TDAParamValue.SetAsWideString(const Value: WideString);
+var
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
-  if not FParam.IsBlob then
-    CheckDataType(ftWideString, []);
+  ParamDataType := Param.GetDataType;
+
+  if not FParam.IsBlobDataType(ParamDataType) then
+    CheckDataType(ftWideString, [TFieldType(ftFixedWideChar)]);
 
   if FParam.FValueCount > 1 then begin
-    if FParam.IsBlob then begin
-      Assert(ValueObject is TBlob);
-      TBlob(ValueObject).AsWideString := Value;
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := AllocValueObject;
+      TBlob(Obj).AsWideString := Value;
     end
     else
-      FParam.FDataPtr[Index] := Value;
+      FParam.FDataArr[Index] := Value;
   end
   else
     FParam.AsWideString := Value;
@@ -5852,7 +6322,7 @@ begin
   if IsNull then
     Result := 0
   else if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    Result := FParam.FDataArr[Index]
   else
   {$IFNDEF FPC}
     Result := FParam.AsBCD;
@@ -5865,7 +6335,7 @@ procedure TDAParamValue.SetAsBCD(const Value: Currency);
 begin
   CheckDataType(ftBCD, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
   {$IFNDEF FPC}
     FParam.AsBCD := Value;
@@ -5879,7 +6349,7 @@ begin
   if IsNull then
     Result := NullBcd
   else if FParam.FValueCount > 1 then
-    Result := VarToBcd(FParam.FDataPtr[Index])
+    Result := VarToBcd(FParam.FDataArr[Index])
   else
     Result := FParam.AsFMTBCD;
 end;
@@ -5888,7 +6358,7 @@ procedure TDAParamValue.SetAsFMTBCD(const Value: TBcd);
 begin
   CheckDataType(ftFMTBCD, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := VARFMTBcdCreate(Value)
+    FParam.FDataArr[Index] := VARFMTBcdCreate(Value)
   else
     FParam.AsFMTBCD := Value;
 end;
@@ -5900,7 +6370,7 @@ begin
   if IsNull then
     Result := NullSqlTimeStamp
   else if FParam.FValueCount > 1 then
-    Result := VarToSQLTimeStamp(FParam.FDataPtr[Index])
+    Result := VarToSQLTimeStamp(FParam.FDataArr[Index])
   else
     Result := FParam.AsSQLTimeStamp;
 end;
@@ -5909,7 +6379,7 @@ procedure TDAParamValue.SetAsSQLTimeStamp(const Value: TSQLTimeStamp);
 begin
   CheckDataType(ftTimeStamp, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := VarSQLTimeStampCreate(Value)
+    FParam.FDataArr[Index] := VarSQLTimeStampCreate(Value)
   else
     FParam.AsSQLTimeStamp := Value;
 end;
@@ -5921,7 +6391,7 @@ begin
   if IsNull then
     Result := False
   else if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    Result := FParam.FDataArr[Index]
   else
     Result := FParam.AsBoolean;
 end;
@@ -5930,7 +6400,7 @@ procedure TDAParamValue.SetAsBoolean(Value: Boolean);
 begin
   CheckDataType(ftBoolean, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsBoolean := Value;
 end;
@@ -5940,7 +6410,7 @@ begin
   if IsNull then
     Result := 0
   else if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    Result := FParam.FDataArr[Index]
   else
     Result := FParam.AsCurrency;
 end;
@@ -5949,7 +6419,7 @@ procedure TDAParamValue.SetAsCurrency(const Value: Currency);
 begin
   CheckDataType(ftCurrency, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsCurrency := Value;
 end;
@@ -5958,7 +6428,7 @@ procedure TDAParamValue.SetAsDate(const Value: TDateTime);
 begin
   CheckDataType(ftDate, [ftTime, ftDateTime]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsDate := Value;
 end;
@@ -5967,7 +6437,7 @@ procedure TDAParamValue.SetAsTime(const Value: TDateTime);
 begin
   CheckDataType(ftTime, [ftDate, ftDateTime]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsTime := Value;
 end;
@@ -5977,7 +6447,7 @@ begin
   if IsNull then
     Result := 0
   else if FParam.FValueCount > 1 then
-    Result := VarToDateTime(FParam.FDataPtr[Index])
+    Result := VarToDateTime(FParam.FDataArr[Index])
   else
     Result := FParam.AsDateTime;
 end;
@@ -5986,18 +6456,19 @@ procedure TDAParamValue.SetAsDateTime(const Value: TDateTime);
 begin
   CheckDataType(ftDateTime, [ftDate, ftTime]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsDateTime := Value;
 end;
 
 {$IFDEF VER14P}
+
 function TDAParamValue.GetAsSQLTimeStampOffset: TSQLTimeStampOffset;
 begin
   if IsNull then
     Result := NullSqlTimeStampOffset
   else if FParam.FValueCount > 1 then
-    Result := VarToSQLTimeStampOffset(FParam.FDataPtr[Index])
+    Result := VarToSQLTimeStampOffset(FParam.FDataArr[Index])
   else
     Result := FParam.AsSQLTimeStampOffset;
 end;
@@ -6006,7 +6477,7 @@ procedure TDAParamValue.SetAsSQLTimeStampOffset(const Value: TSQLTimeStampOffset
 begin
   CheckDataType(ftTimeStampOffset, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := VarSQLTimeStampOffsetCreate(Value)
+    FParam.FDataArr[Index] := VarSQLTimeStampOffsetCreate(Value)
   else
     FParam.AsSQLTimeStampOffset := Value;
 end;
@@ -6016,7 +6487,7 @@ begin
   if IsNull then
     Result := 0
   else if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    Result := FParam.FDataArr[Index]
   else
     Result := FParam.AsSingle;
 end;
@@ -6025,10 +6496,11 @@ procedure TDAParamValue.SetAsSingle(const Value: Single);
 begin
   CheckDataType(TFieldType.ftSingle, [ftFloat]);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsSingle := Value;
 end;
+
 {$ENDIF}
 
 function TDAParamValue.GetAsFloat: Double;
@@ -6036,7 +6508,7 @@ begin
   if IsNull then
     Result := 0
   else if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    Result := FParam.FDataArr[Index]
   else
     Result := FParam.AsFloat;
 end;
@@ -6045,91 +6517,140 @@ procedure TDAParamValue.SetAsFloat(const Value: Double);
 begin
   CheckDataType(ftFloat, []);
   if FParam.FValueCount > 1 then
-    FParam.FDataPtr[Index] := Value
+    FParam.FDataArr[Index] := Value
   else
     FParam.AsFloat := Value;
 end;
 
 procedure TDAParamValue.SetAsMemo(const Value: string);
+var
+  Obj: TSharedObject;
 begin
   CheckBlobDataType(ftMemo);
-{$IFDEF VER12P}
-  FParam.SetDataType(ftWideMemo);
-  TBlob(ValueObject).AsWideString := Value;
-{$ELSE}
-  FParam.SetDataType(ftMemo);
-  TBlob(ValueObject).AsAnsiString := Value;
-{$ENDIF}
+  Obj := AllocValueObject;
+  TBlob(Obj).AsString := Value;
 end;
 
 function TDAParamValue.GetAsBytes: TBytes;
+var
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
-  if not FParam.IsBlob then
+  ParamDataType := Param.GetDataType;
+
+  if not FParam.IsBlobDataType(ParamDataType) then
     CheckDataType(ftBytes, [ftVarBytes]);
 
-  if FParam.IsBlob then begin
-    Assert(ValueObject is TBlob);
-    Result := TBlob(ValueObject).AsBytes;
+  if FParam.FValueCount > 1 then begin
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := GetValueObject;
+      if Obj <> nil then
+        Result := TBlob(Obj).AsBytes
+      else
+        Result := nil;
+    end
+    else
+      Result := FParam.FDataArr[Index];
   end
   else
-    Result := FParam.FDataPtr[Index];
+    Result := FParam.AsBytes;
 end;
 
 procedure TDAParamValue.SetAsBytes(const Value: TBytes);
+var
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
-  if not FParam.IsBlob then
+  ParamDataType := Param.GetDataType;
+  if not FParam.IsBlobDataType(ParamDataType) then
     CheckDataType(ftBytes, [ftVarBytes]);
 
-  if FParam.IsBlob then begin
-    Assert(ValueObject is TBlob);
-    TBlob(ValueObject).AsBytes := Value;
+  if FParam.FValueCount > 1 then begin
+    if FParam.IsBlobDataType(ParamDataType) then begin
+      Obj := AllocValueObject;
+      TBlob(Obj).AsBytes := Value;
+    end
+    else
+      FParam.FDataArr[Index] := Value;
   end
   else
-    FParam.FDataPtr[Index] := Value;
+    FParam.AsBytes := Value;
 end;
 
 procedure TDAParamValue.SetAsBlob(const Value: TBlobData);
+var
+  Obj: TSharedObject;
 begin
   CheckBlobDataType(ftBlob);
-  TBlob(ValueObject).{$IFDEF VER12P}AsBytes{$ELSE}AsString{$ENDIF} := Value;
+  Obj := AllocValueObject;
+{$IFDEF VER12P}
+  TBlob(Obj).AsBytes := Value;
+{$ELSE}{$IFDEF FPC}
+  TBlob(Obj).AsBytes := Value;
+{$ELSE}
+  TBlob(Obj).AsString := Value;
+{$ENDIF}{$ENDIF}
 end;
 
 function TDAParamValue.GetAsBlobRef: TBlob;
+var
+  Obj: TSharedObject;
 begin
   CheckBlobDataType(ftBlob);
-  Result := TBlob(ValueObject);
+  Obj := AllocValueObject;
+  Result := TBlob(Obj)
 end;
 
 procedure TDAParamValue.SetAsBlobRef(const Value: TBlob);
 begin
   CheckBlobDataType(ftBlob);
-  ValueObject := Value;
+  SetValueObject(Value);
 end;
 
 function TDAParamValue.GetAsVariant: Variant;
+var
+  Obj: TSharedObject;
 begin
   if FParam.FValueCount > 1 then
-    Result := FParam.FDataPtr[Index]
+    if FParam.IsBlob then begin
+      Obj := GetValueObject;
+      if Obj <> nil then
+        if TBlob(Obj).IsNull then
+          Result := Null
+        else
+          Result := TBlob(Obj).AsString
+      else
+        Result := Unassigned;
+    end
+    else
+      Result := FParam.FDataArr[Index]
   else
     Result := FParam.Value;
 end;
 
 procedure TDAParamValue.SetAsVariant(const Value: Variant);
 var
-  TmpDataType: TFieldType;
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
-  if VarIsEmpty(Value) or VarIsNull(Value) then
+  if TVarData(Value).VType in [varEmpty, varNull] then
     SetIsNull(True)
   else begin
-    TmpDataType := GetDataType;
-    if TmpDataType = ftUnknown then begin
-      TmpDataType := TDAParam.GetVarType(VarType(Value));
-      SetDataType(TmpDataType);
+    ParamDataType := Param.GetDataType;
+    if ParamDataType = ftUnknown then begin
+      ParamDataType := TDAParam.GetVarType(VarType(Value));
+      Param.SetDataType(ParamDataType);
     end;
 
-    case TmpDataType of
+    case ParamDataType of
       ftUnknown: SetAsString(Value);
+    {$IFNDEF NEXTGEN}
+      ftFixedChar: SetAsAnsiString(AnsiString(Value));
+      ftString: SetAsAnsiString(AnsiString(Value));
+    {$ELSE}
+      ftFixedChar: SetAsString(Value);
       ftString: SetAsString(Value);
+    {$ENDIF}
       ftSmallint: SetAsSmallInt(Value);
       ftInteger: SetAsInteger(Value);
       ftWord: SetAsWord(Value);
@@ -6141,68 +6662,51 @@ begin
       ftDateTime: SetAsDateTime(Value);
       ftBytes,
       ftVarBytes: SetAsBytes(Value);
-//        ftAutoInc: ;
-      ftBlob:
+      ftOraBlob, ftBlob:
         if TVarData(Value).VType = varSharedObject then
           SetValueObject(TVarData(Value).VPointer)
-        else
-          SetAsBlob(Value);
+        else begin
+          Obj := AllocValueObject;
+          if VarType(Value) = varArray or varByte then
+            TBlob(Obj).AsBytes := Value
+          else
+            TBlob(Obj).AsString := VarToStr(Value);
+        end;
     {$IFDEF VER10P}
       ftWideMemo,
     {$ENDIF}
-      ftMemo:
+    {$IFDEF FPC}
+      ftWideMemo,
+    {$ENDIF}
+      ftOraClob, ftMemo:
         if TVarData(Value).VType = varSharedObject then
           SetValueObject(TVarData(Value).VPointer)
         else
           SetAsMemo(Value);
-//        ftGraphic: ;
-//        ftFmtMemo: ;
-//        ftParadoxOle: ;
-//        ftDBaseOle: ;
-//        ftTypedBinary: ;
-//        ftCursor: ;
-      ftFixedChar: SetAsString(Value);
+    {$IFDEF VER12P}
+      ftFixedWideChar: SetAsWideString(Value);
+    {$ENDIF}
       ftWideString: SetAsWideString(Value);
       ftLargeint: SetAsLargeInt(Value);
-//        ftADT: ;
-//        ftArray: ;
-//        ftReference: ;
-//        ftDataSet: ;
-//        ftOraBlob: ;
-//        ftOraClob: ;
-//        ftVariant: ;
-//        ftInterface: ;
-//        ftIDispatch: ;
-//        ftGuid: ;
       ftBCD: SetAsBCD(Value);
       ftFMTBcd: SetAsFMTBCD(VarToBcd(Value));
     {$IFNDEF FPC}
       ftTimeStamp: SetAsSQLTimeStamp(VarToSQLTimeStamp(Value));
     {$ENDIF}
     {$IFDEF VER12P}
-      ftFixedWideChar: SetAsWideString(Value);
-    {$ENDIF}
-//        ftOraTimeStamp: ;
-//        ftOraInterval: ;
-    {$IFDEF VER12P}
       ftByte: SetAsByte(Value);
       ftShortint: SetAsShortInt(Value);
       ftLongWord: SetAsLongWord(Value);
     {$ENDIF}
-//        ftExtended: ;
-//        ftConnection: ;
-//        ftParams: ;
-//        ftStream: ;
     {$IFDEF VER14P}
       ftTimeStampOffset: SetAsSQLTimeStampOffset(VarToSQLTimeStampOffset(Value));
     {$ENDIF}
-//        ftObject: ;
     {$IFDEF VER14P}
       TFieldType.ftSingle: SetAsSingle(Value);
     {$ENDIF}
     else
       if FParam.FValueCount > 1 then
-        FParam.FDataPtr[Index] := Value
+        FParam.FDataArr[Index] := Value
       else
         FParam.Value := Value;
     end;
@@ -6212,66 +6716,80 @@ end;
 function TDAParamValue.GetIsNull: boolean;
 var
   ValuePtr: PVarData;
+  ParamDataType: TFieldType;
 begin
   if FParam.FValueCount > 1 then begin
-    ValuePtr := GetValuePtr;
-    if (ValuePtr.VType = varEmpty) or (ValuePtr.VType = varNull) then
+    ValuePtr := @Param.FDataArr[Index];
+    if ValuePtr.VType in [varEmpty, varNull] then
       Result := True
-    else if FParam.IsSharedObject then
-      if ValuePtr.VPointer = nil then
-        Result := True
-      else if FParam.IsBlob then
-        Result := TBlob(ValuePtr.VPointer).IsNull
+    else begin
+      ParamDataType := Param.GetDataType;
+      if FParam.IsSharedObjectDataType(ParamDataType) then
+        if ValuePtr.VPointer = nil then
+          Result := True
+        else if FParam.IsBlobDataType(ParamDataType) then
+          Result := TBlob(ValuePtr.VPointer).IsNull
+        else
+          Result := False
       else
         Result := False
-    else
-      Result := False
+    end;
   end
   else
     Result := FParam.IsNull;
 end;
 
 procedure TDAParamValue.SetIsNull(Value: boolean);
+var
+  Obj: TSharedObject;
+  ParamDataType: TFieldType;
 begin
   if FParam.FValueCount > 1 then begin
-    if Value then
-      if FParam.IsBlob then
-        TBlob(GetValueObject).Clear
+    if Value then begin
+      ParamDataType := Param.GetDataType;
+      if FParam.IsBlobDataType(ParamDataType) then begin
+        Obj := GetValueObject;
+        if Obj <> nil then
+          TBlob(Obj).Clear
+      end
       else begin
-        if FParam.IsSharedObject then
+        if FParam.IsSharedObjectDataType(ParamDataType) then
           FreeValueObject;
-        FParam.FDataPtr[Index] := Unassigned;
+        FParam.FDataArr[Index] := Unassigned;
       end;
+    end;
   end
   else
     FParam.SetIsNull(Value);
 end;
 
-function TDAParamValue.GetValuePtr: PVarData;
-begin
-  Result := FParam.GetParamValuePtr(Index);
-end;
-
-procedure TDAParamValue.CreateValueObject;
+function TDAParamValue.CreateValueObject: TSharedObject;
 var
   ValuePtr: PVarData;
 begin
-  ValuePtr := GetValuePtr;
+  Result := FParam.CreateObject;
+  ValuePtr := @Param.FDataArr[Index];
   ValuePtr.VType := varSharedObject;
-  ValuePtr.VPointer := FParam.CreateObject;
-{$IFDEF VER10P}
-  if GetDataType = ftWideMemo then
-    TBlob(ValuePtr.VPointer).IsUnicode := True;
-{$ENDIF}
+  ValuePtr.VPointer := Result;
 end;
 
 procedure TDAParamValue.FreeValueObject;
+var
+  ValuePtr: PVarData;
 begin
-  if GetValuePtr.VPointer <> nil then begin
-    TSharedObject(GetValuePtr.VPointer).Free;
-    GetValuePtr.VType := varNull;
-    GetValuePtr.VPointer := nil;
+  ValuePtr := @Param.FDataArr[Index];
+  if ValuePtr.VPointer <> nil then begin
+    TSharedObject(ValuePtr.VPointer).Free;
+    ValuePtr.VType := varNull;
+    ValuePtr.VPointer := nil;
   end;
+end;
+
+function TDAParamValue.AllocValueObject: TSharedObject;
+begin
+  Result := GetValueObject;
+  if (Result = nil) and FParam.IsSharedObject then
+    Result := CreateValueObject;
 end;
 
 function TDAParamValue.GetValueObject: TSharedObject;
@@ -6279,11 +6797,11 @@ var
   ValuePtr: PVarData;
 begin
   if FParam.FValueCount > 1 then begin
-    ValuePtr := GetValuePtr;
-    if ValuePtr.VPointer = nil then
-      CreateValueObject;
-
-    Result := TSharedObject(ValuePtr.VPointer);
+    ValuePtr := @Param.FDataArr[Index];
+    if ValuePtr.VType = varSharedObject then
+      Result := TSharedObject(ValuePtr.VPointer)
+    else
+      Result := nil;
   end
   else
     Result := FParam.ParamObject;
@@ -6294,20 +6812,27 @@ var
   ValuePtr: PVarData;
 begin
   if FParam.FValueCount > 1 then begin
-    if not IsNull then begin
-      ValuePtr := GetValuePtr;
+    ValuePtr := @Param.FDataArr[Index];
+    if ValuePtr.VType = varSharedObject then begin
       if ValuePtr.VPointer = Value then
         Exit;
-      FreeValueObject;
+      if ValuePtr.VPointer <> nil then
+        FreeValueObject;
     end;
 
     if Value <> nil then begin
-      GetValuePtr.VType := varSharedObject;
-      GetValuePtr.VPointer := Value;
+      ValuePtr.VType := varSharedObject;
+      ValuePtr.VPointer := Value;
+      Value.AddRef;
     end;
   end
   else
     FParam.ParamObject := Value;
+end;
+
+procedure TDAParamValue.Clear;
+begin
+  SetIsNull(True);
 end;
 
 { TDAParam }
@@ -6318,7 +6843,8 @@ begin
 
   Bound := BoundParams;
 
-  FDataPtr := Unassigned;
+  SetLength(FDataArr, 1);
+  FDataArr[0] := Unassigned;
   FParamValue := nil;
   FValueCount := 1;
 end;
@@ -6365,13 +6891,26 @@ procedure TDAParam.Assign(Source: TPersistent);
   end;
 
 var
+  i: integer;
   StreamPersist: IStreamPersist;
+  SourceValuePtr: PVarData;
 begin
   if Source is TDAParam then begin
     AssignParam(TParam(Source));
+    ValueCount := TDAParam(Source).ValueCount;
     TParam(Self).Size := TParam(Source).Size; // CR11511
     FSize := TDAParam(Source).FSize; // CR11511
-    ParamObject := TDAParam(Source).ParamObject;
+    if ValueCount <= 1 then
+      ParamObject := TDAParam(Source).ParamObject
+    else if TDAParam(Source).IsSharedObject then
+      for i := 0 to ValueCount - 1 do begin
+        SourceValuePtr := @TDAParam(Source).FDataArr[i];
+        // do not use GetValueObject to avoid unnecessary objects creation
+        if SourceValuePtr.VType = varSharedObject then
+          GetParamValue(i).SetValueObject(SourceValuePtr.VPointer)
+        else
+          GetParamValue(i).SetIsNull(True);
+      end;
     National := TDAParam(Source).National;
     FEncryptor := TDAParam(Source).FEncryptor;
   end
@@ -6392,18 +6931,23 @@ begin
 end;
 
 procedure TDAParam.AssignParam(Param: TParam);
+var
+  ParamDataType: TFieldType;
 begin
   if Param <> nil then begin
-    DataType := Param.DataType;
+    ParamDataType := Param.DataType; // cache DataType value
+
+    SetDataType(ParamDataType);
     if Param.IsNull then
       Clear
-    else
-      if IsBlob and not (Param is TDAParam) then
+    else begin
+      if IsBlobDataType(ParamDataType) and not (Param is TDAParam) then
         // in MIDAS we need to do such assignment
         // as TDAParam.Value = TParam.Value
         Value := Param.Value
       else
         inherited Value := Param.Value;
+    end;
     Name := Param.Name;
     if ParamType = ptUnknown then
       ParamType := Param.ParamType;
@@ -6419,8 +6963,19 @@ begin
 end;
 
 procedure TDAParam.CheckArrayType(DataType: TFieldType);
+var
+  Connection: TCustomDAConnection;
+  MappedDataType: Integer;
 begin
-  TDBAccessUtils.CheckArrayType(Self.Collection as TDAParams, DataType);
+  Assert(Self.Collection <> nil);
+
+  Connection := (Self.Collection as TDAParams).GetConnection;
+
+  if Connection <> nil then begin
+    MappedDataType := Connection.GetFieldTypeMapClass.GetDataType(DataType);
+    if not Connection.GetICommandClass.IsAllowedArrayType(MappedDataType) then
+      raise Exception.Create(SInvalidDmlArrayType);
+  end;
 end;
 
 procedure TDAParam.FreeValues;
@@ -6430,9 +6985,11 @@ var
 begin
   if IsSharedObject and (FValueCount > 1) then
     for i := 0 to FValueCount - 1 do begin
-      ValuePtr := GetParamValuePtr(i);
+      ValuePtr := @FDataArr[i];
       if (ValuePtr.VType = varSharedObject) and (ValuePtr.VPointer <> nil) then
         TSharedObject(ValuePtr.VPointer).Free;
+      ValuePtr.VType := varEmpty;
+      ValuePtr.VPointer := nil;
     end;
 end;
 
@@ -6443,23 +7000,23 @@ end;
 
 procedure TDAParam.SetValueCount(Value: integer);
 
-  procedure RedimItems(NewLength: integer);
+  procedure RedimItems;
   var
     i: integer;
     ValuePtr: PVarData;
   begin
-    if NewLength = FValueCount then
+    if Value = FValueCount then
       Exit;
 
     if IsSharedObject then
-      for i := NewLength to VarArrayHighBound(FDataPtr, 1) do begin
-        ValuePtr := GetParamValuePtr(i);
+      for i := Value to Length(FDataArr) - 1 do begin
+        ValuePtr := @FDataArr[i];
         if (ValuePtr.VType = varSharedObject) and (ValuePtr.VPointer <> nil) then
           TSharedObject(ValuePtr.VPointer).Free;
       end;
 
-    VarArrayRedim(FDataPtr, NewLength);
-    FValueCount := NewLength;
+    SetLength(FDataArr, Value);
+    FValueCount := Value;
   end;
 
 var
@@ -6473,10 +7030,10 @@ begin
       CheckArrayType(DataType);
 
       if FValueCount > 1 then
-        RedimItems(Value)
+        RedimItems
       else begin
         OldValue := Self.Value;
-        FDataPtr := VarArrayCreate([0, Value - 1], varVariant);
+        SetLength(FDataArr, Value);
         FreeObject;
         FValueCount := Value;
         Values[0].Value := OldValue;
@@ -6485,6 +7042,8 @@ begin
     else if FValueCount > 1 then begin
       OldValue := Values[0].Value;
       FreeValues;
+      SetLength(FDataArr, 1);
+      FDataArr[0] := Unassigned;
       FValueCount := Value;
       Self.Value := OldValue;
     end;
@@ -6505,14 +7064,6 @@ begin
 
   FParamValue.FIndex := Index;
   Result := FParamValue;
-end;
-
-function TDAParam.GetParamValuePtr(Index: integer): PVarData;
-var
-  VarArray: PVarArray;
-begin
-  VarArray := TVarData(FDataPtr).VArray;
-  Result := PtrOffset(VarArray.Data, Index * VarArray.ElementSize);
 end;
 
 class function TDAParam.GetVarType(VarType: TVarType): TFieldType;
@@ -6579,6 +7130,11 @@ begin
       DataType := ftWideString
     else
   {$ENDIF}
+  {$IFDEF FPC}
+    if (Field.DataType = ftWideMemo) and (Field.Size > 255) then
+      DataType := ftWideString
+    else
+  {$ENDIF}
       DataType := Field.DataType;
     if VarIsNull(Value) then
       Clear
@@ -6615,14 +7171,22 @@ procedure TDAParam.SetBlobData(Buffer: IntPtr; Size: Integer);
 var
   NewBuf: TBytes;
 {$ENDIF}
+{$IFDEF FPC}
+var
+  NewBuf: TBytes;
+{$ENDIF}
 begin
-{$IFNDEF VER12P}
-  AsBlob := Encoding.Default.GetString(TBytes(Buffer), 0, Size);
-{$ELSE}
+{$IFDEF VER12P}
   SetLength(NewBuf, Size);
   Move(Buffer^, Pointer(NewBuf)^, Size);
   AsBlob := NewBuf;
-{$ENDIF}
+{$ELSE}{$IFDEF FPC}
+  SetLength(NewBuf, Size);
+  Move(Buffer^, Pointer(NewBuf)^, Size);
+  AsBlob := NewBuf;
+{$ELSE}
+  AsBlob := Encoding.Default.GetString(TBytes(Buffer), 0, Size);
+{$ENDIF}{$ENDIF}
 end;
 
 procedure TDAParam.SetBlobData(Buffer: TValueBuffer);
@@ -6637,12 +7201,12 @@ end;
 
 function TDAParam.CreateObject: TSharedObject;
 begin
-  if DataType in [ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}, ftGraphic, ftFmtMemo] then begin
+  if DataType in [ftBlob, ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}, ftGraphic, ftFmtMemo] then begin
     Result := TBlob.Create;
-  {$IFDEF VER10P}
-    if DataType = ftWideMemo then
+
+    // if False do nothing (old behavior)
+    if NeedBlobUnicode then
       TBlob(Result).IsUnicode := True;
-  {$ENDIF}
   end
   else
     Result := nil;
@@ -6654,6 +7218,26 @@ begin
     FParamObject.Free;
     FParamObject := nil;
   end;
+end;
+
+function TDAParam.NeedBlobUnicode: boolean;
+begin
+{$IFDEF VER10P}
+  if DataType = ftWideMemo then
+    Result := True
+  else
+{$ENDIF}
+{$IFDEF FPC}
+  if DataType = ftWideMemo then
+    Result := True
+  else
+{$ENDIF}
+    Result := False;
+end;
+
+function TDAParam.GetNativeParamObject: TSharedObject;
+begin
+  Result := GetAsBlobRef;
 end;
 
 function TDAParam.GetNativeParamObject(SourceObject: TSharedObject): TSharedObject;
@@ -6738,7 +7322,7 @@ end;
 
 function TDAParam.IsSharedObjectDataType(DataType: TFieldType): boolean;
 begin
-  Result := DataType in [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}, ftBlob, ftGraphic, ftFmtMemo];
+  Result := DataType in [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}, ftBlob, ftGraphic, ftFmtMemo];
 end;
 
 function TDAParam.IsSharedObject: boolean;
@@ -6748,7 +7332,7 @@ end;
 
 function TDAParam.IsBlobDataType(DataType: TFieldType): boolean;
 begin
-  Result := DataType in [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}, ftBlob, ftGraphic, ftFmtMemo];
+  Result := DataType in [ftMemo{$IFDEF VER10P}, ftWideMemo{$ENDIF}{$IFDEF FPC}, ftWideMemo{$ENDIF}, ftBlob, ftGraphic, ftFmtMemo];
 end;
 
 function TDAParam.IsBlob: boolean;
@@ -6820,149 +7404,181 @@ end;
 {$IFNDEF NEXTGEN}
 
 function TDAParam.GetAsAnsiString: AnsiString;
+var
+  ParamDataType: TFieldType;
 begin
   CheckGetValue;
   if IsNull then
     Result := ''
-  else
-  if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    Result := TBlob(ParamObject).AsAnsiString;
-  end
-  else
-    if DataType in [ftDate, ftDateTime] then
-      Result := AnsiString(DateToStr(TVarData(Value).VDate))
+  else begin
+    ParamDataType := DataType;
+    if IsBlobDataType(ParamDataType) then
+      Result := TBlob(ParamObject).AsAnsiString
     else
-      Result := inherited {$IFDEF VER12P}AsAnsiString{$ELSE}AsString{$ENDIF};
+      case ParamDataType of
+        ftDate:
+          Result := AnsiString(DateToStr(TVarData(Value).VDate));
+        ftTime:
+          Result := AnsiString(TimeToStr(TVarData(Value).VDate));
+        ftDateTime:
+          Result := AnsiString(DateTimeToStr(TVarData(Value).VDate));
+        else
+        {$IFDEF VER12P}
+          Result := inherited AsAnsiString;
+        {$ELSE}
+          Result := inherited AsString;
+        {$ENDIF};
+      end;
+  end;
 end;
 
 procedure TDAParam.SetAsAnsiString(const Value: AnsiString);
+var
+  ParamDataType: TFieldType;
 begin
   CheckSetValue;
-  if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    TBlob(ParamObject).AsAnsiString := Value;
-  end
-  else
-  if (DataType = ftWideString) or (Integer(DataType) = Integer(ftFixedWideChar)) then
+  ParamDataType := GetDataType;
+  if IsBlobDataType(ParamDataType) then
+    TBlob(ParamObject).AsAnsiString := Value
+  else if Integer(ParamDataType) in [Integer(ftWideString), Integer(ftFixedWideChar)] then
     AsWideString := WideString(Value)
   else
-    inherited {$IFDEF VER12P}AsAnsiString{$ELSE}AsString{$ENDIF} := Value;
+  {$IFDEF VER12P}
+    {$IFDEF IS_UTF8}
+    // workaround for Linux: code page for AnsiString is unknown
+    inherited AsWideString := WideString(Value);
+    {$ELSE}
+    inherited AsAnsiString := Value;
+    {$ENDIF}
+  {$ELSE}
+    inherited AsString := Value;
+  {$ENDIF}
 end;
 
 {$ENDIF}
 
 function TDAParam.GetAsWideString: WideString;
+var
+  ParamDataType: TFieldType;
 begin
   CheckGetValue;
   if IsNull then
     Result := ''
-  else
-  if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    Result := TBlob(ParamObject).AsWideString;
-  end
-  else
-    if DataType = ftDate then
-      Result := WideString(DateToStr(TVarData(Value).VDate))
-    else if DataType = ftTime then
-      Result := WideString(TimeToStr(TVarData(Value).VDate))
-    else if DataType = ftDateTime then
-      Result := WideString(DateTimeToStr(TVarData(Value).VDate))
-  else
-    Result := inherited {$IFDEF VER12P}AsWideString{$ELSE}Value{$ENDIF};
+  else begin
+    ParamDataType := GetDataType;
+    if IsBlobDataType(ParamDataType) then
+      Result := TBlob(ParamObject).AsWideString
+    else
+      case ParamDataType of
+        ftDate:
+          Result := WideString(DateToStr(TVarData(Value).VDate));
+        ftTime:
+          Result := WideString(TimeToStr(TVarData(Value).VDate));
+        ftDateTime:
+          Result := WideString(DateTimeToStr(TVarData(Value).VDate));
+        else
+          Result := inherited {$IFDEF VER12P}AsWideString{$ELSE}Value{$ENDIF};
+      end;
+  end;
 end;
 
 procedure TDAParam.SetAsWideString(const Value: WideString);
+var
+  ParamDataType: TFieldType;
 begin
   CheckSetValue;
-  if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    TBlob(ParamObject).AsWideString := Value;
-  end
+  ParamDataType := GetDataType;
+  if IsBlobDataType(ParamDataType) then
+    TBlob(ParamObject).AsWideString := Value
   else begin
   {$IFDEF VER12P}
-    if DataType = ftFixedChar then
-      DataType := ftFixedWideChar;
+    if ParamDataType = ftFixedChar then
+      SetDataType(ftFixedWideChar);
 
+    inherited AsWideString := Value;
+  {$ELSE}{$IFDEF FPC}
     inherited AsWideString := Value;
   {$ELSE}
     inherited Value := Value;
-  {$ENDIF}
+  {$ENDIF}{$ENDIF}
   end;
 end;
 
 function TDAParam.GetAsBytes: TBytes;
+var
+  ParamDataType: TFieldType;
 begin
   CheckGetValue;
   if IsNull then
     Result := nil
-  else if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    Result := TBlob(ParamObject).AsBytes;
-  end
   else begin
-  {$IFDEF VER12P}
-    Result := inherited AsBytes;
-  {$ELSE}{$IFDEF FPC}
-    Result := inherited AsBytes;
-  {$ELSE}
-    Result := inherited Value;
-  {$ENDIF}{$ENDIF}
+    ParamDataType := GetDataType;
+    if IsBlobDataType(ParamDataType) then
+      Result := TBlob(ParamObject).AsBytes
+    else begin
+    {$IFDEF VER12P}
+      Result := inherited AsBytes;
+    {$ELSE}{$IFDEF FPC}
+      Result := inherited AsBytes;
+    {$ELSE}
+      Result := inherited Value;
+    {$ENDIF}{$ENDIF}
+    end;
   end;
 end;
 
 procedure TDAParam.SetAsBytes(const Value: TBytes);
+var
+  ParamDataType: TFieldType;
 begin
   CheckSetValue;
-  if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    TBlob(ParamObject).AsBytes := Value;
-  end
+  ParamDataType := GetDataType;
+  if IsBlobDataType(ParamDataType) then
+    TBlob(ParamObject).AsBytes := Value
   else begin
   {$IFDEF VER12P}
     inherited AsBytes := Value;
   {$ELSE}{$IFDEF FPC}
     inherited AsBytes := Value;
   {$ELSE}
-    if not (DataType in [ftBytes, ftVarBytes]) then
-      DataType := ftVarBytes;
+    if not (ParamDataType in [ftBytes, ftVarBytes]) then
+      SetDataType(ftVarBytes);
     inherited Value := Value;
   {$ENDIF}{$ENDIF}
   end;
 end;
 
-function TDAParam.GetAsInteger: Longint;
+function TDAParam.GetAsInteger: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF};
 begin
   CheckGetValue;
   Result := inherited AsInteger;
 end;
 
-procedure TDAParam.SetAsInteger(Value: Longint);
+procedure TDAParam.SetAsInteger(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckSetValue;
   inherited AsInteger := Value
 end;
 
-procedure TDAParam.SetAsSmallInt(Value: LongInt);
+procedure TDAParam.SetAsSmallInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckSetValue;
   inherited AsSmallInt := Value;
 end;
 
-procedure TDAParam.SetAsWord(Value: LongInt);
+procedure TDAParam.SetAsWord(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckSetValue;
   inherited AsWord := Value;
 end;
 
-function TDAParam.GetAsFloat: double;
+function TDAParam.GetAsFloat: Double;
 begin
   CheckGetValue;
   Result := inherited AsFloat;
 end;
 
-procedure TDAParam.SetAsFloat(Value: double);
+procedure TDAParam.SetAsFloat(Value: Double);
 begin
   CheckSetValue;
   inherited AsFloat := Value;
@@ -6993,13 +7609,13 @@ begin
 end;
 
 {$IFDEF VER12P}
-procedure TDAParam.SetAsShortInt(Value: LongInt);
+procedure TDAParam.SetAsShortInt(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckSetValue;
   inherited AsShortInt := Value;
 end;
 
-procedure TDAParam.SetAsByte(Value: LongInt);
+procedure TDAParam.SetAsByte(Value: {$IFDEF VER26P}Integer{$ELSE}LongInt{$ENDIF});
 begin
   CheckSetValue;
   inherited AsByte := Value;
@@ -7010,7 +7626,13 @@ procedure TDAParam.SetAsBlob(const Value: TBlobData);
 begin
   CheckSetValue;
   DataType := ftBlob;
-  TBlob(ParamObject).{$IFDEF VER12P}AsBytes{$ELSE}AsString{$ENDIF} := Value;
+{$IFDEF VER12P}
+  TBlob(ParamObject).AsBytes := Value;
+{$ELSE}{$IFDEF FPC}
+  TBlob(ParamObject).AsBytes := Value;
+{$ELSE}
+  TBlob(ParamObject).AsString := Value;
+{$ENDIF}{$ENDIF}
 end;
 
 procedure TDAParam.SetAsMemo(const Value: string);
@@ -7060,24 +7682,34 @@ begin
     inherited DataType := ftWideMemo
   else
 {$ENDIF}
+{$IFDEF FPC}
+  if Value.IsUnicode then
+    inherited DataType := ftWideMemo
+  else
+{$ENDIF}
     inherited DataType := ftMemo;
 
   ParamObject := Value;
 end;
 
-function TDAParam.GetAsVariant: variant;
+function TDAParam.GetAsVariant: Variant;
+var
+  Obj: TSharedObject;
 begin
   if FValueCount > 1 then
-    Result := FDataPtr
+    Result := FDataArr
   else if IsBlob then begin
-    Assert(ParamObject is TBlob);
-    Result := TBlob(ParamObject).AsString;
+    Obj := ParamObject;
+    if TBlob(Obj).IsNull then
+      Result := Null
+    else
+      Result := TBlob(Obj).AsString;
   end
   else
     Result := inherited Value;
 end;
 
-procedure TDAParam.SetAsVariant(const Value: variant);
+procedure TDAParam.SetAsVariant(const Value: Variant);
 var
   i: integer;
   LowIndex, HighIndex: integer;
@@ -7093,7 +7725,7 @@ begin
       else begin
         AllNulls := True;
         for i := LowIndex to HighIndex do
-          if not (VarIsEmpty(Value[i]) or VarIsNull(Value[i])) then begin
+          if not (TVarData(Value[i]).VType in [varEmpty, varNull]) then begin
             SetDataType(GetVarType(VarType(Value[i])));
             AllNulls := False;
             Break;
@@ -7105,13 +7737,12 @@ begin
         GetParamValue(i - LowIndex).Value := Value[i];
     end
     else
-      Assert(TVarData(Value).VPointer = @FDataPtr);
+      Assert(TVarData(Value).VPointer = @FDataArr);
   end
   else begin
     CheckSetValue;
 
     if IsBlob then begin
-      Assert(ParamObject is TBlob);
       if VarType(Value) = varNull then
         TBlob(ParamObject).Clear
       else if VarType(Value) = varArray or varByte then
@@ -7195,11 +7826,6 @@ begin
     inherited Value := '';
 end;
 
-function TDAParam.GetNational: Boolean;
-begin
-  Result := FNational;
-end;
-
 procedure TDAParam.SetNational(Value: Boolean);
 begin
   FNational := Value;
@@ -7221,6 +7847,18 @@ begin
   Result := FOwner;
 end;
 
+function TDAParams.GetConnection: TCustomDAConnection;
+begin
+  Result := nil;
+
+  if Owner is TCustomDASQL then
+    Result := TCustomDASQL(Owner).UsedConnection
+  else if Owner is TCustomDADataSet then
+    Result := TCustomDADataSet(Owner).UsedConnection
+  else if Owner <> nil then
+    Assert(False, Owner.ClassName);
+end;
+
 procedure TDAParams.Update(Item: TCollectionItem);
 begin
   if FParamsChangeType = ctUserChecked then
@@ -7232,13 +7870,25 @@ end;
 
 procedure TDAParams.Disconnect;
 var
-  i: integer;
+  i, j: integer;
+  Param: TDAParam;
   ParamObject: TSharedObject;
 begin
   for i := 0 to Count - 1 do begin
-    ParamObject := Items[i].FParamObject;
-    if ParamObject <> nil then
-      ParamObject.Disconnect;
+    Param := Items[i];
+    if Param.IsSharedObject then
+      if Param.ValueCount > 1 then begin
+        for j := 0 to ValueCount - 1 do begin
+          ParamObject := TSharedObject.FromVariant(Param.FDataArr[j]);
+          if ParamObject <> nil then
+            ParamObject.Disconnect;
+        end;
+      end
+      else begin
+        ParamObject := Param.FParamObject;
+        if ParamObject <> nil then
+          ParamObject.Disconnect;
+      end;
   end;
 end;
 
@@ -7354,32 +8004,34 @@ destructor TCustomDADataSet.Destroy;
 var
   stIdx: TStatementType;
 begin
-  Close;
-  UnPrepare;
+  try
+    Close;
+    UnPrepare;
+  finally
+    if UsedConnection <> nil then
+      UsedConnection.UnRegisterClient(Self);
 
-  if UsedConnection <> nil then
-    UsedConnection.UnregisterClient(Self);
+    FreeCommand;
 
-  FreeCommand;
+    FOptions.Free;
+    FSmartFetchOptions.Free;
+    FDataTypeMap.Free;
+    FEncryption.Free;
+    FEncryption := nil;
+    FWhereConditions.Free;
 
-  FOptions.Free;
-  FSmartFetchOptions.Free;
-  FDataTypeMap.Free;
-  FEncryption.Free;
-  FEncryption := nil;
-  FWhereConditions.Free;
+    for stIdx := Low(FUpdateSQL) to High(FUpdateSQL) do begin
+      FUpdateSQL[stIdx].Free;
+      FUpdateSQL[stIdx] := nil;
+    end;
 
-  for stIdx := Low(FUpdateSQL) to High(FUpdateSQL) do begin
-    FUpdateSQL[stIdx].Free;
-    FUpdateSQL[stIdx] := nil;
+    if UsedConnection <> nil then
+      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).ObjectDestroyed(Self);
+
+    inherited;
+
+    SetUpdateObject(nil);
   end;
-
-  if UsedConnection <> nil then
-    TDASQLMonitorClass(UsedConnection.SQLMonitorClass).ObjectDestroyed(Self);
-
-  inherited;
-
-  SetUpdateObject(nil);
 end;
 
 function TCustomDADataSet.IsMapRulesStored: boolean;
@@ -7398,9 +8050,12 @@ begin
 end;
 
 procedure TCustomDADataSet.CreateIRecordSet;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    SetIRecordSet(UsedConnection.CreateIRecordSet)
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    SetIRecordSet(vConnection.CreateIRecordSet)
   else
     SetIRecordSet(nil);
 end;
@@ -7448,7 +8103,7 @@ begin
       FIRecordSet.SetProp(prCompressBlobMode, Integer(FOptions.CompressBlobMode));
     {$ENDIF}
       FIRecordSet.SetProp(prDefaultValues, Options.DefaultValues);
-      FIRecordSet.SetProp(prFieldsOrigin, Options.FieldsOrigin);
+      FIRecordSet.SetProp(prFieldOrigins, Options.FieldOrigins);
       FIRecordSet.SetProp(prFullRefresh, Options.FullRefresh);
       FIRecordSet.SetProp(prSetFieldsReadOnly, Options.SetFieldsReadOnly);
       FIRecordSet.SetProp(prExtendedFieldsInfo, Options.ExtendedFieldsInfo);
@@ -7507,9 +8162,11 @@ end;
 procedure TCustomDADataSet.CheckIRecordSet;
 var
   ClassType: TClass;
+  vConnection: TCustomDAConnection;
 begin
-  if (UsedConnection <> nil) then
-    ClassType := UsedConnection.GetIRecordSetClass
+  vConnection := UsedConnection;
+  if (vConnection <> nil) then
+    ClassType := vConnection.GetIRecordSetClass
   else
     ClassType := nil;
 
@@ -7610,71 +8267,68 @@ procedure TCustomDADataSet.BeginConnection(NoConnectCheck: boolean = True);
 
 var
   UseDefaultConnection: boolean;
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
+  vTransaction: TDATransaction;
 begin
-  vUsedConnection := UsedConnection;
-  if vUsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
-  if not vUsedConnection.Connected and not vUsedConnection.Options.AllowImplicitConnect then
+  if not vConnection.Connected and not vConnection.Options.AllowImplicitConnect then
     raise Exception.Create(SConnectionNotConnected);
 
-  vUsedConnection.hRegisterClient.Enter;
+  vConnection.hRegisterClient.Enter;
   try
-    if vUsedConnection.FInProcessDisconnecting then
+    if vConnection.FInProcessDisconnecting then
       raise Exception.Create(SConnectionNotConnected);
 
     if NoConnectCheck then
-      vUsedConnection.InternalConnect // We should call connect each time to update ConnectCount
+      vConnection.InternalConnect // We should call connect each time to update ConnectCount
     else
-      if not vUsedConnection.Connected then
-        vUsedConnection.Connect;
+      if not vConnection.Connected then
+        vConnection.Connect;
 
-    UseDefaultConnection := (FConnection = nil) and not HasDataSet(vUsedConnection, Self);
+    UseDefaultConnection := (FConnection = nil) and not HasDataSet(vConnection, Self);
 
     CheckIRecordSet;
     CheckDataSetService;
 
-    if vUsedConnection.IsMultipleTransactionsSupported then begin
-      vUsedTransaction := UsedTransaction;
-      if vUsedTransaction = nil then
+    if vConnection.IsMultipleTransactionsSupported then begin
+      vTransaction := UsedTransaction;
+      if vTransaction = nil then
         DatabaseError(STransactionNotAssigned);
 
       if NoConnectCheck then
-        vUsedTransaction.GainTransaction // We should call each time to update TrStartCount
+        vTransaction.GainTransaction // We should call each time to update TrStartCount
       else
-       if not vUsedTransaction.Active then
-         vUsedTransaction.StartTransaction;
+       if not vTransaction.Active then
+         vTransaction.StartTransaction;
 
-      FIRecordSet.SetTransaction(vUsedTransaction.FITransaction);
+      FIRecordSet.SetTransaction(vTransaction.FITransaction);
     end;
 
     // use default session
     if UseDefaultConnection then begin
-      vUsedConnection.RegisterClient(Self, ConnectChange);
+      vConnection.RegisterClient(Self, ConnectChange);
 
-      FIRecordSet.SetConnection(vUsedConnection.FIConnection)
+      FIRecordSet.SetConnection(vConnection.FIConnection)
     end;
   finally
-    vUsedConnection.hRegisterClient.Release;
+    vConnection.hRegisterClient.Release;
   end;
 end;
 
 procedure TCustomDADataSet.EndConnection;
 var
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
 begin
-  vUsedConnection := UsedConnection;
+  vConnection := UsedConnection;
 
-  if vUsedConnection <> nil then begin
-    if vUsedConnection.IsMultipleTransactionsSupported then begin
-      vUsedTransaction := UsedTransaction;
-      vUsedTransaction.ReleaseTransaction; // Release and Stop transaction
-    end;
+  if vConnection <> nil then begin
+    if vConnection.IsMultipleTransactionsSupported then
+      UsedTransaction.ReleaseTransaction; // Release and Stop transaction
 
-    vUsedConnection.InternalDisconnect;
+    vConnection.InternalDisconnect;
   end;
 end;
 
@@ -7690,7 +8344,7 @@ end;
 
 procedure TCustomDADataSet.Disconnect(NeedClose: boolean = True);
 var
-  vUsedConnection: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
   if NeedClose then begin
     Close;
@@ -7703,23 +8357,23 @@ begin
 
   Params.Disconnect;
 
-  vUsedConnection := UsedConnection;
-  if vUsedConnection <> nil then
-    if not vUsedConnection.Options.DisconnectedMode then
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    if not vConnection.Options.DisconnectedMode then
       FCommand.FIsSPInit := False;
 end;
 
 procedure TCustomDADataSet.ConnectChange(Sender: TObject; Connecting: boolean);
 var
-  vUsedConnection: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
   if not Connecting then
     Disconnect(not (TCustomDAConnection(Sender).Options.DisconnectedMode or FDisconnected))
   else if not (Sender is TCustomDAConnection) and (FIRecordSet <> nil) then begin // Dll call
-    vUsedConnection := UsedConnection;
-    Assert(vUsedConnection <> nil);
-    Assert(vUsedConnection.FIConnection <> nil);
-    FIRecordSet.SetConnection(vUsedConnection.FIConnection);
+    vConnection := UsedConnection;
+    Assert(vConnection <> nil);
+    Assert(vConnection.FIConnection <> nil);
+    FIRecordSet.SetConnection(vConnection.FIConnection);
   end;
 end;
 
@@ -7730,17 +8384,17 @@ end;
 
 function TCustomDADataSet.GetUsedTransaction: TDATransaction;
 var
-  UsedCon: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
-  UsedCon := UsedConnection;
-  if UsedCon <> nil then begin
-    if UsedCon.IsMultipleTransactionsSupported then
+  vConnection := UsedConnection;
+  if vConnection <> nil then begin
+    if vConnection.IsMultipleTransactionsSupported then
       Result := Transaction
     else
       Result := nil;
 
     if Result = nil then
-      Result := UsedCon.UsedTransaction;
+      Result := vConnection.UsedTransaction;
   end
   else
     Result := nil;
@@ -7753,11 +8407,11 @@ end;
 
 function TCustomDADataSet.UsedUpdateTransaction: TDATransaction;
 var
-  UsedCon: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
-  UsedCon := UsedConnection;
-  if UsedCon <> nil then begin
-    if (FUpdateTransaction <> nil) and UsedCon.IsMultipleTransactionsSupported then
+  vConnection := UsedConnection;
+  if vConnection <> nil then begin
+    if (FUpdateTransaction <> nil) and vConnection.IsMultipleTransactionsSupported then
       Result := FUpdateTransaction
     else
       Result := GetUsedTransaction;
@@ -7934,8 +8588,9 @@ end;
 
 procedure TCustomDADataSet.Prepare;
 var
-  MessageID: cardinal;
   v: variant;
+  MessageID: cardinal;
+  vConnection: TCustomDAConnection;
 begin
   if FSmartFetchOptions.Enabled then
     DatabaseErrorFmt(SSmartFetchIsUnallowed, ['Prepare']);
@@ -7946,10 +8601,11 @@ begin
     // Get param values from master dataset to avoid bug with master/detail and
     // Execute method on detail dataset.
     if IsMasterDatasetActive and not FOptions.LocalMasterDetail then
-      SetMasterParams(Params);
+      SetMasterParams(Params, nil);
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, True);
+    vConnection := UsedConnection;
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, True);
 
     StartWait;
 
@@ -7962,8 +8618,8 @@ begin
     if Boolean(v) then
       FCommand.UpdateParams;
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, False);
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, False);
   end;
 end;
 
@@ -7972,13 +8628,15 @@ var
   NeedDisconnect: boolean;
   MessageID: cardinal;
   UnpreparePending: boolean;
+  vConnection: TCustomDAConnection;
 begin
   NeedDisconnect := Prepared;
   UnpreparePending := False;
 
-  if Prepared and (UsedConnection <> nil) then
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then begin
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLUnprepare(Self, FinalSQL, FParams, MessageID, True);
+  vConnection := UsedConnection;
+  if Prepared and (vConnection <> nil) then
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then begin
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLUnprepare(Self, FinalSQL, FParams, MessageID, True);
       UnpreparePending := True;
     end;
 
@@ -7992,15 +8650,18 @@ begin
     FIRecordSet.TablesInfo.Clear;
   //FUpdatingTableInfoIdx := -1;
 
-  if UnpreparePending and (UsedConnection <> nil) then
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLUnprepare(Self, FinalSQL, FParams, MessageID, False);
+  if UnpreparePending and (vConnection <> nil) then
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLUnprepare(Self, FinalSQL, FParams, MessageID, False);
 end;
 
 procedure TCustomDADataSet.SetActive(Value: Boolean);
+var
+  vConnection: TCustomDAConnection;
 begin
-  if not FStreamedOpen or (csDesigning in ComponentState) or (UsedConnection = nil) or
-    UsedConnection.Options.KeepDesignConnected
+  vConnection := UsedConnection;
+  if not FStreamedOpen or (csDesigning in ComponentState) or (vConnection = nil) or
+    vConnection.Options.KeepDesignConnected
   then
     inherited;
 end;
@@ -8015,11 +8676,13 @@ end;
 
 procedure TCustomDADataSet.OpenCursor(InfoQuery: boolean);
 var
-  ReOpen: boolean;
   v: variant;
+  ReOpen: boolean;
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    UsedConnection.PushOperation(clOpen, UsedConnection.IsFailOverAllowed);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    vConnection.PushOperation(clOpen, vConnection.IsFailOverAllowed);
   try
   {$IFDEF WITH_IPROVIDER}
     FOldKeyFields := '';
@@ -8036,7 +8699,7 @@ begin
         // get param values from master dataset
         if not FOptions.LocalMasterDetail then
           if IsMasterDatasetActive then
-            SetMasterParams(Params)
+            SetMasterParams(Params, nil)
           else
             if IsConnectedToMaster then
               InitMasterParams;
@@ -8070,7 +8733,7 @@ begin
               StopWait;
             end;
             if E is EFailOver then begin
-              UsedConnection.RestoreAfterFailOver;
+              vConnection.RestoreAfterFailOver;
               Reopen := True
             end
             else begin
@@ -8096,8 +8759,8 @@ begin
         EndConnection;
     end;
   finally
-    if UsedConnection <> nil then
-      UsedConnection.PopOperation;
+    if vConnection <> nil then
+      vConnection.PopOperation;
   end;
 end;
 
@@ -8178,12 +8841,15 @@ var
   ReExecute: boolean;
   MessageID: cardinal;
   OldLockDebug: boolean;
+var
+  vConnection: TCustomDAConnection;
 begin
   if FSmartFetchOptions.Enabled then
     DatabaseErrorFmt(SSmartFetchIsUnallowed, ['Execute']);
 
-  if UsedConnection <> nil then
-    UsedConnection.PushOperation(clExecute);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    vConnection.PushOperation(clExecute);
   try
     if Executing then
       Exit;
@@ -8209,7 +8875,7 @@ begin
           // get param values from master dataset
           if not FOptions.LocalMasterDetail then
             if IsMasterDatasetActive then
-              SetMasterParams(Params)
+              SetMasterParams(Params, nil)
             else
               if IsConnectedToMaster then
                 InitMasterParams;
@@ -8222,8 +8888,8 @@ begin
           FCommand.CheckSQL;
           FCommand.WriteParams;
 
-          if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-            TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
+          if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+            TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
 
           OldLockDebug := FLockDebug;
           try
@@ -8239,8 +8905,8 @@ begin
             FLockDebug := OldLockDebug;
           end;
 
-          if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-            TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
+          if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+            TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
         end;
       except
         on E: TObject do begin
@@ -8248,7 +8914,7 @@ begin
             StopWait;
           end;
           if (E is EFailOver) and (EFailOver(E).FConnLostCause = clExecute) then begin
-            UsedConnection.RestoreAfterFailOver; //Restore all read transactions
+            vConnection.RestoreAfterFailOver; //Restore all read transactions
             ReExecute := True; //We should pass clConnectionApplyUpdates FailOver
           end
           else
@@ -8257,8 +8923,8 @@ begin
       end;
     until (not ReExecute);
   finally
-    if UsedConnection <> nil then
-      UsedConnection.PopOperation;
+    if vConnection <> nil then
+      vConnection.PopOperation;
   end;
 end;
 
@@ -8280,6 +8946,7 @@ procedure TCustomDADataSet.DoAfterExecute(Result: boolean);
 var
   Value: variant;
   AutoCommitUsed: boolean;
+  vConnection: TCustomDAConnection;
 begin
   if Result then begin
     FCommand.ReadParams;
@@ -8301,12 +8968,14 @@ begin
   end;
 
   if not IsQuery then begin //Leave connection alive in case of SELECT .Execute instead of .Open to perform Fetch
-    AutoCommitUsed := UsedConnection.AutoCommit and AutoCommit;
+    vConnection := UsedConnection;
 
-    if UsedConnection.Options.DisconnectedMode and UsedConnection.Connected then
-      UsedConnection.DetectInTransaction(not AutoCommitUsed);
+    AutoCommitUsed := vConnection.AutoCommit and AutoCommit;
 
-    if UsedConnection.IsMultipleTransactionsSupported then
+    if vConnection.Options.DisconnectedMode and vConnection.Connected then
+      vConnection.DetectInTransaction(not AutoCommitUsed);
+
+    if vConnection.IsMultipleTransactionsSupported then
       UsedTransaction.AutoCommitTransaction(AutoCommitUsed);
   end;
 
@@ -8319,6 +8988,8 @@ begin
 end;
 
 procedure TCustomDADataSet.DoAfterExecFetch(Result: boolean);
+var
+  vConnection: TCustomDAConnection;
 begin
   if Result then
     if FCommand <> nil then
@@ -8339,8 +9010,10 @@ begin
 
   if not Result then begin
     EndConnection;
-    if not IsQuery and UsedConnection.IsMultipleTransactionsSupported then
-      UsedTransaction.AutoCommitTransaction(UsedConnection.AutoCommit and AutoCommit);
+
+    vConnection := UsedConnection;
+    if not IsQuery and vConnection.IsMultipleTransactionsSupported then
+      UsedTransaction.AutoCommitTransaction(vConnection.AutoCommit and AutoCommit);
   end;
 
   if Assigned(FAfterExecute) then
@@ -8443,6 +9116,29 @@ begin
       FICommand.BreakExec;
 
     FIRecordSet.BreakFetch;
+  end;
+end;
+
+function TCustomDADataSet.GetFieldDesc(const FieldName, TableName: string): TFieldDesc;
+var
+  i: Integer;
+  Field: TCRFieldDesc;
+begin
+  Result := nil;
+
+  if Data = nil then
+    raise Exception.Create(Format(SFieldNotFound, [FieldName]));
+
+  for i := 0 to Data.Fields.Count - 1 do begin
+    Field := TCRFieldDesc(Data.Fields[i]);
+
+    if SameText(Field.ActualName, FieldName) and
+       (Field.TableInfo <> nil) and
+       SameText(Field.TableInfo.TableName, TableName)
+    then begin
+      Result := Field;
+      Exit;
+    end;
   end;
 end;
 
@@ -8588,9 +9284,11 @@ var
   Values: variant;
   KeyFieldsReaded: boolean;
   Retry: boolean;
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    UsedConnection.PushOperation(clRefresh, UsedConnection.IsFailOverAllowed);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    vConnection.PushOperation(clRefresh, vConnection.IsFailOverAllowed);
   try
     KeyFieldsReaded := False;
     repeat
@@ -8607,8 +9305,8 @@ begin
           else
             FRecordCount := 0;
 
-          if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-            TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, True);
+          if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+            TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, True);
 
           StartWait;
           DoBeforeExecute;
@@ -8616,8 +9314,8 @@ begin
 
           inherited;
 
-          if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-            TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, False);
+          if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+            TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, False);
 
           FRowsAffected := -1;
 
@@ -8639,7 +9337,7 @@ begin
             StopWait;
           end;}
           if E is EFailOver then begin
-            UsedConnection.RestoreAfterFailOver;
+            vConnection.RestoreAfterFailOver;
             Retry := True
           end
           else
@@ -8649,8 +9347,8 @@ begin
 
     until not Retry;
   finally
-    if UsedConnection <> nil then
-      UsedConnection.PopOperation;
+    if vConnection <> nil then
+      vConnection.PopOperation;
   end;
 end;
 
@@ -8999,22 +9697,25 @@ var
   OldAutoCommit: boolean;
   ImplicitStart: boolean;
   ApplyTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
 begin
   CheckActive;
-  if UsedConnection = nil then
+
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
   ApplyTransaction := UsedUpdateTransaction;
-  AllowFailover := UsedConnection.IsFailOverAllowed and
-    (not AutoCommit or UsedConnection.IsMultipleTransactionsSupported);
-  UsedConnection.PushOperation(clApply, AllowFailover); //Add ApplyUpdates Operation to Operations Stack (FailOver)
+  AllowFailover := vConnection.IsFailOverAllowed and
+    (not AutoCommit or vConnection.IsMultipleTransactionsSupported);
+  vConnection.PushOperation(clApply, AllowFailover); //Add ApplyUpdates Operation to Operations Stack (FailOver)
   try
     repeat
       ReApply := False;
       try
         OldAutoCommit := AutoCommit;
-        if UsedConnection.ApplyUpdatesInTransaction or
-          (UsedConnection.Options.DisconnectedMode and (AutoCommit = False))
+        if vConnection.ApplyUpdatesInTransaction or
+          (vConnection.Options.DisconnectedMode and (AutoCommit = False))
         then begin
           ImplicitStart := not ApplyTransaction.Active;
           if ImplicitStart then
@@ -9034,17 +9735,17 @@ begin
           AutoCommit := OldAutoCommit;
         end;
 
-        if UsedConnection.ApplyUpdatesInTransaction then begin
+        if vConnection.ApplyUpdatesInTransaction then begin
           if AutoCommit then
             if ImplicitStart then
               ApplyTransaction.Commit
-            else if UsedConnection.IsMultipleTransactionsSupported then
+            else if vConnection.IsMultipleTransactionsSupported then
               ApplyTransaction.DoCommitRetaining;
         end;
       except
         on E: EFailOver do
           if E.FConnLostCause = clApply then begin
-            UsedConnection.RestoreAfterFailOver;
+            vConnection.RestoreAfterFailOver;
             ReApply := True;
           end
           else
@@ -9052,7 +9753,7 @@ begin
       end;
     until (not ReApply);
   finally
-    UsedConnection.PopOperation; //Remove ApplyUpdates Operation from Operations Stack
+    vConnection.PopOperation; //Remove ApplyUpdates Operation from Operations Stack
   end;
 end;
 
@@ -9199,6 +9900,11 @@ begin
     Param.DataType := ftWideString
   else
 {$ENDIF}
+{$IFDEF FPC}
+  if (FieldType = ftWideMemo) and (FieldDesc.Length > 255) then
+    Param.DataType := ftWideString
+  else
+{$ENDIF}
     Param.DataType := FieldType;
 
   if FieldDesc.SubDataType = 0 then
@@ -9208,6 +9914,7 @@ begin
   Param.National := (FieldDesc as TCRFieldDesc).IsNational;
   Param.FEncryptor := (FieldDesc  as TCRFieldDesc).Encryptor;
   Param.Size := FieldDesc.Length;
+  Param.NumericScale := FieldDesc.Scale;
 end;
 
 procedure TCustomDADataSet.SetDefaultExpressionValues;
@@ -9452,14 +10159,16 @@ procedure TCustomDADataSet.RefreshDetail(Sender: TObject);
 var
   MessageID: cardinal;
   Retry: boolean;
+  vConnection: TCustomDAConnection;
 begin
   inherited;
 
   if not FOptions.LocalMasterDetail then begin
     DoBeforeRefresh;
 
-    if UsedConnection <> nil then
-      UsedConnection.PushOperation(clRefresh, UsedConnection.IsFailOverAllowed);
+    vConnection := UsedConnection;
+    if vConnection <> nil then
+      vConnection.PushOperation(clRefresh, vConnection.IsFailOverAllowed);
     try
       BeginConnection;
       DisableControls;
@@ -9467,8 +10176,8 @@ begin
         repeat
           Retry := False;
           try
-            if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-              TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, True);
+            if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+              TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, True);
 
             StartWait;
             DoBeforeExecute;
@@ -9488,7 +10197,7 @@ begin
           except
             on E: Exception do begin
               if E is EFailOver then begin
-                UsedConnection.RestoreAfterFailOver;
+                vConnection.RestoreAfterFailOver;
                 Retry := True
               end
               else
@@ -9501,8 +10210,8 @@ begin
         EnableControls;
       end;
 
-      if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-        TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, False);
+      if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+        TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, 'Refresh', MessageID, False);
 
       if (not FetchAll or NonBlocking) and FOptions.QueryRecCount then
         FRecordCount := FDataSetService.GetRecCount
@@ -9511,8 +10220,8 @@ begin
 
       FRowsAffected := -1;
     finally
-      if UsedConnection <> nil then
-        UsedConnection.PopOperation;
+      if vConnection <> nil then
+        vConnection.PopOperation;
 
       DoAfterRefresh;
     end;
@@ -9531,12 +10240,12 @@ begin
   end
 end;
 
-function TCustomDADataSet.MDLinksRefreshed: boolean;
+function TCustomDADataSet.MDLinksRefreshed(Field: TField): boolean;
 begin
-  Result := SetMasterParams(Params);
+  Result := SetMasterParams(Params, Field);
 end;
 
-function TCustomDADataSet.SetMasterParams(AParams: TDAParams): boolean;
+function TCustomDADataSet.SetMasterParams(AParams: TDAParams; MasterField: TField): boolean;
 var
   i, j: integer;
   DataSet: TDataSet;
@@ -9550,7 +10259,7 @@ begin
   Result := False;
 
   if FOptions.LocalMasterDetail then
-    Result := SetLocalMDLinks
+    Result := SetLocalMDLinks(MasterField)
   else
   if DataSource <> nil then begin
     DataSet := DataSource.DataSet;
@@ -9658,6 +10367,7 @@ end;
 
 procedure TCustomDADataSet.AssembleSQL;
 begin
+  FCommand.FSQLModified := True;
   FCommand.AssembleSQL;
 
 // close and unprepare to apply new sql
@@ -9826,7 +10536,7 @@ begin
   if not FieldDesc.IsComplex then
     DatabaseError(SNeedBlobType);
 
-  Result := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(RecBuf, FieldDesc.Offset)));
+  Result := FIRecordSet.GetFieldObject(FieldDesc, RecBuf);
 end;
 
 function TCustomDADataSet.GetFieldObject(Field: TField): TSharedObject;
@@ -9884,20 +10594,20 @@ begin
 end;
 
 procedure TCustomDADataSet.PSStartTransaction;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if (UsedConnection <> nil) and
-    AutoCommit and
-    UsedConnection.AutoCommit
-  then
+  vConnection := UsedConnection;
+  if AutoCommit and (vConnection <> nil) and vConnection.AutoCommit then
     UsedUpdateTransaction.StartTransaction;
 end;
 
 procedure TCustomDADataSet.PSEndTransaction(Commit: Boolean);
+var
+  vConnection: TCustomDAConnection;
 begin
-  if (UsedConnection <> nil) and
-    AutoCommit and
-    UsedConnection.AutoCommit
-  then
+  vConnection := UsedConnection;
+  if AutoCommit and (vConnection <> nil) and vConnection.AutoCommit then
     if Commit then
       UsedUpdateTransaction.Commit
     else
@@ -10189,45 +10899,54 @@ begin
 end;
 
 function TCustomDADataSet.PSGetKeyFields: string;
+begin
+  Result := inherited PSGetKeyFields;
+  if Result = '' then begin
+    if FOldKeyFields = '' then begin
+      if FKeyFields <> '' then
+        FOldKeyFields := FKeyFields
+      else begin
+        CheckDataSetService;
+        if not PreventPSKeyFields then //Set product specific KeyField values or omit Server roundtrip on DS opening
+          PSDetectKeyFields(Self);
+      end;
+    end;
+    Result := FOldKeyFields;
+  end;
+end;
+
+procedure TCustomDADataSet.PSDetectKeyFields(DataSet: TDataSet);
 var
   i: integer;
+  KeyField: TField;
   KeyFieldDescs: TFieldDescArray;
   QO: boolean;
   QOInfo: TQuickOpenInfo;
 begin
   KeyFieldDescs := nil;
-  Result := inherited PSGetKeyFields;
-  if Result = '' then
-    if FOldKeyFields = '' then begin
-      if FKeyFields <> '' then
-        Result := FKeyFields
-      else begin
-        CheckDataSetService;
-        if not PreventPSKeyFields then begin //Set product specific KeyField values or omit Server roundtrip on DS opening
-          QO := not Active and (Connection <> nil) and ((FIRecordSet = nil) or (FIRecordSet.Fields.Count = 0));
-          if QO then
-            QuickOpen(QOInfo);
-          try
-            if FIRecordSet <> nil then
-              FIRecordSet.GetKeyFieldDescs(KeyFieldDescs, True); // For TClientDataSet with SDAC
+  QO := not Active and (Connection <> nil) and ((FIRecordSet = nil) or (FIRecordSet.Fields.Count = 0));
+  if QO then
+    QuickOpen(QOInfo);
+  try
+    if FIRecordSet <> nil then
+      FIRecordSet.GetKeyFieldDescs(KeyFieldDescs, True); // For TClientDataSet with SDAC
 
-            for i := 0 to High(KeyFieldDescs) do
-              if FindField(KeyFieldDescs[i].Name) <> nil then
-                if Result = '' then
-                  Result := KeyFieldDescs[i].Name
-                else
-                  Result := Result + ';' + KeyFieldDescs[i].Name;
-          finally
-            if QO then
-              Restore(QOInfo);
-          end;
-        end;
+    for i := 0 to High(KeyFieldDescs) do begin
+      KeyField := DataSet.FindField(KeyFieldDescs[i].Name);
+      if KeyField <> nil then begin
+        KeyField.ProviderFlags := KeyField.ProviderFlags + [pfInKey];
+        if FOldKeyFields = '' then
+          FOldKeyFields := KeyFieldDescs[i].Name
+        else
+          FOldKeyFields := FOldKeyFields + ';' + KeyFieldDescs[i].Name;
       end;
-      FOldKeyFields := Result;
-    end
-    else
-      Result := FOldKeyFields;
+    end;
+  finally
+    if QO then
+      Restore(QOInfo);
+  end;
 end;
+
 {$ENDIF}
 
 procedure TCustomDADataSet.AssignTo(Dest: TPersistent);
@@ -10273,13 +10992,16 @@ begin
 end;
 
 procedure TCustomDADataSet.SetConnection(Value: TCustomDAConnection);
+var
+  vConnection: TCustomDAConnection;
 begin
-  if (Value <> FConnection) or (Value <> UsedConnection) then begin
+  vConnection := UsedConnection;
+  if (Value <> FConnection) or (Value <> vConnection) then begin
 
-    if UsedConnection <> nil then begin
+    if vConnection <> nil then begin
       Disconnect;
-      UsedConnection.UnregisterClient(Self);
-      UsedConnection.UnregisterClient(FCommand);
+      vConnection.UnRegisterClient(Self);
+      vConnection.UnRegisterClient(FCommand);
     end;
 
     FConnection := Value;
@@ -10541,12 +11263,14 @@ end;
 procedure TCustomDADataSet.InternalOpen;
 var
   MessageID: cardinal;
+  vConnection: TCustomDAConnection;
 begin
   if Options.AutoPrepare then
     Prepare;
 
-  if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-    TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
+  vConnection := UsedConnection;
+  if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+    TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
 
   // When FetchAll is True and fetch is performed on recordset openning
   // we should avoid connection releasing to perform all operations
@@ -10560,8 +11284,8 @@ begin
     EndConnection;
   end;
 
-  if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-    TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
+  if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+    TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
 
   FNeedAddRef := FUniDirectional or (FSmartFetchOptions.Enabled and FSmartFetchOptions.LiveBlock);
 end;
@@ -10692,13 +11416,16 @@ begin
   inherited DataEvent(Event, Info);
 
   // design-time only for improving performance
-  if (csDesigning in ComponentState) and (not FDesignCreate)  then
-    if Event = deFieldListChange then
+  if Event = deFieldListChange then
+    if (csDesigning in ComponentState) and (not FDesignCreate)  then begin
       if (not Active) and Options.DefaultValues and (FDataSetService <> nil) then begin
         if Data.Fields.Count = 0 then
           InternalInitFieldDefs;
         FDataSetService.FillFieldsDefaultValues;
       end;
+    end
+    else if Prepared and (Fields.Count > 0) and ((Fields.Count > Data.Fields.Count) or (Data.FindField(Fields[Fields.Count - 1].FieldName) = nil)) then
+      TCRRecordSet(Data).ForceInitFieldsOnFetch := True;
 end;
 
 function TCustomDADataSet.GetNextRecord: Boolean;
@@ -11019,6 +11746,16 @@ begin
     TCustomDADataSet(FOwner).SQL.Text := FBaseSQL;
 end;
 
+procedure TDAConditions.AssignParams(ParamsSrc: TDAParams; ParamsDst: TDAParams);
+begin
+  //rm - Bug #132896 - reset the value of the parameter used in TDACondition when a new TDACondition is added
+  if (ParamsSrc <> nil) and (ParamsDst <> nil) then begin
+    if ParamsDst.Count = 0 then
+      ParamsDst.Assign(ParamsSrc); //save params value before executing RestoreBaseSQL
+    ParamsDst.AssignValues(ParamsSrc); //if ParamsDst.Count <> 0 - restore only params values that were set before executing RestoreBaseSQL
+  end;
+end;
+
 procedure TDAConditions.SetText(const Value: string);
 var
   i: integer;
@@ -11161,21 +11898,34 @@ procedure TDAConditions.Enable;
 var
   AEnabledText: string;
   OldActive: Boolean;
+  DataSetParams, Params: TDAParams;
 begin
   AEnabledText := WhereSQL;
-  if not FEnabled or (AEnabledText <> FCurrentEnabledText) then begin
-    FCurrentEnabledText := AEnabledText;
-    OldActive := TCustomDADataSet(FOwner).Active;
-    if FBaseSQL = '' then
-      FBaseSQL := TCustomDADataSet(FOwner).SQL.Text
-    else
-      RestoreBaseSQL;
-    if AEnabledText <> '' then
-      TCustomDADataSet(FOwner).AddWhere(AEnabledText);
-    if OldActive then
-      TCustomDADataSet(FOwner).Open;
+  Params := TDAParams.Create;
+  DataSetParams := nil;
+  try
+    if not FEnabled or (AEnabledText <> FCurrentEnabledText) then begin
+      FCurrentEnabledText := AEnabledText;
+      OldActive := TCustomDADataSet(FOwner).Active;
+      if FBaseSQL = '' then
+        FBaseSQL := TCustomDADataSet(FOwner).SQL.Text
+      else begin
+        DataSetParams := TDBAccessUtils.GetParams(TCustomDADataSet(FOwner));
+        AssignParams(DataSetParams, Params);
+        RestoreBaseSQL;
+      end;
+      if AEnabledText <> '' then begin
+        TCustomDADataSet(FOwner).AddWhere(AEnabledText);
+        AssignParams(Params, DataSetParams);
+      end;
+      if OldActive then
+        TCustomDADataSet(FOwner).Open;
+    end;
+    FEnabled := True;
+  finally
+    Params.Clear;
+    Params.Free;
   end;
-  FEnabled := True;
 end;
 
 procedure TDAConditions.Disable;
@@ -11356,6 +12106,7 @@ begin
   RemoveOnRefresh := True;
   UpdateBatchSize := 1;
   MasterFieldsNullable := False;
+  FieldOrigins := foNone;
 end;
 
 procedure TDADataSetOptions.AssignTo(Dest: TPersistent);
@@ -11379,7 +12130,7 @@ begin
   {$ENDIF}
     TDADataSetOptions(Dest).LocalMasterDetail := LocalMasterDetail;
     TDADataSetOptions(Dest).CacheCalcFields := CacheCalcFields;
-    TDADataSetOptions(Dest).FieldsOrigin := FieldsOrigin;
+    TDADataSetOptions(Dest).FieldOrigins := FieldOrigins;
     TDADataSetOptions(Dest).DefaultValues := DefaultValues;
     TDADataSetOptions(Dest).UpdateBatchSize := UpdateBatchSize;
     TDADataSetOptions(Dest).UpdateAllFields := UpdateAllFields;
@@ -11405,6 +12156,23 @@ begin
     if FOwner.FIRecordSet <> nil then
       FOwner.FIRecordSet.SetProp(prSetFieldsReadOnly, Value);
   end;
+end;
+
+procedure TDADataSetOptions.DefineProperties(Filer: TFiler);
+begin
+  inherited DefineProperties(Filer);;
+  Filer.DefineProperty('FieldsOrigin', ReadFieldsOriginal, nil, False);
+end;
+
+procedure TDADataSetOptions.ReadFieldsOriginal(Reader: TReader);
+var
+  EnableFieldsOriginal: boolean;
+begin
+  EnableFieldsOriginal := Reader.ReadBoolean;
+  if EnableFieldsOriginal then
+    FieldOrigins := foTableAndField
+  else
+    FieldOrigins := foNone;
 end;
 
 procedure TDADataSetOptions.SetFullRefresh(Value: boolean);
@@ -11540,14 +12308,30 @@ begin
 end;
 {$ENDIF}
 
+procedure TDADataSetOptions.SetFieldOrigins(Value: TFieldOrigins);
+begin
+  if FFieldOrigins <> Value then begin
+    FOwner.CheckInactive;
+    FFieldOrigins := Value;
+    if FOwner.FIRecordSet <> nil then
+      FOwner.FIRecordSet.SetProp(prFieldOrigins, Value);
+  end;
+end;
+
+function TDADataSetOptions.GetFieldsOrigin: boolean;
+begin
+  if FFieldOrigins = foNone then
+    Result := False
+  else
+    Result := True;
+end;
+
 procedure TDADataSetOptions.SetFieldsOrigin(Value: boolean);
 begin
-  if FFieldsOrigin <> Value then begin
-    FOwner.CheckInactive;
-    FFieldsOrigin := Value;
-    if FOwner.FIRecordSet <> nil then
-      FOwner.FIRecordSet.SetProp(prFieldsOrigin, Value);
-  end;
+  if not Value then
+    FFieldOrigins := foNone
+  else if FFieldOrigins = foNone then
+    FFieldOrigins := foTableAndField;
 end;
 
 procedure TDADataSetOptions.SetDefaultValues(Value: boolean);
@@ -11594,7 +12378,7 @@ procedure TDADataSetOptions.SetMasterFieldsNullable(Value: Boolean);
 begin
   if Value <> FMasterFieldsNullable then begin
     FMasterFieldsNullable := Value;
-    FOwner.MDLinksRefreshed;
+    FOwner.MDLinksRefreshed(nil);
   end;
 end;
 
@@ -11823,7 +12607,7 @@ begin
   end;
 end;
 
-function TDADataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TDADataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
   Result := False;
 end;
@@ -12089,6 +12873,8 @@ begin
     TCustomDADataSet(FUpdateQuery).Options.FlatBuffers := True;
     TCustomDADataSet(FUpdateQuery).Options.FullRefresh := FDataSet.Options.FullRefresh;
     TCustomDADataSet(FUpdateQuery).Options.InsertAllSetFields := FDataSet.Options.InsertAllSetFields;
+    TCustomDADataSet(FUpdateQuery).Options.EnableBCD := FDataSet.Options.EnableBCD;
+    TCustomDADataSet(FUpdateQuery).Options.EnableFMTBCD := FDataSet.Options.EnableFMTBCD;
   {$IFDEF HAVE_COMPRESS}
     TCustomDADataSet(FUpdateQuery).Options.CompressBlobMode := FDataSet.Options.CompressBlobMode;
   {$ENDIF}
@@ -12110,8 +12896,7 @@ begin
 end;
 
 procedure TDADataSetUpdater.CheckUpdateSQL(const SQL: string;
-  const StatementTypes: TStatementTypes;
-  UseGenerator: boolean = True);
+  const StatementTypes: TStatementTypes; UseGenerator: boolean = True);
 var
   NewSQL, OldSQL: string;
   StTypes: TStatementTypes;
@@ -12128,6 +12913,7 @@ var
   i: integer;
 begin
   FParamsInfo.Clear;
+  FIsUsedIndexNameForFields := False;
   IsSQLAutoGenerated := False;
   CheckSQLNeeded := True;
   StTypes := StatementTypes;
@@ -12196,9 +12982,11 @@ begin
             NewSQL := FDataSetService.FSQLGenerator.GenerateSQL(FParamsInfo,
                _TStatementType(StatementType),
               not (csDesigning in FDataSet.ComponentState) and not FDataSet.Options.UpdateAllFields, Index);
+            FIsUsedIndexNameForFields := FDataSetService.FSQLGenerator.IsUsedIndexNameForFields;
 
             if FUpdateQuery is TCustomDADataSet then
-              TCustomDADataSet(FUpdateQuery).Encryption.Fields := FDataSetService.FSQLGenerator.RefreshSQLFields;
+              if not ((StatementType = stRefresh) and FDataSet.Options.FullRefresh) then
+                TCustomDADataSet(FUpdateQuery).Encryption.Fields := FDataSetService.FSQLGenerator.RefreshSQLFields;
 
             if UseGeneratorParams then begin
               UQParams := TDBAccessUtils.GetParams(FUpdateQuery);
@@ -12269,8 +13057,11 @@ var
   MessageID: cardinal;
   i: integer;
   St: string;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if not FDataSet.FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or FDataSet.Debug) then begin
+  vConnection := UsedConnection;
+  if not FDataSet.FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or FDataSet.Debug) then begin
     St := '';
     for i := 0 to Integer(High(TStatementType)) do
       if TStatementType(i) in StatementTypes then begin
@@ -12279,30 +13070,37 @@ begin
         St := St + Copy(GetEnumName(TypeInfo(TStatementType), i), 3,
           Length(GetEnumName(TypeInfo(TStatementType), i)));
       end;
-    TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(FDataSet, TDBAccessUtils.GetSQL(FUpdateQuery).Text, TDBAccessUtils.GetParams(FUpdateQuery), St, MessageID, True);
+    TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(FDataSet, TDBAccessUtils.GetSQL(FUpdateQuery).Text, TDBAccessUtils.GetParams(FUpdateQuery), St, MessageID, True);
   end;
 
   TDBAccessUtils.Execute(FUpdateQuery);
 
-  if not FDataSet.FLockDebug and (TDASQLMonitorClass(FDataSet.UsedConnection.SQLMonitorClass).HasMonitor or FDataSet.Debug) then
-    TDASQLMonitorClass(FDataSet.UsedConnection.SQLMonitorClass).SQLExecute(FDataSet, TDBAccessUtils.GetSQL(FUpdateQuery).Text, TDBAccessUtils.GetParams(FUpdateQuery), St, MessageID, False);
+  if not FDataSet.FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or FDataSet.Debug) then
+    TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(FDataSet, TDBAccessUtils.GetSQL(FUpdateQuery).Text, TDBAccessUtils.GetParams(FUpdateQuery), St, MessageID, False);
 end;
 
 function TDADataSetUpdater.LockCompare(const Value1, Value2: variant): boolean;
 var
   DValue1, DValue2: Double;
 begin
- Result := VarEqual(Value1, Value2);
+  Result := VarEqual(Value1, Value2);
 
- if not Result and (VarType(Value1) = VarType(Value2)) and
-   ((VarType(Value1) = varDate) {$IFNDEF FPC}or (VarType(Value1) = VarSQLTimeStamp){$ENDIF})
- then begin
-   DValue1 := Value1;
-   DValue2 := Value2;
+  if not Result and (VarType(Value1) = VarType(Value2)) and
+    ((VarType(Value1) = varDate) {$IFNDEF FPC}or (VarType(Value1) = VarSQLTimeStamp){$ENDIF})
+  then begin
+    DValue1 := Value1;
+    DValue2 := Value2;
 
-   if SameValue(DValue1, DValue2, DateTimeValueDelta) then
-     Result := True;
- end;
+    if SameValue(DValue1, DValue2, DateTimeValueDelta) then
+      Result := True;
+  end
+  else if not Result and (VarType(Value1) = VarType(Value2)) and (VarType(Value1) = varDouble) then begin
+    DValue1 := Value1;
+    DValue2 := Value2;
+
+    if SameValue(DValue1, DValue2, DoubleValueDelta) then
+      Result := True;
+  end;
 end;
 
 procedure TDADataSetUpdater.WriteUQParams(const StatementTypes: TStatementTypes);
@@ -12470,7 +13268,7 @@ begin
     end;
     if ([stRefreshQuick, stRefreshCheckDeleted] * StatementTypes <> []) and
        FDataSet.IsMasterDatasetActive then
-      FDataSet.SetMasterParams(Params);
+      FDataSet.SetMasterParams(Params, nil);
     if not UseParamType(Param) then
       SetDefaultParamType(Param);
   end;
@@ -12479,7 +13277,8 @@ begin
 {$ENDIF}
 end;
 
-function TDADataSetUpdater.PerformSQL(const SQL: string; const StatementTypes: TStatementTypes): boolean;
+procedure TDADataSetUpdater.CopyRecBufToActiveRecord(SrcRecordSet: TData; SrcRecBuf: TRecordBuffer;
+  const StatementTypes: TStatementTypes; out RecordWasChanged: boolean);
 
   function FindFieldByFieldNo(FieldNo: integer): TField;
   var
@@ -12493,264 +13292,380 @@ function TDADataSetUpdater.PerformSQL(const SQL: string; const StatementTypes: T
     Result := nil;
   end;
 
-  procedure ReadUQParams(RecordSet: TCRRecordSet);
-  var
-    i: integer;
-    Param: TDAParam;
-    ParamName: string;
-    Old, Master: boolean;
-    Field: TField;
-    AFieldNo: integer;
-    FieldDesc: TFieldDesc;
-    RecBuf: TRecordBuffer;
-    IsBlank, NativeBuffer: boolean;
-    SharedObject: TSharedObject;
-    ReadOnly: boolean;
-    FieldBuf: IntPtr;
-    DataType: Word;
-  begin
-  {$IFDEF PERF_COUNTER}
-    PerfCounters[5].Start;
-  {$ENDIF}
-    for i := 0 to TDBAccessUtils.GetParams(FUpdateQuery).Count - 1 do begin
-      Param := TDBAccessUtils.GetParams(FUpdateQuery)[i];
-      if UseParamType(Param) then
-        if Param.ParamType < ptOutput then
-          Continue;
+var
+  i: integer;
+  RecBuf: TRecordBuffer;
+  FieldDesc: TFieldDesc;
+  FieldName: string;
+  FieldDescIdx: integer;
+  AFieldDesc: TFieldDesc;
+  IsBlank, NativeBuffer: boolean;
+  SharedObject: TSharedObject;
+  Value, NewValue: variant;
+  Field: TField;
+  RecordSet: TCRRecordSet;
+  FieldBuf, SrcFieldBuf: IntPtr;
+  DataType: Word;
+  NeedAddRef: boolean;
+begin
+  RecordWasChanged := False;
+  NeedAddRef := False;
+  if FDataSet.InCacheProcessing then
+    RecBuf := GetIRecordSet.NewCacheRecBuf
+  else begin
+    RecBuf := IntPtr(FDataSet.ActiveBuffer);
+    if not ((stLock in StatementTypes) and
+       (FCheckMode = cmException) and
+       not (roBeforeEdit in FDataSet.RefreshOptions))
+    then begin
+      FDataSet.FreeRefComplexFields(RecBuf);
+      NeedAddRef := True;
+    end;
+  end;
 
-      if FParamsInfo.Count > 0 then begin
-        Old := FParamsInfo.Items[i].Old;
-        Field := FDataSet.GetField(FParamsInfo.Items[i].FieldDesc);
-      end
-      else begin
-      // param name can be quoted if generated by SQL Generator
-        ParamName := FDataSet.SQLInfo.UnQuote(Param.Name);
-        Field := FieldByParamName(ParamName, Old, AFieldNo, Master);
-        if Master then   // now, there is no way to determine the exact field
-          Field := nil;  // to which return parameter value
+  RecordSet := FDataSet.FIRecordSet;
+
+  for i := 0 to SrcRecordSet.Fields.Count - 1 do begin
+    if not SrcRecordSet.Fields[i].HasParent then begin
+      FieldDesc := SrcRecordSet.Fields[i];
+      FieldName := FieldDesc.Name;
+
+      AFieldDesc := nil;
+      if FIsUsedIndexNameForFields then begin
+        FieldDescIdx := FDataSetService.FSQLGenerator.DecodeFieldIndex(FieldName);
+        if FieldDescIdx >= 0 then
+          AFieldDesc := RecordSet.Fields[FieldDescIdx];
       end;
+      if AFieldDesc = nil then
+        AFieldDesc := RecordSet.FindField(FieldDesc.Name);
 
-      if Assigned(Field) and not Old and FDataSet.CanRefreshField(Field) then begin
-        ReadOnly := Field.ReadOnly;
-        if Field.ReadOnly then begin
-          FDataSet.SetTempState(FDataSet.State); // DisableControls
-          Field.ReadOnly := False;
-        end;
-
-        FieldDesc := GetIRecordSet.Fields[Field.FieldNo - 1];
-
-        if (Param.ParamObject <> nil) and (RecordSet <> nil) and
-           FieldDesc.IsComplex and not (FieldDesc.DataType in [dtExtString, dtExtWideString, dtExtVarBytes, dtVariant])
+      if (AFieldDesc <> nil){ and CanRefreshField(Field) and}
+      then
+        if FieldDesc.IsComplex and
+           not (FieldDesc.DataType in [dtExtString, dtExtWideString, dtExtVarBytes])
         then begin
-          // pass SharedObject from parameter to recordset
-          if FDataSet.InCacheProcessing then
-            RecBuf := GetIRecordSet.NewCacheRecBuf
-          else
-            RecBuf := IntPtr(FDataSet.ActiveBuffer);
-          FieldBuf := GetIRecordSet.GetFieldBuf(RecBuf, FieldDesc, DataType, IsBlank, NativeBuffer);
-          SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
-          if SharedObject <> nil then
+          if [stRefresh, stRefreshQuick, stRefreshCheckDeleted] * StatementTypes <> [] then begin
+            Assert(AFieldDesc.IsComplex);
+            FieldBuf := RecordSet.GetFieldBuf(RecBuf, AFieldDesc, DataType, IsBlank, NativeBuffer);
+            SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
             SharedObject.Free;
 
-          SharedObject := Param.ParamObject;
-          SharedObject.AddRef;
-
-          Marshal.WriteIntPtr(FieldBuf, SharedObject.GCHandle);
-          GetIRecordSet.PutField(FieldDesc, RecBuf, FieldBuf, False);
-          if Param.IsNull then
-            GetIRecordSet.SetNull(FieldDesc, RecBuf, True);
-
-          if (FieldDesc.DataType in [dtBlob, dtMemo, dtWideMemo]) and
-           (FDataSet.State in [dsInsert, dsEdit])
-          then
-            TBlob(SharedObject).EnableRollback;
-        end
-        else
-          if Param.IsNull then
-            Field.NewValue := Null
-          else
-            if not VarEqual(Field.Value, Param.Value) then
-              Field.NewValue := Param.Value;
-
-        if ReadOnly then begin
-          Field.ReadOnly := True;
-          FDataSet.RestoreState(FDataSet.State);
-        end
-      end;
-    end;
-  {$IFDEF PERF_COUNTER}
-    PerfCounters[5].Stop;
-  {$ENDIF}
-  end;
-
-  procedure CopyRecBuf(SrcRecordSet: TData; SrcRecBuf: TRecordBuffer; out RecordWasChanged: boolean);
-  var
-    i: integer;
-    RecBuf: TRecordBuffer;
-    FieldDesc: TFieldDesc;
-    FieldName: string;
-    FieldDescIdx: integer;
-    AFieldDesc: TFieldDesc;
-    IsBlank, NativeBuffer: boolean;
-    SharedObject: TSharedObject;
-    Value, NewValue: variant;
-    Field: TField;
-    RecordSet: TCRRecordSet;
-    FieldBuf, SrcFieldBuf: IntPtr;
-    DataType: Word;
-    NeedAddRef: boolean;
-  begin
-    RecordWasChanged := False;
-    NeedAddRef := False;
-    if FDataSet.InCacheProcessing then
-      RecBuf := GetIRecordSet.NewCacheRecBuf
-    else begin
-      RecBuf := IntPtr(FDataSet.ActiveBuffer);
-      if not ((stLock in StatementTypes) and
-         (FCheckMode = cmException) and
-         not (roBeforeEdit in FDataSet.RefreshOptions))
-      then begin
-        FDataSet.FreeRefComplexFields(RecBuf);
-        NeedAddRef := True;
-      end;
-    end;
-
-    RecordSet := FDataSet.FIRecordSet;
-
-    for i := 0 to SrcRecordSet.Fields.Count - 1 do begin
-      if not SrcRecordSet.Fields[i].HasParent then begin
-        FieldDesc := SrcRecordSet.Fields[i];
-        FieldName := FieldDesc.Name;
-
-        // FindField optimization
-        AFieldDesc := nil;
-        if FieldName <> FieldDesc.ActualName then begin
-          FieldDescIdx := FDataSetService.FSQLGenerator.DecodeFieldIndex(FieldName);
-          if FieldDescIdx >= 0 then
-            AFieldDesc := RecordSet.Fields[FieldDescIdx];
-        end;
-
-        if AFieldDesc = nil then
-          AFieldDesc := RecordSet.FindField(FieldDesc.Name);
-        if (AFieldDesc <> nil){ and CanRefreshField(Field) and}
-        then
-          if FieldDesc.IsComplex and
-             not (FieldDesc.DataType in [dtExtString, dtExtWideString, dtExtVarBytes])
-          then begin
-            if [stRefresh, stRefreshQuick, stRefreshCheckDeleted] * StatementTypes <> [] then begin
-              FieldBuf := RecordSet.GetFieldBuf(RecBuf, AFieldDesc, DataType, IsBlank, NativeBuffer);
-              SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
-              if SharedObject <> nil then
-                SharedObject.Free;
-
-              SrcFieldBuf := SrcRecordSet.GetFieldBuf(SrcRecBuf, FieldDesc, DataType, IsBlank, NativeBuffer);
-              SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(SrcFieldBuf)));
+            SrcFieldBuf := SrcRecordSet.GetFieldBuf(SrcRecBuf, FieldDesc, DataType, IsBlank, NativeBuffer);
+            SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(SrcFieldBuf)));
+            if SharedObject <> nil then
               SharedObject.AddRef;
-              if FieldDesc.DataType = dtVariant then
-                CopyBuffer(SrcFieldBuf, FieldBuf, sizeof(TVariantObject))
+            if FieldDesc.DataType = dtVariant then
+              CopyBuffer(SrcFieldBuf, FieldBuf, sizeof(TVariantObject))
+            else
+              RecordSet.PutField(AFieldDesc, RecBuf, SrcFieldBuf, False);
+
+            if IsBlank then
+              RecordSet.SetNull(AFieldDesc, RecBuf, True);
+
+            if (FieldDesc.DataType in [dtBlob, dtMemo, dtWideMemo]) and
+               (FDataSet.State in [dsInsert, dsEdit])
+            then
+              TBlob(SharedObject).EnableRollback;
+          end;
+        end
+        else begin
+          Field := FindFieldByFieldNo(AFieldDesc.FieldNo);
+
+          if Field <> nil then begin
+            if (stLock in StatementTypes) and
+               (FCheckMode = cmException) and
+               not (roBeforeEdit in FDataSet.RefreshOptions)
+            then begin
+            // check
+              if (FDataSet.State in dsEditModes) or FDataSet.CachedUpdates then
+                Value := Field.OldValue
               else
-                RecordSet.PutField(AFieldDesc, RecBuf, SrcFieldBuf, False);
+                Value := Field.NewValue;
 
-              if IsBlank then
-                RecordSet.SetNull(AFieldDesc, RecBuf, True);
+              SrcRecordSet.GetMappedFieldAsVariant(FieldDesc, SrcRecBuf, NewValue);
+              if not LockCompare(Value, NewValue) then
+                DatabaseError(SRecordChanged);
+            end
+            else begin
+              SrcRecordSet.GetFieldAsVariant(FieldDesc, SrcRecBuf, NewValue);
 
-              if (FieldDesc.DataType in [dtBlob, dtMemo, dtWideMemo]) and
-                 (FDataSet.State in [dsInsert, dsEdit])
-              then
-                TBlob(SharedObject).EnableRollback;
-            end;
-          end
-          else begin
-            Field := FindFieldByFieldNo(AFieldDesc.FieldNo);
+              if IsRefreshQuickField(FieldDesc) then
+                if not LockCompare(Field.NewValue, NewValue) then
+                  RecordWasChanged := True;
 
-            if Field <> nil then begin
-              if (stLock in StatementTypes) and
-                 (FCheckMode = cmException) and
-                 not (roBeforeEdit in FDataSet.RefreshOptions)
-              then begin
-              // check
-                if (FDataSet.State in dsEditModes) or FDataSet.CachedUpdates then
-                  Value := Field.OldValue
-                else
-                  Value := Field.NewValue;
-
-                SrcRecordSet.GetMappedFieldAsVariant(FieldDesc, SrcRecBuf, NewValue);
-                if not LockCompare(Value, NewValue) then
-                  DatabaseError(SRecordChanged);
-              end
-              else begin
-                SrcRecordSet.GetFieldAsVariant(FieldDesc, SrcRecBuf, NewValue);
-
-                if IsRefreshQuickField(FieldDesc) then
-                  if not LockCompare(Field.NewValue, NewValue) then
-                    RecordWasChanged := True;
-
-                RecordSet.PutFieldAsVariant(AFieldDesc, RecBuf, NewValue, True);
-              end;
+              RecordSet.PutFieldAsVariant(AFieldDesc, RecBuf, NewValue, True);
             end;
           end;
-      end;
-    end;
-
-    if (RecordSet.Fields.Count > 0) and (RecordSet.Fields[RecordSet.Fields.Count - 1].FieldDescKind = fdkCached) then
-      FDataSet.DoGetCachedBuffer(RecBuf);
-
-    if ([stRefresh, stRefreshQuick, stRefreshCheckDeleted] * StatementTypes <> []) and
-      not FDataSet.InCacheProcessing and not FRefreshInUpdate
-    then
-      RecordSet.RefreshRecord(RecBuf);
-
-    if NeedAddRef then
-      FDataSet.AddRefComplexFields(RecBuf);
-  end;
-
-  procedure ReadUQFields(RecordSet: TCRRecordSet);
-  var
-    RefreshRecBuf: TRecordBuffer;
-    RecordWasChanged: boolean;
-  begin
-    RecordSet.AllocRecBuf(IntPtr(RefreshRecBuf));
-    try
-      RecordSet.SetToBegin;  // temp
-      RecordSet.GetNextRecord(RefreshRecBuf);
-      if not RecordSet.EOF then
-        CopyRecBuf(RecordSet, RefreshRecBuf, RecordWasChanged);
-    finally
-      GetIRecordSet.FreeRecBuf(RefreshRecBuf);
+        end;
     end;
   end;
 
-  procedure GetUQFields(const KeyFieldDescs: TFieldDescArray; const KeyFields: TFieldArray; out KeyFieldsUQ: TFieldArray);
-  var
-    i: integer;
-  begin
-    Assert(FUpdateQuery is TCustomDADataSet);
-    SetLength(KeyFieldsUQ, Length(KeyFields));
-    for i := 0 to Length(KeyFields) - 1 do
-      if KeyFields[i] <> nil then
-        KeyFieldsUQ[i] := TCustomDADataSet(FUpdateQuery).Fields.FindField(KeyFields[i].FieldName)
-      else
-        KeyFieldsUQ[i] := TCustomDADataSet(FUpdateQuery).Fields.FindField(KeyFieldDescs[i].Name);
-  end;
+  if (RecordSet.Fields.Count > 0) and (RecordSet.Fields[RecordSet.Fields.Count - 1].FieldDescKind = fdkCached) then
+    FDataSet.DoGetCachedBuffer(RecBuf);
 
+  if ([stRefresh, stRefreshQuick, stRefreshCheckDeleted] * StatementTypes <> []) and
+    not FDataSet.InCacheProcessing and not FRefreshInUpdate
+  then
+    RecordSet.RefreshRecord(RecBuf);
+
+  if NeedAddRef then
+    FDataSet.AddRefComplexFields(RecBuf);
+end;
+
+procedure TDADataSetUpdater.UpdateActiveRecordFromParams;
 var
-  i, n: integer;
+  i: integer;
+  Param: TDAParam;
+  ParamName: string;
+  Old, Master: boolean;
+  Field: TField;
+  AFieldNo: integer;
+  FieldDesc: TFieldDesc;
+  RecBuf: TRecordBuffer;
+  IsBlank, NativeBuffer: boolean;
+  SharedObject: TSharedObject;
+  ReadOnly: boolean;
+  FieldBuf: IntPtr;
+  DataType: Word;
+begin
+{$IFDEF PERF_COUNTER}
+  PerfCounters[5].Start;
+{$ENDIF}
+  for i := 0 to TDBAccessUtils.GetParams(FUpdateQuery).Count - 1 do begin
+    Param := TDBAccessUtils.GetParams(FUpdateQuery)[i];
+    if UseParamType(Param) then
+      if Param.ParamType < ptOutput then
+        Continue;
+
+    if FParamsInfo.Count > 0 then begin
+      Old := FParamsInfo.Items[i].Old;
+      Field := FDataSet.GetField(FParamsInfo.Items[i].FieldDesc);
+    end
+    else begin
+    // param name can be quoted if generated by SQL Generator
+      ParamName := FDataSet.SQLInfo.UnQuote(Param.Name);
+      Field := FieldByParamName(ParamName, Old, AFieldNo, Master);
+      if Master then   // now, there is no way to determine the exact field
+        Field := nil;  // to which return parameter value
+    end;
+
+    if Assigned(Field) and not Old and FDataSet.CanRefreshField(Field) then begin
+      ReadOnly := Field.ReadOnly;
+      if Field.ReadOnly then begin
+        FDataSet.SetTempState(FDataSet.State); // DisableControls
+        Field.ReadOnly := False;
+      end;
+
+      FieldDesc := GetIRecordSet.Fields[Field.FieldNo - 1];
+
+      if (Param.ParamObject <> nil) and (FUpdateQuery is TCustomDADataSet) and
+         FieldDesc.IsComplex and not (FieldDesc.DataType in [dtExtString, dtExtWideString, dtExtVarBytes, dtVariant])
+      then begin
+        // pass SharedObject from parameter to recordset
+        if FDataSet.InCacheProcessing then
+          RecBuf := GetIRecordSet.NewCacheRecBuf
+        else
+          RecBuf := IntPtr(FDataSet.ActiveBuffer);
+        FieldBuf := GetIRecordSet.GetFieldBuf(RecBuf, FieldDesc, DataType, IsBlank, NativeBuffer);
+        SharedObject := TSharedObject(GetGCHandleTarget(Marshal.ReadIntPtr(FieldBuf)));
+        SharedObject.Free;
+
+        SharedObject := Param.ParamObject;
+        SharedObject.AddRef;
+
+        Marshal.WriteIntPtr(FieldBuf, SharedObject.GCHandle);
+        // GetIRecordSet.PutField may set Param.IsNull to False !!!
+        if Param.IsNull then begin
+          GetIRecordSet.PutField(FieldDesc, RecBuf, FieldBuf, False);
+          GetIRecordSet.SetNull(FieldDesc, RecBuf, True);
+        end
+        else
+          GetIRecordSet.PutField(FieldDesc, RecBuf, FieldBuf, False);
+
+        if (FieldDesc.DataType in [dtBlob, dtMemo, dtWideMemo]) and
+           (FDataSet.State in [dsInsert, dsEdit])
+        then
+          TBlob(SharedObject).EnableRollback;
+      end
+      else
+        if Param.IsNull then
+          Field.NewValue := Null
+        else
+          if not VarEqual(Field.Value, Param.Value) then
+            Field.NewValue := Param.Value;
+
+      if ReadOnly then begin
+        Field.ReadOnly := True;
+        FDataSet.RestoreState(FDataSet.State);
+      end
+    end;
+  end;
+{$IFDEF PERF_COUNTER}
+  PerfCounters[5].Stop;
+{$ENDIF}
+end;
+
+procedure TDADataSetUpdater.UpdateActiveRecord(const StatementTypes: TStatementTypes);
+var
+  UpdateRecordSet: TCRRecordSet;
+  RefreshRecBuf: TRecordBuffer;
+  RecordWasChanged: boolean;
+begin
+  Assert(FUpdateQuery is TCustomDADataSet);
+  UpdateRecordSet := TCustomDADataSet(FUpdateQuery).FIRecordSet;
+
+  UpdateRecordSet.AllocRecBuf(IntPtr(RefreshRecBuf));
+  try
+    UpdateRecordSet.SetToBegin;  // temp
+    UpdateRecordSet.GetNextRecord(RefreshRecBuf);
+    if not UpdateRecordSet.EOF then
+      CopyRecBufToActiveRecord(UpdateRecordSet, RefreshRecBuf, StatementTypes, RecordWasChanged);
+  finally
+    UpdateRecordSet.FreeRecBuf(RefreshRecBuf);
+  end;
+end;
+
+procedure TDADataSetUpdater.GetUQFields(const KeyFieldDescs: TFieldDescArray; const KeyFields: TFieldArray; out KeyFieldsUQ: TFieldArray);
+var
+  i: integer;
+begin
+  Assert(FUpdateQuery is TCustomDADataSet);
+
+  SetLength(KeyFieldsUQ, Length(KeyFields));
+  for i := 0 to Length(KeyFields) - 1 do
+    if KeyFields[i] <> nil then
+      KeyFieldsUQ[i] := TCustomDADataSet(FUpdateQuery).Fields.FindField(KeyFields[i].FieldName)
+    else
+      KeyFieldsUQ[i] := TCustomDADataSet(FUpdateQuery).Fields.FindField(KeyFieldDescs[i].Name);
+end;
+
+procedure TDADataSetUpdater.CheckDeletedRecords;
+var
+  KeyFieldDescs: TFieldDescArray;
+  KeyFields, KeyFieldsUQ: TFieldArray;
+  s, OldIndexFieldNames: string;
+  v: variant;
+  i: integer;
+begin
+  Assert(FUpdateQuery is TCustomDADataSet);
+
+  FDataSet.UpdateCursorPos;
+  FDataSet.First;
+  FDataSet.GetCurrentKeys(KeyFieldDescs, KeyFields);
+  GetUQFields(KeyFieldDescs, KeyFields, KeyFieldsUQ);
+  s := '';
+  for i := Low(KeyFieldDescs) to High(KeyFieldDescs) do begin
+    if s <> '' then
+      s := s + ';';
+    s := s + KeyFieldDescs[i].Name;
+  end;
+
+  OldIndexFieldNames := TCustomDADataSet(FUpdateQuery).IndexFieldNames;
+  try
+    TCustomDADataSet(FUpdateQuery).IndexFieldNames := s;
+    while not FDataSet.Eof do begin
+      FDataSet.GetCurrentValues(KeyFieldDescs, v);
+      if not TCustomDADataSet(FUpdateQuery).Locate(KeyFieldsUQ, v, []) then begin
+        GetIRecordSet.RemoveRecord;
+        Inc(FDataSet.FRowsAffected);
+        FDataSet.Resync([]);
+      end
+      else
+        FDataSet.Next;
+    end;
+  finally
+    TCustomDADataSet(FUpdateQuery).Close;
+    TCustomDADataSet(FUpdateQuery).IndexFieldNames := OldIndexFieldNames;
+  end;
+  FDataSet.Resync([]);
+end;
+
+procedure TDADataSetUpdater.RefreshQuickDataSet;
+var
   UpdateRecordSet: TCRRecordSet;
   RefreshRecBuf: TRecordBuffer;
   RecBuf: TRecordBuffer;
-  s, OldIndexFieldNames: string;
+  OldOnAppend: TOnModifyRecord;
+  RQFieldDescs: TFieldDescArray;
   KeyFieldDescs: TFieldDescArray;
   KeyFields, KeyFieldsUQ: TFieldArray;
-  v: variant;
-  RQFieldDescs: TFieldDescArray;
   FieldDesc: TCRFieldDesc;
-  NewValue: variant;
   RecordWasChanged: boolean;
+  v, NewValue: variant;
+  i, n: integer;
+begin
+  Assert(FUpdateQuery is TCustomDADataSet);
 
-  OldOnAppend: TOnModifyRecord;
+  if TCustomDADataSet(FUpdateQuery).RecordCount > 0 then begin
+    UpdateRecordSet := TCustomDADataSet(FUpdateQuery).FIRecordSet;
+
+    // Refresh from fields and check
+    FDataSet.UpdateCursorPos;
+    UpdateRecordSet.AllocRecBuf(IntPtr(RefreshRecBuf));
+    GetIRecordSet.AllocRecBuf(IntPtr(RecBuf));
+    OldOnAppend := GetIRecordSet.OnAppend;
+    GetIRecordSet.OnAppend := nil;
+
+    try
+      n := 0;
+      SetLength(RQFieldDescs, UpdateRecordSet.Fields.Count);
+      for i := 0 to UpdateRecordSet.Fields.Count - 1 do begin
+        FieldDesc := TCRFieldDesc(UpdateRecordSet.Fields[i]);
+        if IsRefreshQuickField(FieldDesc) then begin
+          RQFieldDescs[n] := FieldDesc;
+          Inc(n);
+        end;
+      end;
+      SetLength(RQFieldDescs, n);
+
+      // Get key fields list from base DataSet
+      FDataSet.GetCurrentKeys(KeyFieldDescs, KeyFields);
+      GetUQFields(KeyFieldDescs, KeyFields, KeyFieldsUQ);
+
+      TCustomDADataSet(FUpdateQuery).First;
+      while not TCustomDADataSet(FUpdateQuery).Eof do begin
+        // And get values from FUpdateQuery
+        v := VarArrayCreate([0, Length(KeyFieldsUQ) - 1], varVariant);
+        for i := 0 to Length(KeyFieldsUQ) - 1 do
+          v[i] := KeyFieldsUQ[i].Value;
+
+        if not FDataSet.LocateEx(KeyFields, KeyFieldDescs, v, []) then begin
+          GetIRecordSet.InitRecord(RecBuf);
+          GetIRecordSet.CreateComplexFields(RecBuf, True);
+          GetIRecordSet.AppendRecord(RecBuf);
+          FDataSet.Resync([]);
+        end;
+
+        UpdateRecordSet.GetRecord(RefreshRecBuf);
+        CopyRecBufToActiveRecord(UpdateRecordSet, RefreshRecBuf, [stRefreshQuick], RecordWasChanged);
+        if RecordWasChanged then
+          Inc(FDataSet.FRowsAffected);
+
+        for i := 0 to Length(RQFieldDescs) - 1 do begin
+          UpdateRecordSet.GetFieldAsVariant(RQFieldDescs[i], RefreshRecBuf, NewValue);
+          SaveMaxRefreshQuickValue(RQFieldDescs[i], NewValue);
+        end;
+
+        TCustomDADataSet(FUpdateQuery).Next;
+      end;
+    finally
+      GetIRecordSet.OnAppend := OldOnAppend;
+      GetIRecordSet.FreeRecBuf(RecBuf);
+      GetIRecordSet.FreeRecBuf(RefreshRecBuf);
+    end;
+
+    GetIRecordSet.SortItems;
+    FDataSet.Resync([]);
+  end;
+end;
+
+function TDADataSetUpdater.PerformSQL(const SQL: string; const StatementTypes: TStatementTypes): boolean;
+var
+  RecBuf: TRecordBuffer;
   TempParams: TDAParams;
   Param: TDAParam;
-
+  UQIsDataSet: boolean;
+  i: integer;
 begin
   BeginConnection;
   try
@@ -12789,108 +13704,16 @@ begin
       end;
     end;
 
-    if FUpdateQuery is TCustomDADataSet then
-      UpdateRecordSet := TCustomDADataSet(FUpdateQuery).FIRecordSet
-    else
-      UpdateRecordSet := nil;
-
     try
-      if (StatementTypes = [stRefreshCheckDeleted]) and (FUpdateQuery is TCustomDADataSet) then begin
-        FDataSet.UpdateCursorPos;
-        FDataSet.First;
-        FDataSet.GetCurrentKeys(KeyFieldDescs, KeyFields);
-        GetUQFields(KeyFieldDescs, KeyFields, KeyFieldsUQ);
-        s := '';
-        for i := Low(KeyFieldDescs) to High(KeyFieldDescs) do begin
-          if s <> '' then
-            s := s + ';';
-          s := s + KeyFieldDescs[i].Name;
-        end;
+      UQIsDataSet := FUpdateQuery is TCustomDADataSet;
 
-        OldIndexFieldNames := TCustomDADataSet(FUpdateQuery).IndexFieldNames;
-        try
-          TCustomDADataSet(FUpdateQuery).IndexFieldNames := s;
-          while not FDataSet.Eof do begin
-            FDataSet.GetCurrentValues(KeyFieldDescs, v);
-            if not TCustomDADataSet(FUpdateQuery).Locate(KeyFieldsUQ, v, []) then begin
-              GetIRecordSet.RemoveRecord;
-              Inc(FDataSet.FRowsAffected);
-              FDataSet.Resync([]);
-            end
-            else
-              FDataSet.Next;
-          end;
-        finally
-          TCustomDADataSet(FUpdateQuery).Close;
-          TCustomDADataSet(FUpdateQuery).IndexFieldNames := OldIndexFieldNames;
-        end;
-        FDataSet.Resync([]);
-      end
+      if UQIsDataSet and (StatementTypes = [stRefreshCheckDeleted]) then
+        CheckDeletedRecords
       else
-      if (StatementTypes = [stRefreshQuick]) and (FUpdateQuery is TCustomDADataSet) then begin
-        if TCustomDADataSet(FUpdateQuery).RecordCount > 0 then begin
-          // Refresh from fields and check
-          FDataSet.UpdateCursorPos;
-          UpdateRecordSet.AllocRecBuf(IntPtr(RefreshRecBuf));
-          GetIRecordSet.AllocRecBuf(IntPtr(RecBuf));
-          OldOnAppend := GetIRecordSet.OnAppend;
-          GetIRecordSet.OnAppend := nil;
-
-          try
-            n := 0;
-            SetLength(RQFieldDescs, UpdateRecordSet.Fields.Count);
-            for i := 0 to UpdateRecordSet.Fields.Count - 1 do begin
-              FieldDesc := TCRFieldDesc(UpdateRecordSet.Fields[i]);
-              if IsRefreshQuickField(FieldDesc) then begin
-                RQFieldDescs[n] := FieldDesc;
-                Inc(n);
-              end;
-            end;
-            SetLength(RQFieldDescs, n);
-
-            // Get key fields list from base DataSet
-            FDataSet.GetCurrentKeys(KeyFieldDescs, KeyFields);
-            GetUQFields(KeyFieldDescs, KeyFields, KeyFieldsUQ);
-
-            TCustomDADataSet(FUpdateQuery).First;
-            while not TCustomDADataSet(FUpdateQuery).Eof do begin
-              // And get values from FUpdateQuery
-              v := VarArrayCreate([0, Length(KeyFieldsUQ) - 1], varVariant);
-              for i := 0 to Length(KeyFieldsUQ) - 1 do
-                v[i] := KeyFieldsUQ[i].Value;
-
-              if not FDataSet.LocateEx(KeyFields, KeyFieldDescs, v, []) then begin
-                GetIRecordSet.InitRecord(RecBuf);
-                GetIRecordSet.CreateComplexFields(RecBuf, True);
-                GetIRecordSet.AppendRecord(RecBuf);
-                FDataSet.Resync([]);
-              end;
-
-              UpdateRecordSet.GetRecord(RefreshRecBuf);
-              CopyRecBuf(UpdateRecordSet, RefreshRecBuf, RecordWasChanged);
-              if RecordWasChanged then
-                Inc(FDataSet.FRowsAffected);
-
-              for i := 0 to Length(RQFieldDescs) - 1 do begin
-                UpdateRecordSet.GetFieldAsVariant(RQFieldDescs[i], RefreshRecBuf, NewValue);
-                SaveMaxRefreshQuickValue(RQFieldDescs[i], NewValue);
-              end;
-
-              TCustomDADataSet(FUpdateQuery).Next;
-            end;
-          finally
-            GetIRecordSet.OnAppend := OldOnAppend;
-            GetIRecordSet.FreeRecBuf(RecBuf);
-            GetIRecordSet.FreeRecBuf(RefreshRecBuf);
-          end;
-
-          GetIRecordSet.SortItems;
-          FDataSet.Resync([]);
-        end;
-      end
+      if UQIsDataSet and (StatementTypes = [stRefreshQuick]) then
+        RefreshQuickDataSet
       else
-      if ([stRefresh, stLock] * StatementTypes <> []) and (FUpdateQuery is TCustomDADataSet)
-        and TCustomDADataSet(FUpdateQuery).IsQuery then begin
+      if UQIsDataSet and ([stRefresh, stLock] * StatementTypes <> []) and TCustomDADataSet(FUpdateQuery).IsQuery then begin
         // Refresh from fields and check
         FDataSet.FRowsAffected := TCustomDADataSet(FUpdateQuery).RecordCount;
 
@@ -12902,7 +13725,7 @@ begin
             (FCheckMode in [cmException, cmRefresh]) and
             not (roBeforeEdit in FDataSet.RefreshOptions))
         then
-          ReadUQFields(UpdateRecordSet);
+          UpdateActiveRecord(StatementTypes);
       end
       else
       // strict update and DMLRefresh don't work in BatchUpdate mode
@@ -12913,14 +13736,17 @@ begin
           //(Command.SQLType in [SQL_INSERT,SQL_UPDATE,SQL_DELETE]) and  /// for ODAC
           ((FDataSet.FRowsAffected = 0) or (FDataSet.FRowsAffected > 1))
         then
-          DatabaseError(Format(SUpdateFailed, [FDataSet.FRowsAffected]));
+          if stLock in StatementTypes then
+            DatabaseError(SRecordChanged)
+          else
+            DatabaseError(Format(SUpdateFailed, [FDataSet.FRowsAffected]));
 
-          // Refresh fields from params of the same name
-          if NeedReturnParams or (stRefresh in StatementTypes) then // DML Refresh
-            if ReturnParamsAsFields then
-              ReadUQFields(UpdateRecordSet)  // PostgreSQL returning support
-            else
-              ReadUQParams(UpdateRecordSet);
+        // Refresh fields from params of the same name
+        if NeedReturnParams or (stRefresh in StatementTypes) then // DML Refresh
+          if ReturnParamsAsFields then
+            UpdateActiveRecord(StatementTypes)  // PostgreSQL returning support
+          else
+            UpdateActiveRecordFromParams;
       end;
 
     {$IFNDEF LITE}
@@ -12949,11 +13775,8 @@ begin
       if FUpdateQuery is TCustomDADataSet then
         TCustomDADataSet(FUpdateQuery).Close;
 
-      if StatementTypes <> [stBatchUpdate] then begin
-        TempParams := TDBAccessUtils.GetParams(FUpdateQuery);
-        for i := 0 to TempParams.Count - 1 do
-          TempParams[i].FreeObject;
-      end;
+      if StatementTypes <> [stBatchUpdate] then
+        ReleaseDAParams(FUpdateQuery);
     end;
   finally
     EndConnection;
@@ -12969,6 +13792,8 @@ procedure TDADataSetUpdater.SaveMaxRefreshQuickValue(FieldDesc: TFieldDesc; cons
 begin
 
 end;
+
+{$IFDEF WITH_IPROVIDER}
 
 function TDADataSetUpdater.PerformPSUpdateRecord(UpdateKind: TUpdateKind; Delta: TDataSet): boolean;
 var
@@ -12988,6 +13813,8 @@ begin
   CheckUpdateSQL('', StatementTypes, False);
 
   if TDBAccessUtils.GetSQL(FUpdateQuery).Count = 0 then begin
+    if PreventPSKeyFields and (FDataSet.FOldKeyFields = '') and (UpdateKind in [DB.ukModify, DB.ukDelete]) then
+      FDataSet.PSDetectKeyFields(Delta);
     Result := False;
     Exit;
   end;
@@ -13017,6 +13844,8 @@ begin
   UpdateExecute(StatementTypes);
   Result := True;
 end;
+
+{$ENDIF}
 
 procedure TDADataSetUpdater.PrepareAppend;
 begin
@@ -13228,6 +14057,8 @@ begin
 end;
 
 procedure TDADataSetUpdater.EndUpdate(Success: boolean);
+var
+  vConnection: TCustomDAConnection;
 begin
   // when record was locked and nothing was done
   if not Success and (GetLockMode = lmOptimistic) then
@@ -13239,17 +14070,21 @@ begin
     (FLockTrStarted in [ltsOnLock, ltsOnLockCachedUpdates])
   then begin
     // for InterBase autocommit is performed in DoAferExecute
-    if not UsedConnection.IsMultipleTransactionsSupported then
+    vConnection := UsedConnection;
+    if not vConnection.IsMultipleTransactionsSupported then
       FFixedTransaction.Commit
     else
-      FFixedTransaction.AutoCommitTransaction(UsedConnection.AutoCommit and FDataSet.AutoCommit);
+      FFixedTransaction.AutoCommitTransaction(vConnection.AutoCommit and FDataSet.AutoCommit);
     FFixedTransaction := nil;
   end;
 end;
 
 function TDADataSetUpdater.PerformUpdateDelete(const StatementType: TStatementType): boolean;
 begin
+{$IFNDEF VER25P}
   Result := False;
+{$ENDIF}
+
   BeginConnection;
   try
     if GetLockMode = lmOptimistic then
@@ -13505,10 +14340,44 @@ end;
 procedure TDADataSetUpdater.UnprepareUpdateObjects;
 var
   stIdx: TStatementType;
+  UpdateComponent: TComponent;
 begin
-  for stIdx := Low(FUpdateComponents) to High(FUpdateComponents) do
-    if FUpdateComponents[stIdx] is TCustomDADataSet then
-      TCustomDADataSet(FUpdateComponents[stIdx]).UnPrepare;
+  for stIdx := Low(FUpdateComponents) to High(FUpdateComponents) do begin
+    UpdateComponent := FUpdateComponents[stIdx];
+    if UpdateComponent <> nil then begin
+      if UpdateComponent is TCustomDADataSet then
+        TCustomDADataSet(UpdateComponent).UnPrepare
+      else if UpdateComponent is TCustomDASQL then
+        TCustomDASQL(UpdateComponent).UnPrepare;
+
+      ReleaseDAParams(UpdateComponent);
+      ReleaseCRParams(UpdateComponent);
+    end;
+  end;
+end;
+
+procedure TDADataSetUpdater.ReleaseDAParams(UpdateQuery: TComponent);
+var
+  i: Integer;
+  UpdateParams: TDAParams;
+begin
+  UpdateParams := TDBAccessUtils.GetParams(FUpdateQuery);
+  for i := 0 to UpdateParams.Count - 1 do
+    UpdateParams[i].FreeObject;
+end;
+
+procedure TDADataSetUpdater.ReleaseCRParams(UpdateQuery: TComponent);
+var
+  i: Integer;
+  UpdateCommand: TCRCommand;
+  UpdateParams: TParamDescs;
+begin
+  UpdateCommand := TDBAccessUtils.GetICommand(FUpdateQuery);
+  if UpdateCommand <> nil then begin
+    UpdateParams := UpdateCommand.Params;
+    for i := 0 to UpdateParams.Count - 1 do
+      UpdateParams[i].SetDataType(dtUnknown);
+  end;
 end;
 
 function TDADataSetUpdater.GetLockMode: TLockMode;
@@ -13676,8 +14545,7 @@ begin
       continue;
 
     FieldDesc := TCRFieldDesc(FDataSet.GetFieldDesc(Field));
-    if FDataSet.Options.FieldsOrigin then
-      SetFieldOrigin(Field, FieldDesc);
+    SetFieldOrigin(Field, FieldDesc);
 
   {$IFNDEF FPC}
     if FieldDesc.IsAutoIncrement then
@@ -13748,14 +14616,25 @@ end;
 procedure TDADataSetService.SetFieldOrigin(Field: TField; FieldDesc: TCRFieldDesc);
 var
   TblName: string;
+  TblAlias: string;
 begin
-  if FieldDesc.TableInfo <> nil then begin
-    TblName := FieldDesc.TableInfo.TableName;
-    TblName := FDataSet.SQLInfo.NormalizeName(TblName, False, True);
-    Field.Origin := TblName + '.' + FieldDesc.ActualName;
-  end
-  else
+  if FDataSet.Options.FieldOrigins <> foNone then begin
     Field.Origin := FieldDesc.ActualName;
+
+    if FieldDesc.TableInfo <> nil then
+      case FDataSet.Options.FieldOrigins of
+        foTableAndField: begin
+          TblName := FDataSet.SQLInfo.NormalizeName(FieldDesc.TableInfo.TableName, False, True);
+          if TblName <> '' then
+            Field.Origin := TblName + '.' + Field.Origin;
+        end;
+        foTableAliasAndField: begin
+          TblAlias := FDataSet.SQLInfo.NormalizeName(FieldDesc.TableInfo.TableAlias, False, True);
+          if TblAlias <> '' then
+            Field.Origin := TblAlias + '.' + Field.Origin;
+        end;
+      end;
+  end;
 end;
 
 procedure TDADataSetService.FillFieldsDefaultValues;
@@ -13878,6 +14757,10 @@ begin
     FDataSet.FIRecordSet.ClearCachedFieldDescs;
 end;
 
+procedure TDADataSetService.ResetTableKeyFields;
+begin
+end;
+
 function TDADataSetService.GetIdentityField: TCRFieldDesc;
 begin
   if FDataSet.FIRecordSet <> nil then
@@ -13922,29 +14805,34 @@ begin
       OldIndexSchema := '';
       OldIndexName := '';
       MetaData.Connection := UsedConnection;
-      MetaData.Transaction := FDataSet.UsedTransaction; //TODO:
-      MetaData.MetaDataKind := 'indexcolumns';
-      MetaData.Restrictions.Text := 'table_catalog=' + Info.Catalog +
-        #13#10'table_schema=' + Info.Schema +
-        #13#10'table_name=' + Info.Name +
-        #13#10'index_name=' + IndexName +
-        #13#10'unique=1';
-      MetaData.Open;
-      while not MetaData.Eof do begin
-        NewIndexName := VarToStr(MetaData.FieldByName('INDEX_NAME').Value);
-        NewIndexSchema := VarToStr(MetaData.FieldByName('INDEX_SCHEMA').Value);
-        if (OldIndexName <> '') and
-          ((NewIndexName <> OldIndexName) or (NewIndexSchema <> OldIndexSchema))
-        then
-          Break;
-        if Result <> '' then
-          Result := Result + ';';
-        Result := Result + VarToStr(MetaData.FieldByName('COLUMN_NAME').Value);
-        OldIndexName := NewIndexName;
-        OldIndexSchema := NewIndexSchema;
-        MetaData.Next;
+      MetaData.Transaction := FDataSet.UsedTransaction;
+      try
+        MetaData.MetaDataKind := 'indexcolumns';
+        MetaData.Restrictions.Text := 'table_catalog=' + Info.Catalog +
+          #13#10'table_schema=' + Info.Schema +
+          #13#10'table_name=' + Info.Name +
+          #13#10'index_name=' + IndexName +
+          #13#10'unique=1';
+        MetaData.Open;
+        while not MetaData.Eof do begin
+          NewIndexName := VarToStr(MetaData.FieldByName('INDEX_NAME').Value);
+          NewIndexSchema := VarToStr(MetaData.FieldByName('INDEX_SCHEMA').Value);
+          if (Result <> '') and
+             (OldIndexName <> '') and
+             ((NewIndexName <> OldIndexName) or (NewIndexSchema <> OldIndexSchema))
+          then
+            Break;
+          if Result <> '' then
+            Result := Result + ';';
+          Result := Result + VarToStr(MetaData.FieldByName('COLUMN_NAME').Value);
+          OldIndexName := NewIndexName;
+          OldIndexSchema := NewIndexSchema;
+          MetaData.Next;
+        end;
+        MetaData.Close;
+      finally
+        MetaData.Transaction := nil;
       end;
-      MetaData.Close;
     finally
       MetaData.Free;
     end;
@@ -14121,7 +15009,7 @@ begin
   UnPrepare;
 
   if UsedConnection <> nil then
-    UsedConnection.UnregisterClient(Self);
+    UsedConnection.UnRegisterClient(Self);
 
 {$IFDEF FPC}
   FMacros.FOwner := nil; // to prevent assemble SQL on removing items
@@ -14141,9 +15029,12 @@ begin
 end;
 
 procedure TCustomDASQL.CreateICommand;
+var
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    SetICommand(UsedConnection.CreateICommand)
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    SetICommand(vConnection.CreateICommand)
   else
     SetICommand(nil);
 end;
@@ -14192,13 +15083,16 @@ end;
 procedure TCustomDASQL.CheckICommand;
 var
   ClassType: TClass;
+  vConnection: TCustomDAConnection;
 begin
   if FDataSet <> nil then begin
     FDataSet.CheckIRecordSet;
-    exit;
+    Exit;
   end;
-  if (UsedConnection <> nil) then
-    ClassType := UsedConnection.GetICommandClass
+
+  vConnection := UsedConnection;
+  if (vConnection <> nil) then
+    ClassType := vConnection.GetICommandClass
   else
     ClassType := nil;
 
@@ -14240,58 +15134,55 @@ end;
 procedure TCustomDASQL.BeginConnection(NoConnectCheck: boolean = True);
 var
   UseDefaultConnection: boolean;
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
+  vTransaction: TDATransaction;
 begin
-  vUsedConnection := UsedConnection;
-  if vUsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
   if NoConnectCheck then
-    vUsedConnection.InternalConnect // We should call connect each time to update ConnectCount
+    vConnection.InternalConnect // We should call connect each time to update ConnectCount
   else
-    if not vUsedConnection.Connected then
-      vUsedConnection.Connect;
+    if not vConnection.Connected then
+      vConnection.Connect;
 
-  UseDefaultConnection := (FConnection = nil) and (vUsedConnection.FSQLs.IndexOf(Self) = -1);
+  UseDefaultConnection := (FConnection = nil) and (vConnection.FSQLs.IndexOf(Self) = -1);
 
   CheckICommand;
 
-  if vUsedConnection.IsMultipleTransactionsSupported then begin
-    vUsedTransaction := UsedTransaction;
-    if vUsedTransaction = nil then
+  if vConnection.IsMultipleTransactionsSupported then begin
+    vTransaction := UsedTransaction;
+    if vTransaction = nil then
       DatabaseError(STransactionNotAssigned);
 
     if NoConnectCheck then
-      vUsedTransaction.GainTransaction // We should call each time to update TrStartCount
+      vTransaction.GainTransaction // We should call each time to update TrStartCount
     else
-     if not vUsedTransaction.Active then
-       vUsedTransaction.StartTransaction;
+     if not vTransaction.Active then
+       vTransaction.StartTransaction;
 
-    FICommand.SetTransaction(vUsedTransaction.FITransaction);
+    FICommand.SetTransaction(vTransaction.FITransaction);
   end;
 
   // use default connection
   if UseDefaultConnection then begin
-    vUsedConnection.RegisterClient(Self, ConnectChange);
+    vConnection.RegisterClient(Self, ConnectChange);
 
-    FICommand.SetConnection(vUsedConnection.FIConnection)
+    FICommand.SetConnection(vConnection.FIConnection)
   end;
 end;
 
 procedure TCustomDASQL.EndConnection;
 var
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
 begin
-  vUsedConnection := UsedConnection;
-  if vUsedConnection.IsMultipleTransactionsSupported then begin
-    vUsedTransaction := UsedTransaction;
-    vUsedTransaction.ReleaseTransaction; // Release and Stop transaction
-  end;
+  vConnection := UsedConnection;
+  if vConnection.IsMultipleTransactionsSupported then
+    UsedTransaction.ReleaseTransaction; // Release and Stop transaction
 
-  if vUsedConnection <> nil then
-    vUsedConnection.InternalDisconnect;
+  if vConnection <> nil then
+    vConnection.InternalDisconnect;
 end;
 
 procedure TCustomDASQL.Disconnect(NeedClose: boolean = True);
@@ -14317,11 +15208,11 @@ end;
 
 function TCustomDASQL.UsedTransaction: TDATransaction;
 var
-  UsedCon: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
-  UsedCon := UsedConnection;
-  if UsedCon <> nil then begin
-    if UsedCon.IsMultipleTransactionsSupported then begin
+  vConnection := UsedConnection;
+  if vConnection <> nil then begin
+    if vConnection.IsMultipleTransactionsSupported then begin
       Result := Transaction;
       if (Result = nil) and (FDataSet <> nil) then
         Result := FDataSet.UsedTransaction;
@@ -14330,7 +15221,7 @@ begin
       Result := nil;
 
     if Result = nil then
-      Result := UsedCon.UsedTransaction;
+      Result := vConnection.UsedTransaction;
   end
   else
     Result := nil;
@@ -14353,14 +15244,16 @@ end;
 
 procedure TCustomDASQL.Prepare;
 var
-  MessageID: cardinal;
   v: variant;
+  MessageID: cardinal;
+  vConnection: TCustomDAConnection;
 begin
   if not Prepared then begin
     BeginConnection;
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, True);
+    vConnection := UsedConnection;
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, True);
 
     InternalPrepare;
 
@@ -14368,8 +15261,8 @@ begin
     if Boolean(v) then
       UpdateParams;
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, False);
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLPrepare(Self, FinalSQL, FParams, MessageID, False);
   end;
 end;
 
@@ -14437,15 +15330,20 @@ end;
 procedure TCustomDASQL.InternalExecute(Iters: integer; Offset: integer);
 var
   ReExecute: boolean;
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    UsedConnection.PushOperation(clExecute);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    vConnection.PushOperation(clExecute);
   try
     repeat
       ReExecute := False;
       try
-        if (Iters = 1) and (Offset = 0) then
-          FICommand.Execute
+        if (Iters = 1) and (Offset = 0) and ((FParams.Count = 0) or (FParams.ValueCount <= 1)) then begin
+          FICommand.SetProp(prBatchIters, 1);
+          FICommand.SetProp(prBatchOffset, 0);
+          FICommand.Execute;
+        end
         else
           FICommand.ExecuteBatch(Iters, Offset);
       except
@@ -14459,8 +15357,8 @@ begin
       end;
     until (not ReExecute);
   finally
-    if UsedConnection <> nil then
-      UsedConnection.PopOperation;
+    if vConnection <> nil then
+      vConnection.PopOperation;
   end;
 end;
 
@@ -14472,6 +15370,7 @@ end;
 procedure TCustomDASQL.Execute(Iters: integer; Offset: integer = 0);
 var
   MessageID: cardinal;
+  vConnection: TCustomDAConnection;
 begin
   if not Executing then begin
     FBatchIters := Iters;
@@ -14479,8 +15378,9 @@ begin
 
     BeginConnection;
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
+    vConnection := UsedConnection;
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, True);
 
     if FChangeCursor then
       if NonBlocking then
@@ -14493,8 +15393,8 @@ begin
     CheckSQL(Iters);
     InternalExecute(Iters, Offset);
 
-    if not FLockDebug and (TDASQLMonitorClass(UsedConnection.SQLMonitorClass).HasMonitor or Debug) then
-      TDASQLMonitorClass(UsedConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
+    if not FLockDebug and (TDASQLMonitorClass(vConnection.SQLMonitorClass).HasMonitor or Debug) then
+      TDASQLMonitorClass(vConnection.SQLMonitorClass).SQLExecute(Self, FinalSQL, FParams, '', MessageID, False);
   end;
 end;
 
@@ -14506,28 +15406,28 @@ end;
 
 procedure TCustomDASQL.DoAfterExecute(Result: boolean);
 var
-  Connection: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
   Value: variant;
   AutoCommitUsed: boolean;
 begin
-  Connection := UsedConnection;
+  vConnection := UsedConnection;
 
   if Result then begin
     ReadParams;
 
-    Connection.FIConnection.GetProp(prLastInsertId, Value);
+    vConnection.FIConnection.GetProp(prLastInsertId, Value);
     FLastInsertId := Value;
   end;
 
   if FChangeCursor and NonBlocking then
     StopWait;
 
-  AutoCommitUsed := Connection.AutoCommit and AutoCommit;
+  AutoCommitUsed := vConnection.AutoCommit and AutoCommit;
 
-  if Connection.Options.DisconnectedMode and Connection.Connected then
-    UsedConnection.DetectInTransaction(not AutoCommitUsed);
+  if vConnection.Options.DisconnectedMode and vConnection.Connected then
+    vConnection.DetectInTransaction(not AutoCommitUsed);
 
-  if UsedConnection.IsMultipleTransactionsSupported then
+  if vConnection.IsMultipleTransactionsSupported then
     UsedTransaction.AutoCommitTransaction(AutoCommitUsed);
 
   EndConnection; //we should read all Out parameters before disconnect, so
@@ -14587,7 +15487,7 @@ function TCustomDASQL.GetFinalSQL: string;
 var
   i: Integer;
 begin
-  Result := FSQL.Text;
+  Result := TRIM(FSQL.Text);
 
   // Copied from SysUtils
   i := Length(Result);
@@ -14748,6 +15648,7 @@ procedure TCustomDASQL.WriteParams(WriteValue: boolean = True);
 var
   Param: TDAParam;
   ParamDesc: CRAccess.TParamDesc;
+  ParamInfo: TDAParamInfo;
   i: integer;
 begin
   for i := 0 to Params.Count - 1 do begin
@@ -14780,6 +15681,12 @@ begin
     while Params.Count < FICommand.Params.Count do
       FICommand.Params.Delete(FICommand.Params.Count - 1);
   Params.FParamsChangeType := ctGenerated;
+
+  for i := 0 to FICommand.ParamsInfo.Count - 1 do begin
+    ParamInfo := FICommand.ParamsInfo.Items[i];
+    if (ParamInfo.ParamRef = nil) and (ParamInfo.ParamName <> '') then
+      ParamInfo.ParamRef := FICommand.Params.ParamByName(ParamInfo.ParamName);
+  end;
 end;
 
 // Read values of parameters from FICommand
@@ -14820,6 +15727,8 @@ begin
       else
         Param := Params.Add as TDAParam;
       AssignParamDesc(Param, FICommand.Params[i]);
+      if (FDataSet <> nil) and (FDataSet.FDataSetService <> nil) and FDataSet.FDataSetService.NeedParamValuesOnPrepare then
+        AssignParamDescValue(Param, FICommand.Params[i]);
     end;
     for i := Params.Count - 1 downto FICommand.Params.Count do
       Params.Delete(i); // TCollection.Delete() calls Free
@@ -14841,23 +15750,30 @@ end;
 procedure TCustomDASQL.AssignParam(ParamDesc: TParamDesc; Param: TDAParam);
 var
   ParamSize: integer;
+  ParamDataType: TFieldType;
 begin
+  ParamDataType := Param.DataType; // cache DataType value
+
   ParamDesc.SetName(Param.Name);
-  ParamDesc.SetDataType(GetFieldTypeMapClass.GetDataType(Param.DataType, Param.SubDataType));
+  ParamDesc.SetDataType(GetFieldTypeMapClass.GetDataType(ParamDataType, Param.SubDataType));
   ParamDesc.SetSubDataType(Param.SubDataType);
   ParamDesc.SetNational(Param.National);
   ParamDesc.SetEncryptor(Param.FEncryptor);
   ParamDesc.SetParamType(TParamDirection(Param.ParamType));
   ParamDesc.SetIsBound(Param.Bound);
   ParamDesc.SetArraySize(Param.ValueCount);
+  ParamDesc.SetPrecision(Param.Precision);
+  ParamDesc.SetScale(Param.NumericScale);
 
   ParamSize := Param.Size;
-  if (Param.DataType in [ftString, ftFixedChar, ftWideString, ftBytes, ftVarBytes]) or
-     (Integer(Param.DataType) = Integer(ftFixedWideChar))
+  if (Integer(ParamDataType) in [Integer(ftString), Integer(ftFixedChar),
+                                 Integer(ftWideString), Integer(ftFixedWideChar),
+                                 Integer(ftBytes), Integer(ftVarBytes)])
   then begin
     if Param.Size = 0 then begin
-      if (Param.ParamType = ptInput) or
-         (Param.ParamType = ptUnknown) and not IsInOutParamSupported // if in/out not supported treat Unknown as Input
+      if ((Param.ParamType = ptInput) or
+         (Param.ParamType = ptUnknown) and not IsInOutParamSupported) and // if in/out not supported treat Unknown as Input
+         (Param.ValueCount <= 1)
       then begin
         case VarType(Param.Value) of
           varArray + varByte:
@@ -14881,23 +15797,27 @@ end;
 
 procedure TCustomDASQL.AssignParamValue(ParamDesc: TParamDesc; Param: TDAParam);
 var
-  Value, Value2: variant;
+  dt: TDateTime;
+  arr: TBytes;
+  Value: variant;
   Blob: TBlob;
   OldRollback: boolean;
-  Value1: TBytes;
   ParamObject: TSharedObject;
+  ParamDataType: TFieldType;
 begin
 {$IFNDEF VER9P}
-  Value1 := nil; // anti-warning
+  SetLength(arr, 0); // anti-warning
 {$ENDIF}
 
+  ParamDataType := Param.DataType; // cache DataType value
+
   if Param.FValueCount <= 1 then begin
-    if Param.IsSharedObject then begin
+    if Param.IsSharedObjectDataType(ParamDataType) then begin
       ParamObject := Param.GetNativeParamObject(Param.FParamObject);
       if Param.ParamType in [ptUnknown, ptInput, ptInputOutput] then begin
         if UsedConnection.ConvertEOL and
-          ((Param.DataType in MemoTypes) or
-          (Param.DataType = ftBlob) and NeedConvertEOLForBlob)
+           ((ParamDataType in (MemoTypes)) or
+           (ParamDataType = ftBlob) and NeedConvertEOLForBlob)
         then begin
           Blob := TBlob(ParamObject);
           OldRollback := Blob.RollbackEnabled;
@@ -14910,7 +15830,7 @@ begin
         end;
       end
       else
-        if Param.DataType in (BlobTypes + MemoTypes) then begin
+        if ParamDataType in (BlobTypes + MemoTypes) then begin
           TBlob(ParamObject).FreeBlob;
           TBlob(ParamObject).Clear;
         end;
@@ -14920,34 +15840,26 @@ begin
     else begin
       ParamDesc.SetConvertEOL(UsedConnection.ConvertEOL);
       if Param.ParamType in [ptUnknown, ptInput, ptInputOutput] then begin
-        Value := Param.Value;
-
-        if (Param.DataType = ftDate) and not (VarIsEmpty(Value) or VarIsNull(Value)) then begin
-          if not VarIsStr(Value) then
-            Value2 := Value
-          else
-            Value2 := StrToDateTime(Value);
-
-          Value := Unassigned;
-          Value := System.Int(Value2); // drop time info
-        end;
-
-        // Convert param values if necessary
-        if ((ParamDesc.GetDataType = dtBytes) or (ParamDesc.GetDataType = dtVarBytes))
-          and VarIsStr(Value)
-        then begin
-          Value1 := Encoding.Default.GetBytes({$IFNDEF NEXTGEN}AnsiString{$ENDIF}(Value));
-          Value := Unassigned;
-          Value := Value1;
-        end;
-
         ParamDesc.SetValue(Unassigned);
-        ParamDesc.SetValue(Value);
+        Value := Param.Value;
+        if (ParamDataType = ftDate) and VarIsStr(Value) then begin
+          dt := System.Int(StrToDateTime(Value)); // drop time info
+          ParamDesc.SetValue(dt);
+        end
+        // Convert param values if necessary
+        else if (ParamDesc.GetDataType in [dtBytes, dtVarBytes]) and VarIsStr(Value) then begin
+          arr := Encoding.Default.GetBytes({$IFDEF NEXTGEN}string{$ELSE}AnsiString{$ENDIF}(Value));
+          ParamDesc.SetValue(arr);
+        end
+        else
+          ParamDesc.SetValue(Value);
       end;
     end;
   end
+  else if Param.IsSharedObjectDataType(ParamDataType) then
+    ParamDesc.SetObjectArr(@Param.FDataArr)
   else
-    ParamDesc.SetValue(Param.FDataPtr);
+    ParamDesc.SetValueArr(@Param.FDataArr);
 end;
 
 procedure TCustomDASQL.AssignParamDesc(Param: TDAParam; ParamDesc: TParamDesc);
@@ -14988,12 +15900,10 @@ begin
   end
   else if ParamDesc.NeedAssignObjectValues and Param.IsSharedObject then begin
     for i := 0 to ParamDesc.GetArraySize - 1 do
-      if Param.Values[i].IsNull then begin
+      if TSharedObject.FromVariant(Param.FDataArr[i]) = nil then begin
         Obj := ParamDesc.ItemObject[i];
-        if Obj <> nil then begin
+        if Obj <> nil then
           Param.Values[i].SetValueObject(Obj);
-          Obj.AddRef;
-        end;
       end;
   end
   else if ParamDesc.NeedAssignScalarValues and not Param.IsSharedObject then begin
@@ -15002,7 +15912,7 @@ begin
       Param.Value := ParamDesc.GetValue
     else
       for i := 0 to FBatchIters - 1 do
-        Param.FDataPtr[FBatchOffset + i] := ParamDesc.ItemValue[FBatchOffset + i];
+        Param.FDataArr[FBatchOffset + i] := ParamDesc.ItemValue[FBatchOffset + i];
   end
   else
     Param.ValueCount := ParamDesc.GetArraySize;
@@ -15135,11 +16045,14 @@ begin
 end;
 
 procedure TCustomDASQL.SetConnection(Value: TCustomDAConnection);
+var
+  vConnection: TCustomDAConnection;
 begin
-  if (Value <> FConnection) or (Value <> UsedConnection) then begin
-    if UsedConnection <> nil then begin
+  vConnection := UsedConnection;
+  if (Value <> FConnection) or (Value <> vConnection) then begin
+    if vConnection <> nil then begin
       Disconnect;
-      UsedConnection.UnregisterClient(Self);
+      vConnection.UnRegisterClient(Self);
     end;
 
     FConnection := Value;
@@ -15404,17 +16317,17 @@ end;
 
 function TDAMetaData.UsedTransaction: TDATransaction;
 var
-  UsedCon: TCustomDAConnection;
+  vConnection: TCustomDAConnection;
 begin
-  UsedCon := UsedConnection;
-  if UsedCon <> nil then begin
-    if UsedCon.IsMultipleTransactionsSupported then
+  vConnection := UsedConnection;
+  if vConnection <> nil then begin
+    if vConnection.IsMultipleTransactionsSupported then
       Result := Transaction
     else
       Result := nil;
 
     if Result = nil then
-      Result := UsedCon.UsedTransaction;
+      Result := vConnection.UsedTransaction;
   end
   else
     Result := nil;
@@ -15427,34 +16340,31 @@ end;
 
 procedure TDAMetaData.BeginConnection;
 var
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
+  vTransaction: TDATransaction;
 begin
-  vUsedConnection := UsedConnection;
-  if vUsedConnection = nil then
+  vConnection := UsedConnection;
+  if vConnection = nil then
     DatabaseError(SConnectionNotDefined);
 
-  vUsedConnection.InternalConnect;
+  vConnection.InternalConnect;
 
-  if vUsedConnection.IsMultipleTransactionsSupported then begin
-    vUsedTransaction := UsedTransaction;
-    Assert(vUsedTransaction <> nil);
-    vUsedTransaction.GainTransaction;
+  if vConnection.IsMultipleTransactionsSupported then begin
+    vTransaction := UsedTransaction;
+    Assert(vTransaction <> nil);
+    vTransaction.GainTransaction;
   end;
 end;
 
 procedure TDAMetaData.EndConnection;
 var
-  vUsedConnection: TCustomDAConnection;
-  vUsedTransaction: TDATransaction;
+  vConnection: TCustomDAConnection;
 begin
-  vUsedConnection := UsedConnection;
+  vConnection := UsedConnection;
 
-  vUsedConnection.InternalDisconnect;
-  if vUsedConnection.IsMultipleTransactionsSupported then begin
-    vUsedTransaction := UsedTransaction;
-    vUsedTransaction.ReleaseTransaction;
-  end;
+  vConnection.InternalDisconnect;
+  if vConnection.IsMultipleTransactionsSupported then
+    UsedTransaction.ReleaseTransaction;
 end;
 
 procedure TDAMetaData.CheckIMetaData;
@@ -15473,9 +16383,11 @@ end;
 procedure TDAMetaData.OpenCursor(InfoQuery: boolean);
 var
   ReOpen: boolean;
+  vConnection: TCustomDAConnection;
 begin
-  if UsedConnection <> nil then
-    UsedConnection.PushOperation(clOpen, UsedConnection.IsFailOverAllowed);
+  vConnection := UsedConnection;
+  if vConnection <> nil then
+    vConnection.PushOperation(clOpen, vConnection.IsFailOverAllowed);
   try
     BeginConnection;
     //StartWait;
@@ -15486,7 +16398,7 @@ begin
           inherited;
         except
             on EFailOver do begin //TODO: Add check for clOpen operation
-              UsedConnection.RestoreAfterFailOver;
+              vConnection.RestoreAfterFailOver;
               Reopen := True;
             end
             else
@@ -15497,8 +16409,8 @@ begin
       EndConnection;
     end;
   finally
-    if UsedConnection <> nil then
-      UsedConnection.PopOperation;
+    if vConnection <> nil then
+      vConnection.PopOperation;
   end;
 end;
 
@@ -15525,13 +16437,16 @@ begin
 end;
 
 procedure TDAMetaData.SetConnection(Value: TCustomDAConnection);
+var
+  vConnection: TCustomDAConnection;
 begin
-  if (Value <> FConnection) or (Value <> UsedConnection) then begin
+  vConnection := UsedConnection;
+  if (Value <> FConnection) or (Value <> vConnection) then begin
 
-    if UsedConnection <> nil then begin
+    if vConnection <> nil then begin
       if not (csReading in ComponentState) then
         Close;
-      UsedConnection.UnregisterClient(Self);
+      vConnection.UnRegisterClient(Self);
     end;
 
     FConnection := Value;
@@ -15619,6 +16534,9 @@ var
   StatementType: TStatementType;
 begin
   StatementType := UpdateKindToStatementType(UpdateKind);
+  if FDataSet = nil then
+     raise Exception.Create(SDataSetNotDefined);
+
   FDataSet.CheckDataSetService;
   FDataSet.FDataSetService.FUpdater.PerformSQL(FSQLText[StatementType].Text, [StatementType]);
 end;
@@ -16476,15 +17394,18 @@ begin
 end;}
 
 function TCustomConnectDialog.Execute: boolean;
+{$IFNDEF ANDROID}
 var
   OldUsername, OldPassword, OldServer: string;
   IDE: boolean;
+{$ENDIF}
 {$IFDEF MSWINDOWS}
   Key, CrKey: string;
   KeyOpened: boolean;
   Registry: TRegistry;
 {$ENDIF}
 begin
+{$IFNDEF ANDROID}
   Result := False;
 
   if Connection = nil then
@@ -16559,6 +17480,9 @@ begin
     Registry.Free;
   {$ENDIF}
   end;
+{$ELSE}
+  raise Exception.Create('Connect dialog is not supported on mobile platforms.'#13#10'You should set the LoginPrompt property of the Connection component to False.');
+{$ENDIF}
 end;
 
 function TCustomConnectDialog.GetServerEnumeratorClass: TCRServerEnumeratorClass;
@@ -16596,7 +17520,7 @@ begin
   end;
 end;
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 function TCustomConnectDialog.GetString(Id: integer): string;
 const
   BufLen = 50;
@@ -16635,7 +17559,7 @@ procedure TCustomConnectDialog.SetLabelSet(Value: TLabelSet);
 begin
   InSetLabelSet := True;
   try
-  {$IFDEF WIN32_64}
+  {$IFDEF MSWINDOWS}
     FLabelSet := Value;
     if FLabelSet <> lsCustom then begin
       FCaption := GetString(0);
@@ -17118,6 +18042,14 @@ begin
   Obj.AutoCommitTransaction(NeedCommit);
 end;
 
+class function TDBAccessUtils.GetMultiTransactionID(Obj: TDATransaction): Int64;
+begin
+  if (Obj.FITransaction <> nil) and Obj.FITransaction.GetInTransaction then
+    Result := Obj.FITransaction.GetMultiTransactionID
+  else
+    Result := 0;
+end;
+
 class procedure TDBAccessUtils.Disconnect(Obj: TCustomDASQL);
 begin
   Obj.Disconnect;
@@ -17351,26 +18283,6 @@ end;
 class function TDBAccessUtils.CreateParamsObject(Obj: TCustomDASQL): TDAParams;
 begin
   Result := Obj.CreateParamsObject;
-end;
-
-class procedure TDBAccessUtils.CheckArrayType(const Params: TDAParams; DataType: TFieldType);
-var
-  Connection: TCustomDAConnection;
-begin
-  Assert(Params <> nil);
-
-  if Params.Owner is TCustomDASQL then
-    Connection := TCustomDASQL(Params.Owner).UsedConnection
-  else if Params.Owner is TCustomDADataSet then
-    Connection := TCustomDADataSet(Params.Owner).UsedConnection
-  else begin
-    Assert(False, Params.Owner.ClassName);
-    Connection := nil;
-  end;
-
-  if Connection <> nil then
-    if not Connection.GetICommandClass.IsAllowedArrayType(Connection.GetFieldTypeMapClass.GetDataType(DataType)) then
-      raise Exception.Create(SInvalidDmlArrayType);
 end;
 
 class procedure TDBAccessUtils.SetDesigning(Obj: TComponent; Value: Boolean; SetChildren: Boolean = True);

@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -20,27 +20,14 @@ uses
 {$ENDIF}
   SysUtils, Classes, Variants, DB,
   CRTypes, MemData, {$IFNDEF FPC}MemDS{$ELSE}MemDataSet{$ENDIF},
-  CRParser, CRAccess, CRServerEnumerator, DBAccess, DAScript, DASQLGenerator, DADump, DASQLMonitor,
+  CRParser, CRAccess, CRServerEnumerator, DBAccess, DAScript, DADump, DASQLMonitor,
 {$IFNDEF UNIDACPRO}
-  NexusClasses, NexusParser;
+  NexusClasses, NexusParser, NexusSQLGenerator;
 {$ELSE}
-  NexusClassesUni, NexusParserUni;
+  NexusClassesUni, NexusParserUni, NexusSQLGeneratorUni;
 {$ENDIF}
 
 type
-{ TCustomNexusSQLGenerator }
-
-  TCustomNexusSQLGenerator = class(TDASQLGenerator)
-  protected
-    procedure GenerateLockSQL(ParamsInfo: TDAParamsInfo;
-      const KeyAndDataFields: TKeyAndDataFields;
-      const Index: integer = -1); override;
-    procedure GenerateInsertSQL(ParamsInfo: TDAParamsInfo;
-      const KeyAndDataFields: TKeyAndDataFields;
-      const ModifiedFieldsOnly: boolean;
-      const Index: integer = -1); override;
-  end;
-
 { TCustomNexusDataSetUpdater }
 
   TCustomNexusDataSetUpdater = class(TDADataSetUpdater)
@@ -91,46 +78,21 @@ type
     procedure GetServerList(List: TStrings); override;
   end;
 
-const
-  CURRENT_TIME = 'CURRENT_TIME';
-  EMPTY_STRING = 'EMPTY_STRING';
-
 {$ENDIF} // DUMMY
 
 implementation
 
 {$IFNDEF DUMMY}
 uses
+{$IFNDEF NEXUS_EMBEDDED}
+  nxtwWinsockTransport,
+{$ENDIF}
   CRProps,
 {$IFNDEF UNIDACPRO}
-  NexusProps
+  NexusProps;
 {$ELSE}
-  NexusPropsUni
+  NexusPropsUni;
 {$ENDIF}
-{$IFNDEF NEXUS_EMBEDDED}
-  , nxtwWinsockTransport
-{$ENDIF};
-
-{ TCustomNexusSQLGenerator }
-
-procedure TCustomNexusSQLGenerator.GenerateLockSQL(ParamsInfo: TDAParamsInfo;
-  const KeyAndDataFields: TKeyAndDataFields;
-  const Index: integer = -1);
-begin
-// Lock can be executed only by nxTable.Lock. LOCK SQL doesn't exist
-end;
-
-procedure TCustomNexusSQLGenerator.GenerateInsertSQL(ParamsInfo: TDAParamsInfo;
-  const KeyAndDataFields: TKeyAndDataFields;
-  const ModifiedFieldsOnly: boolean; const Index: integer);
-begin
-  inherited GenerateInsertSQL(ParamsInfo, KeyAndDataFields, ModifiedFieldsOnly, Index);
-
-  if FFldSB.Length = 0 then begin
-    Clear;
-    inherited GenerateInsertSQL(ParamsInfo, KeyAndDataFields, False, Index);
-  end;
-end;
 
 { TCustomNexusDataSetUpdater }
 
@@ -296,11 +258,12 @@ var
   v: Variant;
 begin
   Result := '';
+
   if (GetICommand <> nil) and (GetICommand.GetConnection <> nil) then begin
     GetICommand.GetConnection.GetProp(prDatabase, v);
     Database := VarToStr(v);
     TDBAccessUtils.GetSQLInfo(FDataSet).SplitObjectName(TableName, Info);
-    if not AnsiSameText(Info.Schema, Database) then
+    if (Info.Schema <> '') and not AnsiSameText(Info.Schema, Database) then
       Exit;
   end;
 

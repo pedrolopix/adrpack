@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  PostgreSQL Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -41,6 +41,7 @@ type
   private
     procedure GetSequenceNextVal;
   protected
+    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
     FDataSetService: TCustomPgDataSetService;
 
     function GetUpdateObject: TCustomDAUpdateSQL;
@@ -86,6 +87,8 @@ type
     function GetRecCount: integer; override;
 
   public
+    destructor Destroy; override;
+
     function OpenNext: boolean; override;
 
     function SetProp(Prop: integer; const Value: variant): boolean; override;
@@ -175,7 +178,7 @@ begin
     for i := 0 to FDataSet.Fields.Count - 1 do begin
       FieldDesc := FDataSet.GetFieldDesc(FDataSet.Fields[i]);
       if FieldDesc.DataType = dtPgLargeObject then begin
-        lo := TPgSQLLargeObject(GetIRecordSet.GetObject(FieldDesc, IntPtr(FDataSet.ActiveBuffer)));
+        lo := TPgSQLLargeObject(GetIRecordSet.GetBlob(FieldDesc, IntPtr(FDataSet.ActiveBuffer)));
         if lo.IsCreated then
           lo.UnlinkObject;
       end;
@@ -201,10 +204,17 @@ procedure TCustomPgDataSetUpdater.CheckUpdateSQL(const SQL: string;
   const StatementTypes: TStatementTypes; UseGenerator: boolean = True);
 var
   ICommand: TCRCommand;
+  IRecordset: TCRRecordset;
   ParamInfo: TDAParamInfo;
   Offset, i: integer;
 begin
   inherited;
+
+  if ([stRefresh] * StatementTypes <> []) and (FUpdateQuery is TCustomDADataSet) then begin
+    IRecordset := TDBAccessUtils.GetIRecordSet(TCustomDADataSet(FUpdateQuery));
+    if IRecordset <> nil then
+      IRecordset.SetProp(prExtendedFieldsInfo, True);
+  end;
 
   if FParamsInfo.Count = 0 then
     Exit;
@@ -290,6 +300,13 @@ begin
 end;
 
 { TCustomPgDataSetService }
+
+destructor TCustomPgDataSetService.Destroy;
+begin
+  FUpdater := nil;
+
+  inherited;
+end;
 
 function TCustomPgDataSetService.OpenNext: boolean;
 var
@@ -574,10 +591,11 @@ var
   Query: TCustomDADataSet;
   i: integer;
   FieldList, Sql, Header: string;
+  UseUnicode: variant;
 begin
   Query := CreateQuery;
+  TDBAccessUtils.GetIConnection(Query.Connection).GetProp(prUseUnicode, UseUnicode);
   try
-    //TDBAccessUtils.CheckConnection(Query);
     TDBAccessUtils.GetIRecordSet(Query).SetProp(prFieldsAsText, True);
 
     if QueryText <> '' then
@@ -619,8 +637,9 @@ begin
         if Query.Fields[i].IsNull then
           Sql := Sql + 'NULL'
         else begin
-          Sql := Sql + TPgTextConverter.ValueToText(Query.Fields[i].Value, dtString, dtString, False, True, False,
-            TPgSQLConnection(TDBAccessUtils.GetIConnection(Query.Connection)).VersionIsEqualOrHigher(9, 0));
+          Sql := Sql + TPgTextConverter.ValueToText(Query.Fields[i].Value, dtString, dtString,
+          UseUnicode, True, False,
+          TPgSQLConnection(TDBAccessUtils.GetIConnection(Query.Connection)).VersionIsEqualOrHigher(8, 2), False);
         end;
       end;
       Sql := Header + Sql + ');';

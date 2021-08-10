@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  OCINumber
 //////////////////////////////////////////////////
 
@@ -45,6 +45,9 @@ type
   end;
 
 implementation
+
+uses
+  CRFunctions;
 
 { TOCINumber }
 
@@ -298,26 +301,37 @@ byte1 - digit
 abyte0 - mantissa}
 
 class function TOCINumber.FromReal(Value: double; RealLength: uword): TBytes;
+type
+  TPowerRec = record
+    Exponent: Integer;
+    Value1: double;
+    Value2: double;
+    Delta1: double;
+    Delta2: double
+  end;
 const
-  powerTable: array [0..7,0..2] of double = (
-    (128, 1E+256, 1E-256),
-    (64, 1E+128, 1E-128),
-    (32, 1E+064, 1E-064),
-    (16, 1E+032, 1E-032),
-    (8, 1E+016, 1E-016),
-    (4, 1E+008, 1E-008),
-    (2, 10000, 0.0001),
-    (1, 100, 0.01));
+  powerTable: array [0..7] of TPowerRec = (
+    (Exponent: 128; Value1: 1E+256; Value2: 1E-256; Delta1: 1E+240; Delta2: 1E-272),
+    (Exponent:  64; Value1: 1E+128; Value2: 1E-128; Delta1: 1E+112; Delta2: 1E-144),
+    (Exponent:  32; Value1: 1E+064; Value2: 1E-064; Delta1: 1E+48;  Delta2: 1E-80),
+    (Exponent:  16; Value1: 1E+032; Value2: 1E-032; Delta1: 1E+16;  Delta2: 1E-48),
+    (Exponent:   8; Value1: 1E+016; Value2: 1E-016; Delta1: 1;      Delta2: 1E-32),
+    (Exponent:   4; Value1: 1E+008; Value2: 1E-008; Delta1: 1E-8;   Delta2: 1E-24),
+    (Exponent:   2; Value1:  10000; Value2: 0.0001; Delta1: 1E-12;  Delta2: 1E-20),
+    (Exponent:   1; Value1:    100; Value2: 0.01;   Delta1: 1E-14;  Delta2: 1E-18)
+  );
 var
   mantissa: array[0..19] of byte;
   flag: integer;
   exponent: integer;
-  fullDig: boolean;
   digits: byte;
   oIndex: integer;
-  digit: byte;
   length: byte;
   i: integer;
+  k: double;
+//  xpon: Int64;
+  i64: Int64;
+  i1, i2: Integer;
 begin
   if Value = 0 then begin  // Zero
     SetLength(Result, 1);
@@ -342,60 +356,111 @@ begin
     flag := -1;
   Value := Abs(Value);
   exponent := 0;
+  k := 1;
   if Value < 1 then begin
-    for i := 0 to 7 do
-      if powerTable[i][2] >= Value then begin
-        exponent := exponent - Trunc(powerTable[i][0]);
-        Value := Value * powerTable[i][1];
+    for i := Low(powerTable) to High(powerTable) do
+      if Value * k - powerTable[i].Value2 <= powerTable[i].Delta2  then begin
+        exponent := exponent - powerTable[i].Exponent;
+        k := k * powerTable[i].Value1;
       end;
 
-    if Value < 1 then begin
+    Dec(exponent);
+  end
+  else begin
+    for i := Low(powerTable) to High(powerTable) do
+      if powerTable[i].Value1 - Value * k <= powerTable[i].Delta1 then begin
+        exponent := exponent + powerTable[i].Exponent;
+        k := k * powerTable[i].Value2;
+      end;
+  end;
+
+  i := (7 - exponent) shl 1;
+  if i > 0 then
+    Value := Value * Exponent10(i)
+  else if i < 0 then
+    Value := Value / Exponent10(-i);
+
+  i64 := Trunc(Value);
+
+//  i64 := Value.Mantissa;
+//  xpon := Value.Exponent;
+//
+//  i := (xpon and $07) - ((not xpon) and $38) + 4;
+//  if i > 0 then
+//    i64 := i64 shl i
+//  else if i < 0 then
+//    i64 := i64 shr -i;
+
+  i1 := i64 mod 100000000;
+  i2 := i64 div 100000000;
+
+  if (exponent < 7) and (i2 >= 10000000) then begin
+    i := i1 mod 100;
+    if i >= 99 then
+      i1 := i1 + (100 - i)
+    else if i <= 1 then
+      i1 := i1 - i
+    else if Frac(Value) >= 0.5 then
+      Inc(i1);
+  end
+  else
+  if i1 mod 10 = 9 then
+    if Frac(Value) >= 0.5 then
+      Inc(i1);
+
+  if i2 >= 100000000 then begin
+    mantissa[8] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[7] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[6] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[5] := i1 mod 100;
+    i1 := i1 div 100;
+
+    i2 := i2 + i1;
+
+    mantissa[4] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[3] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[2] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[1] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[0] := i2 mod 100;
+
+    digits := 8;
+    if exponent < 0 then
+      Inc(exponent)
+    else
       Dec(exponent);
-      Value := Value * 100;
-    end;
   end
-  else begin
-    for i := 0 to 7 do
-      if powerTable[i][1] <= Value then begin
-        exponent := exponent + Trunc(powerTable[i][0]);
-        Value := Value * powerTable[i][2];
-      end;
+  else
+  begin
+    mantissa[7] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[6] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[5] := i1 mod 100;
+    i1 := i1 div 100;
+    mantissa[4] := i1 mod 100;
+    i1 := i1 div 100;
+
+    i2 := i2 + i1;
+
+    mantissa[3] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[2] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[1] := i2 mod 100;
+    i2 := i2 div 100;
+    mantissa[0] := i2 mod 100;
+
+    digits := 8;
   end;
 
-  fullDig := Value < 10;
-  digits := 8;
-  oIndex := 0;
-  digit := Trunc(Value); // (byte)(int)
-
-  while oIndex < digits do begin
-    mantissa[oIndex] := digit;
-    Value := (Value - digit) * 100;
-    digit := Trunc(Value);
-    Inc(oIndex);
-  end;
-
-  oIndex := 7;
-  if fullDig then begin
-    if digit >= 50 then
-      Inc(mantissa[oIndex]);
-  end
-  else begin
-//    mantissa[oIndex] := Trunc(((mantissa[oIndex] + 5) div 10) * 10);
-    mantissa[oIndex] := Trunc(mantissa[oIndex] / 5 + 0.5) * 5;
-  end;
-
-  while mantissa[oIndex] = 100 do  begin
-    if oIndex = 0 then begin
-      Inc(exponent);
-      mantissa[oIndex] := 1;
-      break;
-    end;
-    mantissa[oIndex] := 0;
-    Dec(oIndex);
-    Inc(mantissa[oIndex]);
-  end;
-
-  oIndex := 7;
+  oIndex := digits - 1;
   while (oIndex <> 0) and (mantissa[oIndex] = 0) do begin
     Dec(digits);
     Dec(oIndex);
@@ -429,18 +494,14 @@ begin
 end;
 
 class function TOCINumber.ToReal(const Value: TBytes; RealLength: uword): double;
-const
-  max_exppower100 = 9;
-  power100: array[1..max_exppower100] of double = (
-    100, 10000, 1000000, 100000000, 10000000000, 1000000000000,
-    100000000000000, 10000000000000000, 1000000000000000000);
 var
-  i, j: integer;
+  i: integer;
+  len: byte;
   mantissa: array[0..30] of byte;
   exponent: integer;
-  len: byte;
   xpon: integer;
-  k: double;
+  i1, i2: Integer;
+  i64: Int64;
 begin
   len := Length(Value);
   if (len = 1) and (Value[0] = Byte(-128)) then begin
@@ -474,51 +535,50 @@ begin
   end;
   exponent := ShortInt(mantissa[0]);
 
-  Result := 0;
   i := 1;
-  j := 0;
   xpon := exponent + 1;
 
-  // (j < 8) for result with type Double
-  // for Single or Extended datatypes need other value
-  while (i < len) and (j < 8) do begin
-    Result := Result * 100 + mantissa[i];
+  i1 := 0;
+  while (i < len) and (i <= 4) do begin
+    i1 := i1 * 100 + mantissa[i];
     Inc(i);
-    Inc(j);
     Dec(xpon);
   end;
+
+  if i < len then begin
+    // (j < 8) for result with type Double
+    // for Single or Extended datatypes need other value
+    i2 := 0;
+    repeat
+      i2 := i2 * 100 + mantissa[i];
+      Inc(i);
+      Dec(xpon);
+    until (i >= len) or (i > 8);
+
+    case i of
+      6:
+        i64 := Int64(i1) * 100 + i2;
+      7:
+        i64 := Int64(i1) * 10000 + i2;
+      8:
+        i64 := Int64(i1) * 1000000 + i2;
+      else
+        i64 := Int64(i1) * 100000000 + i2;
+    end;
+
+    Result := i64;
+  end
+  else
+    Result := i1;
 
   if i < len then
     Result := Result + mantissa[i] / 100;
 
-  if xpon > 0 then begin
-    if xpon <= max_exppower100 then
-      k := power100[xpon]
-    else begin
-      k := power100[max_exppower100];
-      xpon := xpon - max_exppower100;
-      while xpon > max_exppower100 do begin
-        k := k * power100[max_exppower100];
-        xpon := xpon - max_exppower100;
-      end;
-      k := k * power100[xpon];
-    end;
-    Result := Result * k;
-  end
-  else if xpon < 0 then begin
-    if -xpon <= max_exppower100 then
-      k := power100[-xpon]
-    else begin
-      k := power100[max_exppower100];
-      xpon := xpon + max_exppower100;
-      while -xpon > max_exppower100 do begin
-        k := k * power100[max_exppower100];
-        xpon := xpon + max_exppower100;
-      end;
-      k := k * power100[-xpon];
-    end;
-    Result := Result / k;
-  end;
+  xpon := xpon shl 1;
+  if xpon > 0 then
+    Result := Result * Exponent10(xpon)
+  else if xpon < 0 then
+    Result := Result / Exponent10(-xpon);
 
   if Value[0] and $ffffff80 = 0 then  // is not positive
     Result := -Result;
@@ -547,7 +607,7 @@ begin
   pointInd := -1;
   for i := ind to Length(str) do begin
     ch := str[i];
-    if ch = {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator{$IFDEF CLR}[1]{$ENDIF} then begin
+    if ch = {$IFDEF USE_FORMATSETTINGS}FormatSettings.{$ENDIF}DecimalSeparator then begin
       pointInd := digInd;
       continue;
     end;

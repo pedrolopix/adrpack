@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Oracle Data Access Components
-//  Copyright (c) 1998-2016 Devart. All right reserved.
+//  Copyright (c) 1998-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I Odac.inc}
@@ -39,7 +39,7 @@ type
     function GetDataSetService: TCustomOraDataSetService;
   protected
     procedure GetSequenceNextVal;
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
 
     function UseParamType(Param: TDAParam): boolean; override;
     procedure SetDefaultParamType(Param: TDAParam); override;
@@ -93,6 +93,7 @@ type
 
     function OpenNext: boolean; override;
     function NeedParamValuesOnPrepare: boolean; override;
+    procedure ResetTableKeyFields; override;
   end;
 
   TCustomDBOraSQLGenerator = class(TCustomOraSQLGenerator)
@@ -196,7 +197,7 @@ begin
   Result := TCustomOraDataSetService(FDataSetService);
 end;
 
-function TCustomOraDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomOraDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 var
   Command: TOCICommand;
   RowId: string;
@@ -315,7 +316,7 @@ begin
       if (Command.GetRowId = '')
         and (Connection.GetOracleVersion > 8000) and (Connection.GetOracleVersion < 8100)
       then begin
-        TCustomDADataSet(FUpdateQuery).SQL.Text := 'select 1 from dual where 1=0';
+        TCustomDADataSet(FUpdateQuery).SQL.Text := 'select 1 from sys.dual where 1=0';
         TCustomDADataSet(FUpdateQuery).Execute;
         TCustomDADataSet(FUpdateQuery).Close;
       end;
@@ -374,11 +375,11 @@ begin
       if OCISQLInfo.QuotesNeeded(DataSetService.KeyGeneratorField.Name) then
         PerformSQL('begin' + DALineSeparator + '  SELECT ' +
           DataSetService.SQLGenerator.KeySequence + '.NEXTVAL INTO :' +
-          IntToStr(DataSetService.KeyGeneratorField.FieldNo) + ' FROM Dual;' + DALineSeparator + 'end;', [stCustom])
+          IntToStr(DataSetService.KeyGeneratorField.FieldNo) + ' FROM Sys.Dual;' + DALineSeparator + 'end;', [stCustom])
       else
         PerformSQL('begin' + DALineSeparator + '  SELECT ' +
           DataSetService.SQLGenerator.KeySequence + '.NEXTVAL INTO :' +
-          OCISQLInfo.QuoteIfNeed(DataSetService.KeyGeneratorField.Name) +' FROM Dual;' + DALineSeparator + 'end;', [stCustom]);
+          OCISQLInfo.QuoteIfNeed(DataSetService.KeyGeneratorField.Name) +' FROM Sys.Dual;' + DALineSeparator + 'end;', [stCustom]);
     finally
       FDataSet.Options.ReturnParams := OldReturnParams;
     end;
@@ -511,9 +512,16 @@ begin
   else begin
     Cursor := TOCICommand(GetIRecordSet.GetCommand).GetNextCursor;
     if Cursor <> nil then begin
-      FDataSet.Close;
-      TDBAccessUtils.SetCursor(FDataSet, Cursor);
-      FDataSet.Open;
+      GetIRecordSet.SetProp(prOpenNext, True);
+      TDBAccessUtils.SetLockDebug(FDataSet, True);
+      try
+        FDataSet.Close;
+        TDBAccessUtils.SetCursor(FDataSet, Cursor);
+        FDataSet.Open;
+      finally
+        TDBAccessUtils.SetLockDebug(FDataSet, False);
+        GetIRecordSet.SetProp(prOpenNext, False);
+      end;
       Result := True;
     end
     else
@@ -524,6 +532,18 @@ end;
 function TCustomOraDataSetService.NeedParamValuesOnPrepare: boolean;
 begin
   Result := True;
+end;
+
+procedure TCustomOraDataSetService.ResetTableKeyFields;
+var
+  RecordSet: TOCIRecordSet;
+begin
+  if UpperCase(FDataSet.KeyFields) <> 'ROWID' then begin
+    RecordSet := TOCIRecordSet(GetIRecordSet);
+    if RecordSet <> nil then
+      RecordSet.SetProp(prKeyFields, '');
+    FDataSet.KeyFields := '';
+  end;
 end;
 
 function TCustomOraDataSetService.GetRecCount: integer;
@@ -650,10 +670,9 @@ begin
       Blob := FDataSet.GetBlob(Field);
       Piece := Blob.FirstPiece;
       SetLength(StrValue, Blob.Size * 2);
-      sbOffset := 0;
+      sbOffset := 1;
       while Piece <> nil do begin
-        BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)),
-          PChar(PtrOffset(IntPtr(StrValue), sbOffset)), Piece.Used);
+        BinToHex(PtrOffset(Piece, sizeof(TPieceHeader)), PChar(@StrValue[sbOffset]), Piece.Used);
         sbOffset := sbOffset + Piece.Used * 2;
         Piece := Piece.Next;
       end;

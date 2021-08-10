@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MS Access Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 
@@ -190,9 +190,6 @@ begin
 end;
 
 function TAccessConnection.GetConnectionString: string;
-const
-  mdbDriver = 'Microsoft Access Driver (*.mdb)';
-  accdbDriver = 'Microsoft Access Driver (*.mdb, *.accdb)';
 var
   Driver: string;
 begin
@@ -237,7 +234,7 @@ end;
 procedure TAccessConnection.Connect(const ConnectString: string);
 begin
   if FForceCreateDatabase then
-    CreateNewDataBase(FDatabase);
+    CreateNewDataBase(FDatabase, FDriverVersion In [dvAccdb]);
 
   inherited Connect(ConnectString);
 end;

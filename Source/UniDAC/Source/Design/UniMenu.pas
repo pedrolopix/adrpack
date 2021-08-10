@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  Universal Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  UniDAC IDE Menu
 //////////////////////////////////////////////////
 
@@ -98,11 +98,11 @@ begin
       Add(sDBMonitorPageCaption, sDBMonitorPageName, DBMonitorPageItemClick);
     AddSeparator;
 
-  {$IFDEF STD}
-    Edition := 'Standard';
-  {$ELSE}
   {$IFDEF EXPRESS}
     Edition := 'Express';
+  {$ELSE}
+  {$IFDEF STD}
+    Edition := 'Standard';
   {$ELSE}
     Edition := 'Professional';
   {$ENDIF}

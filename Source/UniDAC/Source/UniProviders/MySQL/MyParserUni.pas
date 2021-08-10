@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  MySQL Data Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  My Parser
 //////////////////////////////////////////////////
 
@@ -25,8 +25,7 @@ const
   lxCREATE      = lxCOLUMNS + 1;
   lxCROSS       = lxCREATE + 1;
   lxDELIMITER   = lxCROSS + 1;
-  lxDESC        = lxDELIMITER + 1;
-  lxDESCRIBE    = lxDESC + 1;
+  lxDESCRIBE    = lxDELIMITER + 1;
   lxDISTINCTROW = lxDESCRIBE + 1;
   lxENGINES     = lxDISTINCTROW + 1;
   lxEXPLAIN     = lxENGINES + 1;
@@ -45,6 +44,9 @@ const
   lxSTRAIGHT_JOIN = lxSTATUS + 1;
   lxTRIGGER     = lxSTRAIGHT_JOIN + 1;
   lxUSE         = lxTRIGGER + 1;
+  lxLOOP         = lxUSE + 1;
+  lxREPEAT       = lxLOOP + 1;
+  LxWHILE       = lxREPEAT + 1;
 
 type
   TMyParser = class (TSQLParser)
@@ -77,7 +79,8 @@ uses
   Classes, SysUtils, CRFunctions;
 
 var
-  MyKeywordLexems: TIntValueStringList;
+  MyKeywordLexems: TLexemList;
+  MyClauses: TClauseList;
 
 { TMyParser }
 
@@ -86,41 +89,10 @@ begin
   inherited;
 
   FKeywordLexems := MyKeywordLexems;
+  FClauses := MyClauses;
 
   CommentBegin := '/*';
   CommentEnd := '*/';
-
-(*
-SELECT
-    [ALL | DISTINCT | DISTINCTROW ]
-      [HIGH_PRIORITY]
-      [STRAIGHT_JOIN]
-      [SQL_SMALL_RESULT] [SQL_BIG_RESULT] [SQL_BUFFER_RESULT]
-      [SQL_CACHE | SQL_NO_CACHE] [SQL_CALC_FOUND_ROWS]
-    select_expr, ...
-    [INTO OUTFILE 'file_name' export_options
-      | INTO DUMPFILE 'file_name']
-    [FROM table_references
-      [WHERE where_definition]
-      [GROUP BY {col_name | expr | position}
-        [ASC | DESC], ... [WITH ROLLUP]]
-      [HAVING where_definition]
-      [ORDER BY {col_name | expr | position}
-        [ASC | DESC] , ...]
-      [LIMIT {[offset,] row_count | row_count OFFSET offset}]
-      [PROCEDURE procedure_name(argument_list)]
-      [FOR UPDATE | LOCK IN SHARE MODE]]
-*)
-
-  SetLength(FClauses, 8);
-  FClauses[0] := lxWHERE;
-  FClauses[1] := lxGROUP;
-  FClauses[2] := lxHAVING;
-  FClauses[3] := lxORDER;
-  FClauses[4] := lxLIMIT;
-  FClauses[5] := lxPROCEDURE;
-  FClauses[6] := lxFOR;
-  FClauses[7] := lxLOCK;
 end;
 
 function TMyParser.IsStringQuote(Ch: Char): boolean;
@@ -268,7 +240,7 @@ begin
 end;
 
 initialization
-  MyKeywordLexems := TIntValueStringList.Create;
+  MyKeywordLexems := TLexemList.Create;
   MyKeywordLexems.Assign(SQLKeywordLexems);
 
   MyKeywordLexems.Add('ALTER', lxALTER);
@@ -277,7 +249,6 @@ initialization
   MyKeywordLexems.Add('CREATE', lxCREATE);
   MyKeywordLexems.Add('CROSS', lxCROSS);
   MyKeywordLexems.Add('DELIMITER', lxDELIMITER);
-  MyKeywordLexems.Add('DESC', lxDESC);
   MyKeywordLexems.Add('DESCRIBE', lxDESCRIBE);
   MyKeywordLexems.Add('DISTINCTROW', lxDISTINCTROW);
   MyKeywordLexems.Add('ENGINES', lxENGINES);
@@ -297,10 +268,45 @@ initialization
   MyKeywordLexems.Add('STRAIGHT_JOIN', lxSTRAIGHT_JOIN);
   MyKeywordLexems.Add('TRIGGER', lxTRIGGER);
   MyKeywordLexems.Add('USE', lxUSE);
-
+  MyKeywordLexems.Add('LOOP', lxLOOP);
+  MyKeywordLexems.Add('REPEAT', lxREPEAT);
+  MyKeywordLexems.Add('WHILE', lxWHILE);
   MyKeywordLexems.Sort;
+
+(*
+SELECT
+    [ALL | DISTINCT | DISTINCTROW ]
+      [HIGH_PRIORITY]
+      [STRAIGHT_JOIN]
+      [SQL_SMALL_RESULT] [SQL_BIG_RESULT] [SQL_BUFFER_RESULT]
+      [SQL_CACHE | SQL_NO_CACHE] [SQL_CALC_FOUND_ROWS]
+    select_expr, ...
+    [INTO OUTFILE 'file_name' export_options
+      | INTO DUMPFILE 'file_name']
+    [FROM table_references
+      [WHERE where_definition]
+      [GROUP BY {col_name | expr | position}
+        [ASC | DESC], ... [WITH ROLLUP]]
+      [HAVING where_definition]
+      [ORDER BY {col_name | expr | position}
+        [ASC | DESC] , ...]
+      [LIMIT {[offset,] row_count | row_count OFFSET offset}]
+      [PROCEDURE procedure_name(argument_list)]
+      [FOR UPDATE | LOCK IN SHARE MODE]]
+*)
+
+  MyClauses := TClauseList.Create;
+  MyClauses.Add(lxWHERE);
+  MyClauses.Add(lxGROUP);
+  MyClauses.Add(lxHAVING);
+  MyClauses.Add(lxORDER);
+  MyClauses.Add(lxLIMIT);
+  MyClauses.Add(lxPROCEDURE);
+  MyClauses.Add(lxFOR);
+  MyClauses.Add(lxLOCK);
 
 finalization
   MyKeywordLexems.Free;
+  MyClauses.Free;
 
 end.

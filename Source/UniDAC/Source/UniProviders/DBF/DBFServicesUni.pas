@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DBF Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -31,7 +31,7 @@ type
 
   TCustomDBFDataSetUpdater = class({$IFDEF ODBC_PROVIDER}TCustomODBCDataSetUpdater{$ELSE}TDADataSetUpdater{$ENDIF})
   protected
-    function GetIdentityFieldValue(out Value: variant): boolean; override;
+    function GetIdentityFieldValue(var Value: variant): boolean; override;
   end;
 
 { TCustomDBFDataSetService }
@@ -55,11 +55,18 @@ type
 
 implementation
 
+uses
+  CRProps;
+
 { TCustomDBFDataSetUpdater }
 
-function TCustomDBFDataSetUpdater.GetIdentityFieldValue(out Value: variant): boolean;
+function TCustomDBFDataSetUpdater.GetIdentityFieldValue(var Value: variant): boolean;
 begin
+{$IFDEF DBFENGINE}
+  GetIRecordSet.GetConnection.GetProp(prLastInsertId, Value);
+{$ELSE}
   Value := SelectDBValue('Get identity value', 'SELECT @@IDENTITY');
+{$ENDIF}
   Result := True;
 end;
 

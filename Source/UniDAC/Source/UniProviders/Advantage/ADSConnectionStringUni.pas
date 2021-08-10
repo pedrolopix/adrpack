@@ -1,8 +1,7 @@
 /////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Advantage ConnectionString
-//  Created:            17.09.14
 //////////////////////////////////////////////////
 
 {$I ADSDac.inc}
@@ -48,6 +47,7 @@ begin
 
   AddParam(ppNormal, 'Database', [], prDatabase, varString, '');
   AddParam(ppNormal, 'ServerTypes', [], prADSServerTypes, varString, 'ADS,AIS');
+  AddParam(ppNormal, 'DefaultType', [], prADSDefaultType, varEnum, dtAdvantage, TypeInfo(TADSDefaultType));
 end;
 
 end.

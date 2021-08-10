@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -25,6 +25,12 @@ type
       const KeyAndDataFields: TKeyAndDataFields;
       const ModifiedFieldsOnly: boolean;
       const Index: integer = -1); override;
+  public
+    class function GenerateAnsiNullSQL(const Value: Boolean): string;
+    class function GenerateDatabaseSQL(const Value: string): string;
+    class function GenerateIsolationLevelSQL(const Value: TCRIsolationLevel): string;
+    class function GenerateQuotedIdentifierSQL(const Value: Boolean): string;
+    class function GenerateTextSizeSQL(const Value: string): string;
   end;
 
 implementation
@@ -46,7 +52,10 @@ begin
     Result := ':'
   else
 {$ENDIF}
-    Result := '@';
+  if inherited IsSubstituteParamName then
+    Result := '@'
+  else
+    Result := ':';
 end;
 
 function TCustomASESQLGenerator.IsSubstituteParamName: boolean;
@@ -123,6 +132,57 @@ begin
     Clear;
     inherited GenerateInsertSQL(ParamsInfo, KeyAndDataFields, False, Index);
   end;
+end;
+
+class function TCustomASESQLGenerator.GenerateAnsiNullSQL(const Value: Boolean): string;
+begin
+  if Value then
+    Result := 'SET ANSINULL ON'
+  else
+    Result := 'SET ANSINULL OFF';
+end;
+
+class function TCustomASESQLGenerator.GenerateDatabaseSQL(const Value: string): string;
+begin
+  if Value = '' then
+    Result := 'USE master' // master is default database
+  else
+    Result := 'USE ' + Value;
+end;
+
+class function TCustomASESQLGenerator.GenerateQuotedIdentifierSQL(const Value: Boolean): string;
+begin
+  if Value then
+    Result := 'SET QUOTED_IDENTIFIER ON'
+  else
+    Result := 'SET QUOTED_IDENTIFIER OFF';
+end;
+
+class function TCustomASESQLGenerator.GenerateIsolationLevelSQL(const Value: TCRIsolationLevel): string;
+begin
+  {[read uncommitted | 0] |
+  	[read committed | 1] | by default
+	  [repeatable read | 2] |
+	  [serializable | 3]}
+  case Value of
+    ilReadCommitted:
+      Result := 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED';
+    ilReadUnCommitted:
+      Result := 'SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED';
+    ilRepeatableRead:
+      Result := 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ';
+    ilIsolated:
+      Result := 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE';
+    //ilSnapshot:
+    //  Result := 'SET TRANSACTION ISOLATION LEVEL SNAPSHOT';
+    else
+      raise Exception.Create(SUnsupportedIsolationLevel);
+  end;
+end;
+
+class function TCustomASESQLGenerator.GenerateTextSizeSQL(const Value: string): string;
+begin
+  Result := 'SET TEXTSIZE ' + Value;
 end;
 
 end.

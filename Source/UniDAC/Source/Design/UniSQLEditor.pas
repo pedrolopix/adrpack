@@ -60,6 +60,12 @@ begin
   btMacros.Enabled := SQL.Connection <> nil;
 
   inherited;
+
+  if (SQL <> nil) and (TUniUtils.CanGetProvider(TCustomDASQL(SQL).Connection as TUniConnection)) then begin
+    shParameters.TabVisible := TUniUtils.GetProvider(TCustomDASQL(SQL).Connection as TUniConnection).IsParamsSupported;
+    shMacros.TabVisible := TUniUtils.GetProvider(TCustomDASQL(SQL).Connection as TUniConnection).IsMacrosSupported;
+    shGeneratorSPC.TabVisible := TUniUtils.GetProvider(TCustomDASQL(SQL).Connection as TUniConnection).IsStoredProcSupported;
+  end;
 end;
 
 function TUniSQLEditorForm.GetFrameByInitProp: TCRFrame;

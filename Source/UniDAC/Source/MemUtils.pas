@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  DB Access Components
-//  Copyright © 1998-2016 Devart. All right reserved.
+//  Copyright © 1998-2020 Devart. All right reserved.
 //  Mem Data
 //  Created:            06.11.03
 //////////////////////////////////////////////////
@@ -58,21 +58,21 @@ type
 {$IFNDEF VER17P}
   function BytesOf(const Val: IntPtr; const Len: integer): TBytes;
 {$ENDIF}
-  procedure FillChar(X: IntPtr; Count: Integer; Value: byte);
+  procedure FillChar(X: IntPtr; Count: Integer; Value: byte); {$IFDEF USE_INLINE}inline;{$ENDIF}
   function DynArrayCreate(const SourceArray: array of Byte): TBytes; overload;
 {$IFNDEF NEXTGEN}
   function DynArrayCreate(const SourceArray: array of AnsiChar): TBytes; overload;
 {$ENDIF}
   procedure ArrayCopy(SourceArray: TBytes; SourceIndex: Integer; DestinationArray: TBytes; DestinationIndex: Integer; Length: Integer);
 {$IFDEF AUTOREFCOUNT}
-  function AllocGCHandle(Obj: TObject; Pinned: boolean = False): IntPtr; overload;
+  function AllocGCHandle(Obj: TObject; Pinned: boolean = False): IntPtr; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
 {$ENDIF}
-  function AllocGCHandle(Obj: Pointer; Pinned: boolean = False): IntPtr; overload;
-  function GetGCHandleTarget(Handle: IntPtr): TObject;
-  function GetAddrOfPinnedObject(Handle: IntPtr): IntPtr;
-  procedure FreeGCHandle(Handle: IntPtr);
-  function AllocValueBuffer(Size: Integer): TValueBuffer;
-  procedure FreeValueBuffer(Buffer: TValueBuffer);
+  function AllocGCHandle(Obj: Pointer; Pinned: boolean = False): IntPtr; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  function GetGCHandleTarget(Handle: IntPtr): TObject; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  function GetAddrOfPinnedObject(Handle: IntPtr): IntPtr; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  procedure FreeGCHandle(Handle: IntPtr); {$IFDEF USE_INLINE}inline;{$ENDIF}
+  function AllocValueBuffer(Size: Integer): TValueBuffer; {$IFDEF USE_INLINE}inline;{$ENDIF}
+  procedure FreeValueBuffer(Buffer: TValueBuffer); {$IFDEF USE_INLINE}inline;{$ENDIF}
 
   procedure FreeString(P: IntPtr); {$IFDEF USE_INLINE}inline;{$ENDIF}
   function AllocOrdinal(out Obj: IntPtr): IntPtr; overload; {$IFDEF USE_INLINE}inline;{$ENDIF}
@@ -134,7 +134,9 @@ type
   procedure StrLCopyW(Dest: PWChar; const Source: PWChar; MaxLen{WideChars}: Integer);
   function StrLenW(const Str: PWChar): Integer;
   procedure StrTrim(const Str: PAChar; Len: Integer = -1);
+  function StrTrimmed(const Str: PAChar; Len: Integer = -1): AnsiString;
   procedure StrTrimW(const Str: PWChar; Len: Integer = -1);
+  function StrTrimmedW(const Str: PWChar; Len: Integer = -1): WideString;
   function AnsiStrLCompWS(const S1, S2: WideString; MaxLen: Integer): Integer; // SORT_STRINGSORT
   function AnsiStrLICompWS(const S1, S2: WideString; MaxLen: Integer): Integer; // SORT_STRINGSORT
   function AnsiStrCompWS(const S1, S2: WideString): Integer; // SORT_STRINGSORT
@@ -157,10 +159,11 @@ const
   function EncodeDateTime(const AYear, AMonth, ADay, AHour, AMinute, ASecond,
     AMilliSecond: Word): TDateTime;
 
-  function Reverse4(Value: cardinal): cardinal;
+  function Reverse2(Value: Word): Word;
+  function Reverse4(Value: Cardinal): Cardinal;
   procedure Reverse8(pValue: IntPtr);
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 {$IFNDEF VER14P}
   procedure NameThreadForDebugging(AThreadName: AnsiString; AThreadID: Cardinal = $FFFFFFFF);
 {$ENDIF}
@@ -347,7 +350,8 @@ end;
 function BytesOf(const Val: IntPtr; const Len: integer): TBytes;
 begin
   SetLength(Result, Len);
-  Move(PByte(Val)^, Result[0], Len);
+  if Len > 0 then
+    Move(PByte(Val)^, Result[0], Len);
 end;
 {$ENDIF}
 
@@ -661,30 +665,86 @@ procedure StrTrim(const Str: PAChar; Len: Integer = -1);
 var
   pc: PAnsiChar;
 begin
-  if Len = - 1 then // Detect length
+  if Len = -1 then // Detect length
     Len := StrLen(Str);
 
   pc := PAnsiChar(Str) + Len - 1;
 
-  while ((pc^ = ' ') or (pc^ = #0)) and (pc >= Str) do begin
-    pc^ := #0;
-    Dec(pc);
-  end;
+  while pc >= Str do
+    if pc^ = #0 then
+      Dec(pc)
+    else if pc^ = ' ' then begin
+      pc^ := #0;
+      Dec(pc);
+    end
+    else
+      Break;
+end;
+
+function StrTrimmed(const Str: PAChar; Len: Integer = -1): AnsiString;
+var
+  pc: PAnsiChar;
+begin
+  if len = -1 then // Detect length
+    len := StrLen(PAnsiChar(Str));
+
+  pc := PAnsiChar(Str) + len - 1;
+
+  while pc >= Str do
+    if pc^ = #0 then
+      Dec(pc)
+    else if pc^ = ' ' then
+      Dec(pc)
+    else begin
+      len := NativeUInt(pc) - NativeUint(Str) + 1;
+      SetLengthA(Result, len);
+      Move(Str^, PAnsiChar(Result)^, len);
+      Break;
+    end;
 end;
 
 procedure StrTrimW(const Str: PWChar; Len: Integer = -1);
 var
   pwc: PWideChar;
 begin
-  if Len = - 1 then // Detect length
+  if Len = -1 then // Detect length
     Len := StrLenW(Str);
 
   pwc := PWideChar(Str) + Len - 1;
 
-  while ((pwc^ = ' ') or (pwc^ = #0)) and (pwc >= Str) do begin
-    PWideChar(pwc)^ := #0;
-    Dec(pwc);
-  end;
+  while pwc >= Str do
+    if pwc^ = #0 then
+      Dec(pwc)
+    else if pwc^ = ' ' then begin
+      pwc^ := #0;
+      Dec(pwc);
+    end
+    else
+      Break;
+end;
+
+function StrTrimmedW(const Str: PWChar; Len: Integer = -1): WideString;
+var
+  pwc: PWideChar;
+begin
+  if Len = -1 then // Detect length
+    Len := StrLenW(Str);
+
+  pwc := PWideChar(Str) + Len - 1;
+
+  while pwc >= Str do
+    if pwc^ = #0 then
+      Dec(pwc)
+    else if pwc^ = ' ' then begin
+      pwc^ := #0;
+      Dec(pwc);
+    end
+    else begin
+      len := NativeUInt(pwc) - NativeUint(Str) + 2;
+      SetLength(Result, len div 2);
+      Move(Str^, Result[1], len);
+      Break;
+    end;
 end;
 
 function AnsiStrLCompWS(const S1, S2: WideString; MaxLen: Integer): Integer;
@@ -694,16 +754,7 @@ begin
   Result := CompareStringW(LOCALE_USER_DEFAULT, SORT_STRINGSORT, PWideChar(S1), MaxLen,
     PWideChar(S2), MaxLen) - 2;
 {$ELSE}
-{$IFDEF POSIX}
-{$IFDEF NEXTGEN}
-  Result := AnsiStrLComp(PWideChar(S1), PWideChar(S2), MaxLen);
-{$ELSE}
-  Result := AnsiStrLComp(PWideChar(S1), PWideChar(S2), MaxLen);
-{$ENDIF}
-{$ELSE}
-  Result := 0;
-  Assert(False);
-{$ENDIF}
+  Result := AnsiStrLComp(PChar(S1), PChar(S2), MaxLen{$IFDEF FPC} * 2{$ENDIF});
 {$ENDIF}
 end;
 
@@ -714,16 +765,7 @@ begin
   Result := CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE + SORT_STRINGSORT,
     PWideChar(S1), MaxLen, PWideChar(S2), MaxLen) - 2;
 {$ELSE}
-{$IFDEF POSIX}
-{$IFDEF NEXTGEN}
-  Result := AnsiStrLIComp(PWideChar(S1), PWideChar(S2), MaxLen);
-{$ELSE}
-  Result := AnsiStrLIComp(PWideChar(S1), PWideChar(S2), MaxLen);
-{$ENDIF}
-{$ELSE}
-  Result := 0;
-  Assert(False);
-{$ENDIF}
+  Result := AnsiStrLIComp(PChar(S1), PChar(S2), MaxLen{$IFDEF FPC} * 2{$ENDIF});
 {$ENDIF}
 end;
 
@@ -734,15 +776,10 @@ begin
   Result := CompareStringW(LOCALE_USER_DEFAULT, SORT_STRINGSORT, PWideChar(S1), -1,
     PWideChar(S2), -1) - 2;
 {$ELSE}
-{$IFDEF POSIX}
 {$IFDEF NEXTGEN}
   Result := AnsiCompareStr(S1, S2);
 {$ELSE}
   Result := WideCompareStr(S1, S2);
-{$ENDIF}
-{$ELSE}
-  Result := 0;
-  Assert(False);
 {$ENDIF}
 {$ENDIF}
 end;
@@ -754,15 +791,10 @@ begin
   Result := CompareStringW(LOCALE_USER_DEFAULT, NORM_IGNORECASE + SORT_STRINGSORT, PWideChar(S1),
     -1, PWideChar(S2), -1) - 2;
 {$ELSE}
-{$IFDEF POSIX}
 {$IFDEF NEXTGEN}
   Result := AnsiCompareText(S1, S2);
 {$ELSE}
   Result := WideCompareText(S1, S2);
-{$ENDIF}
-{$ELSE}
-  Result := 0;
-  Assert(False);
 {$ENDIF}
 {$ENDIF}
 end;
@@ -933,11 +965,7 @@ end;
 {$IFDEF POSIX}
 function AnsiStrComp(S1, S2: PAnsiChar): Integer; inline;
 begin
-{$IFDEF LINUX}
-  Result := strcoll_l(PAnsiChar(UTF8String(S1)), PAnsiChar(UTF8String(S2)), UTF8CompareLocale);
-{$ELSE}
   Result := AnsiCompareStr(string(S1), string(S2));
-{$ENDIF}
 end;
 
 function AnsiStrIComp(S1, S2: PAnsiChar): Integer; inline;
@@ -999,7 +1027,7 @@ end;
 
 function AnsiStrCompS(S1, S2: PAnsiChar): Integer; // SORT_STRINGSORT
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   Result := CompareStringA(LOCALE_USER_DEFAULT, SORT_STRINGSORT, S1, -1, S2, -1) - 2;
 {$ELSE}
   Result := AnsiStrComp(S1, S2);
@@ -1008,7 +1036,7 @@ end;
 
 function AnsiStrICompS(S1, S2: PAnsiChar): Integer; // SORT_STRINGSORT
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   Result := CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE + SORT_STRINGSORT, S1, -1,
     S2, -1) - 2;
 {$ELSE}
@@ -1018,7 +1046,7 @@ end;
 
 function AnsiCompareTextS(const S1, S2: AnsiString): Integer; // SORT_STRINGSORT
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   Result := CompareStringA(LOCALE_USER_DEFAULT, NORM_IGNORECASE + SORT_STRINGSORT, PAnsiChar(S1),
     Length(S1), PAnsiChar(S2), Length(S2)) - 2;
 {$ELSE}
@@ -1028,7 +1056,7 @@ end;
 
 function AnsiCompareStrS(const S1, S2: AnsiString): Integer; // SORT_STRINGSORT
 begin
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
   Result := CompareStringA(LOCALE_USER_DEFAULT, SORT_STRINGSORT, PAnsiChar(S1), Length(S1),
     PAnsiChar(S2), Length(S2)) - 2;
 {$ELSE}
@@ -1210,10 +1238,17 @@ begin
     raise EConvertError.Create(SDateEncodeError);
 end;
 
-function Reverse4(Value: cardinal): cardinal;
+function Reverse2(Value: Word): Word;
 begin
-   Result := Cardinal((byte(Value) shl 24) or (byte(Value shr 8) shl 16)
-           or (byte(Value shr 16) shl 8) or byte(Value shr 24));
+  Result := (Value shl 8) or (Value shr 8);
+end;
+
+function Reverse4(Value: Cardinal): Cardinal;
+begin
+   Result := (Value shl 24) or
+             (Value shr 24) or
+             ((Value shl 8) and $00FF0000) or
+             ((Value shr 8) and $0000FF00);
 end;
 
 procedure Reverse8(pValue: IntPtr);
@@ -1235,7 +1270,7 @@ begin
   end;
 end;
 
-{$IFDEF WIN32_64}
+{$IFDEF MSWINDOWS}
 {$IFNDEF VER14P}
 procedure NameThreadForDebugging(AThreadName: AnsiString; AThreadID: Cardinal);
 type

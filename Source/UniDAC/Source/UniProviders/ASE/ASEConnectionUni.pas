@@ -1,7 +1,7 @@
 
 //////////////////////////////////////////////////
 //  ASE Data Access Components
-//  Copyright © 2008-2016 Devart. All right reserved.
+//  Copyright © 2008-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$I ASEDac.inc}
@@ -34,11 +34,6 @@ type
   TASEEncryptPassword = (epDisable, epRequire, epPrefer);
   TASEPrepareMethod = (pmNone, pmPartial, pmFull, pmFullatPrepare);
 
-  TASEInfoMessageProc = procedure (E: Exception) of object;
-  TTDS5CursorType = (ctDefaultResultSet, ctStatic, ctKeyset, ctDynamic, ctBaseTable);
-  TTDS5CursorTypes = set of TTDS5CursorType;
-  TCursorTypeChangedProc = procedure of object;
-
   TASESQLInfo = class({$IFDEF ODBC_PROVIDER}TODBCSQLInfo{$ELSE}TSQLInfo{$ENDIF})
   public
     function LeftQuote: Char; override;
@@ -48,72 +43,40 @@ type
     function ParamQuoteAllowed: boolean; override;
 
     procedure SplitObjectName(const Name: string; out DataBase: string; out Owner: string; out ObjName: string); reintroduce;
-    function NamesFromList(List: TStrings): string; override;
-    procedure NamesToList(Value: string; List: TStrings); override;
-  end;
 
-  TASEConnection = class;
-
-  TASEDirectConnector = class
-  protected
-    {$IFDEF AUTOREFCOUNT}[weak]{$ENDIF}
-    FOwner: TASEConnection;
-
-    FServerName: string;
-    FServerVer: string;
-    FServerMajorVer: integer;
-    FServerMinorVer: integer;
-
-  public
-    constructor Create(Owner: TASEConnection); virtual;
-
-    procedure Connect; virtual; abstract;
-    procedure Disconnect; virtual; abstract;
-
-    procedure SetDatabase(const Value: string); virtual; abstract;
-    procedure AssignConnect(Source: TASEDirectConnector); virtual; abstract;
-    class function CloneException(E: Exception): Exception; virtual;
-
-    property Connection: TASEConnection read FOwner;
-
-    property ServerName: string read FServerName;
-    property ServerVer: string read FServerVer;
-    property ServerMajorVer: integer read FServerMajorVer;
-    property ServerMinorVer: integer read FServerMinorVer;
+    function NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string; override;
   end;
 
   TASEConnection = class({$IFDEF ODBC_PROVIDER}TODBCConnection{$ELSE}TCRConnection{$ENDIF})
   private
-    FDatabase: string;
     FPort: integer;
     FAnsiNull: Boolean;
-    FServiceConnection: TASEConnection;
     FApplicationName: string;
     FSelectMethod: TASESelectMethod;
     FEncryptPassword: TASEEncryptPassword;
     FPreparedMethod: TASEPrepareMethod;
     FClientHostName: string;
     FCharSet: string;
-    FConnector: TASEDirectConnector;
+    FConnector: TCRConnector;
     FDirect: boolean;
     FIPVersion: TIPVersion;
+    FQuotedIdentifier: Boolean;
+    FMultipleConnections: boolean;
   {$IFNDEF ODBC_PROVIDER}
     FUseUnicode: boolean;
     FConnectionTimeout: integer;
   {$ENDIF}
+    FNCharSize: integer;
+    FUniCharSize: integer;
 
     procedure SetAnsiNull(const Value: boolean);
+    procedure SetQuotedIdentifier(const Value: boolean);
   protected
-    FOnInfoMessage: TASEInfoMessageProc;
-    FCommand: TCRCommand; // Used for ExecSQL. Created on first use
-
   {$IFNDEF ODBC_PROVIDER}
-    FRecordSet: TCRRecordSet; // TTDS5RecordSet;
     FCachedCatalog: string;
     FCachedSchema: string;
-
-    procedure CheckRecordSet;
   {$ENDIF}
+    procedure CheckUniAndNCharSize;
 
     procedure SetDirect(const Value: Boolean);
 
@@ -123,9 +86,10 @@ type
   {$ENDIF}
     procedure SetDatabase(const Value: string);
     procedure SetTextSize(const Value: string);
-    procedure InternalSetAnsiNull(const Value: boolean);
     procedure CreateConnector;
-    function GetCommand: TCRCommand;
+
+    function CheckCommand(Command: TCRCommand): boolean; override;
+    function CheckRecordSet(RecordSet: TCRRecordSet): boolean; override;
   public
     constructor Create; override;
     destructor Destroy; override;
@@ -137,11 +101,11 @@ type
     function GetMetaDataClass: TCRMetaDataClass; override;
     class function GetMapRulesClass: TCRMapRulesClass; override;
 
+    function GetConnector: TCRConnector; override;
     procedure Connect(const ConnectString: string); override;
     procedure Disconnect; override;
     procedure Ping; override;
     function CheckIsValid: boolean; override;
-    function GetServiceConnection: TASEConnection;
     procedure SetIsolationLevel(const Value: TCRIsolationLevel); override;
 
     function GetProp(Prop: integer; out Value: variant): boolean; override;
@@ -161,34 +125,29 @@ type
     function GetServerVersionFull: string; override;
     function GetClientVersion: string; override;
 
-    procedure ExecSQL(const Text: string);
-
     property EnableBCD;
     property EnableFMTBCD;
     property Direct: boolean read FDirect;
     property IPVersion: TIPVersion read FIPVersion;
-    property Connector: TASEDirectConnector read FConnector;
-    property Database: string read FDatabase write FDatabase;
     property Server: string read FServer;
     property ClientHostName: string read FClientHostName;
     property Port: integer read FPort write FPort;
     property ApplicationName: string read FApplicationName;
     property EncryptPassword: TASEEncryptPassword read FEncryptPassword;
+    property NCharSize: integer read FNCharSize;
+    property UniCharSize: integer read FUniCharSize;
 
-    property OnInfoMessage: TASEInfoMessageProc read FOnInfoMessage write FOnInfoMessage;
   end;
-
-const
-  DefaultASEPort = 5000;
-  TDS5ServerCursorTypes: TTDS5CursorTypes = [ctStatic, ctKeyset, ctDynamic];
 
 implementation
 
 uses
 {$IFNDEF UNIDACPRO}
+  ASESQLGenerator,
   {$IFDEF TDS}Tds5Classes,{$ENDIF}
   {$IFDEF ODBC_PROVIDER}ASEClasses,{$ENDIF}
 {$ELSE}
+  ASESQLGeneratorUni,
   {$IFDEF TDS}Tds5ClassesUni,{$ENDIF}
   {$IFDEF ODBC_PROVIDER}ASEClassesUni,{$ENDIF}
 {$ENDIF}
@@ -239,55 +198,9 @@ begin
   ObjName := Info.Name;
 end;
 
-function TASESQLInfo.NamesFromList(List: TStrings): string;
-var
-  i: integer;
+function TASESQLInfo.NamesFromList(List: TStrings; NormalizedName: boolean = True; Delimiter: string = ';'): string;
 begin
-  Result := '';
-  for i := 0 to List.Count - 1 do begin
-    if i > 0 then
-      Result := Result + ', ';
-    Result := Result + NormalizeName(List[i]);
-  end;
-end;
-
-procedure TASESQLInfo.NamesToList(Value: string; List: TStrings);
-var
-  St: string;
-  i: integer;
-begin
-  Value := Trim(Value);
-  List.Clear;
-
-  St := '';
-  for i := 1 to Length(Value) do
-    if (Value[i] = ',') or (Value[i] = ';') then begin
-      St := NormalizeName(Trim(St), False, True);
-      if St <> '' then
-        List.Add(St);
-      St := '';
-    end
-    else
-      St := St + Value[i];
-
-  St := NormalizeName(Trim(St), False, True);
-  if St <> '' then
-    List.Add(St);
-end;
-
-{ TASEConnector }
-
-constructor TASEDirectConnector.Create(Owner: TASEConnection);
-begin
-  inherited Create;
-
-  FOwner := Owner;
-end;
-
-
-class function TASEDirectConnector.CloneException(E: Exception): Exception;
-begin
-  Result := Exception.Create(E.Message);
+  Result := inherited NamesFromList(List, NormalizedName, ',');
 end;
 
 { TASEConnection }
@@ -301,15 +214,17 @@ begin
   FIPVersion := ivIPv4;
   FPort := DefaultASEPort;
   FDatabase := '';
+  FNCharSize := 1;
+  FUniCharSize := 2;
+  FQuotedIdentifier := DefValQuotedIdentifier;
+  FMultipleConnections := DefValMultipleConnections;
+
 end;
 
 destructor TASEConnection.Destroy;
 begin
-  FreeAndNil(FServiceConnection);
-
   inherited;
 
-  FCommand.Free;
   if FNativeConnection then
     FConnector.Free;
 end;
@@ -405,21 +320,51 @@ begin
   begin
     FAnsiNull := Value;
     if FConnected then
-      InternalSetAnsiNull(FAnsiNull);
+      ExecuteSQL(TCustomASESQLGenerator.GenerateAnsiNullSQL(FAnsiNull));
   end;
 end;
 
-{$IFNDEF ODBC_PROVIDER}
-
-procedure TASEConnection.CheckRecordSet;
+procedure TASEConnection.SetQuotedIdentifier(const Value: boolean);
 begin
-  if FRecordSet = nil then begin
-    FRecordSet := GetRecordSetClass.Create;
-    FRecordSet.SetConnection(Self);
+  if FQuotedIdentifier <> Value then
+  begin
+    FQuotedIdentifier := Value;
+    if FConnected then
+      ExecuteSQL(TCustomASESQLGenerator.GenerateQuotedIdentifierSQL(FQuotedIdentifier));
   end;
 end;
 
-{$ENDIF}
+procedure TASEConnection.CheckUniAndNCharSize;
+var
+  ResordSet: TCRRecordSet;
+  RecBuf: IntPtr;
+  v: variant;
+begin
+  if not FConnected then
+    raise Exception.Create(SConnectionIsClosed);
+
+  ResordSet := OpenRecordSet('SELECT @@unicharsize, @@ncharsize');
+  try
+    ResordSet.AllocRecBuf(RecBuf);
+    try
+      ResordSet.GetNextRecord(RecBuf);
+      if ResordSet.Eof then begin
+        FUniCharSize := 2;
+        FNCharSize := 1;
+      end
+      else begin
+        ResordSet.GetFieldAsVariant(ResordSet.Fields[0], RecBuf, v);
+        FUniCharSize := v;
+        ResordSet.GetFieldAsVariant(ResordSet.Fields[1], RecBuf, v);
+        FNCharSize := v;
+      end;
+    finally
+      Marshal.FreeHGlobal(RecBuf);
+    end;
+  finally
+    ReleaseRecordSet(ResordSet);
+  end;
+end;
 
 procedure TASEConnection.SetDirect(const Value: Boolean);
 begin
@@ -464,7 +409,7 @@ begin
 
   Port := FPort;
   if Port = 0 then
-    Port := 5000;
+    Port := DefaultASEPort;
 
   Database := Trim(FDatabase);
   ApplicationName := Trim(FApplicationName);
@@ -540,15 +485,7 @@ end;
 
 procedure TASEConnection.SetTextSize(const Value: string);
 begin
-  ExecSQL('set textsize ' + Value);
-end;
-
-procedure TASEConnection.InternalSetAnsiNull(const Value: boolean);
-begin
-  if Value then
-    ExecSQL('set ansinull on')
-  else
-    ExecSQL('set ansinull off');
+  ExecuteSQL(TCustomASESQLGenerator.GenerateTextSizeSQL(Value));
 end;
 
 procedure TASEConnection.CreateConnector;
@@ -559,35 +496,48 @@ begin
 {$ENDIF}
 end;
 
-function TASEConnection.GetCommand: TCRCommand;
+function TASEConnection.CheckCommand(Command: TCRCommand): boolean;
 begin
-  if not IsClass(FCommand, GetCommandClass) then
-    FreeAndNil(FCommand);
+  Result := IsClass(Command, GetCommandClass);
+  if Result then
+    Command.SetCursorState(csInactive); // To prevent blocking execute after previous exec
+end;
 
-  if FCommand = nil then begin
-    FCommand := GetCommandClass.Create;
-    FCommand.SetConnection(Self);
-  end;
-  Result := FCommand;
+function TASEConnection.CheckRecordSet(RecordSet: TCRRecordSet): boolean;
+begin
+  Result := IsClass(RecordSet, GetRecordSetClass);
+end;
+
+function TASEConnection.GetConnector: TCRConnector;
+begin
+  Result := FConnector;
 end;
 
 procedure TASEConnection.Connect(const ConnectString: string);
 var
   ClassOld: TClass;
+  Params: string;
 type
   PClass = ^TClass;
 begin
+  if FConnected then
+    Exit;
+
+  Params := '';
   if not FDirect then begin
     inherited;
-    InternalSetAnsiNull(FAnsiNull);
+
+    Params := Params + TCustomASESQLGenerator.GenerateAnsiNullSQL(FAnsiNull) + DALineSeparator;
+    Params := Params + TCustomASESQLGenerator.GenerateQuotedIdentifierSQL(FQuotedIdentifier) + DALineSeparator;
+    ExecuteSQL(Params);
   end
   else
-  if not FConnected then begin
     try
       if FNativeConnection then begin
         FreeAndNil(FConnector);
         CreateConnector;
       end;
+
       FConnector.Connect;
 
       // instead of inherited parent of parent here
@@ -599,13 +549,15 @@ begin
       FConnected := True;
 
       if FDatabase <> '' then
-        SetDatabase(FDatabase);
-      SetTextSize('2147483647');
+        Params := Params + TCustomASESQLGenerator.GenerateDatabaseSQL(FDatabase) + DALineSeparator;
+      Params := Params + TCustomASESQLGenerator.GenerateTextSizeSQL('2147483647') + DALineSeparator;
+      Params := Params + TCustomASESQLGenerator.GenerateQuotedIdentifierSQL(FQuotedIdentifier) + DALineSeparator;
 
       if FIsolationLevel <> ilReadCommitted then
-        SetIsolationLevel(FIsolationLevel);
-      // what about actual ExecSQL('set transaction isolation level 1');
+        Params := Params + TCustomASESQLGenerator.GenerateIsolationLevelSQL(FIsolationLevel) + DALineSeparator;
 
+      ExecuteSQL(Params);
+      CheckUniAndNCharSize;
     except
       on EFailOver do;
       else begin
@@ -613,7 +565,6 @@ begin
         raise;
       end;
     end;
-  end;
 end;
 
 procedure TASEConnection.Disconnect;
@@ -621,22 +572,21 @@ begin
   if not FConnected then
     Exit;
 
-  FConnected := False;
-
-  if FDirect and FNativeConnection then
-    FConnector.Disconnect
-  else begin
-    if FServiceConnection <> nil then
-      FServiceConnection.Disconnect;
-
-    inherited;
+  try
+    if FNativeConnection then
+      if FDirect then
+        FConnector.Disconnect
+      else
+        inherited;
+  finally
+    FConnected := False;
   end;
 end;
 
 procedure TASEConnection.Ping;
 begin
   if FDirect then
-    ExecSQL('SELECT 1')
+    ExecuteSQL('SELECT 1')
   else
     inherited;
 end;
@@ -650,7 +600,7 @@ begin
     FIsValid := FConnected;
     if FIsValid then
       try
-        ExecSQL(SCheckConnection);
+        ExecuteSQL(SCheckConnection);
       except
         FIsValid := False;
       end;
@@ -667,40 +617,10 @@ begin
   {$ENDIF}
 end;
 
-function TASEConnection.GetServiceConnection;
-begin
-  if FServiceConnection = nil then
-    FServiceConnection := TASEConnection.Create;
-
-  if not FServiceConnection.FConnected then begin
-    FServiceConnection.Assign(Self);
-    FServiceConnection.Connect('');
-  end;
-
-  Result := FServiceConnection;
-end;
-
 procedure TASEConnection.SetIsolationLevel(const Value: TCRIsolationLevel);
 begin
-  {[read uncommitted | 0] |
-	[read committed | 1] | by default
-	[repeatable read | 2] |
-	[serializable | 3]}
   if FConnected then
-    case Value of
-      ilReadCommitted:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-      ilReadUnCommitted:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED');
-      ilRepeatableRead:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-      ilIsolated:
-        ExecSQL('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
-      //ilSnapshot:
-      //  ExecSQL('SET TRANSACTION ISOLATION LEVEL SNAPSHOT');
-      else
-        raise Exception.Create(SUnsupportedIsolationLevel);
-    end;
+    ExecuteSQL(TCustomASESQLGenerator.GenerateIsolationLevelSQL(Value));
 
   FIsolationLevel := Value;
 end;
@@ -733,6 +653,10 @@ begin
       Value := FDirect;
     prIPVersion:
       Value := FIPVersion;
+    prQuotedIdentifier:
+      Value := FQuotedIdentifier;
+    prMultipleConnections:
+      Value := FMultipleConnections;
   {$IFNDEF ODBC_PROVIDER}
     prUseUnicode:
       Value := FUseUnicode;
@@ -775,6 +699,10 @@ begin
       SetDirect(Value);
     prIPVersion:
       FIPVersion := Value;
+    prQuotedIdentifier:
+      SetQuotedIdentifier(Value);
+    prMultipleConnections:
+      FMultipleConnections := Value;
   {$IFNDEF ODBC_PROVIDER}
     prUseUnicode:
       FUseUnicode := Value;
@@ -792,17 +720,18 @@ var
 begin
   inherited;
 
-  FDatabase := TASEConnection(Source).FDatabase;
-  FPort := TASEConnection(Source).FPort;
-  FAnsiNull := TASEConnection(Source).FAnsiNull;
-  FApplicationName := TASEConnection(Source).FApplicationName;
-  FSelectMethod := TASEConnection(Source).FSelectMethod;
-  FEncryptPassword := TASEConnection(Source).FEncryptPassword;
-  FPreparedMethod := TASEConnection(Source).FPreparedMethod;
-  FClientHostName := TASEConnection(Source).FClientHostName;
-  FCharSet := TASEConnection(Source).FCharSet;
-
   Src := TASEConnection(Source);
+  FDatabase := Src.FDatabase;
+  FPort := Src.FPort;
+  FAnsiNull := Src.FAnsiNull;
+  FApplicationName := Src.FApplicationName;
+  FSelectMethod := Src.FSelectMethod;
+  FEncryptPassword := Src.FEncryptPassword;
+  FPreparedMethod := Src.FPreparedMethod;
+  FClientHostName := Src.FClientHostName;
+  FCharSet := Src.FCharSet;
+  FQuotedIdentifier := Src.FQuotedIdentifier;
+
   FDatabase := Src.FDatabase;
   FPort := Src.FPort;
   SetDirect(Src.FDirect);
@@ -810,15 +739,16 @@ end;
 
 procedure TASEConnection.AssignConnect(Source: TCRConnection);
 begin
+  {$IFDEF ODBC_PROVIDER}
+  inherited;
+  {$ENDIF}
+
   if Source <> Self then begin
     Disconnect;
     if Source <> nil then begin
       Assign(Source);
       FInternalTransaction.AssignConnect(TASEConnection(Source).FInternalTransaction);
       FConnector := TASEConnection(Source).FConnector;
-      if FConnector <> nil then
-        FConnector.AssignConnect(TASEConnection(Source).FConnector);
-
       FConnected := TASEConnection(Source).FConnected;
       FNativeConnection := False;
     end;
@@ -832,27 +762,29 @@ end;
 
 function TASEConnection.GetCurrentCatalog: string;
 var
+  RecordSet: TCRRecordSet;
   RecBuf: IntPtr;
   v: variant;
 begin
   if not FConnected then
     raise Exception.Create(SConnectionIsClosed);
 
-  CheckRecordSet;
-  FRecordSet.SetSQL('SELECT db_name()');
-  FRecordSet.Open;
-  FRecordSet.AllocRecBuf(RecBuf);
+  RecordSet := OpenRecordSet('SELECT db_name()');
   try
-    FRecordSet.GetNextRecord(RecBuf);
-    if FRecordSet.Eof then begin
-      Result := '';
-      exit;
+    RecordSet.AllocRecBuf(RecBuf);
+    try
+      RecordSet.GetNextRecord(RecBuf);
+      if RecordSet.Eof then begin
+        Result := '';
+        exit;
+      end;
+      RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v);
+      Result := Trim(VarToStr(v));
+    finally
+      Marshal.FreeHGlobal(RecBuf);
     end;
-    FRecordSet.GetFieldAsVariant(FRecordSet.Fields[0], RecBuf, v);
-    Result := Trim(VarToStr(v));
-    FRecordSet.Close;
   finally
-    Marshal.FreeHGlobal(RecBuf);
+    ReleaseRecordSet(RecordSet);
   end;
 end;
 
@@ -860,7 +792,7 @@ function TASEConnection.GetCachedCatalog: string;
 begin
   if FCachedCatalog = '' then
     if FDatabase <> '' then
-      FCachedCatalog := FRecordSet.GetCommand.SQLInfo.NormalizeName(FDatabase, False, True)
+      FCachedCatalog := SQLInfo.NormalizeName(FDatabase, False, True)
     else
       FCachedCatalog := GetCurrentCatalog;
 
@@ -877,27 +809,29 @@ end;
 
 function TASEConnection.GetCurrentSchema: string;
 var
+  RecordSet: TCRRecordSet;
   RecBuf: IntPtr;
   v: variant;
 begin
   if not FConnected then
     raise Exception.Create(SConnectionIsClosed);
 
-  CheckRecordSet;
-  FRecordSet.SetSQL('SELECT USER');
-  FRecordSet.Open;
-  FRecordSet.AllocRecBuf(RecBuf);
+  RecordSet := OpenRecordSet('SELECT USER');
   try
-    FRecordSet.GetNextRecord(RecBuf);
-    if FRecordSet.Eof then begin
-      Result := '';
-      exit;
+    RecordSet.AllocRecBuf(RecBuf);
+    try
+      RecordSet.GetNextRecord(RecBuf);
+      if RecordSet.Eof then begin
+        Result := '';
+        Exit;
+      end;
+      RecordSet.GetFieldAsVariant(RecordSet.Fields[0], RecBuf, v);
+      Result := Trim(VarToStr(v));
+    finally
+      Marshal.FreeHGlobal(RecBuf);
     end;
-    FRecordSet.GetFieldAsVariant(FRecordSet.Fields[0], RecBuf, v);
-    Result := Trim(VarToStr(v));
-    FRecordSet.Close;
   finally
-    Marshal.FreeHGlobal(RecBuf);
+    ReleaseRecordSet(RecordSet);
   end;
 end;
 
@@ -905,7 +839,7 @@ function TASEConnection.GetServerVersion: string;
 begin
   if FDirect then
   {$IFDEF TDS}
-    Result := IntToStr(FConnector.ServerMajorVer)
+    Result := FConnector.ServerVersion
   {$ELSE}
     raise Exception.Create(SDirectNotSupported)
   {$ENDIF}
@@ -921,7 +855,7 @@ function TASEConnection.GetServerVersionFull: string;
 begin
   if FDirect then
   {$IFDEF TDS}
-    Result := FConnector.ServerVer
+    Result := 'Adaptive Server Enterprise ' + FConnector.ServerVersion
   {$ELSE}
     raise Exception.Create(SDirectNotSupported)
   {$ENDIF}
@@ -947,15 +881,6 @@ begin
   {$ELSE}
     raise Exception.Create(SNonDirectNotSupported);
   {$ENDIF}
-end;
-
-procedure TASEConnection.ExecSQL(const Text: string);
-begin
-  FCommand := GetCommand;
-
-  FCommand.SetCursorState(csInactive); // To prevent blocking execute after previous exec
-  FCommand.SetSQL(Text);
-  FCommand.Execute;
 end;
 
 end.

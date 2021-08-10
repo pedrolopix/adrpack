@@ -34,8 +34,8 @@
       </Other>
     </CompilerOptions>
     <Description Value="Universal Data Access Components"/>
-    <Version Major="6" Minor="4" Release="15" Build="0"/>
-    <Files Count="18">
+    <Version Major="8" Minor="3" Release="1" Build="0"/>
+    <Files Count="19">
       <Item1>
         <Filename Value="../Design/UniUpdateSQLEditor.pas"/>
         <UnitName Value="UniUpdateSQLEditor"/>
@@ -101,15 +101,19 @@
         <UnitName Value="UniDataTypeMapFrame"/>
       </Item16>
       <Item17>
+        <Filename Value="../Design/UniDesignUtils.pas"/>
+        <UnitName Value="UniDesignUtils"/>
+      </Item17>
+      <Item18>
         <Filename Value="../Design/UniReg.pas"/>
         <HasRegisterProc Value="True"/>
         <UnitName Value="UniReg"/>
-      </Item17>
-      <Item18>
+      </Item18>
+      <Item19>
         <Filename Value="../Design/UniDesign.pas"/>
         <HasRegisterProc Value="True"/>
         <UnitName Value="UniDesign"/>
-      </Item18>
+      </Item19>
     </Files>
     <Type Value="DesignTime"/>
     <RequiredPkgs Count="6">

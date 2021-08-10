@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////
 //  NexusDB Data Access Components
-//  Copyright © 2009-2016 Devart. All right reserved.
+//  Copyright © 2009-2020 Devart. All right reserved.
 //////////////////////////////////////////////////
 
 {$IFNDEF CLR}
@@ -10,6 +10,9 @@ unit NexusConstsUni;
 {$ENDIF}
 
 interface
+
+const
+  NexusDefValPort = 16000;
 
 resourcestring
   SDMandServerCursors       = 'DisconnectedMode not allowed for server cursors';
