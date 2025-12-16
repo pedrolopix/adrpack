@@ -27,7 +27,7 @@ package madExceptVclD6;
 {$IMPLICITBUILD OFF}
 
 requires
-  madExcept_;
+  madExceptD6;
 
 contains
   madExceptVcl in 'madExceptVcl.pas';

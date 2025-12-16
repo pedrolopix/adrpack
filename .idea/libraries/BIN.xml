@@ -1,0 +1,11 @@
+<component name="libraryTable">
+  <library name="BIN">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/Source/MMTools/MMTOOLS/BIN/MMtools_Unlocker.zip!/" />
+      <root url="jar://$PROJECT_DIR$/Source/MMTools/MMTOOLS/BIN/MMTools Combo PRO v2.0.zip!/" />
+      <root url="jar://$PROJECT_DIR$/Source/MMTools/MMTOOLS/BIN/MMTOOLS_2.ZIP!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

@@ -85,8 +85,9 @@ OriginalFilename=
 ProductName=
 ProductVersion=5.0.0.12
 [Excluded Packages]
-C:\develop\pl\adrpack\LibD6\cgpack60.bpl=CGPACK - CentralGest Package runtime
-C:\develop\pl\adrpack\LibD6\PL_LIB60.bpl=LPSoft - Lib
+C:\develop\pl\adrpack\LibD6\LIB_CGD6.bpl=CentralGest - Component Pack
+C:\develop\pl\adrpack\LibD6\unidac60.bpl=Devart Universal Data Access Components
+C:\develop\pl\adrpack\LibD6\O406br60.bpl=TurboPower Orpheus 4.06 data-aware runtime package - VCL60
 [HistoryLists\hlDebugSourcePath]
 Count=1
 Item0=C:\develop\pl\adrpack\LibD6

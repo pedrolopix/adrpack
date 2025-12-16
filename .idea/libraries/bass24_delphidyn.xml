@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="bass24-delphidyn">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/Source/bass/bass24-delphidyn.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

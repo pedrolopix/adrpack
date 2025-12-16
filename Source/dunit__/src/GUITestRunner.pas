@@ -45,7 +45,7 @@ uses
   Math,
   Graphics, Controls, Forms, 
   ComCtrls, ExtCtrls, StdCtrls, ImgList, Buttons, Menus, ActnList,
-  Classes, IniFiles, ToolWin;
+  Classes, IniFiles, ToolWin, System.Actions, System.ImageList;
 
 const
   {: Section of the dunit.ini file where GUI information will be stored }
@@ -1234,7 +1234,7 @@ begin
   FTests := TInterfaceList.Create;
   LoadConfiguration;
 
-  TimeSeparator := ':';
+  FormatSettings.TimeSeparator := ':';
   SetUpStateImages;
   SetupCustomShortcuts;
   TestTree.Items.Clear;

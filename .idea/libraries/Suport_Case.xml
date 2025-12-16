@@ -1,0 +1,10 @@
+<component name="libraryTable">
+  <library name="Suport Case">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/Source/RemObjects/Suport Case/RecconnectSuperChannel1.zip!/" />
+      <root url="jar://$PROJECT_DIR$/Source/RemObjects/Suport Case/RecconnectSuperChannel2.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

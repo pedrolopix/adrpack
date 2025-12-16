@@ -1,0 +1,11 @@
+<component name="libraryTable">
+  <library name="zusatzdateien">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/Source/atl/mem/source/zusatzdateien/mp3fileutils_05.zip!/" />
+      <root url="jar://$PROJECT_DIR$/Source/atl/mem/source/zusatzdateien/bass24(parts).zip!/" />
+      <root url="jar://$PROJECT_DIR$/Source/atl/mem/source/zusatzdateien/atl_wmafile.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
